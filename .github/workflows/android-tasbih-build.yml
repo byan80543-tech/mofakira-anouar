@@ -46,6 +46,28 @@ jobs:
           gradle-version: "8.11.1"
       - name: Build standalone APK
         run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Launch standalone app on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            APP_ID="com.anouar.mofakira.tasbih"
+            APK="ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk"
+            adb install "$APK"
+            adb shell am force-stop "$APP_ID"
+            adb shell am start -W -n "$APP_ID/.MainActivity"
+            sleep 8
+            if ! adb shell pidof "$APP_ID" >/dev/null; then
+              echo "Standalone tasbih process exited after launch."
+              adb logcat -d -t 1200
+              exit 1
+            fi
+            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*$APP_ID|Process: $APP_ID"; then
+              echo "Standalone tasbih crashed during startup."
+              exit 1
+            fi
       - uses: actions/upload-artifact@v4
         with:
           name: anwar-tasbih-standalone-debug
