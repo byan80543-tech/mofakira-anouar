@@ -14,6 +14,7 @@ import android.speech.SpeechRecognizer
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -348,6 +349,10 @@ fun TasbihScreen(onBack: () -> Unit) {
         voiceListening = false
         runCatching { recognizer?.cancel() }
         voiceMessage = "تم إيقاف العد الصوتي."
+    }
+
+    BackHandler {
+        if (voiceListening) stopVoice() else onBack()
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -813,7 +818,8 @@ private fun TasbihGardenBackground(show: Boolean) {
 private fun loadTasbihGarden(context: Context): ImageBitmap? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
     return try {
-        val source = ImageDecoder.createSource(context.assets, "tasbih_tulip_garden.avif")
+        val encoded = context.assets.open("tasbih_tulip_garden.avif").use { it.readBytes() }
+        val source = ImageDecoder.createSource(ByteBuffer.wrap(encoded))
         ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }.asImageBitmap()
