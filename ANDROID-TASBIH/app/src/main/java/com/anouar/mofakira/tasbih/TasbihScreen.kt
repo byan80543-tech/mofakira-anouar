@@ -464,7 +464,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "العودة", tint = Color.White)
             }
             Text(
-                "مفكرة أنوار",
+                "تسبيحتك",
                 color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
