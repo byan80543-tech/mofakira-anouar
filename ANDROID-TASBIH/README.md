@@ -11,3 +11,6 @@
 - لا يطلب المشروع إذن الإنترنت ولا يحتوي على تحليلات أو مزامنة.
 
 يبنى APK من سير العمل **Standalone Anwar Tasbih APK**. ملف Debug مخصص للاختبار.
+
+
+Standalone package build validation enabled.
