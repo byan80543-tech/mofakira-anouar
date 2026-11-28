@@ -64,8 +64,18 @@ const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
 const oldOpenTests = read('scripts/test-tasbih-open.mjs');
 
 assert.match(activity, /class NativeTasbihActivity\s*:\s*Activity\(\)/);
-assert.match(activity, /private const val BEAD_COUNT = 33/);
-assert.match(activity, /private fun completedBeads\(\)/);
+assert.doesNotMatch(activity, /private const val BEAD_COUNT = 33|BeadRingView/,
+  'the native clock face replaces the old bead-ring visual');
+assert.match(activity, /private inner class AnalogClockView/);
+assert.match(activity, /for \(index in 0 until 60\)/,
+  'the native dial renders all sixty minute marks');
+assert.match(activity, /for \(number in 1\.\.12\)/,
+  'the native dial renders twelve clock numerals');
+assert.match(activity, /val hourAngle =/);
+assert.match(activity, /val minuteAngle =/);
+assert.match(activity, /val secondAngle = second \* 6f/);
+assert.match(activity, /java\.util\.Calendar\.getInstance\(\)/,
+  'clock hands use the device local time rather than tasbih-count progress');
 assert.match(activity, /private fun addCount\(amount: Int\)/);
 assert.match(activity, /private fun resetCount\(\)/);
 assert.match(activity, /MAX_COUNT = 1_000_000_000/);
@@ -91,9 +101,12 @@ assert.match(activity, /private fun renderDhikrList\(\)/);
 
 assert.match(activity, /الباقيات الصالحات/);
 assert.match(activity, /أعظمها كلمات الذكر:/);
-assert.match(activity, /Color\.rgb\(249, 220, 226\)/);
-assert.match(activity, /Color\.rgb\(224, 234, 220\)/);
-assert.match(activity, /counterFrame\.addView\(counterCenter/);
+assert.match(activity, /Color\.rgb\(255, 237, 239\)/);
+assert.match(activity, /Color\.rgb\(53, 117, 82\)/,
+  'the analog face retains its floral blush and green hands');
+assert.match(activity, /counterFrame\.addView\(clockFace/);
+assert.match(activity, /counterColumn\.addView\(counterCenter/,
+  'the independent count pill remains below the analog dial');
 assert.match(activity, /mainRow\.addView\(listPanel/);
 assert.match(activity, /private var themeKey = "pink"/);
 assert.match(activity, /saved == "emerald"\) "pink"/);
@@ -163,7 +176,7 @@ assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
-  ' official adhkar entries, nine tasbih-specific entries, 33 beads, six themes, ' +
+  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
   'custom/remove/restore, Android Keystore encryption, Arabic speech counting, ' +
   'legacy access and version wiring.'
 );
