@@ -111,10 +111,13 @@ private fun NotesApp(dao: NoteDao) {
     var query by remember { mutableStateOf("") }
     var selectedNote by remember { mutableStateOf<Note?>(null) }
     var selectedIsDraft by remember { mutableStateOf(false) }
+    var showingTasbih by remember { mutableStateOf(false) }
     val notesFlow: Flow<List<Note>> = remember(query) { dao.search(query.trim()) }
     val notes by notesFlow.collectAsState(initial = emptyList())
 
-    if (selectedNote != null) {
+    if (showingTasbih) {
+        TasbihScreen(onBack = { showingTasbih = false })
+    } else if (selectedNote != null) {
         EditorScreen(
             note = selectedNote!!,
             isDraft = selectedIsDraft,
@@ -144,7 +147,8 @@ private fun NotesApp(dao: NoteDao) {
             onOpen = { note ->
                 selectedNote = note
                 selectedIsDraft = false
-            }
+            },
+            onOpenTasbih = { showingTasbih = true }
         )
     }
 }
@@ -155,7 +159,8 @@ private fun NotesListScreen(
     onQueryChange: (String) -> Unit,
     notes: List<Note>,
     onCreate: () -> Unit,
-    onOpen: (Note) -> Unit
+    onOpen: (Note) -> Unit,
+    onOpenTasbih: () -> Unit
 ) {
     Scaffold(
         containerColor = Canvas,
@@ -167,13 +172,21 @@ private fun NotesListScreen(
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
-            // Compact app name only. No tagline or flower decoration.
-            Text(
-                "مفكرة أنوار",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = Ink
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "مفكرة أنوار",
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink
+                )
+                TextButton(onClick = onOpenTasbih) {
+                    Text("السبحة  📿", fontWeight = FontWeight.Bold)
+                }
+            }
 
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(

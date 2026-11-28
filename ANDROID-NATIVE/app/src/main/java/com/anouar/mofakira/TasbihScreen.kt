@@ -1,0 +1,1057 @@
+package com.anouar.mofakira
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.ImageDecoder
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+private const val TASBIH_MAX_COUNT = 1_000_000_000
+
+private data class TasbihSnapshot(
+    val count: Int = 0,
+    val dhikr: String = "سبحان الله",
+    val theme: String = "emerald",
+    val elapsedMs: Long = 0L,
+    val customDhikrs: List<String> = emptyList()
+)
+
+/**
+ * The tasbih state is encrypted with an app-specific Android Keystore AES-GCM key.
+ * Nothing is uploaded or written as readable preference values.
+ */
+private class TasbihLocalStore(context: Context) {
+    private val preferences = context.applicationContext.getSharedPreferences(
+        "anwar_tasbih_private",
+        Context.MODE_PRIVATE
+    )
+
+    fun load(): TasbihSnapshot {
+        val ivText = preferences.getString("iv", null) ?: return TasbihSnapshot()
+        val payloadText = preferences.getString("payload", null) ?: return TasbihSnapshot()
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val iv = Base64.decode(ivText, Base64.NO_WRAP)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+            val plain = cipher.doFinal(Base64.decode(payloadText, Base64.NO_WRAP))
+            val json = JSONObject(String(plain, Charsets.UTF_8))
+            val values = json.optJSONArray("customDhikrs") ?: JSONArray()
+            val custom = (0 until values.length())
+                .mapNotNull { values.optString(it, "").trim().takeIf(String::isNotEmpty) }
+                .distinct()
+                .take(30)
+            TasbihSnapshot(
+                count = json.optInt("count", 0).coerceIn(0, TASBIH_MAX_COUNT),
+                dhikr = json.optString("dhikr", "سبحان الله").take(200),
+                theme = json.optString("theme", "emerald"),
+                elapsedMs = json.optLong("elapsedMs", 0L).coerceAtLeast(0L),
+                customDhikrs = custom
+            )
+        } catch (_: Exception) {
+            TasbihSnapshot()
+        }
+    }
+
+    fun save(snapshot: TasbihSnapshot) {
+        try {
+            val custom = JSONArray()
+            snapshot.customDhikrs.take(30).forEach(custom::put)
+            val json = JSONObject()
+                .put("count", snapshot.count.coerceIn(0, TASBIH_MAX_COUNT))
+                .put("dhikr", snapshot.dhikr.take(200))
+                .put("theme", snapshot.theme)
+                .put("elapsedMs", snapshot.elapsedMs.coerceAtLeast(0L))
+                .put("customDhikrs", custom)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val encrypted = cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
+            preferences.edit()
+                .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+                .putString("payload", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                .apply()
+        } catch (_: Exception) {
+            // Keep the counter usable even if the device Keystore is temporarily unavailable.
+        }
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private companion object {
+        const val KEY_ALIAS = "anwar.native.tasbih.aes"
+    }
+}
+
+private data class TasbihPalette(
+    val page: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val green: Color,
+    val gold: Color,
+    val header: Color,
+    val floral: Boolean
+)
+
+private fun tasbihPalette(theme: String): TasbihPalette = when (theme) {
+    "dark" -> TasbihPalette(
+        Color(0xFF09251F), Color(0xFF123B33), Color(0xFFFFF5DF),
+        Color(0xFFC3B99F), Color(0xFFE7C77F), Color(0xFFB88E45),
+        Color(0xFF0B332A), false
+    )
+    "pink" -> TasbihPalette(
+        Color(0xFFFBE8EE), Color(0xFFFFF8FA), Color(0xFF713244),
+        Color(0xFF946B77), Color(0xFFB74268), Color(0xFFE3A5B8),
+        Color(0xFF7B304B), true
+    )
+    "night" -> TasbihPalette(
+        Color(0xFF101E3B), Color(0xFF17294B), Color(0xFFF5F0DF),
+        Color(0xFFBDC9DC), Color(0xFFF2CE78), Color(0xFFC9A45D),
+        Color(0xFF142342), false
+    )
+    "heritage" -> TasbihPalette(
+        Color(0xFFF5E8C9), Color(0xFFFFF8E8), Color(0xFF244333),
+        Color(0xFF83704E), Color(0xFF286246), Color(0xFFC49A50),
+        Color(0xFF1B5942), false
+    )
+    "glass" -> TasbihPalette(
+        Color(0xFFDCE5E8), Color(0xFFF8FBFB), Color(0xFF263E49),
+        Color(0xFF657B82), Color(0xFF477B85), Color(0xFF9BBBC0),
+        Color(0xFF27515B), true
+    )
+    else -> TasbihPalette(
+        Color(0xFFF4EAD6), Color(0xFFFFFAF0), Color(0xFF123D32),
+        Color(0xFF74684F), Color(0xFF17634D), Color(0xFFC8A45E),
+        Color(0xFF15543F), true
+    )
+}
+
+private val officialTasbihDhikrs = listOf(
+    "سبحان الله",
+    "الحمد لله",
+    "الله أكبر",
+    "لا إله إلا الله",
+    "سبحان الله وبحمده",
+    "سبحان الله العظيم",
+    "سبحان الله والحمد لله ولا إله إلا الله والله أكبر",
+    "لا حول ولا قوة إلا بالله",
+    "أستغفر الله العظيم وأتوب إليه",
+    "اللهم صل وسلم على نبينا محمد"
+)
+
+@Composable
+fun TasbihScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { TasbihLocalStore(context) }
+    val initial = remember(store) { store.load() }
+    var count by remember { mutableIntStateOf(initial.count) }
+    var dhikr by remember { mutableStateOf(initial.dhikr.ifBlank { officialTasbihDhikrs.first() }) }
+    var theme by remember { mutableStateOf(initial.theme) }
+    var elapsedMs by remember { mutableLongStateOf(initial.elapsedMs) }
+    var sessionStartedAt by remember { mutableLongStateOf(0L) }
+    var customDhikrs by remember { mutableStateOf(initial.customDhikrs) }
+    var showDhikrMenu by remember { mutableStateOf(false) }
+    var showThemeMenu by remember { mutableStateOf(false) }
+    var showCustomDialog by remember { mutableStateOf(false) }
+    var customInput by remember { mutableStateOf("") }
+    var voiceListening by remember { mutableStateOf(false) }
+    var voiceMessage by remember { mutableStateOf("يمكنك العد باللمس، أو استخدام العد الصوتي المحلي.") }
+
+    val now by produceState(initialValue = System.currentTimeMillis()) {
+        while (true) {
+            delay(1000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val palette = tasbihPalette(theme)
+    val clockScale by animateFloatAsState(
+        targetValue = if (count > 0 && count % 33 == 0) 1.012f else 1f,
+        label = "tasbih-clock-scale"
+    )
+    val scope = rememberCoroutineScope()
+
+    fun persist() {
+        val runningElapsed = if (sessionStartedAt > 0L) {
+            elapsedMs + (System.currentTimeMillis() - sessionStartedAt).coerceAtLeast(0L)
+        } else elapsedMs
+        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs))
+    }
+
+    fun addCount(amount: Int) {
+        val next = (count.toLong() + amount.toLong()).coerceIn(0L, TASBIH_MAX_COUNT.toLong()).toInt()
+        if (next > count && sessionStartedAt == 0L) sessionStartedAt = System.currentTimeMillis()
+        count = next
+        persist()
+    }
+
+    fun resetCount() {
+        count = 0
+        elapsedMs = 0L
+        sessionStartedAt = 0L
+        persist()
+    }
+
+    val latestDhikr = rememberUpdatedState(dhikr)
+    val latestAddCount = rememberUpdatedState<(Int) -> Unit> { amount ->
+        val next = (count.toLong() + amount.toLong()).coerceIn(0L, TASBIH_MAX_COUNT.toLong()).toInt()
+        if (next > count && sessionStartedAt == 0L) sessionStartedAt = System.currentTimeMillis()
+        count = next
+        val runningElapsed = if (sessionStartedAt > 0L) {
+            elapsedMs + (System.currentTimeMillis() - sessionStartedAt).coerceAtLeast(0L)
+        } else elapsedMs
+        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs))
+    }
+
+    val onDeviceVoiceAvailable = remember(context) {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    }
+    val recognizer = remember(context, onDeviceVoiceAvailable) {
+        if (onDeviceVoiceAvailable) {
+            runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
+        } else null
+    }
+    val speechIntent = remember {
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-MA")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-MA")
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
+    }
+
+    val startVoice: () -> Unit = {
+        if (recognizer == null) {
+            voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز؛ يمكنك متابعة العد يدوياً."
+        } else {
+            voiceListening = true
+            voiceMessage = "انطق الذكر المختار كاملاً."
+            runCatching { recognizer.startListening(speechIntent) }
+                .onFailure {
+                    voiceListening = false
+                    voiceMessage = "تعذر بدء التعرف الصوتي المحلي."
+                }
+        }
+    }
+    val stopVoice: () -> Unit = {
+        voiceListening = false
+        runCatching { recognizer?.cancel() }
+        voiceMessage = "تم إيقاف العد الصوتي."
+    }
+
+    BackHandler {
+        if (voiceListening) stopVoice() else onBack()
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startVoice()
+        else voiceMessage = "لم يُمنح إذن الميكروفون؛ ما زال العد باللمس متاحاً."
+    }
+
+    DisposableEffect(recognizer) {
+        if (recognizer != null) {
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    voiceMessage = "الميكروفون جاهز؛ انطق الذكر المختار."
+                }
+
+                override fun onBeginningOfSpeech() {
+                    voiceMessage = "جارٍ الاستماع..."
+                }
+
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+                override fun onEndOfSpeech() {
+                    voiceMessage = "جارٍ التحقق من الذكر..."
+                }
+
+                override fun onError(error: Int) {
+                    if (voiceListening &&
+                        (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                         error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                    ) {
+                        voiceMessage = "لم يلتقط الذكر بوضوح؛ حاول النطق مرة أخرى."
+                        scope.launch {
+                            delay(450L)
+                            if (voiceListening) {
+                                runCatching { recognizer.startListening(speechIntent) }
+                                    .onFailure {
+                                        voiceListening = false
+                                        voiceMessage = "تعذر استئناف التعرف الصوتي المحلي."
+                                    }
+                            }
+                        }
+                    } else {
+                        voiceListening = false
+                        voiceMessage = "توقف التعرف الصوتي المحلي؛ يمكنك العد باللمس أو المحاولة مجدداً."
+                    }
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val candidates = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        .orEmpty()
+                    val best = candidates.maxByOrNull { countPhraseMatches(it, latestDhikr.value) }.orEmpty()
+                    val matches = countPhraseMatches(best, latestDhikr.value)
+                    if (matches > 0) latestAddCount.value(matches)
+
+                    // Recognition text is processed only in memory. It is never displayed or saved.
+                    if (voiceListening) {
+                        voiceMessage = if (matches > 0) "تم احتساب الذكر." else "لم يطابق الصوت الذكر المختار."
+                        scope.launch {
+                            delay(350L)
+                            if (voiceListening) {
+                                runCatching { recognizer.startListening(speechIntent) }
+                                    .onFailure {
+                                        voiceListening = false
+                                        voiceMessage = "انتهت جلسة العد الصوتي."
+                                    }
+                            }
+                        }
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+        }
+        onDispose {
+            voiceListening = false
+            runCatching { recognizer?.cancel() }
+            runCatching { recognizer?.destroy() }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8F7F1))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF123B5D))
+                .height(58.dp)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "العودة", tint = Color.White)
+            }
+            Text(
+                "مفكرة أنوار",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif
+            )
+            Text("🌷", fontSize = 24.sp)
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .shadow(8.dp, RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(30.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFFF7EAC7), Color(0xFFB8934C), Color(0xFFFFF4D7))
+                    )
+                )
+                .border(3.dp, Color(0xFFB58D48), RoundedCornerShape(30.dp))
+                .padding(5.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(palette.surface)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.header)
+                        .height(58.dp)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box {
+                        IconButton(onClick = { showThemeMenu = true }) {
+                            Icon(Icons.Default.Settings, contentDescription = "إعدادات السبحة", tint = Color.White)
+                        }
+                        DropdownMenu(expanded = showThemeMenu, onDismissRequest = { showThemeMenu = false }) {
+                            listOf(
+                                "emerald" to "الأخضر والذهبي",
+                                "dark" to "الفخم الداكن",
+                                "pink" to "التوليب الوردي",
+                                "night" to "الليلي",
+                                "heritage" to "التراثي",
+                                "glass" to "الزجاجي"
+                            ).forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(item.second) },
+                                    onClick = {
+                                        theme = item.first
+                                        showThemeMenu = false
+                                        persist()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Text("السبحة", color = Color(0xFFFFF7E3), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("📿", fontSize = 27.sp)
+                }
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    TasbihGardenBackground(show = palette.floral)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .shadow(2.dp, CircleShape)
+                                    .clip(CircleShape)
+                                    .background(palette.surface.copy(alpha = 0.96f))
+                                    .border(1.5.dp, palette.gold, CircleShape)
+                                    .clickable { showDhikrMenu = true }
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("—", color = palette.muted, fontSize = 16.sp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        "أذكارك",
+                                        color = palette.ink,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("—", color = palette.muted, fontSize = 16.sp)
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = showDhikrMenu,
+                                onDismissRequest = { showDhikrMenu = false },
+                                modifier = Modifier.background(palette.surface)
+                            ) {
+                                (officialTasbihDhikrs + customDhikrs).distinct().forEach { item ->
+                                    DropdownMenuItem(
+                                        text = { Text(item, color = palette.ink) },
+                                        onClick = {
+                                            stopVoice()
+                                            dhikr = item
+                                            count = 0
+                                            elapsedMs = 0L
+                                            sessionStartedAt = 0L
+                                            showDhikrMenu = false
+                                            persist()
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("إضافة ذكر خاص", color = palette.green, fontWeight = FontWeight.Bold) },
+                                    onClick = {
+                                        showDhikrMenu = false
+                                        showCustomDialog = true
+                                    }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            dhikr,
+                            color = palette.ink,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+
+                        Spacer(Modifier.height(4.dp))
+                        Box(contentAlignment = Alignment.Center) {
+                            TasbihClock(
+                                count = count,
+                                timeMillis = now,
+                                modifier = Modifier
+                                    .size(270.dp)
+                                    .scale(clockScale)
+                            )
+                            TasbihTassel(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = 14.dp, bottom = 2.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(220.dp)
+                                .height(106.dp)
+                                .shadow(4.dp, RoundedCornerShape(28.dp))
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(palette.surface, palette.page.copy(alpha = 0.96f), palette.surface)
+                                    )
+                                )
+                                .border(2.dp, palette.green, RoundedCornerShape(28.dp))
+                                .clickable { addCount(1) }
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    count.toString(),
+                                    color = palette.green,
+                                    fontSize = 51.sp,
+                                    lineHeight = 54.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                                Text("تسبيحة", color = palette.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Text(
+                                "‹",
+                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+                                color = palette.green,
+                                fontSize = 35.sp
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            IconButton(
+                                onClick = { addCount(-1) },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .background(palette.surface, CircleShape)
+                                    .border(1.dp, palette.gold, CircleShape)
+                            ) {
+                                Icon(Icons.Default.Remove, contentDescription = "إنقاص", tint = palette.green)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Button(
+                                onClick = { resetCount() },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = palette.surface,
+                                    contentColor = palette.green
+                                ),
+                                modifier = Modifier
+                                    .width(178.dp)
+                                    .height(48.dp)
+                                    .border(1.5.dp, palette.gold, CircleShape)
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(7.dp))
+                                Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            IconButton(
+                                onClick = { addCount(1) },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .background(palette.surface, CircleShape)
+                                    .border(1.dp, palette.gold, CircleShape)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "زيادة", tint = palette.green)
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(CircleShape)
+                                .background(palette.surface.copy(alpha = 0.96f))
+                                .border(1.5.dp, palette.gold, CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = {
+                                    if (!onDeviceVoiceAvailable || recognizer == null) {
+                                        voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز."
+                                    } else if (voiceListening) {
+                                        stopVoice()
+                                    } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                        startVoice()
+                                    } else {
+                                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                },
+                                enabled = onDeviceVoiceAvailable && recognizer != null,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = palette.green,
+                                    contentColor = Color.White,
+                                    disabledContainerColor = palette.muted.copy(alpha = 0.45f),
+                                    disabledContentColor = Color.White
+                                ),
+                                modifier = Modifier.height(45.dp)
+                            ) {
+                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(19.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    if (voiceListening) "إيقاف العد الصوتي" else "ابدأ العد الصوتي",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                voiceMessage,
+                                modifier = Modifier.weight(1f),
+                                color = palette.muted,
+                                fontSize = 10.sp,
+                                lineHeight = 15.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 3
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCustomDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomDialog = false },
+            title = { Text("إضافة ذكر خاص") },
+            text = {
+                OutlinedTextField(
+                    value = customInput,
+                    onValueChange = { customInput = it.take(200) },
+                    singleLine = false,
+                    label = { Text("اكتب الذكر") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clean = customInput.trim()
+                    if (clean.isNotEmpty()) {
+                        customDhikrs = (customDhikrs + clean).distinct().takeLast(30)
+                        dhikr = clean
+                        count = 0
+                        elapsedMs = 0L
+                        sessionStartedAt = 0L
+                        persist()
+                    }
+                    customInput = ""
+                    showCustomDialog = false
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.TasbihGardenBackground(show: Boolean) {
+    val context = LocalContext.current
+    val bitmap = remember(context) { loadTasbihGarden(context) }
+    Box(modifier = Modifier.matchParentSize().background(Color(0xFFF5EBD5))) {
+        if (show && bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color(0xFFFFF5DF).copy(alpha = 0.14f))
+            )
+        } else {
+            Canvas(Modifier.matchParentSize()) {
+                val spacing = 34.dp.toPx()
+                for (x in 0..(size.width / spacing).toInt()) {
+                    for (y in 0..(size.height / spacing).toInt()) {
+                        val px = x * spacing + spacing / 2f
+                        val py = y * spacing + spacing / 2f
+                        drawCircle(Color(0xFFC6A45D).copy(alpha = 0.12f), 1.1.dp.toPx(), Offset(px, py))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun loadTasbihGarden(context: Context): ImageBitmap? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+    return try {
+        val encoded = context.assets.open("tasbih_tulip_garden.avif").use { it.readBytes() }
+        val source = ImageDecoder.createSource(ByteBuffer.wrap(encoded))
+        ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }.asImageBitmap()
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val center = Offset(cx, cy)
+        val unit = size.minDimension
+        val outerRadius = unit * 0.485f
+        val dialRadius = unit * 0.405f
+
+        // Gold rosary beads around the clock, with the current bead gently emphasized.
+        for (index in 0 until 33) {
+            val angle = Math.toRadians(index * (360.0 / 33.0) - 90.0)
+            val beadCenter = Offset(
+                cx + kotlin.math.cos(angle).toFloat() * outerRadius,
+                cy + kotlin.math.sin(angle).toFloat() * outerRadius
+            )
+            val beadRadius = unit * 0.027f
+            val done = count > 0 && index < (count % 33).let { if (it == 0) 33 else it }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = if (done) {
+                        listOf(Color(0xFFFFE9A8), Color(0xFFD8AD52), Color(0xFF79501C))
+                    } else {
+                        listOf(Color(0xFFFFF2C7), Color(0xFFD1A44A), Color(0xFF77501B))
+                    },
+                    center = beadCenter - Offset(beadRadius * 0.25f, beadRadius * 0.3f),
+                    radius = beadRadius * 1.8f
+                ),
+                radius = beadRadius,
+                center = beadCenter
+            )
+            drawCircle(Color(0xFF78551F).copy(alpha = 0.7f), beadRadius, beadCenter, style = Stroke(width = 0.8.dp.toPx()))
+        }
+
+        drawCircle(Color(0xFF8E6A31).copy(alpha = 0.16f), dialRadius + 7.dp.toPx(), center)
+        drawCircle(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFFFE8A8), Color(0xFF98702D), Color(0xFFD9B66B))
+            ),
+            radius = dialRadius + 5.dp.toPx(),
+            center = center
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFFEF9), Color(0xFFFFFDF6), Color(0xFFEDE2C8)),
+                center = center,
+                radius = dialRadius
+            ),
+            radius = dialRadius,
+            center = center
+        )
+        drawCircle(
+            Color(0xFFB48B46),
+            radius = dialRadius,
+            center = center,
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawCircle(
+            Color.White.copy(alpha = 0.85f),
+            radius = dialRadius - 4.dp.toPx(),
+            center = center,
+            style = Stroke(width = 2.dp.toPx())
+        )
+
+        // Sixty minute marks; the twelve hour marks are longer and thicker.
+        for (index in 0 until 60) {
+            val angle = Math.toRadians(index * 6.0 - 90.0)
+            val major = index % 5 == 0
+            val startRadius = dialRadius * if (major) 0.82f else 0.87f
+            val endRadius = dialRadius * 0.93f
+            val start = Offset(
+                cx + kotlin.math.cos(angle).toFloat() * startRadius,
+                cy + kotlin.math.sin(angle).toFloat() * startRadius
+            )
+            val end = Offset(
+                cx + kotlin.math.cos(angle).toFloat() * endRadius,
+                cy + kotlin.math.sin(angle).toFloat() * endRadius
+            )
+            drawLine(
+                color = if (major) Color(0xFF1C5A42) else Color(0xFF748B75),
+                start = start,
+                end = end,
+                strokeWidth = if (major) 3.2.dp.toPx() else 1.5.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+
+        val nativeCanvas = drawContext.canvas.nativeCanvas
+        val numberPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(38, 83, 62)
+            textAlign = android.graphics.Paint.Align.CENTER
+            textSize = 16.sp.toPx()
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        for (number in 1..12) {
+            val angle = Math.toRadians(number * 30.0 - 90.0)
+            val radius = dialRadius * 0.70f
+            val x = cx + kotlin.math.cos(angle).toFloat() * radius
+            val y = cy + kotlin.math.sin(angle).toFloat() * radius + numberPaint.textSize * 0.34f
+            nativeCanvas.drawText(number.toString(), x, y, numberPaint)
+        }
+
+        val calendar = java.util.Calendar.getInstance().apply { timeInMillis = timeMillis }
+        val seconds = calendar.get(java.util.Calendar.SECOND)
+        val minutes = calendar.get(java.util.Calendar.MINUTE)
+        val hours = calendar.get(java.util.Calendar.HOUR)
+        val fractionalSeconds = seconds.toFloat()
+        val minuteAngle = Math.toRadians((minutes.toDouble() + fractionalSeconds.toDouble() / 60.0) * 6.0 - 90.0)
+        val hourAngle = Math.toRadians((hours.toDouble() + minutes.toDouble() / 60.0) * 30.0 - 90.0)
+        val secondAngle = Math.toRadians(seconds * 6.0 - 90.0)
+
+        fun handEnd(angle: Double, radius: Float): Offset = Offset(
+            cx + kotlin.math.cos(angle).toFloat() * radius,
+            cy + kotlin.math.sin(angle).toFloat() * radius
+        )
+        drawLine(
+            brush = Brush.linearGradient(listOf(Color(0xFF0C3B2B), Color(0xFF3E805D), Color(0xFF0C3B2B))),
+            start = center,
+            end = handEnd(hourAngle, dialRadius * 0.42f),
+            strokeWidth = 5.2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            brush = Brush.linearGradient(listOf(Color(0xFF10432F), Color(0xFF4A8B67), Color(0xFF10432F))),
+            start = center,
+            end = handEnd(minuteAngle, dialRadius * 0.70f),
+            strokeWidth = 3.6.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color(0xFFB1843A),
+            start = center,
+            end = handEnd(secondAngle, dialRadius * 0.82f),
+            strokeWidth = 1.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color(0xFF9A712E),
+            start = center,
+            end = Offset(cx, cy + dialRadius * 0.12f),
+            strokeWidth = 1.4.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(Color(0xFF9B742F), 5.dp.toPx(), center)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFF4CA), Color(0xFFC69B4C), Color(0xFF76531F)),
+                center = center,
+                radius = 6.dp.toPx()
+            ),
+            radius = 4.2.dp.toPx(),
+            center = center
+        )
+    }
+}
+
+@Composable
+private fun TasbihTassel(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(width = 36.dp, height = 62.dp)) {
+        val gold = Brush.horizontalGradient(
+            listOf(Color(0xFF79521D), Color(0xFFE6C16F), Color(0xFF9B6B28))
+        )
+        drawRoundRect(
+            brush = gold,
+            topLeft = Offset(size.width * 0.37f, 0f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.28f, size.height * 0.23f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+        )
+        val fringeTop = size.height * 0.18f
+        val fringeBottom = size.height * 0.92f
+        for (i in 0..7) {
+            val x = size.width * (0.18f + i * 0.09f)
+            drawLine(
+                brush = gold,
+                start = Offset(x, fringeTop),
+                end = Offset(size.width * 0.5f + (x - size.width * 0.5f) * 0.85f, fringeBottom - kotlin.math.abs(i - 3.5f) * 1.4f),
+                strokeWidth = 2.2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        drawLine(
+            color = Color(0xFFB88A3E),
+            start = Offset(size.width * 0.5f, 2.dp.toPx()),
+            end = Offset(size.width * 0.5f, fringeTop + 2.dp.toPx()),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+private fun normalizeTasbihSpeech(value: String): String {
+    return value.lowercase()
+        .replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\uFE00-\\uFE0F]"), "")
+        .replace(Regex("[أإآٱ]"), "ا")
+        .replace("ى", "ي")
+        .replace("ة", "ه")
+        .replace("ـ", "")
+        .replace(Regex("[^\\u0600-\\u06FFa-z0-9\\s]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+private fun countPhraseMatches(transcript: String, phrase: String): Int {
+    val heard = normalizeTasbihSpeech(transcript).split(" ").filter(String::isNotBlank)
+    val target = normalizeTasbihSpeech(phrase).split(" ").filter(String::isNotBlank)
+    if (target.isEmpty() || heard.size < target.size) return 0
+
+    var matches = 0
+    var index = 0
+    while (index <= heard.size - target.size) {
+        var same = true
+        for (offset in target.indices) {
+            if (heard[index + offset] != target[offset]) {
+                same = false
+                break
+            }
+        }
+        if (same) {
+            matches++
+            index += target.size
+        } else {
+            index++
+        }
+    }
+    return matches
+}
