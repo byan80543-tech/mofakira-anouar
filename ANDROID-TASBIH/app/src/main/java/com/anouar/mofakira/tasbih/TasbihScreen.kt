@@ -104,11 +104,50 @@ private const val TASBIH_MAX_COUNT = 1_000_000_000
 
 private data class TasbihSnapshot(
     val count: Int = 0,
-    val dhikr: String = "سبحان الله",
+    val dhikr: String = "سُبْحَانَ اللَّهِ.",
     val theme: String = "emerald",
     val elapsedMs: Long = 0L,
-    val customDhikrs: List<String> = emptyList()
+    val customDhikrs: List<String> = emptyList(),
+    val removedOfficialDhikrs: List<String> = emptyList()
 )
+
+private data class OfficialDhikr(
+    val id: String,
+    val title: String,
+    val text: String,
+    val count: Int?,
+    val period: String,
+    val source: String,
+    val occasion: String
+)
+
+private fun loadOfficialDhikrs(context: Context): List<OfficialDhikr> {
+    return runCatching {
+        val json = JSONObject(context.assets.open("official-adhkar.json").bufferedReader().use { it.readText() })
+        val items = json.getJSONArray("items")
+        (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            OfficialDhikr(
+                id = item.optString("id"),
+                title = item.optString("title"),
+                text = item.optString("text"),
+                count = if (item.isNull("count")) null else item.optInt("count"),
+                period = item.optString("period", "tasbih"),
+                source = item.optString("source"),
+                occasion = item.optString("occasion")
+            ).takeIf { it.id.isNotBlank() && it.text.isNotBlank() }
+        }
+    }.getOrElse { emptyList() }
+}
+
+private fun formatArabicDuration(milliseconds: Long): String {
+    val totalSeconds = milliseconds.coerceAtLeast(0L) / 1000L
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    val raw = "%02d:%02d:%02d".format(hours, minutes, seconds)
+    return raw.map { ch -> if (ch in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[ch - '0'] else ch }.joinToString("")
+}
 
 /**
  * The tasbih state is encrypted with an app-specific Android Keystore AES-GCM key.
@@ -134,12 +173,18 @@ private class TasbihLocalStore(context: Context) {
                 .mapNotNull { values.optString(it, "").trim().takeIf(String::isNotEmpty) }
                 .distinct()
                 .take(30)
+            val removedValues = json.optJSONArray("removedOfficialDhikrs") ?: JSONArray()
+            val removed = (0 until removedValues.length())
+                .mapNotNull { removedValues.optString(it, "").trim().takeIf(String::isNotEmpty) }
+                .distinct()
+                .take(100)
             TasbihSnapshot(
                 count = json.optInt("count", 0).coerceIn(0, TASBIH_MAX_COUNT),
-                dhikr = json.optString("dhikr", "سبحان الله").take(200),
+                dhikr = json.optString("dhikr", "سُبْحَانَ اللَّهِ.").take(4000),
                 theme = json.optString("theme", "emerald"),
                 elapsedMs = json.optLong("elapsedMs", 0L).coerceAtLeast(0L),
-                customDhikrs = custom
+                customDhikrs = custom,
+                removedOfficialDhikrs = removed
             )
         } catch (_: Exception) {
             TasbihSnapshot()
@@ -150,12 +195,15 @@ private class TasbihLocalStore(context: Context) {
         try {
             val custom = JSONArray()
             snapshot.customDhikrs.take(30).forEach(custom::put)
+            val removed = JSONArray()
+            snapshot.removedOfficialDhikrs.take(100).forEach(removed::put)
             val json = JSONObject()
                 .put("count", snapshot.count.coerceIn(0, TASBIH_MAX_COUNT))
-                .put("dhikr", snapshot.dhikr.take(200))
+                .put("dhikr", snapshot.dhikr.take(4000))
                 .put("theme", snapshot.theme)
                 .put("elapsedMs", snapshot.elapsedMs.coerceAtLeast(0L))
                 .put("customDhikrs", custom)
+                .put("removedOfficialDhikrs", removed)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
@@ -236,31 +284,21 @@ private fun tasbihPalette(theme: String): TasbihPalette = when (theme) {
     )
 }
 
-private val officialTasbihDhikrs = listOf(
-    "سبحان الله",
-    "الحمد لله",
-    "الله أكبر",
-    "لا إله إلا الله",
-    "سبحان الله وبحمده",
-    "سبحان الله العظيم",
-    "سبحان الله والحمد لله ولا إله إلا الله والله أكبر",
-    "لا حول ولا قوة إلا بالله",
-    "أستغفر الله العظيم وأتوب إليه",
-    "اللهم صل وسلم على نبينا محمد"
-)
-
 @Composable
 fun TasbihScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val officialDhikrs = remember(context) { loadOfficialDhikrs(context) }
     val store = remember(context) { TasbihLocalStore(context) }
     val initial = remember(store) { store.load() }
     var count by remember { mutableIntStateOf(initial.count) }
-    var dhikr by remember { mutableStateOf(initial.dhikr.ifBlank { officialTasbihDhikrs.first() }) }
+    var dhikr by remember { mutableStateOf(initial.dhikr.ifBlank { officialDhikrs.firstOrNull()?.text ?: "سُبْحَانَ اللَّهِ." }) }
     var theme by remember { mutableStateOf(initial.theme) }
     var elapsedMs by remember { mutableLongStateOf(initial.elapsedMs) }
     var sessionStartedAt by remember { mutableLongStateOf(0L) }
     var customDhikrs by remember { mutableStateOf(initial.customDhikrs) }
+    var removedOfficialDhikrs by remember { mutableStateOf(initial.removedOfficialDhikrs) }
     var showDhikrMenu by remember { mutableStateOf(false) }
+    var showManageDialog by remember { mutableStateOf(false) }
     var showThemeMenu by remember { mutableStateOf(false) }
     var showCustomDialog by remember { mutableStateOf(false) }
     var customInput by remember { mutableStateOf("") }
@@ -284,7 +322,7 @@ fun TasbihScreen(onBack: () -> Unit) {
         val runningElapsed = if (sessionStartedAt > 0L) {
             elapsedMs + (System.currentTimeMillis() - sessionStartedAt).coerceAtLeast(0L)
         } else elapsedMs
-        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs))
+        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
     }
 
     fun addCount(amount: Int) {
@@ -309,7 +347,7 @@ fun TasbihScreen(onBack: () -> Unit) {
         val runningElapsed = if (sessionStartedAt > 0L) {
             elapsedMs + (System.currentTimeMillis() - sessionStartedAt).coerceAtLeast(0L)
         } else elapsedMs
-        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs))
+        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
     }
 
     // Do not bind to SpeechRecognizer while the screen is opening.
@@ -318,15 +356,14 @@ fun TasbihScreen(onBack: () -> Unit) {
     val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
 
-    val speechIntent = remember {
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-MA")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-MA")
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        }
+    var speechLanguage by remember { mutableStateOf("ar-MA") }
+    fun speechIntent(language: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
     }
 
     val startVoice: () -> Unit = {
@@ -363,15 +400,38 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
 
                 override fun onError(error: Int) {
-                    if (voiceListening &&
+                    if (voiceListening && error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                        val fallback = when (speechLanguage) {
+                            "ar-MA" -> "ar-SA"
+                            "ar-SA" -> "ar"
+                            else -> null
+                        }
+                        if (fallback != null) {
+                            speechLanguage = fallback
+                            voiceMessage = "نجرب إعداداً عربياً بديلاً للتعرف المحلي..."
+                            scope.launch {
+                                delay(350L)
+                                if (voiceListening) {
+                                    runCatching { service.startListening(speechIntent(fallback)) }
+                                        .onFailure {
+                                            voiceListening = false
+                                            voiceMessage = "لغة التعرف العربية غير متاحة دون اتصال على هذا الجهاز."
+                                        }
+                                }
+                            }
+                        } else {
+                            voiceListening = false
+                            voiceMessage = "لا تتوفر حزمة تعرف عربية محلية؛ يظل العد اليدوي متاحاً."
+                        }
+                    } else if (voiceListening &&
                         (error == SpeechRecognizer.ERROR_NO_MATCH ||
                          error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
                     ) {
-                        voiceMessage = "لم يلتقط الذكر بوضوح؛ حاول النطق مرة أخرى."
+                        voiceMessage = "لم يلتقط الذكر بوضوح؛ سنعيد الاستماع تلقائياً."
                         scope.launch {
                             delay(450L)
                             if (voiceListening) {
-                                runCatching { service.startListening(speechIntent) }
+                                runCatching { service.startListening(speechIntent(speechLanguage)) }
                                     .onFailure {
                                         voiceListening = false
                                         voiceMessage = "تعذر استئناف التعرف الصوتي المحلي."
@@ -398,7 +458,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                         scope.launch {
                             delay(350L)
                             if (voiceListening) {
-                                runCatching { service.startListening(speechIntent) }
+                                runCatching { service.startListening(speechIntent(speechLanguage)) }
                                     .onFailure {
                                         voiceListening = false
                                         voiceMessage = "انتهت جلسة العد الصوتي."
@@ -411,7 +471,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-            runCatching { service.startListening(speechIntent) }
+            runCatching { service.startListening(speechIntent(speechLanguage)) }
                 .onFailure {
                     voiceListening = false
                     voiceMessage = "تعذر بدء التعرف الصوتي المحلي."
@@ -570,9 +630,32 @@ fun TasbihScreen(onBack: () -> Unit) {
                                 onDismissRequest = { showDhikrMenu = false },
                                 modifier = Modifier.background(palette.surface)
                             ) {
-                                (officialTasbihDhikrs + customDhikrs).distinct().forEach { item ->
+                                officialDhikrs.filterNot { it.id in removedOfficialDhikrs }.forEach { item ->
                                     DropdownMenuItem(
-                                        text = { Text(item, color = palette.ink) },
+                                        text = {
+                                            Column {
+                                                Text(item.title, color = palette.ink, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    item.period + "  •  " + (item.count?.let { "التكرار: $it" } ?: "ذكر مطلق"),
+                                                    color = palette.muted,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            stopVoice()
+                                            dhikr = item.text
+                                            count = 0
+                                            elapsedMs = 0L
+                                            sessionStartedAt = 0L
+                                            showDhikrMenu = false
+                                            persist()
+                                        }
+                                    )
+                                }
+                                customDhikrs.forEach { item ->
+                                    DropdownMenuItem(
+                                        text = { Text(item, color = palette.green) },
                                         onClick = {
                                             stopVoice()
                                             dhikr = item
@@ -591,6 +674,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                                         showCustomDialog = true
                                     }
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("إدارة الأذكار واستعادتها", color = palette.green, fontWeight = FontWeight.Bold) },
+                                    onClick = {
+                                        showDhikrMenu = false
+                                        showManageDialog = true
+                                    }
+                                )
                             }
                         }
 
@@ -604,6 +694,17 @@ fun TasbihScreen(onBack: () -> Unit) {
                             maxLines = 1
                         )
 
+                        val selectedOfficial = officialDhikrs.firstOrNull { it.text == dhikr }
+                        if (selectedOfficial != null) {
+                            val descriptor = selectedOfficial.count?.let { "العدد الوارد: $it" } ?: "ذكر مطلق بلا عدد محدد"
+                            Text(
+                                descriptor + if (selectedOfficial.occasion.isNotBlank()) "  •  ${selectedOfficial.occasion}" else "",
+                                color = palette.muted,
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
                         Spacer(Modifier.height(4.dp))
                         Box(contentAlignment = Alignment.Center) {
                             TasbihClock(
@@ -620,6 +721,15 @@ fun TasbihScreen(onBack: () -> Unit) {
                             )
                         }
 
+                        val activeElapsed = if (sessionStartedAt > 0L) {
+                            elapsedMs + (now - sessionStartedAt).coerceAtLeast(0L)
+                        } else elapsedMs
+                        Text(
+                            "مدة الجلسة: ${formatArabicDuration(activeElapsed)}",
+                            color = palette.muted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                         Spacer(Modifier.height(2.dp))
                         Box(
                             modifier = Modifier
@@ -711,17 +821,17 @@ fun TasbihScreen(onBack: () -> Unit) {
                         ) {
                             Button(
                                 onClick = {
-                                    if (!onDeviceVoiceAvailable || recognizer == null) {
-                                        voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز."
-                                    } else if (voiceListening) {
+                                    if (voiceListening) {
                                         stopVoice()
+                                    } else if (!onDeviceVoiceAvailable) {
+                                        voiceMessage = "يتطلب العد الصوتي محرك التعرف المحلي في Android 12 أو أحدث."
                                     } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                         startVoice()
                                     } else {
                                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                     }
                                 },
-                                enabled = onDeviceVoiceAvailable && recognizer != null,
+                                enabled = onDeviceVoiceAvailable,
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = palette.green,
@@ -755,6 +865,71 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showManageDialog) {
+        AlertDialog(
+            onDismissRequest = { showManageDialog = false },
+            title = { Text("إدارة الأذكار") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(430.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text("الأذكار الرسمية", fontWeight = FontWeight.Bold, color = Color(0xFF17634D))
+                    officialDhikrs.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(item.title, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                            if (item.id in removedOfficialDhikrs) {
+                                TextButton(onClick = {
+                                    removedOfficialDhikrs = removedOfficialDhikrs.filterNot { it == item.id }
+                                    persist()
+                                }) { Text("استعادة") }
+                            } else {
+                                TextButton(onClick = {
+                                    removedOfficialDhikrs = (removedOfficialDhikrs + item.id).distinct()
+                                    persist()
+                                }) { Text("إخفاء") }
+                            }
+                        }
+                    }
+                    if (removedOfficialDhikrs.isNotEmpty()) {
+                        TextButton(onClick = {
+                            removedOfficialDhikrs = emptyList()
+                            persist()
+                        }) { Text("استعادة جميع الأذكار الرسمية") }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("أذكاري الخاصة", fontWeight = FontWeight.Bold, color = Color(0xFF17634D))
+                    if (customDhikrs.isEmpty()) Text("لم تضف أذكاراً خاصة بعد.", fontSize = 12.sp, color = Color.Gray)
+                    customDhikrs.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(item, modifier = Modifier.weight(1f), fontSize = 13.sp, maxLines = 2)
+                            TextButton(onClick = {
+                                customDhikrs = customDhikrs.filterNot { it == item }
+                                if (dhikr == item) {
+                                    dhikr = officialDhikrs.firstOrNull { it.id !in removedOfficialDhikrs }?.text ?: "سُبْحَانَ اللَّهِ."
+                                    count = 0
+                                    elapsedMs = 0L
+                                    sessionStartedAt = 0L
+                                }
+                                persist()
+                            }) { Text("حذف") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showManageDialog = false }) { Text("تم") }
+            }
+        )
     }
 
     if (showCustomDialog) {
