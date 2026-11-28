@@ -14,8 +14,7 @@ interface NoteDao {
 
     @Query(
         "SELECT * FROM notes " +
-            "WHERE title LIKE '%' || :query || '%' " +
-            "OR body LIKE '%' || :query || '%' " +
+            "WHERE body LIKE '%' || :query || '%' " +
             "ORDER BY updatedAt DESC"
     )
     fun search(query: String): Flow<List<Note>>
