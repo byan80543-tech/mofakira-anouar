@@ -312,15 +312,12 @@ fun TasbihScreen(onBack: () -> Unit) {
         store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs))
     }
 
-    val onDeviceVoiceAvailable = remember(context) {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-    }
-    val recognizer = remember(context, onDeviceVoiceAvailable) {
-        if (onDeviceVoiceAvailable) {
-            runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
-        } else null
-    }
+    // Do not bind to SpeechRecognizer while the screen is opening.
+    // Some Android builds expose the API but have no usable on-device speech service.
+    // The service is probed and created only after the user explicitly requests voice counting.
+    val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
+
     val speechIntent = remember {
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -333,37 +330,23 @@ fun TasbihScreen(onBack: () -> Unit) {
     }
 
     val startVoice: () -> Unit = {
-        if (recognizer == null) {
-            voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز؛ يمكنك متابعة العد يدوياً."
+        val service = runCatching {
+            if (!onDeviceVoiceAvailable || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+                null
+            } else {
+                recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(context).also {
+                    recognizer = it
+                }
+            }
+        }.getOrNull()
+
+        if (service == null) {
+            voiceListening = false
+            voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز؛ يمكنك متابعة العد باللمس."
         } else {
             voiceListening = true
             voiceMessage = "انطق الذكر المختار كاملاً."
-            runCatching { recognizer.startListening(speechIntent) }
-                .onFailure {
-                    voiceListening = false
-                    voiceMessage = "تعذر بدء التعرف الصوتي المحلي."
-                }
-        }
-    }
-    val stopVoice: () -> Unit = {
-        voiceListening = false
-        runCatching { recognizer?.cancel() }
-        voiceMessage = "تم إيقاف العد الصوتي."
-    }
-
-    BackHandler {
-        if (voiceListening) stopVoice() else onBack()
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) startVoice()
-        else voiceMessage = "لم يُمنح إذن الميكروفون؛ ما زال العد باللمس متاحاً."
-    }
-
-    DisposableEffect(recognizer) {
-        if (recognizer != null) {
-            recognizer.setRecognitionListener(object : RecognitionListener {
+            service.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     voiceMessage = "الميكروفون جاهز؛ انطق الذكر المختار."
                 }
@@ -388,7 +371,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                         scope.launch {
                             delay(450L)
                             if (voiceListening) {
-                                runCatching { recognizer.startListening(speechIntent) }
+                                runCatching { service.startListening(speechIntent) }
                                     .onFailure {
                                         voiceListening = false
                                         voiceMessage = "تعذر استئناف التعرف الصوتي المحلي."
@@ -409,13 +392,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                     val matches = countPhraseMatches(best, latestDhikr.value)
                     if (matches > 0) latestAddCount.value(matches)
 
-                    // Recognition text is processed only in memory. It is never displayed or saved.
+                    // Recognition text stays in memory; it is never displayed or saved.
                     if (voiceListening) {
                         voiceMessage = if (matches > 0) "تم احتساب الذكر." else "لم يطابق الصوت الذكر المختار."
                         scope.launch {
                             delay(350L)
                             if (voiceListening) {
-                                runCatching { recognizer.startListening(speechIntent) }
+                                runCatching { service.startListening(speechIntent) }
                                     .onFailure {
                                         voiceListening = false
                                         voiceMessage = "انتهت جلسة العد الصوتي."
@@ -428,11 +411,36 @@ fun TasbihScreen(onBack: () -> Unit) {
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
+            runCatching { service.startListening(speechIntent) }
+                .onFailure {
+                    voiceListening = false
+                    voiceMessage = "تعذر بدء التعرف الصوتي المحلي."
+                }
         }
+    }
+
+    val stopVoice: () -> Unit = {
+        voiceListening = false
+        runCatching { recognizer?.cancel() }
+        voiceMessage = "تم إيقاف العد الصوتي."
+    }
+
+    BackHandler {
+        if (voiceListening) stopVoice() else onBack()
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startVoice()
+        else voiceMessage = "لم يُمنح إذن الميكروفون؛ ما زال العد باللمس متاحاً."
+    }
+
+    DisposableEffect(context) {
         onDispose {
             voiceListening = false
             runCatching { recognizer?.cancel() }
             runCatching { recognizer?.destroy() }
+            recognizer = null
         }
     }
 
