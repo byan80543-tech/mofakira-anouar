@@ -25,13 +25,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -784,7 +784,7 @@ fun TasbihScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun TasbihGardenBackground(show: Boolean) {
+private fun BoxScope.TasbihGardenBackground(show: Boolean) {
     val context = LocalContext.current
     val bitmap = remember(context) { loadTasbihGarden(context) }
     Box(modifier = Modifier.matchParentSize().background(Color(0xFFF5EBD5))) {
@@ -936,8 +936,8 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
         val minutes = calendar.get(java.util.Calendar.MINUTE)
         val hours = calendar.get(java.util.Calendar.HOUR)
         val fractionalSeconds = seconds.toFloat()
-        val minuteAngle = Math.toRadians((minutes + fractionalSeconds / 60f) * 6f - 90f)
-        val hourAngle = Math.toRadians((hours + minutes / 60f) * 30f - 90f)
+        val minuteAngle = Math.toRadians((minutes.toDouble() + fractionalSeconds.toDouble() / 60.0) * 6.0 - 90.0)
+        val hourAngle = Math.toRadians((hours.toDouble() + minutes.toDouble() / 60.0) * 30.0 - 90.0)
         val secondAngle = Math.toRadians(seconds * 6.0 - 90.0)
 
         fun handEnd(angle: Double, radius: Float): Offset = Offset(
