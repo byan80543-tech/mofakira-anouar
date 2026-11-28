@@ -22,7 +22,7 @@ concurrency:
 jobs:
   debug-apk:
     name: Build standalone tasbih APK
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: ANDROID-TASBIH
@@ -34,7 +34,7 @@ jobs:
           java-version: "17"
       - name: Install Android API 36
         run: |
-          SDK_ROOT="/usr/local/lib/android/sdk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
@@ -46,16 +46,15 @@ jobs:
           gradle-version: "8.11.1"
       - name: Build standalone APK
         run: gradle --no-daemon --stacktrace assembleDebug
-      - name: Launch standalone app on software Android emulator
+      - name: Launch standalone app on Intel Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 35
           target: google_apis
-          arch: x86
-          profile: pixel_2
+          arch: x86_64
+          profile: pixel_5
           emulator-boot-timeout: 600
-          disable-linux-hw-accel: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
             APP_ID="com.anouar.mofakira.tasbih"
