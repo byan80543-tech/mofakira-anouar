@@ -7,11 +7,11 @@ android {
     namespace = "com.anouar.mofakira.tasbih"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.anouar.mofakira.tasbih"
+        applicationId = "com.anouar.tasbihatak"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 1
+        versionName = "1.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
