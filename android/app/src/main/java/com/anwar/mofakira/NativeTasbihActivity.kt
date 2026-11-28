@@ -1600,7 +1600,7 @@ class NativeTasbihActivity : Activity() {
             handPaint.strokeWidth = dp(2).toFloat()
             canvas.drawLine(cx, cy + radius * 0.13f, cx, cy - radius * 0.57f, handPaint)
             handPaint.color = Color.rgb(218, 177, 94)
-            handPaint.strokeWidth = dp(0.8f).toFloat()
+            handPaint.strokeWidth = (dp(1).toFloat() * 0.8f)
             canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.53f, handPaint)
             goldPaint.color = Color.rgb(190, 143, 58)
             canvas.drawCircle(cx, cy + radius * 0.13f, dp(2).toFloat(), goldPaint)
