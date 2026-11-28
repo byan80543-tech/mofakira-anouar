@@ -119,7 +119,8 @@ private fun NotesApp(dao: NoteDao) {
             note = selectedNote!!,
             isDraft = selectedIsDraft,
             persistNote = { note ->
-                val saved = note.copy(updatedAt = System.currentTimeMillis())
+                // The editor has no title field: keep the stored title empty.
+                val saved = note.copy(title = "", updatedAt = System.currentTimeMillis())
                 if (saved.id == 0L) {
                     val id = withContext(Dispatchers.IO) { dao.insert(saved) }
                     saved.copy(id = id)
@@ -137,7 +138,7 @@ private fun NotesApp(dao: NoteDao) {
             onQueryChange = { query = it },
             notes = notes,
             onCreate = {
-                selectedNote = Note()
+                selectedNote = Note(title = "")
                 selectedIsDraft = true
             },
             onOpen = { note ->
@@ -166,16 +167,13 @@ private fun NotesListScreen(
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("مفكرة أنوار", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text("مساحة هادئة لأفكارك", fontSize = 14.sp, color = Petal)
-                }
-                Text("🌷", fontSize = 34.sp)
-            }
+            // Compact app name only. No tagline or flower decoration.
+            Text(
+                "مفكرة أنوار",
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                color = Ink
+            )
 
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
@@ -194,14 +192,11 @@ private fun NotesListScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🌷", fontSize = 48.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            if (query.isBlank()) "ابدأ بكتابة ملاحظتك الأولى" else "لا توجد نتائج مطابقة",
-                            color = MutedInk
-                        )
-                    }
+                    Text(
+                        if (query.isBlank()) "ابدأ بكتابة ملاحظتك الأولى" else "لا توجد نتائج مطابقة",
+                        color = MutedInk,
+                        fontSize = 17.sp
+                    )
                 }
             } else {
                 LazyColumn(
@@ -237,17 +232,12 @@ private fun NoteCard(note: Note, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                note.title.ifBlank { "ملاحظة بلا عنوان" },
-                fontWeight = FontWeight.Bold,
+                note.body.ifBlank { "ملاحظة فارغة" },
                 color = Ink,
                 fontSize = 16.sp,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            if (note.body.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(note.body, color = MutedInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
             Spacer(Modifier.height(8.dp))
             Text(formatDate(note.updatedAt), color = Petal, fontSize = 11.sp)
         }
@@ -265,11 +255,9 @@ private fun EditorScreen(
     deleteNote: suspend (Note) -> Unit,
     onExit: () -> Unit
 ) {
-    var title by remember(note.id) { mutableStateOf(note.title) }
     var body by remember(note.id) { mutableStateOf(note.body) }
-    var workingNote by remember(note.id) { mutableStateOf(note) }
+    var workingNote by remember(note.id) { mutableStateOf(note.copy(title = "")) }
     var draft by remember(note.id) { mutableStateOf(isDraft) }
-    var lastSavedTitle by remember(note.id) { mutableStateOf(note.title) }
     var lastSavedBody by remember(note.id) { mutableStateOf(note.body) }
     var saveState by remember(note.id) {
         mutableStateOf(if (isDraft) SaveState.READY else SaveState.SAVED)
@@ -284,13 +272,10 @@ private fun EditorScreen(
 
     suspend fun saveCurrent(): Boolean = saveMutex.withLock {
         while (true) {
-            // Capture a stable snapshot before suspending for the database write.
-            val targetTitle = title
             val targetBody = body
-            val hasContent = targetTitle.isNotBlank() || targetBody.isNotBlank()
 
-            if (draft && !hasContent) return@withLock true
-            if (targetTitle == lastSavedTitle && targetBody == lastSavedBody) {
+            if (draft && targetBody.isBlank()) return@withLock true
+            if (targetBody == lastSavedBody) {
                 saveState = SaveState.SAVED
                 return@withLock true
             }
@@ -299,18 +284,17 @@ private fun EditorScreen(
             try {
                 val saved = latestPersist(
                     workingNote.copy(
-                        title = targetTitle,
+                        title = "",
                         body = targetBody,
                         updatedAt = System.currentTimeMillis()
                     )
                 )
                 workingNote = saved
                 draft = false
-                lastSavedTitle = targetTitle
                 lastSavedBody = targetBody
 
-                // If text changed while Room was saving, persist the newer snapshot too.
-                if (title == targetTitle && body == targetBody) {
+                // If typing continued during the database write, save the latest text too.
+                if (body == targetBody) {
                     saveState = SaveState.SAVED
                     return@withLock true
                 }
@@ -335,7 +319,7 @@ private fun EditorScreen(
     }
 
     LaunchedEffect(note.id) {
-        snapshotFlow { title to body }
+        snapshotFlow { body }
             .drop(1)
             .debounce(550)
             .collect {
@@ -383,12 +367,12 @@ private fun EditorScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("محرر الملاحظات", fontWeight = FontWeight.Bold, color = Ink, fontSize = 19.sp)
+                    Text("الكتابة", fontWeight = FontWeight.Bold, color = Ink, fontSize = 18.sp)
                     Text(
                         when (saveState) {
-                            SaveState.READY -> if (draft) "اكتب بحرية؛ سيُحفظ تلقائياً" else "تغييرات بانتظار الحفظ"
+                            SaveState.READY -> "سيُحفظ النص تلقائياً"
                             SaveState.SAVING -> "جارٍ الحفظ..."
-                            SaveState.SAVED -> "تم الحفظ تلقائياً"
+                            SaveState.SAVED -> "تم الحفظ"
                             SaveState.FAILED -> "تعذّر الحفظ؛ حاول الرجوع مجدداً"
                         },
                         color = if (saveState == SaveState.FAILED) Color(0xFFB34D61) else Petal,
@@ -402,25 +386,13 @@ private fun EditorScreen(
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it; saveState = SaveState.READY },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("العنوان") },
-                singleLine = true,
-                shape = RoundedCornerShape(15.dp),
-                textStyle = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = Ink
-                )
-            )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
+            // A single writing frame fills the available editor area.
             OutlinedTextField(
                 value = body,
                 onValueChange = { body = it; saveState = SaveState.READY },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                placeholder = { Text("اكتب أفكارك هنا...") },
+                placeholder = { Text("اكتب هنا...") },
                 shape = RoundedCornerShape(15.dp),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ink)
             )
