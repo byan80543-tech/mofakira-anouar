@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-tasbih-${{ github.ref }}
@@ -21,8 +22,8 @@ concurrency:
 
 jobs:
   debug-apk:
-    name: Build standalone tasbih APK
-    runs-on: macos-15-intel
+    name: Build and publish standalone APK
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ANDROID-TASBIH
@@ -34,7 +35,7 @@ jobs:
           java-version: "17"
       - name: Install Android API 36
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          SDK_ROOT="/usr/local/lib/android/sdk"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
@@ -46,6 +47,34 @@ jobs:
           gradle-version: "8.11.1"
       - name: Build standalone APK
         run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Verify APK package, version and launcher resources
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee /tmp/tasbihatak-badging.txt
+          grep -F "package: name='com.anouar.mofakira.tasbih' versionCode='2' versionName='1.1'" /tmp/tasbihatak-badging.txt
+          grep -F "application-label:'تسبيحتك'" /tmp/tasbihatak-badging.txt
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasbihatak-v1.1-build2-debug
+          path: ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator-smoke:
+    name: Install and launch standalone app on Intel Android emulator
+    needs: debug-apk
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tasbihatak-v1.1-build2-debug
+          path: ./artifacts
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Launch standalone app on Intel Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -58,7 +87,7 @@ jobs:
           disable-animations: true
           script: |
             APP_ID="com.anouar.mofakira.tasbih"
-            APK="ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk"
+            APK="artifacts/app-debug.apk"
             adb install "$APK"
             adb shell am force-stop "$APP_ID"
             adb shell am start -W -n "$APP_ID/.MainActivity"
@@ -72,9 +101,3 @@ jobs:
               echo "Standalone tasbih crashed during startup."
               exit 1
             fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: anwar-tasbih-standalone-debug
-          path: ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
