@@ -1477,6 +1477,7 @@ class NativeTasbihActivity : Activity() {
         }
         private val flowerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val leafPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         init {
@@ -1494,8 +1495,17 @@ class NativeTasbihActivity : Activity() {
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
 
-            // Soft floral ground and small tulip ornaments echo the approved web face.
-            canvas.drawColor(Color.rgb(255, 242, 241))
+            // Rounded blush ground and small tulip ornaments echo the approved web face.
+            backgroundPaint.shader = RadialGradient(
+                w * 0.48f, h * 0.44f, maxOf(w, h) * 0.82f,
+                intArrayOf(Color.rgb(255, 250, 244), Color.rgb(248, 221, 225), Color.rgb(238, 204, 211)),
+                null,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(
+                0f, 0f, w, h, dp(18).toFloat(), dp(18).toFloat(), backgroundPaint
+            )
+            backgroundPaint.shader = null
             drawTulip(canvas, w * 0.075f, h * 0.22f, dp(20).toFloat(), Color.rgb(221, 119, 145))
             drawTulip(canvas, w * 0.925f, h * 0.22f, dp(20).toFloat(), Color.rgb(222, 126, 153))
             drawTulip(canvas, w * 0.075f, h * 0.79f, dp(17).toFloat(), Color.rgb(235, 145, 164))
