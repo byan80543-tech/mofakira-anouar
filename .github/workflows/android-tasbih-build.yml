@@ -93,19 +93,18 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            APP_ID="com.anouar.tasbihatak"
             adb install ./artifacts/app-debug.apk
-            adb shell am force-stop "$APP_ID"
+            adb shell am force-stop com.anouar.tasbihatak
             # Resolve MAIN/LAUNCHER through Android instead of assuming the
             # Activity package matches applicationId (namespace may differ).
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP_ID"
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.anouar.tasbihatak
             sleep 8
-            if ! adb shell pidof "$APP_ID" >/dev/null; then
+            if ! adb shell pidof com.anouar.tasbihatak >/dev/null; then
               echo "Standalone tasbih process exited after launch."
               adb logcat -d -t 1200
               exit 1
             fi
-            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*$APP_ID|Process: $APP_ID"; then
+            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com\.anouar\.tasbihatak|Process: com\.anouar\.tasbihatak"; then
               echo "Standalone tasbih crashed during startup."
               exit 1
             fi
