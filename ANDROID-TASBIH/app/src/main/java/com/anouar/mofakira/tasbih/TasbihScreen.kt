@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -496,7 +497,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                     service.checkRecognitionSupport(
                         speechIntent("ar"),
                         context.mainExecutor,
-                        object : SpeechRecognizer.RecognitionSupportCallback {
+                        object : android.speech.RecognitionSupportCallback {
                             override fun onSupportResult(support: android.speech.RecognitionSupport) {
                                 if (!latestVoiceListening.value) return
                                 val installed = support.installedOnDeviceLanguages
@@ -527,7 +528,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                                         service.triggerModelDownload(
                                             downloadIntent,
                                             context.mainExecutor,
-                                            object : SpeechRecognizer.ModelDownloadListener {
+                                            object : android.speech.ModelDownloadListener {
                                                 override fun onProgress(progress: Int) = Unit
                                                 override fun onSuccess() {
                                                     voiceNotice("اكتمل تجهيز العربية على الجهاز. اضغط الميكروفون لبدء العد.")
