@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
+import android.media.MediaPlayer
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -16,6 +16,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.widget.Toast
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,12 +50,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -119,6 +123,19 @@ private data class TasbihSnapshot(
     val customDhikrs: List<String> = emptyList(),
     val removedOfficialDhikrs: List<String> = emptyList()
 )
+
+private data class LocalQuranTrack(
+    val title: String,
+    val assetPath: String
+)
+
+private val localQuranTracks = listOf(
+    LocalQuranTrack("سورة الإخلاص", "quran/al-ikhlas.mp3"),
+    LocalQuranTrack("سورة الفيل", "quran/al-fil.mp3"),
+    LocalQuranTrack("سورة العاديات", "quran/al-adiyat.mp3")
+)
+
+private const val LOCAL_ADHAN_ASSET = "adhan/beautiful-adhan.ogg"
 
 private data class OfficialDhikr(
     val id: String,
@@ -314,6 +331,15 @@ fun TasbihScreen(onBack: () -> Unit) {
     var customInput by remember { mutableStateOf("") }
     var voiceListening by remember { mutableStateOf(false) }
     var voiceMessage by remember { mutableStateOf("") }
+    var showQuranPicker by remember { mutableStateOf(false) }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var audioTitle by remember { mutableStateOf("") }
+    var audioMode by remember { mutableStateOf("") }
+    var audioPlaying by remember { mutableStateOf(false) }
+    var audioPrepared by remember { mutableStateOf(false) }
+    var audioStatus by remember { mutableStateOf("") }
+    var audioTrackIndex by remember { mutableIntStateOf(-1) }
+    var audioTempFile by remember { mutableStateOf<File?>(null) }
 
     val now by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -360,14 +386,13 @@ fun TasbihScreen(onBack: () -> Unit) {
         store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
     }
 
-    // Speech stays on-device. On Android 13+, inspect installed Arabic models first.
-    val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        runCatching {
-            SpeechRecognizer.isRecognitionAvailable(context) &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        }.getOrDefault(false)
+    // Android's configured speech provider is asked for Arabic first,
+    // then common Arabic locale variants are attempted if the provider rejects one.
+    val voiceServiceAvailable = runCatching {
+        SpeechRecognizer.isRecognitionAvailable(context)
+    }.getOrDefault(false)
     var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
-    var speechLanguage by remember { mutableStateOf("ar-MA") }
+    var speechLanguage by remember { mutableStateOf("ar") }
     val latestVoiceListening = rememberUpdatedState(voiceListening)
     val latestSpeechLanguage = rememberUpdatedState(speechLanguage)
 
@@ -375,7 +400,7 @@ fun TasbihScreen(onBack: () -> Unit) {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
     }
@@ -385,17 +410,17 @@ fun TasbihScreen(onBack: () -> Unit) {
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
-    fun beginLocalRecognition(service: SpeechRecognizer, language: String) {
+    fun beginArabicRecognition(service: SpeechRecognizer, language: String) {
         speechLanguage = language
         voiceListening = true
         runCatching { service.startListening(speechIntent(language)) }
             .onFailure {
                 voiceListening = false
-                voiceNotice("تعذر تشغيل الميكروفون المحلي. أعد المحاولة.")
+                voiceNotice("تعذر تشغيل التعرف العربي. تحقق من خدمة الصوت في إعدادات أندرويد.")
             }
     }
 
-    fun resumeLocalRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
+    fun resumeArabicRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
         scope.launch {
             delay(waitMs)
             if (latestVoiceListening.value) {
@@ -403,7 +428,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                     service.startListening(speechIntent(latestSpeechLanguage.value))
                 }.onFailure {
                     voiceListening = false
-                    voiceNotice("انتهت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
+                    voiceNotice("توقفت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
                 }
             }
         }
@@ -411,15 +436,15 @@ fun TasbihScreen(onBack: () -> Unit) {
 
     val startVoice: () -> Unit = {
         val service = runCatching {
-            if (!onDeviceVoiceAvailable) null
-            else recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(context).also {
+            if (!voiceServiceAvailable) null
+            else recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
                 recognizer = it
             }
         }.getOrNull()
 
         if (service == null) {
             voiceListening = false
-            voiceNotice("خدمة التعرف الصوتي المحلي غير متاحة على هذا الجهاز.")
+            voiceNotice("لا توجد خدمة تعرف صوتي مفعّلة على الجهاز.")
         } else {
             voiceListening = true
             service.setRecognitionListener(object : RecognitionListener {
@@ -433,25 +458,26 @@ fun TasbihScreen(onBack: () -> Unit) {
                     if (!latestVoiceListening.value) return
                     when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeLocalRecognition(service)
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeArabicRecognition(service)
 
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeLocalRecognition(service, 900L)
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeArabicRecognition(service, 900L)
 
                         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
                         SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
                             val fallback = when (latestSpeechLanguage.value) {
-                                "ar-MA" -> "ar-SA"
-                                "ar-SA" -> "ar"
+                                "ar" -> "ar-SA"
+                                "ar-SA" -> "ar-MA"
+                                "ar-MA" -> "ar-EG"
                                 else -> null
                             }
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && fallback != null) {
+                            if (fallback != null) {
                                 scope.launch {
                                     delay(300L)
-                                    if (latestVoiceListening.value) beginLocalRecognition(service, fallback)
+                                    if (latestVoiceListening.value) beginArabicRecognition(service, fallback)
                                 }
                             } else {
                                 voiceListening = false
-                                voiceNotice("نموذج العربية المحلي غير جاهز على الجهاز.")
+                                voiceNotice("خدمة الصوت لا توفر نموذجاً عربياً متاحاً. اختر العربية في إعدادات تحويل الكلام إلى نص.")
                             }
                         }
 
@@ -466,12 +492,12 @@ fun TasbihScreen(onBack: () -> Unit) {
                         SpeechRecognizer.ERROR_CLIENT,
                         SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> {
                             voiceListening = false
-                            voiceNotice("توقفت خدمة التعرف المحلية. أعد المحاولة بعد قليل.")
+                            voiceNotice("تعذرت خدمة التعرف الصوتي من أندرويد. أعد المحاولة.")
                         }
 
                         else -> {
                             voiceListening = false
-                            voiceNotice("تعذر استمرار العد الصوتي المحلي.")
+                            voiceNotice("تعذر استمرار العد الصوتي.")
                         }
                     }
                 }
@@ -485,85 +511,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                     }.orEmpty()
                     val matches = countPhraseMatches(best, latestDhikr.value)
                     if (matches > 0) latestAddCount.value(matches)
-                    if (latestVoiceListening.value) resumeLocalRecognition(service, 350L)
+                    if (latestVoiceListening.value) resumeArabicRecognition(service, 350L)
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                runCatching {
-                    service.checkRecognitionSupport(
-                        speechIntent("ar"),
-                        context.mainExecutor,
-                        object : android.speech.RecognitionSupportCallback {
-                            override fun onSupportResult(support: android.speech.RecognitionSupport) {
-                                if (!latestVoiceListening.value) return
-                                val installed = support.installedOnDeviceLanguages
-                                val preferredInstalled = listOf("ar-MA", "ar-SA", "ar")
-                                    .firstOrNull { it in installed }
-                                    ?: installed.firstOrNull { it.startsWith("ar") }
-
-                                if (preferredInstalled != null) {
-                                    beginLocalRecognition(service, preferredInstalled)
-                                    return
-                                }
-
-                                val downloadable = listOf("ar-MA", "ar-SA", "ar")
-                                    .firstOrNull { it in support.supportedOnDeviceLanguages }
-                                    ?: support.supportedOnDeviceLanguages.firstOrNull { it.startsWith("ar") }
-
-                                if (downloadable == null) {
-                                    voiceListening = false
-                                    voiceNotice("لا تتوفر حزمة عربية للتعرف الصوتي المحلي على هذا الجهاز.")
-                                    return
-                                }
-
-                                voiceListening = false
-                                speechLanguage = downloadable
-                                val downloadIntent = speechIntent(downloadable)
-                                runCatching {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                        service.triggerModelDownload(
-                                            downloadIntent,
-                                            context.mainExecutor,
-                                            object : android.speech.ModelDownloadListener {
-                                                override fun onProgress(progress: Int) = Unit
-                                                override fun onSuccess() {
-                                                    voiceNotice("اكتمل تجهيز العربية على الجهاز. اضغط الميكروفون لبدء العد.")
-                                                }
-                                                override fun onScheduled() {
-                                                    voiceNotice("جُدول تنزيل حزمة العربية على الجهاز. أعد المحاولة بعد اكتماله.")
-                                                }
-                                                override fun onError(error: Int) {
-                                                    voiceNotice("تعذر تجهيز حزمة العربية المحلية.")
-                                                }
-                                            }
-                                        )
-                                    } else {
-                                        service.triggerModelDownload(downloadIntent)
-                                        voiceNotice("بدأ تجهيز حزمة العربية على الجهاز. أعد المحاولة بعد اكتمالها.")
-                                    }
-                                }.onFailure {
-                                    voiceNotice("تعذر طلب حزمة العربية من خدمة الجهاز.")
-                                }
-                            }
-
-                            override fun onError(error: Int) {
-                                if (!latestVoiceListening.value) return
-                                voiceListening = false
-                                voiceNotice("تعذر فحص حزمة التعرف العربية المحلية.")
-                            }
-                        }
-                    )
-                }.onFailure {
-                    voiceListening = false
-                    voiceNotice("تعذر تهيئة التعرف الصوتي المحلي.")
-                }
-            } else {
-                beginLocalRecognition(service, "ar-MA")
-            }
+            beginArabicRecognition(service, "ar")
         }
     }
 
@@ -575,6 +529,7 @@ fun TasbihScreen(onBack: () -> Unit) {
     BackHandler {
         when {
             showNoteEditor -> showNoteEditor = false
+            showQuranPicker -> showQuranPicker = false
             voiceListening -> stopVoice()
             else -> onBack()
         }
@@ -586,24 +541,123 @@ fun TasbihScreen(onBack: () -> Unit) {
         else voiceNotice("لم يُمنح إذن الميكروفون.")
     }
 
+    fun stopAudio() {
+        val current = audioPlayer
+        audioPlayer = null
+        runCatching { current?.release() }
+        runCatching { audioTempFile?.delete() }
+        audioTempFile = null
+        audioPrepared = false
+        audioPlaying = false
+        audioMode = ""
+        audioTitle = ""
+        audioStatus = ""
+        audioTrackIndex = -1
+    }
+
+    fun playLocalAudio(assetPath: String, title: String, mode: String, trackIndex: Int = -1) {
+        stopAudio()
+        val player = MediaPlayer()
+        audioPlayer = player
+        audioTitle = title
+        audioMode = mode
+        audioTrackIndex = trackIndex
+        audioStatus = "جارٍ تجهيز الصوت المحلي"
+
+        runCatching {
+            // Copy from APK assets into private cache: this also works when aapt compresses the media asset.
+            val suffix = if (assetPath.endsWith(".ogg", ignoreCase = true)) ".ogg" else ".mp3"
+            val cachedAudio = File(context.cacheDir, "tasbihatak-${System.nanoTime()}$suffix")
+            context.assets.open(assetPath).use { input ->
+                cachedAudio.outputStream().use { output -> input.copyTo(output) }
+            }
+            audioTempFile = cachedAudio
+            player.setDataSource(cachedAudio.absolutePath)
+            player.setOnPreparedListener {
+                if (audioPlayer === player) {
+                    audioPrepared = true
+                    player.start()
+                    audioPlaying = true
+                    audioStatus = "يعمل من داخل التطبيق"
+                } else {
+                    runCatching { player.release() }
+                }
+            }
+            player.setOnCompletionListener {
+                if (audioPlayer === player) {
+                    if (mode == "radio") {
+                        val nextIndex = (trackIndex + 1) % localQuranTracks.size
+                        val nextTrack = localQuranTracks[nextIndex]
+                        playLocalAudio(nextTrack.assetPath, nextTrack.title, "radio", nextIndex)
+                    } else {
+                        stopAudio()
+                    }
+                }
+            }
+            player.setOnErrorListener { _, _, _ ->
+                if (audioPlayer === player) {
+                    stopAudio()
+                    Toast.makeText(context, "تعذر تشغيل المقطع الصوتي المحلي.", Toast.LENGTH_SHORT).show()
+                }
+                true
+            }
+            player.prepareAsync()
+        }.onFailure {
+            if (audioPlayer === player) stopAudio()
+            else runCatching { audioTempFile?.delete() }
+            runCatching { player.release() }
+            Toast.makeText(context, "ملف الصوت غير موجود داخل التطبيق.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun toggleRadioPlayback() {
+        if (audioMode == "radio" && audioPlayer != null) {
+            stopAudio()
+            return
+        }
+        if (voiceListening) stopVoice()
+        val firstTrack = localQuranTracks.first()
+        playLocalAudio(firstTrack.assetPath, firstTrack.title, "radio", 0)
+    }
+
+    fun toggleAdhanPlayback() {
+        if (audioMode == "adhan" && audioPlayer != null) {
+            stopAudio()
+            return
+        }
+        if (voiceListening) stopVoice()
+        playLocalAudio(LOCAL_ADHAN_ASSET, "الأذان", "adhan")
+    }
+
+    fun toggleAudioPause() {
+        val player = audioPlayer ?: return
+        if (!audioPrepared) return
+        runCatching {
+            if (audioPlaying) {
+                player.pause()
+                audioPlaying = false
+                audioStatus = "متوقف مؤقتاً"
+            } else {
+                player.start()
+                audioPlaying = true
+                audioStatus = "يعمل من داخل التطبيق"
+            }
+        }.onFailure {
+            Toast.makeText(context, "تعذر التحكم في مشغل الصوت.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     DisposableEffect(context) {
         onDispose {
             voiceListening = false
             runCatching { recognizer?.cancel() }
             runCatching { recognizer?.destroy() }
             recognizer = null
-        }
-    }
-
-    fun openAnwarService(service: String) {
-        val destination = Uri.parse("https://mofakira-anouar.pages.dev/mofakira-anouar/")
-            .buildUpon()
-            .appendQueryParameter("anwarService", service)
-            .build()
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, destination))
-        }.onFailure {
-            Toast.makeText(context, "تعذر فتح الخدمة الآن.", Toast.LENGTH_SHORT).show()
+            val currentPlayer = audioPlayer
+            audioPlayer = null
+            runCatching { currentPlayer?.release() }
+            runCatching { audioTempFile?.delete() }
+            audioTempFile = null
         }
     }
 
@@ -797,43 +851,20 @@ fun TasbihScreen(onBack: () -> Unit) {
                             }
 
                             Spacer(Modifier.height(if (compact) 4.dp else 7.dp))
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth().height(if (compact) 48.dp else 56.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (compact) 42.dp else 48.dp)
-                                        .shadow(3.dp, CircleShape)
-                                        .clip(CircleShape)
-                                        .background(palette.surface)
-                                        .border(1.5.dp, palette.gold, CircleShape)
-                                        .clickable { openAnwarService("radio") },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Default.Radio,
-                                        contentDescription = "فتح الإذاعة",
-                                        tint = palette.green,
-                                        modifier = Modifier.size(27.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(6.dp))
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        dhikr,
-                                        color = palette.ink,
-                                        fontSize = if (compact) 16.sp else 18.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                    Text("✦  ❀  ✦", color = palette.gold, fontSize = 12.sp, lineHeight = 14.sp)
-                                }
+                                Text(
+                                    dhikr,
+                                    color = palette.ink,
+                                    fontSize = if (compact) 16.sp else 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                                Text("✦  ❀  ✦", color = palette.gold, fontSize = 12.sp, lineHeight = 14.sp)
                             }
 
                             Spacer(Modifier.height(if (compact) 1.dp else 5.dp))
@@ -896,20 +927,51 @@ fun TasbihScreen(onBack: () -> Unit) {
                         }
                     }
 
+                    if (audioTitle.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 3.dp)
+                                .clip(CircleShape)
+                                .background(palette.surface)
+                                .border(1.dp, palette.gold, CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(audioTitle, color = palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(audioStatus, color = palette.muted, fontSize = 9.sp, maxLines = 1)
+                            }
+                            IconButton(
+                                onClick = { toggleAudioPause() },
+                                enabled = audioPrepared,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    if (audioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (audioPlaying) "إيقاف مؤقت" else "استئناف",
+                                    tint = palette.green
+                                )
+                            }
+                            IconButton(onClick = { stopAudio() }, modifier = Modifier.size(38.dp)) {
+                                Icon(Icons.Default.Stop, contentDescription = "إيقاف الصوت", tint = palette.green)
+                            }
+                        }
+                    }
+
                     TasbihBottomNavigationBar(
                         palette = palette,
                         voiceListening = voiceListening,
-                        onQuran = { openAnwarService("quran") },
-                        onRadio = { openAnwarService("radio") },
+                        onQuran = { showQuranPicker = true },
+                        onRadio = { toggleRadioPlayback() },
                         onNotebook = {
                             if (voiceListening) stopVoice()
                             showNoteEditor = true
                         },
+                        onAdhan = { toggleAdhanPlayback() },
                         onVoice = {
                             if (voiceListening) {
                                 stopVoice()
-                            } else if (!onDeviceVoiceAvailable) {
-                                voiceNotice("التعرف الصوتي المحلي غير متاح على هذا الجهاز.")
                             } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 startVoice()
                             } else {
@@ -920,6 +982,38 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showQuranPicker) {
+        AlertDialog(
+            onDismissRequest = { showQuranPicker = false },
+            title = { Text("تلاوات قرآنية محلية") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().height(220.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "مقاطع صوتية مضمّنة تعمل دون اتصال أو فتح صفحات خارجية.",
+                        color = palette.muted,
+                        fontSize = 12.sp
+                    )
+                    localQuranTracks.forEachIndexed { index, track ->
+                        TextButton(
+                            onClick = {
+                                playLocalAudio(track.assetPath, track.title, "quran", index)
+                                showQuranPicker = false
+                            }
+                        ) {
+                            Text(track.title, color = palette.green, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQuranPicker = false }) { Text("إغلاق") }
+            }
+        )
     }
 
     if (showManageDialog) {
@@ -1028,10 +1122,10 @@ private fun TasbihBottomNavigationBar(
     onQuran: () -> Unit,
     onRadio: () -> Unit,
     onNotebook: () -> Unit,
-    onVoice: () -> Unit
+    onVoice: () -> Unit,
+    onAdhan: () -> Unit
 ) {
-    // MainActivity uses RTL: list children from the right edge to the left edge
-    // so the visible bar reads Quran | Radio | + | Voice | Notebook.
+    // RTL visual order: Quran | Radio | + | Voice | Adhan.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1046,9 +1140,9 @@ private fun TasbihBottomNavigationBar(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         TasbihFooterAction(
-            icon = Icons.Default.EditNote,
-            label = "مفكرتي",
-            onClick = onNotebook,
+            icon = Icons.Default.VolumeUp,
+            label = "الأذان",
+            onClick = onAdhan,
             modifier = Modifier.weight(1f)
         )
         TasbihFooterDivider(palette.gold)
