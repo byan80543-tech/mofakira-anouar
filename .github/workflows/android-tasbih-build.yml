@@ -97,7 +97,7 @@ jobs:
             adb shell am force-stop com.anouar.tasbihatak
             # Resolve MAIN/LAUNCHER through Android instead of assuming the
             # Activity package matches applicationId (namespace may differ).
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.anouar.tasbihatak
+            adb shell am start -W -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
             sleep 8
             if ! adb shell pidof com.anouar.tasbihatak >/dev/null; then
               echo "Standalone tasbih process exited after launch."
