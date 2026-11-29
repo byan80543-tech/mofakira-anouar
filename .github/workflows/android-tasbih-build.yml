@@ -44,7 +44,7 @@ jobs:
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.11.1"
+          gradle-version: "8.13"
       - name: Restore stable debug signing key
         uses: actions/cache@v4
         with:
@@ -94,33 +94,26 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             mkdir -p ./artifacts
             trap 'adb logcat -d -v threadtime > ./artifacts/startup-logcat.txt 2>&1 || true' EXIT
             adb install ./artifacts/app-debug.apk
             adb shell pm clear com.anouar.tasbihatak
             adb logcat -c
             adb shell am force-stop com.anouar.tasbihatak
-            adb shell am start -W -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
-            sleep 12
+            adb shell am start -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
+            sleep 18
             adb logcat -d -v threadtime > ./artifacts/startup-logcat.txt
-            if ! adb shell pidof com.anouar.tasbihatak >/dev/null; then
-              echo "Standalone tasbih process exited after launch."
-              tail -n 400 ./artifacts/startup-logcat.txt
-              exit 1
-            fi
-            if grep -E "FATAL EXCEPTION|Process: com\\.anouar\\.tasbihatak|Unable to start activity.*com\\.anouar\\.tasbihatak" ./artifacts/startup-logcat.txt; then
-              echo "Standalone tasbih crashed during startup."
-              tail -n 400 ./artifacts/startup-logcat.txt
-              exit 1
-            fi
-            echo "Android 14 startup smoke test passed; process remained alive for 12 seconds."
-
+            adb shell pidof com.anouar.tasbihatak > ./artifacts/app-pid.txt
+            test -s ./artifacts/app-pid.txt || (echo "Tasbihatak process is not running after startup." && tail -n 250 ./artifacts/startup-logcat.txt && exit 1)
+            grep -E "FATAL EXCEPTION|Process: com\\.anouar\\.tasbihatak|Unable to start activity.*com\\.anouar\\.tasbihatak" ./artifacts/startup-logcat.txt > ./artifacts/crash-summary.txt || true
+            test ! -s ./artifacts/crash-summary.txt || (cat ./artifacts/crash-summary.txt && exit 1)
+            echo "Android 14 startup smoke test passed; app process remained alive for 18 seconds."
       - name: Upload Android 14 startup log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tasbihatak-android14-startup-log
-          path: ./artifacts/startup-logcat.txt
+          path: ./artifacts/
           if-no-files-found: ignore
           retention-days: 7
