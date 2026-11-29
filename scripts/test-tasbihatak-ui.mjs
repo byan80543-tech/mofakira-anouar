@@ -41,7 +41,7 @@ assert.match(screen, /https:\/\/mofakira-anouar\.pages\.dev\/mofakira-anouar\//)
 assert.doesNotMatch(manifest, /android\.permission\.INTERNET/, 'standalone tasbih remains without app internet permission');
 assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
 
-assert.match(appCore, /new URLSearchParams\(window\.location\.search\)\.get\('anwarService'\)/);
+assert.match(appCore, /serviceQueryMatch=String\(window\.location&&window\.location\.href/);
 assert.match(appCore, /requestedService==='quran'\|\|requestedService==='radio'/);
 assert.match(appCore, /button\.dataset\.anwarService===requestedService/);
 assert.match(appCore, /requestedButton\.click\(\)/);
