@@ -90,22 +90,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
             adb install ./artifacts/app-debug.apk
             adb shell am force-stop com.anouar.tasbihatak
-            # Resolve MAIN/LAUNCHER through Android instead of assuming the
-            # Activity package matches applicationId (namespace may differ).
-            adb shell am start -W -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
-            sleep 8
-            if ! adb shell pidof com.anouar.tasbihatak >/dev/null; then
-              echo "Standalone tasbih process exited after launch."
-              adb logcat -d -t 1200
-              exit 1
-            fi
-            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com\.anouar\.tasbihatak|Process: com\.anouar\.tasbihatak"; then
-              echo "Standalone tasbih crashed during startup."
-              exit 1
-            fi
+            adb shell am start -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
+            sleep 10
+            adb shell pidof com.anouar.tasbihatak >/dev/null || { echo "Standalone tasbih process exited after launch."; adb logcat -d -t 1200; exit 1; }
+            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com\\.anouar\\.tasbihatak|Process: com\\.anouar\\.tasbihatak"; then echo "Standalone tasbih crashed during startup."; exit 1; fi
