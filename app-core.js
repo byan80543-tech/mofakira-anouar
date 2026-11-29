@@ -4819,7 +4819,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  if(closePanelButton)closePanelButton.addEventListener('click',()=>{resetServiceHistory();showHome(false)});
 
  // Native Tasbihatak shortcuts open the matching service directly in the PWA.
- const requestedService=new URLSearchParams(window.location.search).get('anwarService');
+ const serviceQueryMatch=String(window.location&&window.location.href||'').match(/[?&]anwarService=([^&#]*)/);
+ const requestedService=serviceQueryMatch?decodeURIComponent(serviceQueryMatch[1].replace(/\\+/g,' ')):'';
  if(requestedService==='quran'||requestedService==='radio'){
   requestAnimationFrame(()=>{
    if(launcher)launcher.click();
