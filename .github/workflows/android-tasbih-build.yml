@@ -83,7 +83,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Launch standalone app on Intel Android emulator
+      - name: Launch standalone app on Android 14 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -95,6 +95,8 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
+            mkdir -p ./artifacts
+            trap 'adb logcat -d -v threadtime > ./artifacts/startup-logcat.txt 2>&1 || true' EXIT
             adb install ./artifacts/app-debug.apk
             adb shell pm clear com.anouar.tasbihatak
             adb logcat -c
@@ -113,3 +115,12 @@ jobs:
               exit 1
             fi
             echo "Android 14 startup smoke test passed; process remained alive for 12 seconds."
+
+      - name: Upload Android 14 startup log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tasbihatak-android14-startup-log
+          path: ./artifacts/startup-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 7
