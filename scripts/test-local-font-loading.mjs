@@ -37,11 +37,11 @@ assert.ok(core.includes('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.
   'PDF rendering library remains on its explicit export path with its integrity value');
 
 // Update cache-busted references and the app-shell revision for the new source.
-assert.ok((html.match(/app-core\.js\?v=20261127-86/g)||[]).length>=2,
+assert.ok((html.match(/app-core\.js\?v=20261129-87/g)||[]).length>=2,
   'both app-core references use the new asset revision');
-assert.ok(!html.includes('app-core.js?v=20261127-85'),
+assert.ok(!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
-assert.ok(worker.includes("const CACHE_NAME='anwar-shell-2026-11-27-v254';"),
+assert.ok(worker.includes("const CACHE_NAME='anwar-shell-2026-11-29-v255';"),
   'service worker shell cache revision is advanced');
 
 console.log('Deferred third-party font loading privacy tests passed.');

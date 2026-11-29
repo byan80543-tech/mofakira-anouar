@@ -4817,4 +4817,20 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  if(launcher)launcher.addEventListener('click',()=>{resetServiceHistory();showHome(false)});
  const closePanelButton=document.getElementById('closeRadioPanel');
  if(closePanelButton)closePanelButton.addEventListener('click',()=>{resetServiceHistory();showHome(false)});
+
+ // Native Tasbihatak shortcuts open the matching service directly in the PWA.
+ const serviceQueryMatch=String(window.location&&window.location.href||'').match(/[?&]anwarService=([^&#]*)/);
+ const requestedService=serviceQueryMatch?decodeURIComponent(serviceQueryMatch[1].replace(/\+/g,' ')):'';
+ if(requestedService==='quran'||requestedService==='radio'){
+  requestAnimationFrame(()=>{
+   if(launcher)launcher.click();
+   const requestedButton=serviceButtons.find(button=>button.dataset.anwarService===requestedService);
+   if(requestedButton)requestedButton.click();
+   try{
+    const cleanUrl=new URL(window.location.href);
+    cleanUrl.searchParams.delete('anwarService');
+    window.history.replaceState(window.history.state,'',cleanUrl.toString());
+   }catch(error){console.warn('تعذر تنظيف رابط الخدمة',error)}
+  });
+ }
 })();

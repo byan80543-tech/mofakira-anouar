@@ -4,7 +4,7 @@
  * v254 refreshes the shell after deferring third-party typography requests.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-27-v254';
+const CACHE_NAME='anwar-shell-2026-11-29-v255';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

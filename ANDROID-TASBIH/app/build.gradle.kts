@@ -10,8 +10,8 @@ android {
         applicationId = "com.anouar.tasbihatak"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.2"
+        versionCode = 2
+        versionName = "1.3"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
