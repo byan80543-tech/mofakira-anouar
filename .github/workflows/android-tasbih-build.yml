@@ -44,7 +44,7 @@ jobs:
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.11.1"
+          gradle-version: "8.13"
       - name: Restore stable debug signing key
         uses: actions/cache@v4
         with:
@@ -65,28 +65,28 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: tasbihatak-v1.2-build1-debug
+          name: tasbihatak-v1.2-api34-debug
           path: ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
   emulator-smoke:
-    name: Install and launch standalone app on Intel Android emulator
+    name: Install and launch standalone app on Android 14 emulator
     needs: debug-apk
     runs-on: macos-15-intel
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: tasbihatak-v1.2-build1-debug
+          name: tasbihatak-v1.2-api34-debug
           path: ./artifacts
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - name: Launch standalone app on Intel Android emulator
+      - name: Launch standalone app on Android 14 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -94,9 +94,26 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
+            set -eu
+            mkdir -p ./artifacts
+            trap 'adb logcat -d -v threadtime > ./artifacts/startup-logcat.txt 2>&1 || true' EXIT
             adb install ./artifacts/app-debug.apk
+            adb shell pm clear com.anouar.tasbihatak
+            adb logcat -c
             adb shell am force-stop com.anouar.tasbihatak
             adb shell am start -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
-            sleep 10
-            adb shell pidof com.anouar.tasbihatak >/dev/null || { echo "Standalone tasbih process exited after launch."; adb logcat -d -t 1200; exit 1; }
-            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com\\.anouar\\.tasbihatak|Process: com\\.anouar\\.tasbihatak"; then echo "Standalone tasbih crashed during startup."; exit 1; fi
+            sleep 18
+            adb logcat -d -v threadtime > ./artifacts/startup-logcat.txt
+            adb shell pidof com.anouar.tasbihatak > ./artifacts/app-pid.txt
+            test -s ./artifacts/app-pid.txt || (echo "Tasbihatak process is not running after startup." && tail -n 250 ./artifacts/startup-logcat.txt && exit 1)
+            grep -E "FATAL EXCEPTION|Process: com\\.anouar\\.tasbihatak|Unable to start activity.*com\\.anouar\\.tasbihatak" ./artifacts/startup-logcat.txt > ./artifacts/crash-summary.txt || true
+            test ! -s ./artifacts/crash-summary.txt || (cat ./artifacts/crash-summary.txt && exit 1)
+            echo "Android 14 startup smoke test passed; app process remained alive for 18 seconds."
+      - name: Upload Android 14 startup log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tasbihatak-android14-startup-log
+          path: ./artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
