@@ -403,6 +403,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
 
                 override fun onError(error: Int) {
+                    if (!voiceListening) return
                     if (voiceListening && (
                         error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                         error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
@@ -1238,40 +1239,6 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
             ),
             radius = 3.4.dp.toPx(),
             center = center
-        )
-    }
-}
-
-@Composable
-private fun TasbihTassel(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 22.dp, height = 38.dp)) {
-        val gold = Brush.horizontalGradient(
-            listOf(Color(0xFF79521D), Color(0xFFE6C16F), Color(0xFF9B6B28))
-        )
-        drawRoundRect(
-            brush = gold,
-            topLeft = Offset(size.width * 0.37f, 0f),
-            size = androidx.compose.ui.geometry.Size(size.width * 0.28f, size.height * 0.23f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
-        )
-        val fringeTop = size.height * 0.18f
-        val fringeBottom = size.height * 0.92f
-        for (i in 0..7) {
-            val x = size.width * (0.18f + i * 0.09f)
-            drawLine(
-                brush = gold,
-                start = Offset(x, fringeTop),
-                end = Offset(size.width * 0.5f + (x - size.width * 0.5f) * 0.85f, fringeBottom - kotlin.math.abs(i - 3.5f) * 1.4f),
-                strokeWidth = 2.2.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-        }
-        drawLine(
-            color = Color(0xFFB88A3E),
-            start = Offset(size.width * 0.5f, 2.dp.toPx()),
-            end = Offset(size.width * 0.5f, fringeTop + 2.dp.toPx()),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round
         )
     }
 }
