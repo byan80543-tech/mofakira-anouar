@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
+import android.media.MediaPlayer
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -49,12 +49,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -314,6 +317,14 @@ fun TasbihScreen(onBack: () -> Unit) {
     var customInput by remember { mutableStateOf("") }
     var voiceListening by remember { mutableStateOf(false) }
     var voiceMessage by remember { mutableStateOf("") }
+    var showQuranPicker by remember { mutableStateOf(false) }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var audioTitle by remember { mutableStateOf("") }
+    var audioMode by remember { mutableStateOf("") }
+    var audioPlaying by remember { mutableStateOf(false) }
+    var audioPrepared by remember { mutableStateOf(false) }
+    var audioStatus by remember { mutableStateOf("") }
+    var audioTrackIndex by remember { mutableIntStateOf(-1) }
 
     val now by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -360,14 +371,13 @@ fun TasbihScreen(onBack: () -> Unit) {
         store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
     }
 
-    // Speech stays on-device. On Android 13+, inspect installed Arabic models first.
-    val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        runCatching {
-            SpeechRecognizer.isRecognitionAvailable(context) &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        }.getOrDefault(false)
+    // Android's configured speech provider is asked for Arabic first,
+    // then common Arabic locale variants are attempted if the provider rejects one.
+    val voiceServiceAvailable = runCatching {
+        SpeechRecognizer.isRecognitionAvailable(context)
+    }.getOrDefault(false)
     var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
-    var speechLanguage by remember { mutableStateOf("ar-MA") }
+    var speechLanguage by remember { mutableStateOf("ar") }
     val latestVoiceListening = rememberUpdatedState(voiceListening)
     val latestSpeechLanguage = rememberUpdatedState(speechLanguage)
 
@@ -375,7 +385,7 @@ fun TasbihScreen(onBack: () -> Unit) {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
     }
@@ -385,17 +395,17 @@ fun TasbihScreen(onBack: () -> Unit) {
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
-    fun beginLocalRecognition(service: SpeechRecognizer, language: String) {
+    fun beginArabicRecognition(service: SpeechRecognizer, language: String) {
         speechLanguage = language
         voiceListening = true
         runCatching { service.startListening(speechIntent(language)) }
             .onFailure {
                 voiceListening = false
-                voiceNotice("تعذر تشغيل الميكروفون المحلي. أعد المحاولة.")
+                voiceNotice("تعذر تشغيل التعرف العربي. تحقق من خدمة الصوت في إعدادات أندرويد.")
             }
     }
 
-    fun resumeLocalRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
+    fun resumeArabicRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
         scope.launch {
             delay(waitMs)
             if (latestVoiceListening.value) {
@@ -403,7 +413,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                     service.startListening(speechIntent(latestSpeechLanguage.value))
                 }.onFailure {
                     voiceListening = false
-                    voiceNotice("انتهت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
+                    voiceNotice("توقفت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
                 }
             }
         }
@@ -411,15 +421,15 @@ fun TasbihScreen(onBack: () -> Unit) {
 
     val startVoice: () -> Unit = {
         val service = runCatching {
-            if (!onDeviceVoiceAvailable) null
-            else recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(context).also {
+            if (!voiceServiceAvailable) null
+            else recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
                 recognizer = it
             }
         }.getOrNull()
 
         if (service == null) {
             voiceListening = false
-            voiceNotice("خدمة التعرف الصوتي المحلي غير متاحة على هذا الجهاز.")
+            voiceNotice("لا توجد خدمة تعرف صوتي مفعّلة على الجهاز.")
         } else {
             voiceListening = true
             service.setRecognitionListener(object : RecognitionListener {
@@ -433,25 +443,26 @@ fun TasbihScreen(onBack: () -> Unit) {
                     if (!latestVoiceListening.value) return
                     when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeLocalRecognition(service)
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeArabicRecognition(service)
 
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeLocalRecognition(service, 900L)
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeArabicRecognition(service, 900L)
 
                         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
                         SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
                             val fallback = when (latestSpeechLanguage.value) {
-                                "ar-MA" -> "ar-SA"
-                                "ar-SA" -> "ar"
+                                "ar" -> "ar-SA"
+                                "ar-SA" -> "ar-MA"
+                                "ar-MA" -> "ar-EG"
                                 else -> null
                             }
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && fallback != null) {
+                            if (fallback != null) {
                                 scope.launch {
                                     delay(300L)
-                                    if (latestVoiceListening.value) beginLocalRecognition(service, fallback)
+                                    if (latestVoiceListening.value) beginArabicRecognition(service, fallback)
                                 }
                             } else {
                                 voiceListening = false
-                                voiceNotice("نموذج العربية المحلي غير جاهز على الجهاز.")
+                                voiceNotice("خدمة الصوت لا توفر نموذجاً عربياً متاحاً. اختر العربية في إعدادات تحويل الكلام إلى نص.")
                             }
                         }
 
@@ -466,12 +477,12 @@ fun TasbihScreen(onBack: () -> Unit) {
                         SpeechRecognizer.ERROR_CLIENT,
                         SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> {
                             voiceListening = false
-                            voiceNotice("توقفت خدمة التعرف المحلية. أعد المحاولة بعد قليل.")
+                            voiceNotice("تعذرت خدمة التعرف الصوتي من أندرويد. أعد المحاولة.")
                         }
 
                         else -> {
                             voiceListening = false
-                            voiceNotice("تعذر استمرار العد الصوتي المحلي.")
+                            voiceNotice("تعذر استمرار العد الصوتي.")
                         }
                     }
                 }
@@ -485,85 +496,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                     }.orEmpty()
                     val matches = countPhraseMatches(best, latestDhikr.value)
                     if (matches > 0) latestAddCount.value(matches)
-                    if (latestVoiceListening.value) resumeLocalRecognition(service, 350L)
+                    if (latestVoiceListening.value) resumeArabicRecognition(service, 350L)
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                runCatching {
-                    service.checkRecognitionSupport(
-                        speechIntent("ar"),
-                        context.mainExecutor,
-                        object : android.speech.RecognitionSupportCallback {
-                            override fun onSupportResult(support: android.speech.RecognitionSupport) {
-                                if (!latestVoiceListening.value) return
-                                val installed = support.installedOnDeviceLanguages
-                                val preferredInstalled = listOf("ar-MA", "ar-SA", "ar")
-                                    .firstOrNull { it in installed }
-                                    ?: installed.firstOrNull { it.startsWith("ar") }
-
-                                if (preferredInstalled != null) {
-                                    beginLocalRecognition(service, preferredInstalled)
-                                    return
-                                }
-
-                                val downloadable = listOf("ar-MA", "ar-SA", "ar")
-                                    .firstOrNull { it in support.supportedOnDeviceLanguages }
-                                    ?: support.supportedOnDeviceLanguages.firstOrNull { it.startsWith("ar") }
-
-                                if (downloadable == null) {
-                                    voiceListening = false
-                                    voiceNotice("لا تتوفر حزمة عربية للتعرف الصوتي المحلي على هذا الجهاز.")
-                                    return
-                                }
-
-                                voiceListening = false
-                                speechLanguage = downloadable
-                                val downloadIntent = speechIntent(downloadable)
-                                runCatching {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                        service.triggerModelDownload(
-                                            downloadIntent,
-                                            context.mainExecutor,
-                                            object : android.speech.ModelDownloadListener {
-                                                override fun onProgress(progress: Int) = Unit
-                                                override fun onSuccess() {
-                                                    voiceNotice("اكتمل تجهيز العربية على الجهاز. اضغط الميكروفون لبدء العد.")
-                                                }
-                                                override fun onScheduled() {
-                                                    voiceNotice("جُدول تنزيل حزمة العربية على الجهاز. أعد المحاولة بعد اكتماله.")
-                                                }
-                                                override fun onError(error: Int) {
-                                                    voiceNotice("تعذر تجهيز حزمة العربية المحلية.")
-                                                }
-                                            }
-                                        )
-                                    } else {
-                                        service.triggerModelDownload(downloadIntent)
-                                        voiceNotice("بدأ تجهيز حزمة العربية على الجهاز. أعد المحاولة بعد اكتمالها.")
-                                    }
-                                }.onFailure {
-                                    voiceNotice("تعذر طلب حزمة العربية من خدمة الجهاز.")
-                                }
-                            }
-
-                            override fun onError(error: Int) {
-                                if (!latestVoiceListening.value) return
-                                voiceListening = false
-                                voiceNotice("تعذر فحص حزمة التعرف العربية المحلية.")
-                            }
-                        }
-                    )
-                }.onFailure {
-                    voiceListening = false
-                    voiceNotice("تعذر تهيئة التعرف الصوتي المحلي.")
-                }
-            } else {
-                beginLocalRecognition(service, "ar-MA")
-            }
+            beginArabicRecognition(service, "ar")
         }
     }
 
