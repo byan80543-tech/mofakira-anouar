@@ -96,30 +96,16 @@ jobs:
             APP_ID="com.anouar.tasbihatak"
             adb install ./artifacts/app-debug.apk
             adb shell am force-stop "$APP_ID"
-            LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$APP_ID" | tr -d '\\r' | tail -n 1)"
-            if [ -z "$LAUNCHER_COMPONENT" ]; then
-              echo "Could not resolve the installed APK launcher activity."
-              adb shell dumpsys package "$APP_ID"
-              exit 1
-            fi
-            case "$LAUNCHER_COMPONENT" in
-              "$APP_ID"/*) ;;
-              *)
-                echo "Resolved launcher does not belong to $APP_ID: $LAUNCHER_COMPONENT"
-                exit 1
-                ;;
-            esac
-            echo "Launching resolved activity: $LAUNCHER_COMPONENT"
-            adb shell am start -W -n "$LAUNCHER_COMPONENT"
+            # Resolve MAIN/LAUNCHER through Android instead of assuming the
+            # Activity package matches applicationId (namespace may differ).
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP_ID"
             sleep 8
-            adb shell pidof com.anouar.tasbihatak
-            if [ $? -ne 0 ]; then
+            if ! adb shell pidof "$APP_ID" >/dev/null; then
               echo "Standalone tasbih process exited after launch."
               adb logcat -d -t 1200
               exit 1
             fi
-            adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com.anouar.tasbihatak|Process: com.anouar.tasbihatak"
-            if [ $? -eq 0 ]; then
+            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*$APP_ID|Process: $APP_ID"; then
               echo "Standalone tasbih crashed during startup."
               exit 1
             fi
