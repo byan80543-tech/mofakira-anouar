@@ -93,9 +93,24 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
+            APP_ID="com.anouar.tasbihatak"
             adb install ./artifacts/app-debug.apk
-            adb shell am force-stop com.anouar.tasbihatak
-            adb shell am start -W -n com.anouar.tasbihatak/.MainActivity
+            adb shell am force-stop "$APP_ID"
+            LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$APP_ID" | tr -d '\\r' | tail -n 1)"
+            if [ -z "$LAUNCHER_COMPONENT" ]; then
+              echo "Could not resolve the installed APK launcher activity."
+              adb shell dumpsys package "$APP_ID"
+              exit 1
+            fi
+            case "$LAUNCHER_COMPONENT" in
+              "$APP_ID"/*) ;;
+              *)
+                echo "Resolved launcher does not belong to $APP_ID: $LAUNCHER_COMPONENT"
+                exit 1
+                ;;
+            esac
+            echo "Launching resolved activity: $LAUNCHER_COMPONENT"
+            adb shell am start -W -n "$LAUNCHER_COMPONENT"
             sleep 8
             adb shell pidof com.anouar.tasbihatak
             if [ $? -ne 0 ]; then
