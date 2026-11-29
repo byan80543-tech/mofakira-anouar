@@ -869,7 +869,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                                 )
                                 Text(
                                     "›",
-                                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp),
                                     color = palette.green,
                                     fontSize = 34.sp
                                 )
@@ -1030,6 +1030,8 @@ private fun TasbihBottomNavigationBar(
     onNotebook: () -> Unit,
     onVoice: () -> Unit
 ) {
+    // MainActivity uses RTL: list children from the right edge to the left edge
+    // so the visible bar reads Quran | Radio | + | Voice | Notebook.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1044,20 +1046,21 @@ private fun TasbihBottomNavigationBar(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         TasbihFooterAction(
-            icon = Icons.Default.MenuBook,
-            label = "القرآن",
-            onClick = onQuran,
+            icon = Icons.Default.EditNote,
+            label = "مفكرتي",
+            onClick = onNotebook,
             modifier = Modifier.weight(1f)
         )
         TasbihFooterDivider(palette.gold)
         TasbihFooterAction(
-            icon = Icons.Default.Radio,
-            label = "إذاعة",
-            onClick = onRadio,
-            modifier = Modifier.weight(0.95f)
+            icon = if (voiceListening) Icons.Default.MicOff else Icons.Default.Mic,
+            label = if (voiceListening) "إيقاف الصوت" else "التسبيح بالصوت",
+            onClick = onVoice,
+            modifier = Modifier.weight(1f),
+            emphasized = voiceListening
         )
         TasbihFooterDivider(palette.gold)
-        Box(modifier = Modifier.weight(0.92f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .size(62.dp)
@@ -1078,17 +1081,16 @@ private fun TasbihBottomNavigationBar(
         }
         TasbihFooterDivider(palette.gold)
         TasbihFooterAction(
-            icon = if (voiceListening) Icons.Default.MicOff else Icons.Default.Mic,
-            label = if (voiceListening) "إيقاف الصوت" else "التسبيح بالصوت",
-            onClick = onVoice,
-            modifier = Modifier.weight(1.3f),
-            emphasized = voiceListening
+            icon = Icons.Default.Radio,
+            label = "إذاعة",
+            onClick = onRadio,
+            modifier = Modifier.weight(1f)
         )
         TasbihFooterDivider(palette.gold)
         TasbihFooterAction(
-            icon = Icons.Default.EditNote,
-            label = "مفكرتي",
-            onClick = onNotebook,
+            icon = Icons.Default.MenuBook,
+            label = "القرآن",
+            onClick = onQuran,
             modifier = Modifier.weight(1f)
         )
     }
