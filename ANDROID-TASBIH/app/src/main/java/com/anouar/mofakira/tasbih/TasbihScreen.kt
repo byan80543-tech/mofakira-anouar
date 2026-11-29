@@ -312,7 +312,7 @@ fun TasbihScreen(onBack: () -> Unit) {
     var showNoteEditor by remember { mutableStateOf(false) }
     var customInput by remember { mutableStateOf("") }
     var voiceListening by remember { mutableStateOf(false) }
-    var voiceMessage by remember { mutableStateOf("يمكنك العد باللمس، أو استخدام العد الصوتي المحلي.") }
+    var voiceMessage by remember { mutableStateOf("") }
 
     val now by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -582,7 +582,7 @@ fun TasbihScreen(onBack: () -> Unit) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) startVoice()
-        else voiceMessage = "لم يُمنح إذن الميكروفون؛ ما زال العد باللمس متاحاً."
+        else voiceNotice("لم يُمنح إذن الميكروفون.")
     }
 
     DisposableEffect(context) {
