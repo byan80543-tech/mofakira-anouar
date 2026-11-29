@@ -123,6 +123,19 @@ private data class TasbihSnapshot(
     val removedOfficialDhikrs: List<String> = emptyList()
 )
 
+private data class LocalQuranTrack(
+    val title: String,
+    val assetPath: String
+)
+
+private val localQuranTracks = listOf(
+    LocalQuranTrack("سورة الإخلاص", "quran/al-ikhlas.mp3"),
+    LocalQuranTrack("سورة الفيل", "quran/al-fil.mp3"),
+    LocalQuranTrack("سورة العاديات", "quran/al-adiyat.mp3")
+)
+
+private const val LOCAL_ADHAN_ASSET = "adhan/beautiful-adhan.ogg"
+
 private data class OfficialDhikr(
     val id: String,
     val title: String,
@@ -514,6 +527,7 @@ fun TasbihScreen(onBack: () -> Unit) {
     BackHandler {
         when {
             showNoteEditor -> showNoteEditor = false
+            showQuranPicker -> showQuranPicker = false
             voiceListening -> stopVoice()
             else -> onBack()
         }
@@ -525,24 +539,117 @@ fun TasbihScreen(onBack: () -> Unit) {
         else voiceNotice("لم يُمنح إذن الميكروفون.")
     }
 
+    fun stopAudio() {
+        val current = audioPlayer
+        audioPlayer = null
+        runCatching { current?.release() }
+        audioPrepared = false
+        audioPlaying = false
+        audioMode = ""
+        audioTitle = ""
+        audioStatus = ""
+        audioTrackIndex = -1
+    }
+
+    fun playLocalAudio(assetPath: String, title: String, mode: String, trackIndex: Int = -1) {
+        stopAudio()
+        val player = MediaPlayer()
+        audioPlayer = player
+        audioTitle = title
+        audioMode = mode
+        audioTrackIndex = trackIndex
+        audioStatus = "جارٍ تجهيز الصوت المحلي"
+
+        runCatching {
+            context.assets.openFd(assetPath).use { descriptor ->
+                player.setDataSource(
+                    descriptor.fileDescriptor,
+                    descriptor.startOffset,
+                    descriptor.length
+                )
+            }
+            player.setOnPreparedListener {
+                if (audioPlayer === player) {
+                    audioPrepared = true
+                    player.start()
+                    audioPlaying = true
+                    audioStatus = "يعمل من داخل التطبيق"
+                } else {
+                    runCatching { player.release() }
+                }
+            }
+            player.setOnCompletionListener {
+                if (audioPlayer === player) {
+                    if (mode == "radio") {
+                        val nextIndex = (trackIndex + 1) % localQuranTracks.size
+                        val nextTrack = localQuranTracks[nextIndex]
+                        playLocalAudio(nextTrack.assetPath, nextTrack.title, "radio", nextIndex)
+                    } else {
+                        stopAudio()
+                    }
+                }
+            }
+            player.setOnErrorListener { _, _, _ ->
+                if (audioPlayer === player) {
+                    stopAudio()
+                    Toast.makeText(context, "تعذر تشغيل المقطع الصوتي المحلي.", Toast.LENGTH_SHORT).show()
+                }
+                true
+            }
+            player.prepareAsync()
+        }.onFailure {
+            if (audioPlayer === player) stopAudio()
+            runCatching { player.release() }
+            Toast.makeText(context, "ملف الصوت غير موجود داخل التطبيق.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun toggleRadioPlayback() {
+        if (audioMode == "radio" && audioPlayer != null) {
+            stopAudio()
+            return
+        }
+        if (voiceListening) stopVoice()
+        val firstTrack = localQuranTracks.first()
+        playLocalAudio(firstTrack.assetPath, firstTrack.title, "radio", 0)
+    }
+
+    fun toggleAdhanPlayback() {
+        if (audioMode == "adhan" && audioPlayer != null) {
+            stopAudio()
+            return
+        }
+        if (voiceListening) stopVoice()
+        playLocalAudio(LOCAL_ADHAN_ASSET, "الأذان", "adhan")
+    }
+
+    fun toggleAudioPause() {
+        val player = audioPlayer ?: return
+        if (!audioPrepared) return
+        runCatching {
+            if (audioPlaying) {
+                player.pause()
+                audioPlaying = false
+                audioStatus = "متوقف مؤقتاً"
+            } else {
+                player.start()
+                audioPlaying = true
+                audioStatus = "يعمل من داخل التطبيق"
+            }
+        }.onFailure {
+            Toast.makeText(context, "تعذر التحكم في مشغل الصوت.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     DisposableEffect(context) {
         onDispose {
             voiceListening = false
             runCatching { recognizer?.cancel() }
             runCatching { recognizer?.destroy() }
             recognizer = null
-        }
-    }
-
-    fun openAnwarService(service: String) {
-        val destination = Uri.parse("https://mofakira-anouar.pages.dev/mofakira-anouar/")
-            .buildUpon()
-            .appendQueryParameter("anwarService", service)
-            .build()
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, destination))
-        }.onFailure {
-            Toast.makeText(context, "تعذر فتح الخدمة الآن.", Toast.LENGTH_SHORT).show()
+            val currentPlayer = audioPlayer
+            audioPlayer = null
+            runCatching { currentPlayer?.release() }
         }
     }
 
@@ -736,43 +843,20 @@ fun TasbihScreen(onBack: () -> Unit) {
                             }
 
                             Spacer(Modifier.height(if (compact) 4.dp else 7.dp))
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth().height(if (compact) 48.dp else 56.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (compact) 42.dp else 48.dp)
-                                        .shadow(3.dp, CircleShape)
-                                        .clip(CircleShape)
-                                        .background(palette.surface)
-                                        .border(1.5.dp, palette.gold, CircleShape)
-                                        .clickable { openAnwarService("radio") },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Default.Radio,
-                                        contentDescription = "فتح الإذاعة",
-                                        tint = palette.green,
-                                        modifier = Modifier.size(27.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(6.dp))
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        dhikr,
-                                        color = palette.ink,
-                                        fontSize = if (compact) 16.sp else 18.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                    Text("✦  ❀  ✦", color = palette.gold, fontSize = 12.sp, lineHeight = 14.sp)
-                                }
+                                Text(
+                                    dhikr,
+                                    color = palette.ink,
+                                    fontSize = if (compact) 16.sp else 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                                Text("✦  ❀  ✦", color = palette.gold, fontSize = 12.sp, lineHeight = 14.sp)
                             }
 
                             Spacer(Modifier.height(if (compact) 1.dp else 5.dp))
@@ -835,20 +919,51 @@ fun TasbihScreen(onBack: () -> Unit) {
                         }
                     }
 
+                    if (audioTitle.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 3.dp)
+                                .clip(CircleShape)
+                                .background(palette.surface)
+                                .border(1.dp, palette.gold, CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(audioTitle, color = palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(audioStatus, color = palette.muted, fontSize = 9.sp, maxLines = 1)
+                            }
+                            IconButton(
+                                onClick = { toggleAudioPause() },
+                                enabled = audioPrepared,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    if (audioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (audioPlaying) "إيقاف مؤقت" else "استئناف",
+                                    tint = palette.green
+                                )
+                            }
+                            IconButton(onClick = { stopAudio() }, modifier = Modifier.size(38.dp)) {
+                                Icon(Icons.Default.Stop, contentDescription = "إيقاف الصوت", tint = palette.green)
+                            }
+                        }
+                    }
+
                     TasbihBottomNavigationBar(
                         palette = palette,
                         voiceListening = voiceListening,
-                        onQuran = { openAnwarService("quran") },
-                        onRadio = { openAnwarService("radio") },
+                        onQuran = { showQuranPicker = true },
+                        onRadio = { toggleRadioPlayback() },
                         onNotebook = {
                             if (voiceListening) stopVoice()
                             showNoteEditor = true
                         },
+                        onAdhan = { toggleAdhanPlayback() },
                         onVoice = {
                             if (voiceListening) {
                                 stopVoice()
-                            } else if (!onDeviceVoiceAvailable) {
-                                voiceNotice("التعرف الصوتي المحلي غير متاح على هذا الجهاز.")
                             } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 startVoice()
                             } else {
@@ -859,6 +974,38 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showQuranPicker) {
+        AlertDialog(
+            onDismissRequest = { showQuranPicker = false },
+            title = { Text("تلاوات قرآنية محلية") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().height(220.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "مقاطع صوتية مضمّنة تعمل دون اتصال أو فتح صفحات خارجية.",
+                        color = palette.muted,
+                        fontSize = 12.sp
+                    )
+                    localQuranTracks.forEachIndexed { index, track ->
+                        TextButton(
+                            onClick = {
+                                playLocalAudio(track.assetPath, track.title, "quran", index)
+                                showQuranPicker = false
+                            }
+                        ) {
+                            Text(track.title, color = palette.green, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQuranPicker = false }) { Text("إغلاق") }
+            }
+        )
     }
 
     if (showManageDialog) {
@@ -967,10 +1114,10 @@ private fun TasbihBottomNavigationBar(
     onQuran: () -> Unit,
     onRadio: () -> Unit,
     onNotebook: () -> Unit,
-    onVoice: () -> Unit
+    onVoice: () -> Unit,
+    onAdhan: () -> Unit
 ) {
-    // MainActivity uses RTL: list children from the right edge to the left edge
-    // so the visible bar reads Quran | Radio | + | Voice | Notebook.
+    // RTL visual order: Quran | Radio | + | Voice | Adhan.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -985,9 +1132,9 @@ private fun TasbihBottomNavigationBar(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         TasbihFooterAction(
-            icon = Icons.Default.EditNote,
-            label = "مفكرتي",
-            onClick = onNotebook,
+            icon = Icons.Default.VolumeUp,
+            label = "الأذان",
+            onClick = onAdhan,
             modifier = Modifier.weight(1f)
         )
         TasbihFooterDivider(palette.gold)
