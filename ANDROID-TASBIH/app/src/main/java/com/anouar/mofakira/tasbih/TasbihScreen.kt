@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -400,7 +401,10 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
 
                 override fun onError(error: Int) {
-                    if (voiceListening && error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                    if (voiceListening && (
+                        error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                        error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                    )) {
                         val fallback = when (speechLanguage) {
                             "ar-MA" -> "ar-SA"
                             "ar-SA" -> "ar"
@@ -515,7 +519,7 @@ fun TasbihScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF123B5D))
-                .height(58.dp)
+                .height(50.dp)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -536,29 +540,28 @@ fun TasbihScreen(onBack: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
-                .shadow(8.dp, RoundedCornerShape(30.dp))
-                .clip(RoundedCornerShape(30.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .shadow(6.dp, RoundedCornerShape(25.dp))
+                .clip(RoundedCornerShape(25.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFFF7EAC7), Color(0xFFB8934C), Color(0xFFFFF4D7))
+                        listOf(Color(0xFFF5E7C5), Color(0xFFB18B48), Color(0xFFFFF5DD))
                     )
                 )
-                .border(3.dp, Color(0xFFB58D48), RoundedCornerShape(30.dp))
-                .padding(5.dp)
+                .border(2.dp, Color(0xFFAD8747), RoundedCornerShape(25.dp))
+                .padding(4.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(25.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(palette.surface)
-                    .verticalScroll(rememberScrollState())
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(palette.header)
-                        .height(58.dp)
+                        .height(46.dp)
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -591,19 +594,33 @@ fun TasbihScreen(onBack: () -> Unit) {
                     Text("📿", fontSize = 27.sp)
                 }
 
-                Box(modifier = Modifier.fillMaxWidth()) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    val compact = maxHeight < 610.dp
+                    val fallbackScroll = maxHeight < 520.dp
+                    val clockSize = minOf(
+                        if (compact) 194.dp else 228.dp,
+                        (maxWidth - 24.dp).coerceAtLeast(160.dp),
+                        maxHeight * if (compact) 0.35f else 0.38f
+                    )
                     TasbihGardenBackground(show = palette.floral)
+                    val bodyModifier = if (fallbackScroll) {
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = bodyModifier.padding(
+                            horizontal = 10.dp,
+                            vertical = if (compact) 4.dp else 6.dp
+                        ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = if (fallbackScroll) Arrangement.Top else Arrangement.Center
                     ) {
                         Box {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .height(if (compact) 38.dp else 42.dp)
                                     .shadow(2.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(palette.surface.copy(alpha = 0.96f))
@@ -618,7 +635,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     Text(
                                         "أذكارك",
                                         color = palette.ink,
-                                        fontSize = 19.sp,
+                                        fontSize = 17.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(Modifier.width(12.dp))
@@ -684,11 +701,11 @@ fun TasbihScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
                         Text(
                             dhikr,
                             color = palette.ink,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
                             maxLines = 1
@@ -700,24 +717,24 @@ fun TasbihScreen(onBack: () -> Unit) {
                             Text(
                                 descriptor + if (selectedOfficial.occasion.isNotBlank()) "  •  ${selectedOfficial.occasion}" else "",
                                 color = palette.muted,
-                                fontSize = 10.sp,
+                                fontSize = 9.sp,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2
                             )
                         }
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(2.dp))
                         Box(contentAlignment = Alignment.Center) {
                             TasbihClock(
                                 count = count,
                                 timeMillis = now,
                                 modifier = Modifier
-                                    .size(270.dp)
+                                    .size(clockSize)
                                     .scale(clockScale)
                             )
                             TasbihTassel(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
-                                    .padding(start = 14.dp, bottom = 2.dp)
+                                    .padding(start = 10.dp, bottom = 1.dp)
                             )
                         }
 
@@ -727,22 +744,22 @@ fun TasbihScreen(onBack: () -> Unit) {
                         Text(
                             "مدة الجلسة: ${formatArabicDuration(activeElapsed)}",
                             color = palette.muted,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(2.dp))
                         Box(
                             modifier = Modifier
-                                .width(220.dp)
-                                .height(106.dp)
-                                .shadow(4.dp, RoundedCornerShape(28.dp))
-                                .clip(RoundedCornerShape(28.dp))
+                                .width(if (compact) 174.dp else 190.dp)
+                                .height(if (compact) 72.dp else 78.dp)
+                                .shadow(4.dp, RoundedCornerShape(23.dp))
+                                .clip(RoundedCornerShape(23.dp))
                                 .background(
                                     Brush.linearGradient(
                                         listOf(palette.surface, palette.page.copy(alpha = 0.96f), palette.surface)
                                     )
                                 )
-                                .border(2.dp, palette.green, RoundedCornerShape(28.dp))
+                                .border(2.dp, palette.green, RoundedCornerShape(23.dp))
                                 .clickable { addCount(1) }
                                 .padding(8.dp),
                             contentAlignment = Alignment.Center
@@ -751,12 +768,12 @@ fun TasbihScreen(onBack: () -> Unit) {
                                 Text(
                                     count.toString(),
                                     color = palette.green,
-                                    fontSize = 51.sp,
-                                    lineHeight = 54.sp,
+                                    fontSize = if (compact) 38.sp else 42.sp,
+                                    lineHeight = if (compact) 40.sp else 44.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.SansSerif
                                 )
-                                Text("تسبيحة", color = palette.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("تسبيحة", color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Text(
                                 "‹",
@@ -766,7 +783,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                             )
                         }
 
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
@@ -774,13 +791,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                             IconButton(
                                 onClick = { addCount(-1) },
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(40.dp)
                                     .background(palette.surface, CircleShape)
                                     .border(1.dp, palette.gold, CircleShape)
                             ) {
                                 Icon(Icons.Default.Remove, contentDescription = "إنقاص", tint = palette.green)
                             }
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(8.dp))
                             Button(
                                 onClick = { resetCount() },
                                 shape = CircleShape,
@@ -789,19 +806,19 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     contentColor = palette.green
                                 ),
                                 modifier = Modifier
-                                    .width(178.dp)
-                                    .height(48.dp)
+                                    .width(if (compact) 142.dp else 156.dp)
+                                    .height(if (compact) 40.dp else 42.dp)
                                     .border(1.5.dp, palette.gold, CircleShape)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(7.dp))
                                 Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             }
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(8.dp))
                             IconButton(
                                 onClick = { addCount(1) },
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(40.dp)
                                     .background(palette.surface, CircleShape)
                                     .border(1.dp, palette.gold, CircleShape)
                             ) {
@@ -809,14 +826,14 @@ fun TasbihScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(CircleShape)
                                 .background(palette.surface.copy(alpha = 0.96f))
                                 .border(1.5.dp, palette.gold, CircleShape)
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
@@ -839,13 +856,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     disabledContainerColor = palette.muted.copy(alpha = 0.45f),
                                     disabledContentColor = Color.White
                                 ),
-                                modifier = Modifier.height(45.dp)
+                                modifier = Modifier.height(38.dp)
                             ) {
-                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     if (voiceListening) "إيقاف العد الصوتي" else "ابدأ العد الصوتي",
-                                    fontSize = 12.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -854,13 +871,13 @@ fun TasbihScreen(onBack: () -> Unit) {
                                 voiceMessage,
                                 modifier = Modifier.weight(1f),
                                 color = palette.muted,
-                                fontSize = 10.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 9.sp,
+                                lineHeight = 12.sp,
                                 textAlign = TextAlign.Center,
-                                maxLines = 3
+                                maxLines = 2
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(2.dp))
                     }
                 }
             }
@@ -1018,70 +1035,104 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
         val cy = size.height / 2f
         val center = Offset(cx, cy)
         val unit = size.minDimension
-        val outerRadius = unit * 0.485f
         val dialRadius = unit * 0.405f
 
-        // Gold rosary beads around the clock, with the current bead gently emphasized.
+        // Polished Yemeni-agate beads with natural dark-red depth and a restrained sheen.
         for (index in 0 until 33) {
             val angle = Math.toRadians(index * (360.0 / 33.0) - 90.0)
             val beadCenter = Offset(
-                cx + kotlin.math.cos(angle).toFloat() * outerRadius,
-                cy + kotlin.math.sin(angle).toFloat() * outerRadius
+                cx + kotlin.math.cos(angle).toFloat() * unit * 0.477f,
+                cy + kotlin.math.sin(angle).toFloat() * unit * 0.477f
             )
-            val beadRadius = unit * 0.027f
+            val beadRadius = unit * 0.0205f
             val done = count > 0 && index < (count % 33).let { if (it == 0) 33 else it }
+            drawCircle(
+                color = Color(0xFF29171A).copy(alpha = 0.24f),
+                radius = beadRadius * 1.08f,
+                center = beadCenter + Offset(0f, beadRadius * 0.22f)
+            )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = if (done) {
-                        listOf(Color(0xFFFFE9A8), Color(0xFFD8AD52), Color(0xFF79501C))
+                        listOf(Color(0xFFF0D7B4), Color(0xFFB65B4C), Color(0xFF742A32), Color(0xFF321820))
                     } else {
-                        listOf(Color(0xFFFFF2C7), Color(0xFFD1A44A), Color(0xFF77501B))
+                        listOf(Color(0xFFE5C5A0), Color(0xFF9A493D), Color(0xFF62252E), Color(0xFF2B151C))
                     },
-                    center = beadCenter - Offset(beadRadius * 0.25f, beadRadius * 0.3f),
-                    radius = beadRadius * 1.8f
+                    center = beadCenter - Offset(beadRadius * 0.34f, beadRadius * 0.38f),
+                    radius = beadRadius * 1.65f
                 ),
                 radius = beadRadius,
                 center = beadCenter
             )
-            drawCircle(Color(0xFF78551F).copy(alpha = 0.7f), beadRadius, beadCenter, style = Stroke(width = 0.8.dp.toPx()))
+            drawCircle(
+                color = Color(0xFF321820).copy(alpha = 0.72f),
+                radius = beadRadius,
+                center = beadCenter,
+                style = Stroke(width = 0.65.dp.toPx())
+            )
+            drawArc(
+                color = Color.White.copy(alpha = if (done) 0.32f else 0.22f),
+                startAngle = 205f,
+                sweepAngle = 62f,
+                useCenter = false,
+                topLeft = beadCenter - Offset(beadRadius * 0.66f, beadRadius * 0.66f),
+                size = androidx.compose.ui.geometry.Size(beadRadius * 1.32f, beadRadius * 1.32f),
+                style = Stroke(width = 0.8.dp.toPx(), cap = StrokeCap.Round)
+            )
         }
 
-        drawCircle(Color(0xFF8E6A31).copy(alpha = 0.16f), dialRadius + 7.dp.toPx(), center)
+        // A narrow, layered metal bezel and a softly lit enamel dial.
+        drawCircle(
+            color = Color(0xFF30251A).copy(alpha = 0.18f),
+            radius = dialRadius + 8.dp.toPx(),
+            center = center + Offset(0f, 2.dp.toPx())
+        )
         drawCircle(
             brush = Brush.linearGradient(
-                listOf(Color(0xFFFFE8A8), Color(0xFF98702D), Color(0xFFD9B66B))
+                colors = listOf(
+                    Color(0xFFF3E3BD), Color(0xFF9A7945), Color(0xFFE4D0A2),
+                    Color(0xFF8C6A3A), Color(0xFFE9D6A9)
+                ),
+                start = Offset(cx - unit * 0.42f, cy - unit * 0.38f),
+                end = Offset(cx + unit * 0.42f, cy + unit * 0.38f)
             ),
             radius = dialRadius + 5.dp.toPx(),
             center = center
         )
         drawCircle(
+            color = Color(0xFF765A32),
+            radius = dialRadius + 1.2.dp.toPx(),
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color(0xFFFFFEF9), Color(0xFFFFFDF6), Color(0xFFEDE2C8)),
-                center = center,
-                radius = dialRadius
+                colors = listOf(Color(0xFFFFFFFF), Color(0xFFF7F5ED), Color(0xFFEAE5D8)),
+                center = Offset(cx - unit * 0.10f, cy - unit * 0.13f),
+                radius = dialRadius * 1.28f
             ),
             radius = dialRadius,
             center = center
         )
         drawCircle(
-            Color(0xFFB48B46),
-            radius = dialRadius,
+            color = Color(0xFFB8A57E).copy(alpha = 0.72f),
+            radius = dialRadius - 2.dp.toPx(),
             center = center,
-            style = Stroke(width = 2.dp.toPx())
+            style = Stroke(width = 0.85.dp.toPx())
         )
         drawCircle(
-            Color.White.copy(alpha = 0.85f),
+            color = Color.White.copy(alpha = 0.88f),
             radius = dialRadius - 4.dp.toPx(),
             center = center,
-            style = Stroke(width = 2.dp.toPx())
+            style = Stroke(width = 1.dp.toPx())
         )
 
-        // Sixty minute marks; the twelve hour marks are longer and thicker.
+        // Fine minute indices and restrained hour marks.
         for (index in 0 until 60) {
             val angle = Math.toRadians(index * 6.0 - 90.0)
             val major = index % 5 == 0
-            val startRadius = dialRadius * if (major) 0.82f else 0.87f
-            val endRadius = dialRadius * 0.93f
+            val startRadius = dialRadius * if (major) 0.84f else 0.89f
+            val endRadius = dialRadius * 0.94f
             val start = Offset(
                 cx + kotlin.math.cos(angle).toFloat() * startRadius,
                 cy + kotlin.math.sin(angle).toFloat() * startRadius
@@ -1091,20 +1142,20 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
                 cy + kotlin.math.sin(angle).toFloat() * endRadius
             )
             drawLine(
-                color = if (major) Color(0xFF1C5A42) else Color(0xFF748B75),
+                color = if (major) Color(0xFF244A3C) else Color(0xFF899184),
                 start = start,
                 end = end,
-                strokeWidth = if (major) 3.2.dp.toPx() else 1.5.dp.toPx(),
+                strokeWidth = if (major) 2.4.dp.toPx() else 0.95.dp.toPx(),
                 cap = StrokeCap.Round
             )
         }
 
         val nativeCanvas = drawContext.canvas.nativeCanvas
         val numberPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(38, 83, 62)
+            color = android.graphics.Color.rgb(39, 66, 54)
             textAlign = android.graphics.Paint.Align.CENTER
-            textSize = 16.sp.toPx()
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textSize = unit * 0.064f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         for (number in 1..12) {
             val angle = Math.toRadians(number * 30.0 - 90.0)
@@ -1115,54 +1166,63 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
         }
 
         val calendar = java.util.Calendar.getInstance().apply { timeInMillis = timeMillis }
-        val seconds = calendar.get(java.util.Calendar.SECOND)
+        val seconds = calendar.get(java.util.Calendar.SECOND) +
+            calendar.get(java.util.Calendar.MILLISECOND) / 1000.0
         val minutes = calendar.get(java.util.Calendar.MINUTE)
         val hours = calendar.get(java.util.Calendar.HOUR)
-        val fractionalSeconds = seconds.toFloat()
-        val minuteAngle = Math.toRadians((minutes.toDouble() + fractionalSeconds.toDouble() / 60.0) * 6.0 - 90.0)
-        val hourAngle = Math.toRadians((hours.toDouble() + minutes.toDouble() / 60.0) * 30.0 - 90.0)
+        val minuteAngle = Math.toRadians((minutes + seconds / 60.0) * 6.0 - 90.0)
+        val hourAngle = Math.toRadians((hours + minutes / 60.0 + seconds / 3600.0) * 30.0 - 90.0)
         val secondAngle = Math.toRadians(seconds * 6.0 - 90.0)
 
         fun handEnd(angle: Double, radius: Float): Offset = Offset(
             cx + kotlin.math.cos(angle).toFloat() * radius,
             cy + kotlin.math.sin(angle).toFloat() * radius
         )
+
+        // Balanced lengths: hour 32%, minute 55%, seconds 68% of the dial radius.
         drawLine(
-            brush = Brush.linearGradient(listOf(Color(0xFF0C3B2B), Color(0xFF3E805D), Color(0xFF0C3B2B))),
-            start = center,
-            end = handEnd(hourAngle, dialRadius * 0.42f),
-            strokeWidth = 5.2.dp.toPx(),
+            color = Color(0xFF10291F).copy(alpha = 0.16f),
+            start = center + Offset(0f, 1.dp.toPx()),
+            end = handEnd(hourAngle, dialRadius * 0.32f) + Offset(0f, 1.dp.toPx()),
+            strokeWidth = 5.6.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            brush = Brush.linearGradient(listOf(Color(0xFF10432F), Color(0xFF4A8B67), Color(0xFF10432F))),
+            color = Color(0xFF264F3E),
             start = center,
-            end = handEnd(minuteAngle, dialRadius * 0.70f),
-            strokeWidth = 3.6.dp.toPx(),
+            end = handEnd(hourAngle, dialRadius * 0.32f),
+            strokeWidth = 3.4.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color(0xFFB1843A),
-            start = center,
-            end = handEnd(secondAngle, dialRadius * 0.82f),
-            strokeWidth = 1.5.dp.toPx(),
+            color = Color(0xFF10291F).copy(alpha = 0.14f),
+            start = center + Offset(0f, 1.dp.toPx()),
+            end = handEnd(minuteAngle, dialRadius * 0.55f) + Offset(0f, 1.dp.toPx()),
+            strokeWidth = 4.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color(0xFF9A712E),
+            color = Color(0xFF35664F),
             start = center,
-            end = Offset(cx, cy + dialRadius * 0.12f),
-            strokeWidth = 1.4.dp.toPx(),
+            end = handEnd(minuteAngle, dialRadius * 0.55f),
+            strokeWidth = 2.25.dp.toPx(),
             cap = StrokeCap.Round
         )
-        drawCircle(Color(0xFF9B742F), 5.dp.toPx(), center)
+        drawLine(
+            color = Color(0xFF9C7135),
+            start = handEnd(secondAngle + Math.PI, dialRadius * 0.10f),
+            end = handEnd(secondAngle, dialRadius * 0.68f),
+            strokeWidth = 1.15.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(Color(0xFF8D6A39), radius = 4.5.dp.toPx(), center = center)
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color(0xFFFFF4CA), Color(0xFFC69B4C), Color(0xFF76531F)),
-                center = center,
-                radius = 6.dp.toPx()
+                colors = listOf(Color(0xFFFFF9E9), Color(0xFFC7A365), Color(0xFF7A592D)),
+                center = center - Offset(1.dp.toPx(), 1.dp.toPx()),
+                radius = 5.dp.toPx()
             ),
-            radius = 4.2.dp.toPx(),
+            radius = 3.4.dp.toPx(),
             center = center
         )
     }
@@ -1170,7 +1230,7 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
 
 @Composable
 private fun TasbihTassel(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 36.dp, height = 62.dp)) {
+    Canvas(modifier = modifier.size(width = 22.dp, height = 38.dp)) {
         val gold = Brush.horizontalGradient(
             listOf(Color(0xFF79521D), Color(0xFFE6C16F), Color(0xFF9B6B28))
         )
