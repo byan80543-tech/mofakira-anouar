@@ -73,7 +73,7 @@ jobs:
   emulator-smoke:
     name: Install and launch standalone app on Android 14 emulator
     needs: debug-apk
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/download-artifact@v4
         with:
