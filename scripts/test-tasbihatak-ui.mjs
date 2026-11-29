@@ -32,9 +32,9 @@ assert.match(screen, /private val localQuranTracks = listOf/);
 for (const asset of ['quran/al-ikhlas.mp3', 'quran/al-fil.mp3', 'quran/al-adiyat.mp3', 'adhan/beautiful-adhan.ogg']) {
   assert.ok(screen.includes(asset), 'screen references bundled audio ' + asset);
 }
-assert.match(screen, /context\\.assets\\.open\\(assetPath\\)/,
+assert.match(screen, /context\.assets\.open\(assetPath\)/,
   'audio is read from the installed APK assets');
-assert.match(screen, /cachedAudio\\.outputStream\\(\\)/,
+assert.match(screen, /cachedAudio\.outputStream\(\)/,
   'audio is copied to app-private cache to support compressed APK assets');
-assert.match(screen, /player\\.setDataSource\\(cachedAudio\\.absolutePath\\)/);
+assert.match(screen, /player\.setDataSource\(cachedAudio\.absolutePath\)/);
 
