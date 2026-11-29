@@ -78,6 +78,8 @@ jobs:
         run: node scripts/test-service-dashboard.mjs
       - name: Test native Android tasbih redesign and preserved features
         run: node scripts/test-native-tasbih.mjs
+      - name: Test standalone Tasbihatak reference layout, voice readiness and service shortcuts
+        run: node scripts/test-tasbihatak-ui.mjs
       - name: Test Android private storage encryption and re-authentication
         run: node scripts/test-android-private-storage.mjs
       - name: Test empty starter data and private visitor-owned adhkar
