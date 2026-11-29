@@ -302,6 +302,7 @@ fun TasbihScreen(onBack: () -> Unit) {
     var showManageDialog by remember { mutableStateOf(false) }
     var showThemeMenu by remember { mutableStateOf(false) }
     var showCustomDialog by remember { mutableStateOf(false) }
+    var showNoteEditor by remember { mutableStateOf(false) }
     var customInput by remember { mutableStateOf("") }
     var voiceListening by remember { mutableStateOf(false) }
     var voiceMessage by remember { mutableStateOf("يمكنك العد باللمس، أو استخدام العد الصوتي المحلي.") }
@@ -357,7 +358,8 @@ fun TasbihScreen(onBack: () -> Unit) {
     val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
 
-    var speechLanguage by remember { mutableStateOf("ar-MA") }
+    // Prefer the general Arabic pack; try regional packs only when unavailable.
+    var speechLanguage by remember { mutableStateOf("ar") }
     fun speechIntent(language: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
@@ -406,15 +408,15 @@ fun TasbihScreen(onBack: () -> Unit) {
                         error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
                     )) {
                         val fallback = when (speechLanguage) {
-                            "ar-MA" -> "ar-SA"
-                            "ar-SA" -> "ar"
+                            "ar" -> "ar-SA"
+                            "ar-SA" -> "ar-MA"
                             else -> null
                         }
                         if (fallback != null) {
                             speechLanguage = fallback
                             voiceMessage = "نجرب إعداداً عربياً بديلاً للتعرف المحلي..."
                             scope.launch {
-                                delay(350L)
+                                delay(800L)
                                 if (voiceListening) {
                                     runCatching { service.startListening(speechIntent(fallback)) }
                                         .onFailure {
@@ -442,9 +444,29 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     }
                             }
                         }
+                    } else if (voiceListening && error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                        voiceMessage = "محرك التعرف مشغول؛ سنحاول استئناف الاستماع."
+                        scope.launch {
+                            delay(750L)
+                            if (voiceListening) {
+                                runCatching { service.startListening(speechIntent(speechLanguage)) }
+                                    .onFailure {
+                                        voiceListening = false
+                                        voiceMessage = "تعذر استئناف الميكروفون؛ أعد المحاولة."
+                                    }
+                            }
+                        }
                     } else {
                         voiceListening = false
-                        voiceMessage = "توقف التعرف الصوتي المحلي؛ يمكنك العد باللمس أو المحاولة مجدداً."
+                        voiceMessage = when (error) {
+                            SpeechRecognizer.ERROR_AUDIO -> "تعذر التقاط الصوت؛ تحقق من الميكروفون."
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "إذن الميكروفون غير متاح."
+                            SpeechRecognizer.ERROR_CLIENT -> "أوقف محرك التعرف جلسة الاستماع؛ حاول مجدداً."
+                            SpeechRecognizer.ERROR_SERVER,
+                            SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "تعطل محرك التعرف المحلي؛ أعد المحاولة."
+                            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "المحرك يتلقى طلبات كثيرة؛ انتظر قليلاً."
+                            else -> "انتهت جلسة التعرف المحلية (رمز $error)."
+                        }
                     }
                 }
 
@@ -490,7 +512,11 @@ fun TasbihScreen(onBack: () -> Unit) {
     }
 
     BackHandler {
-        if (voiceListening) stopVoice() else onBack()
+        when {
+            showNoteEditor -> showNoteEditor = false
+            voiceListening -> stopVoice()
+            else -> onBack()
+        }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -508,6 +534,9 @@ fun TasbihScreen(onBack: () -> Unit) {
         }
     }
 
+    if (showNoteEditor) {
+        TasbihNoteEditor(onClose = { showNoteEditor = false })
+    } else {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -731,11 +760,6 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     .size(clockSize)
                                     .scale(clockScale)
                             )
-                            TasbihTassel(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(start = 10.dp, bottom = 1.dp)
-                            )
                         }
 
                         val activeElapsed = if (sessionStartedAt > 0L) {
@@ -784,46 +808,21 @@ fun TasbihScreen(onBack: () -> Unit) {
                         }
 
                         Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Button(
+                            onClick = { resetCount() },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.surface,
+                                contentColor = palette.green
+                            ),
+                            modifier = Modifier
+                                .width(if (compact) 142.dp else 156.dp)
+                                .height(if (compact) 40.dp else 42.dp)
+                                .border(1.5.dp, palette.gold, CircleShape)
                         ) {
-                            IconButton(
-                                onClick = { addCount(-1) },
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .background(palette.surface, CircleShape)
-                                    .border(1.dp, palette.gold, CircleShape)
-                            ) {
-                                Icon(Icons.Default.Remove, contentDescription = "إنقاص", tint = palette.green)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Button(
-                                onClick = { resetCount() },
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.surface,
-                                    contentColor = palette.green
-                                ),
-                                modifier = Modifier
-                                    .width(if (compact) 142.dp else 156.dp)
-                                    .height(if (compact) 40.dp else 42.dp)
-                                    .border(1.5.dp, palette.gold, CircleShape)
-                            ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            IconButton(
-                                onClick = { addCount(1) },
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .background(palette.surface, CircleShape)
-                                    .border(1.dp, palette.gold, CircleShape)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = "زيادة", tint = palette.green)
-                            }
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
 
                         Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
@@ -831,9 +830,9 @@ fun TasbihScreen(onBack: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(CircleShape)
-                                .background(palette.surface.copy(alpha = 0.96f))
+                                .background(palette.surface.copy(alpha = 0.98f))
                                 .border(1.5.dp, palette.gold, CircleShape)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
@@ -841,7 +840,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     if (voiceListening) {
                                         stopVoice()
                                     } else if (!onDeviceVoiceAvailable) {
-                                        voiceMessage = "يتطلب العد الصوتي محرك التعرف المحلي في Android 12 أو أحدث."
+                                        voiceMessage = "يتطلب العد الصوتي المحلي Android 12 أو أحدث."
                                     } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                         startVoice()
                                     } else {
@@ -856,23 +855,37 @@ fun TasbihScreen(onBack: () -> Unit) {
                                     disabledContainerColor = palette.muted.copy(alpha = 0.45f),
                                     disabledContentColor = Color.White
                                 ),
-                                modifier = Modifier.height(38.dp)
+                                modifier = Modifier.weight(1.05f).height(38.dp)
                             ) {
                                 Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     if (voiceListening) "إيقاف العد الصوتي" else "ابدأ العد الصوتي",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
-                            Spacer(Modifier.width(9.dp))
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    if (voiceListening) stopVoice()
+                                    showNoteEditor = true
+                                },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(palette.surface, CircleShape)
+                                    .border(1.5.dp, palette.gold, CircleShape)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "فتح المفكرة", tint = palette.green)
+                            }
+                            Spacer(Modifier.width(4.dp))
                             Text(
                                 voiceMessage,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1.15f),
                                 color = palette.muted,
-                                fontSize = 9.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 11.sp,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2
                             )
@@ -882,6 +895,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
     }
 
     if (showManageDialog) {
