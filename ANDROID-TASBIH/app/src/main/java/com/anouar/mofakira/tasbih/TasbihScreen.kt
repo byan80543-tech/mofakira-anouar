@@ -370,6 +370,8 @@ fun TasbihScreen(onBack: () -> Unit) {
     }
 
     val startVoice: () -> Unit = {
+        // Each new attempt begins with the broad Arabic locale, even after an earlier fallback.
+        speechLanguage = "ar"
         val service = runCatching {
             if (!onDeviceVoiceAvailable || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 null
