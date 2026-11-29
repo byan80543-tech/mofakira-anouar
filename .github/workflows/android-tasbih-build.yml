@@ -45,6 +45,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: tasbihatak-debug-keystore-v1-${{ runner.os }}
       - name: Build standalone APK
         run: gradle --no-daemon --stacktrace assembleDebug
       - name: Verify APK package, version and launcher resources
@@ -52,12 +57,15 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee /tmp/tasbihatak-badging.txt
-          grep -F "package: name='com.anouar.mofakira.tasbih' versionCode='2' versionName='1.1'" /tmp/tasbihatak-badging.txt
+          grep -F "package: name='com.anouar.tasbihatak' versionCode='1' versionName='1.2'" /tmp/tasbihatak-badging.txt
           grep -F "application-label:'تسبيحتك'" /tmp/tasbihatak-badging.txt
+          grep -E "^application-icon(-[0-9]+)?:'" /tmp/tasbihatak-badging.txt
+          grep -F "launchable-activity: name='com.anouar.mofakira.tasbih.MainActivity'" /tmp/tasbihatak-badging.txt
+          test -s app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: tasbihatak-v1.1-build2-debug
+          name: tasbihatak-v1.2-build1-debug
           path: ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -69,7 +77,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: tasbihatak-v1.1-build2-debug
+          name: tasbihatak-v1.2-build1-debug
           path: ./artifacts
       - uses: actions/setup-java@v5
         with:
@@ -82,22 +90,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
             adb install ./artifacts/app-debug.apk
-            adb shell am force-stop com.anouar.mofakira.tasbih
-            adb shell am start -W -n com.anouar.mofakira.tasbih/.MainActivity
-            sleep 8
-            adb shell pidof com.anouar.mofakira.tasbih
-            if [ $? -ne 0 ]; then
-              echo "Standalone tasbih process exited after launch."
-              adb logcat -d -t 1200
-              exit 1
-            fi
-            adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com.anouar.mofakira.tasbih|Process: com.anouar.mofakira.tasbih"
-            if [ $? -eq 0 ]; then
-              echo "Standalone tasbih crashed during startup."
-              exit 1
-            fi
+            adb shell am force-stop com.anouar.tasbihatak
+            adb shell am start -n com.anouar.tasbihatak/com.anouar.mofakira.tasbih.MainActivity
+            sleep 10
+            adb shell pidof com.anouar.tasbihatak >/dev/null || { echo "Standalone tasbih process exited after launch."; adb logcat -d -t 1200; exit 1; }
+            if adb logcat -d -t 1200 | grep -E "FATAL EXCEPTION.*com\\.anouar\\.tasbihatak|Process: com\\.anouar\\.tasbihatak"; then echo "Standalone tasbih crashed during startup."; exit 1; fi
