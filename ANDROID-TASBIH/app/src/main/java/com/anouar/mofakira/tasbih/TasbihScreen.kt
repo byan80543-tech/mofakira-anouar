@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -14,6 +15,7 @@ import android.speech.SpeechRecognizer
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +47,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
@@ -83,6 +89,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -352,14 +359,17 @@ fun TasbihScreen(onBack: () -> Unit) {
         store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
     }
 
-    // Do not bind to SpeechRecognizer while the screen is opening.
-    // Some Android builds expose the API but have no usable on-device speech service.
-    // The service is probed and created only after the user explicitly requests voice counting.
-    val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Speech stays on-device. On Android 13+, inspect installed Arabic models first.
+    val onDeviceVoiceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        runCatching {
+            SpeechRecognizer.isRecognitionAvailable(context) &&
+                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        }.getOrDefault(false)
     var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
+    var speechLanguage by remember { mutableStateOf("ar-MA") }
+    val latestVoiceListening = rememberUpdatedState(voiceListening)
+    val latestSpeechLanguage = rememberUpdatedState(speechLanguage)
 
-    // Prefer the general Arabic pack; try regional packs only when unavailable.
-    var speechLanguage by remember { mutableStateOf("ar") }
     fun speechIntent(language: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
@@ -369,106 +379,98 @@ fun TasbihScreen(onBack: () -> Unit) {
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
     }
 
-    val startVoice: () -> Unit = {
-        // Each new attempt begins with the broad Arabic locale, even after an earlier fallback.
-        speechLanguage = "ar"
-        val service = runCatching {
-            if (!onDeviceVoiceAvailable || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-                null
-            } else {
-                recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(context).also {
-                    recognizer = it
+    fun voiceNotice(message: String) {
+        voiceMessage = message
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+
+    fun beginLocalRecognition(service: SpeechRecognizer, language: String) {
+        speechLanguage = language
+        voiceListening = true
+        runCatching { service.startListening(speechIntent(language)) }
+            .onFailure {
+                voiceListening = false
+                voiceNotice("تعذر تشغيل الميكروفون المحلي. أعد المحاولة.")
+            }
+    }
+
+    fun resumeLocalRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
+        scope.launch {
+            delay(waitMs)
+            if (latestVoiceListening.value) {
+                runCatching {
+                    service.startListening(speechIntent(latestSpeechLanguage.value))
+                }.onFailure {
+                    voiceListening = false
+                    voiceNotice("انتهت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
                 }
+            }
+        }
+    }
+
+    val startVoice: () -> Unit = {
+        val service = runCatching {
+            if (!onDeviceVoiceAvailable) null
+            else recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(context).also {
+                recognizer = it
             }
         }.getOrNull()
 
         if (service == null) {
             voiceListening = false
-            voiceMessage = "التعرف الصوتي المحلي غير متاح على هذا الجهاز؛ يمكنك متابعة العد باللمس."
+            voiceNotice("خدمة التعرف الصوتي المحلي غير متاحة على هذا الجهاز.")
         } else {
             voiceListening = true
-            voiceMessage = "انطق الذكر المختار كاملاً."
             service.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    voiceMessage = "الميكروفون جاهز؛ انطق الذكر المختار."
-                }
-
-                override fun onBeginningOfSpeech() {
-                    voiceMessage = "جارٍ الاستماع..."
-                }
-
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-                override fun onEndOfSpeech() {
-                    voiceMessage = "جارٍ التحقق من الذكر..."
-                }
+                override fun onEndOfSpeech() = Unit
 
                 override fun onError(error: Int) {
-                    if (!voiceListening) return
-                    if (voiceListening && (
-                        error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-                        error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
-                    )) {
-                        val fallback = when (speechLanguage) {
-                            "ar" -> "ar-SA"
-                            "ar-SA" -> "ar-MA"
-                            else -> null
-                        }
-                        if (fallback != null) {
-                            speechLanguage = fallback
-                            voiceMessage = "نجرب إعداداً عربياً بديلاً للتعرف المحلي..."
-                            scope.launch {
-                                delay(800L)
-                                if (voiceListening) {
-                                    runCatching { service.startListening(speechIntent(fallback)) }
-                                        .onFailure {
-                                            voiceListening = false
-                                            voiceMessage = "لغة التعرف العربية غير متاحة دون اتصال على هذا الجهاز."
-                                        }
+                    if (!latestVoiceListening.value) return
+                    when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH,
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeLocalRecognition(service)
+
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeLocalRecognition(service, 900L)
+
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
+                            val fallback = when (latestSpeechLanguage.value) {
+                                "ar-MA" -> "ar-SA"
+                                "ar-SA" -> "ar"
+                                else -> null
+                            }
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && fallback != null) {
+                                scope.launch {
+                                    delay(300L)
+                                    if (latestVoiceListening.value) beginLocalRecognition(service, fallback)
                                 }
+                            } else {
+                                voiceListening = false
+                                voiceNotice("نموذج العربية المحلي غير جاهز على الجهاز.")
                             }
-                        } else {
+                        }
+
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+                        SpeechRecognizer.ERROR_AUDIO -> {
                             voiceListening = false
-                            voiceMessage = "لا تتوفر حزمة تعرف عربية محلية؛ يظل العد اليدوي متاحاً."
+                            voiceNotice("تعذر الوصول إلى الميكروفون. تحقق من إذن التطبيق.")
                         }
-                    } else if (voiceListening &&
-                        (error == SpeechRecognizer.ERROR_NO_MATCH ||
-                         error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-                    ) {
-                        voiceMessage = "لم يلتقط الذكر بوضوح؛ سنعيد الاستماع تلقائياً."
-                        scope.launch {
-                            delay(450L)
-                            if (voiceListening) {
-                                runCatching { service.startListening(speechIntent(speechLanguage)) }
-                                    .onFailure {
-                                        voiceListening = false
-                                        voiceMessage = "تعذر استئناف التعرف الصوتي المحلي."
-                                    }
-                            }
+
+                        SpeechRecognizer.ERROR_SERVER,
+                        SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+                        SpeechRecognizer.ERROR_CLIENT,
+                        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> {
+                            voiceListening = false
+                            voiceNotice("توقفت خدمة التعرف المحلية. أعد المحاولة بعد قليل.")
                         }
-                    } else if (voiceListening && error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-                        voiceMessage = "محرك التعرف مشغول؛ سنحاول استئناف الاستماع."
-                        scope.launch {
-                            delay(750L)
-                            if (voiceListening) {
-                                runCatching { service.startListening(speechIntent(speechLanguage)) }
-                                    .onFailure {
-                                        voiceListening = false
-                                        voiceMessage = "تعذر استئناف الميكروفون؛ أعد المحاولة."
-                                    }
-                            }
-                        }
-                    } else {
-                        voiceListening = false
-                        voiceMessage = when (error) {
-                            SpeechRecognizer.ERROR_AUDIO -> "تعذر التقاط الصوت؛ تحقق من الميكروفون."
-                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "إذن الميكروفون غير متاح."
-                            SpeechRecognizer.ERROR_CLIENT -> "أوقف محرك التعرف جلسة الاستماع؛ حاول مجدداً."
-                            SpeechRecognizer.ERROR_SERVER,
-                            SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "تعطل محرك التعرف المحلي؛ أعد المحاولة."
-                            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "المحرك يتلقى طلبات كثيرة؛ انتظر قليلاً."
-                            else -> "انتهت جلسة التعرف المحلية (رمز $error)."
+
+                        else -> {
+                            voiceListening = false
+                            voiceNotice("تعذر استمرار العد الصوتي المحلي.")
                         }
                     }
                 }
@@ -477,41 +479,96 @@ fun TasbihScreen(onBack: () -> Unit) {
                     val candidates = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
-                    val best = candidates.maxByOrNull { countPhraseMatches(it, latestDhikr.value) }.orEmpty()
+                    val best = candidates.maxByOrNull {
+                        countPhraseMatches(it, latestDhikr.value)
+                    }.orEmpty()
                     val matches = countPhraseMatches(best, latestDhikr.value)
                     if (matches > 0) latestAddCount.value(matches)
-
-                    // Recognition text stays in memory; it is never displayed or saved.
-                    if (voiceListening) {
-                        voiceMessage = if (matches > 0) "تم احتساب الذكر." else "لم يطابق الصوت الذكر المختار."
-                        scope.launch {
-                            delay(350L)
-                            if (voiceListening) {
-                                runCatching { service.startListening(speechIntent(speechLanguage)) }
-                                    .onFailure {
-                                        voiceListening = false
-                                        voiceMessage = "انتهت جلسة العد الصوتي."
-                                    }
-                            }
-                        }
-                    }
+                    if (latestVoiceListening.value) resumeLocalRecognition(service, 350L)
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-            runCatching { service.startListening(speechIntent(speechLanguage)) }
-                .onFailure {
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                runCatching {
+                    service.checkRecognitionSupport(
+                        speechIntent("ar"),
+                        context.mainExecutor,
+                        object : SpeechRecognizer.RecognitionSupportCallback {
+                            override fun onSupportResult(support: android.speech.RecognitionSupport) {
+                                if (!latestVoiceListening.value) return
+                                val installed = support.installedOnDeviceLanguages
+                                val preferredInstalled = listOf("ar-MA", "ar-SA", "ar")
+                                    .firstOrNull { it in installed }
+                                    ?: installed.firstOrNull { it.startsWith("ar") }
+
+                                if (preferredInstalled != null) {
+                                    beginLocalRecognition(service, preferredInstalled)
+                                    return
+                                }
+
+                                val downloadable = listOf("ar-MA", "ar-SA", "ar")
+                                    .firstOrNull { it in support.supportedOnDeviceLanguages }
+                                    ?: support.supportedOnDeviceLanguages.firstOrNull { it.startsWith("ar") }
+
+                                if (downloadable == null) {
+                                    voiceListening = false
+                                    voiceNotice("لا تتوفر حزمة عربية للتعرف الصوتي المحلي على هذا الجهاز.")
+                                    return
+                                }
+
+                                voiceListening = false
+                                speechLanguage = downloadable
+                                val downloadIntent = speechIntent(downloadable)
+                                runCatching {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                        service.triggerModelDownload(
+                                            downloadIntent,
+                                            context.mainExecutor,
+                                            object : SpeechRecognizer.ModelDownloadListener {
+                                                override fun onProgress(progress: Int) = Unit
+                                                override fun onSuccess() {
+                                                    voiceNotice("اكتمل تجهيز العربية على الجهاز. اضغط الميكروفون لبدء العد.")
+                                                }
+                                                override fun onScheduled() {
+                                                    voiceNotice("جُدول تنزيل حزمة العربية على الجهاز. أعد المحاولة بعد اكتماله.")
+                                                }
+                                                override fun onError(error: Int) {
+                                                    voiceNotice("تعذر تجهيز حزمة العربية المحلية.")
+                                                }
+                                            }
+                                        )
+                                    } else {
+                                        service.triggerModelDownload(downloadIntent)
+                                        voiceNotice("بدأ تجهيز حزمة العربية على الجهاز. أعد المحاولة بعد اكتمالها.")
+                                    }
+                                }.onFailure {
+                                    voiceNotice("تعذر طلب حزمة العربية من خدمة الجهاز.")
+                                }
+                            }
+
+                            override fun onError(error: Int) {
+                                if (!latestVoiceListening.value) return
+                                voiceListening = false
+                                voiceNotice("تعذر فحص حزمة التعرف العربية المحلية.")
+                            }
+                        }
+                    )
+                }.onFailure {
                     voiceListening = false
-                    voiceMessage = "تعذر بدء التعرف الصوتي المحلي."
+                    voiceNotice("تعذر تهيئة التعرف الصوتي المحلي.")
                 }
+            } else {
+                beginLocalRecognition(service, "ar-MA")
+            }
         }
     }
 
     val stopVoice: () -> Unit = {
         voiceListening = false
         runCatching { recognizer?.cancel() }
-        voiceMessage = "تم إيقاف العد الصوتي."
     }
 
     BackHandler {
@@ -537,368 +594,331 @@ fun TasbihScreen(onBack: () -> Unit) {
         }
     }
 
+    fun openAnwarService(service: String) {
+        val destination = Uri.parse("https://mofakira-anouar.pages.dev/mofakira-anouar/")
+            .buildUpon()
+            .appendQueryParameter("anwarService", service)
+            .build()
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, destination))
+        }.onFailure {
+            Toast.makeText(context, "تعذر فتح الخدمة الآن.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     if (showNoteEditor) {
         TasbihNoteEditor(onClose = { showNoteEditor = false })
     } else {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF8F7F1))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF123B5D))
-                .height(50.dp)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "العودة", tint = Color.White)
-            }
-            Text(
-                "تسبيحتك",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.SansSerif
-            )
-            Text("🌷", fontSize = 24.sp)
-        }
-
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .shadow(6.dp, RoundedCornerShape(25.dp))
-                .clip(RoundedCornerShape(25.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFF5E7C5), Color(0xFFB18B48), Color(0xFFFFF5DD))
-                    )
-                )
-                .border(2.dp, Color(0xFFAD8747), RoundedCornerShape(25.dp))
-                .padding(4.dp)
+                .background(Color(0xFFF8F7F1))
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            Column(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF123B5D))
+                    .height(50.dp)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "العودة", tint = Color.White)
+                }
+                Text(
+                    "تسبيحتك",
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.SansSerif
+                )
+                Text("🌷", fontSize = 24.sp)
+            }
+
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(palette.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.header)
-                        .height(46.dp)
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Box {
-                        IconButton(onClick = { showThemeMenu = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = "إعدادات السبحة", tint = Color.White)
-                        }
-                        DropdownMenu(expanded = showThemeMenu, onDismissRequest = { showThemeMenu = false }) {
-                            listOf(
-                                "emerald" to "الأخضر والذهبي",
-                                "dark" to "الفخم الداكن",
-                                "pink" to "التوليب الوردي",
-                                "night" to "الليلي",
-                                "heritage" to "التراثي",
-                                "glass" to "الزجاجي"
-                            ).forEach { item ->
-                                DropdownMenuItem(
-                                    text = { Text(item.second) },
-                                    onClick = {
-                                        theme = item.first
-                                        showThemeMenu = false
-                                        persist()
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    Text("السبحة", color = Color(0xFFFFF7E3), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("📿", fontSize = 27.sp)
-                }
-
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    val compact = maxHeight < 610.dp
-                    val fallbackScroll = maxHeight < 520.dp
-                    val clockSize = minOf(
-                        if (compact) 194.dp else 228.dp,
-                        (maxWidth - 24.dp).coerceAtLeast(160.dp),
-                        maxHeight * if (compact) 0.35f else 0.38f
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .shadow(6.dp, RoundedCornerShape(25.dp))
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFFF5E7C5), Color(0xFFB18B48), Color(0xFFFFF5DD))
+                        )
                     )
-                    TasbihGardenBackground(show = palette.floral)
-                    val bodyModifier = if (fallbackScroll) {
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    } else {
-                        Modifier.fillMaxSize()
-                    }
-                    Column(
-                        modifier = bodyModifier.padding(
-                            horizontal = 10.dp,
-                            vertical = if (compact) 4.dp else 6.dp
-                        ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = if (fallbackScroll) Arrangement.Top else Arrangement.Center
+                    .border(2.dp, Color(0xFFAD8747), RoundedCornerShape(25.dp))
+                    .padding(4.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(palette.surface)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.header)
+                            .height(46.dp)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Box {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (compact) 38.dp else 42.dp)
-                                    .shadow(2.dp, CircleShape)
-                                    .clip(CircleShape)
-                                    .background(palette.surface.copy(alpha = 0.96f))
-                                    .border(1.5.dp, palette.gold, CircleShape)
-                                    .clickable { showDhikrMenu = true }
-                                    .padding(horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("—", color = palette.muted, fontSize = 16.sp)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        "أذكارك",
-                                        color = palette.ink,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Text("—", color = palette.muted, fontSize = 16.sp)
-                                }
+                            IconButton(onClick = { showThemeMenu = true }) {
+                                Icon(Icons.Default.Settings, contentDescription = "إعدادات السبحة", tint = Color.White)
                             }
-                            DropdownMenu(
-                                expanded = showDhikrMenu,
-                                onDismissRequest = { showDhikrMenu = false },
-                                modifier = Modifier.background(palette.surface)
-                            ) {
-                                officialDhikrs.filterNot { it.id in removedOfficialDhikrs }.forEach { item ->
+                            DropdownMenu(expanded = showThemeMenu, onDismissRequest = { showThemeMenu = false }) {
+                                listOf(
+                                    "emerald" to "الأخضر والذهبي",
+                                    "dark" to "الفخم الداكن",
+                                    "pink" to "التوليب الوردي",
+                                    "night" to "الليلي",
+                                    "heritage" to "التراثي",
+                                    "glass" to "الزجاجي"
+                                ).forEach { item ->
                                     DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(item.title, color = palette.ink, fontWeight = FontWeight.SemiBold)
-                                                Text(
-                                                    item.period + "  •  " + (item.count?.let { "التكرار: $it" } ?: "ذكر مطلق"),
-                                                    color = palette.muted,
-                                                    fontSize = 11.sp
-                                                )
-                                            }
-                                        },
+                                        text = { Text(item.second) },
                                         onClick = {
-                                            stopVoice()
-                                            dhikr = item.text
-                                            count = 0
-                                            elapsedMs = 0L
-                                            sessionStartedAt = 0L
-                                            showDhikrMenu = false
+                                            theme = item.first
+                                            showThemeMenu = false
                                             persist()
                                         }
                                     )
                                 }
-                                customDhikrs.forEach { item ->
-                                    DropdownMenuItem(
-                                        text = { Text(item, color = palette.green) },
-                                        onClick = {
-                                            stopVoice()
-                                            dhikr = item
-                                            count = 0
-                                            elapsedMs = 0L
-                                            sessionStartedAt = 0L
-                                            showDhikrMenu = false
-                                            persist()
-                                        }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text("إضافة ذكر خاص", color = palette.green, fontWeight = FontWeight.Bold) },
-                                    onClick = {
-                                        showDhikrMenu = false
-                                        showCustomDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("إدارة الأذكار واستعادتها", color = palette.green, fontWeight = FontWeight.Bold) },
-                                    onClick = {
-                                        showDhikrMenu = false
-                                        showManageDialog = true
-                                    }
-                                )
                             }
                         }
+                        Text("السبحة", color = Color(0xFFFFF7E3), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("📿", fontSize = 27.sp)
+                    }
 
-                        Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
-                        Text(
-                            dhikr,
-                            color = palette.ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        val compact = maxHeight < 540.dp
+                        val clockSize = minOf(
+                            if (compact) 190.dp else 238.dp,
+                            (maxWidth - 18.dp).coerceAtLeast(160.dp),
+                            maxHeight * if (compact) 0.39f else 0.47f
                         )
+                        TasbihGardenBackground(show = palette.floral)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(if (compact) 40.dp else 44.dp)
+                                        .shadow(2.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(palette.surface.copy(alpha = 0.97f))
+                                        .border(1.5.dp, palette.gold, CircleShape)
+                                        .clickable { showDhikrMenu = true }
+                                        .padding(horizontal = 16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("—", color = palette.muted, fontSize = 16.sp)
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(
+                                            "أذكارك",
+                                            color = palette.ink,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Text("—", color = palette.muted, fontSize = 16.sp)
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = showDhikrMenu,
+                                    onDismissRequest = { showDhikrMenu = false },
+                                    modifier = Modifier.background(palette.surface)
+                                ) {
+                                    officialDhikrs.filterNot { it.id in removedOfficialDhikrs }.forEach { item ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text(item.title, color = palette.ink, fontWeight = FontWeight.SemiBold)
+                                                    Text(
+                                                        item.period + " • " + (item.count?.let { "التكرار: $it" } ?: "ذكر مطلق"),
+                                                        color = palette.muted,
+                                                        fontSize = 11.sp
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                stopVoice()
+                                                dhikr = item.text
+                                                count = 0
+                                                elapsedMs = 0L
+                                                sessionStartedAt = 0L
+                                                showDhikrMenu = false
+                                                persist()
+                                            }
+                                        )
+                                    }
+                                    customDhikrs.forEach { item ->
+                                        DropdownMenuItem(
+                                            text = { Text(item, color = palette.green) },
+                                            onClick = {
+                                                stopVoice()
+                                                dhikr = item
+                                                count = 0
+                                                elapsedMs = 0L
+                                                sessionStartedAt = 0L
+                                                showDhikrMenu = false
+                                                persist()
+                                            }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text("إضافة ذكر خاص", color = palette.green, fontWeight = FontWeight.Bold) },
+                                        onClick = {
+                                            showDhikrMenu = false
+                                            showCustomDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("إدارة الأذكار واستعادتها", color = palette.green, fontWeight = FontWeight.Bold) },
+                                        onClick = {
+                                            showDhikrMenu = false
+                                            showManageDialog = true
+                                        }
+                                    )
+                                }
+                            }
 
-                        val selectedOfficial = officialDhikrs.firstOrNull { it.text == dhikr }
-                        if (selectedOfficial != null) {
-                            val descriptor = selectedOfficial.count?.let { "العدد الوارد: $it" } ?: "ذكر مطلق بلا عدد محدد"
-                            Text(
-                                descriptor + if (selectedOfficial.occasion.isNotBlank()) "  •  ${selectedOfficial.occasion}" else "",
-                                color = palette.muted,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2
-                            )
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Box(contentAlignment = Alignment.Center) {
+                            Spacer(Modifier.height(if (compact) 4.dp else 7.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(if (compact) 48.dp else 56.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (compact) 42.dp else 48.dp)
+                                        .shadow(3.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(palette.surface)
+                                        .border(1.5.dp, palette.gold, CircleShape)
+                                        .clickable { openAnwarService("radio") },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.Radio,
+                                        contentDescription = "فتح الإذاعة",
+                                        tint = palette.green,
+                                        modifier = Modifier.size(27.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        dhikr,
+                                        color = palette.ink,
+                                        fontSize = if (compact) 16.sp else 18.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2
+                                    )
+                                    Text("✦  ❀  ✦", color = palette.gold, fontSize = 12.sp, lineHeight = 14.sp)
+                                }
+                            }
+
+                            Spacer(Modifier.height(if (compact) 1.dp else 5.dp))
                             TasbihClock(
                                 count = count,
                                 timeMillis = now,
-                                modifier = Modifier
-                                    .size(clockSize)
-                                    .scale(clockScale)
+                                modifier = Modifier.size(clockSize).scale(clockScale)
                             )
-                        }
 
-                        val activeElapsed = if (sessionStartedAt > 0L) {
-                            elapsedMs + (now - sessionStartedAt).coerceAtLeast(0L)
-                        } else elapsedMs
-                        Text(
-                            "مدة الجلسة: ${formatArabicDuration(activeElapsed)}",
-                            color = palette.muted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(if (compact) 174.dp else 190.dp)
-                                .height(if (compact) 72.dp else 78.dp)
-                                .shadow(4.dp, RoundedCornerShape(23.dp))
-                                .clip(RoundedCornerShape(23.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(palette.surface, palette.page.copy(alpha = 0.96f), palette.surface)
+                            Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(if (compact) 205.dp else 226.dp)
+                                    .height(if (compact) 66.dp else 74.dp)
+                                    .shadow(4.dp, RoundedCornerShape(28.dp))
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(palette.surface, palette.page.copy(alpha = 0.96f), palette.surface)
+                                        )
                                     )
-                                )
-                                .border(2.dp, palette.green, RoundedCornerShape(23.dp))
-                                .clickable { addCount(1) }
-                                .padding(8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    .border(2.dp, palette.green, RoundedCornerShape(28.dp))
+                                    .clickable { addCount(1) },
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
                                     count.toString(),
                                     color = palette.green,
-                                    fontSize = if (compact) 38.sp else 42.sp,
-                                    lineHeight = if (compact) 40.sp else 44.sp,
+                                    fontSize = if (compact) 39.sp else 44.sp,
+                                    lineHeight = if (compact) 42.sp else 46.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.SansSerif
                                 )
-                                Text("تسبيحة", color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "›",
+                                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
+                                    color = palette.green,
+                                    fontSize = 34.sp
+                                )
                             }
-                            Text(
-                                "‹",
-                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
-                                color = palette.green,
-                                fontSize = 35.sp
-                            )
-                        }
 
-                        Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
-                        Button(
-                            onClick = { resetCount() },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.surface,
-                                contentColor = palette.green
-                            ),
-                            modifier = Modifier
-                                .width(if (compact) 142.dp else 156.dp)
-                                .height(if (compact) 40.dp else 42.dp)
-                                .border(1.5.dp, palette.gold, CircleShape)
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        }
-
-                        Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(CircleShape)
-                                .background(palette.surface.copy(alpha = 0.98f))
-                                .border(1.5.dp, palette.gold, CircleShape)
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                            Spacer(Modifier.height(if (compact) 7.dp else 10.dp))
                             Button(
-                                onClick = {
-                                    if (voiceListening) {
-                                        stopVoice()
-                                    } else if (!onDeviceVoiceAvailable) {
-                                        voiceMessage = "يتطلب العد الصوتي المحلي Android 12 أو أحدث."
-                                    } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                        startVoice()
-                                    } else {
-                                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    }
-                                },
-                                enabled = onDeviceVoiceAvailable,
+                                onClick = { resetCount() },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = palette.green,
-                                    contentColor = Color.White,
-                                    disabledContainerColor = palette.muted.copy(alpha = 0.45f),
-                                    disabledContentColor = Color.White
+                                    contentColor = Color.White
                                 ),
-                                modifier = Modifier.weight(1.05f).height(38.dp)
-                            ) {
-                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    if (voiceListening) "إيقاف العد الصوتي" else "ابدأ العد الصوتي",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-                                )
-                            }
-                            Spacer(Modifier.width(4.dp))
-                            IconButton(
-                                onClick = {
-                                    if (voiceListening) stopVoice()
-                                    showNoteEditor = true
-                                },
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .background(palette.surface, CircleShape)
+                                    .width(if (compact) 146.dp else 164.dp)
+                                    .height(if (compact) 40.dp else 44.dp)
                                     .border(1.5.dp, palette.gold, CircleShape)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = "فتح المفكرة", tint = palette.green)
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("تصفير", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             }
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                voiceMessage,
-                                modifier = Modifier.weight(1.15f),
-                                color = palette.muted,
-                                fontSize = 8.sp,
-                                lineHeight = 11.sp,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2
-                            )
+                            Spacer(Modifier.height(4.dp))
                         }
-                        Spacer(Modifier.height(2.dp))
                     }
+
+                    TasbihBottomNavigationBar(
+                        palette = palette,
+                        voiceListening = voiceListening,
+                        onQuran = { openAnwarService("quran") },
+                        onRadio = { openAnwarService("radio") },
+                        onNotebook = {
+                            if (voiceListening) stopVoice()
+                            showNoteEditor = true
+                        },
+                        onVoice = {
+                            if (voiceListening) {
+                                stopVoice()
+                            } else if (!onDeviceVoiceAvailable) {
+                                voiceNotice("التعرف الصوتي المحلي غير متاح على هذا الجهاز.")
+                            } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                startVoice()
+                            } else {
+                                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    )
                 }
             }
         }
-    }
     }
 
     if (showManageDialog) {
@@ -998,6 +1018,127 @@ fun TasbihScreen(onBack: () -> Unit) {
             }
         )
     }
+}
+
+@Composable
+private fun TasbihBottomNavigationBar(
+    palette: TasbihPalette,
+    voiceListening: Boolean,
+    onQuran: () -> Unit,
+    onRadio: () -> Unit,
+    onNotebook: () -> Unit,
+    onVoice: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .height(76.dp)
+            .shadow(3.dp, RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(palette.surface.copy(alpha = 0.98f))
+            .border(1.5.dp, palette.gold, RoundedCornerShape(28.dp))
+            .padding(horizontal = 3.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        TasbihFooterAction(
+            icon = Icons.Default.MenuBook,
+            label = "القرآن",
+            onClick = onQuran,
+            modifier = Modifier.weight(1f)
+        )
+        TasbihFooterDivider(palette.gold)
+        TasbihFooterAction(
+            icon = Icons.Default.Radio,
+            label = "إذاعة",
+            onClick = onRadio,
+            modifier = Modifier.weight(0.95f)
+        )
+        TasbihFooterDivider(palette.gold)
+        Box(modifier = Modifier.weight(0.92f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(62.dp)
+                    .shadow(5.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF25815D), palette.green, Color(0xFF0E4B38))))
+                    .border(2.dp, palette.gold, CircleShape)
+                    .clickable(onClick = onNotebook),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = "فتح المفكرة",
+                    tint = Color.White,
+                    modifier = Modifier.size(39.dp)
+                )
+            }
+        }
+        TasbihFooterDivider(palette.gold)
+        TasbihFooterAction(
+            icon = if (voiceListening) Icons.Default.MicOff else Icons.Default.Mic,
+            label = if (voiceListening) "إيقاف الصوت" else "التسبيح بالصوت",
+            onClick = onVoice,
+            modifier = Modifier.weight(1.3f),
+            emphasized = voiceListening
+        )
+        TasbihFooterDivider(palette.gold)
+        TasbihFooterAction(
+            icon = Icons.Default.EditNote,
+            label = "مفكرتي",
+            onClick = onNotebook,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun TasbihFooterAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    emphasized: Boolean = false
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 1.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (emphasized) Color(0xFFB8842E) else Color(0xFF17563F),
+            modifier = Modifier.size(23.dp)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            color = paletteFooterInk,
+            fontSize = 8.5.sp,
+            lineHeight = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+    }
+}
+
+private val paletteFooterInk = Color(0xFF174B39)
+
+@Composable
+private fun TasbihFooterDivider(gold: Color) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(36.dp)
+            .background(gold.copy(alpha = 0.6f))
+    )
 }
 
 @Composable
