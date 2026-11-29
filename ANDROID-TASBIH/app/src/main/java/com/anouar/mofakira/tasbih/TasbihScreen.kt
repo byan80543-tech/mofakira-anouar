@@ -16,6 +16,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.widget.Toast
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -338,6 +339,7 @@ fun TasbihScreen(onBack: () -> Unit) {
     var audioPrepared by remember { mutableStateOf(false) }
     var audioStatus by remember { mutableStateOf("") }
     var audioTrackIndex by remember { mutableIntStateOf(-1) }
+    var audioTempFile by remember { mutableStateOf<File?>(null) }
 
     val now by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -543,6 +545,8 @@ fun TasbihScreen(onBack: () -> Unit) {
         val current = audioPlayer
         audioPlayer = null
         runCatching { current?.release() }
+        runCatching { audioTempFile?.delete() }
+        audioTempFile = null
         audioPrepared = false
         audioPlaying = false
         audioMode = ""
@@ -561,13 +565,14 @@ fun TasbihScreen(onBack: () -> Unit) {
         audioStatus = "جارٍ تجهيز الصوت المحلي"
 
         runCatching {
-            context.assets.openFd(assetPath).use { descriptor ->
-                player.setDataSource(
-                    descriptor.fileDescriptor,
-                    descriptor.startOffset,
-                    descriptor.length
-                )
+            // Copy from APK assets into private cache: this also works when aapt compresses the media asset.
+            val suffix = if (assetPath.endsWith(".ogg", ignoreCase = true)) ".ogg" else ".mp3"
+            val cachedAudio = File(context.cacheDir, "tasbihatak-${System.nanoTime()}$suffix")
+            context.assets.open(assetPath).use { input ->
+                cachedAudio.outputStream().use { output -> input.copyTo(output) }
             }
+            audioTempFile = cachedAudio
+            player.setDataSource(cachedAudio.absolutePath)
             player.setOnPreparedListener {
                 if (audioPlayer === player) {
                     audioPrepared = true
@@ -599,6 +604,7 @@ fun TasbihScreen(onBack: () -> Unit) {
             player.prepareAsync()
         }.onFailure {
             if (audioPlayer === player) stopAudio()
+            else runCatching { audioTempFile?.delete() }
             runCatching { player.release() }
             Toast.makeText(context, "ملف الصوت غير موجود داخل التطبيق.", Toast.LENGTH_SHORT).show()
         }
@@ -650,6 +656,8 @@ fun TasbihScreen(onBack: () -> Unit) {
             val currentPlayer = audioPlayer
             audioPlayer = null
             runCatching { currentPlayer?.release() }
+            runCatching { audioTempFile?.delete() }
+            audioTempFile = null
         }
     }
 
