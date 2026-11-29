@@ -331,7 +331,6 @@ fun TasbihScreen(onBack: () -> Unit) {
     var customInput by remember { mutableStateOf("") }
     var voiceListening by remember { mutableStateOf(false) }
     var voiceMessage by remember { mutableStateOf("") }
-    var showQuranPicker by remember { mutableStateOf(false) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var audioTitle by remember { mutableStateOf("") }
     var audioMode by remember { mutableStateOf("") }
@@ -529,7 +528,6 @@ fun TasbihScreen(onBack: () -> Unit) {
     BackHandler {
         when {
             showNoteEditor -> showNoteEditor = false
-            showQuranPicker -> showQuranPicker = false
             voiceListening -> stopVoice()
             else -> onBack()
         }
@@ -608,6 +606,16 @@ fun TasbihScreen(onBack: () -> Unit) {
             runCatching { player.release() }
             Toast.makeText(context, "ملف الصوت غير موجود داخل التطبيق.", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    fun toggleQuranPlayback() {
+        if (audioMode == "quran" && audioPlayer != null) {
+            stopAudio()
+            return
+        }
+        if (voiceListening) stopVoice()
+        val firstTrack = localQuranTracks.first()
+        playLocalAudio(firstTrack.assetPath, firstTrack.title, "quran", 0)
     }
 
     fun toggleRadioPlayback() {
@@ -962,7 +970,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                     TasbihBottomNavigationBar(
                         palette = palette,
                         voiceListening = voiceListening,
-                        onQuran = { showQuranPicker = true },
+                        onQuran = { toggleQuranPlayback() },
                         onRadio = { toggleRadioPlayback() },
                         onNotebook = {
                             if (voiceListening) stopVoice()
@@ -982,38 +990,6 @@ fun TasbihScreen(onBack: () -> Unit) {
                 }
             }
         }
-    }
-
-    if (showQuranPicker) {
-        AlertDialog(
-            onDismissRequest = { showQuranPicker = false },
-            title = { Text("تلاوات قرآنية محلية") },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().height(220.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        "مقاطع صوتية مضمّنة تعمل دون اتصال أو فتح صفحات خارجية.",
-                        color = palette.muted,
-                        fontSize = 12.sp
-                    )
-                    localQuranTracks.forEachIndexed { index, track ->
-                        TextButton(
-                            onClick = {
-                                playLocalAudio(track.assetPath, track.title, "quran", index)
-                                showQuranPicker = false
-                            }
-                        ) {
-                            Text(track.title, color = palette.green, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showQuranPicker = false }) { Text("إغلاق") }
-            }
-        )
     }
 
     if (showManageDialog) {
