@@ -237,6 +237,73 @@ try {
     failures.push('Reported concatenated deceptive URL payload was not cancelled by the live editor paste handler.');
   }
 
+  // Blank-looking Unicode payloads must be rejected even when the editor already
+  // contains visible text. The clipboard and drop events are synthetic and local;
+  // no URL is opened and no external payload is executed.
+  const invisiblePasteCases = [
+    {id:'zero-width-only',payload:'\u200B\u200B\u200B'},
+    {id:'mixed-format-controls-only',payload:'\u2060\uFEFF\u00AD\u034F'},
+    {id:'bidi-controls-only',payload:'\u202E\u2066\u2069'},
+    {id:'invisible-with-whitespace',payload:' \u200B \u2060 \t'},
+    {id:'unicode-tag-smuggling',payload:'A' + String.fromCodePoint(0xE006D) + 'B'},
+    {id:'zero-width-obfuscated-javascript-url',payload:'java\u200Bscript:alert(1)'},
+    {id:'zero-width-obfuscated-script-tag',payload:'<scr\u200Bipt>alert(1)</scr\u200Bipt>'}
+  ];
+  const cleanPasteControls = [
+    'هذه ملاحظة عربية سليمة للاختبار.',
+    'می\u200Cخواهم شعر بنویسم.',
+    '👩‍💻 ملاحظة مع رمز تعبيري.',
+    '   '
+  ];
+  const invisibleClipboardRegression = await page.evaluate(({blockedCases,cleanCases}) => {
+    const target = document.querySelector('#pg');
+    if (!target) return {available:false};
+    const baseline = 'نص عربي مرئي موجود قبل محاولة اللصق';
+    const originalHTML = target.innerHTML;
+    const placeCaretAtEnd = () => {
+      target.focus();
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    };
+    const runEvent = (payload,type) => {
+      target.replaceChildren(document.createTextNode(baseline));
+      placeCaretAtEnd();
+      const transfer = new DataTransfer();
+      transfer.setData('text/plain',payload);
+      const event = type === 'drop'
+        ? new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer})
+        : new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer});
+      const before = target.textContent;
+      target.dispatchEvent(event);
+      return {id:payload,defaultPrevented:event.defaultPrevented,before,after:target.textContent};
+    };
+    const blocked = blockedCases.map(item => ({
+      id:item.id,
+      ...runEvent(item.payload,'paste')
+    }));
+    const dropped = blockedCases.slice(0,4).map(item => ({
+      id:item.id,
+      ...runEvent(item.payload,'drop')
+    }));
+    const clean = cleanCases.map(payload => ({
+      payload,
+      ...runEvent(payload,'paste')
+    }));
+    target.innerHTML = originalHTML;
+    return {available:true,blocked,dropped,clean};
+  }, {blockedCases:invisiblePasteCases,cleanCases:cleanPasteControls});
+  log({kind:'invisible-clipboard-and-drop-regression',...invisibleClipboardRegression});
+  if (!invisibleClipboardRegression.available ||
+      invisibleClipboardRegression.blocked.some(item=>!item.defaultPrevented||item.after!==item.before) ||
+      invisibleClipboardRegression.dropped.some(item=>!item.defaultPrevented||item.after!==item.before) ||
+      invisibleClipboardRegression.clean.some(item=>item.defaultPrevented)) {
+    failures.push('Invisible-only or Unicode-obfuscated clipboard/drop payloads were not blocked without affecting clean Arabic, Persian, emoji or whitespace controls.');
+  }
+
   // Reveal dynamically generated inputs without using the input guard:
   // personal adhkar editor, radio station picker, archive and book tools.
   await page.evaluate(() => {
