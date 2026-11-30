@@ -63,30 +63,55 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function checkFile(outputPath, expectedHash) {
   const encodedPath = outputPath.split("/").map((part, index) => index === 0 ? "" : encodeURIComponent(part)).join("/");
-  const url = new URL(encodedPath, ORIGIN);
-  url.searchParams.set("__anwar_release_probe", COMMIT.slice(0, 12));
+  const initialUrl = new URL(encodedPath, ORIGIN);
+  initialUrl.searchParams.set("__anwar_release_probe", COMMIT.slice(0, 12));
+  let currentUrl = initialUrl;
   try {
-    const response = await fetch(url, {
-      method: "GET",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-      headers: {
-        Accept: "*/*",
-        "Cache-Control": "no-cache, no-store",
-        Pragma: "no-cache"
+    for (let redirectCount = 0; redirectCount <= 5; redirectCount += 1) {
+      const response = await fetch(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+        headers: {
+          Accept: "*/*",
+          "Cache-Control": "no-cache, no-store",
+          Pragma: "no-cache"
+        }
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        if (!location) {
+          return { path: outputPath, status: response.status, matched: false, error: "redirect-without-location" };
+        }
+        const nextUrl = new URL(location, currentUrl);
+        if (nextUrl.origin !== ORIGIN || nextUrl.username || nextUrl.password) {
+          return {
+            path: outputPath,
+            status: response.status,
+            matched: false,
+            error: "cross-origin-or-credentialed-redirect-refused",
+            redirectOrigin: nextUrl.origin
+          };
+        }
+        currentUrl = nextUrl;
+        continue;
       }
-    });
-    if (!response.ok) return { path: outputPath, status: response.status, matched: false };
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const actualHash = createHash("sha256").update(bytes).digest("hex");
-    return {
-      path: outputPath,
-      status: response.status,
-      matched: actualHash === expectedHash,
-      expected: expectedHash.slice(0, 12),
-      actual: actualHash.slice(0, 12)
-    };
+      if (!response.ok) {
+        return { path: outputPath, status: response.status, matched: false, finalPath: currentUrl.pathname };
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const actualHash = createHash("sha256").update(bytes).digest("hex");
+      return {
+        path: outputPath,
+        status: response.status,
+        matched: actualHash === expectedHash,
+        expected: expectedHash.slice(0, 12),
+        actual: actualHash.slice(0, 12),
+        finalPath: currentUrl.pathname
+      };
+    }
+    return { path: outputPath, status: 0, matched: false, error: "too-many-same-origin-redirects" };
   } catch (error) {
     return { path: outputPath, status: 0, matched: false, error: String(error).slice(0, 180) };
   }

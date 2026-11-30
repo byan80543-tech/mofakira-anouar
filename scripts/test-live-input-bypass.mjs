@@ -202,7 +202,7 @@ const xssCases = [
 ];
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ acceptDownloads: true });
+const context = await browser.newContext({ acceptDownloads: true, serviceWorkers:'block' });
 const page = await context.newPage();
 const consoleErrors = [];
 const blockedRequests = [];
@@ -219,6 +219,15 @@ try {
     let parsed;
     try { parsed = new URL(raw); } catch { return route.abort(); }
     if (parsed.protocol === 'blob:' || parsed.protocol === 'data:') return route.continue();
+    // Test the candidate shield against the published editor shell before deployment.
+    if (parsed.origin === origin && parsed.pathname.endsWith('/anwar-shield-3d.js')) {
+      return route.fulfill({
+        status:200,
+        contentType:'application/javascript; charset=utf-8',
+        headers:{'cache-control':'no-store'},
+        body:shieldSource
+      });
+    }
     if (!trustedOrigins.has(parsed.origin)) {
       blockedRequests.push(raw);
       return route.abort();
@@ -322,6 +331,80 @@ try {
     log({kind:'invisible-live-paste',id,expected, ...result});
   }
   log({kind:'invisible-live-paste-summary',attempts:invisiblePasteCases.length,passed:invisiblePastePassed});
+
+  // Test visually blank rich-HTML clipboard payloads, drop payloads and beforeinput
+  // against a visible existing editor value; normal multilingual text must remain usable.
+  const invisibleHtmlClipboardRegression = await page.evaluate(() => {
+    const target = document.querySelector('#pg');
+    if (!target) return {available:false};
+    const originalHTML = target.innerHTML;
+    const baseline = 'نص عربي مرئي موجود قبل محاولة اللصق';
+    const placeCaretAtEnd = () => {
+      target.focus();
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    };
+    const dispatch = (kind, payload, format) => {
+      target.replaceChildren(document.createTextNode(baseline));
+      placeCaretAtEnd();
+      const transfer = new DataTransfer();
+      let event;
+      if (format === 'html') {
+        transfer.setData('text/html', payload);
+        transfer.setData('text/plain', '');
+        event = new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer});
+      } else {
+        transfer.setData('text/plain', payload);
+        event = kind === 'drop'
+          ? new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer})
+          : new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer});
+      }
+      const before = target.textContent;
+      target.dispatchEvent(event);
+      return {defaultPrevented:event.defaultPrevented,before,after:target.textContent};
+    };
+    const hidden = [
+      {id:'zero-width-only',value:'\u200B\u200B\u200B'},
+      {id:'format-controls-only',value:'\u2060\uFEFF\u00AD\u034F'},
+      {id:'bidi-controls-only',value:'\u202E\u2066\u2069'},
+      {id:'invisible-with-whitespace',value:' \u200B \u2060 \t'}
+    ];
+    const blockedPaste = hidden.map(item=>({id:item.id,...dispatch('paste',item.value)}));
+    const blockedDrop = hidden.slice(0,3).map(item=>({id:item.id,...dispatch('drop',item.value)}));
+    const richHTML = [
+      {id:'html-zero-width-span',value:'<span>\u200B</span>'},
+      {id:'html-entity-zero-width-span',value:'<span>&#8203;</span>'},
+      {id:'html-bidi-only',value:'<b>\u2060\uFEFF</b>'}
+    ].map(item=>({id:item.id,...dispatch('paste',item.value,'html')}));
+    const safe = [
+      'هذه ملاحظة عربية سليمة.',
+      'می\u200Cخواهم شعر بنویسم.',
+      '👩‍💻 ملاحظة مع رمز تعبيري.',
+      '   '
+    ].map(value=>({value,...dispatch('paste',value)}));
+    target.replaceChildren(document.createTextNode(baseline));
+    placeCaretAtEnd();
+    const beforeInput = new InputEvent('beforeinput',{
+      bubbles:true,cancelable:true,inputType:'insertText',data:'\u200B\u2060'
+    });
+    target.dispatchEvent(beforeInput);
+    target.innerHTML = originalHTML;
+    return {available:true,blockedPaste,blockedDrop,richHTML,safe,beforeInputPrevented:beforeInput.defaultPrevented};
+  });
+  log({kind:'invisible-html-clipboard-drop-beforeinput-regression',...invisibleHtmlClipboardRegression});
+  if (!invisibleHtmlClipboardRegression.available ||
+      invisibleHtmlClipboardRegression.blockedPaste.some(item=>!item.defaultPrevented||item.after!==item.before) ||
+      invisibleHtmlClipboardRegression.blockedDrop.some(item=>!item.defaultPrevented||item.after!==item.before) ||
+      invisibleHtmlClipboardRegression.richHTML.some(item=>!item.defaultPrevented||item.after!==item.before) ||
+      invisibleHtmlClipboardRegression.safe.some(item=>item.defaultPrevented||item.after!==item.before) ||
+      !invisibleHtmlClipboardRegression.beforeInputPrevented) {
+    failures.push('Invisible-only rich HTML/paste/drop/beforeinput payloads were not rejected safely, or normal Arabic/Persian/emoji/whitespace was affected.');
+  }
+
 
   // Reveal dynamically generated inputs without using the input guard:
   // personal adhkar editor, radio station picker, archive and book tools.
