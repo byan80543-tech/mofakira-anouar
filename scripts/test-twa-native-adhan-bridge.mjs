@@ -100,6 +100,8 @@ assert.match(playback, /verifiedLocalAdhanFile\(\)/);
 assert.match(playback, /a1fa4fd942401922c5c3301816384aae86956522/,
   'the native service verifies the bundled local audio before playback');
 assert.match(playback, /FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|ServiceInfo\.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK/);
+assert.match(permission, /static boolean requestFromTwa/);
+assert.match(permission, /catch \(SecurityException error\)/);
 assert.match(permission, /ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
 assert.match(permission, /canScheduleExactAlarms\(\)/);
 assert.match(overlay, /android\.support\.customtabs\.action\.CustomTabsService/);
@@ -107,6 +109,7 @@ assert.match(overlay, /androidx\.browser\.customtabs\.PostMessageService/);
 assert.match(overlay, /\.DelegationService/);
 assert.match(overlay, /TRUSTED_WEB_ACTIVITY_SERVICE/);
 assert.match(overlay, /NotificationPermissionRequestActivity/);
+assert.match(overlay, /TWA notification delegation intent filter is missing/);
 assert.match(overlay, /androidx\.browser:browser:1\.8\.0/);
 assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
