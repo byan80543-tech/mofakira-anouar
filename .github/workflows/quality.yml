@@ -106,6 +106,8 @@ jobs:
         run: node scripts/test-morocco-prayer-parity.mjs
       - name: Test local CC0 adhan audio and offline media caching
         run: node scripts/test-local-adhan-audio.mjs
+      - name: Test authenticated TWA native background adhan bridge
+        run: node scripts/test-twa-native-adhan-bridge.mjs
       - name: Test compact prayer card and loading states
         run: node scripts/test-prayer-times-ui.mjs
       - name: Test direct tasbih icon opens its dialog
