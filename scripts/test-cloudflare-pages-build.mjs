@@ -46,6 +46,7 @@ try {
   for (const directory of [
     ".github",
     "workers",
+    "functions",
     "scripts",
     "android",
     "ANDROID-NATIVE",
