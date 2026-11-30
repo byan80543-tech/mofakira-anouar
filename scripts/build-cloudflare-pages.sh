@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 
-DEST="\${ANWAR_PAGES_DIST_DIR:-dist}"
+DEST="${ANWAR_PAGES_DIST_DIR:-dist}"
 case "$DEST" in
   ""|"/"|"."|".." )
     echo "::error::Unsafe Cloudflare Pages output directory."
