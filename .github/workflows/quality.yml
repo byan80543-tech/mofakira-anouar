@@ -158,6 +158,8 @@ jobs:
         run: node scripts/test-asset-version-freshness.mjs
       - name: Test API gateway allowlist, cache and IP rate limiting
         run: node scripts/test-api-gateway.mjs
+      - name: Test revocable admin sessions and replay rejection
+        run: node scripts/test-admin-session-revocation.mjs
       - name: Check live API gateway smoke probe syntax
         run: node --check scripts/test-live-api-gateway.mjs
 

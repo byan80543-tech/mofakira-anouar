@@ -75,6 +75,7 @@ test("API gateway deployment follows only the trusted production Quality run or 
 
   for (const condition of [
     "github.repository == 'byan80543-tech/mofakira-anouar'",
+    "vars.ANWAR_API_GATEWAY_PRODUCTION_READY == 'true'",
     "github.event_name == 'workflow_dispatch'",
     "github.ref == 'refs/heads/main'",
     "github.event.workflow_run.conclusion == 'success'",
@@ -98,6 +99,13 @@ test("API gateway deployment follows only the trusted production Quality run or 
   ]) {
     assert.ok(gatewayDeployment.includes(safeguard), `Missing selective deployment safeguard: ${safeguard}`);
   }
+});
+
+test("API gateway production deployment requires explicit service-readiness approval", () => {
+  assert.ok(
+    gatewayDeployment.includes("vars.ANWAR_API_GATEWAY_PRODUCTION_READY == 'true'"),
+    "Worker deployment must stay disabled until an owner marks the Cloudflare service ready"
+  );
 });
 
 test("API gateway deployment keeps GitHub permissions read-only and checkout credentials disabled", () => {

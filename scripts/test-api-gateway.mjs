@@ -352,13 +352,33 @@ try {
   // Authenticated owner endpoints remain rate-limited even with a valid signed token.
   const adminSecret = "owner-test-secret-32-characters-minimum";
   const adminStoreCalls = [];
+  const revokedAdminSessions = new Set();
+  const adminSessionRevocations = [];
   const adminStore = {
     idFromName(name) { return { name }; },
     get(id) {
       return {
         async fetch(input, init) {
           const storeRequest = input instanceof Request ? input : new Request(input, init);
-          adminStoreCalls.push({ path: new URL(storeRequest.url).pathname, method: storeRequest.method });
+          const storePath = new URL(storeRequest.url).pathname;
+          adminStoreCalls.push({ path: storePath, method: storeRequest.method });
+          if (storePath === "/session/check" && storeRequest.method === "POST") {
+            const body = await storeRequest.json();
+            assert.match(body.sidHash, /^[a-f0-9]{64}$/);
+            return new Response(JSON.stringify({ valid: !revokedAdminSessions.has(body.sidHash) }), {
+              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+            });
+          }
+          if (storePath === "/session/revoke" && storeRequest.method === "POST") {
+            const body = await storeRequest.json();
+            assert.match(body.sidHash, /^[a-f0-9]{64}$/);
+            assert.ok(Number.isSafeInteger(body.expiresAt));
+            revokedAdminSessions.add(body.sidHash);
+            adminSessionRevocations.push({ sidHash: body.sidHash, expiresAt: body.expiresAt });
+            return new Response(JSON.stringify({ revoked: true }), {
+              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+            });
+          }
           return new Response(JSON.stringify({ initialized: true, entries: [] }), {
             headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
           });
@@ -391,6 +411,11 @@ try {
   const session = await loginResponse.json();
   assert.equal(typeof session.token, "string");
   assert.ok(session.token.length > 20);
+  const sessionClaims = JSON.parse(Buffer.from(session.token.split(".")[0], "base64url").toString("utf8"));
+  assert.equal(sessionClaims.v, 2, "owner sessions use the strict v2 claim format");
+  assert.equal(sessionClaims.scope, "adhkar-admin");
+  assert.equal(sessionClaims.exp - sessionClaims.iat, 20 * 60, "owner session lifetime is exactly 20 minutes");
+  assert.match(sessionClaims.sid, /^[0-9a-f-]{36}$/i, "owner session carries a unique UUID for revocation");
 
   const ownerRead = () => request("/v1/admin/adhkar", {
     method: "GET",
@@ -428,6 +453,48 @@ try {
   }), adminEnv, context);
   assert.equal(originOnlyAdmin.status, 401, "an allowed Origin without a signed owner session has no admin authority");
   assert.equal(adminStoreCalls.length, callsBeforeDeniedAdmin, "Origin alone never reaches the private store");
+
+  const wrongMethodRevoke = await worker.fetch(request("/v1/admin/session/revoke", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + session.token }
+  }), adminEnv, context);
+  assert.equal(wrongMethodRevoke.status, 405, "session revocation only accepts POST");
+
+  const revokeResponse = await worker.fetch(request("/v1/admin/session/revoke", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + session.token }
+  }), adminEnv, context);
+  assert.equal(revokeResponse.status, 200, "an authenticated owner can revoke the current session");
+  assert.equal((await revokeResponse.json()).revoked, true);
+  assert.equal(adminSessionRevocations.length, 1);
+  assert.equal(revokedAdminSessions.has(sessionClaims.sid), false,
+    "the durable store receives only a SHA-256 digest, never the raw session identifier");
+  assert.match(adminSessionRevocations[0].sidHash, /^[a-f0-9]{64}$/);
+
+  const callsBeforeReplay = adminStoreCalls.length;
+  const replayAfterLogout = await worker.fetch(ownerRead(), adminEnv, context);
+  assert.equal(replayAfterLogout.status, 401, "a revoked signed token cannot be replayed after logout");
+  assert.equal(adminStoreCalls.length, callsBeforeReplay + 1);
+  assert.deepEqual(adminStoreCalls.at(-1), { path: "/session/check", method: "POST" },
+    "a revoked session is rejected before any administrative data read");
+
+  const unavailableSessionStore = {
+    idFromName(name) { return { name }; },
+    get() {
+      return {
+        async fetch() {
+          return new Response(JSON.stringify({ error: "unavailable" }), { status: 503 });
+        }
+      };
+    }
+  };
+  const unavailableSessionResponse = await worker.fetch(
+    ownerRead(),
+    { ...adminEnv, ADHKAR_STORE: unavailableSessionStore },
+    context
+  );
+  assert.equal(unavailableSessionResponse.status, 503,
+    "owner administration fails closed when revocation state cannot be checked");
 
   // Chunked/streamed bodies without Content-Length are bounded while reading.
   let oversizedBodyCancelled = false;
@@ -504,7 +571,7 @@ try {
   const obsoleteQuotaResponse = await limiter.fetch(obsoleteQuotaRequest);
   assert.equal(obsoleteQuotaResponse.status, 400, "transcription-only rate-limit buckets are rejected");
 
-  console.log("API gateway checks passed: origin, allowlist, SSRF redirects, bounded request bodies, owner-token authentication, admin/API rate limits, cache and retired endpoint.");
+  console.log("API gateway checks passed: origin, allowlist, SSRF redirects, bounded request bodies, owner-token authentication, revocable sessions, replay rejection, admin/API rate limits, cache and retired endpoint.");
 } finally {
   globalThis.fetch = originalFetch;
   Object.defineProperty(globalThis, "crypto", { value: originalCrypto, configurable: true, writable: true });

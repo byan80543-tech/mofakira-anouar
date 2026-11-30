@@ -453,6 +453,7 @@ export class IpRateLimiter {
 
 const ADHKAR_STORE_NAME = "anwar-protective-adhkar-v1";
 const ADHKAR_SESSION_SECONDS = 20 * 60;
+const ADHKAR_SESSION_CLOCK_SKEW_SECONDS = 30;
 const ADHKAR_BODY_LIMIT = 24 * 1024;
 
 function cleanText(value, maxLength, required = false) {
@@ -567,33 +568,66 @@ function constantTimeEqual(left, right) {
   return difference === 0;
 }
 
-async function issueAdminSession(secret) {
-  const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify({
-    v: 1, scope: "adhkar-admin",
-    exp: Math.floor(Date.now() / 1000) + ADHKAR_SESSION_SECONDS,
-    nonce: crypto.randomUUID()
-  })));
-  return payload + "." + await signAdminPayload(payload, secret);
+async function hashAdminSessionId(sessionId) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode("anwar-admin-session-revocation-v1|" + sessionId)
+  );
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function verifyAdminSession(request, secret) {
-  if (!secret || secret.length < 32) return false;
+async function issueAdminSession(secret) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const sessionId = crypto.randomUUID();
+  const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify({
+    v: 2,
+    scope: "adhkar-admin",
+    iat: issuedAt,
+    exp: issuedAt + ADHKAR_SESSION_SECONDS,
+    sid: sessionId
+  })));
+  return {
+    token: payload + "." + await signAdminPayload(payload, secret),
+    expiresAt: issuedAt + ADHKAR_SESSION_SECONDS
+  };
+}
+
+async function verifyAdminSession(request, secret, env) {
+  if (!secret || secret.length < 32) return null;
   const header = request.headers.get("Authorization") || "";
   const match = /^Bearer ([A-Za-z0-9_.-]{20,2048})$/.exec(header);
-  if (!match) return false;
+  if (!match) return null;
   const [payload, signature, extra] = match[1].split(".");
-  if (!payload || !signature || extra !== undefined) return false;
+  if (!payload || !signature || extra !== undefined) return null;
   const expected = await signAdminPayload(payload, secret);
-  if (!constantTimeEqual(expected, signature)) return false;
+  if (!constantTimeEqual(expected, signature)) return null;
   const bytes = decodeBase64Url(payload);
-  if (!bytes) return false;
+  if (!bytes) return null;
+
+  let data;
   try {
-    const data = JSON.parse(new TextDecoder().decode(bytes));
-    return data.v === 1 && data.scope === "adhkar-admin" &&
-      Number.isSafeInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000);
+    data = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    return false;
+    return null;
   }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (data.v !== 2 || data.scope !== "adhkar-admin" ||
+      !Number.isSafeInteger(data.iat) || !Number.isSafeInteger(data.exp) ||
+      data.iat > now + ADHKAR_SESSION_CLOCK_SKEW_SECONDS ||
+      data.exp <= now || data.exp <= data.iat ||
+      data.exp - data.iat > ADHKAR_SESSION_SECONDS ||
+      typeof data.sid !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.sid)) {
+    return null;
+  }
+
+  const sidHash = await hashAdminSessionId(data.sid);
+  const response = await callAdhkarStore(env, "/session/check", "POST", { sidHash });
+  if (!response.ok) throw new Error("Admin session revocation store unavailable");
+  const state = await response.json();
+  if (!state || state.valid !== true) return null;
+  return { sidHash, expiresAt: data.exp };
 }
 
 function adhkarStoreStub(env) {
@@ -622,6 +656,7 @@ async function rateLimitedAdhkar(request, env, bucket, origin) {
 function isAdhkarApiPath(pathname) {
   return pathname === "/v1/adhkar" ||
     pathname === "/v1/admin/session" ||
+    pathname === "/v1/admin/session/revoke" ||
     pathname === "/v1/admin/adhkar" ||
     pathname === "/v1/admin/adhkar/initialize" ||
     /^\/v1\/admin\/adhkar\/[a-z0-9-]{1,80}$/i.test(pathname);
@@ -640,6 +675,7 @@ function resolveGatewayAccess(pathname) {
     "/v1/country/profile": ["GET"],
     "/v1/adhkar": ["GET"],
     "/v1/admin/session": ["POST"],
+    "/v1/admin/session/revoke": ["POST"],
     "/v1/admin/adhkar": ["GET", "POST", "PUT"],
     "/v1/admin/adhkar/initialize": ["POST"]
   };
@@ -708,23 +744,33 @@ async function handleAdhkarApi(request, url, env, origin) {
     });
     if (!validPassword) return errorResponse("تعذر التحقق من رمز الإدارة.", 401, origin);
     try {
-      const token = await issueAdminSession(adminSecret);
-      return withCors(json({ token, expiresIn: ADHKAR_SESSION_SECONDS }), origin, { "Cache-Control": "no-store" });
+      const session = await issueAdminSession(adminSecret);
+      return withCors(json({ token: session.token, expiresIn: ADHKAR_SESSION_SECONDS }), origin, { "Cache-Control": "no-store" });
     } catch {
       return errorResponse("تعذر إنشاء جلسة الإدارة.", 503, origin);
     }
   }
 
-  // Every write or administrative read requires a valid owner-only session.
-  const authenticated = await verifyAdminSession(request, adminSecret);
-  if (!authenticated) return errorResponse("هذه العملية متاحة لصاحب المفكرة فقط.", 401, origin);
-
-  // A signed token is not a reason to skip resource controls. Keep owner API
-  // traffic bounded per IP and globally, and fail closed if the limiter is down.
+  // Apply the owner API budget before querying revocation state. This also
+  // bounds malformed and replayed credentials before they reach the DO.
   const adminLimited = await rateLimitedAdhkar(request, env, "admin-api", origin);
   if (adminLimited) return adminLimited;
 
+  // Every administrative action requires a signed, unexpired, non-revoked session.
+  let authenticated;
   try {
+    authenticated = await verifyAdminSession(request, adminSecret, env);
+  } catch {
+    return errorResponse("تعذر التحقق من حالة جلسة الإدارة.", 503, origin);
+  }
+  if (!authenticated) return errorResponse("هذه العملية متاحة لصاحب المفكرة فقط.", 401, origin);
+
+  try {
+    if (path === "/v1/admin/session/revoke" && method === "POST") {
+      const revoked = await callAdhkarStore(env, "/session/revoke", "POST", authenticated);
+      if (!revoked.ok) return errorResponse("تعذر إبطال جلسة الإدارة.", 503, origin);
+      return withCors(json({ revoked: true }), origin, { "Cache-Control": "no-store" });
+    }
     if (path === "/v1/admin/adhkar" && method === "GET") {
       return withCors(await callAdhkarStore(env, "/entries"), origin);
     }
@@ -769,6 +815,7 @@ export class AdhkarStore {
       ctx.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS adhkar_entries (id TEXT PRIMARY KEY, group_name TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, count INTEGER, occasion TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', source_url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'dhikr', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);" +
         "CREATE TABLE IF NOT EXISTS adhkar_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+        "CREATE TABLE IF NOT EXISTS revoked_admin_sessions (sid_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL, revoked_at INTEGER NOT NULL);" +
         "INSERT OR IGNORE INTO adhkar_meta(key, value) VALUES('initialized', '0');" +
         "DROP TABLE IF EXISTS adhkar_suggestions;"
       );
@@ -806,6 +853,37 @@ export class AdhkarStore {
     const path = url.pathname;
     const method = request.method;
     if (url.search || url.hash) return this.json({ error: "not_found" }, 404);
+
+    if (path === "/session/check" && method === "POST") {
+      const body = await readJsonBody(request, 1024);
+      if (!body || typeof body.sidHash !== "string" || !/^[a-f0-9]{64}$/.test(body.sidHash)) {
+        return this.json({ error: "invalid_session_hash" }, 400);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      this.ctx.storage.sql.exec("DELETE FROM revoked_admin_sessions WHERE expires_at <= ?", now);
+      const rows = this.ctx.storage.sql.exec(
+        "SELECT sid_hash FROM revoked_admin_sessions WHERE sid_hash = ? AND expires_at > ? LIMIT 1",
+        body.sidHash, now
+      ).toArray();
+      return this.json({ valid: rows.length === 0 });
+    }
+
+    if (path === "/session/revoke" && method === "POST") {
+      const body = await readJsonBody(request, 1024);
+      const now = Math.floor(Date.now() / 1000);
+      if (!body || typeof body.sidHash !== "string" || !/^[a-f0-9]{64}$/.test(body.sidHash) ||
+          !Number.isSafeInteger(body.expiresAt) ||
+          body.expiresAt <= now ||
+          body.expiresAt > now + ADHKAR_SESSION_SECONDS + ADHKAR_SESSION_CLOCK_SKEW_SECONDS) {
+        return this.json({ error: "invalid_session_revocation" }, 400);
+      }
+      this.ctx.storage.sql.exec("DELETE FROM revoked_admin_sessions WHERE expires_at <= ?", now);
+      this.ctx.storage.sql.exec(
+        "INSERT OR REPLACE INTO revoked_admin_sessions (sid_hash, expires_at, revoked_at) VALUES (?, ?, ?)",
+        body.sidHash, body.expiresAt, now
+      );
+      return this.json({ revoked: true });
+    }
 
     if (path === "/entries" && method === "GET") {
       const rows = this.ctx.storage.sql.exec(
