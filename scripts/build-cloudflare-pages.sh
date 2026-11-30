@@ -57,11 +57,11 @@ statements = json.loads(Path(sys.argv[1]).read_text())
 assert isinstance(statements, list) and statements, "assetlinks.json must contain at least one statement"
 matches = [
     item for item in statements
-    if "delegate_permission/common.handle_all_urls" in item.get("relation", [])
-    and item.get("target", {}).get("namespace") == "android_app"
+    if item.get("target", {}).get("namespace") == "android_app"
     and item.get("target", {}).get("package_name") == "com.anwar.mofakira.twa"
 ]
-assert matches, "assetlinks.json must authorize the configured TWA package"
+assert any("delegate_permission/common.handle_all_urls" in item.get("relation", []) for item in matches), "assetlinks.json must authorize the configured TWA URL scope"
+assert any("delegate_permission/common.use_as_origin" in item.get("relation", []) for item in matches), "assetlinks.json must authorize the TWA origin for its authenticated postMessage bridge"
 for statement in matches:
     fingerprints = statement.get("target", {}).get("sha256_cert_fingerprints", [])
     assert fingerprints and all(len(x) == 95 and x.count(":") == 31 for x in fingerprints), "Invalid SHA-256 signing certificate fingerprint"
