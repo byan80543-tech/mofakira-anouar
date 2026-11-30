@@ -80,7 +80,7 @@ test('detects cross-surface exploit probing without capturing content or blockin
     ['command-chain', 'drop'],
     ['path-traversal', 'input'],
     ['prototype-pollution', 'submit'],
-    ['xml-external-entity', 'beforeinput']
+    ['xml-external-entity', 'blur']
   ];
   for (const [id, source] of events) {
     harness.send({ status: 'blocked', id, source, text: 'PRIVATE NOTE MUST NOT BE CAPTURED' });
