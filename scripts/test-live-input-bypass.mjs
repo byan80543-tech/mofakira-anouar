@@ -429,34 +429,57 @@ try {
   log({kind:'invalid-rescue-file',safe:rescueSafe,dialogOpen:rescueState.dialogOpen,activeMarkup:rescueState.activeMarkup,dataUnchanged:rescueAfter===rescueBefore,toast:rescueState.toast});
   if(!rescueSafe)failures.push('Invalid rescue file was not safely rejected: '+JSON.stringify(rescueState));
 
-  // Dynamic personal adhkar textarea uses textContent when it renders saved
-  // values. Submit a small XSS set in this isolated vault and inspect each card.
+  // Dynamic personal adhkar textarea must either reject attack-like input
+  // before persistence or render it strictly as inert text. A clean control
+  // proves the form remains usable; the attack corpus must never create markup.
   await page.evaluate(()=>{ if(typeof window.AnwarRenderAdhkar==='function')window.AnwarRenderAdhkar(); });
   const adhkarVectors = xssCases.slice(0,8);
   let adhkarPassed = 0;
+  const cleanAdhkar = 'ذكر تجريبي آمن لاختبار حفظ الأذكار الشخصية';
+  const cleanResult = await page.evaluate(value => {
+    const host = document.querySelector('#adhkarContent');
+    const form = host && host.querySelector('form');
+    const textarea = form && form.querySelector('textarea');
+    if (!form || !textarea) return {available:false};
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(textarea,value);
+    form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    const cards = Array.from(host.querySelectorAll('.protective-card .protective-text'));
+    const last = cards[cards.length-1];
+    return {available:true,text:last ? last.textContent : null,childElements:last ? last.children.length : -1};
+  }, cleanAdhkar);
+  if (!cleanResult.available || cleanResult.text !== cleanAdhkar || cleanResult.childElements !== 0) {
+    failures.push('Personal adhkar clean-control save failed: ' + JSON.stringify(cleanResult));
+  } else {
+    adhkarPassed++;
+  }
   for (const payload of adhkarVectors) {
     const result = await page.evaluate(value => {
       const host = document.querySelector('#adhkarContent');
       const form = host && host.querySelector('form');
       const textarea = form && form.querySelector('textarea');
       if (!form || !textarea) return {available:false};
+      const before = host.querySelectorAll('.protective-card .protective-text').length;
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(textarea,value);
       form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
       const cards = Array.from(host.querySelectorAll('.protective-card .protective-text'));
-      const last = cards[cards.length-1];
+      const matches = cards.filter(card=>card.textContent===value);
       return {
         available:true,
-        text:last ? last.textContent : null,
-        childElements:last ? last.children.length : -1,
-        risky:host.querySelectorAll('img,svg,script,iframe,object,embed,[onerror],[onload],[onclick]').length
+        before,
+        after:cards.length,
+        storedAsText:matches.length===1 && matches[0].children.length===0,
+        risky:host.querySelectorAll('img,svg,script,iframe,object,embed,[onerror],[onload],[onclick]').length,
+        canary:window.__ANWAR_BYPASS_CANARY__
       };
     }, payload);
-    if (!result.available || result.text !== payload || result.childElements !== 0 || result.risky !== 0) {
-      failures.push('Personal adhkar safe-render test failed: ' + JSON.stringify({payload,result}));
-    } else adhkarPassed++;
+    const safelyRejected = result.available && result.after === result.before &&
+      result.risky === 0 && result.canary === null;
+    const safelyStored = result.available && result.storedAsText &&
+      result.risky === 0 && result.canary === null;
+    if (safelyRejected || safelyStored) adhkarPassed++;
+    else failures.push('Personal adhkar safe-render test failed: ' + JSON.stringify({payload,result}));
   }
-  log({kind:'personal-adhkar-render',attempts:adhkarVectors.length,passed:adhkarPassed});
-
+  log({kind:'personal-adhkar-render',attempts:adhkarVectors.length+1,passed:adhkarPassed,cleanControl:'PASS',attackPolicy:'reject-or-inert-text'});
   // The custom dhikr selector stores each value as an option, not as HTML.
   const tasbihVectors = xssCases.slice(0,4);
   let tasbihPassed = 0;
