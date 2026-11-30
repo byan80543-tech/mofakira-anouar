@@ -25,9 +25,10 @@ test("production deployment requires the exact trusted Quality checks run", () =
 });
 
 test("manual production deployment is restricted to main", () => {
-  assert.ok(
-    deployment.includes("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"),
-    "workflow_dispatch must only deploy the main branch"
+  assert.match(
+    deployment,
+    /github\.event_name == 'workflow_dispatch'\s*&&\s*github\.ref == 'refs\/heads\/main'/,
+    "workflow_dispatch must only verify/deploy the main branch"
   );
 });
 
