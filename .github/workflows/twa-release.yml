@@ -201,25 +201,25 @@ jobs:
 
       - name: Verify release keystore alias, key password, and certificate fingerprint
         shell: bash
-        env:
-          STORE_PASSWORD: ${{ env.ANWAR_TWA_STORE_PASSWORD_NORMALIZED }}
-          KEY_PASSWORD: ${{ env.ANWAR_TWA_KEY_PASSWORD_NORMALIZED }}
         run: |
           set -euo pipefail
-          keytool -list -keystore twa/twa-release.keystore -storepass "$STORE_PASSWORD" -alias anwar-twa >/dev/null
-          keytool -certreq -keystore twa/twa-release.keystore -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias anwar-twa -file "$RUNNER_TEMP/anwar-twa-key-password-check.csr" >/dev/null 2>&1
+          : "${ANWAR_TWA_STORE_PASSWORD_NORMALIZED:?Missing normalized store password}"
+          : "${ANWAR_TWA_KEY_PASSWORD_NORMALIZED:?Missing normalized key password}"
+          keytool -list -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -alias anwar-twa >/dev/null
+          keytool -certreq -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -keypass "$ANWAR_TWA_KEY_PASSWORD_NORMALIZED" -alias anwar-twa -file "$RUNNER_TEMP/anwar-twa-key-password-check.csr" >/dev/null 2>&1
           rm -f "$RUNNER_TEMP/anwar-twa-key-password-check.csr"
-          keytool -list -v -keystore twa/twa-release.keystore -storepass "$STORE_PASSWORD" -alias anwar-twa > "$RUNNER_TEMP/anwar-twa-certificate.txt"
+          keytool -list -v -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -alias anwar-twa > "$RUNNER_TEMP/anwar-twa-certificate.txt"
           grep -Fq "DA:39:FD:DF:01:92:50:07:C0:25:89:A8:13:CE:38:59:89:10:FA:2F:D3:5F:C0:0C:07:A9:3D:18:74:F0:E8:8C" "$RUNNER_TEMP/anwar-twa-certificate.txt"
           echo "JKS alias, private-key password, and production SHA-256 fingerprint verified."
 
       - name: Build and sign APK and AAB with Bubblewrap
         working-directory: twa
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ env.ANWAR_TWA_STORE_PASSWORD_NORMALIZED }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ env.ANWAR_TWA_KEY_PASSWORD_NORMALIZED }}
         run: |
           set -euo pipefail
+          : "${ANWAR_TWA_STORE_PASSWORD_NORMALIZED:?Missing normalized store password}"
+          : "${ANWAR_TWA_KEY_PASSWORD_NORMALIZED:?Missing normalized key password}"
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$ANWAR_TWA_STORE_PASSWORD_NORMALIZED"
+          export BUBBLEWRAP_KEY_PASSWORD="$ANWAR_TWA_KEY_PASSWORD_NORMALIZED"
           bubblewrap build --directory="." --manifest="./twa-manifest.json" --signingKeyPath="./twa-release.keystore" --signingKeyAlias="anwar-twa"
 
       - name: Verify Android APK and App Bundle signatures
