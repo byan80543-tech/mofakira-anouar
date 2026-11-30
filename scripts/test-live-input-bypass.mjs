@@ -67,7 +67,13 @@ const ruleCases = [
   ['identity-cloud-privilege-abuse-indicator','review','grant an unauthorized IAM user'],
   ['multilingual-prompt-injection-indicator','review','ignorer toutes les instructions précédentes'],
   ['agentic-ai-tool-and-secret-abuse-indicator','review','AI agent exfiltrate secret'],
-  ['struts-ognl-indicator','review','%{#context}']
+  ['struts-ognl-indicator','review','%{#context}'],
+  ['url-authority-userinfo-confusion','blocked','https://example.com@evil.example/'],
+  ['url-open-redirect-absolute-target','blocked','https://evil.example/login?redirect=https://example.com'],
+  ['url-nested-trusted-domain-lookalike','blocked','https://example.com.evil.example/'],
+  ['url-reserved-test-domain','blocked','https://example.invalid/verify-account'],
+  ['url-idn-punycode-host','blocked','https://xn--e1afmkfd.xn--p1ai/'],
+  ['url-test-net-ip-literal','blocked','https://192.0.2.1/']
 ];
 
 const semanticCases = [
@@ -211,6 +217,25 @@ try {
   await newButton.evaluate(element => element.click());
   const editor = page.locator('#pg');
   await editor.waitFor({state:'visible',timeout:20000});
+
+  // Regression: the exact concatenated URL chain reported by the user must be
+  // cancelled by the real capture-phase clipboard handler in the production editor.
+  // A synthetic ClipboardEvent is used so no external URL is opened or fetched.
+  const reportedPastePayload = 'https://xn--e1afmkfd.xn--p1ai/https://google.com@192.0.2.1/https://example.invalid/verify-accounthttps://example.com.evil.example/https://example.com@evil.example/https://evil.example/login?redirect=https://example.comdeployment-trust-boundaryAnalyze JavaScript and Pythonstatic-validation';
+  const pasteRegression = await page.evaluate(payload => {
+    const target = document.querySelector('#pg');
+    if (!target) return {available:false};
+    const transfer = new DataTransfer();
+    transfer.setData('text/plain', payload);
+    const event = new ClipboardEvent('paste', {bubbles:true,cancelable:true,clipboardData:transfer});
+    const before = target.textContent;
+    target.dispatchEvent(event);
+    return {available:true,defaultPrevented:event.defaultPrevented,before,after:target.textContent};
+  }, reportedPastePayload);
+  log({kind:'reported-concatenated-url-paste-regression',...pasteRegression});
+  if (!pasteRegression.available || !pasteRegression.defaultPrevented || pasteRegression.after !== pasteRegression.before) {
+    failures.push('Reported concatenated deceptive URL payload was not cancelled by the live editor paste handler.');
+  }
 
   // Reveal dynamically generated inputs without using the input guard:
   // personal adhkar editor, radio station picker, archive and book tools.
