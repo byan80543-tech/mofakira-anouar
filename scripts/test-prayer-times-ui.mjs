@@ -28,12 +28,12 @@ assert.match(prayer,/infoSummary\.append\(privacyIcon,el\('span','','الخصو�
 assert.match(prayer,/لا نستخدم GPS ولا نطلب إذن الموقع/,'the disclosure accurately states that adhan does not request precise location permission');
 
 
-assert.match(prayer,/تُحفظ ضمن تفضيلات مفكرة أنوار المشفرة على هذا الجهاز/,'the disclosure accurately states that adhan settings are stored in the encrypted vault');
+assert.match(prayer,/تُحفظ ضمن الخزنة المشفرة، وتُشفّر نسخة الجدولة داخل Android Keystore/,'the disclosure covers encrypted web-vault settings and native Android schedule storage');
 assert.doesNotMatch(prayer,/localStorage|sessionStorage/,'the prayer controller does not persist private adhan settings in plaintext browser storage');
 assert.match(prayer,/HTTPS يشفّر الاتصال أثناء النقل فقط/,'the disclosure describes transport encryption concisely');
 assert.match(prayer,/function updatePrivacyAudioDisclosure\(\)/,'the browser audio privacy disclosure is centralized');
 assert.match(prayer,/updatePrivacyAudioDisclosure\(\);/,'changing the adhan voice refreshes the disclosed audio host');
-assert.match(prayer,/if\(window\.AnwarAdhanBridge\)\{[\s\S]*?محليًا[\s\S]*?مضيف خارجي/,'Android WebView discloses its local-only background prayer path');
+assert.match(prayer,/updateNativePrivacyDisclosure\(\)[\s\S]*?window\.AnwarAdhanBridge[\s\S]*?لا تُرسل المدينة أو المواعيد إلى خدمة خارجية/,'the authenticated TWA discloses its local-only native background prayer path');
 assert.match(prayer,/card\.append\(head,nextBox,timesGrid,dateLine,infoDetails,backgroundPermissionWrap,status,details,audio\)/,'status feedback sits immediately after the permission control and outside the collapsed settings panel');
 assert.match(prayer,/details\.append\(summary,fields,actions,toggleLabel,volumeWrap\)/,'collapsed settings no longer contain the only permission feedback');
 assert.match(prayer,/\.anwar-prayer-status:not\(:empty\)\{display:block;margin:7px 0 0/,'permission feedback is visibly styled beside the control');
