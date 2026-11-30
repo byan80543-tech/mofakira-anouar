@@ -14,6 +14,10 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.util.Log;
 
+import java.io.File;
+import java.io.InputStream;
+import java.security.MessageDigest;
+
 import org.json.JSONObject;
 
 public final class AdhanPlaybackService extends Service {
@@ -70,10 +74,9 @@ public final class AdhanPlaybackService extends Service {
                 stopSelf();
                 return true;
             });
-            try (android.content.res.AssetFileDescriptor afd =
-                         getAssets().openFd("beautiful-adhan.ogg")) {
-                player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            }
+            File adhanFile = verifiedLocalAdhanFile();
+            if (adhanFile == null) throw new IllegalStateException("Bundled adhan asset failed verification.");
+            player.setDataSource(adhanFile.getAbsolutePath());
             player.prepareAsync();
         } catch (Exception error) {
             Log.e(TAG, "Unable to prepare the bundled local adhan file.", error);
@@ -81,6 +84,75 @@ public final class AdhanPlaybackService extends Service {
             stopSelf(startId);
         }
         return START_NOT_STICKY;
+    }
+
+    private File verifiedLocalAdhanFile() throws Exception {
+        final long expectedBytes = 1_229_032L;
+        final String expectedSha1 = "a1fa4fd942401922c5c3301816384aae86956522";
+        File directory = new File(getFilesDir(), "adhan");
+        if (!directory.exists() && !directory.mkdirs()) return null;
+        File target = new File(directory, "beautiful-adhan.ogg");
+        if (isVerified(target, expectedBytes, expectedSha1)) return target;
+        File temporary = new File(directory, "beautiful-adhan.ogg.part");
+        MessageDigest digest = MessageDigest.getInstance("SHA-1");
+        long count = 0L;
+        try (InputStream input = getAssets().open("beautiful-adhan.ogg");
+             java.io.FileOutputStream output = new java.io.FileOutputStream(temporary)) {
+            byte[] buffer = new byte[16 * 1024];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                count += read;
+                if (count > expectedBytes) throw new IllegalStateException("Unexpected adhan asset size.");
+                digest.update(buffer, 0, read);
+                output.write(buffer, 0, read);
+            }
+            output.getFD().sync();
+        } catch (Exception error) {
+            temporary.delete();
+            throw error;
+        }
+        String actual = toHex(digest.digest());
+        if (count != expectedBytes || !expectedSha1.equals(actual)) {
+            temporary.delete();
+            return null;
+        }
+        if (target.exists() && !target.delete()) {
+            temporary.delete();
+            return null;
+        }
+        if (!temporary.renameTo(target)) {
+            try (InputStream input = new java.io.FileInputStream(temporary);
+                 java.io.FileOutputStream output = new java.io.FileOutputStream(target)) {
+                byte[] buffer = new byte[16 * 1024];
+                int read;
+                while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                output.getFD().sync();
+            } finally {
+                temporary.delete();
+            }
+        }
+        return isVerified(target, expectedBytes, expectedSha1) ? target : null;
+    }
+
+    private boolean isVerified(File file, long expectedBytes, String expectedSha1) {
+        if (!file.isFile() || file.length() != expectedBytes) return false;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-1");
+            try (InputStream input = new java.io.FileInputStream(file)) {
+                byte[] buffer = new byte[16 * 1024];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            return expectedSha1.equals(toHex(digest.digest()));
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+        return out.toString();
     }
 
     private Notification buildNotification(String prayerName) {
