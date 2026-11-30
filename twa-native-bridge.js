@@ -34,7 +34,7 @@
  }
 
  window.addEventListener('message', function (event) {
-  if (event.origin !== TRUSTED_ANDROID_ORIGIN || event.source !== window) return;
+  if (event.origin !== TRUSTED_ANDROID_ORIGIN) return;
 
   const data = parseMessage(event.data);
   if (!data) return;
