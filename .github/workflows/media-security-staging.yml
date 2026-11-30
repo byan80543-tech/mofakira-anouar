@@ -11,13 +11,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy-and-probe:
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/media-src-audit-2026-11-26' }}
+    if: ${{ github.repository == 'byan80543-tech/mofakira-anouar' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.repo.full_name == github.repository && github.base_ref == 'main' && github.head_ref == 'security/media-src-audit-2026-11-26' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Check out the exact pull request commit that passed quality checks
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Prepare isolated Pages preview
         shell: bash
