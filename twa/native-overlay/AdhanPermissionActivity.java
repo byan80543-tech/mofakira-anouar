@@ -25,17 +25,20 @@ public final class AdhanPermissionActivity extends Activity {
     private static final int REQUEST_EXACT_ALARM = 7417;
     private boolean waitingForSettings;
 
-    static void requestFromTwa(Context context) {
+    static boolean requestFromTwa(Context context) {
         createSetupChannel(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null) return;
+        if (manager == null) {
+            LauncherActivity.sendStatus("تعذّر الوصول إلى خدمة إشعارات Android.", "error");
+            return false;
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
             LauncherActivity.sendStatus(
                     "اسمح بإشعارات مفكرة أنوار أولًا، ثم أعد الضغط لتفعيل الأذان بالخلفية.",
                     "pending");
-            return;
+            return false;
         }
         Intent open = new Intent(context, AdhanPermissionActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -52,7 +55,15 @@ public final class AdhanPermissionActivity extends Activity {
                 .setAutoCancel(true)
                 .setContentIntent(content);
         if (Build.VERSION.SDK_INT < 26) builder.setPriority(Notification.PRIORITY_HIGH);
-        manager.notify(NOTIFICATION_ID, builder.build());
+        try {
+            manager.notify(NOTIFICATION_ID, builder.build());
+            return true;
+        } catch (SecurityException error) {
+            LauncherActivity.sendStatus(
+                    "إشعارات مفكرة أنوار غير مسموح بها من Android. فعّلها من إعدادات التطبيق ثم أعد المحاولة.",
+                    "error");
+            return false;
+        }
     }
 
     private static void createSetupChannel(Context context) {
