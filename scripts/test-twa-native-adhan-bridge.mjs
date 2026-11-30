@@ -101,6 +101,8 @@ assert.match(playback, /a1fa4fd942401922c5c3301816384aae86956522/,
   'the native service verifies the bundled local audio before playback');
 assert.match(playback, /FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|ServiceInfo\.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK/);
 assert.match(permission, /static boolean requestFromTwa/);
+assert.match(permission, /finishWithoutExactPermission/);
+assert.doesNotMatch(permission, /finishWithApproximateStatus/);
 assert.match(permission, /catch \(SecurityException error\)/);
 assert.match(permission, /ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
 assert.match(permission, /canScheduleExactAlarms\(\)/);
