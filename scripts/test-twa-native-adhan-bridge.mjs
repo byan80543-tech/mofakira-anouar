@@ -104,6 +104,6 @@ assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
   'the sanitized Pages build requires the native messaging relationship');
 
-assert.match(worker, /anwar-shell-2026-11-30-v266/);
+assert.match(worker, /anwar-shell-2026-11-30-v267/);
 assert.match(worker, /\.\/twa-native-bridge\.js/);
 console.log('TWA native adhan bridge tests passed: origin authentication, local six-month schedule, encrypted settings, exact alarms and verified local foreground playback.');
