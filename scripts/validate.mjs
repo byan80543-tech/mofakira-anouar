@@ -227,7 +227,7 @@ ok(paletteCycleStart>=0 && paletteCycleCode.includes("S.palette=palettes[(index+
 
 ok(appSource.includes('src="toolbar-back-navigation.js"'),'contextual back-navigation helper is loaded by the notebook');
 ok(appSource.includes('<script src="api-gateway-config.js"></script>'),'optional API gateway configuration loads before app interaction');
-ok(apiGatewayConfig.includes('ANWAR_API_GATEWAY_BASE') && apiGatewayConfig.includes('= \"\";'),'API gateway endpoint defaults to disabled until its deployed URL is configured');
+ok(apiGatewayConfig.includes('globalThis.ANWAR_API_GATEWAY_BASE = \"https://anwar-api-gateway.byan80543.workers.dev\";'),'production app uses the exact deployed Anwar API gateway origin');
 ok(!appSource.includes('https://*.workers.dev') && apiGatewayWorker.includes('export class IpRateLimiter'),'the optional API gateway retains its rate-limited implementation without a broad wildcard CSP exception');
 ok(apiGatewayWorker.includes('CF-Connecting-IP') && apiGatewayWorker.includes('idFromName("anwar-api-gateway-global-rate-limiter")') && apiGatewayWorker.includes('Retry-After'),'API gateway applies global and per-IP limits in one Durable Object call');
 ok(apiGatewayWorker.includes('IP_HASH_SECRET') && apiGatewayWorker.includes('name: "HMAC"'),'IP rate-limit keys use a Cloudflare-only HMAC secret instead of storing raw IP addresses');
