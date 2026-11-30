@@ -49,7 +49,7 @@ try{
   'سرقة كلمات المرور'
  ];
  ok(blockedSamples.every(value=>shield.inspect(value).status==='blocked'),'optimized matcher still blocks executable payloads and Arabic, spaced and multilingual attack phrases');
-  const invisibleSamples=['\u200B\u200B','\u2060\uFEFF\u00AD','\u202E\u2066\u2069',' \u200B \t'];
+  const invisibleSamples=['\u200B\u200B','\u2060\uFEFF\u00AD','\u202E\u2066\u2069',' \u200B \t','<span>&#8203;</span>'];
   ok(invisibleSamples.every(value=>shield.inspect(value).status==='blocked'),'invisible-only and visually blank payloads are blocked');
   const safeUnicodeSamples=['   ','\n\t','هذه ملاحظة عربية سليمة.','می\u200Cخواهم شعر بنویسم.','👩‍💻'];
   ok(safeUnicodeSamples.every(value=>shield.inspect(value).status==='clean'),'ordinary whitespace, Arabic, Persian ZWNJ and emoji ZWJ remain usable');
