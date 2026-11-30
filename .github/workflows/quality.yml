@@ -11,20 +11,21 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Check out pull request branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.head_ref }}
           fetch-depth: 0
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Generate verified 192px and 512px PNG icons
         run: |
-          python -m pip install --disable-pip-version-check Pillow
+          python -m pip install --disable-pip-version-check Pillow==13.0.0
           python scripts/generate-pwa-icons.py
       - name: Download and verify the CC0 default adhan audio
         run: |
@@ -33,33 +34,42 @@ jobs:
           test "$(wc -c < assets/adhan/beautiful-adhan.ogg | tr -d ' ')" = '1229032'
           echo 'a1fa4fd942401922c5c3301816384aae86956522  assets/adhan/beautiful-adhan.ogg' | sha1sum --check --status
           test "$(head -c 4 assets/adhan/beautiful-adhan.ogg)" = 'OggS'
-      - name: Commit generated icons and verified adhan audio to the pull request branch
-        env:
-          GITHUB_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add icon-192.png icon-512.png assets/adhan/beautiful-adhan.ogg
-          if git diff --cached --quiet; then
-            echo "PWA icons are already up to date."
-          else
-            git commit -m "Generate correctly sized PWA icons"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
+      - name: Upload generated assets for read-only comparison
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-pwa-assets
+          if-no-files-found: error
+          path: |
+            icon-192.png
+            icon-512.png
+            assets/adhan/beautiful-adhan.ogg
   static-validation:
     needs: generate-pwa-icons
     if: ${{ always() && (needs.generate-pwa-icons.result == 'success' || needs.generate-pwa-icons.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.sha }}
           fetch-depth: 0
+      - name: Restore independently generated assets from the read-only job
+        if: needs.generate-pwa-icons.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: generated-pwa-assets
+          path: .
+      - name: Verify generated assets match the committed release inputs
+        if: needs.generate-pwa-icons.result == 'success'
+        run: git diff --exit-code -- icon-192.png icon-512.png assets/adhan/beautiful-adhan.ogg
+
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      - name: Validate immutable CI action pins and workflow trust boundaries
+        run: node scripts/test-workflow-supply-chain.mjs
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
         run: node --test scripts/test-anwar-shield-3d.mjs
       - name: Test metadata-only behavior sentinel thresholds and privacy
@@ -170,9 +180,11 @@ jobs:
     timeout-minutes: 8
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Install pinned Playwright
@@ -197,12 +209,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out pull request source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
