@@ -85,8 +85,10 @@ assert.match(store, /181L \* 24L \* 60L \* 60L \* 1000L/,
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.match(scheduler, /setAlarmClock\(/,
   'the next prayer uses an exact alarm-clock alarm when access is granted');
-assert.match(scheduler, /setAndAllowWhileIdle\(/,
-  'an explicit inexact fallback remains available without exact-alarm access');
+assert.match(scheduler, /return "permission-required"/,
+  'background playback is withheld until exact-alarm special access is granted');
+assert.doesNotMatch(scheduler, /setAndAllowWhileIdle\(/,
+  'the app does not promise background media playback from an inexact alarm');
 assert.match(receiver, /eventExists\(/);
 assert.match(receiver, /last_fired/,
   'the receiver validates scheduled events and suppresses duplicate firing');
