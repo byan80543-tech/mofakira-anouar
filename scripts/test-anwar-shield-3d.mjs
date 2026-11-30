@@ -20,13 +20,30 @@ const semanticFamilies = sandbox.__ANWAR_SEMANTIC_TEST_FIXTURES__;
 assert.ok(Array.isArray(semanticFamilies), 'Semantic phrase fixtures must be available only in this isolated test sandbox.');
 const shield=sandbox.AnwarShield3D;
 
-test('version',()=>assert.equal(shield.version,'0.11.0'));
+test('version',()=>assert.equal(shield.version,'0.12.0'));
 
 test('upgrades a previously loaded 0.9.0 shield instance',()=>{
  const legacySandbox={...sandbox,AnwarShield3D:{version:'0.9.0'}};
  legacySandbox.globalThis=legacySandbox;
  vm.runInNewContext(source,legacySandbox,{filename:'anwar-shield-3d.js'});
- assert.equal(legacySandbox.AnwarShield3D.version,'0.11.0');
+ assert.equal(legacySandbox.AnwarShield3D.version,'0.12.0');
+});
+test('rejects invisible-only payloads while preserving visible Arabic and ordinary whitespace',()=>{
+ for(const value of [
+  '\\u200B\\u200C\\u200D\\u2060\\uFEFF',
+  '\\u202A\\u202B\\u202C\\u202D\\u202E\\u2066\\u2067\\u2068\\u2069',
+  '\\u034F\\uFE0F\\u{E0100}'
+ ]){
+  assert.equal(shield.inspect(value).status,'blocked',JSON.stringify(value));
+ }
+ for(const value of [
+  'ب\\u200Dسم الله الرحمن الرحيم',
+  '👩\\u200D💻',
+  '   \\n\\t',
+  'النص العربي الطبيعي مع التشكيل'
+ ]){
+  assert.equal(shield.inspect(value).status,'clean',JSON.stringify(value));
+ }
 });
 test('blocks isolated attack vocabulary',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
