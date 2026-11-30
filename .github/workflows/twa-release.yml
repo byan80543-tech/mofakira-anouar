@@ -126,29 +126,100 @@ jobs:
         run: |
           bubblewrap update --directory="./twa" --manifest="./twa/twa-manifest.json" --skipVersionUpgrade
 
-      - name: Install the private release keystore from Actions secret
+      - name: Decode release keystore and normalize GitHub secret formats
         shell: bash
         env:
           ANWAR_TWA_KEYSTORE_BASE64: ${{ secrets.ANWAR_TWA_KEYSTORE_BASE64 }}
           ANWAR_TWA_KEYSTORE_PASSWORD: ${{ secrets.ANWAR_TWA_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$ANWAR_TWA_KEYSTORE_BASE64" || { echo "::error::Missing ANWAR_TWA_KEYSTORE_BASE64 repository secret"; exit 1; }
-          test -n "$ANWAR_TWA_KEYSTORE_PASSWORD" || { echo "::error::Missing ANWAR_TWA_KEYSTORE_PASSWORD repository secret"; exit 1; }
-          printf '%s' "$ANWAR_TWA_KEYSTORE_BASE64" | base64 --decode > twa/twa-release.keystore
-          chmod 600 twa/twa-release.keystore
-          test -s twa/twa-release.keystore
-          keytool -list -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_KEYSTORE_PASSWORD" -alias anwar-twa >/dev/null
-          keytool -list -v -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_KEYSTORE_PASSWORD" -alias anwar-twa > "$RUNNER_TEMP/anwar-twa-certificate.txt"
+          python3 <<'PY'
+          import base64
+          import os
+          import re
+          import secrets
+          from pathlib import Path
+
+          def fail(message):
+              print(f"::error::{message}")
+              raise SystemExit(1)
+
+          encoded = os.environ.get("ANWAR_TWA_KEYSTORE_BASE64", "")
+          password_input = os.environ.get("ANWAR_TWA_KEYSTORE_PASSWORD", "")
+          if not encoded.strip():
+              fail("ANWAR_TWA_KEYSTORE_BASE64 is empty.")
+          if not password_input.strip():
+              fail("ANWAR_TWA_KEYSTORE_PASSWORD is empty.")
+
+          compact = "".join(encoded.split())
+          try:
+              keystore_bytes = base64.b64decode(compact, validate=True)
+          except Exception:
+              fail("ANWAR_TWA_KEYSTORE_BASE64 is not valid Base64. Paste only the complete Base64 file contents.")
+          if len(keystore_bytes) < 1024 or not keystore_bytes.startswith(bytes.fromhex("feedfeed")):
+              fail("Decoded file is not the expected JKS keystore. Check that the long secret contains the Base64 file contents.")
+
+          # Accept either a raw one-line password or the complete labelled password file.
+          labelled = re.search(r"(?m)^Store password\s*:", password_input) is not None
+          if labelled:
+              values = {}
+              for label in ("Store password", "Key password"):
+                  matches = re.findall(rf"(?m)^{re.escape(label)}\s*:\s*(.*?)\s*$", password_input)
+                  if len(matches) != 1 or not matches[0]:
+                      fail(f"The password file must contain exactly one non-empty '{label}' line.")
+                  values[label] = matches[0]
+              store_password = values["Store password"]
+              key_password = values["Key password"]
+          else:
+              if "\n" in password_input or "\r" in password_input:
+                  fail("Password secret has multiple lines but no Store password label. Use the Store password value or the complete labelled password file.")
+              store_password = password_input.strip()
+              key_password = store_password
+
+          if not store_password or not key_password:
+              fail("The normalized keystore password is empty.")
+          if any("\n" in value or "\r" in value for value in (store_password, key_password)):
+              fail("Keystore passwords must be single-line values.")
+
+          keystore_path = Path("twa/twa-release.keystore")
+          keystore_path.write_bytes(keystore_bytes)
+          keystore_path.chmod(0o600)
+
+          env_path = Path(os.environ["GITHUB_ENV"])
+          def append_secret(name, value):
+              delimiter = "__ANWAR_TWA_" + secrets.token_hex(24)
+              while delimiter in value:
+                  delimiter = "__ANWAR_TWA_" + secrets.token_hex(24)
+              with env_path.open("a", encoding="utf-8") as handle:
+                  handle.write(f"{name}<<{delimiter}\n{value}\n{delimiter}\n")
+
+          append_secret("ANWAR_TWA_STORE_PASSWORD_NORMALIZED", store_password)
+          append_secret("ANWAR_TWA_KEY_PASSWORD_NORMALIZED", key_password)
+          mode = "labelled credential file" if labelled else "single-line password"
+          print(f"Decoded valid JKS keystore ({len(keystore_bytes)} bytes); normalized password input from {mode}.")
+          PY
+
+      - name: Verify release keystore alias, key password, and certificate fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANWAR_TWA_STORE_PASSWORD_NORMALIZED:?Missing normalized store password}"
+          : "${ANWAR_TWA_KEY_PASSWORD_NORMALIZED:?Missing normalized key password}"
+          keytool -list -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -alias anwar-twa >/dev/null
+          keytool -certreq -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -keypass "$ANWAR_TWA_KEY_PASSWORD_NORMALIZED" -alias anwar-twa -file "$RUNNER_TEMP/anwar-twa-key-password-check.csr" >/dev/null 2>&1
+          rm -f "$RUNNER_TEMP/anwar-twa-key-password-check.csr"
+          keytool -list -v -keystore twa/twa-release.keystore -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" -alias anwar-twa > "$RUNNER_TEMP/anwar-twa-certificate.txt"
           grep -Fq "DA:39:FD:DF:01:92:50:07:C0:25:89:A8:13:CE:38:59:89:10:FA:2F:D3:5F:C0:0C:07:A9:3D:18:74:F0:E8:8C" "$RUNNER_TEMP/anwar-twa-certificate.txt"
+          echo "JKS alias, private-key password, and production SHA-256 fingerprint verified."
 
       - name: Build and sign APK and AAB with Bubblewrap
         working-directory: twa
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANWAR_TWA_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANWAR_TWA_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
+          : "${ANWAR_TWA_STORE_PASSWORD_NORMALIZED:?Missing normalized store password}"
+          : "${ANWAR_TWA_KEY_PASSWORD_NORMALIZED:?Missing normalized key password}"
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$ANWAR_TWA_STORE_PASSWORD_NORMALIZED"
+          export BUBBLEWRAP_KEY_PASSWORD="$ANWAR_TWA_KEY_PASSWORD_NORMALIZED"
           bubblewrap build --directory="." --manifest="./twa-manifest.json" --signingKeyPath="./twa-release.keystore" --signingKeyAlias="anwar-twa"
 
       - name: Verify Android APK and App Bundle signatures
