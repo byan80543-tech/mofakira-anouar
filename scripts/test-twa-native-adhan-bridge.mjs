@@ -90,7 +90,10 @@ assert.match(scheduler, /setAndAllowWhileIdle\(/,
 assert.match(receiver, /eventExists\(/);
 assert.match(receiver, /last_fired/,
   'the receiver validates scheduled events and suppresses duplicate firing');
-assert.match(playback, /startForegroundService|startService/);
+assert.match(receiver, /startForegroundService|startService/,
+  'the alarm receiver starts native playback after the prayer time arrives');
+assert.match(playback, /startForeground\(/,
+  'native adhan playback runs as an Android foreground media service');
 assert.match(playback, /verifiedLocalAdhanFile\(\)/);
 assert.match(playback, /a1fa4fd942401922c5c3301816384aae86956522/,
   'the native service verifies the bundled local audio before playback');
