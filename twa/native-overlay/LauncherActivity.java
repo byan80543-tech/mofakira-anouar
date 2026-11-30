@@ -157,8 +157,9 @@ public final class LauncherActivity extends Activity {
             }
 
             if (payload.optBoolean("requestPermissions", false)) {
-                AdhanPermissionActivity.requestFromTwa(this);
-                sendStatus("وصل طلب تفعيل الأذان إلى Android. أكمل الإذن من الإشعار الذي يظهر.", "pending");
+                if (AdhanPermissionActivity.requestFromTwa(this)) {
+                    sendStatus("وصل طلب تفعيل الأذان إلى Android. أكمل الإذن من الإشعار الذي يظهر.", "pending");
+                }
                 return;
             }
 
