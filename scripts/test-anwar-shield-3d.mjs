@@ -12,6 +12,13 @@ vm.runInNewContext(source,sandbox,{filename:'anwar-shield-3d.js'});
 const shield=sandbox.AnwarShield3D;
 
 test('version',()=>assert.equal(shield.version,'0.10.0'));
+
+test('upgrades a previously loaded 0.9.0 shield instance',()=>{
+ const legacySandbox={...sandbox,AnwarShield3D:{version:'0.9.0'}};
+ legacySandbox.globalThis=legacySandbox;
+ vm.runInNewContext(source,legacySandbox,{filename:'anwar-shield-3d.js'});
+ assert.equal(legacySandbox.AnwarShield3D.version,'0.10.0');
+});
 test('blocks isolated attack vocabulary',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
   assert.equal(shield.inspect(value).status,'blocked',value);
