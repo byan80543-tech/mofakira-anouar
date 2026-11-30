@@ -1,0 +1,119 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+const ORIGIN = "https://mofakira-anouar.pages.dev";
+const APP_BASE = "/mofakira-anouar/";
+const COMMIT = String(process.env.GITHUB_SHA || "").trim();
+
+if (!/^[a-f0-9]{40}$/i.test(COMMIT)) {
+  throw new Error("GITHUB_SHA must be the exact 40-character commit checked out for this verification.");
+}
+
+const changed = execFileSync("git", ["diff", "--name-only", "HEAD^", "HEAD"], {
+  encoding: "utf8"
+}).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+
+function outputPathFor(repoPath) {
+  if (
+    repoPath === ".gitignore" ||
+    repoPath === ".gitattributes" ||
+    repoPath === ".nojekyll" ||
+    repoPath === "_headers" ||
+    repoPath.startsWith(".github/") ||
+    repoPath.startsWith("workers/") ||
+    repoPath.startsWith("scripts/") ||
+    repoPath.startsWith("android/") ||
+    repoPath.startsWith("ANDROID-NATIVE/") ||
+    repoPath.startsWith("ANDROID-TASBIH/") ||
+    repoPath.startsWith("ANDROID-PACKAGING-ARCHIVE/") ||
+    repoPath.startsWith("twa/") ||
+    repoPath.startsWith("_recovery/") ||
+    repoPath.startsWith("tests/") ||
+    repoPath.startsWith("test/") ||
+    repoPath.startsWith("node_modules/") ||
+    repoPath.startsWith("coverage/") ||
+    repoPath.endsWith(".md") ||
+    repoPath.startsWith("dist/")
+  ) return null;
+
+  if (repoPath.startsWith(".well-known/")) return "/" + repoPath;
+  if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json"].includes(repoPath)) {
+    return "/" + repoPath;
+  }
+  return APP_BASE + repoPath;
+}
+
+const files = [...new Set(changed.map(outputPathFor).filter(Boolean))];
+if (!files.length) files.push(APP_BASE + "origin-manifest.json");
+if (files.length > 24) {
+  throw new Error("Too many changed production assets to verify safely in one release: " + files.length);
+}
+
+const localHashes = new Map(files.map(outputPath => {
+  const repoPath = outputPath.startsWith(APP_BASE)
+    ? outputPath.slice(APP_BASE.length)
+    : outputPath.slice(1);
+  const content = readFileSync(repoPath);
+  return [outputPath, createHash("sha256").update(content).digest("hex")];
+}));
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function checkFile(outputPath, expectedHash) {
+  const encodedPath = outputPath.split("/").map((part, index) => index === 0 ? "" : encodeURIComponent(part)).join("/");
+  const url = new URL(encodedPath, ORIGIN);
+  url.searchParams.set("__anwar_release_probe", COMMIT.slice(0, 12));
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        Accept: "*/*",
+        "Cache-Control": "no-cache, no-store",
+        Pragma: "no-cache"
+      }
+    });
+    if (!response.ok) return { path: outputPath, status: response.status, matched: false };
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const actualHash = createHash("sha256").update(bytes).digest("hex");
+    return {
+      path: outputPath,
+      status: response.status,
+      matched: actualHash === expectedHash,
+      expected: expectedHash.slice(0, 12),
+      actual: actualHash.slice(0, 12)
+    };
+  } catch (error) {
+    return { path: outputPath, status: 0, matched: false, error: String(error).slice(0, 180) };
+  }
+}
+
+console.log(JSON.stringify({
+  kind: "CLOUDFLARE_PAGES_RELEASE_VERIFICATION",
+  origin: ORIGIN,
+  commit: COMMIT,
+  assets: files
+}));
+
+for (let attempt = 1; attempt <= 30; attempt += 1) {
+  const results = await Promise.all(files.map(file => checkFile(file, localHashes.get(file))));
+  const passed = results.every(result => result.matched);
+  console.log(JSON.stringify({
+    kind: "production-asset-check",
+    attempt,
+    passed: results.filter(result => result.matched).length,
+    total: results.length,
+    results
+  }));
+  if (passed) {
+    console.log("CLOUDFLARE_PAGES_RELEASE_RESULT PASS");
+    process.exit(0);
+  }
+  if (attempt < 30) await delay(10_000);
+}
+
+console.error("CLOUDFLARE_PAGES_RELEASE_RESULT FAIL: production did not serve the exact checked-out asset hashes.");
+process.exitCode = 1;
