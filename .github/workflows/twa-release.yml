@@ -2,19 +2,13 @@ name: Build signed original-site TWA release
 
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows:
+      - Verify Anwar Notebook Cloudflare Pages deployment
+    types:
+      - completed
     branches:
       - main
-    paths:
-      - '.github/workflows/twa-release.yml'
-      - 'twa/**'
-      - 'index.html'
-      - 'prayer-times.js'
-      - 'service-worker.js'
-      - 'twa-native-bridge.js'
-      - 'assets/adhan/**'
-      - 'scripts/build-cloudflare-pages.sh'
-      - '.well-known/assetlinks.json'
 
 permissions:
   contents: read
@@ -24,14 +18,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect-release-changes:
+    if: >-
+      github.repository == 'byan80543-tech/mofakira-anouar' &&
+      (
+        (github.event_name == 'workflow_dispatch' &&
+         github.ref == 'refs/heads/main') ||
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.repository.full_name == github.repository &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.name == 'Verify Anwar Notebook Cloudflare Pages deployment' &&
+         github.event.workflow_run.path == '.github/workflows/deploy-cloudflare-pages.yml')
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+    steps:
+      - name: Check out the exact commit whose Pages deployment was verified
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Detect changes that require a new Android package
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet HEAD^ HEAD -- \
+            '.github/workflows/twa-release.yml' \
+            'twa/**' \
+            'index.html' \
+            'prayer-times.js' \
+            'service-worker.js' \
+            'twa-native-bridge.js' \
+            'assets/adhan/**' \
+            'scripts/build-cloudflare-pages.sh' \
+            '.well-known/assetlinks.json'; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "The verified Pages deployment contains no TWA packaging or adhan changes."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "TWA packaging or native adhan changes were included in the verified Pages deployment."
+          fi
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+
   signed-release:
-    if: github.repository == 'byan80543-tech/mofakira-anouar' && github.ref == 'refs/heads/main'
+    needs: detect-release-changes
+    if: needs.detect-release-changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - name: Check out the TWA packaging branch
+      - name: Check out the exact Pages-verified TWA source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
