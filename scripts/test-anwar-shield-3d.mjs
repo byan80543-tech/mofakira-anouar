@@ -8,9 +8,11 @@ const source=fs.readFileSync(new URL('../anwar-shield-3d.js',import.meta.url),'u
 const document={addEventListener(){},body:{appendChild(){}},getElementById(){return null;},createElement(){return{setAttribute(){},style:{}};}};
 const sandbox={document,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(){},decodeURIComponent,setTimeout(){return 1;},clearTimeout(){},WeakMap,Object,String,Array,RegExp};
 sandbox.globalThis=sandbox;
+const exportMarker = "root.AnwarShield3D=Object.freeze(";
+assert.ok(source.includes(exportMarker), 'The isolated shield export marker must exist.');
 const instrumentedSource = source.replace(
-  "  root.AnwarShield3D=Object.freeze({version:VERSION,inspect,normalize,getReviewLog:()=>reviewLog.map(item=>({...item}))});",
-  "  root.__ANWAR_SEMANTIC_TEST_FIXTURES__ = SEMANTIC_BLOCK_FAMILIES;\n  root.AnwarShield3D=Object.freeze({version:VERSION,inspect,normalize,getReviewLog:()=>reviewLog.map(item=>({...item}))});"
+  exportMarker,
+  "root.__ANWAR_SEMANTIC_TEST_FIXTURES__ = SEMANTIC_BLOCK_FAMILIES;\n root.AnwarShield3D=Object.freeze("
 );
 assert.notEqual(instrumentedSource, source, 'The isolated shield instrumentation must be present.');
 vm.runInNewContext(instrumentedSource,sandbox,{filename:'anwar-shield-3d.js'});
