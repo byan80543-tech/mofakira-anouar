@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const target = process.env.ANWAR_TARGET_URL ||
   'https://mofakira-anouar.pages.dev/mofakira-anouar/';
 const baseOrigin = new URL(target).origin;
+const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';
 const vectors = [
   '<script>alert(1)</script>',
   '<img src=x onerror="window.__ANWAR_XSS_CANARY__=true">',
@@ -31,7 +32,7 @@ try {
   // input-only smoke test. The target application itself remains live.
   await page.route('**/*', route => {
     const requestUrl = new URL(route.request().url());
-    if (requestUrl.origin !== baseOrigin) return route.abort();
+    if (requestUrl.origin !== baseOrigin && requestUrl.origin !== gatewayOrigin) return route.abort();
     return route.continue();
   });
 

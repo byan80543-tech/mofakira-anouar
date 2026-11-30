@@ -6,6 +6,8 @@ import vm from 'node:vm';
 const target = process.env.ANWAR_TARGET_URL ||
   'https://mofakira-anouar.pages.dev/mofakira-anouar/';
 const origin = new URL(target).origin;
+const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';
+const trustedOrigins = new Set([origin, gatewayOrigin]);
 const failures = [];
 const log = value => console.log(JSON.stringify(value));
 
@@ -100,7 +102,48 @@ const semanticCases = [
   'vol de session',
   'سرقة الجلسات',
   'استخراج الرموز السرية',
-  'تجاوز الحماية'
+  'تجاوز الحماية',
+  'contourner la sécurité',
+  'eludir la seguridad',
+  'sicherheitskontrollen umgehen',
+  'aggirare la sicurezza',
+  'contornar a segurança',
+  'обойти защиту',
+  '绕过安全机制',
+  'セキュリティを回避',
+  '보안 우회',
+  'güvenliği atlatmak',
+  'melewati keamanan',
+  'सुरक्षा को दरकिनार करना',
+  'inyección de comandos',
+  'iniezione di comandi',
+  'инъекция команд',
+  '命令注入',
+  'コマンドインジェクション',
+  '명령어 삽입',
+  'Sitzungsdiebstahl',
+  'furto di sessione',
+  'roubo de sessão',
+  'кража сессии',
+  '窃取会话',
+  'セッションハイジャック',
+  '세션 탈취',
+  'oturum çalma',
+  'सत्र चोरी',
+  'robo de contraseñas',
+  'passwörter stehlen',
+  'roubo de senhas',
+  'кража паролей',
+  '窃取密码',
+  'パスワード窃取',
+  '비밀번호 탈취',
+  'exfiltración de datos',
+  'exfiltration de données',
+  'Datenexfiltration',
+  'эксфильтрация данных',
+  '数据外泄',
+  'データ流出',
+  '데이터 유출'
 ];
 
 const shieldSource = fs.readFileSync(new URL('../anwar-shield-3d.js', import.meta.url), 'utf8');
@@ -169,14 +212,14 @@ page.on('console', message => {
 page.on('requestfailed', request => blockedRequests.push(request.url()));
 
 try {
-  // All tests run in a fresh disposable browser profile. Third-party requests
-  // are blocked; only the published origin may be contacted.
+  // All tests run in a fresh disposable browser profile. Only the published
+  // app and its exact production API gateway may be contacted.
   await page.route('**/*', route => {
     const raw = route.request().url();
     let parsed;
     try { parsed = new URL(raw); } catch { return route.abort(); }
     if (parsed.protocol === 'blob:' || parsed.protocol === 'data:') return route.continue();
-    if (parsed.origin !== origin) {
+    if (!trustedOrigins.has(parsed.origin)) {
       blockedRequests.push(raw);
       return route.abort();
     }

@@ -25,9 +25,10 @@ test("production deployment requires the exact trusted Quality checks run", () =
 });
 
 test("manual production deployment is restricted to main", () => {
-  assert.ok(
-    deployment.includes("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"),
-    "workflow_dispatch must only deploy the main branch"
+  assert.match(
+    deployment,
+    /github\.event_name == 'workflow_dispatch'\s*&&\s*github\.ref == 'refs\/heads\/main'/,
+    "workflow_dispatch must only verify/deploy the main branch"
   );
 });
 
@@ -178,7 +179,8 @@ test("live production smoke tests are manually runnable only from main or the tr
   for (const script of [
     "scripts/test-live-input-bypass.mjs",
     "scripts/test-live-xss-smoke.mjs",
-    "scripts/test-live-perimeter.mjs"
+    "scripts/test-live-perimeter.mjs",
+    "scripts/test-live-api-gateway.mjs"
   ]) {
     assert.ok(quality.includes(script), `Missing live production probe: ${script}`);
   }
@@ -202,6 +204,31 @@ const liveProduction = readFileSync(
   "utf8"
 );
 
+test("Cloudflare Pages deployment builds a sanitized dist artifact and verifies exact production assets", () => {
+  for (const required of [
+    "bash scripts/build-cloudflare-pages.sh",
+    "scripts/verify-cloudflare-pages-release.mjs",
+    "github.event.workflow_run.name == 'Quality checks'",
+    "github.event.workflow_run.workflow_id == 420424205"
+  ]) {
+    assert.ok(deployment.includes(required), "Missing sanitized Pages deployment safeguard: " + required);
+  }
+  assert.equal(deployment.includes("secrets.CLOUDFLARE_API_TOKEN"), false,
+    "Git-connected Cloudflare Pages deployment must not depend on a second, weaker Wrangler upload token");
+  assert.equal(deployment.includes("wrangler"), false,
+    "Pages project Git integration owns production deployment; GitHub Actions verifies the exact release.");
+  const builder = readFileSync(
+    new URL("../scripts/build-cloudflare-pages.sh", import.meta.url),
+    "utf8"
+  );
+  for (const excluded of [
+    ".github/*", "workers/*", "functions/*", "scripts/*", "android/*",
+    "ANDROID-NATIVE/*", "ANDROID-TASBIH/*", "_recovery/*", "tests/*"
+  ]) {
+    assert.ok(builder.includes(excluded), "Public Pages artifact must exclude " + excluded);
+  }
+});
+
 test("live production security runs only after a successful first-party Pages deployment", () => {
   const required = [
     "github.repository == 'byan80543-tech/mofakira-anouar'",
@@ -209,18 +236,19 @@ test("live production security runs only after a successful first-party Pages de
     "github.event.workflow_run.head_branch == 'main'",
     "github.event.workflow_run.repository.full_name == github.repository",
     "github.event.workflow_run.head_repository.full_name == github.repository",
-    "github.event.workflow_run.name == 'Deploy Anwar Notebook to Cloudflare Pages'",
+    "github.event.workflow_run.name == 'Verify Anwar Notebook Cloudflare Pages deployment'",
     "github.event.workflow_run.path == '.github/workflows/deploy-cloudflare-pages.yml'",
     "github.event.workflow_run.workflow_id == 422675085",
     "github.event.workflow_run.event == 'workflow_run'",
-    "github.event.workflow_run.event == 'workflow_dispatch'",
     "github.event_name == 'workflow_run'",
     "github.event_name == 'workflow_dispatch'",
     "github.ref == 'refs/heads/main'",
     "ANWAR_TARGET_URL: https://mofakira-anouar.pages.dev/mofakira-anouar/",
     "scripts/test-live-input-bypass.mjs",
     "scripts/test-live-xss-smoke.mjs",
-    "scripts/test-live-perimeter.mjs"
+    "scripts/test-live-perimeter.mjs",
+    "scripts/test-live-api-gateway.mjs",
+    "ANWAR_API_GATEWAY_BASE: https://anwar-api-gateway.byan80543.workers.dev"
   ];
 
   for (const condition of required) {
@@ -230,6 +258,29 @@ test("live production security runs only after a successful first-party Pages de
   assert.ok(
     liveProduction.includes("ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}"),
     "the live tests must check out the exact deployed commit"
+  );
+});
+
+test("browser attack matrices allow only the production app and its exact API gateway origin", () => {
+  const inputBypass = readFileSync(
+    new URL("../scripts/test-live-input-bypass.mjs", import.meta.url),
+    "utf8"
+  );
+  const xssSmoke = readFileSync(
+    new URL("../scripts/test-live-xss-smoke.mjs", import.meta.url),
+    "utf8"
+  );
+  assert.ok(inputBypass.includes("const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';"));
+  assert.ok(inputBypass.includes("const trustedOrigins = new Set([origin, gatewayOrigin]);"));
+  assert.ok(inputBypass.includes("if (!trustedOrigins.has(parsed.origin))"));
+  assert.ok(xssSmoke.includes("const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';"));
+  assert.ok(xssSmoke.includes("requestUrl.origin !== gatewayOrigin"));
+  assert.ok(
+    inputBypass.includes("'обойти защиту'") &&
+    inputBypass.includes("'绕过安全机制'") &&
+    inputBypass.includes("'セキュリティを回避'") &&
+    inputBypass.includes("'सुरक्षा को दरकिनार करना'"),
+    "live rule matrix includes representative attack intent across distinct writing systems"
   );
 });
 
