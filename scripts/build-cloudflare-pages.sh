@@ -22,7 +22,7 @@ excluded_files=0
 while IFS= read -r -d '' file; do
   case "$file" in
     .gitignore|.gitattributes|.nojekyll|_headers|dist/*|node_modules/*|coverage/*|\
-    .github/*|workers/*|scripts/*|android/*|ANDROID-NATIVE/*|ANDROID-TASBIH/*|\
+    .github/*|workers/*|functions/*|scripts/*|android/*|ANDROID-NATIVE/*|ANDROID-TASBIH/*|\
     ANDROID-PACKAGING-ARCHIVE/*|twa/*|_recovery/*|tests/*|test/*|*.md)
       excluded_files=$((excluded_files + 1))
       continue
