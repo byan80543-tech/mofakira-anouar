@@ -1,7 +1,7 @@
 /* ANWAR SHIELD 3D v0.12.0 — invisible-payload rejection and paste-borne threat blocklist; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.11.0')return;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.0')return;
  const VERSION='0.12.0',MAX=200000;
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
