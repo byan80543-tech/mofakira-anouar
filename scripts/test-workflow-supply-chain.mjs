@@ -88,7 +88,7 @@ assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use th
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const androidRelease = read('android-release.yml');
-assert.doesNotMatch(androidRelease, /\\.github\\/workflows\\/android-release\\.yml/, 'editing the release workflow alone must not publish a new APK');
+assert.doesNotMatch(androidRelease, /\.github\/workflows\/android-release\.yml/, 'editing the release workflow alone must not publish a new APK');
 assert.match(androidRelease, /publish-android-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'\n    permissions:\n      contents: write/,
   'Android signing/release permission must be scoped to main and its release job');
 
