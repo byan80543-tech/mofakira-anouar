@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v258 refreshes the shell for Anwar Shield v0.11.0, including the hardened paste and HTML clipboard gate.
+ * v259 refreshes the shell for Anwar Shield v0.12.0, including invisible-only payload rejection and hardened clipboard inspection.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v258';
+const CACHE_NAME='anwar-shell-2026-11-30-v259';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
