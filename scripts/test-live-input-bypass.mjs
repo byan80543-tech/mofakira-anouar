@@ -329,7 +329,7 @@ try {
   if (!invisibleClipboardRegression.available ||
       invisibleClipboardRegression.blocked.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleClipboardRegression.dropped.some(item=>!item.defaultPrevented||item.after!==item.before) ||
-      invisibleClipboardRegression.clean.some(item=>item.defaultPrevented) ||
+      invisibleClipboardRegression.clean.some(item=>item.after===item.before || (item.payload.trim() && !item.after.includes(item.payload))) ||
       invisibleClipboardRegression.richHTML.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       !invisibleClipboardRegression.beforeInputGuarded) {
     failures.push('Invisible-only or Unicode-obfuscated clipboard/drop payloads were not blocked without affecting clean Arabic, Persian, emoji or whitespace controls.');
