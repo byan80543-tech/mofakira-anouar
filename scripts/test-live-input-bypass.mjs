@@ -282,25 +282,31 @@ try {
       return {id:payload,defaultPrevented:event.defaultPrevented,before,after:target.textContent};
     };
     const blocked = blockedCases.map(item => ({
-      id:item.id,
-      ...runEvent(item.payload,'paste')
+      ...runEvent(item.payload,'paste'),
+      id:item.id
     }));
     const dropped = blockedCases.slice(0,4).map(item => ({
-      id:item.id,
-      ...runEvent(item.payload,'drop')
+      ...runEvent(item.payload,'drop'),
+      id:item.id
     }));
     const clean = cleanCases.map(payload => ({
-      payload,
-      ...runEvent(payload,'paste')
+      ...runEvent(payload,'paste'),
+      payload
     }));
+    target.replaceChildren(document.createTextNode(baseline));
+    placeCaretAtEnd();
+    const beforeInput = new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:'insertText',data:'\\u200B\\u2060'});
+    target.dispatchEvent(beforeInput);
+    const beforeInputGuarded = beforeInput.defaultPrevented;
     target.innerHTML = originalHTML;
-    return {available:true,blocked,dropped,clean};
+    return {available:true,blocked,dropped,clean,beforeInputGuarded};
   }, {blockedCases:invisiblePasteCases,cleanCases:cleanPasteControls});
   log({kind:'invisible-clipboard-and-drop-regression',...invisibleClipboardRegression});
   if (!invisibleClipboardRegression.available ||
       invisibleClipboardRegression.blocked.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleClipboardRegression.dropped.some(item=>!item.defaultPrevented||item.after!==item.before) ||
-      invisibleClipboardRegression.clean.some(item=>item.defaultPrevented)) {
+      invisibleClipboardRegression.clean.some(item=>item.defaultPrevented) ||
+      !invisibleClipboardRegression.beforeInputGuarded) {
     failures.push('Invisible-only or Unicode-obfuscated clipboard/drop payloads were not blocked without affecting clean Arabic, Persian, emoji or whitespace controls.');
   }
 
