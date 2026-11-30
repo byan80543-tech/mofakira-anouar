@@ -28,8 +28,10 @@ jobs:
       run:
         working-directory: ANDROID-TASBIH
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -46,7 +48,7 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Restore stable debug signing key
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.android/debug.keystore
           key: tasbihatak-debug-keystore-v1-${{ runner.os }}
@@ -89,7 +91,7 @@ jobs:
           grep -F "launchable-activity: name='com.anouar.mofakira.tasbih.MainActivity'" /tmp/tasbihatak-badging.txt
           test -s app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp
           sha256sum "$APK"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tasbihatak-v1.4-api34-debug
           path: ANDROID-TASBIH/app/build/outputs/apk/debug/app-debug.apk
@@ -101,16 +103,16 @@ jobs:
     needs: debug-apk
     runs-on: macos-15-intel
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tasbihatak-v1.4-api34-debug
           path: ./artifacts
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
       - name: Launch standalone app on Android 14 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: google_apis
@@ -137,7 +139,7 @@ jobs:
             echo "Android 14 startup smoke test passed; app process remained alive for 18 seconds."
       - name: Upload Android 14 startup log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tasbihatak-android14-startup-log
           path: ./artifacts/
