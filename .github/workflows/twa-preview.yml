@@ -6,6 +6,13 @@ on:
       - android-twa-packaging-verified-20261130
     paths:
       - "twa/**"
+      - "index.html"
+      - "prayer-times.js"
+      - "service-worker.js"
+      - "twa-native-bridge.js"
+      - "assets/adhan/**"
+      - ".well-known/assetlinks.json"
+      - "scripts/build-cloudflare-pages.sh"
       - ".github/workflows/twa-preview.yml"
       - ".github/workflows/twa-release.yml"
   pull_request:
@@ -13,6 +20,13 @@ on:
       - main
     paths:
       - "twa/**"
+      - "index.html"
+      - "prayer-times.js"
+      - "service-worker.js"
+      - "twa-native-bridge.js"
+      - "assets/adhan/**"
+      - ".well-known/assetlinks.json"
+      - "scripts/build-cloudflare-pages.sh"
       - ".github/workflows/twa-preview.yml"
       - ".github/workflows/twa-release.yml"
   workflow_dispatch:
@@ -143,6 +157,8 @@ jobs:
 
 
       - name: Verify production Digital Asset Links and TWA identity
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -166,7 +182,7 @@ jobs:
             assert(config.webManifestUrl === "https://" + expectedHost + expectedStart + "manifest.webmanifest",
               "TWA Web Manifest must come from the original PWA.");
             assert(config.minSdkVersion === 24, "Unexpected Android minimum API.");
-            assert(config.enableNotifications === false, "Notifications must remain disabled unless explicitly approved.");
+            assert(config.enableNotifications === true, "Native TWA notification delegation must be enabled for the explicit adhan permission flow.");
 
             const associations = expectedStatements.filter(item =>
               Array.isArray(item.relation) &&
@@ -175,11 +191,23 @@ jobs:
               item.target?.package_name === expectedPackage
             );
             assert(associations.length === 1, "Exactly one matching Android Digital Asset Links statement is required.");
+            const originAssociations = expectedStatements.filter(item =>
+              Array.isArray(item.relation) &&
+              item.relation.includes("delegate_permission/common.use_as_origin") &&
+              item.target?.namespace === "android_app" &&
+              item.target?.package_name === expectedPackage
+            );
+            assert(originAssociations.length === 1, "Exactly one verified use_as_origin association is required for the TWA message bridge.");
             const fingerprints = associations[0].target.sha256_cert_fingerprints;
             assert(Array.isArray(fingerprints) && fingerprints.length === 1,
               "Exactly one production signing fingerprint must be declared.");
             assert(fingerprints.every(value => /^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/i.test(value)),
               "The production certificate fingerprint must be a 32-byte SHA-256 fingerprint.");
+
+            if (process.env.GITHUB_EVENT_NAME === "pull_request") {
+              console.log("PASS: local Digital Asset Links contains both handle_all_urls and use_as_origin; live verification is deferred until merge and Pages deployment.");
+              return;
+            }
 
             const url = "https://" + expectedHost + "/.well-known/assetlinks.json";
             const response = await fetch(url, {
@@ -212,6 +240,9 @@ jobs:
       - name: Generate the TWA Android project from the committed manifest
         run: |
           bubblewrap update --directory="./twa" --manifest="./twa/twa-manifest.json" --skipVersionUpgrade
+
+      - name: Apply native TWA bridge and local background adhan overlay
+        run: python3 twa/apply-native-overlay.py
 
       - name: Compile unsigned release outputs
         working-directory: twa

@@ -93,8 +93,16 @@ assert.match(androidRelease, /publish-android-release:\n    if: github\.reposito
   'Android signing/release permission must be scoped to main and its release job');
 
 const twaRelease = read('twa-release.yml');
-assert.match(twaRelease, /signed-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'/,
-  'TWA signing must be limited to the canonical repository main branch');
+assert.match(twaRelease, /workflow_run:[\s\S]*?Verify Anwar Notebook Cloudflare Pages deployment/,
+  'signed TWA release must wait for the exact production Pages deployment verification');
+assert.match(twaRelease, /workflow_run\.head_branch == 'main'/,
+  'TWA release must be restricted to the verified main-branch deployment');
+assert.match(twaRelease, /workflow_run\.repository\.full_name == github\.repository/);
+assert.match(twaRelease, /workflow_run\.path == '\.github\/workflows\/deploy-cloudflare-pages\.yml'/);
+assert.match(twaRelease, /detect-release-changes:[\s\S]*?signed-release:[\s\S]*?needs: detect-release-changes/,
+  'TWA signing is gated by explicit detection of source changes after Pages verification');
+assert.match(twaRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' && github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/,
+  'TWA build uses the exact commit whose Pages deployment was verified');
 
 const mediaStaging = read('media-security-staging.yml');
 assert.match(mediaStaging, /github\.event\.pull_request\.base\.repo\.full_name == github\.repository/);

@@ -41,7 +41,7 @@ const staleReferences = [];
 let checkedReferences = 0;
 
 for (const sourcePath of [
-  'index.html', 'app-core.js', 'manifest.webmanifest', 'service-worker.js',
+  'index.html', 'app-core.js', 'manifest.webmanifest', 'service-worker.js', 'twa-native-bridge.js',
   'ibtihalat-radio.js', 'prayer-times.js', 'poetry-dictation.js', 'protective-adhkar.js',
   'tasbih-controller.js', 'official-adhkar.js', 'vault-crypto.js', 'vault-storage.js',
   'vault-device-unlock.js', 'toolbar-back-navigation.js', 'api-gateway-config.js',

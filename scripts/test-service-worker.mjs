@@ -67,6 +67,7 @@ assert.equal(skipWaitingCalled,false,'install waits for user approval instead of
 assert.equal(store.get(absolute('./index.html'))?.body,'cached:./index.html','install precaches the local HTML shell');
 assert.equal(store.get(absolute('./manifest.webmanifest'))?.body,'cached:./manifest.webmanifest','install precaches the web manifest');
 assert.equal(store.get(absolute('./app-core.js'))?.body,'cached:./app-core.js','install precaches the deferred main application bundle for offline startup');
+assert.equal(store.get(absolute('./twa-native-bridge.js'))?.body,'cached:./twa-native-bridge.js','install precaches the verified TWA native bridge for offline permission and schedule sync');
 assert.equal(store.has(absolute('./poetry-dictation.js')),false,'install does not precache the inactive writing dictation controller');
 assert.equal(store.get(absolute('./tasbih-controller.js'))?.body,'cached:./tasbih-controller.js','install precaches the standalone tasbih controller for offline use');
 assert.equal(store.get(absolute('./protective-adhkar.js'))?.body,'cached:./protective-adhkar.js','install precaches protective adhkar data for offline use');

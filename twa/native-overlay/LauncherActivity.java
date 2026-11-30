@@ -1,0 +1,235 @@
+package com.anwar.mofakira.twa;
+
+import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Toast;
+
+import androidx.browser.customtabs.CustomTabsCallback;
+import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsService;
+import androidx.browser.customtabs.CustomTabsServiceConnection;
+import androidx.browser.customtabs.CustomTabsSession;
+import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
+
+import org.json.JSONObject;
+
+public final class LauncherActivity extends Activity {
+    private static final String TAG = "AnwarTwaBridge";
+    private static final Uri SITE_URL =
+            Uri.parse("https://mofakira-anouar.pages.dev/mofakira-anouar/");
+    private static final Uri SITE_ORIGIN =
+            Uri.parse("https://mofakira-anouar.pages.dev");
+    private static final int ADHAN_REQUEST_NOTIFICATION_ID = 7411;
+
+    private CustomTabsClient client;
+    private CustomTabsSession session;
+    private boolean serviceBound;
+    private boolean launchedTwa;
+    private boolean returnedFromTwa;
+    private boolean channelReady;
+    private boolean channelRequestPending;
+
+    private final CustomTabsCallback callback = new CustomTabsCallback() {
+        @Override
+        public void onNavigationEvent(int navigationEvent, Bundle extras) {
+            if (navigationEvent == NAVIGATION_STARTED) {
+                channelReady = false;
+                channelRequestPending = false;
+                return;
+            }
+            if (navigationEvent == NAVIGATION_FINISHED) {
+                requestBridgeChannel();
+            }
+        }
+
+        @Override
+        public void onRelationshipValidationResult(int relation, Uri requestedOrigin,
+                                                    boolean result, Bundle extras) {
+            if (relation == CustomTabsService.RELATION_USE_AS_ORIGIN
+                    && SITE_ORIGIN.equals(requestedOrigin)) {
+                Log.i(TAG, "TWA use_as_origin relationship verified: " + result);
+                if (!result) {
+                    channelReady = false;
+                    channelRequestPending = false;
+                    Log.e(TAG, "Digital Asset Links did not authorize this Android app origin.");
+                }
+            }
+        }
+
+        @Override
+        public void onMessageChannelReady(Bundle extras) {
+            channelReady = true;
+            channelRequestPending = false;
+            postNativeMessage("{\"type\":\"ANWAR_NATIVE_BRIDGE_INIT\",\"version\":1}");
+            Log.i(TAG, "TWA postMessage channel is ready.");
+        }
+
+        @Override
+        public void onPostMessage(String message, Bundle extras) {
+            runOnUiThread(() -> handleWebMessage(message));
+        }
+    };
+
+    private final CustomTabsServiceConnection serviceConnection =
+            new CustomTabsServiceConnection() {
+        @Override
+        public void onCustomTabsServiceConnected(ComponentName name, CustomTabsClient connectedClient) {
+            client = connectedClient;
+            client.warmup(0L);
+            session = client.newSession(callback);
+            if (session == null) {
+                showLaunchError("تعذّر إنشاء قناة الاتصال الآمنة مع Android.");
+                return;
+            }
+            ACTIVE_SESSION = session;
+            launchTrustedActivity();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            client = null;
+            session = null;
+            channelReady = false;
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) return;
+        bindBrowser();
+    }
+
+    private void bindBrowser() {
+        String provider = CustomTabsClient.getPackageName(this, null);
+        if (provider == null) {
+            showLaunchError("لم يتم العثور على متصفح يدعم Trusted Web Activity.");
+            return;
+        }
+        serviceBound = CustomTabsClient.bindCustomTabsService(this, provider, serviceConnection);
+        if (!serviceBound) showLaunchError("تعذّر الاتصال بمتصفح Android.");
+    }
+
+    private void requestBridgeChannel() {
+        if (session == null || channelReady || channelRequestPending) return;
+        channelRequestPending = true;
+        boolean accepted = session.requestPostMessageChannel(
+                SITE_ORIGIN, SITE_ORIGIN, new Bundle());
+        if (!accepted) {
+            channelRequestPending = false;
+            Log.w(TAG, "The browser did not accept the TWA postMessage channel request.");
+        }
+    }
+
+    private void launchTrustedActivity() {
+        if (launchedTwa || session == null) return;
+        try {
+            TrustedWebActivityIntentBuilder builder =
+                    new TrustedWebActivityIntentBuilder(SITE_URL);
+            builder.build(session).launchTrustedWebActivity(this);
+            launchedTwa = true;
+        } catch (Exception error) {
+            Log.e(TAG, "Unable to launch the original-site TWA.", error);
+            showLaunchError("تعذّر فتح مفكرة أنوار. أعد المحاولة.");
+        }
+    }
+
+    private void handleWebMessage(String raw) {
+        if (raw == null || raw.length() > 150_000 || !channelReady) return;
+        try {
+            JSONObject payload = new JSONObject(raw);
+            if (!"ANWAR_ADHAN_SETTINGS".equals(payload.optString("type"))) return;
+            if (!AdhanSettingsStore.savePayload(this, payload)) {
+                sendStatus("تعذّر حفظ إعدادات الأذان المشفّرة على هذا الجهاز.", "error");
+                return;
+            }
+
+            if (!payload.optBoolean("enabled", false)) {
+                AdhanAlarmScheduler.cancel(this);
+                stopService(new Intent(this, AdhanPlaybackService.class));
+                sendStatus("تم إيقاف الأذان التلقائي وإلغاء موعده.", "success");
+                return;
+            }
+
+            if (payload.optBoolean("requestPermissions", false)) {
+                if (AdhanPermissionActivity.requestFromTwa(this)) {
+                    sendStatus("وصل طلب تفعيل الأذان إلى Android. أكمل الإذن من الإشعار الذي يظهر.", "pending");
+                }
+                return;
+            }
+
+            if (AdhanPermissionActivity.hasExactAlarmAccess(this)) {
+                String schedule = AdhanAlarmScheduler.scheduleNext(this);
+                if ("exact".equals(schedule)) {
+                    sendStatus("تمت مزامنة مواقيت الصلاة وجدولة الأذان على Android.", "success");
+                } else if ("permission-required".equals(schedule)) {
+                    sendStatus("لم يُمنح إذن «المنبهات والتذكيرات» بعد؛ لن يعمل الأذان التلقائي بالخلفية قبل تفعيله.", "pending");
+                } else {
+                    sendStatus("حُفظت الإعدادات، لكن لا توجد مواقيت مستقبلية صالحة للجدولة.", "error");
+                }
+            } else {
+                sendStatus("حُفظت الإعدادات. اضغط زر تفعيل الأذان بالخلفية لمنح إذن المنبهات والتذكيرات.", "pending");
+            }
+        } catch (Exception error) {
+            Log.e(TAG, "Rejected malformed prayer settings from the TWA page.", error);
+            sendStatus("لم تُقبل بيانات مواقيت الصلاة؛ أعد تحديث المفكرة.", "error");
+        }
+    }
+
+    static void sendStatus(String message, String state) {
+        JSONObject value = new JSONObject();
+        try {
+            value.put("type", "ANWAR_ADHAN_STATUS");
+            value.put("message", message);
+            value.put("state", state);
+        } catch (Exception ignored) {
+            return;
+        }
+        postNativeMessage(value.toString());
+    }
+
+    private static void postNativeMessage(String message) {
+        CustomTabsSession current = ACTIVE_SESSION;
+        if (current != null) {
+            try {
+                current.postMessage(message, null);
+            } catch (Exception error) {
+                Log.w(TAG, "Unable to post status to the TWA page.", error);
+            }
+        }
+    }
+
+    private static volatile CustomTabsSession ACTIVE_SESSION;
+
+    private void showLaunchError(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        finish();
+    }
+
+    @Override
+    protected void onPause() {
+        if (launchedTwa) returnedFromTwa = true;
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (launchedTwa && returnedFromTwa) finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (ACTIVE_SESSION == session) ACTIVE_SESSION = null;
+        if (serviceBound) {
+            try { unbindService(serviceConnection); } catch (Exception ignored) {}
+            serviceBound = false;
+        }
+        super.onDestroy();
+    }
+}
