@@ -221,7 +221,7 @@ test("Cloudflare Pages deployment builds a sanitized dist artifact and verifies 
     "utf8"
   );
   for (const excluded of [
-    ".github/*", "workers/*", "scripts/*", "android/*",
+    ".github/*", "workers/*", "functions/*", "scripts/*", "android/*",
     "ANDROID-NATIVE/*", "ANDROID-TASBIH/*", "_recovery/*", "tests/*"
   ]) {
     assert.ok(builder.includes(excluded), "Public Pages artifact must exclude " + excluded);
