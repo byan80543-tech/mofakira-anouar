@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+const bridge = read('twa-native-bridge.js');
+const prayer = read('prayer-times.js');
+const html = read('index.html');
+const worker = read('service-worker.js');
+const twaManifest = JSON.parse(read('twa/twa-manifest.json'));
+const assetLinks = JSON.parse(read('.well-known/assetlinks.json'));
+const launcher = read('twa/native-overlay/LauncherActivity.java');
+const store = read('twa/native-overlay/AdhanSettingsStore.java');
+const scheduler = read('twa/native-overlay/AdhanAlarmScheduler.java');
+const receiver = read('twa/native-overlay/AdhanAlarmReceiver.java');
+const playback = read('twa/native-overlay/AdhanPlaybackService.java');
+const permission = read('twa/native-overlay/AdhanPermissionActivity.java');
+const overlay = read('twa/apply-native-overlay.py');
+const buildPages = read('scripts/build-cloudflare-pages.sh');
+
+assert.doesNotThrow(() => new vm.Script(bridge, { filename: 'twa-native-bridge.js' }));
+assert.doesNotThrow(() => new vm.Script(prayer, { filename: 'prayer-times.js' }));
+assert.match(bridge, /android-app:\/\/com\.anwar\.mofakira\.twa/,
+  'web page accepts only the authenticated Android package origin');
+assert.match(bridge, /event\.origin !== TRUSTED_ANDROID_ORIGIN/,
+  'untrusted window messages are rejected before a MessagePort is accepted');
+assert.match(bridge, /event\.ports\s*&&\s*event\.ports\[0\]/,
+  'the bridge accepts the browser-provided transferable MessagePort');
+assert.match(bridge, /nativePort\.postMessage\(payload\)/,
+  'the web-to-Android channel sends the bounded native payload');
+assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
+  'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
+
+const bridgeScript = html.indexOf('twa-native-bridge.js?v=20261130-1');
+const prayerScript = html.indexOf('prayer-times.js?v=20261130-1');
+assert.ok(bridgeScript >= 0 && prayerScript > bridgeScript,
+  'native bridge loads before the prayer controller');
+assert.match(prayer, /type:'ANWAR_ADHAN_SETTINGS'/,
+  'the prayer controller sends a typed native settings envelope');
+assert.match(prayer, /events:buildNativeScheduleEvents\(\)/,
+  'the Android process receives a complete locally calculated prayer schedule');
+assert.match(prayer, /for\(let offset=0;offset<180;offset\+\+\)/,
+  'the local schedule contains six months of events');
+assert.match(prayer, /Notification\.requestPermission\(\)/,
+  'notification permission is requested only from the explicit user action');
+assert.match(prayer, /anwar-native-bridge-ready/,
+  'encrypted settings are synchronized after the native channel is established');
+assert.match(prayer, /افتح مفكرة أنوار في تطبيق Android لتفعيل الأذان بالخلفية/,
+  'normal Chrome/PWA retains an honest explanation when no Android bridge exists');
+
+assert.equal(twaManifest.packageId, 'com.anwar.mofakira.twa');
+assert.equal(twaManifest.host, 'mofakira-anouar.pages.dev');
+assert.equal(twaManifest.startUrl, '/mofakira-anouar/');
+assert.equal(twaManifest.enableNotifications, true,
+  'TWA notification delegation is explicitly enabled for the user-mediated prompt');
+assert.equal(twaManifest.appVersionCode, 2);
+assert.equal(twaManifest.appVersion, '1.0.1');
+
+const target = assetLinks.filter(item =>
+  item.target?.namespace === 'android_app' &&
+  item.target?.package_name === twaManifest.packageId
+);
+assert.equal(target.length, 1, 'one TWA association is declared');
+assert.ok(target[0].relation.includes('delegate_permission/common.handle_all_urls'));
+assert.ok(target[0].relation.includes('delegate_permission/common.use_as_origin'),
+  'the same production-signed package is authorized as the native postMessage origin');
+assert.equal(target[0].target.sha256_cert_fingerprints[0],
+  'DA:39:FD:DF:01:92:50:07:C0:25:89:A8:13:CE:38:59:89:10:FA:2F:D3:5F:C0:0C:07:A9:3D:18:74:F0:E8:8C',
+  'the existing production signing identity is preserved');
+
+assert.match(launcher, /requestPostMessageChannel\(\s*SITE_ORIGIN,\s*SITE_ORIGIN/,
+  'the native app requests the channel for the original verified site');
+assert.match(launcher, /onRelationshipValidationResult/,
+  'the launcher observes Digital Asset Links origin validation');
+assert.match(launcher, /ACTIVE_SESSION = session/,
+  'the active CustomTabsSession is retained for native responses');
+assert.match(launcher, /ANWAR_ADHAN_SETTINGS/,
+  'the native launcher accepts only the typed adhan command');
+assert.match(store, /AndroidKeyStore/);
+assert.match(store, /AES\/GCM\/NoPadding/,
+  'native prayer settings are encrypted with authenticated AES-GCM');
+assert.match(store, /MAX_EVENTS = 900/);
+assert.match(store, /181L \* 24L \* 60L \* 60L \* 1000L/,
+  'native storage rejects events outside the bounded six-month horizon');
+assert.match(scheduler, /canScheduleExactAlarms\(\)/);
+assert.match(scheduler, /setAlarmClock\(/,
+  'the next prayer uses an exact alarm-clock alarm when access is granted');
+assert.match(scheduler, /setAndAllowWhileIdle\(/,
+  'an explicit inexact fallback remains available without exact-alarm access');
+assert.match(receiver, /eventExists\(/);
+assert.match(receiver, /last_fired/,
+  'the receiver validates scheduled events and suppresses duplicate firing');
+assert.match(playback, /startForegroundService|startService/);
+assert.match(playback, /verifiedLocalAdhanFile\(\)/);
+assert.match(playback, /a1fa4fd942401922c5c3301816384aae86956522/,
+  'the native service verifies the bundled local audio before playback');
+assert.match(playback, /FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|ServiceInfo\.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK/);
+assert.match(permission, /ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
+assert.match(permission, /canScheduleExactAlarms\(\)/);
+assert.match(overlay, /android\.support\.customtabs\.action\.CustomTabsService/);
+assert.match(overlay, /androidx\.browser\.customtabs\.PostMessageService/);
+assert.match(overlay, /androidx\.browser:browser:1\.8\.0/);
+assert.match(overlay, /1_229_032/);
+assert.match(buildPages, /common\.use_as_origin/,
+  'the sanitized Pages build requires the native messaging relationship');
+
+assert.match(worker, /anwar-shell-2026-11-30-v266/);
+assert.match(worker, /\.\/twa-native-bridge\.js/);
+console.log('TWA native adhan bridge tests passed: origin authentication, local six-month schedule, encrypted settings, exact alarms and verified local foreground playback.');
