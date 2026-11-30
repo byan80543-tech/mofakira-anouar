@@ -20,7 +20,9 @@ jobs:
     container: node:20-bookworm
     steps:
       - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check shield JavaScript syntax
         run: node --check anwar-shield-3d.js
       - name: Run shield regression tests

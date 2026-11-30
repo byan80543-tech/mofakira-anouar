@@ -239,7 +239,7 @@ ok(
  apiGatewayDeployWorkflow.includes("github.repository == 'byan80543-tech/mofakira-anouar'") &&
  apiGatewayDeployWorkflow.includes("github.ref == 'refs/heads/main'") &&
  apiGatewayDeployWorkflow.includes('persist-credentials: false') &&
- apiGatewayDeployWorkflow.includes('uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683') &&
+ apiGatewayDeployWorkflow.includes('uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1') &&
  apiGatewayDeployWorkflow.includes('npx --yes wrangler@4.164.0 deploy') &&
  apiGatewayDeployWorkflow.includes('chmod 600 "$RUNNER_TEMP/anwar-api-gateway-secrets.json"') &&
  apiGatewayDeployWorkflow.includes('if: always()'),

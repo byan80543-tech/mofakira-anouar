@@ -37,7 +37,7 @@ test("deployment checks out the tested commit without persisting credentials", (
     "deployment must use the successful workflow commit SHA"
   );
   assert.ok(
-    deployment.includes("uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"),
+    deployment.includes("uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"),
     "checkout must be pinned to a reviewed immutable commit"
   );
   assert.match(deployment, /persist-credentials:\s*false/);
@@ -112,7 +112,7 @@ test("API gateway deployment keeps GitHub permissions read-only and checkout cre
   assert.match(gatewayDeployment, /permissions:\s*\n\s+actions:\s*read\s*\n\s+contents:\s*read/);
   assert.equal(gatewayDeployment.includes("contents: write"), false, "GitHub token permissions must never grant contents: write");
   assert.ok(
-    gatewayDeployment.includes("uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"),
+    gatewayDeployment.includes("uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"),
     "checkout must use a reviewed immutable commit"
   );
   assert.match(gatewayDeployment, /persist-credentials:\s*false/);

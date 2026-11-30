@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const workflowDir = path.join(root, '.github', 'workflows');
+
+const PINNED_ACTIONS = Object.freeze({
+  'actions/checkout': '3d3c42e5aac5ba805825da76410c181273ba90b1',
+  'actions/setup-node': '949feb2413d6458794dcd2491c4babbbce0c15c1',
+  'actions/setup-python': '6d4fd22b20465ccc0f7354476588e8df7c9ca0e0',
+  'actions/setup-java': 'd1374f8ac74474200d16ef8ecee22c7ae7a51880',
+  'actions/cache': '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+  'actions/upload-artifact': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+  'actions/download-artifact': '9000827ccba6bdab643e8b6fd33ac0654aef8333',
+  'android-actions/setup-android': 'be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd',
+  'gradle/actions/setup-gradle': '8da46b539cd8fe6ab27ca75128919a18d757604c',
+  'reactivecircus/android-emulator-runner': 'a421e43855164a8197daf9d8d40fe71c6996bb0d',
+  'github/codeql-action/init': '915412ff23e8b7659517e607487dbeae018f2934',
+  'github/codeql-action/analyze': '915412ff23e8b7659517e607487dbeae018f2934'
+});
+
+const workflowFiles = fs.readdirSync(workflowDir)
+  .filter(name => name.endsWith('.yml') || name.endsWith('.yaml'))
+  .sort();
+assert.ok(workflowFiles.length > 0, 'workflow directory is not empty');
+
+let pinnedCount = 0;
+let checkoutCount = 0;
+
+for (const name of workflowFiles) {
+  const source = fs.readFileSync(path.join(workflowDir, name), 'utf8');
+  assert.match(source, /^permissions:\s*$/m, name + ' must declare explicit workflow permissions');
+
+  const lines = source.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = lines[i].match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)(?:\s+#.*)?$/);
+    if (!match) continue;
+
+    const target = match[1];
+    const separator = target.lastIndexOf('@');
+    assert.ok(separator > 0, name + ' action must use an immutable ref: ' + target);
+    const action = target.slice(0, separator);
+    const ref = target.slice(separator + 1);
+    assert.match(ref, /^[a-f0-9]{40}$/, name + ' action ref must be a full 40-character commit SHA');
+    assert.ok(Object.hasOwn(PINNED_ACTIONS, action), name + ' action has no reviewed pin: ' + action);
+    assert.equal(ref, PINNED_ACTIONS[action], name + ' action pin drift: ' + action);
+    pinnedCount += 1;
+
+    if (action === 'actions/checkout') {
+      checkoutCount += 1;
+      const indent = lines[i].match(/^\s*/)[0].length;
+      const inlineSequenceItem = /^\s*-\s*uses:/.test(lines[i]);
+      const stepIndent = inlineSequenceItem ? indent : Math.max(0, indent - 2);
+      const withIndent = inlineSequenceItem ? indent + 2 : indent;
+      let end = lines.length;
+      for (let j = i + 1; j < lines.length; j += 1) {
+        if (new RegExp('^ {' + stepIndent + '}-\\s').test(lines[j])) {
+          end = j;
+          break;
+        }
+      }
+      const block = lines.slice(i, end).join('\n');
+      assert.match(block, new RegExp('^ {' + withIndent + '}with:\\s*$', 'm'),
+        name + ' checkout with: must be nested at the step-key indentation');
+      assert.match(block, new RegExp('^ {' + (withIndent + 2) + '}persist-credentials:\\s*false\\s*$', 'm'),
+        name + ' checkout must not persist GitHub credentials');
+    }
+  }
+}
+
+assert.ok(pinnedCount >= 30, 'expected broad action pin coverage; found ' + pinnedCount);
+assert.ok(checkoutCount >= 15, 'expected checkout coverage across workflows; found ' + checkoutCount);
+
+const read = name => fs.readFileSync(path.join(workflowDir, name), 'utf8');
+const quality = read('quality.yml');
+const generator = quality.slice(quality.indexOf('  generate-pwa-icons:'), quality.indexOf('  static-validation:'));
+assert.match(generator, /permissions:\n      contents: read/, 'asset generation must be read-only');
+assert.doesNotMatch(generator, /contents:\s*write|git\s+push|git\s+commit/, 'asset generation must not receive write access or push');
+assert.match(generator, /Pillow==13\.0\.0/, 'image generator dependency must be pinned');
+assert.match(generator, /actions\/upload-artifact@[a-f0-9]{40}/, 'generated assets must be uploaded as a CI artifact');
+assert.match(quality, /actions\/download-artifact@[a-f0-9]{40}/, 'validation must restore generated assets');
+assert.match(quality, /git diff --exit-code -- icon-192\.png icon-512\.png assets\/adhan\/beautiful-adhan\.ogg/,
+  'generated files must match the committed release inputs');
+assert.match(quality, /node scripts\/test-workflow-supply-chain\.mjs/, 'supply-chain guard must run in CI');
+assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use the reviewed stable Playwright release');
+assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
+
+const androidRelease = read('android-release.yml');
+assert.doesNotMatch(androidRelease, /\.github\/workflows\/android-release\.yml/, 'editing the release workflow alone must not publish a new APK');
+assert.match(androidRelease, /publish-android-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'\n    permissions:\n      contents: write/,
+  'Android signing/release permission must be scoped to main and its release job');
+
+const twaRelease = read('twa-release.yml');
+assert.match(twaRelease, /signed-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'/,
+  'TWA signing must be limited to the canonical repository main branch');
+
+const mediaStaging = read('media-security-staging.yml');
+assert.match(mediaStaging, /github\.event\.pull_request\.base\.repo\.full_name == github\.repository/);
+assert.match(mediaStaging, /github\.base_ref == 'main'/);
+assert.match(mediaStaging, /github\.head_ref == 'security\/media-src-audit-2026-11-26'/);
+
+const pagesDeploy = read('deploy-cloudflare-pages.yml');
+assert.match(pagesDeploy, /github\.event\.workflow_run\.head_branch == 'main'/);
+assert.match(pagesDeploy, /github\.event\.workflow_run\.repository\.full_name == github\.repository/);
+assert.match(pagesDeploy, /persist-credentials: false/);
+
+const workerDeploy = read('deploy-anwar-api-gateway.yml');
+assert.match(workerDeploy, /vars\.ANWAR_API_GATEWAY_PRODUCTION_READY == 'true'/);
+assert.match(workerDeploy, /github\.ref == 'refs\/heads\/main'/);
+
+const liveSecurity = read('live-production-security.yml');
+assert.match(liveSecurity, /playwright@1\.65\.1/, 'live production browser tests must use the reviewed stable Playwright release');
+assert.match(liveSecurity, /github\.event\.workflow_run\.head_branch == 'main'/);
+assert.match(liveSecurity, /github\.event\.workflow_run\.repository\.full_name == github\.repository/);
+
+console.log('Workflow security baseline passed: ' + workflowFiles.length +
+  ' workflow files, ' + pinnedCount + ' immutable action references, ' +
+  checkoutCount + ' credential-free checkouts.');
