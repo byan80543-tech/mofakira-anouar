@@ -54,7 +54,7 @@ ok(source.includes('ANOUAR-MOFKIRA-ORIGIN-2026-01'), 'stable origin marker ID is
 ok(css.includes('.anouar-origin-notice'), 'origin notice has a matching stylesheet');
 ok(html.includes('./origin-shield.js?v=20261125-1'), 'HTML loads the current origin marker version');
 ok(html.includes('./origin-shield.css?v=20261123-2'), 'HTML loads the updated origin notice stylesheet version');
-ok(html.includes('./origin-manifest.json?v=20261125-1'), 'HTML exposes the current origin manifest');
+ok(html.includes('./origin-manifest.json?v=20261130-1'), 'HTML exposes the current origin manifest');
 ok(html.includes('إذاعة القرآن الكريم') && html.includes('الدروس الصوتية'), 'page metadata describes the radio and lessons');
 
 const forbidden = [
