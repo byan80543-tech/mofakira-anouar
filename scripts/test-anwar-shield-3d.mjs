@@ -11,7 +11,7 @@ sandbox.globalThis=sandbox;
 vm.runInNewContext(source,sandbox,{filename:'anwar-shield-3d.js'});
 const shield=sandbox.AnwarShield3D;
 
-test('version',()=>assert.equal(shield.version,'0.9.0'));
+test('version',()=>assert.equal(shield.version,'0.10.0'));
 test('blocks isolated attack vocabulary',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
   assert.equal(shield.inspect(value).status,'blocked',value);
@@ -78,6 +78,28 @@ test('keeps ordinary Arabic creative text and remembrance clean',()=>{
 test('normalizes invisible characters and mixed encodings',()=>{
  assert.equal(shield.inspect('java'+String.fromCharCode(0x200B)+'script:alert(1)').status,'blocked');
  assert.equal(shield.inspect('%252e%252e%252fetc%252fpasswd').status,'blocked');
+});
+
+test('detects stealth Unicode controls without altering ordinary writing',()=>{
+ for(const value of [
+  'java\\u00ADscript:alert(1)',
+  'java\\u2066script\\u2069:alert(1)',
+  'bypa\\u061Css security',
+  's\\u2061q\\u2064l injection',
+  'bypass\\u{E0100} security',
+  'cօmmand injection',
+  'ϐypass security'
+ ]){
+  assert.equal(shield.inspect(value).status,'blocked',value);
+ }
+ for(const value of [
+  'هذا نص عربي طبيعي عن الخصوصية والكتابة.',
+  'Unicode bidi isolation and variation selectors are character features.',
+  'I enjoy writing about the islands of Tuvalu and Nauru.',
+  'هذه ملاحظة عن الحماية والهوية الرقمية.'
+ ]){
+  assert.equal(shield.inspect(value).status,'clean',value);
+ }
 });
 
 
