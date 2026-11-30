@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'anwar-shield-3d.js'
+      - 'anwar-behavior-sentinel.js'
+      - 'scripts/test-anwar-behavior-sentinel.mjs'
       - 'scripts/test-anwar-shield-3d.mjs'
       - 'ANWAR-SHIELD-ISO3166-1.tsv'
       - '.github/workflows/anwar-shield-validation.yml'
@@ -23,3 +25,7 @@ jobs:
         run: node --check anwar-shield-3d.js
       - name: Run shield regression tests
         run: node --test scripts/test-anwar-shield-3d.mjs
+      - name: Check behavior sentinel JavaScript syntax
+        run: node --check anwar-behavior-sentinel.js
+      - name: Run behavior sentinel privacy and correlation tests
+        run: node --test scripts/test-anwar-behavior-sentinel.mjs

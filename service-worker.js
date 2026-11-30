@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v256 refreshes the shell for Anwar Shield Unicode Veil v0.10.0.
+ * v257 refreshes the shell for Anwar Behavior Sentinel v0.1.0.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v256';
+const CACHE_NAME='anwar-shell-2026-11-30-v257';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -24,6 +24,7 @@ const SHELL_ASSETS=[
  './local-speech-privacy.js',
  './protective-adhkar.js',
  './anwar-shield-3d.js',
+ './anwar-behavior-sentinel.js',
  './editor-dom-sanitizer.js',
  './tasbih-controller.js',
  './official-adhkar.js',

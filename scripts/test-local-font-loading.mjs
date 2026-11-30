@@ -41,7 +41,7 @@ assert.ok((html.match(/app-core\.js\?v=20261129-87/g)||[]).length>=2,
   'both app-core references use the new asset revision');
 assert.ok(!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
-assert.ok(worker.includes("const CACHE_NAME='anwar-shell-2026-11-30-v256';"),
+assert.ok(worker.includes("const CACHE_NAME='anwar-shell-2026-11-30-v257';"),
   'service worker shell cache revision is advanced');
 
 console.log('Deferred third-party font loading privacy tests passed.');
