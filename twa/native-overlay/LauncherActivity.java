@@ -73,7 +73,7 @@ public final class LauncherActivity extends Activity {
                 showLaunchError("تعذّر إنشاء قناة الاتصال الآمنة مع Android.");
                 return;
             }
-            requestBridgeChannel();
+            ACTIVE_SESSION = session;
             launchTrustedActivity();
         }
 
