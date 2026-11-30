@@ -150,15 +150,18 @@ test("API gateway deployment protects secrets and verifies the origin reported b
     '"$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log"',
     '"$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"'
   ]) {
-    assert.ok(gatewayDeployment.includes(required), `Missing API secret or deployment safeguard: ${required}`);
+    assert.ok(gatewayDeployment.includes(required), \`Missing API secret or deployment safeguard: \${required}\`);
   }
-  assert.doesNotMatch(
-    gatewayDeployment,
-    /secrets\\.CLOUDFLARE_METADATA_API_TOKEN|CF_METADATA_TOKEN|workers\\/subdomain|cloudflare-api-auth\\.conf/,
-    "origin resolution must not depend on the failing account-metadata endpoint"
-  );
-  assert.doesNotMatch(gatewayDeployment, /set -x|echo\\s+["']?\\$\\{?(?:IP_HASH_SECRET|ADHKAR_ADMIN_SECRET|CF_API_TOKEN)/i);
-  assert.doesNotMatch(gatewayDeployment, /cloudflare\\/wrangler-action@v\\d+/);
+  for (const obsolete of [
+    "CLOUDFLARE_METADATA_API_TOKEN",
+    "CF_METADATA_TOKEN",
+    "workers/subdomain",
+    "cloudflare-api-auth.conf"
+  ]) {
+    assert.equal(gatewayDeployment.includes(obsolete), false, \`Obsolete metadata lookup remains: \${obsolete}\`);
+  }
+  assert.doesNotMatch(gatewayDeployment, /set -x|echo\s+["']?\$\{?(?:IP_HASH_SECRET|ADHKAR_ADMIN_SECRET|CF_API_TOKEN)/i);
+  assert.doesNotMatch(gatewayDeployment, /cloudflare\/wrangler-action@v\d+/);
 });
 
 test("live production smoke tests are manually runnable only from main or the trusted first-party review branch", () => {
