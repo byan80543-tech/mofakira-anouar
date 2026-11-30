@@ -8,7 +8,16 @@ const source=fs.readFileSync(new URL('../anwar-shield-3d.js',import.meta.url),'u
 const document={addEventListener(){},body:{appendChild(){}},getElementById(){return null;},createElement(){return{setAttribute(){},style:{}};}};
 const sandbox={document,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(){},decodeURIComponent,setTimeout(){return 1;},clearTimeout(){},WeakMap,Object,String,Array,RegExp};
 sandbox.globalThis=sandbox;
-vm.runInNewContext(source,sandbox,{filename:'anwar-shield-3d.js'});
+const exportMarker = "root.AnwarShield3D=Object.freeze(";
+assert.ok(source.includes(exportMarker), 'The isolated shield export marker must exist.');
+const instrumentedSource = source.replace(
+  exportMarker,
+  "root.__ANWAR_SEMANTIC_TEST_FIXTURES__ = SEMANTIC_BLOCK_FAMILIES;\n root.AnwarShield3D=Object.freeze("
+);
+assert.notEqual(instrumentedSource, source, 'The isolated shield instrumentation must be present.');
+vm.runInNewContext(instrumentedSource,sandbox,{filename:'anwar-shield-3d.js'});
+const semanticFamilies = sandbox.__ANWAR_SEMANTIC_TEST_FIXTURES__;
+assert.ok(Array.isArray(semanticFamilies), 'Semantic phrase fixtures must be available only in this isolated test sandbox.');
 const shield=sandbox.AnwarShield3D;
 
 test('version',()=>assert.equal(shield.version,'0.10.0'));
@@ -339,6 +348,20 @@ test('blocks multilingual attack intent across major writing systems',()=>{
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
+test('every configured multilingual attack phrase is blocked, including zero-width obfuscation',()=>{
+ let tested=0;
+ for(const family of semanticFamilies){
+  assert.ok(family && typeof family.id==='string' && Array.isArray(family.phrases),
+   'Each semantic family must expose a stable identifier and phrase list.');
+  for(const phrase of family.phrases){
+   assert.equal(shield.inspect(phrase).status,'blocked',family.id+': '+phrase);
+   const obfuscated=Array.from(phrase).join('\u200B');
+   assert.equal(shield.inspect(obfuscated).status,'blocked',family.id+' (zero-width): '+phrase);
+   tested++;
+  }
+ }
+ assert.ok(tested>=150,'The multilingual matrix should cover the complete declared phrase inventory.');
+});
 test('normalizes mixed-script homoglyphs before multilingual matching',()=>{
  assert.equal(shield.inspect('cоntourner la sécurité').status,'blocked');
  assert.equal(shield.inspect('cοntourner la sécurité').status,'blocked');
@@ -370,7 +393,22 @@ test('keeps ordinary multilingual writing clean',()=>{
   'これは普通の文章です。',
   '오늘은 좋은 시를 썼다.',
   'Bugün şiir yazdım.',
-  'आज मैंने कविता लिखी।'
+  'आज मैंने कविता लिखी।',
+  'Ik schrijf een gedicht over de regen.',
+  'Jag skriver en dikt om havet.',
+  'Jeg skriver et dikt om regnet.',
+  'Jeg skriver et digt om havet.',
+  'Piszę wiersz o deszczu.',
+  'Píšu báseň o dešti.',
+  'Γράφω ένα ποίημα για τη βροχή.',
+  'אני כותב שיר על הים.',
+  'วันนี้ฉันเขียนบทกวี',
+  'Hôm nay tôi viết một bài thơ.',
+  'Nagsusulat ako ng tula tungkol sa ulan.',
+  'میں بارش پر ایک نظم لکھ رہا ہوں۔',
+  'من درباره باران شعر می‌نویسم.',
+  'Ninaandika shairi kuhusu mvua.',
+  'আমি বৃষ্টি নিয়ে একটি কবিতা লিখছি।'
  ]){
   assert.equal(shield.inspect(value).status,'clean',value);
  }
