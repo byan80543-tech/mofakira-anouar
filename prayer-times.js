@@ -321,10 +321,52 @@
   catch(error){setStatus('تعذّر حفظ إعدادات الأذان داخل الخزنة المشفرة.');return false}
  }
  testButton.textContent='تجربة الأذان';
+ let nativeScheduleCache=null,nativeScheduleCacheAt=0,nativeScheduleSignature='';
+ function buildNativeScheduleEvents(){
+  const engine=window.AnwarLocalPrayerEngine;
+  if(!engine||typeof engine.calculateDay!=='function')return [];
+  const signature=[settings.country,settings.city,settings.method,settings.school,timeZone].join('|');
+  const now=Date.now();
+  if(nativeScheduleCache&&nativeScheduleSignature===signature&&now-nativeScheduleCacheAt<6*60*60*1000)return nativeScheduleCache;
+  const result=[];
+  try{
+   const current=dateParts(new Date(now),timeZone);
+   const firstDay=Date.UTC(Number(current.year),Number(current.month)-1,Number(current.day));
+   for(let offset=0;offset<90;offset++){
+    const date=new Date(firstDay+offset*86400000);
+    const year=date.getUTCFullYear();
+    const month=String(date.getUTCMonth()+1).padStart(2,'0');
+    const day=String(date.getUTCDate()).padStart(2,'0');
+    const dateText=day+'-'+month+'-'+year;
+    const isoDate=year+'-'+month+'-'+day;
+    const calculated=engine.calculateDay({
+     dateText:dateText,
+     country:settings.country,
+     city:settings.city,
+     method:settings.method,
+     school:settings.school
+    });
+    PRAYERS.forEach(prayer=>{
+     const at=timeInZone(dateText,calculated.timings[prayer.key],timeZone);
+     if(Number.isFinite(at)&&at>now+5000){
+      result.push({timestamp:Math.round(at),prayerKey:prayer.key,prayerName:prayer.name,date:isoDate});
+     }
+    });
+   }
+  }catch(error){
+   setStatus(error&&error.message?error.message:'تعذّر تجهيز جدول الأذان المحلي لـ Android.');
+  }
+  nativeScheduleCache=result;
+  nativeScheduleCacheAt=now;
+  nativeScheduleSignature=signature;
+  return result;
+ }
  function syncNativeBackground(requestPermissions){
   const bridge=window.AnwarAdhanBridge;
   if(!bridge||typeof bridge.postMessage!=='function')return false;
   const payload={
+   type:'ANWAR_ADHAN_SETTINGS',
+   version:1,
    enabled:settings.enabled,
    city:settings.city,
    country:settings.country,
@@ -332,10 +374,11 @@
    school:settings.school,
    timezone:timeZone,
    voice:currentVoice().key,
-   volume:settings.volume
+   volume:settings.volume,
+   events:buildNativeScheduleEvents()
   };
   if(requestPermissions===true)payload.requestPermissions=true;
-  try{bridge.postMessage(JSON.stringify(payload));return true}catch(_e){return false}
+  try{return bridge.postMessage(JSON.stringify(payload))!==false}catch(_e){return false}
  }
  function countryForApi(value){
   const trimmed=String(value||'').trim();
@@ -463,6 +506,12 @@
    else if(/تم|بدأ|أُرسل|وصلت|مفعّل|مفعلة/i.test(status.textContent))status.dataset.state='success';
    else status.removeAttribute('data-state');
   }
+ window.addEventListener('anwar-native-adhan-status',event=>{
+  const detail=event&&event.detail||{};
+  if(!detail.message)return;
+  setStatus(detail.message);
+  if(['success','pending','error'].includes(detail.state))status.dataset.state=detail.state;
+ });
  function showNextPrayerPlaceholder(message){
   nextBox.hidden=false;
   nextLabel.textContent='الصلاة القادمة';
@@ -598,19 +647,37 @@
   dateLine.textContent='جارٍ حساب المواقيت محليًا…';dateLine.dataset.state='loading';
   lastTick=Date.now();refreshTimes(false);
  });
- backgroundPermissionButton.addEventListener('click',()=>{
+ backgroundPermissionButton.addEventListener('click',async()=>{
   const bridge=window.AnwarAdhanBridge;
   if(!bridge||typeof bridge.postMessage!=='function'){
    setStatus('افتح مفكرة أنوار في تطبيق Android لتفعيل الأذان بالخلفية.');
    return;
   }
+  if(typeof Notification!=='undefined'){
+   try{
+    if(Notification.permission==='default'){
+     const permission=await Notification.requestPermission();
+     if(permission!=='granted'){
+      setStatus('لم يُمنح إذن الإشعارات. اسمح بإشعارات مفكرة أنوار ثم أعد المحاولة.');
+      return;
+     }
+    }else if(Notification.permission==='denied'){
+     setStatus('إشعارات مفكرة أنوار محظورة. فعّلها من إعدادات Android ثم أعد المحاولة.');
+     return;
+    }
+   }catch(_error){
+    setStatus('تعذّر طلب إذن الإشعارات من Android. تحقق من إعدادات التطبيق.');
+    return;
+   }
+  }
   settings.enabled=true;
   enabledInput.checked=true;
   persist();
   if(syncNativeBackground(true)){
-   setStatus('أُرسل طلب الإذن إلى Android.');
+   setStatus('وصل طلب التفعيل إلى Android. تابع إشعار مفكرة أنوار لمنح إذن المنبهات والتذكيرات.');
+   status.dataset.state='pending';
   }else{
-   setStatus('تعذّر إرسال الطلب. أعد فتح المفكرة في تطبيق Android.');
+   setStatus('تعذّر إرسال الطلب إلى Android. أعد المحاولة بعد تحديث المفكرة.');
   }
  });
  enabledInput.addEventListener('change',()=>{
