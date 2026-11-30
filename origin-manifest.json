@@ -12,7 +12,7 @@
   "designDistinction": "The claimed innovation is the integrated structure and workflow of these literary, reading, audio, devotional and publishing spaces in one notebook experience, not the generic idea of a digital notebook.",
   "purpose": "Attribution, provenance, and identification of the creator's distinctive notebook concept in project files and deployments.",
   "verificationStatus": "Attribution marker only; not yet a cryptographic signature. The originality statement is the creator's claim and is not a substitute for independent prior-art research or legal registration.",
-  "privacy": "No visitor data collection, telemetry, remote reporting, or local-storage access. Public location is city and country only.",
+  "privacy": "No advertising analytics or visitor tracking is configured. Private notebook notes remain in the encrypted local vault and are not synchronized to the API gateway. The production gateway serves allowlisted Quran catalogues and the shared adhkar service; its rate limiter derives short-lived HMAC-SHA-256 client keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Public location is city and country only.",
   "coreSpaces": [
     {
       "id": "literary-writing",
