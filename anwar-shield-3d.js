@@ -546,6 +546,11 @@
    }
    return;
   }
+  const payloadResult=inspect(data);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'beforeinput-payload');
+   return;
+  }
   const candidate=insertedValue(target,data);
   if(prevalidatedInsertions.has(target)){
    const prevalidated=prevalidatedInsertions.get(target);
@@ -576,6 +581,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'paste-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'paste');
@@ -597,6 +607,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'drop-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'drop');

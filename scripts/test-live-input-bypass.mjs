@@ -400,7 +400,13 @@ try {
       invisibleHtmlClipboardRegression.blockedPaste.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleHtmlClipboardRegression.blockedDrop.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleHtmlClipboardRegression.richHTML.some(item=>!item.defaultPrevented||item.after!==item.before) ||
-      invisibleHtmlClipboardRegression.safe.some(item=>item.defaultPrevented||item.after!==item.before) ||
+      invisibleHtmlClipboardRegression.safe.some(item=>{
+        const inserted=item.after.slice(item.before.length);
+        const normalized=inserted.replace(/\u00a0/g,' ');
+        return item.value.trim()
+          ? !normalized.endsWith(item.value)
+          : !/^\s+$/.test(normalized) || normalized.length===0;
+      }) ||
       !invisibleHtmlClipboardRegression.beforeInputPrevented) {
     failures.push('Invisible-only rich HTML/paste/drop/beforeinput payloads were not rejected safely, or normal Arabic/Persian/emoji/whitespace was affected.');
   }
