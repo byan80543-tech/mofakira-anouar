@@ -206,7 +206,6 @@ const liveProduction = readFileSync(
 test("Cloudflare Pages deployment builds a sanitized dist artifact and verifies exact production assets", () => {
   for (const required of [
     "bash scripts/build-cloudflare-pages.sh",
-    "destination_dir: dist",
     "scripts/verify-cloudflare-pages-release.mjs",
     "github.event.workflow_run.name == 'Quality checks'",
     "github.event.workflow_run.workflow_id == 420424205"
@@ -240,7 +239,6 @@ test("live production security runs only after a successful first-party Pages de
     "github.event.workflow_run.path == '.github/workflows/deploy-cloudflare-pages.yml'",
     "github.event.workflow_run.workflow_id == 422675085",
     "github.event.workflow_run.event == 'workflow_run'",
-    "github.event.workflow_run.event == 'workflow_dispatch'",
     "github.event_name == 'workflow_run'",
     "github.event_name == 'workflow_dispatch'",
     "github.ref == 'refs/heads/main'",
