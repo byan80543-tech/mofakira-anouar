@@ -323,6 +323,15 @@ test('contenteditable: rejects malicious paste and drag-drop before insertion',(
  handlers.paste(paste);
  assert.equal(paste.defaultPrevented,true,'malicious paste is cancelled');
  assert.equal(editor.textContent,'نص سليم','malicious paste does not alter the editor');
+ const htmlPaste={
+  target:editor,defaultPrevented:false,stopped:false,
+  clipboardData:{getData(type){return type==='text/html'?'<img src=x onerror=alert(1)>':type==='text/plain'?'نص بريء':'';}},
+  preventDefault(){this.defaultPrevented=true;},
+  stopImmediatePropagation(){this.stopped=true;}
+ };
+ handlers.paste(htmlPaste);
+ assert.equal(htmlPaste.defaultPrevented,true,'malicious rich-HTML clipboard payload is cancelled even with harmless plain text');
+ assert.equal(editor.textContent,'نص سليم','malicious rich-HTML paste does not alter the editor');
  const drop={
   target:editor,defaultPrevented:false,stopped:false,
   dataTransfer:{getData(type){return type==='text/plain'?'../../private.txt':'';}},
