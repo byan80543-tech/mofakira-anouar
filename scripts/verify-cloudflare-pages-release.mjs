@@ -22,6 +22,7 @@ function outputPathFor(repoPath) {
     repoPath === "_headers" ||
     repoPath.startsWith(".github/") ||
     repoPath.startsWith("workers/") ||
+    repoPath.startsWith("functions/") ||
     repoPath.startsWith("scripts/") ||
     repoPath.startsWith("android/") ||
     repoPath.startsWith("ANDROID-NATIVE/") ||
