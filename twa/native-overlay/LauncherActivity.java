@@ -166,8 +166,8 @@ public final class LauncherActivity extends Activity {
                 String schedule = AdhanAlarmScheduler.scheduleNext(this);
                 if ("exact".equals(schedule)) {
                     sendStatus("تمت مزامنة مواقيت الصلاة وجدولة الأذان على Android.", "success");
-                } else if ("approximate".equals(schedule)) {
-                    sendStatus("تمت المزامنة، لكن دقة الموعد تحتاج إلى إذن المنبهات والتذكيرات.", "pending");
+                } else if ("permission-required".equals(schedule)) {
+                    sendStatus("لم يُمنح إذن «المنبهات والتذكيرات» بعد؛ لن يعمل الأذان التلقائي بالخلفية قبل تفعيله.", "pending");
                 } else {
                     sendStatus("حُفظت الإعدادات، لكن لا توجد مواقيت مستقبلية صالحة للجدولة.", "error");
                 }
