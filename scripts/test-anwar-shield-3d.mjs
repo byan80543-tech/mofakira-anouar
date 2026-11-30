@@ -32,7 +32,7 @@ test('rejects invisible-only payloads while preserving visible Arabic and ordina
  for(const value of [
   '\\u200B\\u200C\\u200D\\u2060\\uFEFF',
   '\\u202A\\u202B\\u202C\\u202D\\u202E\\u2066\\u2067\\u2068\\u2069',
-  '\\u034F\\uFE0F\\u{E0100}'
+  '\\u034F\\uFE0F\\u{E0100}', '\\u0301\\u2800'
  ]){
   assert.equal(shield.inspect(value).status,'blocked',JSON.stringify(value));
  }
