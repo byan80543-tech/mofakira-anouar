@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v254 refreshes the shell after deferring third-party typography requests.
+ * v256 refreshes the shell for Anwar Shield Unicode Veil v0.10.0.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-29-v255';
+const CACHE_NAME='anwar-shell-2026-11-30-v256';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
