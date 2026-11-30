@@ -99,6 +99,6 @@
   root.AnwarBehaviorSentinel = Object.freeze({
     version: VERSION,
     getSignals: () => signals.map(signal => ({ ...signal })),
-    getBufferedEventCount: () => history.length
+    getBufferedEventCount: () => { prune(Date.now()); return history.length; }
   });
 })(globalThis);
