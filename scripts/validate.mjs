@@ -39,7 +39,7 @@ try{
  const shieldSandbox={document:{addEventListener(){}}};
  vm.runInNewContext(anwarShieldSource,shieldSandbox,{timeout:3000});
  const shield=shieldSandbox.AnwarShield3D;
- ok(!!shield&&shield.version==='0.11.0','Anwar Shield loads the v0.11.0 paste-borne threat and deceptive URL blocklist');
+ ok(!!shield&&shield.version==='0.12.0','Anwar Shield loads the v0.12.0 paste-borne threat and deceptive URL blocklist');
  const blockedSamples=[
   '<script>alert(1)</script>',
   "' OR 1=1 --",
