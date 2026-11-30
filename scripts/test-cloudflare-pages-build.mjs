@@ -26,7 +26,8 @@ try {
     "api-gateway-config.js",
     "service-worker.js",
     "manifest.webmanifest",
-    "origin-manifest.json"
+    "origin-manifest.json",
+    "twa-native-bridge.js"
   ]) {
     assert.ok(exists(path.join(app, file)), "missing application asset: " + file);
   }
@@ -68,6 +69,9 @@ try {
   const headers = readFileSync(path.join(dist, "_headers"), "utf8");
   assert.match(headers, /frame-ancestors 'none'/);
   assert.match(headers, /anwar-api-gateway\.byan80543\.workers\.dev/);
+  const assetLinks = JSON.parse(readFileSync(path.join(dist, ".well-known/assetlinks.json"), "utf8"));
+  assert.ok(assetLinks.some(item => item.relation?.includes("delegate_permission/common.use_as_origin") && item.target?.package_name === "com.anwar.mofakira.twa"), "published asset links must enable the verified TWA postMessage origin");
+
   const config = readFileSync(path.join(app, "api-gateway-config.js"), "utf8");
   assert.match(config, /https:\/\/anwar-api-gateway\.byan80543\.workers\.dev/);
 
