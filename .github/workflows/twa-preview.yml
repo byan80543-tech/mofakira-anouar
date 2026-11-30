@@ -182,7 +182,7 @@ jobs:
             assert(config.webManifestUrl === "https://" + expectedHost + expectedStart + "manifest.webmanifest",
               "TWA Web Manifest must come from the original PWA.");
             assert(config.minSdkVersion === 24, "Unexpected Android minimum API.");
-            assert(config.enableNotifications === true, "Notifications must remain disabled unless explicitly approved.");
+            assert(config.enableNotifications === true, "Native TWA notification delegation must be enabled for the explicit adhan permission flow.");
 
             const associations = expectedStatements.filter(item =>
               Array.isArray(item.relation) &&
