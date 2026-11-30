@@ -135,7 +135,7 @@ const xssCases = [
 ];
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ acceptDownloads: true });
+const context = await browser.newContext({ acceptDownloads: true, serviceWorkers:'block' });
 const page = await context.newPage();
 const consoleErrors = [];
 const blockedRequests = [];
