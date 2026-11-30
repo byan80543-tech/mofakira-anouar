@@ -84,7 +84,7 @@ jobs:
           assert config["fullScopeUrl"] == "https://mofakira-anouar.pages.dev/mofakira-anouar/"
           assert config["signingKey"]["alias"] == "anwar-twa"
           assert config["minSdkVersion"] == 24
-assert config["enableNotifications"] is True
+          assert config["enableNotifications"] is True
           statements = json.loads(Path(".well-known/assetlinks.json").read_text())
           matches = [
               item for item in statements
