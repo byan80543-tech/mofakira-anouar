@@ -85,7 +85,7 @@ const invisiblePayloadCases = [
   ['variation-selector-obfuscated-attack','blocked','X\uFE0FS\uFE0FS'],
   ['unicode-tag-ascii-smuggling','blocked','\u{E0061}\u{E006C}\u{E0072}\u{E0074}'],
   ['arabic-clean-text-with-zwj','clean','ب\u200Dسم الله الرحمن الرحيم'],
-  ['ordinary-whitespace-only','clean','   \\n\\t']
+  ['ordinary-whitespace-only','clean',String.fromCharCode(32,32,32,10,9)]
 ];
 
 const semanticCases = [
@@ -361,6 +361,7 @@ try {
 
   const fieldVectors = [
     ...ruleCases,
+    ...invisiblePayloadCases.filter(([,expected]) => expected === 'blocked'),
     ...semanticCases.map((payload,index) => ['semantic-intent-' + (index + 1),'blocked',payload])
   ];
   let fieldAttempts = 0;
@@ -385,7 +386,7 @@ try {
     await resetAllFields();
   }
   await page.waitForTimeout(750);
-  log({kind:'all-fields-bypass-matrix',fields:fieldCensus.fields.length,ruleFamilies:ruleCases.length,semanticCases:semanticCases.length,attackCases:fieldVectors.length,attempts:fieldAttempts,vectorRoundsPassed:fieldVectorsPassed,domRiskBaseline:baselineRisk,failures:fieldFailures});
+  log({kind:'all-fields-bypass-matrix',fields:fieldCensus.fields.length,ruleFamilies:ruleCases.length,semanticCases:semanticCases.length,attackCases:fieldVectors.length,invisibleCases:invisiblePayloadCases.filter(([,expected])=>expected==='blocked').length,attempts:fieldAttempts,vectorRoundsPassed:fieldVectorsPassed,domRiskBaseline:baselineRisk,failures:fieldFailures});
 
   // Test the contenteditable DOM sink directly. This bypasses both keyboard and
   // clipboard handling; CSP remains enabled from the real published page.
