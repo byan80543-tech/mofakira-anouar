@@ -43,3 +43,10 @@ Before declaring full-screen TWA verification complete, verify that this URL ret
 ## Important distinction
 
 The TWA preview workflow builds a diagnostic debug APK only. It is not the final full-screen release because it is signed with a CI debug certificate. The signed-release workflow above is the only supported path to a production APK/AAB: it checks the private keystore certificate against the live association, signs the APK, verifies it with Android apksigner, and uploads artifacts without uploading the private key.
+
+
+## Password secret compatibility (updated 2026-11-30)
+
+The release workflow accepts either a single raw password or the complete labelled `Anwar-TWA-Release-Password.txt` contents in `ANWAR_TWA_KEYSTORE_PASSWORD`. When the labelled file is supplied, it extracts the `Store password` and `Key password` fields, then validates both against the JKS before Bubblewrap runs.
+
+`ANWAR_TWA_KEYSTORE_BASE64` must contain only the complete Base64 file contents. The workflow never prints either normalized password and never uploads the private keystore.
