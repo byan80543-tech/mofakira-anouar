@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v262 refreshes the shell for the production API gateway connection and the matching strict CSP allowlist.
+ * v263 refreshes the shell after the production app, origin manifest and gateway configuration release updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v262';
+const CACHE_NAME='anwar-shell-2026-11-30-v263';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
