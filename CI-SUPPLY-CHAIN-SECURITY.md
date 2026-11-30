@@ -13,6 +13,7 @@
 - Pillow is pinned to 13.0.0 for reproducible icon generation.
 - Playwright is pinned to 1.65.1 for browser-based security tests.
 - Android release signing and TWA signing workflows are restricted to the canonical repository's `main` branch.
+- Editing the Android release workflow alone does not trigger APK publication; production APK release is an explicit main-branch dispatch or a change to release inputs, preventing a CI-only merge from unexpectedly publishing a new APK.
 - The media staging workflow is restricted to the expected same-repository branch and main as its base.
 - `scripts/test-workflow-supply-chain.mjs` checks action immutability, checkout credential handling, least-privilege boundaries, and production workflow guards.
 
