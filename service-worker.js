@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v257 refreshes the shell for Anwar Behavior Sentinel v0.1.0.
+ * v258 refreshes the shell for Anwar Shield v0.11.0, including the hardened paste and HTML clipboard gate.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v257';
+const CACHE_NAME='anwar-shell-2026-11-30-v258';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
