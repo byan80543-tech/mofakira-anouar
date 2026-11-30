@@ -67,19 +67,19 @@ final class AdhanAlarmScheduler {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager == null) return "error";
         boolean exact = Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms();
+        if (!exact) {
+            cancel(context);
+            Log.w(TAG, "Exact-alarm access is required for reliable background adhan playback.");
+            return "permission-required";
+        }
         try {
-            if (exact) {
-                Intent showIntent = new Intent(context, LauncherActivity.class);
-                PendingIntent show = PendingIntent.getActivity(
-                        context, REQUEST_SHOW, showIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                manager.setAlarmClock(new AlarmManager.AlarmClockInfo(nextTime, show), alarm);
-                Log.i(TAG, "Exact prayer alarm scheduled: " + eventId);
-                return "exact";
-            }
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTime, alarm);
-            Log.w(TAG, "Inexact fallback scheduled; exact-alarm access is not granted.");
-            return "approximate";
+            Intent showIntent = new Intent(context, LauncherActivity.class);
+            PendingIntent show = PendingIntent.getActivity(
+                    context, REQUEST_SHOW, showIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            manager.setAlarmClock(new AlarmManager.AlarmClockInfo(nextTime, show), alarm);
+            Log.i(TAG, "Exact prayer alarm scheduled: " + eventId);
+            return "exact";
         } catch (SecurityException error) {
             Log.e(TAG, "Alarm scheduling access was denied.", error);
             return "denied";
