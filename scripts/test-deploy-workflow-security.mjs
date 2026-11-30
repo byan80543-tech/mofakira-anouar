@@ -125,11 +125,9 @@ test("API gateway smoke workflow uses a Node 24 compatible pinned setup action",
   );
 });
 
-test("API gateway deployment protects and removes its temporary secret file", () => {
+test("API gateway deployment protects secrets and verifies the origin reported by Wrangler", () => {
   for (const required of [
     "secrets.CLOUDFLARE_API_TOKEN",
-    "secrets.CLOUDFLARE_METADATA_API_TOKEN",
-    "CF_METADATA_TOKEN",
     "secrets.CLOUDFLARE_ACCOUNT_ID",
     "secrets.IP_HASH_SECRET",
     "secrets.ADHKAR_ADMIN_SECRET",
@@ -139,20 +137,28 @@ test("API gateway deployment protects and removes its temporary secret file", ()
     "umask 077",
     "chmod 600",
     "npx --yes wrangler@4.164.0 deploy",
-    "workers/subdomain",
-    "cloudflare-api-auth.conf",
-    "chmod 600",
+    'DEPLOY_LOG="$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log"',
+    '2>&1 | tee "$DEPLOY_LOG"',
+    "https://anwar-api-gateway\\.[a-z0-9-]+\\.workers\\.dev",
+    'WORKER_URL_FILE="$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"',
+    "Wrangler reported an unexpected Worker origin.",
     "scripts/test-live-api-gateway.mjs",
     "ANWAR_API_GATEWAY_BASE:",
     "if: always()",
     'rm -f \\',
     '"$RUNNER_TEMP/anwar-api-gateway-secrets.json"',
-    '"$RUNNER_TEMP/cloudflare-api-auth.conf"'
+    '"$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log"',
+    '"$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"'
   ]) {
     assert.ok(gatewayDeployment.includes(required), `Missing API secret or deployment safeguard: ${required}`);
   }
-  assert.doesNotMatch(gatewayDeployment, /set -x|echo\s+["']?\$\{?(?:IP_HASH_SECRET|ADHKAR_ADMIN_SECRET|CF_API_TOKEN)/i);
-  assert.doesNotMatch(gatewayDeployment, /cloudflare\/wrangler-action@v\d+/);
+  assert.doesNotMatch(
+    gatewayDeployment,
+    /secrets\\.CLOUDFLARE_METADATA_API_TOKEN|CF_METADATA_TOKEN|workers\\/subdomain|cloudflare-api-auth\\.conf/,
+    "origin resolution must not depend on the failing account-metadata endpoint"
+  );
+  assert.doesNotMatch(gatewayDeployment, /set -x|echo\\s+["']?\\$\\{?(?:IP_HASH_SECRET|ADHKAR_ADMIN_SECRET|CF_API_TOKEN)/i);
+  assert.doesNotMatch(gatewayDeployment, /cloudflare\\/wrangler-action@v\\d+/);
 });
 
 test("live production smoke tests are manually runnable only from main or the trusted first-party review branch", () => {
