@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.11.0 — paste-borne threat and deceptive URL blocklist; local rules only. */
+/* ANWAR SHIELD 3D v0.12.0 — invisible-payload rejection and paste-borne threat blocklist; local rules only. */
 (function(root){
  'use strict';
  if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.11.0')return;
- const VERSION='0.11.0',MAX=200000;
+ const VERSION='0.12.0',MAX=200000;
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
   {id:'semantic-sql-injection',phrases:['sql injection','s q l injection','sqli','sql command injection','nosql injection','حقن sql','حقن اس كيو ال','حقن قواعد البيانات']},
@@ -325,6 +325,10 @@
  function normalize(value){return normalizeForms(value).join('\n');}
  function inspect(value){
   const raw=String(value==null?'':value).slice(0,MAX);
+  /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
+  const invisibleFormat=/[\p{Cf}\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
+  const hasInvisibleFormat=/[\p{Cf}\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u.test(raw);
+  if(hasInvisibleFormat&&!raw.replace(invisibleFormat,'').trim())return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-payload',version:VERSION});
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   const forms=normalizeForms(raw);
