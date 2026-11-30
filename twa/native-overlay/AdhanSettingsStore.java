@@ -23,7 +23,7 @@ final class AdhanSettingsStore {
     private static final String PREFS = "anwar_twa_adhan_v1";
     private static final String BLOB = "encrypted_state";
     private static final String KEY_ALIAS = "anwar_twa_adhan_aes_gcm_v1";
-    private static final int MAX_EVENTS = 450;
+    private static final int MAX_EVENTS = 900;
 
     private AdhanSettingsStore() {}
 
@@ -50,7 +50,7 @@ final class AdhanSettingsStore {
                     long timestamp = event.optLong("timestamp", -1L);
                     String key = event.optString("prayerKey", "");
                     String date = event.optString("date", "");
-                    if (timestamp <= now - 60_000L || !isPrayer(key) || !date.matches("\\d{4}-\\d{2}-\\d{2}")) continue;
+                    if (timestamp <= now - 60_000L || timestamp > now + 181L * 24L * 60L * 60L * 1000L || !isPrayer(key) || !date.matches("\\d{4}-\\d{2}-\\d{2}")) continue;
                     String name = prayerName(key);
                     accepted.put(new JSONObject()
                             .put("timestamp", timestamp)
