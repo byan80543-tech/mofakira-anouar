@@ -152,6 +152,16 @@ try {
     let parsed;
     try { parsed = new URL(raw); } catch { return route.abort(); }
     if (parsed.protocol === 'blob:' || parsed.protocol === 'data:') return route.continue();
+    // Exercise this pull request's shield implementation against the real
+    // production editor shell without publishing the branch first.
+    if (parsed.origin === origin && parsed.pathname.endsWith('/anwar-shield-3d.js')) {
+      return route.fulfill({
+        status:200,
+        contentType:'application/javascript; charset=utf-8',
+        headers:{'cache-control':'no-store'},
+        body:shieldSource
+      });
+    }
     if (parsed.origin !== origin) {
       blockedRequests.push(raw);
       return route.abort();
