@@ -104,6 +104,9 @@ assert.match(permission, /ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
 assert.match(permission, /canScheduleExactAlarms\(\)/);
 assert.match(overlay, /android\.support\.customtabs\.action\.CustomTabsService/);
 assert.match(overlay, /androidx\.browser\.customtabs\.PostMessageService/);
+assert.match(overlay, /\.DelegationService/);
+assert.match(overlay, /TRUSTED_WEB_ACTIVITY_SERVICE/);
+assert.match(overlay, /NotificationPermissionRequestActivity/);
 assert.match(overlay, /androidx\.browser:browser:1\.8\.0/);
 assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
