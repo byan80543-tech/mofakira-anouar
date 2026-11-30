@@ -255,7 +255,7 @@ try {
     '👩‍💻 ملاحظة مع رمز تعبيري.',
     '   '
   ];
-  const invisibleClipboardRegression = await page.evaluate(({blockedCases,cleanCases}) => {
+  const invisibleClipboardRegression = await page.evaluate(({blockedCases,cleanCases,htmlCases}) => {
     const target = document.querySelector('#pg');
     if (!target) return {available:false};
     const baseline = 'نص عربي مرئي موجود قبل محاولة اللصق';
@@ -293,19 +293,34 @@ try {
       ...runEvent(payload,'paste'),
       payload
     }));
+    const richHTML = htmlCases.map(item => {
+      target.replaceChildren(document.createTextNode(baseline));
+      placeCaretAtEnd();
+      const transfer = new DataTransfer();
+      transfer.setData('text/html',item.html);
+      transfer.setData('text/plain','');
+      const event = new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer});
+      const before = target.textContent;
+      target.dispatchEvent(event);
+      return {id:item.id,defaultPrevented:event.defaultPrevented,before,after:target.textContent};
+    });
     target.replaceChildren(document.createTextNode(baseline));
     placeCaretAtEnd();
-    const beforeInput = new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:'insertText',data:'\\u200B\\u2060'});
+    const beforeInput = new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:'insertText',data:'\u200B\u2060'});
     target.dispatchEvent(beforeInput);
     const beforeInputGuarded = beforeInput.defaultPrevented;
     target.innerHTML = originalHTML;
-    return {available:true,blocked,dropped,clean,beforeInputGuarded};
-  }, {blockedCases:invisiblePasteCases,cleanCases:cleanPasteControls});
+    return {available:true,blocked,dropped,clean,richHTML,beforeInputGuarded};
+  }, {blockedCases:invisiblePasteCases,cleanCases:cleanPasteControls,htmlCases:[
+    {id:'html-zero-width-span',html:'<span>\\u200B</span>'},
+    {id:'html-entity-zero-width-span',html:'<span>&#8203;</span>'}
+  ]});
   log({kind:'invisible-clipboard-and-drop-regression',...invisibleClipboardRegression});
   if (!invisibleClipboardRegression.available ||
       invisibleClipboardRegression.blocked.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleClipboardRegression.dropped.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       invisibleClipboardRegression.clean.some(item=>item.defaultPrevented) ||
+      invisibleClipboardRegression.richHTML.some(item=>!item.defaultPrevented||item.after!==item.before) ||
       !invisibleClipboardRegression.beforeInputGuarded) {
     failures.push('Invisible-only or Unicode-obfuscated clipboard/drop payloads were not blocked without affecting clean Arabic, Persian, emoji or whitespace controls.');
   }
