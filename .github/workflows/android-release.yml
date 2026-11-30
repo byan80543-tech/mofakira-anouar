@@ -14,7 +14,6 @@ on:
       - "assets/**"
       - "vendor/**"
       - "workers/**"
-      - ".github/workflows/android-release.yml"
 
 permissions:
   contents: read
