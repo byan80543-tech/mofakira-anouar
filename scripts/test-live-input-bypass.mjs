@@ -177,14 +177,34 @@ try {
   const cspMetaPresent = await page.locator('meta[http-equiv="Content-Security-Policy" i]').count().catch(()=>0);
   log({kind:'live-response',url:page.url(),status:response.status(),cspHeaderPresent,cspMetaPresent,shieldBypassedInTestPage:await page.evaluate(()=>window.AnwarShield3D?.bypassedByTest===true)});
 
+  // bootVault() is asynchronous: wait until it has inspected IndexedDB and
+  // explicitly presented the mandatory setup/unlock gate before continuing.
+  // Checking visibility immediately after DOMContentLoaded races the vault
+  // bootstrap and can leave this test attempting to save into a locked vault.
   const gate = page.locator('#vaultGate');
-  if (await gate.isVisible()) {
-    const temporaryPassphrase = 'Anwar-Isolated-Security-Test-Only-2026!NoReuse';
-    await page.locator('#vaultPassword').fill(temporaryPassphrase);
-    await page.locator('#vaultPasswordConfirm').fill(temporaryPassphrase);
-    await page.locator('#vaultForm').evaluate(form => form.requestSubmit());
-    await gate.waitFor({state:'hidden',timeout:30000});
-  }
+  await gate.waitFor({state:'visible',timeout:30000});
+  const gateState = await page.evaluate(() => ({
+    hidden:document.querySelector('#vaultGate')?.hidden ?? true,
+    passwordVisible:!document.querySelector('#vaultPasswordFields')?.hidden,
+    confirmVisible:!document.querySelector('#vaultConfirmRow')?.hidden,
+    lockLabel:document.querySelector('#vaultLockBtn')?.getAttribute('aria-label') || ''
+  }));
+  log({kind:'vault-bootstrap-gate',...gateState});
+  assert.equal(gateState.hidden,false,'vault bootstrap must present its setup/unlock gate');
+  assert.equal(gateState.passwordVisible,true,'fresh isolated browser must expose the master-password field');
+  assert.equal(gateState.confirmVisible,true,'fresh isolated browser must require password confirmation');
+
+  const temporaryPassphrase = 'Anwar-Isolated-Security-Test-Only-2026!NoReuse';
+  await page.locator('#vaultPassword').fill(temporaryPassphrase);
+  await page.locator('#vaultPasswordConfirm').fill(temporaryPassphrase);
+  await page.locator('#vaultForm').evaluate(form => form.requestSubmit());
+  await gate.waitFor({state:'hidden',timeout:30000});
+  await page.waitForFunction(() =>
+    document.querySelector('#vaultLockBtn')?.getAttribute('aria-label') === 'قفل المساحات الخاصة الآن',
+    null,
+    {timeout:10000}
+  );
+  log({kind:'vault-bootstrap-ready',unlocked:true});
 
   const newButton = page.locator('#new');
   await newButton.waitFor({state:'visible',timeout:15000});
