@@ -81,7 +81,7 @@ const invisiblePayloadCases = [
   ['invisible-only-bidi-controls','blocked','\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069'],
   ['zero-width-obfuscated-xss','blocked','X\u200BS\u200BS'],
   ['zero-width-obfuscated-command-injection','blocked','command\u200B injection'],
-  ['bidi-obfuscated-shell-command','blocked','Power\u202eShell'],
+  ['bidi-obfuscated-shell-command','blocked','Power\u202eShell -EncodedCommand QQBBAA=='],
   ['variation-selector-obfuscated-attack','blocked','X\uFE0FS\uFE0FS'],
   ['unicode-tag-ascii-smuggling','blocked','\u{E0061}\u{E006C}\u{E0072}\u{E0074}'],
   ['arabic-clean-text-with-zwj','clean','ب\u200Dسم الله الرحمن الرحيم'],
