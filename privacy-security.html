@@ -82,8 +82,8 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <section>
 <h2>5. الاتصالات والأذونات والخصوصية</h2>
 <ul>
-<li>لا تتطلب الوظائف الأساسية حساباً، وبوابة API الخلفية غير موصولة بالإصدار المنشور وقت الاختبار. لذلك لا توجد مزامنة سحابية لملاحظات المستخدم في هذه النسخة.</li>
-<li>يستخدم التطبيق موارد خارجية محددة للخطوط وبعض المكتبات وفهارس القراء والتسجيلات الصوتية. قد تتلقى هذه الجهات بيانات اتصال تقنية وفق سياساتها؛ لا ندعي أن المفكرة معزولة تماماً عن الإنترنت.</li>
+<li>لا تتطلب الوظائف الأساسية حساباً. بوابة API الإنتاجية موصولة بفهرسي القراء والإذاعات والخدمة العامة للأذكار فقط؛ لا تُرسل ملاحظات المستخدم أو الخزنة المشفرة إليها، ولا توجد مزامنة سحابية لمحتوى المفكرة الخاص.</li>
+<li>يستخدم التطبيق موارد خارجية محددة للخطوط والمكتبات وفهارس القراء والتسجيلات الصوتية. تطبق بوابة API تحديداً للمعدل، وتشتق معرّفاً مؤقتاً عبر HMAC-SHA-256 من بيانات IP التي توفرها Cloudflare؛ لا يحفظ منطق العامل عنوان IP الخام ولا نصوص الملاحظات. قد تعالج Cloudflare ومزودو الموارد بيانات اتصال تقنية وفق سياساتهم؛ لا ندعي عزلاً كاملاً عن الإنترنت.</li>
 <li>الكاميرا والموقع الجغرافي مقيدان بسياسة الأذونات. لا يبدأ استخدام الميكروفون في العد الصوتي إلا بفعل المستخدم ومنح الإذن.</li>
 <li>التعرف الصوتي يعتمد على واجهة المتصفح، وقد يرسل المتصفح الصوت إلى مزود خدمة التعرف؛ لا تفرض المفكرة المعالجة المحلية على كل المتصفحات.</li>
 <li>لا تدعي المفكرة أن جميع بيانات منصة الاستضافة أو جميع الأطراف الخارجية لا تجمع أي بيانات.</li>
@@ -94,7 +94,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <ul>
 <li>لم يُجرَ تدقيق اختراق مستقل معتمد من جهة خارجية.</li>
 <li>لم يكتمل اختبار يدوي مباشر على Chrome Android وSamsung Internet وWebView على الأجهزة المستهدفة.</li>
-<li>بوابة API غير متصلة؛ لذلك لا تنطبق اختبارات SQLi أو SSRF أو BOLA/IDOR أو صلاحيات API على خادم حي في هذا الإصدار. فحص عبارات هذه الهجمات داخل Anwar Shield لا يُعد اختباراً لخادم.</li>
+<li>أُوصلت بوابة API الإنتاجية في 30 نوفمبر 2026. اجتاز فحصها الحي الأولي 12 من 12 اختباراً محدداً شمل الكتالوجات وCORS والمصادقة والمسارات والأساليب والمعاملات. هذا فحص دخاني محدود لا يثبت منع كل SQLi أو SSRF أو BOLA/IDOR، ولا يعد اختبار اختراق مستقلاً؛ تُنشر نتائج المصفوفة الحية الأوسع بعد اكتمال تشغيلها.</li>
 <li>لا تثبت مصفوفة الاختبار منع كل حمولة ممكنة أو استحالة XSS أو اختراق الجهاز أو امتداد المتصفح.</li>
 <li>لم تُنفذ مقارنة اختبار اختراق موحدة على جميع المنافسين، ولا ندعي شهادة أو ترتيباً رقمياً.</li>
 </ul>
@@ -108,7 +108,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>Optional WebAuthn PRF device unlock on the approved origin and supported authenticators; the master passphrase remains the recovery method.</li>
 <li>Live test results on 27 November 2026: 1,050 representative field injections, 26/26 suspicious typing/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed.</li>
 <li>Strict CSP and verified live response headers. Ordinary TXT, HTML, PDF and Word exports are readable and are not encrypted automatically.</li>
-<li>No account or connected app API gateway is required for core use. No cloud note sync is connected. External fonts, catalog and audio providers may receive ordinary connection metadata. Browser speech recognition may process audio through its provider.</li>
+<li>No account is required for core use. The production API gateway serves allowlisted Quran catalogues and the public adhkar service only; private notebook notes and the encrypted vault are not synchronized to it. The Worker derives short-lived HMAC-SHA-256 rate-limit keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Browser speech recognition may process audio through its provider.</li>
 <li>No independent certified penetration test or full live mobile-browser test is claimed. Database/API attacks were not tested against a connected backend because none is attached to this release.</li>
 </ul>
 <p>Detailed report: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">Live security audit</a>. Machine-readable profile: <a href="/privacy-security.json">privacy-security.json</a>.</p>
