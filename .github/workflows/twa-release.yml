@@ -2,6 +2,13 @@ name: Build signed original-site TWA release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/twa-release.yml'
+      - 'twa/**'
+      - '.well-known/assetlinks.json'
 
 permissions:
   contents: read
