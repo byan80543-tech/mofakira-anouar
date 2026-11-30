@@ -478,6 +478,24 @@ try {
   assert.deepEqual(adminStoreCalls.at(-1), { path: "/session/check", method: "POST" },
     "a revoked session is rejected before any administrative data read");
 
+  const unavailableSessionStore = {
+    idFromName(name) { return { name }; },
+    get() {
+      return {
+        async fetch() {
+          return new Response(JSON.stringify({ error: "unavailable" }), { status: 503 });
+        }
+      };
+    }
+  };
+  const unavailableSessionResponse = await worker.fetch(
+    ownerRead(),
+    { ...adminEnv, ADHKAR_STORE: unavailableSessionStore },
+    context
+  );
+  assert.equal(unavailableSessionResponse.status, 503,
+    "owner administration fails closed when revocation state cannot be checked");
+
   // Chunked/streamed bodies without Content-Length are bounded while reading.
   let oversizedBodyCancelled = false;
   const oversizedStream = new ReadableStream({
