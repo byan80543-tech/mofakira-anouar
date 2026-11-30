@@ -39,7 +39,7 @@ try{
  const shieldSandbox={document:{addEventListener(){}}};
  vm.runInNewContext(anwarShieldSource,shieldSandbox,{timeout:3000});
  const shield=shieldSandbox.AnwarShield3D;
- ok(!!shield&&shield.version==='0.9.0','Anwar Shield loads the optimized 0.9.0 input gate');
+ ok(!!shield&&shield.version==='0.10.0','Anwar Shield loads the optimized 0.10.0 Unicode Veil input gate');
  const blockedSamples=[
   '<script>alert(1)</script>',
   "' OR 1=1 --",

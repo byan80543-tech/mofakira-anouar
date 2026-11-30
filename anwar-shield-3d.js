@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.9.0 — normalized intent-aware editor input gate; local rules only. */
+/* ANWAR SHIELD 3D v0.10.0 — Unicode Veil; normalized intent-aware editor input gate; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.9.0')return;
- const VERSION='0.9.0',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.10.0')return;
+ const VERSION='0.10.0',MAX=200000;
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
   {id:'semantic-sql-injection',phrases:['sql injection','s q l injection','sqli','sql command injection','nosql injection','حقن sql','حقن اس كيو ال','حقن قواعد البيانات']},
@@ -199,13 +199,13 @@
    .replace(/[أإآٱ]/g,'ا')
    .replace(/[ىی]/g,'ي')
    .replace(/ک/g,'ك')
-   .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'');
+   .replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu,'');
   const confusables={
    'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','і':'i','ј':'j','ѕ':'s',
    'к':'k','м':'m','т':'t','у':'y','в':'b','һ':'h','н':'h','ӏ':'l','ԁ':'d','ԛ':'q','ԝ':'w',
-   'α':'a','ο':'o','ρ':'p','χ':'x','ι':'i','κ':'k','τ':'t','ν':'v','ϲ':'c','ϳ':'j','ϱ':'p','ϵ':'e','ϰ':'k'
+   'α':'a','ο':'o','ρ':'p','χ':'x','ι':'i','κ':'k','τ':'t','ν':'v','ϲ':'c','ϳ':'j','ϱ':'p','ϵ':'e','ϰ':'k','ϐ':'b','β':'b','օ':'o'
   };
-  text=text.replace(/[аеорсхіјѕкмтувһнӏԁԛԝαορχικτνϲϳϱϵϰ]/g,ch=>confusables[ch]||ch);
+  text=text.replace(/[аеорсхіјѕкмтувһнӏԁԛԝαορχικτνϲϳϱϵϰϐβօ]/g,ch=>confusables[ch]||ch);
   return text.replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  }
  const INTENT_WORD_CHARACTER=/[\p{L}\p{N}]/u;
@@ -289,7 +289,7 @@
   let original=String(value==null?'':value).slice(0,MAX);
   try{original=original.normalize('NFKC');}catch(_){}
   original=original
-   .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'')
+   .replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu,'')
    .replace(/[＜﹤]/g,'<').replace(/[＞﹥]/g,'>').replace(/[：﹕]/g,':');
   const forms=[original];
   let current=original;
