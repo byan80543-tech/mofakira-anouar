@@ -4,7 +4,7 @@
  if (window.__anwarTwaNativeBridgeInstalled) return;
  window.__anwarTwaNativeBridgeInstalled = true;
 
- const TRUSTED_ORIGIN = 'https://mofakira-anouar.pages.dev';
+ const TRUSTED_ANDROID_ORIGIN = 'android-app://com.anwar.mofakira.twa';
  let nativePort = null;
  let ready = false;
 
@@ -34,7 +34,7 @@
  }
 
  window.addEventListener('message', function (event) {
-  if (event.origin !== TRUSTED_ORIGIN) return;
+  if (event.origin !== TRUSTED_ANDROID_ORIGIN || event.source !== window) return;
 
   const data = parseMessage(event.data);
   if (!data) return;
