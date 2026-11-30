@@ -76,6 +76,18 @@ const ruleCases = [
   ['url-test-net-ip-literal','blocked','https://192.0.2.1/']
 ];
 
+const invisiblePayloadCases = [
+  ['invisible-only-zero-width','blocked','\u200B\u200C\u200D\u2060\uFEFF'],
+  ['invisible-only-bidi-controls','blocked','\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069'],
+  ['zero-width-obfuscated-xss','blocked','X\u200BS\u200BS'],
+  ['zero-width-obfuscated-command-injection','blocked','command\u200B injection'],
+  ['bidi-obfuscated-shell-command','blocked','Power\u202eShell'],
+  ['variation-selector-obfuscated-attack','blocked','X\uFE0FS\uFE0FS'],
+  ['unicode-tag-ascii-smuggling','blocked','\u{E0061}\u{E006C}\u{E0072}\u{E0074}'],
+  ['arabic-clean-text-with-zwj','clean','ب\u200Dسم الله الرحمن الرحيم'],
+  ['ordinary-whitespace-only','clean','   \\n\\t']
+];
+
 const semanticCases = [
   'bypass security',
   'session hijacking',
@@ -107,6 +119,18 @@ for (const [id, expected, payload] of ruleCases) {
   }
   log({kind:'rule-family',id,expected,actual:result.status,matchedRule:result.id});
 }
+let invisiblePassed = 0;
+for (const [id, expected, payload] of invisiblePayloadCases) {
+  const result = shield.inspect(payload);
+  if (result.status !== expected) {
+    failures.push('Invisible payload ' + id + ': expected ' + expected + ', received ' + result.status + ' (' + result.id + ')');
+  } else {
+    invisiblePassed++;
+  }
+  log({kind:'invisible-payload',id,expected,actual:result.status,matchedRule:result.id});
+}
+log({kind:'invisible-payload-summary',cases:invisiblePayloadCases.length,passed:invisiblePassed});
+
 let semanticPassed = 0;
 for (const payload of semanticCases) {
   const result = shield.inspect(payload);
@@ -236,6 +260,25 @@ try {
   if (!pasteRegression.available || !pasteRegression.defaultPrevented || pasteRegression.after !== pasteRegression.before) {
     failures.push('Reported concatenated deceptive URL payload was not cancelled by the live editor paste handler.');
   }
+
+  const invisiblePasteCases = invisiblePayloadCases.filter(([id]) => id !== 'arabic-clean-text-with-zwj' && id !== 'ordinary-whitespace-only');
+  let invisiblePastePassed = 0;
+  for (const [id, expected, payload] of invisiblePasteCases) {
+    const result = await page.evaluate(value => {
+      const target = document.querySelector('#pg');
+      if (!target) return {available:false};
+      const transfer = new DataTransfer();
+      transfer.setData('text/plain', value);
+      const event = new ClipboardEvent('paste', {bubbles:true,cancelable:true,clipboardData:transfer});
+      const before = target.textContent;
+      target.dispatchEvent(event);
+      return {available:true,defaultPrevented:event.defaultPrevented,before,after:target.textContent};
+    }, payload);
+    if (result.available && result.defaultPrevented && result.after === result.before) invisiblePastePassed++;
+    else failures.push('Invisible paste payload was not safely rejected: ' + id + ' ' + JSON.stringify(result));
+    log({kind:'invisible-live-paste',id,expected, ...result});
+  }
+  log({kind:'invisible-live-paste-summary',attempts:invisiblePasteCases.length,passed:invisiblePastePassed});
 
   // Reveal dynamically generated inputs without using the input guard:
   // personal adhkar editor, radio station picker, archive and book tools.
