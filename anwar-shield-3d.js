@@ -1,8 +1,13 @@
-/* ANWAR SHIELD 3D v0.11.0 — paste-borne threat and deceptive URL blocklist; local rules only. */
+/* ANWAR SHIELD 3D v0.12.0 — invisible-payload paste guard; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.11.0')return;
- const VERSION='0.11.0',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.0')return;
+ const VERSION='0.12.0',MAX=200000;
+ const INVISIBLE_FORMAT_RE=/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/u;
+ function isInvisibleOnly(value){
+  const text=String(value==null?'':value);
+  return text.length>0&&INVISIBLE_FORMAT_RE.test(text)&&Array.from(text).every(character=>/\s/u.test(character)||INVISIBLE_FORMAT_RE.test(character));
+ }
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
   {id:'semantic-sql-injection',phrases:['sql injection','s q l injection','sqli','sql command injection','nosql injection','حقن sql','حقن اس كيو ال','حقن قواعد البيانات']},
@@ -327,6 +332,7 @@
   const raw=String(value==null?'':value).slice(0,MAX);
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
+  if(isInvisibleOnly(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-invisible-only-payload',version:VERSION});
   const forms=normalizeForms(raw);
   let reviewMatch=null;
   for(const rule of RULES){
@@ -529,6 +535,11 @@
    }
    return;
   }
+  const payloadResult=inspect(data);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'beforeinput-payload');
+   return;
+  }
   const candidate=insertedValue(target,data);
   if(prevalidatedInsertions.has(target)){
    const prevalidated=prevalidatedInsertions.get(target);
@@ -559,6 +570,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'paste-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'paste');
@@ -580,6 +596,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'drop-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'drop');
