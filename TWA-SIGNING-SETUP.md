@@ -27,19 +27,19 @@ After adding the two secrets:
 
 1. Open GitHub Actions for this repository.
 2. Select **Build signed original-site TWA release**.
-3. Select branch `twa-packaging` and run the workflow.
+3. Select branch `main` and run the workflow. The workflow intentionally refuses release signing from packaging or feature branches.
 4. Download artifact `anwar-original-site-twa-signed-release`.
 
 The workflow runs Bubblewrap's normal Android signing path, verifies the APK with Android `apksigner`, verifies the AAB signature, and checks that the APK certificate fingerprint matches the Digital Asset Links declaration. It never uploads the private keystore.
 
 ## Publish the website association
 
-The file `.well-known/assetlinks.json` is prepared in this branch. The Pages deployment workflow copies `.well-known/*` to the deployment root, so after the reviewed changes are merged to `main`, the expected URL is:
+The file `.well-known/assetlinks.json` is maintained at the repository root. The Pages build copies `.well-known/*` to the deployment root. The expected live URL is:
 
 `https://mofakira-anouar.pages.dev/.well-known/assetlinks.json`
 
 Before declaring full-screen TWA verification complete, verify that this URL returns HTTP 200 directly (no redirect), with JSON content type, and that its fingerprint matches the certificate used to sign the installed APK.
 
-## Current local signed outputs
+## Important distinction
 
-A local fallback APK/AAB was signed and JAR signature-verified for continuity. The APK is signed with the JAR/v1 scheme only; it is not a substitute for the Bubblewrap release workflow above, which uses `apksigner` to produce modern APK signature schemes.
+The TWA preview workflow builds a diagnostic debug APK only. It is not the final full-screen release because it is signed with a CI debug certificate. The signed-release workflow above is the only supported path to a production APK/AAB: it checks the private keystore certificate against the live association, signs the APK, verifies it with Android apksigner, and uploads artifacts without uploading the private key.

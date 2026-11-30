@@ -77,6 +77,51 @@ jobs:
           print("TWA package, original site scope, and Digital Asset Links declaration are consistent.")
           PY
 
+      - name: Verify live Digital Asset Links immediately before production signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require("node:fs");
+          const assert = (condition, message) => {
+            if (!condition) throw new Error(message);
+          };
+
+          (async () => {
+            const config = JSON.parse(fs.readFileSync("twa/twa-manifest.json", "utf8"));
+            const expected = JSON.parse(fs.readFileSync(".well-known/assetlinks.json", "utf8"));
+            const url = "https://" + config.host + "/.well-known/assetlinks.json";
+            const response = await fetch(url, {
+              redirect: "manual",
+              cache: "no-store",
+              headers: { Accept: "application/json", "Cache-Control": "no-cache, no-store" }
+            });
+            assert(response.status === 200, "Production Asset Links must return HTTP 200 without redirects before signing.");
+            assert(response.url === url, "Production Asset Links URL changed unexpectedly.");
+            assert(/application\/json/i.test(response.headers.get("content-type") || ""),
+              "Production Asset Links must use application/json.");
+            const actual = await response.json();
+            assert(JSON.stringify(actual) === JSON.stringify(expected),
+              "Live Asset Links no longer matches the reviewed production declaration.");
+            const matches = actual.filter(item =>
+              Array.isArray(item.relation) &&
+              item.relation.includes("delegate_permission/common.handle_all_urls") &&
+              item.target?.namespace === "android_app" &&
+              item.target?.package_name === config.packageId
+            );
+            assert(matches.length === 1, "Exactly one live association for the TWA package is required.");
+            console.log(JSON.stringify({
+              kind: "TWA_PRODUCTION_ASSOCIATION_VERIFIED",
+              url,
+              packageId: config.packageId,
+              fingerprint: matches[0].target.sha256_cert_fingerprints[0]
+            }));
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
       - name: Regenerate the TWA project from the original site's configuration
         run: |
           bubblewrap update --directory="./twa" --manifest="./twa/twa-manifest.json" --skipVersionUpgrade
