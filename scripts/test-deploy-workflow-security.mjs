@@ -150,7 +150,7 @@ test("API gateway deployment protects secrets and verifies the origin reported b
     '"$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log"',
     '"$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"'
   ]) {
-    assert.ok(gatewayDeployment.includes(required), \`Missing API secret or deployment safeguard: \${required}\`);
+    assert.ok(gatewayDeployment.includes(required), "Missing API secret or deployment safeguard: " + required);
   }
   for (const obsolete of [
     "CLOUDFLARE_METADATA_API_TOKEN",
@@ -158,7 +158,7 @@ test("API gateway deployment protects secrets and verifies the origin reported b
     "workers/subdomain",
     "cloudflare-api-auth.conf"
   ]) {
-    assert.equal(gatewayDeployment.includes(obsolete), false, \`Obsolete metadata lookup remains: \${obsolete}\`);
+    assert.equal(gatewayDeployment.includes(obsolete), false, "Obsolete metadata lookup remains: " + obsolete);
   }
   assert.doesNotMatch(gatewayDeployment, /set -x|echo\s+["']?\$\{?(?:IP_HASH_SECRET|ADHKAR_ADMIN_SECRET|CF_API_TOKEN)/i);
   assert.doesNotMatch(gatewayDeployment, /cloudflare\/wrangler-action@v\d+/);
