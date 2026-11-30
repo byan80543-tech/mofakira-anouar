@@ -7,12 +7,14 @@ on:
     paths:
       - "twa/**"
       - ".github/workflows/twa-preview.yml"
+      - ".github/workflows/twa-release.yml"
   pull_request:
     branches:
       - main
     paths:
       - "twa/**"
       - ".github/workflows/twa-preview.yml"
+      - ".github/workflows/twa-release.yml"
   workflow_dispatch:
 
 permissions:
