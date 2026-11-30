@@ -375,12 +375,14 @@ ok(!html.includes('id="anwarCountryReaders"') && !html.includes('id="reciterCoun
 ok(prayerTimes.includes("launcher.setAttribute('aria-expanded',String(details.open))") && appCore.includes("button.setAttribute('aria-expanded',String(Boolean(settings&&settings.open)))"),'Adhan tile exposes the expanded state of its actual settings disclosure');
 
 const deployWorkflow=fs.readFileSync(path.join(root,'.github/workflows/deploy-cloudflare-pages.yml'),'utf8');
+const pagesBuildScript=fs.readFileSync(path.join(root,'scripts/build-cloudflare-pages.sh'),'utf8');
 const securityHeaders=fs.readFileSync(path.join(root,'_headers'),'utf8');
-ok(deployWorkflow.includes('cp _headers dist/_headers'),'Cloudflare Pages receives _headers at the deployment output root');
-ok(deployWorkflow.includes('test -s dist/_headers') && deployWorkflow.includes("grep -q \"frame-ancestors 'none'\" dist/_headers") && deployWorkflow.includes('grep -q "Strict-Transport-Security: max-age=31536000" dist/_headers'),'deployment fails closed if the root security headers or scoped HSTS setting are missing');
-ok(!deployWorkflow.includes('cp _headers dist/mofakira-anouar/_headers'),'security headers are not misplaced inside the nested PWA directory');
-ok(deployWorkflow.includes('workflow_run:') && deployWorkflow.includes('Quality checks') && deployWorkflow.includes("github.event.workflow_run.conclusion == 'success'"),'automatic Cloudflare production deployment waits for a successful Quality checks run');
-ok(deployWorkflow.includes('github.event.workflow_run.head_sha'),'Cloudflare deployment checks out the exact commit that CI validated');
+ok(pagesBuildScript.includes('cp _headers "$DEST/_headers"'),'Cloudflare Pages build places _headers at the deployment output root');
+ok(pagesBuildScript.includes('test -s "$DEST/_headers"') && pagesBuildScript.includes('grep -q "frame-ancestors \'none\'" "$DEST/_headers"') && pagesBuildScript.includes('grep -q "Strict-Transport-Security: max-age=31536000" "$DEST/_headers"'),'build fails closed if root security headers or scoped HSTS settings are missing');
+ok(!pagesBuildScript.includes('cp _headers "$DEST/mofakira-anouar/_headers"'),'security headers are not misplaced inside the nested PWA directory');
+ok(pagesBuildScript.includes('.github/*') && pagesBuildScript.includes('workers/*') && pagesBuildScript.includes('functions/*') && pagesBuildScript.includes('scripts/*') && pagesBuildScript.includes('android/*'),'public Pages artifact excludes repository automation, backend source and native project sources');
+ok(deployWorkflow.includes('workflow_run:') && deployWorkflow.includes('Quality checks') && deployWorkflow.includes("github.event.workflow_run.conclusion == 'success'"),'automatic Pages release verification waits for a successful Quality checks run');
+ok(deployWorkflow.includes('github.event.workflow_run.head_sha') && deployWorkflow.includes('scripts/build-cloudflare-pages.sh') && deployWorkflow.includes('scripts/verify-cloudflare-pages-release.mjs'),'Pages verifies the exact commit and its deployed static assets');
 
 ok(securityHeaders.includes("frame-ancestors 'none'") && securityHeaders.includes('X-Frame-Options: DENY'),'HTTP headers prevent cross-origin framing');
 ok(securityHeaders.includes('X-Content-Type-Options: nosniff') && securityHeaders.includes('Referrer-Policy: strict-origin-when-cross-origin'),'HTTP headers set MIME-sniffing and referrer protections');
