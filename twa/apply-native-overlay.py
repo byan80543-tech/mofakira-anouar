@@ -67,6 +67,21 @@ def main() -> None:
     if app is None:
         raise SystemExit("Bubblewrap generated manifest has no application element.")
 
+    queries = manifest.find("queries")
+    if queries is None:
+        queries = ET.Element("queries")
+        manifest.insert(list(manifest).index(app), queries)
+    has_custom_tabs_query = any(
+        action.get(A("name")) == "android.support.customtabs.action.CustomTabsService"
+        for intent in queries.findall("intent")
+        for action in intent.findall("action")
+    )
+    if not has_custom_tabs_query:
+        intent = ET.SubElement(queries, "intent")
+        ET.SubElement(intent, "action", {
+            A("name"): "android.support.customtabs.action.CustomTabsService",
+        })
+
     for permission in (
         "android.permission.INTERNET",
         "android.permission.POST_NOTIFICATIONS",
@@ -138,6 +153,15 @@ def main() -> None:
     launcher = (JAVA_DIR / "LauncherActivity.java").read_text(encoding="utf-8")
     if "requestPostMessageChannel" not in launcher or "ANWAR_ADHAN_SETTINGS" not in launcher:
         raise SystemExit("Native TWA launcher overlay is incomplete.")
+    manifest_text = ET.tostring(manifest, encoding="unicode")
+    if "android.support.customtabs.action.CustomTabsService" not in manifest_text:
+        raise SystemExit("Package-visibility query for the Custom Tabs provider is missing.")
+    if not any(
+        node.tag == "service" and node.get(A("name")) == "androidx.browser.customtabs.PostMessageService"
+        and node.get(A("exported")) == "true"
+        for node in app.findall("service")
+    ):
+        raise SystemExit("The exported AndroidX PostMessageService is missing.")
     print("Native TWA overlay applied: secure postMessage bridge, encrypted settings, exact-alarm scheduling and local playback.")
     print("Package identity and original launch URL remain controlled by twa-manifest.json.")
 
