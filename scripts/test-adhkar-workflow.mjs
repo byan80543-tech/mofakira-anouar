@@ -7,6 +7,7 @@ const edgeKeys = [];
 const rawPublicIp = '203.0.113.17';
 const ownerRateBuckets = [];
 const official = [];
+const revokedSessions = new Set();
 let initialized = false;
 let edgeAllowed = true;
 
@@ -18,6 +19,21 @@ const fakeStore = {
     const json = (data, status = 200) => new Response(JSON.stringify(data), {
       status, headers: { 'Content-Type': 'application/json' }
     });
+    if (path === '/session/check' && method === 'POST') {
+      const body = await request.json();
+      if (typeof body.sidHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.sidHash)) {
+        return json({ error: 'invalid_session_hash' }, 400);
+      }
+      return json({ valid: !revokedSessions.has(body.sidHash) });
+    }
+    if (path === '/session/revoke' && method === 'POST') {
+      const body = await request.json();
+      if (typeof body.sidHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.sidHash)) {
+        return json({ error: 'invalid_session_hash' }, 400);
+      }
+      revokedSessions.add(body.sidHash);
+      return json({ revoked: true });
+    }
     if (path === '/entries' && method === 'GET') {
       return json({ initialized, entries: official });
     }
@@ -199,4 +215,12 @@ assert.equal(data.entries[0].title, 'ذكر أساسي', 'only remaining approve
 response = await call('/v1/admin/adhkar', 'GET', undefined, token, 'https://attacker.example');
 assert.equal(response.status, 403, 'unapproved origins are rejected before administration data is returned');
 
-console.log('Owner-only adhkar tests passed: public read-only access, no visitor submissions, protected owner add/edit/delete and privacy-preserving edge limits.');
+response = await call('/v1/admin/session/revoke', 'POST', undefined, token);
+assert.equal(response.status, 200, 'the owner can revoke the current signed session');
+assert.equal((await response.json()).revoked, true);
+assert.equal(revokedSessions.size, 1, 'the mock store records only the revocation digest');
+response = await call('/v1/admin/adhkar', 'GET', undefined, token);
+assert.equal(response.status, 401, 'the revoked owner token cannot be reused for further management');
+assert.equal(official.length, 1, 'replayed sessions cannot read or mutate the official library');
+
+console.log('Owner-only adhkar tests passed: public read-only access, no visitor submissions, protected owner add/edit/delete, immediate session revocation and privacy-preserving edge limits.');
