@@ -115,6 +115,16 @@ test('detects executable indicators concealed by zero-width and direction-contro
   assert.equal(shield.inspect(value).status,'blocked',JSON.stringify(value));
  }
 });
+test('blocks rich HTML clipboard fragments whose only text is invisible Unicode',()=>{
+ for(const value of [
+  '<span>\u200B</span>',
+  '<span>&#8203;</span>',
+  '<b>\u2060\uFEFF</b>'
+ ]){
+  assert.equal(shield.inspect(value).status,'blocked',value);
+ }
+ assert.equal(shield.inspect('<span>نص عربي سليم</span>').status,'clean');
+});
 test('blocks encoded and obfuscated XSS and traversal variants',()=>{
  for(const value of ['%3Cscript%3Ealert(1)%3C/script%3E','%253Cscript%253Ealert(1)%253C/script%253E','&#x3c;script&#x3e;alert(1)','\\x3cscript\\x3ealert(1)','%252e%252e%252fsecret.txt']){
   assert.equal(shield.inspect(value).status,'blocked',value);
