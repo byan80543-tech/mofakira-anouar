@@ -20,10 +20,12 @@ concurrency:
 
 jobs:
   deploy:
-    # Production deployment is permitted only after the exact trusted Quality
-    # workflow succeeds on main, or through an owner-triggered manual main run.
+    # Production deployment is permitted only after an owner explicitly marks
+    # the Worker service ready, then the exact trusted Quality run succeeds on
+    # main or an owner-triggered manual main run.
     if: >-
       github.repository == 'byan80543-tech/mofakira-anouar' &&
+      vars.ANWAR_API_GATEWAY_PRODUCTION_READY == 'true' &&
       (
         (github.event_name == 'workflow_dispatch' &&
          github.ref == 'refs/heads/main') ||
