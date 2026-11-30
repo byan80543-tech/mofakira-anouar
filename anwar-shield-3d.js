@@ -189,6 +189,11 @@
    return Number.isFinite(number)&&number>=0&&number<=0x10ffff?String.fromCodePoint(number):match;
   });
  }
+ function isInvisibleOnlyHTML(value){
+  const markup=String(value==null?'':value).slice(0,MAX);
+  const text=decodeEntities(markup.replace(/<!--[\s\S]*?-->/g,' ').replace(/<[^>]*>/g,' '));
+  return isInvisibleOnly(text);
+ }
  function decodeEscapes(value){
   if(value.indexOf('\\')===-1)return value;
   return value
@@ -333,6 +338,7 @@
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   if(isInvisibleOnly(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-invisible-only-payload',version:VERSION});
+  if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-invisible-html-payload',version:VERSION});
   const forms=normalizeForms(raw);
   let reviewMatch=null;
   for(const rule of RULES){
