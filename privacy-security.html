@@ -109,11 +109,12 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>Live test results on 27 November 2026: 1,050 representative field injections, 26/26 suspicious typing/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed.</li>
 <li>Strict CSP and verified live response headers. Ordinary TXT, HTML, PDF and Word exports are readable and are not encrypted automatically.</li>
 <li>No account is required for core use. The production API gateway serves allowlisted Quran catalogues and the public adhkar service only; private notebook notes and the encrypted vault are not synchronized to it. The Worker derives short-lived HMAC-SHA-256 rate-limit keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Browser speech recognition may process audio through its provider.</li>
-<li>No independent certified penetration test or full live mobile-browser test is claimed. Database/API attacks were not tested against a connected backend because none is attached to this release.</li>
+<li>The 30 November 2026 live API gateway smoke suite passed 12/12 focused checks for public catalogues, CORS, owner-only access and rejected routes. This does not establish that every SQLi, SSRF, BOLA/IDOR or command-injection class is impossible; those were not run as arbitrary database or operating-system attacks. The expanded browser matrix for this gateway-connected release is pending its final production deployment verification.</li>
+<li>No independent certified penetration test or full live mobile-browser test is claimed.</li>
 </ul>
-<p>Detailed report: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">Live security audit</a>. Machine-readable profile: <a href="/privacy-security.json">privacy-security.json</a>.</p>
+<p>Detailed historical report: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">Live security audit · 27 November 2026</a>. The focused API gateway smoke results from 30 November are recorded in the machine-readable profile: <a href="/privacy-security.json">privacy-security.json</a>.</p>
 </section>
 </main>
-<footer>مفكرة أنوار · تحديث 27 نوفمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
+<footer>مفكرة أنوار · تحديث 30 نوفمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
 </body>
 </html>
