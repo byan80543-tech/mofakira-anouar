@@ -98,7 +98,7 @@ public final class AdhanPermissionActivity extends Activity {
                             "هذا الإذن يسمح بجدولة الأذان في موعد الصلاة حتى بعد إغلاق المفكرة.")
                     .setPositiveButton("فتح الإعدادات", (dialog, which) -> openExactAlarmSettings())
                     .setNegativeButton("لاحقًا", (dialog, which) -> finishWithoutExactPermission())
-                    .setOnCancelListener(dialog -> finishWithApproximateStatus())
+                    .setOnCancelListener(dialog -> finishWithoutExactPermission())
                     .show();
             return;
         }
@@ -120,7 +120,7 @@ public final class AdhanPermissionActivity extends Activity {
             Toast.makeText(this,
                     "تعذّر فتح صفحة الإذن. افتح إعدادات التطبيق ثم «المنبهات والتذكيرات».",
                     Toast.LENGTH_LONG).show();
-            finishWithApproximateStatus();
+            finishWithoutExactPermission();
         }
     }
 
@@ -130,7 +130,7 @@ public final class AdhanPermissionActivity extends Activity {
         if (requestCode != REQUEST_EXACT_ALARM) return;
         waitingForSettings = false;
         if (hasExactAlarmAccess(this)) finishWithSchedule();
-        else finishWithApproximateStatus();
+        else finishWithoutExactPermission();
     }
 
     private void finishWithSchedule() {
@@ -145,8 +145,8 @@ public final class AdhanPermissionActivity extends Activity {
         finish();
     }
 
-    private void finishWithApproximateStatus() {
-        String result = AdhanAlarmScheduler.scheduleNext(this);
+    private void finishWithoutExactPermission() {
+        AdhanAlarmScheduler.scheduleNext(this);
         LauncherActivity.sendStatus(
                 "لم يُمنح إذن «المنبهات والتذكيرات»؛ لن يُشغَّل الأذان تلقائيًا بالخلفية حتى تفعّله من إعدادات Android.",
                 "pending");
