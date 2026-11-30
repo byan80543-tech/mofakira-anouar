@@ -250,10 +250,15 @@
   audioPrivacyFact.state.className='anwar-prayer-privacy-state local';
  }
  updatePrivacyAudioDisclosure();
- if(window.AnwarAdhanBridge){
-  addPrivacyFact('الجدولة والتشغيل بالخلفية في Android','يحسب تطبيق Android مواقيت الصلاة محليًا ويشغّل تسجيل الأذان المضمّن بعد التحقق من بصمته؛ لا يرسل المدينة إلى خدمة مواقيت ولا ينزّل صوتًا من مضيف خارجي.','محلي داخل التطبيق','local');
+ let nativePrivacyFact=null;
+ function updateNativePrivacyDisclosure(){
+  if(window.AnwarAdhanBridge&&!nativePrivacyFact){
+   nativePrivacyFact=addPrivacyFact('الجدولة والتشغيل بالخلفية في Android','تُحسب مواقيت الصلاة محليًا ويشغّل Android ملف الأذان المضمّن بعد التحقق من بصمته؛ لا تُرسل المدينة أو المواعيد إلى خدمة خارجية.','محلي داخل التطبيق','local');
+  }
  }
- addPrivacyFact('الإعدادات','تُحفظ ضمن تفضيلات مفكرة أنوار المشفرة على هذا الجهاز.','داخل الخزنة المشفرة','secure');
+ updateNativePrivacyDisclosure();
+ window.addEventListener('anwar-native-bridge-ready',updateNativePrivacyDisclosure);
+ addPrivacyFact('الإعدادات','تُحفظ ضمن الخزنة المشفرة، وتُشفّر نسخة الجدولة داخل Android Keystore عند تفعيل الأذان بالخلفية.','تخزين مشفر محلي','secure');
  addPrivacyFact('الحساب','لا يلزم حساب أو بريد إلكتروني.','دون حساب','local');
  addPrivacyFact('الاتصال','HTTPS يشفّر الاتصال أثناء النقل فقط.','تشفير أثناء النقل','secure');
  const privacyFootnote=el('small','anwar-prayer-privacy-footnote','بيان موجز عن النسخة الحالية، وليس تدقيقًا أمنيًا مستقلًا.');
