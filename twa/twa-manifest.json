@@ -11,7 +11,7 @@
   "navigationDividerColor": "#09264d",
   "navigationDividerColorDark": "#09264d",
   "backgroundColor": "#f7f3ea",
-  "enableNotifications": false,
+  "enableNotifications": true,
   "startUrl": "/mofakira-anouar/",
   "iconUrl": "https://mofakira-anouar.pages.dev/mofakira-anouar/icon-512.png",
   "splashScreenFadeOutDuration": 300,
