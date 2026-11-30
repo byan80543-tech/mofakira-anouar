@@ -49,6 +49,20 @@ public final class LauncherActivity extends Activity {
         }
 
         @Override
+        public void onRelationshipValidationResult(int relation, Uri requestedOrigin,
+                                                    boolean result, Bundle extras) {
+            if (relation == CustomTabsService.RELATION_USE_AS_ORIGIN
+                    && SITE_ORIGIN.equals(requestedOrigin)) {
+                Log.i(TAG, "TWA use_as_origin relationship verified: " + result);
+                if (!result) {
+                    channelReady = false;
+                    channelRequestPending = false;
+                    Log.e(TAG, "Digital Asset Links did not authorize this Android app origin.");
+                }
+            }
+        }
+
+        @Override
         public void onMessageChannelReady(Bundle extras) {
             channelReady = true;
             channelRequestPending = false;
