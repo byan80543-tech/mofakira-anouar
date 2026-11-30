@@ -312,7 +312,7 @@ try {
     target.innerHTML = originalHTML;
     return {available:true,blocked,dropped,clean,richHTML,beforeInputGuarded};
   }, {blockedCases:invisiblePasteCases,cleanCases:cleanPasteControls,htmlCases:[
-    {id:'html-zero-width-span',html:'<span>\\u200B</span>'},
+    {id:'html-zero-width-span',html:'<span>\u200B</span>'},
     {id:'html-entity-zero-width-span',html:'<span>&#8203;</span>'}
   ]});
   log({kind:'invisible-clipboard-and-drop-regression',...invisibleClipboardRegression});
