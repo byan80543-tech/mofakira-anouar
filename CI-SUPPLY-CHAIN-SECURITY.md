@@ -11,6 +11,7 @@
 - The asset-generation job in `quality.yml` is read-only. It no longer commits or pushes generated files from a pull-request workflow.
 - Generated PNG icons and the approved adhan file are uploaded as a temporary CI artifact, restored in the read-only validation job, and compared against the committed release inputs.
 - Pillow is pinned to 13.0.0 for reproducible icon generation.
+- Playwright is pinned to 1.65.1 for browser-based security tests.
 - Android release signing and TWA signing workflows are restricted to the canonical repository's `main` branch.
 - The media staging workflow is restricted to the expected same-repository branch and main as its base.
 - `scripts/test-workflow-supply-chain.mjs` checks action immutability, checkout credential handling, least-privilege boundaries, and production workflow guards.
