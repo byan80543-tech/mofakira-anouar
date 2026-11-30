@@ -332,7 +332,7 @@
   try{
    const current=dateParts(new Date(now),timeZone);
    const firstDay=Date.UTC(Number(current.year),Number(current.month)-1,Number(current.day));
-   for(let offset=0;offset<90;offset++){
+   for(let offset=0;offset<180;offset++){
     const date=new Date(firstDay+offset*86400000);
     const year=date.getUTCFullYear();
     const month=String(date.getUTCMonth()+1).padStart(2,'0');
@@ -380,6 +380,12 @@
   if(requestPermissions===true)payload.requestPermissions=true;
   try{return bridge.postMessage(JSON.stringify(payload))!==false}catch(_e){return false}
  }
+ window.addEventListener('anwar-native-bridge-ready',()=>{
+  if(settings.enabled&&syncNativeBackground()){
+   setStatus('تم تحديث جدول الأذان المحلي على Android.');
+   status.dataset.state='success';
+  }
+ });
  function countryForApi(value){
   const trimmed=String(value||'').trim();
   return COUNTRY_ALIASES[trimmed]||trimmed;
