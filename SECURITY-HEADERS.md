@@ -30,8 +30,8 @@
 - `script-src` يسمح بملفات الأصل نفسه وبصمتي SRI محددتين (`sha512`) لملف html2canvas 1.4.1 وملف qrcodejs 1.0.0 فقط. يجب أن يحمل كل سكربت خارجي قيمة `integrity` المطابقة و`crossorigin=anonymous`؛ لا يُسمح بنطاق cdnjs كامل ولا بـ`unsafe-inline` أو `unsafe-eval` للسكريبتات.
 - `style-src` يسمح بـ`unsafe-inline` بسبب الأنماط المضمنة الحالية؛ هذا لا يفتح تنفيذ JavaScript.
 - تقييد الصور والخطوط والاتصالات والوسائط والإطارات والعاملات إلى المصادر اللازمة لوظائف التطبيق الحالية.
-- حُصرت `connect-src` في `self` وواجهة فهرس القراء `https://www.mp3quran.net` المستخدمة فعليًا من التطبيق. أُزيلت استثناءات `api.allorigins.win` و`corsproxy.io` لأنها لم تعد مستخدمة في الشيفرة الحالية، وأُزيل النمط الواسع `https://*.workers.dev` لأن بوابة المفكرة غير مفعلة حاليًا (`ANWAR_API_GATEWAY_BASE` فارغ).
-- عند تفعيل بوابة API مستقبلًا، يجب إضافة أصلها الدقيق وحده إلى سياستي HTML وHTTP؛ يرفض اختبار `scripts/test-csp.mjs` النطاقات البديلة والأنماط ذات النجمة، ويتحقق من تطابق القائمتين.
+- حُصرت `connect-src` في `self` وواجهة فهرس القراء `https://www.mp3quran.net` وأصل بوابة أنوار الدقيق `https://anwar-api-gateway.byan80543.workers.dev`. لا توجد سماحية عامة لـ`*.workers.dev` أو نطاقات وسيطة.
+- يتحقق `scripts/test-csp.mjs` من أن أصل البوابة المعلن في `api-gateway-config.js` هو الأصل نفسه المسموح به حرفيًا في سياستي HTML وHTTP، ويرفض أي نمط واسع أو مضيف بديل.
 - استُبدلت `media-src https:` بقائمة مضبوطة لمزودي الصوت الذين يستخدمهم التطبيق: MP3Quran، Way2Quran، Internet Archive، IslamHouse، al-Badr، Sabil Al-Rashad، ومحطة asmaki.ma على المنفذ 8000. كما يقبل مشغّل القراء الديناميكي نطاقات MP3Quran الفرعية فقط، ويرفض عناوين HTTPS من نطاقات غير معتمدة.
 - `upgrade-insecure-requests` لترقية الموارد غير الآمنة إلى HTTPS.
 
