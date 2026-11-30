@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -131,9 +130,7 @@ public final class LauncherActivity extends Activity {
         if (launchedTwa || session == null) return;
         try {
             TrustedWebActivityIntentBuilder builder =
-                    new TrustedWebActivityIntentBuilder(SITE_URL)
-                            .setStatusBarColor(Color.rgb(9, 38, 77))
-                            .setNavigationBarColor(Color.rgb(9, 38, 77));
+                    new TrustedWebActivityIntentBuilder(SITE_URL);
             builder.build(session).launchTrustedWebActivity(this);
             launchedTwa = true;
         } catch (Exception error) {
