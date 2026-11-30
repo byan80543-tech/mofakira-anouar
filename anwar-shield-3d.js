@@ -546,7 +546,18 @@
   const target=field(event.target);
   if(!target)return;
   const transfer=event.clipboardData;
-  const text=transfer&&typeof transfer.getData==='function'?(transfer.getData('text/plain')||transfer.getData('text')):'';
+  if(!transfer||typeof transfer.getData!=='function')return;
+  /* Inspect rich HTML before plain text: clipboard payloads can hide active markup in text/html. */
+  const html=transfer.getData('text/html')||'';
+  if(html){
+   const htmlResult=inspect(html);
+   if(htmlResult.status==='blocked'){
+    rejectEvent(event,htmlResult,'paste-html');
+    return;
+   }
+   if(htmlResult.status==='review')recordReview(htmlResult,'paste-html');
+  }
+  const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
@@ -557,7 +568,17 @@
   const target=field(event.target);
   if(!target)return;
   const transfer=event.dataTransfer;
-  const text=transfer&&typeof transfer.getData==='function'?(transfer.getData('text/plain')||transfer.getData('text')):'';
+  if(!transfer||typeof transfer.getData!=='function')return;
+  const html=transfer.getData('text/html')||'';
+  if(html){
+   const htmlResult=inspect(html);
+   if(htmlResult.status==='blocked'){
+    rejectEvent(event,htmlResult,'drop-html');
+    return;
+   }
+   if(htmlResult.status==='review')recordReview(htmlResult,'drop-html');
+  }
+  const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
