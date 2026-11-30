@@ -1,4 +1,4 @@
-/* ANWAR SHIELD 3D v0.9.0 — normalized intent-aware editor input gate; local rules only. */
+/* ANWAR SHIELD 3D v0.10.0 — Unicode Veil; normalized intent-aware editor input gate; local rules only. */
 (function(root){
  'use strict';
  if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.10.0')return;
