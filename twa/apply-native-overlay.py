@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import hashlib
+import json
 import shutil
 import xml.etree.ElementTree as ET
 
@@ -39,6 +40,9 @@ def main() -> None:
     gradle_path = APP / "build.gradle"
     require(manifest_path)
     require(gradle_path)
+    twa_config = json.loads((TWA / "twa-manifest.json").read_text(encoding="utf-8"))
+    if twa_config.get("enableNotifications") is not True:
+        raise SystemExit("TWA notification delegation must be enabled for the explicit Android permission flow.")
     for filename in (
         "LauncherActivity.java",
         "AdhanSettingsStore.java",
@@ -96,6 +100,11 @@ def main() -> None:
     ensure_component(app, "service", "androidx.browser.customtabs.PostMessageService", {
         "exported": "true",
     })
+    ensure_component(app, "service", ".DelegationService", {
+        "enabled": "true",
+        "exported": "true",
+    })
+    ensure_component(app, "activity", "com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity", {})
     ensure_component(app, "service", ".AdhanPlaybackService", {
         "enabled": "true",
         "exported": "false",
@@ -162,6 +171,23 @@ def main() -> None:
         for node in app.findall("service")
     ):
         raise SystemExit("The exported AndroidX PostMessageService is missing.")
+    delegation = next((
+        node for node in app.findall("service")
+        if node.get(A("name")) == ".DelegationService"
+    ), None)
+    if delegation is None or delegation.get(A("enabled")) != "true" or delegation.get(A("exported")) != "true":
+        raise SystemExit("Bubblewrap notification DelegationService must be enabled and exported.")
+    if not any(
+        action.get(A("name")) == "android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE"
+        for intent_filter in delegation.findall("intent-filter")
+        for action in intent_filter.findall("action")
+    ):
+        raise SystemExit("TWA notification delegation intent filter is missing.")
+    if not any(
+        node.tag == "activity" and node.get(A("name")) == "com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+        for node in app.findall("activity")
+    ):
+        raise SystemExit("TWA native notification permission request activity is missing.")
     print("Native TWA overlay applied: secure postMessage bridge, encrypted settings, exact-alarm scheduling and local playback.")
     print("Package identity and original launch URL remain controlled by twa-manifest.json.")
 
