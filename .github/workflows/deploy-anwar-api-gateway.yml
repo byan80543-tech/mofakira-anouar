@@ -99,14 +99,12 @@ jobs:
         shell: bash
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_METADATA_TOKEN: ${{ secrets.CLOUDFLARE_METADATA_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           IP_HASH_SECRET: ${{ secrets.IP_HASH_SECRET }}
           ADHKAR_ADMIN_SECRET: ${{ secrets.ADHKAR_ADMIN_SECRET }}
         run: |
           set -euo pipefail
           test -n "$CF_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN"; exit 1; }
-          test -n "$CF_METADATA_TOKEN" || { echo "::error::Missing CLOUDFLARE_METADATA_API_TOKEN (Workers Metadata Read-Only)"; exit 1; }
           test -n "$CF_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
           test -n "$IP_HASH_SECRET" || { echo "::error::Missing IP_HASH_SECRET"; exit 1; }
           test -n "$ADHKAR_ADMIN_SECRET" || { echo "::error::Missing ADHKAR_ADMIN_SECRET"; exit 1; }
@@ -120,7 +118,6 @@ jobs:
         if: steps.scope.outputs.deploy == 'true'
         shell: bash
         env:
-          CF_METADATA_TOKEN: ${{ secrets.CLOUDFLARE_METADATA_API_TOKEN }}
           IP_HASH_SECRET: ${{ secrets.IP_HASH_SECRET }}
           ADHKAR_ADMIN_SECRET: ${{ secrets.ADHKAR_ADMIN_SECRET }}
         run: |
@@ -133,9 +130,6 @@ jobs:
             > "$RUNNER_TEMP/anwar-api-gateway-secrets.json"
           chmod 600 "$RUNNER_TEMP/anwar-api-gateway-secrets.json"
           test "$(stat -c '%a' "$RUNNER_TEMP/anwar-api-gateway-secrets.json")" = "600"
-          jq -nr --arg token "$CF_METADATA_TOKEN" '"header = \"Authorization: Bearer \($token)\""' \
-            > "$RUNNER_TEMP/cloudflare-api-auth.conf"
-          chmod 600 "$RUNNER_TEMP/cloudflare-api-auth.conf"
 
       - name: Deploy Worker with the pinned Wrangler CLI
         if: steps.scope.outputs.deploy == 'true'
@@ -146,36 +140,37 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          npx --yes wrangler@4.164.0 deploy \
+          DEPLOY_LOG="$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log"
+          NO_COLOR=1 npx --yes wrangler@4.164.0 deploy \
             --config wrangler.toml \
-            --secrets-file "$RUNNER_TEMP/anwar-api-gateway-secrets.json"
+            --secrets-file "$RUNNER_TEMP/anwar-api-gateway-secrets.json" \
+            2>&1 | tee "$DEPLOY_LOG"
+          WORKER_URL="$(grep -Eo 'https://anwar-api-gateway\.[a-z0-9-]+\.workers\.dev' "$DEPLOY_LOG" | tail -n 1 || true)"
+          if [ -z "$WORKER_URL" ]; then
+            echo "::error::Wrangler deployment completed without reporting the expected workers.dev origin."
+            exit 1
+          fi
+          printf '%s\n' "$WORKER_URL" > "$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"
 
       - name: Resolve the exact deployed Worker origin
         id: worker
         if: steps.scope.outputs.deploy == 'true'
         shell: bash
-        env:
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          RESPONSE="$RUNNER_TEMP/cloudflare-worker-subdomain.json"
-          HTTP_CODE="$(curl --silent --show-error --retry 2 --max-time 20 \
-            --output "$RESPONSE" --write-out '%{http_code}' \
-            --config "$RUNNER_TEMP/cloudflare-api-auth.conf" \
-            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/subdomain")"
-          if [ "$HTTP_CODE" != "200" ]; then
-            echo "::error::Cloudflare could not return the Workers subdomain (HTTP $HTTP_CODE). Verify the token has Workers Scripts Write or Read permission."
+          WORKER_URL_FILE="$RUNNER_TEMP/anwar-api-gateway-worker-url.txt"
+          if [ ! -s "$WORKER_URL_FILE" ]; then
+            echo "::error::The deployed Worker origin was not captured from Wrangler output."
             exit 1
           fi
-          SUBDOMAIN="$(jq -er 'if .success == true and (.result.subdomain | type == "string") then .result.subdomain else error("invalid Workers subdomain response") end' "$RESPONSE")"
-          if [[ ! "$SUBDOMAIN" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
-            echo "::error::Cloudflare returned a Workers subdomain with an invalid format."
+          BASE_URL="$(cat "$WORKER_URL_FILE")"
+          if [[ ! "$BASE_URL" =~ ^https://anwar-api-gateway\.([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)\.workers\.dev$ ]]; then
+            echo "::error::Wrangler reported an unexpected Worker origin."
             exit 1
           fi
-          BASE_URL="https://anwar-api-gateway.$SUBDOMAIN.workers.dev"
           echo "base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
           echo "### Anwar API Gateway" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Worker origin resolved from the authenticated Cloudflare account: `$BASE_URL`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Worker origin captured from the successful Wrangler deployment: `$BASE_URL`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node.js
         if: steps.scope.outputs.deploy == 'true'
@@ -195,6 +190,6 @@ jobs:
         run: |
           rm -f \
             "$RUNNER_TEMP/anwar-api-gateway-secrets.json" \
-            "$RUNNER_TEMP/cloudflare-api-auth.conf" \
-            "$RUNNER_TEMP/cloudflare-worker-subdomain.json" \
+            "$RUNNER_TEMP/anwar-api-gateway-wrangler-deploy.log" \
+            "$RUNNER_TEMP/anwar-api-gateway-worker-url.txt" \
             "$RUNNER_TEMP/previous-api-gateway-runs.json"
