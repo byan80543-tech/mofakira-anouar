@@ -160,6 +160,8 @@ jobs:
         run: node scripts/test-api-gateway.mjs
       - name: Test revocable admin sessions and replay rejection
         run: node scripts/test-admin-session-revocation.mjs
+      - name: Verify Android release only tracks Android and client app assets
+        run: node scripts/test-android-release-scope.mjs
       - name: Check live API gateway smoke probe syntax
         run: node --check scripts/test-live-api-gateway.mjs
 
