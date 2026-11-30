@@ -62,6 +62,8 @@ jobs:
           node-version: 22
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
         run: node --test scripts/test-anwar-shield-3d.mjs
+      - name: Test metadata-only behavior sentinel thresholds and privacy
+        run: node --test scripts/test-anwar-behavior-sentinel.mjs
       - name: Test deferred third-party font loading privacy behavior
         run: node scripts/test-local-font-loading.mjs
       - name: Block device-password wrapping on shared GitHub Pages origins
