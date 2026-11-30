@@ -45,6 +45,16 @@ test('rejects invisible-only payloads while preserving visible Arabic and ordina
   assert.equal(shield.inspect(value).status,'clean',JSON.stringify(value));
  }
 });
+test('blocks rich HTML clipboard fragments whose only text is invisible Unicode',()=>{
+ for(const value of [
+  '<span>\u200B</span>',
+  '<span>&#8203;</span>',
+  '<b>\u2060\uFEFF</b>'
+ ]){
+  assert.equal(shield.inspect(value).status,'blocked',value);
+ }
+ assert.equal(shield.inspect('<span>نص عربي سليم</span>').status,'clean');
+});
 test('blocks isolated attack vocabulary',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
   assert.equal(shield.inspect(value).status,'blocked',value);

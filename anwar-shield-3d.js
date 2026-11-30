@@ -184,6 +184,18 @@
    return Number.isFinite(number)&&number>=0&&number<=0x10ffff?String.fromCodePoint(number):match;
   });
  }
+ function isInvisibleOnlyText(value){
+  const text=String(value==null?'':value).slice(0,MAX);
+  const invisible=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u;
+  if(!text.length||!invisible.test(text))return false;
+  const visible=text.replace(/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu,'');
+  return !visible.trim();
+ }
+ function isInvisibleOnlyHTML(value){
+  const markup=String(value==null?'':value).slice(0,MAX);
+  const text=decodeEntities(markup.replace(/<!--[\s\S]*?-->/g,' ').replace(/<[^>]*>/g,' '));
+  return isInvisibleOnlyText(text);
+ }
  function decodeEscapes(value){
   if(value.indexOf('\\')===-1)return value;
   return value
@@ -325,6 +337,7 @@
  function normalize(value){return normalizeForms(value).join('\n');}
  function inspect(value){
   const raw=String(value==null?'':value).slice(0,MAX);
+  if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-html-payload',version:VERSION});
   /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
   const invisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
   const hasInvisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u.test(raw);
@@ -533,6 +546,11 @@
    }
    return;
   }
+  const payloadResult=inspect(data);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'beforeinput-payload');
+   return;
+  }
   const candidate=insertedValue(target,data);
   if(prevalidatedInsertions.has(target)){
    const prevalidated=prevalidatedInsertions.get(target);
@@ -563,6 +581,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'paste-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'paste');
@@ -584,6 +607,11 @@
   }
   const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
+  const payloadResult=inspect(text);
+  if(payloadResult.status==='blocked'){
+   rejectEvent(event,payloadResult,'drop-payload');
+   return;
+  }
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
   if(result.status==='blocked')rejectEvent(event,result,'drop');

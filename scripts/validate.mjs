@@ -23,6 +23,7 @@ const apiGatewayWorker=fs.readFileSync(path.join(root,'workers/anwar-api-gateway
 const apiGatewayWrangler=fs.readFileSync(path.join(root,'workers/anwar-api-gateway/wrangler.toml'),'utf8');
 const apiGatewayReadme=fs.readFileSync(path.join(root,'workers/anwar-api-gateway/README.md'),'utf8');
 const apiGatewayDeployWorkflow=fs.readFileSync(path.join(root,'.github/workflows/deploy-anwar-api-gateway.yml'),'utf8');
+const pagesReleaseVerifier=fs.readFileSync(path.join(root,'scripts/verify-cloudflare-pages-release.mjs'),'utf8');
 const clickGuard=fs.readFileSync(path.join(root,'click-guard.js'),'utf8');
 const floatingPanels=fs.readFileSync(path.join(root,'floating-panels.js'),'utf8');
 const floatingPanelsCss=fs.readFileSync(path.join(root,'floating-panels.css'),'utf8');
@@ -34,6 +35,7 @@ const appCoreScriptIndex=html.indexOf('<script src="./app-core.js');
 if(!(sanitizerScriptIndex>=0&&appCoreScriptIndex>sanitizerScriptIndex&&appCore.includes('globalThis.AnwarEditorDomSanitizer')&&appCore.includes('liveEditorSanitizer.observe(pg)')&&serviceWorker.includes("'./editor-dom-sanitizer.js'")))failures.push('Live editor DOM sanitizer must load before app-core and be included in the offline shell');
 else console.log('PASS live editor DOM sanitizer loads before app-core and is included in the offline shell');
 const ok=(condition,message)=>{if(!condition)failures.push(message);else console.log('PASS',message)};
+ok(pagesReleaseVerifier.includes('redirect: "manual"') && pagesReleaseVerifier.includes('nextUrl.origin !== ORIGIN') && pagesReleaseVerifier.includes('too-many-same-origin-redirects'),'Cloudflare Pages release verifier follows only bounded same-origin redirects');
 
 try{
  const shieldSandbox={document:{addEventListener(){}}};
