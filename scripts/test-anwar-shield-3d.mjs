@@ -81,12 +81,13 @@ test('normalizes invisible characters and mixed encodings',()=>{
 });
 
 test('detects stealth Unicode controls without altering ordinary writing',()=>{
+ const cp=String.fromCodePoint;
  for(const value of [
-  'java\\u00ADscript:alert(1)',
-  'java\\u2066script\\u2069:alert(1)',
-  'bypa\\u061Css security',
-  's\\u2061q\\u2064l injection',
-  'bypass\\u{E0100} security',
+  'java'+cp(0x00AD)+'script:alert(1)',
+  'java'+cp(0x2066)+'script'+cp(0x2069)+':alert(1)',
+  'bypa'+cp(0x061C)+'ss security',
+  's'+cp(0x2061)+'q'+cp(0x2064)+'l injection',
+  'bypass'+cp(0xE0100)+' security',
   'cօmmand injection',
   'ϐypass security'
  ]){
