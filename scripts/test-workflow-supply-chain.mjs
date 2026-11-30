@@ -51,7 +51,9 @@ for (const name of workflowFiles) {
     if (action === 'actions/checkout') {
       checkoutCount += 1;
       const indent = lines[i].match(/^\s*/)[0].length;
-      const stepIndent = Math.max(0, indent - 2);
+      const inlineSequenceItem = /^\s*-\s*uses:/.test(lines[i]);
+      const stepIndent = inlineSequenceItem ? indent : Math.max(0, indent - 2);
+      const withIndent = inlineSequenceItem ? indent + 2 : indent;
       let end = lines.length;
       for (let j = i + 1; j < lines.length; j += 1) {
         if (new RegExp('^ {' + stepIndent + '}-\\s').test(lines[j])) {
@@ -60,7 +62,9 @@ for (const name of workflowFiles) {
         }
       }
       const block = lines.slice(i, end).join('\n');
-      assert.match(block, /^\s*persist-credentials:\s*false\s*$/m,
+      assert.match(block, new RegExp('^ {' + withIndent + '}with:\\s*$', 'm'),
+        name + ' checkout with: must be nested at the step-key indentation');
+      assert.match(block, new RegExp('^ {' + (withIndent + 2) + '}persist-credentials:\\s*false\\s*$', 'm'),
         name + ' checkout must not persist GitHub credentials');
     }
   }
@@ -80,6 +84,8 @@ assert.match(quality, /actions\/download-artifact@[a-f0-9]{40}/, 'validation mus
 assert.match(quality, /git diff --exit-code -- icon-192\.png icon-512\.png assets\/adhan\/beautiful-adhan\.ogg/,
   'generated files must match the committed release inputs');
 assert.match(quality, /node scripts\/test-workflow-supply-chain\.mjs/, 'supply-chain guard must run in CI');
+assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use the reviewed stable Playwright release');
+assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const androidRelease = read('android-release.yml');
 assert.match(androidRelease, /publish-android-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'\n    permissions:\n      contents: write/,
@@ -104,6 +110,7 @@ assert.match(workerDeploy, /vars\.ANWAR_API_GATEWAY_PRODUCTION_READY == 'true'/)
 assert.match(workerDeploy, /github\.ref == 'refs\/heads\/main'/);
 
 const liveSecurity = read('live-production-security.yml');
+assert.match(liveSecurity, /playwright@1\.65\.1/, 'live production browser tests must use the reviewed stable Playwright release');
 assert.match(liveSecurity, /github\.event\.workflow_run\.head_branch == 'main'/);
 assert.match(liveSecurity, /github\.event\.workflow_run\.repository\.full_name == github\.repository/);
 
