@@ -4,7 +4,7 @@
  * v259 refreshes the shell for Anwar Shield v0.12.0, including invisible-only clipboard and drop guards.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v258';
+const CACHE_NAME='anwar-shell-2026-11-30-v259';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
