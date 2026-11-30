@@ -86,7 +86,7 @@ public final class AdhanPermissionActivity extends Activity {
                             "افتح إعدادات Android وفعّل «المنبهات والتذكيرات» لتطبيق مفكرة أنوار. " +
                             "هذا الإذن يسمح بجدولة الأذان في موعد الصلاة حتى بعد إغلاق المفكرة.")
                     .setPositiveButton("فتح الإعدادات", (dialog, which) -> openExactAlarmSettings())
-                    .setNegativeButton("لاحقًا", (dialog, which) -> finishWithApproximateStatus())
+                    .setNegativeButton("لاحقًا", (dialog, which) -> finishWithoutExactPermission())
                     .setOnCancelListener(dialog -> finishWithApproximateStatus())
                     .show();
             return;
@@ -136,15 +136,9 @@ public final class AdhanPermissionActivity extends Activity {
 
     private void finishWithApproximateStatus() {
         String result = AdhanAlarmScheduler.scheduleNext(this);
-        if ("approximate".equals(result)) {
-            LauncherActivity.sendStatus(
-                    "تعمل الجدولة التقريبية حاليًا؛ امنح إذن «المنبهات والتذكيرات» للحصول على موعد أدق.",
-                    "pending");
-        } else {
-            LauncherActivity.sendStatus(
-                    "لم يُمنح إذن المنبهات الدقيقة. يمكنك تفعيله من إعدادات التطبيق في أي وقت.",
-                    "pending");
-        }
+        LauncherActivity.sendStatus(
+                "لم يُمنح إذن «المنبهات والتذكيرات»؛ لن يُشغَّل الأذان تلقائيًا بالخلفية حتى تفعّله من إعدادات Android.",
+                "pending");
         finish();
     }
 }
