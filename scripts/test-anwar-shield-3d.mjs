@@ -30,15 +30,15 @@ test('upgrades a previously loaded 0.9.0 shield instance',()=>{
 });
 test('rejects invisible-only payloads while preserving visible Arabic and ordinary whitespace',()=>{
  for(const value of [
-  '\\u200B\\u200C\\u200D\\u2060\\uFEFF',
-  '\\u202A\\u202B\\u202C\\u202D\\u202E\\u2066\\u2067\\u2068\\u2069',
-  '\\u034F\\uFE0F\\u{E0100}', '\\u0301\\u2800'
+  '\u200B\u200C\u200D\u2060\uFEFF',
+  '\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069',
+  '\u034F\uFE0F\u{E0100}', '\u0301\u2800'
  ]){
   assert.equal(shield.inspect(value).status,'blocked',JSON.stringify(value));
  }
  for(const value of [
-  'ب\\u200Dسم الله الرحمن الرحيم',
-  '👩\\u200D💻',
+  'ب\u200Dسم الله الرحمن الرحيم',
+  '👩\u200D💻',
   '   \\n\\t',
   'النص العربي الطبيعي مع التشكيل'
  ]){
