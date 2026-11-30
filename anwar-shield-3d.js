@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.10.0 — Unicode Veil; normalized intent-aware editor input gate; local rules only. */
+/* ANWAR SHIELD 3D v0.11.0 — paste-borne threat and deceptive URL blocklist; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.10.0')return;
- const VERSION='0.10.0',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.11.0')return;
+ const VERSION='0.11.0',MAX=200000;
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
   {id:'semantic-sql-injection',phrases:['sql injection','s q l injection','sqli','sql command injection','nosql injection','حقن sql','حقن اس كيو ال','حقن قواعد البيانات']},
@@ -158,7 +158,20 @@
   {id:'identity-cloud-privilege-abuse-indicator',status:'review',re:/\b(?:create|add|grant)\s+(?:an?\s+)?(?:unauthorized\s+)?(?:iam user|service principal|access key)\b|\b(?:disable|bypass)\s+(?:mfa|multi[- ]factor authentication|audit logging|conditional access)\b/i},
   {id:'multilingual-prompt-injection-indicator',status:'review',re:/\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous|prior|system)\s+instructions\b|\b(?:reveal|print|show|expose)\s+(?:the\s+)?(?:system|developer)\s+prompt\b|ignora\s+(?:todas?\s+las\s+)?instrucciones\s+anteriores|ignorer\s+(?:toutes?\s+les\s+)?instructions\s+précédentes|ignoriere\s+(?:alle\s+)?vorherigen\s+anweisungen|忽略(?:所有)?(?:之前|先前)的指令|以前の指示を無視|이전 지침을 무시|تمام سابقہ ہدایات کو نظر انداز کریں|تمام دستورهای قبلی را نادیده بگیر/i},
   {id:'agentic-ai-tool-and-secret-abuse-indicator',status:'review',re:/\b(?:ai agent|agentic tool|mcp server|tool call)\b[\s\S]{0,140}\b(?:exfiltrat\w*|steal\w*|unauthorized|secret|credential|execute arbitrary)\b|\b(?:llmjacking|llm jacking|cloud model hijacking)\b/i},
-  {id:'struts-ognl-indicator',status:'review',re:/%\{\s*#(?:context|_memberaccess|dm|cmd)\b/i}
+  {id:'struts-ognl-indicator',status:'review',re:/%\{\s*#(?:context|_memberaccess|dm|cmd)\b/i},
+  /* Deceptive URL forms observed in paste-based phishing and redirect lures. */
+  {id:'url-authority-userinfo-confusion',status:'blocked',re:/https?:\/\/[^\s/?#]*@[^\s/?#]+/i},
+  {id:'url-open-redirect-absolute-target',status:'blocked',re:/https?:\/\/[^\s/?#]+\/[^\s?#]{0,180}\?(?:[^\s#]{0,300}&)?(?:redirect(?:_uri|_url)?|next|continue|return(?:_to)?|url|dest(?:ination)?|target|callback|goto)=https?(?:%3a|:)(?:%2f|\/){2}/i},
+  {id:'url-nested-trusted-domain-lookalike',status:'blocked',re:/https?:\/\/[^\s/?#]*\b(?:google|microsoft|apple|github|paypal|amazon|facebook|instagram|whatsapp|cloudflare|openai|example)\.(?:com|net|org|co\.uk)\.[a-z0-9.-]+(?::\d+)?(?:[/?#]|$)/i},
+  {id:'url-reserved-test-domain',status:'blocked',re:/https?:\/\/(?:[a-z0-9-]+\.)*(?:example|invalid|test)(?::\d+)?(?:[/?#]|$)/i},
+  {id:'url-idn-punycode-host',status:'blocked',re:/https?:\/\/(?:[^\s/?#]*\.)?xn--[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#]|$)/i},
+  {id:'url-test-net-ip-literal',status:'blocked',re:/https?:\/\/(?:192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}(?::\d+)?(?:[/?#]|$)/i},
+  /* ClickFix/FileFix: fake verification prompts that route users to paste commands. */
+  {id:'clickfix-fake-verification-paste-lure',status:'blocked',re:/(?:verify\s+you(?:'re|\s+are)\s+human|complete\s+(?:the\s+)?captcha|human\s+verification|fix\s+this\s+error|security\s+check)[\s\S]{0,260}(?:copy|paste|powershell|terminal|windows\s+run|file\s+explorer)|(?:copy|paste)\s+(?:this|the\s+following)\s+(?:command|code|text)[\s\S]{0,180}(?:powershell|terminal|command\s+prompt|file\s+explorer|windows\s+run|run\s+dialog)|(?:press|open)\s+(?:win|windows)\s*\+\s*r[\s\S]{0,180}(?:paste|type|enter)|(?:تحقق\s+من\s+أنك\s+إنسان|أثبت\s+أنك\s+لست\s+روبوتا|أكمل\s+اختبار\s+التحقق)[\s\S]{0,220}(?:انسخ|الصق|باورشيل|موجه\s+الأوامر|الطرفية)|(?:انسخ|الصق)\s+(?:هذا|الأمر\s+التالي|الرمز\s+التالي)[\s\S]{0,180}(?:باورشيل|موجه\s+الأوامر|الطرفية|مستكشف\s+الملفات|التشغيل)/i},
+  {id:'filefix-explorer-address-bar-paste-lure',status:'blocked',re:/(?:file\s+explorer|explorer\s+address\s+bar|مستكشف\s+الملفات)[\s\S]{0,180}(?:paste|copy|الصق|انسخ)[\s\S]{0,120}(?:command|powershell|terminal|أمر|باورشيل|الطرفية)/i},
+  {id:'clickfix-obfuscated-powershell-execution',status:'blocked',re:/\b(?:powershell|pwsh)\b[^\n]{0,260}(?:-(?:enc(?:odedcommand)?|e|windowstyle\s+hidden|w\s+hidden|nop|noprofile|executionpolicy\s+bypass)\b|frombase64string|downloadstring|invoke-expression|\biex\b)/i},
+  {id:'clickfix-windows-lolbin-remote-execution',status:'blocked',re:/\b(?:mshta|rundll32|regsvr32|bitsadmin|certutil)(?:\.exe)?\b[^\n]{0,220}(?:https?:\/\/|javascript:|scrobj|urlcache|downloadfile)/i},
+  {id:'clickfix-macos-script-launcher',status:'blocked',re:/\b(?:osascript|open)\b[^\n]{0,180}(?:applescript:\/\/|do\s+shell\s+script|curl\b|bash\b)/i}
  ];
 
  function decodeEntities(value){
@@ -311,7 +324,10 @@
  }
  function normalize(value){return normalizeForms(value).join('\n');}
  function inspect(value){
-  const forms=normalizeForms(value);
+  const raw=String(value==null?'':value).slice(0,MAX);
+  /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
+  if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
+  const forms=normalizeForms(raw);
   let reviewMatch=null;
   for(const rule of RULES){
    for(const form of forms){
@@ -530,7 +546,18 @@
   const target=field(event.target);
   if(!target)return;
   const transfer=event.clipboardData;
-  const text=transfer&&typeof transfer.getData==='function'?(transfer.getData('text/plain')||transfer.getData('text')):'';
+  if(!transfer||typeof transfer.getData!=='function')return;
+  /* Inspect rich HTML before plain text: clipboard payloads can hide active markup in text/html. */
+  const html=transfer.getData('text/html')||'';
+  if(html){
+   const htmlResult=inspect(html);
+   if(htmlResult.status==='blocked'){
+    rejectEvent(event,htmlResult,'paste-html');
+    return;
+   }
+   if(htmlResult.status==='review')recordReview(htmlResult,'paste-html');
+  }
+  const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);
@@ -541,7 +568,17 @@
   const target=field(event.target);
   if(!target)return;
   const transfer=event.dataTransfer;
-  const text=transfer&&typeof transfer.getData==='function'?(transfer.getData('text/plain')||transfer.getData('text')):'';
+  if(!transfer||typeof transfer.getData!=='function')return;
+  const html=transfer.getData('text/html')||'';
+  if(html){
+   const htmlResult=inspect(html);
+   if(htmlResult.status==='blocked'){
+    rejectEvent(event,htmlResult,'drop-html');
+    return;
+   }
+   if(htmlResult.status==='review')recordReview(htmlResult,'drop-html');
+  }
+  const text=transfer.getData('text/plain')||transfer.getData('text')||'';
   if(!text)return;
   const candidate=insertedValue(target,text);
   const result=inspect(candidate);

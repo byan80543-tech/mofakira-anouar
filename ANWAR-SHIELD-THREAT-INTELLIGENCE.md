@@ -109,3 +109,31 @@
 - OWASP API Security Project: https://owasp.org/projects/api-security-project
 
 **تمييز الدليل:** إدخالات CISA KEV تعني أن الثغرة أُدرجت ضمن ثغرات مستغلة فعلياً؛ تقارير Microsoft وGTIG تصف نشاطاً مرصوداً؛ PortSwigger يصف بحثاً تقنياً منشوراً؛ OWASP وENISA مرجعان للمخاطر والضوابط. لا يثبت أي مما سبق أن مفكرة أنوار نفسها تعرضت لهذه الهجمات.
+
+## 11. تحديث دفاعات اللصق والروابط — 30 نوفمبر 2026
+
+### تهديدات مرصودة حديثاً
+- **ClickFix / fake CAPTCHA:** تقرير Microsoft Digital Defense Report 2026 وصف تطور الصفحات التي تتظاهر بعرض CAPTCHA أو رسالة خطأ ثم تطلب من المستخدم نسخ أمر ولصقه في Run أو Terminal أو PowerShell. أفاد التقرير برصد أكثر من 1.1 مليون جهاز فريد شهد تنفيذ أوامر لصق من هذا النوع بين فبراير وأوائل مايو 2026، بزيادة تقارب ثمانية أضعاف.
+- **FileFix:** صيغة قريبة تستغل شريط عنوان مستكشف الملفات بدلاً من الاقتصار على نافذة Run أو PowerShell.
+- **ASCII smuggling / Unicode Tags:** بحث Microsoft بتاريخ 3 سبتمبر 2026 وثّق استخدام محارف Unicode غير المرئية من النطاق U+E0000–U+E007F لتفكيك الكلمات وإرباك المطابقات الساذجة. أضيف كشف هذه المحارف وحظرها قبل تطبيع النص.
+
+### ما أضيف إلى قائمة الحظر المحلية v0.11.0
+- خلط سلطة الرابط باستخدام @ داخل عنوان URL، مثل trusted.example@untrusted.example.
+- روابط إعادة التوجيه التي تحمل وجهة مطلقة في معاملات مثل redirect وnext وreturn وurl.
+- نطاقات تنتحل اسماً موثوقاً بإلحاق نطاق آخر بعده، ونطاقات الاختبار المحجوزة .example و.invalid و.test.
+- مضيفات IDN المكتوبة بصيغة Punycode (xn--) وعناوين TEST-NET التجريبية داخل روابط HTTP(S).
+- تعليمات التحقق المزيفة التي تطلب نسخ أمراً إلى PowerShell أو Terminal أو نافذة Run، وحيل FileFix التي توجه المستخدم إلى شريط عنوان مستكشف الملفات.
+- أوامر PowerShell المشفرة أو المخفية، وبعض أدوات Windows المدمجة عندما تقترن بمصدر أو عنوان بعيد، ومؤشرات تشغيل السكربت عبر AppleScript.
+- محارف Unicode Tags غير المرئية بوصفها إشارة حظر مباشرة قبل إزالة المحارف الخفية من النص.
+- فحص نكهة الحافظة HTML (text/html) قبل النص العادي عند اللصق أو السحب، وحظر العناصر النشطة ومعالجات الأحداث والروابط الخطرة قبل إدراج المحتوى.
+
+### حدود مقصودة
+هذه الإضافات تحمي مسار إدخال النص واللصق داخل المفكرة؛ لا تجعل مرشح المتصفح جدار حماية للشبكة ولا تمنع استغلالات الخادم أو CDN أو الهوية أو API. تلك المخاطر تبقى ضمن ضوابط الخادم والشبكة والصلاحيات. كما أن حظر روابط Punycode ونطاقات الاختبار المحجوزة قد يمنع روابط توثيق أو أمثلة مقصودة، لكنه لا يحظر جميع الروابط العادية تلقائياً.
+
+### المصادر
+- Microsoft Digital Defense Report 2026، فصل تطور ClickFix: https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-Digital-Defense-Report.pdf
+- Microsoft Security Research، 3 سبتمبر 2026، ASCII smuggling في التصيد: https://www.microsoft.com/en-us/security/blog/2026/09/03/ascii-smuggling-crosses-over-from-ai-prompt-injection-to-phishing-evasion/
+- OWASP Input Validation Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+
+**تاريخ المراجعة:** 2026-11-30. هذه قواعد كشف محلية ذات مؤشرات عالية الخطورة؛ لا تدّعي اكتشاف كل نص خبيث أو كل لغة أو منع الهجمات خارج محرر المفكرة.
+
