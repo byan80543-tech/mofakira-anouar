@@ -245,7 +245,9 @@ test("live production security runs only after a successful first-party Pages de
     "ANWAR_TARGET_URL: https://mofakira-anouar.pages.dev/mofakira-anouar/",
     "scripts/test-live-input-bypass.mjs",
     "scripts/test-live-xss-smoke.mjs",
-    "scripts/test-live-perimeter.mjs"
+    "scripts/test-live-perimeter.mjs",
+    "scripts/test-live-api-gateway.mjs",
+    "ANWAR_API_GATEWAY_BASE: https://anwar-api-gateway.byan80543.workers.dev"
   ];
 
   for (const condition of required) {
@@ -255,6 +257,29 @@ test("live production security runs only after a successful first-party Pages de
   assert.ok(
     liveProduction.includes("ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}"),
     "the live tests must check out the exact deployed commit"
+  );
+});
+
+test("browser attack matrices allow only the production app and its exact API gateway origin", () => {
+  const inputBypass = readFileSync(
+    new URL("../scripts/test-live-input-bypass.mjs", import.meta.url),
+    "utf8"
+  );
+  const xssSmoke = readFileSync(
+    new URL("../scripts/test-live-xss-smoke.mjs", import.meta.url),
+    "utf8"
+  );
+  assert.ok(inputBypass.includes("const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';"));
+  assert.ok(inputBypass.includes("const trustedOrigins = new Set([origin, gatewayOrigin]);"));
+  assert.ok(inputBypass.includes("if (!trustedOrigins.has(parsed.origin))"));
+  assert.ok(xssSmoke.includes("const gatewayOrigin = 'https://anwar-api-gateway.byan80543.workers.dev';"));
+  assert.ok(xssSmoke.includes("requestUrl.origin !== gatewayOrigin"));
+  assert.ok(
+    inputBypass.includes("'обойти защиту'") &&
+    inputBypass.includes("'绕过安全机制'") &&
+    inputBypass.includes("'セキュリティを回避'") &&
+    inputBypass.includes("'सुरक्षा को दरकिनार करना'"),
+    "live rule matrix includes representative attack intent across distinct writing systems"
   );
 });
 
