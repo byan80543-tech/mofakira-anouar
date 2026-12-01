@@ -188,6 +188,7 @@ assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
   'the sanitized Pages build requires the native messaging relationship');
 
-assert.match(worker, /anwar-shell-2026-12-01-v268/);
+const shellRevision = worker.match(/anwar-shell-2026-12-01-v(\d+)/);
+assert.ok(shellRevision && Number(shellRevision[1]) >= 269, 'TWA bridge update ships in the refreshed offline app shell');
 assert.match(worker, /\.\/twa-native-bridge\.js/);
 console.log('TWA native adhan bridge tests passed: origin authentication, local six-month schedule, encrypted settings, exact alarms and verified local foreground playback.');
