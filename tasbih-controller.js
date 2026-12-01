@@ -620,14 +620,14 @@
    },delay);
   }
 
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(typeof SpeechRecognition!=='function'){
+  const localSpeech=window.AnwarLocalSpeech;
+  if(!localSpeech||typeof localSpeech.supported!=='function'||!localSpeech.supported()){
    voiceButton.disabled=true;
    voiceButtonLabel.textContent='غير متاح';
-   setVoiceState('error','التعرف الصوتي غير متاح في هذا المتصفح. يمكنك متابعة العد يدوياً.');
+   setVoiceState('error','هذا المتصفح لا يضمن معالجة الصوت على الجهاز نفسه؛ يمكنك متابعة العد يدوياً.');
   }else{
    try{
-    recognition=new SpeechRecognition();
+    recognition=localSpeech.create(speechLanguage);
     if(!recognition||typeof recognition.start!=='function'||typeof recognition.stop!=='function'){
      throw new Error('واجهة التعرف الصوتي المحلي غير مكتملة. لم نبدأ الميكروفون.');
     }
@@ -704,8 +704,11 @@
       return;
      }
      if(code==='network'){
+      // A local-only session must never retry through a browser/network speech service.
+      voiceRequested=false;
       voiceActive=false;
-      setVoiceState('starting','انقطع الاتصال بخدمة التعرف الصوتي؛ سنعيد الاستماع تلقائياً.');
+      voiceTargetPhrase='';
+      setVoiceState('error','تعذّرت المعالجة الصوتية المحلية. أوقفنا الميكروفون؛ تابع العد يدوياً.');
       return;
      }
      voiceRequested=false;

@@ -137,6 +137,28 @@
   return legacy.value;
  }
 
+ async function getCandidates(key){
+  assertKey(key);
+  let databaseValue=null,databaseError=null;
+  try{databaseValue=await readDatabase(key)}
+  catch(error){databaseError=error}
+  const mirror=readLocal(key);
+  const candidates=[];
+  if(typeof databaseValue==='string'&&databaseValue){
+   candidates.push({value:databaseValue,source:'indexedDB'});
+  }
+  if(mirror.ok&&typeof mirror.value==='string'&&mirror.value&&
+     !candidates.some(candidate=>candidate.value===mirror.value)){
+   candidates.push({value:mirror.value,source:'localStorage'});
+  }
+  // A failed database read must not hide a readable encrypted mirror.
+  // If neither source yielded data, preserve the underlying storage error.
+  if(candidates.length)return candidates;
+  if(databaseError)throw databaseError;
+  if(!mirror.ok)throw mirror.error||new Error('تعذّرت قراءة نسخة الخزنة المحلية الاحتياطية.');
+  return candidates;
+ }
+
  async function set(key,value){
   assertKey(key);
   if(typeof value!=='string'||!value)throw new Error('قيمة سجل الخزنة غير صالحة.');
@@ -155,6 +177,18 @@
   }
  }
 
+ async function repair(key,value){
+  assertKey(key);
+  if(typeof value!=='string'||!value)throw new Error('قيمة سجل الخزنة غير صالحة.');
+  // Repair the authoritative database first. Never overwrite a distinct
+  // recovery mirror until IndexedDB has accepted and verified this envelope.
+  await writeDatabase(key,value);
+  if(!writeLocal(key,value)){
+   warn('تم إصلاح سجل IndexedDB والتحقق منه، لكن تعذّرت مزامنة المرآة المحلية.');
+  }
+  return true;
+ }
+
  async function remove(key){
   assertKey(key);
   // Do not delete the only fallback copy when IndexedDB itself is unavailable.
@@ -164,5 +198,5 @@
   return true;
  }
 
- root.AnwarVaultStorage=Object.freeze({get,set,remove});
+ root.AnwarVaultStorage=Object.freeze({get,getCandidates,set,repair,remove});
 })(globalThis);

@@ -134,7 +134,38 @@ differingRecord.records.set(mainKey,damagedEnvelope);
 differingRecord.localValues.set(mainKey,legacyPrimary);
 assert.equal(await differingRecord.api.get(mainKey),damagedEnvelope,'a string IndexedDB record remains the primary read result');
 assert.equal(differingRecord.localValues.get(mainKey),legacyPrimary,'a differing legacy envelope is preserved until the IndexedDB record is independently trusted');
+const differingCandidates=await differingRecord.api.getCandidates(mainKey);
+assert.equal(JSON.stringify(differingCandidates),JSON.stringify([
+ {value:damagedEnvelope,source:'indexedDB'},
+ {value:legacyPrimary,source:'localStorage'}
+]),'both distinct encrypted copies are exposed for cryptographic validation without overwriting either source');
 
+const wrongTypeCandidates=await damagedRecord.api.getCandidates(mainKey);
+assert.equal(JSON.stringify(wrongTypeCandidates),JSON.stringify([
+ {value:legacyPrimary,source:'localStorage'}
+]),'a valid encrypted mirror remains available when the IndexedDB value has the wrong type');
+
+
+const repairHarness=makeHarness();
+const damagedForRepair=JSON.stringify({format:'anwar-vault',ciphertext:'damaged-primary'});
+const verifiedMirror=JSON.stringify({format:'anwar-vault',ciphertext:'verified-recovery'});
+repairHarness.records.set(mainKey,damagedForRepair);
+repairHarness.localValues.set(mainKey,verifiedMirror);
+repairHarness.state.failNextPut=true;
+await assert.rejects(
+ ()=>repairHarness.api.repair(mainKey,verifiedMirror),
+ /تعذّر حفظ سجل الخزنة/,
+ 'a failed IndexedDB repair must be reported'
+);
+assert.equal(repairHarness.records.get(mainKey),damagedForRepair,'failed primary repair leaves the damaged database record unchanged');
+assert.equal(repairHarness.localValues.get(mainKey),verifiedMirror,'failed primary repair never overwrites the valid local recovery mirror');
+
+const successfulRepair=makeHarness();
+successfulRepair.records.set(mainKey,damagedForRepair);
+successfulRepair.localValues.set(mainKey,verifiedMirror);
+assert.equal(await successfulRepair.api.repair(mainKey,verifiedMirror),true,'a verified recovery envelope can repair IndexedDB');
+assert.equal(successfulRepair.records.get(mainKey),verifiedMirror,'successful repair replaces the damaged database record');
+assert.equal(successfulRepair.localValues.get(mainKey),verifiedMirror,'successful repair then synchronizes the encrypted mirror');
 
 const fallback=makeHarness({supportsIndexedDB:false});
 fallback.localValues.set(mainKey,legacyPrimary);

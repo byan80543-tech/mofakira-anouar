@@ -285,8 +285,11 @@
     "tasbih_voice_recognition": {
       "user_initiated": true,
       "uses_browser_speech_recognition": true,
-      "enforces_on_device_processing": false,
-      "browser_provider_may_receive_audio": true,
+      "enforces_on_device_processing": true,
+      "requires_processLocally": true,
+      "fails_closed_when_unavailable": true,
+      "network_error_retries": false,
+      "browser_provider_may_receive_audio": false,
       "app_recording_file_upload_observed_in_review": false,
       "disclosure_visible_in_interface": true
     },
