@@ -542,17 +542,22 @@ class NativePdfLibraryActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
-    private val preferences by lazy {
-        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+    private val legacyPreferences by lazy {
+        getSharedPreferences(LEGACY_PREFERENCES_NAME, MODE_PRIVATE)
     }
 
     companion object {
         const val EXTRA_DOCUMENT_URI = "com.anwar.mofakira.extra.PDF_DOCUMENT_URI"
         const val EXTRA_DOCUMENT_NAME = "com.anwar.mofakira.extra.PDF_DOCUMENT_NAME"
-        private const val PREFERENCES_NAME = "anwar_native_pdf_library_v1"
-        private const val KEY_LAST_URI = "last_pdf_uri"
-        private const val KEY_LAST_NAME = "last_pdf_name"
-        private const val KEY_LAST_PAGE = "last_pdf_page"
+        private const val BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"
+        private const val BOOKMARK_FORMAT = "anwar-native-pdf-reader-bookmark"
+        private const val BOOKMARK_VERSION = 1
+        private const val LEGACY_PREFERENCES_NAME = "anwar_native_pdf_library_v1"
+        private const val LEGACY_KEY_LAST_URI = "last_pdf_uri"
+        private const val LEGACY_KEY_LAST_NAME = "last_pdf_name"
+        private const val LEGACY_KEY_LAST_PAGE = "last_pdf_page"
+        private const val MAX_BOOKMARK_URI_LENGTH = 4096
+        private const val MAX_BOOKMARK_NAME_LENGTH = 180
         private const val PDF_MIME = "application/pdf"
         private const val REQUEST_OPEN_PDF = 8121
         private const val DEFAULT_ZOOM_PROGRESS = 17
