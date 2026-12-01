@@ -44,19 +44,18 @@ let checkedReferences = 0;
 // checks above. Previously only references that already had ?v= were tested.
 const unversionedLocalAssets = [];
 const html = readRepoFile('index.html');
-for (const match of html.matchAll(/<(script|link)\\b[^>]*>/gi)) {
+for (const match of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
   const tag = match[0];
-  const isScript = /^<script\\b/i.test(tag);
-  const isStylesheet = /^<link\\b/i.test(tag) && /\\brel\\s*=\\s*(["'])stylesheet\\1/i.test(tag);
+  const isScript = /^<script\b/i.test(tag);
+  const isStylesheet = /^<link\b/i.test(tag) && /\brel\s*=\s*["']stylesheet["']/i.test(tag);
   if (!isScript && !isStylesheet) continue;
-  const attribute = isScript ? 'src' : 'href';
-  const source = new RegExp('\\\\b' + attribute + '\\\\s*=\\\\s*(["\\\\'])(.*?)\\\\1', 'i').exec(tag);
+  const source = (isScript ? /\bsrc\s*=\s*["']([^"']+)["']/i : /\bhref\s*=\s*["']([^"']+)["']/i).exec(tag);
   if (!source) continue;
-  const reference = source[2];
+  const reference = source[1];
   const rawPath = reference.split(/[?#]/, 1)[0];
-  if (/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|\\/)/i.test(rawPath)) continue;
-  if (!/\\.(?:js|css)$/i.test(rawPath)) continue;
-  if (!/[?&]v=\\d{8}(?:-\\d+)?(?:&|$)/.test(reference)) {
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(rawPath)) continue;
+  if (!/\.(?:js|css)$/i.test(rawPath)) continue;
+  if (!/[?&]v=\d{8}(?:-\d+)?(?:&|$)/.test(reference)) {
     unversionedLocalAssets.push(reference);
   }
 }
