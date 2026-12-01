@@ -691,7 +691,7 @@ async function submitVaultForm(event,suppliedPassword){
   }
   let primaryRepairSucceeded=true;
   if((recoveredFromBackup||recoveredFromMirror)&&!migratedPreferences){
-   try{await AnwarVaultStorage.set(VAULT_STORAGE_KEY,JSON.stringify(envelope))}
+   try{await AnwarVaultStorage.repair(VAULT_STORAGE_KEY,JSON.stringify(envelope))}
    catch(repairError){primaryRepairSucceeded=false;console.warn('فُتحت النسخة الاحتياطية المتحقق منها، لكن تعذّر إصلاح السجل الأساسي.',repairError)}
   }
   const removedLegacy=clearLegacyPlaintext(),removedPreferences=clearLegacyPrivatePreferences();
