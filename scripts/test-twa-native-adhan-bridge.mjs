@@ -17,9 +17,20 @@ const playback = read('twa/native-overlay/AdhanPlaybackService.java');
 const permission = read('twa/native-overlay/AdhanPermissionActivity.java');
 const overlay = read('twa/apply-native-overlay.py');
 const buildPages = read('scripts/build-cloudflare-pages.sh');
+const releaseWorkflow = read('.github/workflows/twa-release.yml');
 
 assert.doesNotThrow(() => new vm.Script(bridge, { filename: 'twa-native-bridge.js' }));
 assert.doesNotThrow(() => new vm.Script(prayer, { filename: 'prayer-times.js' }));
+assert.match(releaseWorkflow, /push:\\s*\\n\\s*branches: \\[main\\]\\s*\\n\\s*paths:\\s*\\n\\s*- "\\.github\\/workflows\\/twa-release\\.yml"/,
+  'a main-branch change to the TWA release workflow can start a signed package build');
+assert.match(releaseWorkflow, /github\\.event_name == 'push' &&\\s*github\\.ref == 'refs\\/heads\\/main'/,
+  'the release job explicitly authorizes its main-branch push trigger');
+const releaseDiffDetector = releaseWorkflow.slice(
+  releaseWorkflow.indexOf('if git diff --quiet'),
+  releaseWorkflow.indexOf('env:\\n          GITHUB_EVENT_NAME')
+);
+assert.doesNotMatch(releaseDiffDetector, /'\\.github\\/workflows\\/twa-release\\.yml'/,
+  'the Pages workflow_run does not duplicate the direct release-workflow push build');
 const bridgeListeners = {};
 const bridgeEvents = [];
 const fakeWindow = {
