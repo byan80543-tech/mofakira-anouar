@@ -26,8 +26,8 @@ import kotlin.math.sqrt
 /**
  * Native, local-only PDF reader for books selected by the user.
  *
- * No catalogue files are bundled until a direct source and reuse licence are verified.
- * The existing complete library remains available through the compatibility route.
+ * Bundled catalogue content is intentionally absent until a direct source and
+ * reuse licence are verified. User-selected books are organized by NativeLibraryActivity.
  */
 class NativePdfLibraryActivity : Activity() {
     private val navy = Color.rgb(9, 38, 77)
