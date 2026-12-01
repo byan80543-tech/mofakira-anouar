@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
@@ -30,6 +31,8 @@ import kotlin.math.sqrt
  * reuse licence are verified. User-selected books are organized by NativeLibraryActivity.
  */
 class NativePdfLibraryActivity : Activity() {
+    private data class ReaderBookmark(val uri: String, val name: String, val page: Int)
+
     private val navy = Color.rgb(9, 38, 77)
     private val green = Color.rgb(13, 59, 50)
     private val gold = Color.rgb(201, 169, 106)
