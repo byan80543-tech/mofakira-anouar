@@ -222,13 +222,13 @@ class NativePdfLibraryActivity : Activity() {
     }
 
     private fun openLastDocument() {
-        val value = preferences.getString(KEY_LAST_URI, null)
-        val uri = runCatching { value?.let(Uri::parse) }.getOrNull()
+        val bookmark = readBookmark()
+        val uri = runCatching { bookmark?.uri?.let(Uri::parse) }.getOrNull()
         if (uri == null) {
             Toast.makeText(this, "لم تفتح كتاباً من قبل.", Toast.LENGTH_SHORT).show()
             return
         }
-        openPdf(uri, restoreLastPage = true)
+        openPdf(uri, restoreLastPage = true, preferredName = bookmark?.name)
     }
 
     @Deprecated("Uses Android document picker for broad device compatibility.")
