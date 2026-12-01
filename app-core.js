@@ -2571,6 +2571,23 @@ function insertImportedText(text,filename){
  $('bookFileStatus').textContent='تم إدراج نص الملف «'+filename+'» في العمل المفتوح.';
  toast('تم استيراد النص إلى المفكرة ✓',3500);
 }
+async function safeBookPreviewMime(file,extension){
+ const formats={
+  pdf:{mime:'application/pdf',check:bytes=>bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d},
+  png:{mime:'image/png',check:bytes=>bytes.length>=8&&bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47&&bytes[4]===0x0d&&bytes[5]===0x0a&&bytes[6]===0x1a&&bytes[7]===0x0a},
+  jpg:{mime:'image/jpeg',check:bytes=>bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff},
+  jpeg:{mime:'image/jpeg',check:bytes=>bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff},
+  webp:{mime:'image/webp',check:bytes=>bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP'},
+  gif:{mime:'image/gif',check:bytes=>{const signature=String.fromCharCode(...bytes.slice(0,6));return signature==='GIF87a'||signature==='GIF89a'}}
+ };
+ const format=formats[String(extension||'').toLowerCase()];
+ if(!format||!file||typeof file.slice!=='function')return '';
+ try{
+  const header=await file.slice(0,16).arrayBuffer();
+  return format.check(new Uint8Array(header))?format.mime:'';
+ }catch(error){return ''}
+}
+
 async function handleBookFile(file){
  if(!file)return;
  setBookToolExpanded(true,false);
@@ -2595,12 +2612,22 @@ async function handleBookFile(file){
   if(error&&error.name==='AbortError'){$('bookFileStatus').textContent='أُلغيت المشاركة. لم يتغير أي ملف.';return}
   console.warn('تعذّرت مشاركة الملف من الهاتف',error);
  }
+ let previewRejected=false;
  if(['pdf','png','jpg','jpeg','webp','gif'].includes(ext)){
-  const url=URL.createObjectURL(file),opened=openSafeBlobTab(url);
-  if(opened){$('bookFileStatus').textContent='فُتح الملف في علامة جديدة للقراءة.';setTimeout(()=>URL.revokeObjectURL(url),120000);return}
+  const previewMime=await safeBookPreviewMime(file,ext);
+  if(previewMime){
+   // Re-wrap verified bytes with a fixed safe MIME type; never trust the
+   // user-supplied File.type when opening an untrusted local file.
+   const previewBlob=new Blob([file],{type:previewMime});
+   const url=URL.createObjectURL(previewBlob),opened=openSafeBlobTab(url);
+   if(opened){$('bookFileStatus').textContent='فُتح الملف بعد التحقق من نوعه ومحتواه.';setTimeout(()=>URL.revokeObjectURL(url),120000);return}
+   URL.revokeObjectURL(url);
+  }else previewRejected=true;
  }
  await downloadUntrustedFile(file,name);
- $('bookFileStatus').textContent='تم التعامل مع الملف عبر الحفظ أو التنزيل المتاح في هذا المتصفح.';
+ $('bookFileStatus').textContent=previewRejected
+  ?'لم تتطابق بصمة الملف مع صيغته؛ تم تنزيله دون فتحه داخل المفكرة.'
+  :'تم التعامل مع الملف عبر الحفظ أو التنزيل المتاح في هذا المتصفح.';
 }
 
 function showOwnerPanel(which){
