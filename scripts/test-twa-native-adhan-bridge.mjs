@@ -62,7 +62,7 @@ assert.ok(bridge.includes("const TRUSTED_TWA_SOURCE_ORIGIN = 'https://mofakira-a
   'the page expects the HTTPS source origin declared by Digital Asset Links');
 assert.ok(!bridge.includes('android-app://com.anwar.mofakira.twa'),
   'the page does not mistake an android-app URI for the TWA postMessage source origin');
-assert.match(bridge, /event\.origin !== TRUSTED_ANDROID_ORIGIN/,
+assert.ok(bridge.includes('if (event.origin !== TRUSTED_TWA_SOURCE_ORIGIN) return;'),
   'untrusted window messages are rejected before a MessagePort is accepted');
 assert.match(bridge, /event\.ports\s*&&\s*event\.ports\[0\]/,
   'the bridge accepts the browser-provided transferable MessagePort');
