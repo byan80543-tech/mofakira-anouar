@@ -701,8 +701,8 @@ async function submitVaultForm(event,suppliedPassword){
    throw new Error('الخزنة مشفرة، لكن بقيت نسخ نصية قديمة في التخزين المحلي. لم نفتح المحتوى؛ أعد المحاولة بعد إتاحة حذفها.');
   }
   $('vaultPassword').value='';finishVaultOpen();
-  if(recoveredFromBackup&&!primaryRepairSucceeded)toast('استعدنا النسخة الاحتياطية المشفرة، لكن تعذّر إصلاح السجل الأساسي. أنشئ نسخة مشفرة جديدة عند إتاحة التخزين.',7500);
-  else if(recoveredFromBackup)toast('تعذّر التحقق من السجل الأساسي، فاستعدنا النسخة الاحتياطية المشفرة السليمة.',6000);
+  if((recoveredFromBackup||recoveredFromMirror)&&!primaryRepairSucceeded)toast('استعدنا نسخة مشفرة سليمة، لكن تعذّر إصلاح السجل الأساسي. أنشئ نسخة مشفرة جديدة عند إتاحة التخزين.',7500);
+  else if(recoveredFromBackup||recoveredFromMirror)toast('تعذّر التحقق من إحدى نسخ الخزنة، فاستعدنا نسخة مشفرة سليمة من التخزين المحلي.',6000);
   else toast('فُتحت الخزنة المشفرة بنجاح.',2500);
  }catch(error){
   if(vaultGateMode==='setup'&&setupPrimaryWritten&&!vaultReady&&!setupEncryptedCommitted){
