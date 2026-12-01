@@ -66,4 +66,4 @@ assert.doesNotMatch(gate, /LegacyWebActivity/,
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
 
-console.log("Native local PDF reader, persisted document access, page rendering and library fallback checks passed.");
+console.log("Native local PDF reader, persisted document access, page rendering and native library routing checks passed.");
