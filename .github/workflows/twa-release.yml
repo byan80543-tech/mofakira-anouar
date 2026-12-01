@@ -2,6 +2,12 @@ name: Build signed original-site TWA release
 
 on:
   workflow_dispatch:
+  # A release-workflow-only change must still be able to build the signed APK.
+  # Web and native source changes continue through the verified Pages workflow_run.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/twa-release.yml"
   workflow_run:
     workflows:
       - Verify Anwar Notebook Cloudflare Pages deployment
@@ -23,6 +29,8 @@ jobs:
       github.repository == 'byan80543-tech/mofakira-anouar' &&
       (
         (github.event_name == 'workflow_dispatch' &&
+         github.ref == 'refs/heads/main') ||
+        (github.event_name == 'push' &&
          github.ref == 'refs/heads/main') ||
         (github.event_name == 'workflow_run' &&
          github.event.workflow_run.conclusion == 'success' &&
@@ -48,12 +56,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || "${GITHUB_EVENT_NAME}" == "push" ]]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # The direct push trigger above handles changes to this workflow file.
+          # Exclude it here to avoid a second release after the Pages verifier runs.
           if git diff --quiet HEAD^ HEAD -- \
-            '.github/workflows/twa-release.yml' \
             'twa/**' \
             'index.html' \
             'prayer-times.js' \
