@@ -317,7 +317,7 @@ class NativePdfLibraryActivity : Activity() {
         val next = (currentPage + delta).coerceIn(0, renderer.pageCount - 1)
         if (next == currentPage) return
         currentPage = next
-        preferences.edit().putInt(KEY_LAST_PAGE, currentPage).apply()
+        persistCurrentBookmark()
         renderCurrentPage()
     }
 
