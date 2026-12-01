@@ -85,7 +85,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>لا تتطلب الوظائف الأساسية حساباً. بوابة API الإنتاجية موصولة بفهرسي القراء والإذاعات والخدمة العامة للأذكار فقط؛ لا تُرسل ملاحظات المستخدم أو الخزنة المشفرة إليها، ولا توجد مزامنة سحابية لمحتوى المفكرة الخاص.</li>
 <li>يستخدم التطبيق موارد خارجية محددة للخطوط والمكتبات وفهارس القراء والتسجيلات الصوتية. تطبق بوابة API تحديداً للمعدل، وتشتق معرّفاً مؤقتاً عبر HMAC-SHA-256 من بيانات IP التي توفرها Cloudflare؛ لا يحفظ منطق العامل عنوان IP الخام ولا نصوص الملاحظات. قد تعالج Cloudflare ومزودو الموارد بيانات اتصال تقنية وفق سياساتهم؛ لا ندعي عزلاً كاملاً عن الإنترنت.</li>
 <li>الكاميرا والموقع الجغرافي مقيدان بسياسة الأذونات. لا يبدأ استخدام الميكروفون في العد الصوتي إلا بفعل المستخدم ومنح الإذن.</li>
-<li>التعرف الصوتي يعتمد على واجهة المتصفح، وقد يرسل المتصفح الصوت إلى مزود خدمة التعرف؛ لا تفرض المفكرة المعالجة المحلية على كل المتصفحات.</li>
+<li>يضبط العد الصوتي processLocally=true لفرض المعالجة على الجهاز. إذا لم يدعم المتصفح هذه الخاصية أو تعذّرت المعالجة المحلية، لا يبدأ التطبيق الميكروفون ولا ينتقل إلى التعرف الشبكي. لا يرفع التطبيق تسجيل الصوت إلى خادمه.</li>
 <li>لا تدعي المفكرة أن جميع بيانات منصة الاستضافة أو جميع الأطراف الخارجية لا تجمع أي بيانات.</li>
 </ul>
 </section>
@@ -108,7 +108,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>Optional WebAuthn PRF device unlock on the approved origin and supported authenticators; the master passphrase remains the recovery method.</li>
 <li>Live test results on 27 November 2026: 1,050 representative field injections, 26/26 suspicious typing/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed.</li>
 <li>Strict CSP and verified live response headers. Ordinary TXT, HTML, PDF and Word exports are readable and are not encrypted automatically.</li>
-<li>No account is required for core use. The production API gateway serves allowlisted Quran catalogues and the public adhkar service only; private notebook notes and the encrypted vault are not synchronized to it. The Worker derives short-lived HMAC-SHA-256 rate-limit keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Browser speech recognition may process audio through its provider.</li>
+<li>No account is required for core use. The production API gateway serves allowlisted Quran catalogues and the public adhkar service only; private notebook notes and the encrypted vault are not synchronized to it. The Worker derives short-lived HMAC-SHA-256 rate-limit keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Tasbih speech recognition sets processLocally=true and fails closed when on-device processing is unsupported; it does not fall back to network recognition or upload recordings to the app server.</li>
 <li>The 30 November 2026 live API gateway smoke suite passed 12/12 focused checks for public catalogues, CORS, owner-only access and rejected routes. This does not establish that every SQLi, SSRF, BOLA/IDOR or command-injection class is impossible; those were not run as arbitrary database or operating-system attacks. The expanded browser matrix for this gateway-connected release is pending its final production deployment verification.</li>
 <li>No independent certified penetration test or full live mobile-browser test is claimed.</li>
 </ul>
