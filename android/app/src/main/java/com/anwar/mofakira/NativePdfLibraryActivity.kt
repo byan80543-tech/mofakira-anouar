@@ -65,6 +65,12 @@ class NativePdfLibraryActivity : Activity() {
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
         updateLastBookAction()
+        val initialUri = runCatching {
+            intent.getStringExtra(EXTRA_DOCUMENT_URI)?.let(Uri::parse)
+        }.getOrNull()
+        if (initialUri != null) {
+            openPdf(initialUri, restoreLastPage = false, preferredName = intent.getStringExtra(EXTRA_DOCUMENT_NAME))
+        }
     }
 
     override fun onDestroy() {
@@ -234,7 +240,7 @@ class NativePdfLibraryActivity : Activity() {
         openPdf(uri, restoreLastPage = false)
     }
 
-    private fun openPdf(uri: Uri, restoreLastPage: Boolean) {
+    private fun openPdf(uri: Uri, restoreLastPage: Boolean, preferredName: String? = null) {
         closeDocument()
         statusLabel.text = "جارٍ فتح ملف PDF…"
         try {
@@ -273,7 +279,7 @@ class NativePdfLibraryActivity : Activity() {
                 pdfRenderer = renderer
             }
             currentUri = uri
-            currentName = queryDisplayName(uri) ?: uri.lastPathSegment ?: "كتاب PDF"
+            currentName = queryDisplayName(uri) ?: preferredName ?: uri.lastPathSegment ?: "كتاب PDF"
             val storedUri = preferences.getString(KEY_LAST_URI, null)
             currentPage = if (restoreLastPage && storedUri == uri.toString()) {
                 preferences.getInt(KEY_LAST_PAGE, 0).coerceIn(0, renderer.pageCount - 1)
@@ -447,6 +453,8 @@ class NativePdfLibraryActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_DOCUMENT_URI = "com.anwar.mofakira.extra.PDF_DOCUMENT_URI"
+        const val EXTRA_DOCUMENT_NAME = "com.anwar.mofakira.extra.PDF_DOCUMENT_NAME"
         private const val PREFERENCES_NAME = "anwar_native_pdf_library_v1"
         private const val KEY_LAST_URI = "last_pdf_uri"
         private const val KEY_LAST_NAME = "last_pdf_name"
