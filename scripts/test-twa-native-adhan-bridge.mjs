@@ -92,6 +92,14 @@ assert.ok(bridgeScript >= 0 && prayerScript > bridgeScript,
   'native bridge loads before the prayer controller');
 assert.match(prayer, /type:'ANWAR_ADHAN_SETTINGS'/,
   'the prayer controller sends a typed native settings envelope');
+assert.match(prayer, /settings\.enabled&&!nativeAdhanReady\(\)/,
+  'the TWA page never runs the JavaScript auto-adhan timer after the native bridge is ready');
+assert.match(prayer, /type:'ANWAR_ADHAN_TEST'/,
+  'the explicit test button requests playback from the Android service');
+assert.match(launcher, /ANWAR_ADHAN_TEST/,
+  'the native launcher routes test playback to the Android service');
+assert.match(playback, /EXTRA_TEST/,
+  'an explicit user test can play without enabling automatic prayer alarms');
 assert.match(prayer, /events:buildNativeScheduleEvents\(\)/,
   'the Android process receives a complete locally calculated prayer schedule');
 assert.match(prayer, /for\(let offset=0;offset<180;offset\+\+\)/,
