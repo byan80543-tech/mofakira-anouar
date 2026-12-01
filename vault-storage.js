@@ -177,6 +177,18 @@
   }
  }
 
+ async function repair(key,value){
+  assertKey(key);
+  if(typeof value!=='string'||!value)throw new Error('قيمة سجل الخزنة غير صالحة.');
+  // Repair the authoritative database first. Never overwrite a distinct
+  // recovery mirror until IndexedDB has accepted and verified this envelope.
+  await writeDatabase(key,value);
+  if(!writeLocal(key,value)){
+   warn('تم إصلاح سجل IndexedDB والتحقق منه، لكن تعذّرت مزامنة المرآة المحلية.');
+  }
+  return true;
+ }
+
  async function remove(key){
   assertKey(key);
   // Do not delete the only fallback copy when IndexedDB itself is unavailable.
@@ -186,5 +198,5 @@
   return true;
  }
 
- root.AnwarVaultStorage=Object.freeze({get,getCandidates,set,remove});
+ root.AnwarVaultStorage=Object.freeze({get,getCandidates,set,repair,remove});
 })(globalThis);
