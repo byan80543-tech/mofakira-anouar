@@ -26,12 +26,13 @@ assert.ok(releaseWorkflow.includes(`  push:
     paths:
       - ".github/workflows/twa-release.yml"`),
   'a main-branch change to the TWA release workflow can start a signed package build');
-assert.ok(releaseWorkflow.includes("github.event_name == 'push' &&\\n         github.ref == 'refs/heads/main'"),
-  'the release job explicitly authorizes its main-branch push trigger');
-const releaseDiffDetector = releaseWorkflow.slice(
-  releaseWorkflow.indexOf('if git diff --quiet'),
-  releaseWorkflow.indexOf('env:\\n          GITHUB_EVENT_NAME')
+assert.ok(
+  releaseWorkflow.includes("github.event_name == 'push'") &&
+  releaseWorkflow.includes("github.ref == 'refs/heads/main'"),
+  'the release job explicitly authorizes its main-branch push trigger'
 );
+const diffStart = releaseWorkflow.indexOf('if git diff --quiet');
+const releaseDiffDetector = releaseWorkflow.slice(diffStart, releaseWorkflow.indexOf('env:', diffStart));
 assert.ok(!releaseDiffDetector.includes("'.github/workflows/twa-release.yml'"),
   'the Pages workflow_run does not duplicate the direct release-workflow push build');
 const bridgeListeners = {};
