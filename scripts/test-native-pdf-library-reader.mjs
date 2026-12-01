@@ -54,6 +54,12 @@ assert.match(activity, /\.remove\(LEGACY_KEY_LAST_URI\)[\s\S]*?\.commit\(\)/,
 assert.doesNotMatch(activity, /preferences\.edit\(\)\.(putString|putInt)/,
   "The reader no longer writes last-document metadata to plaintext preferences.");
 assert.match(activity, /BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"/);
+assert.match(activity, /private fun persistCurrentBookmark\(\): Boolean/);
+assert.match(activity, /if \(bookmarkSaved\) "كتاب محلي: " \+ currentName else/,
+  "The reader does not hide an encrypted bookmark write failure behind a success message.");
+assert.match(activity, /return migrateLegacyBookmark\(\)/);
+assert.match(activity, /legacy\.edit\(\)[\s\S]{0,220}\.commit\(\)/,
+  "Legacy plaintext bookmark keys are cleared only after verified encrypted migration.");
 assert.match(activity, /private fun openLastDocument\(\)/);
 assert.match(activity, /private fun changePage\(delta: Int\)/);
 assert.match(activity, /private fun renderCurrentPage\(\)/);
