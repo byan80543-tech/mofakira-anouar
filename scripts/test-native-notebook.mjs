@@ -21,7 +21,7 @@ assert.match(home, /NativeNotebookActivity::class\.java/,
   "the launcher opens the migrated native notebook first");
 assert.match(activity, /الخدمات القرآنية والدينية/,
   "the original services button is visible in the notebook");
-assert.match(religiousGate, /NativeLibraryActivity::class\\.java/,
+assert.match(religiousGate, /NativeLibraryActivity::class\.java/,
   'the religious gateway exposes the native library');
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/,
   'the primary religious gateway does not route to the legacy web shell');
