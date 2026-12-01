@@ -532,11 +532,12 @@ networkApp.nodes.tasbihDhikr.dispatch('change');
 networkApp.nodes.tasbihVoice.click();
 const networkRecognition=networkApp.recognitions[0];
 networkRecognition.onerror({error:'network'});
-assert.equal(networkApp.nodes.tasbihVoiceState.textContent,'تعذّرت المعالجة الصوتية المحلية','a network error fails closed instead of attempting remote speech recognition');
+assert.equal(networkApp.nodes.tasbihVoiceState.textContent,'تعذر تشغيل الميكروفون','a network error moves the local-only recognizer into a stopped error state');
+assert.match(networkApp.nodes.tasbihVoiceStatus.textContent,/تعذّرت المعالجة الصوتية المحلية/,'the status explains that local processing failed');
 networkRecognition.onend();
 networkApp.flushTimers();
 assert.equal(networkRecognition.started,1,'the voice counter never retries through a network speech service');
-assert.equal(networkApp.nodes.tasbihVoiceButtonLabel.textContent,'ابدأ العد الصوتي','the user can manually start a new local-only session later');
+assert.equal(networkApp.nodes.tasbihVoiceButtonLabel.textContent,'إعادة المحاولة','the user can explicitly retry a new local-only session later');
 
 // A broken speech-recognition constructor must not disable the manual tasbih.
 const brokenVoice=buildApp({throwRecognition:true});
