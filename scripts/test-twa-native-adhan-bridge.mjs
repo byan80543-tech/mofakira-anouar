@@ -20,9 +20,49 @@ const buildPages = read('scripts/build-cloudflare-pages.sh');
 
 assert.doesNotThrow(() => new vm.Script(bridge, { filename: 'twa-native-bridge.js' }));
 assert.doesNotThrow(() => new vm.Script(prayer, { filename: 'prayer-times.js' }));
-assert.match(bridge, /android-app:\/\/com\.anwar\.mofakira\.twa/,
-  'web page accepts only the authenticated Android package origin');
-assert.match(bridge, /event\.origin !== TRUSTED_ANDROID_ORIGIN/,
+const bridgeListeners = {};
+const bridgeEvents = [];
+const fakeWindow = {
+  __anwarTwaNativeBridgeInstalled: false,
+  addEventListener(name, callback) { bridgeListeners[name] = callback; },
+  dispatchEvent(event) { bridgeEvents.push(event); }
+};
+class FakeCustomEvent {
+  constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
+}
+vm.runInNewContext(bridge, { window: fakeWindow, CustomEvent: FakeCustomEvent });
+const nativePortMessages = [];
+const fakePort = {
+  onmessage: null,
+  started: false,
+  start() { this.started = true; },
+  postMessage(value) { nativePortMessages.push(value); }
+};
+const initData = JSON.stringify({ type: 'ANWAR_NATIVE_BRIDGE_INIT', version: 1 });
+bridgeListeners.message({ origin: 'android-app://com.anwar.mofakira.twa', data: initData, ports: [fakePort] });
+assert.equal(fakeWindow.AnwarAdhanBridge, undefined,
+  'a forged android-app URI cannot initialize the native bridge');
+bridgeListeners.message({ origin: 'https://evil.example', data: initData, ports: [fakePort] });
+assert.equal(fakeWindow.AnwarAdhanBridge, undefined,
+  'an unrelated website cannot initialize the native bridge');
+bridgeListeners.message({ origin: 'https://mofakira-anouar.pages.dev', data: initData, ports: [fakePort] });
+assert.equal(fakeWindow.AnwarAdhanBridge.ready, true,
+  'the verified Pages source origin initializes the TWA bridge');
+assert.equal(fakePort.started, true, 'the transferred MessagePort is started');
+assert.equal(JSON.parse(nativePortMessages[0]).type, 'ANWAR_WEB_BRIDGE_READY',
+  'the web page acknowledges the native bridge through its MessagePort');
+assert.equal(fakeWindow.AnwarAdhanBridge.postMessage({ type: 'TEST' }), true,
+  'the page can send a bounded message through the verified port');
+assert.equal(JSON.parse(nativePortMessages[1]).type, 'TEST');
+fakePort.onmessage({ data: JSON.stringify({ type: 'ANWAR_ADHAN_STATUS', message: 'تم', state: 'success' }) });
+assert.ok(bridgeEvents.some(event => event.type === 'anwar-native-adhan-status'),
+  'native status updates are dispatched from the established MessagePort');
+
+assert.ok(bridge.includes("const TRUSTED_TWA_SOURCE_ORIGIN = 'https://mofakira-anouar.pages.dev';"),
+  'the page expects the HTTPS source origin declared by Digital Asset Links');
+assert.ok(!bridge.includes('android-app://com.anwar.mofakira.twa'),
+  'the page does not mistake an android-app URI for the TWA postMessage source origin');
+assert.ok(bridge.includes('if (event.origin !== TRUSTED_TWA_SOURCE_ORIGIN) return;'),
   'untrusted window messages are rejected before a MessagePort is accepted');
 assert.match(bridge, /event\.ports\s*&&\s*event\.ports\[0\]/,
   'the bridge accepts the browser-provided transferable MessagePort');
@@ -31,7 +71,7 @@ assert.match(bridge, /nativePort\.postMessage\(payload\)/,
 assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
   'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
 
-const bridgeScript = html.indexOf('twa-native-bridge.js?v=20261130-1');
+const bridgeScript = html.indexOf('twa-native-bridge.js?v=20261201-1');
 const prayerScript = html.indexOf('prayer-times.js?v=20261130-1');
 assert.ok(bridgeScript >= 0 && prayerScript > bridgeScript,
   'native bridge loads before the prayer controller');
@@ -53,8 +93,8 @@ assert.equal(twaManifest.host, 'mofakira-anouar.pages.dev');
 assert.equal(twaManifest.startUrl, '/mofakira-anouar/');
 assert.equal(twaManifest.enableNotifications, true,
   'TWA notification delegation is explicitly enabled for the user-mediated prompt');
-assert.equal(twaManifest.appVersionCode, 2);
-assert.equal(twaManifest.appVersion, '1.0.1');
+assert.equal(twaManifest.appVersionCode, 3);
+assert.equal(twaManifest.appVersion, '1.0.2');
 
 const target = assetLinks.filter(item =>
   item.target?.namespace === 'android_app' &&
@@ -70,6 +110,10 @@ assert.equal(target[0].target.sha256_cert_fingerprints[0],
 
 assert.match(launcher, /requestPostMessageChannel\(\s*SITE_ORIGIN,\s*SITE_ORIGIN/,
   'the native app requests the channel for the original verified site');
+assert.ok(launcher.includes('session.validateRelationship('),
+  'the launcher explicitly validates the TWA source origin');
+assert.match(launcher, /originValidated/,
+  'the native bridge is gated on successful origin validation');
 assert.match(launcher, /onRelationshipValidationResult/,
   'the launcher observes Digital Asset Links origin validation');
 assert.match(launcher, /ACTIVE_SESSION = session/,
@@ -105,6 +149,10 @@ assert.match(permission, /finishWithoutExactPermission/);
 assert.doesNotMatch(permission, /finishWithApproximateStatus/);
 assert.match(permission, /catch \(SecurityException error\)/);
 assert.match(permission, /ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
+assert.match(permission, /ACTION_APPLICATION_DETAILS_SETTINGS/,
+  'unsupported OEM settings screens fall back to this app-specific settings page');
+assert.doesNotMatch(permission, /AlertDialog/,
+  'the user is not forced through an extra in-app confirmation dialog');
 assert.match(permission, /canScheduleExactAlarms\(\)/);
 assert.match(overlay, /android\.support\.customtabs\.action\.CustomTabsService/);
 assert.match(overlay, /androidx\.browser\.customtabs\.PostMessageService/);
@@ -117,6 +165,6 @@ assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
   'the sanitized Pages build requires the native messaging relationship');
 
-assert.match(worker, /anwar-shell-2026-11-30-v267/);
+assert.match(worker, /anwar-shell-2026-12-01-v268/);
 assert.match(worker, /\.\/twa-native-bridge\.js/);
 console.log('TWA native adhan bridge tests passed: origin authentication, local six-month schedule, encrypted settings, exact alarms and verified local foreground playback.');

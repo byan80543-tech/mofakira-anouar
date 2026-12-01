@@ -1,10 +1,10 @@
 /* Fast local app-shell delivery with background navigation refresh.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
- * v267 refreshes the origin-checked TWA bridge and six-month native adhan schedule.
+ * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-11-30-v267';
+const CACHE_NAME='anwar-shell-2026-12-01-v268';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

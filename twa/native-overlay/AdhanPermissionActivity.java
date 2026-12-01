@@ -3,7 +3,6 @@ package com.anwar.mofakira.twa;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
-import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -23,7 +22,6 @@ public final class AdhanPermissionActivity extends Activity {
     private static final String CHANNEL_ID = "anwar_twa_adhan_setup";
     private static final int NOTIFICATION_ID = 7411;
     private static final int REQUEST_EXACT_ALARM = 7417;
-    private boolean waitingForSettings;
 
     static boolean requestFromTwa(Context context) {
         createSetupChannel(context);
@@ -91,15 +89,10 @@ public final class AdhanPermissionActivity extends Activity {
 
     private void continuePermissionFlow() {
         if (!hasExactAlarmAccess(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("السماح بالأذان في وقته")
-                    .setMessage(
-                            "افتح إعدادات Android وفعّل «المنبهات والتذكيرات» لتطبيق مفكرة أنوار. " +
-                            "هذا الإذن يسمح بجدولة الأذان في موعد الصلاة حتى بعد إغلاق المفكرة.")
-                    .setPositiveButton("فتح الإعدادات", (dialog, which) -> openExactAlarmSettings())
-                    .setNegativeButton("لاحقًا", (dialog, which) -> finishWithoutExactPermission())
-                    .setOnCancelListener(dialog -> finishWithoutExactPermission())
-                    .show();
+            // The user has already tapped the setup notification. Open the
+            // package-specific Android special-access screen without another
+            // in-app confirmation dialog.
+            openExactAlarmSettings();
             return;
         }
         finishWithSchedule();
@@ -111,16 +104,23 @@ public final class AdhanPermissionActivity extends Activity {
             return;
         }
         try {
-            waitingForSettings = true;
             Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                     .setData(Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, REQUEST_EXACT_ALARM);
         } catch (Exception error) {
-            waitingForSettings = false;
-            Toast.makeText(this,
-                    "تعذّر فتح صفحة الإذن. افتح إعدادات التطبيق ثم «المنبهات والتذكيرات».",
-                    Toast.LENGTH_LONG).show();
-            finishWithoutExactPermission();
+            // Some Android variants do not expose the dedicated exact-alarm
+            // screen. Fall back to this app's own settings page, never to a
+            // generic Android settings landing page.
+            try {
+                Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:" + getPackageName()));
+                startActivityForResult(fallback, REQUEST_EXACT_ALARM);
+            } catch (Exception fallbackError) {
+                Toast.makeText(this,
+                        "تعذّر فتح إعدادات مفكرة أنوار. افتح معلومات التطبيق ثم «المنبهات والتذكيرات».",
+                        Toast.LENGTH_LONG).show();
+                finishWithoutExactPermission();
+            }
         }
     }
 
@@ -128,7 +128,6 @@ public final class AdhanPermissionActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_EXACT_ALARM) return;
-        waitingForSettings = false;
         if (hasExactAlarmAccess(this)) finishWithSchedule();
         else finishWithoutExactPermission();
     }
