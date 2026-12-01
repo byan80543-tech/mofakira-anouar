@@ -382,12 +382,107 @@ class NativePdfLibraryActivity : Activity() {
     }
 
     private fun updateLastBookAction() {
-        val uri = preferences.getString(KEY_LAST_URI, null)
-        val name = preferences.getString(KEY_LAST_NAME, null)
-        openLastButton.isEnabled = !uri.isNullOrBlank()
+        val bookmark = readBookmark()
+        openLastButton.isEnabled = !bookmark?.uri.isNullOrBlank()
         openLastButton.alpha = if (openLastButton.isEnabled) 1f else 0.45f
-        if (!name.isNullOrBlank() && statusLabel.text == "لم يُفتح كتاب بعد.") {
-            statusLabel.text = "آخر كتاب: " + name
+        if (!bookmark?.name.isNullOrBlank() && statusLabel.text == "لم يُفتح كتاب بعد.") {
+            statusLabel.text = "آخر كتاب: " + bookmark?.name
+        }
+    }
+
+    /**
+     * Reads the encrypted bookmark. The legacy plaintext record is migrated only
+     * after AES-GCM write and read-back verification both succeed.
+     */
+    private fun readBookmark(): ReaderBookmark? {
+        val encrypted = try {
+            AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE)
+        } catch (error: Exception) {
+            statusLabel.text = "تعذّر فتح سجل آخر كتاب المشفر. لم نغيّر النسخة القديمة."
+            return null
+        }
+        if (encrypted != null) {
+            return try {
+                decodeBookmark(encrypted)
+            } catch (error: Exception) {
+                statusLabel.text = "سجل آخر كتاب المشفر غير صالح. احتُفظ به دون استبدال."
+                null
+            }
+        }
+        return migrateLegacyBookmark()
+    }
+
+    private fun decodeBookmark(raw: String): ReaderBookmark {
+        val json = JSONObject(raw)
+        require(json.optString("format") == BOOKMARK_FORMAT && json.optInt("version", -1) == BOOKMARK_VERSION) {
+            "صيغة سجل آخر كتاب غير مدعومة."
+        }
+        val uri = json.getString("uri")
+        val name = json.getString("name")
+        val page = json.getInt("page")
+        require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+        require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
+        require(page in 0 until MAX_PDF_PAGES)
+        return ReaderBookmark(uri, name, page)
+    }
+
+    private fun migrateLegacyBookmark(): ReaderBookmark? {
+        val legacy = legacyPreferences
+        val uri = legacy.getString(LEGACY_KEY_LAST_URI, null) ?: return null
+        val name = legacy.getString(LEGACY_KEY_LAST_NAME, null) ?: uri.substringAfterLast('/')
+        val page = legacy.getInt(LEGACY_KEY_LAST_PAGE, 0)
+        val bookmark = try {
+            require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+            require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
+            require(page in 0 until MAX_PDF_PAGES)
+            ReaderBookmark(uri, name, page)
+        } catch (error: Exception) {
+            statusLabel.text = "سجل آخر كتاب القديم غير صالح. لم نحذفه."
+            return null
+        }
+        return try {
+            persistEncryptedBookmark(bookmark)
+            check(decodeBookmark(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) ?: "") == bookmark) {
+                "لم يُتحقق من ترحيل سجل آخر كتاب إلى التخزين المشفر."
+            }
+            val removed = legacy.edit()
+                .remove(LEGACY_KEY_LAST_URI)
+                .remove(LEGACY_KEY_LAST_NAME)
+                .remove(LEGACY_KEY_LAST_PAGE)
+                .commit()
+            if (!removed) statusLabel.text = "نُقل سجل آخر كتاب إلى التشفير، وتعذّر حذف نسخته القديمة."
+            bookmark
+        } catch (error: Exception) {
+            statusLabel.text = "تعذّر تشفير سجل آخر كتاب؛ احتفظنا بالنسخة القديمة دون تعديل."
+            bookmark
+        }
+    }
+
+    private fun persistCurrentBookmark() {
+        val uri = currentUri ?: return
+        val bookmark = ReaderBookmark(
+            uri.toString(),
+            currentName.take(MAX_BOOKMARK_NAME_LENGTH).ifBlank { "كتاب PDF" },
+            currentPage.coerceIn(0, MAX_PDF_PAGES - 1)
+        )
+        try {
+            persistEncryptedBookmark(bookmark)
+        } catch (error: Exception) {
+            statusLabel.text = "تعذّر حفظ علامة الصفحة المشفرة."
+        }
+    }
+
+    private fun persistEncryptedBookmark(bookmark: ReaderBookmark) {
+        val json = JSONObject()
+            .put("format", BOOKMARK_FORMAT)
+            .put("version", BOOKMARK_VERSION)
+            .put("uri", bookmark.uri)
+            .put("name", bookmark.name)
+            .put("page", bookmark.page)
+            .toString()
+        AnwarEncryptedStore.write(this, BOOKMARK_STORE_NAMESPACE, json)
+        check(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) == json) {
+            "تعذّر التحقق من علامة آخر كتاب المشفرة."
         }
     }
 
