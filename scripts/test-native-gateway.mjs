@@ -36,7 +36,7 @@ assert.match(portal, /NativeAudioActivity::class\.java/);
 assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
-assert.match(portal, /NativeLibraryActivity::class\\.java/);
+assert.match(portal, /NativeLibraryActivity::class\.java/);
 assert.doesNotMatch(portal, /LegacyWebActivity/, 'the native service gateway has no generic visible web fallback');
 assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
 
