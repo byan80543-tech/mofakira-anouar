@@ -10,6 +10,9 @@ const gradle = read('android/app/build.gradle.kts');
 const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
 const migration = read('android/NATIVE_APP_MIGRATION.md');
 const readme = read('android/README.md');
+const generator = read('scripts/generate-native-adhkar-catalog.mjs');
+const validation = read('.github/workflows/android-validation.yml');
+const release = read('.github/workflows/android-release.yml');
 
 assert.match(manifest, /android:name="\.NativeAdhkarActivity"[\s\S]*?android:exported="false"/,
   'the native personal adhkar screen is registered as an internal activity');
@@ -45,6 +48,13 @@ assert.match(activity, /LegacyWebActivity::class\.java/,
   'the previous web notebook remains reachable for older notes and its font catalogue');
 assert.match(legacy, /WEB_MESSAGE_LISTENER/,
   'the existing web compatibility activity is retained');
+assert.match(generator, /official-adhkar\\.js/);
+assert.match(generator, /android.*app.*src.*main.*assets.*official-adhkar\\.json/);
+assert.match(gradle, /generateNativeAdhkarCatalog/);
+assert.match(gradle, /dependsOn\\(syncAnwarWebAssets, generateNativeAdhkarCatalog\\)/);
+assert.match(validation, /node scripts\\/test-native-adhkar\\.mjs/);
+assert.match(validation, /node scripts\\/generate-native-adhkar-catalog\\.mjs/);
+assert.match(release, /actions\\/setup-node/);
 assert.match(gradle, /versionCode = 19/);
 assert.ok(gradle.includes('versionName = "0.10.0"'));
 assert.match(migration, /أذكار التحصين الشخصية/);
