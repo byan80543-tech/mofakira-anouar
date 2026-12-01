@@ -228,8 +228,8 @@ const paletteCycleEnd=appCore.indexOf("})();",paletteCycleStart);
 const paletteCycleCode=appCore.slice(paletteCycleStart,paletteCycleEnd);
 ok(paletteCycleStart>=0 && paletteCycleCode.includes("S.palette=palettes[(index+1+palettes.length)%palettes.length][0]") && !paletteCycleCode.includes("panel.classList.toggle('open')") && appSource.includes("#palettePanel{display:none!important}"),'palette icon cycles colors directly without opening the former popup');
 
-ok(appSource.includes('src="toolbar-back-navigation.js"'),'contextual back-navigation helper is loaded by the notebook');
-ok(appSource.includes('<script src="api-gateway-config.js"></script>'),'optional API gateway configuration loads before app interaction');
+ok(/<script src="\.\/toolbar-back-navigation\.js\?v=\d{8}(?:-\d+)?" defer><\/script>/.test(appSource),'contextual back-navigation helper is loaded with a dated cache key');
+ok(/<script src="\.\/api-gateway-config\.js\?v=\d{8}(?:-\d+)?"><\/script>/.test(appSource),'optional API gateway configuration loads before app interaction with a dated cache key');
 ok(apiGatewayConfig.includes('globalThis.ANWAR_API_GATEWAY_BASE = \"https://anwar-api-gateway.byan80543.workers.dev\";'),'production app uses the exact deployed Anwar API gateway origin');
 ok(!appSource.includes('https://*.workers.dev') && apiGatewayWorker.includes('export class IpRateLimiter'),'the optional API gateway retains its rate-limited implementation without a broad wildcard CSP exception');
 ok(apiGatewayWorker.includes('CF-Connecting-IP') && apiGatewayWorker.includes('idFromName("anwar-api-gateway-global-rate-limiter")') && apiGatewayWorker.includes('Retry-After'),'API gateway applies global and per-IP limits in one Durable Object call');
@@ -255,7 +255,7 @@ ok(!apiGatewayWorker.includes('TRANSCRIPTION_MODEL') && !apiGatewayWorker.includ
 ok(!apiGatewayWorker.includes('transcribe-global') && !apiGatewayWorker.includes('RATE_POLICIES.transcribe') && !apiGatewayReadme.includes('/v1/youtube-transcript'),'retired audio/YouTube transcription routes and their dedicated quotas are absent from the active gateway');
 ok(apiGatewayWorker.includes('!allowedOrigins.includes(origin)') && apiGatewayWorker.includes('ALLOWED_ORIGINS'),'API gateway reflects CORS only for exact configured production origins');
 
-ok(appSource.includes('<script src="click-guard.js" defer></script>'),'click-burst guard is loaded as a same-origin deferred script');
+ok(/<script src="\.\/click-guard\.js\?v=\d{8}(?:-\d+)?" defer><\/script>/.test(appSource),'click-burst guard is loaded as a versioned same-origin deferred script');
 ok(fs.readFileSync(path.join(root,'service-worker.js'),'utf8').includes("'./click-guard.js'"),'service worker precaches the click-burst guard for offline use');
 ok(clickGuard.includes("doc.addEventListener('click',handleClick,true)") && clickGuard.includes('MAX_CLICKS=10') && clickGuard.includes('WINDOW_MS=2000') && clickGuard.includes('COOLDOWN_MS=5000'),'click guard enforces the 10-click rolling-window limit and five-second cooldown');
 try{new vm.Script(clickGuard,{filename:'click-guard.js'});ok(true,'click-burst guard JavaScript syntax is valid')}catch(error){failures.push('click-guard.js: '+error.message)}
