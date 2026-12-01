@@ -134,6 +134,16 @@ differingRecord.records.set(mainKey,damagedEnvelope);
 differingRecord.localValues.set(mainKey,legacyPrimary);
 assert.equal(await differingRecord.api.get(mainKey),damagedEnvelope,'a string IndexedDB record remains the primary read result');
 assert.equal(differingRecord.localValues.get(mainKey),legacyPrimary,'a differing legacy envelope is preserved until the IndexedDB record is independently trusted');
+const differingCandidates=await differingRecord.api.getCandidates(mainKey);
+assert.equal(JSON.stringify(differingCandidates),JSON.stringify([
+ {value:damagedEnvelope,source:'indexedDB'},
+ {value:legacyPrimary,source:'localStorage'}
+]),'both distinct encrypted copies are exposed for cryptographic validation without overwriting either source');
+
+const wrongTypeCandidates=await damagedRecord.api.getCandidates(mainKey);
+assert.equal(JSON.stringify(wrongTypeCandidates),JSON.stringify([
+ {value:legacyPrimary,source:'localStorage'}
+]),'a valid encrypted mirror remains available when the IndexedDB value has the wrong type');
 
 
 const fallback=makeHarness({supportsIndexedDB:false});
