@@ -23,6 +23,7 @@ import org.json.JSONObject;
 public final class AdhanPlaybackService extends Service {
     static final String ACTION_PLAY = "com.anwar.mofakira.twa.action.PLAY_ADHAN";
     static final String ACTION_STOP = "com.anwar.mofakira.twa.action.STOP_ADHAN";
+    static final String EXTRA_TEST = "native_test_playback";
     private static final String CHANNEL_ID = "anwar_twa_adhan_playback";
     private static final int NOTIFICATION_ID = 7414;
     private static final String TAG = "AnwarTwaAdhan";
@@ -42,7 +43,8 @@ public final class AdhanPlaybackService extends Service {
         }
 
         JSONObject state = AdhanSettingsStore.read(this);
-        if (state == null || !state.optBoolean("enabled", false)) {
+        boolean testPlayback = intent.getBooleanExtra(EXTRA_TEST, false);
+        if (state == null || (!state.optBoolean("enabled", false) && !testPlayback)) {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
