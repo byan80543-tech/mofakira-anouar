@@ -37,7 +37,7 @@ assert.ok(core.includes('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.
   'PDF rendering library remains on its explicit export path with its integrity value');
 
 // Update cache-busted references and the app-shell revision for the new source.
-assert.ok((html.match(/app-core\.js\?v=20261201-1/g)||[]).length>=2,
+assert.ok((html.match(/app-core\.js\?v=20261201-88/g)||[]).length>=2,
   'both app-core references use the new asset revision');
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
