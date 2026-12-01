@@ -167,7 +167,7 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 assert.match(legacy, /WebView/);
 assert.match(gradle, /versionCode = 20/);
 assert.ok(gradle.includes('versionName = "0.10.1"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.v19"/,
+assert.match(gradle, /applicationIdSuffix = "\.preview\.v20"/,
   'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 20<\/string>/);
