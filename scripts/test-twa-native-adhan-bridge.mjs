@@ -86,8 +86,8 @@ assert.match(bridge, /nativePort\.postMessage\(payload\)/,
 assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
   'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
 
-const bridgeScript = html.indexOf('twa-native-bridge.js?v=20261201-1');
-const prayerScript = html.indexOf('prayer-times.js?v=20261130-1');
+const bridgeScript = html.search(/<script[^>]+src=["'][^"']*twa-native-bridge\\.js\\?v=\\d{8}-\\d+["'][^>]*>/);
+const prayerScript = html.search(/<script[^>]+src=["'][^"']*prayer-times\\.js\\?v=\\d{8}-\\d+["'][^>]*>/);
 assert.ok(bridgeScript >= 0 && prayerScript > bridgeScript,
   'native bridge loads before the prayer controller');
 assert.match(prayer, /type:'ANWAR_ADHAN_SETTINGS'/,
