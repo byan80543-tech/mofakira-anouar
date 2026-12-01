@@ -157,7 +157,23 @@ public final class LauncherActivity extends Activity {
         if (raw == null || raw.length() > 150_000 || !channelReady) return;
         try {
             JSONObject payload = new JSONObject(raw);
-            if (!"ANWAR_ADHAN_SETTINGS".equals(payload.optString("type"))) return;
+            String command = payload.optString("type", "");
+            if ("ANWAR_ADHAN_TEST".equals(command)) {
+                Intent test = new Intent(this, AdhanPlaybackService.class)
+                        .setAction(AdhanPlaybackService.ACTION_PLAY)
+                        .putExtra(AdhanPlaybackService.EXTRA_TEST, true)
+                        .putExtra(AdhanAlarmScheduler.EXTRA_PRAYER_NAME, "اختبار");
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(test);
+                    else startService(test);
+                    sendStatus("بدأ اختبار الأذان عبر خدمة Android الأصلية.", "success");
+                } catch (Exception error) {
+                    Log.e(TAG, "Unable to start native adhan test playback.", error);
+                    sendStatus("تعذّر تشغيل اختبار الأذان الأصلي على Android.", "error");
+                }
+                return;
+            }
+            if (!"ANWAR_ADHAN_SETTINGS".equals(command)) return;
             if (!AdhanSettingsStore.savePayload(this, payload)) {
                 sendStatus("تعذّر حفظ إعدادات الأذان المشفّرة على هذا الجهاز.", "error");
                 return;
