@@ -14,6 +14,8 @@ assert.match(library, /Intent\.ACTION_OPEN_DOCUMENT/);
 assert.match(library, /Intent\.FLAG_GRANT_PERSISTABLE_URI_PERMISSION/);
 assert.match(library, /takePersistableUriPermission\(uri, flags\)/);
 assert.match(library, /releasePersistableUriPermission/);
+assert.match(library, /if \(!storageAvailable\) \{[\s\S]{0,250}releasePersistableUriPermission/,
+  "a failed encrypted catalog write releases the newly acquired document permission");
 assert.match(library, /PdfRenderer\(fd\)/, "selected files are validated by Android's native PDF renderer");
 assert.match(library, /MAX_PDF_FILE_BYTES = 100L \* 1024L \* 1024L/);
 assert.match(library, /MAX_PDF_PAGES = 2_000/);
