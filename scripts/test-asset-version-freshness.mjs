@@ -40,6 +40,32 @@ function dateFromVersion(value) {
 const staleReferences = [];
 let checkedReferences = 0;
 
+// Do not let an unversioned local script or stylesheet escape the freshness
+// checks above. Previously only references that already had ?v= were tested.
+const unversionedLocalAssets = [];
+const html = readRepoFile('index.html');
+for (const match of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
+  const tag = match[0];
+  const isScript = /^<script\b/i.test(tag);
+  const isStylesheet = /^<link\b/i.test(tag) && /\brel\s*=\s*["']stylesheet["']/i.test(tag);
+  if (!isScript && !isStylesheet) continue;
+  const source = (isScript ? /\bsrc\s*=\s*["']([^"']+)["']/i : /\bhref\s*=\s*["']([^"']+)["']/i).exec(tag);
+  if (!source) continue;
+  const reference = source[1];
+  const rawPath = reference.split(/[?#]/, 1)[0];
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(rawPath)) continue;
+  if (!/\.(?:js|css)$/i.test(rawPath)) continue;
+  if (!/[?&]v=\d{8}(?:-\d+)?(?:&|$)/.test(reference)) {
+    unversionedLocalAssets.push(reference);
+  }
+}
+assert.deepEqual(
+  unversionedLocalAssets,
+  [],
+  'Every local JavaScript and stylesheet reference in index.html must carry a dated ?v= cache key: ' +
+    unversionedLocalAssets.join(', ')
+);
+
 for (const sourcePath of [
   'index.html', 'app-core.js', 'manifest.webmanifest', 'service-worker.js', 'twa-native-bridge.js',
   'ibtihalat-radio.js', 'prayer-times.js', 'poetry-dictation.js', 'protective-adhkar.js',
