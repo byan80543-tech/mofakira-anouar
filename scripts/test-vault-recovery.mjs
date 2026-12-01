@@ -111,6 +111,16 @@ assert.deepEqual(mirrorRecovery.calls.decryptAttempts,['primary-json-broken','ba
 assert.equal(JSON.parse(mirrorRecovery.records.get('anwar_vault_v1')).id,'backup','the verified mirror repairs the damaged IndexedDB record instead of being overwritten by an older backup');
 assert.ok(mirrorRecovery.calls.toasts.some(message=>message.includes('نسخة مشفرة سليمة')),'mirror recovery is reported clearly to the owner');
 
+const mirrorRecovery=harness({
+ primary:JSON.stringify({id:'primary-json-broken'}),
+ primaryMirror:JSON.stringify({id:'backup'})
+});
+await mirrorRecovery.run({preventDefault(){}});
+assert.equal(mirrorRecovery.calls.finished,true,'a valid local mirror is tried after a damaged IndexedDB primary');
+assert.deepEqual(mirrorRecovery.calls.decryptAttempts,['primary-json-broken','backup'],'the IndexedDB record is validated before the local mirror is tried');
+assert.equal(JSON.parse(mirrorRecovery.records.get('anwar_vault_v1')).id,'backup','the verified mirror repairs the damaged IndexedDB record instead of being overwritten by an older backup');
+assert.ok(mirrorRecovery.calls.toasts.some(message=>message.includes('نسخة مشفرة سليمة')),'mirror recovery is reported clearly to the owner');
+
 const repairFailure=harness({primary:JSON.stringify({id:'primary-state-broken'}),failRepair:true});
 await repairFailure.run({preventDefault(){}});
 assert.equal(repairFailure.calls.finished,true,'verified backup opens even when primary repair fails');
