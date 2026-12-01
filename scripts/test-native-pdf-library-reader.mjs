@@ -58,13 +58,11 @@ assert.match(activity, /private const val MAX_BITMAP_PIXELS = 8_000_000L/);
 assert.doesNotMatch(activity, /WebView|JavascriptInterface|http:\/\/|https:\/\//,
   "The local PDF reader has no WebView bridge or remote book fetch.");
 
-assert.match(gate, /private fun openLibraryOptions\(\)/);
-assert.match(gate, /قارئ الكتب PDF الأصلي من الجهاز/);
-assert.match(gate, /NativePdfLibraryActivity::class\.java/,
-  "The library gateway opens the new native PDF reader.");
-assert.match(gate, /المكتبة الكاملة الحالية/);
-assert.match(gate, /LegacyWebActivity::class\.java/,
-  "The complete existing library remains available during migration.");
+assert.match(gate, /NativeLibraryActivity::class\.java/,
+  "The visible library gateway opens the native encrypted PDF collection.");
+assert.match(gate, /مكتبة أنوار الأصلية/);
+assert.doesNotMatch(gate, /LegacyWebActivity/,
+  "The visible library gateway no longer routes into the legacy web shell.");
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
 
