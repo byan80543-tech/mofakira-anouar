@@ -42,10 +42,18 @@ assert.match(activity, /takePersistableUriPermission\(uri, grantedFlags\)/,
   "The user-selected document grant can be retained for reopening the same file.");
 assert.match(activity, /OpenableColumns\.DISPLAY_NAME/,
   "The local reader displays the selected document name.");
-assert.match(activity, /getSharedPreferences\(PREFERENCES_NAME, MODE_PRIVATE\)/);
-assert.match(activity, /KEY_LAST_URI/);
-assert.match(activity, /KEY_LAST_NAME/);
-assert.match(activity, /KEY_LAST_PAGE/);
+assert.match(activity, /AnwarEncryptedStore\.read\(this, BOOKMARK_STORE_NAMESPACE\)/,
+  "The PDF reader stores its last-book bookmark using the Android Keystore-backed encrypted store.");
+assert.match(activity, /AnwarEncryptedStore\.write\(this, BOOKMARK_STORE_NAMESPACE, json\)/,
+  "The last file, name and page are persisted as an authenticated encrypted bookmark.");
+assert.match(activity, /persistEncryptedBookmark\(bookmark\)/);
+assert.match(activity, /migrateLegacyBookmark\(\)/,
+  "Older plaintext bookmark metadata is migrated rather than discarded.");
+assert.match(activity, /\.remove\(LEGACY_KEY_LAST_URI\)[\s\S]*?\.commit\(\)/,
+  "The old plaintext bookmark is removed only after encryption succeeds.");
+assert.doesNotMatch(activity, /preferences\.edit\(\)\.(putString|putInt)/,
+  "The reader no longer writes last-document metadata to plaintext preferences.");
+assert.match(activity, /BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"/);
 assert.match(activity, /private fun openLastDocument\(\)/);
 assert.match(activity, /private fun changePage\(delta: Int\)/);
 assert.match(activity, /private fun renderCurrentPage\(\)/);
