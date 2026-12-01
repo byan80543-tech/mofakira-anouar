@@ -58,9 +58,9 @@ fakePort.onmessage({ data: JSON.stringify({ type: 'ANWAR_ADHAN_STATUS', message:
 assert.ok(bridgeEvents.some(event => event.type === 'anwar-native-adhan-status'),
   'native status updates are dispatched from the established MessagePort');
 
-assert.match(bridge, /TRUSTED_TWA_SOURCE_ORIGIN = 'https:\\/\\/mofakira-anouar\\.pages\\.dev'/,
+assert.ok(bridge.includes("const TRUSTED_TWA_SOURCE_ORIGIN = 'https://mofakira-anouar.pages.dev';"),
   'the page expects the HTTPS source origin declared by Digital Asset Links');
-assert.doesNotMatch(bridge, /android-app:\\/\\/com\\.anwar\\.mofakira\\.twa/,
+assert.ok(!bridge.includes('android-app://com.anwar.mofakira.twa'),
   'the page does not mistake an android-app URI for the TWA postMessage source origin');
 assert.match(bridge, /event\.origin !== TRUSTED_ANDROID_ORIGIN/,
   'untrusted window messages are rejected before a MessagePort is accepted');
@@ -110,7 +110,7 @@ assert.equal(target[0].target.sha256_cert_fingerprints[0],
 
 assert.match(launcher, /requestPostMessageChannel\(\s*SITE_ORIGIN,\s*SITE_ORIGIN/,
   'the native app requests the channel for the original verified site');
-assert.match(launcher, /session\\.validateRelationship/,
+assert.ok(launcher.includes('session.validateRelationship('),
   'the launcher explicitly validates the TWA source origin');
 assert.match(launcher, /originValidated/,
   'the native bridge is gated on successful origin validation');
