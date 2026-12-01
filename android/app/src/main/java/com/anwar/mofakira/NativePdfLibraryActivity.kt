@@ -289,8 +289,8 @@ class NativePdfLibraryActivity : Activity() {
             } else {
                 0
             }
-            persistCurrentBookmark()
-            statusLabel.text = "كتاب محلي: " + currentName
+            val bookmarkSaved = persistCurrentBookmark()
+            statusLabel.text = if (bookmarkSaved) "كتاب محلي: " + currentName else "تم فتح الكتاب، لكن تعذّر حفظ علامة الصفحة المشفرة."
             updatePageControls(enabled = true)
             renderCurrentPage()
         } catch (error: Exception) {
@@ -458,17 +458,19 @@ class NativePdfLibraryActivity : Activity() {
         }
     }
 
-    private fun persistCurrentBookmark() {
-        val uri = currentUri ?: return
+    private fun persistCurrentBookmark(): Boolean {
+        val uri = currentUri ?: return false
         val bookmark = ReaderBookmark(
             uri.toString(),
             currentName.take(MAX_BOOKMARK_NAME_LENGTH).ifBlank { "كتاب PDF" },
             currentPage.coerceIn(0, MAX_PDF_PAGES - 1)
         )
-        try {
+        return try {
             persistEncryptedBookmark(bookmark)
+            true
         } catch (error: Exception) {
             statusLabel.text = "تعذّر حفظ علامة الصفحة المشفرة."
+            false
         }
     }
 
