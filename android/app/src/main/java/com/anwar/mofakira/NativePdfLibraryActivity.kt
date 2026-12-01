@@ -283,17 +283,13 @@ class NativePdfLibraryActivity : Activity() {
             }
             currentUri = uri
             currentName = queryDisplayName(uri) ?: preferredName ?: uri.lastPathSegment ?: "كتاب PDF"
-            val storedUri = preferences.getString(KEY_LAST_URI, null)
-            currentPage = if (restoreLastPage && storedUri == uri.toString()) {
-                preferences.getInt(KEY_LAST_PAGE, 0).coerceIn(0, renderer.pageCount - 1)
+            val storedBookmark = readBookmark()
+            currentPage = if (restoreLastPage && storedBookmark?.uri == uri.toString()) {
+                storedBookmark.page.coerceIn(0, renderer.pageCount - 1)
             } else {
                 0
             }
-            preferences.edit()
-                .putString(KEY_LAST_URI, uri.toString())
-                .putString(KEY_LAST_NAME, currentName)
-                .putInt(KEY_LAST_PAGE, currentPage)
-                .apply()
+            persistCurrentBookmark()
             statusLabel.text = "كتاب محلي: " + currentName
             updatePageControls(enabled = true)
             renderCurrentPage()
