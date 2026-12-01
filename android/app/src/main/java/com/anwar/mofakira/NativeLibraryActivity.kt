@@ -207,10 +207,18 @@ class NativeLibraryActivity : Activity() {
             next.add(0, Book(UUID.randomUUID().toString(), value, title, System.currentTimeMillis()))
         }
         persistBooks(next)
-        if (storageAvailable) {
-            status.text = "أُضيف الكتاب إلى مكتبتك المحلية."
-            openBook(next.first())
+        if (!storageAvailable) {
+            // Do not retain a document permission when its encrypted index
+            // entry could not be committed and verified.
+            runCatching {
+                contentResolver.releasePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            return
         }
+        status.text = "أُضيف الكتاب إلى مكتبتك المحلية."
+        openBook(next.first())
     }
 
     private fun persistBooks(next: List<Book>) {
