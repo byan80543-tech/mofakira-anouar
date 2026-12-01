@@ -133,8 +133,10 @@ assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/,
   'the native screen can request Android exact-alarm access itself');
 assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/,
   'the native screen can request Android notification permission itself');
-assert.match(nativePrayer, /LegacyWebActivity::class\.java/,
-  'all remaining legacy services stay reachable from the native prayer screen');
+assert.match(nativePrayer, /ReligiousGateActivity::class\\.java/,
+  'the native prayer screen returns to the native religious services gateway');
+assert.doesNotMatch(nativePrayer, /LegacyWebActivity/,
+  'the native prayer screen does not route into the legacy web shell');
 assert.match(prayerSettings, /fun updateNative\(/,
   'native controls persist to the same prayer preference store as the legacy bridge');
 assert.match(localCalculator, /"الحسيمة"/,
