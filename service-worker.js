@@ -4,7 +4,7 @@
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-01-v268';
+const CACHE_NAME='anwar-shell-2026-12-01-v269';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

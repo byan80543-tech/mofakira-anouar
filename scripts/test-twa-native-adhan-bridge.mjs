@@ -86,12 +86,20 @@ assert.match(bridge, /nativePort\.postMessage\(payload\)/,
 assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
   'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
 
-const bridgeScript = html.indexOf('twa-native-bridge.js?v=20261201-1');
-const prayerScript = html.indexOf('prayer-times.js?v=20261130-1');
+const bridgeScript = html.search(/<script[^>]+src=["'][^"']*twa-native-bridge\.js\?v=\d{8}-\d+["'][^>]*>/);
+const prayerScript = html.search(/<script[^>]+src=["'][^"']*prayer-times\.js\?v=\d{8}-\d+["'][^>]*>/);
 assert.ok(bridgeScript >= 0 && prayerScript > bridgeScript,
   'native bridge loads before the prayer controller');
 assert.match(prayer, /type:'ANWAR_ADHAN_SETTINGS'/,
   'the prayer controller sends a typed native settings envelope');
+assert.match(prayer, /settings\.enabled&&!nativeAdhanReady\(\)/,
+  'the TWA page never runs the JavaScript auto-adhan timer after the native bridge is ready');
+assert.match(prayer, /type:'ANWAR_ADHAN_TEST'/,
+  'the explicit test button requests playback from the Android service');
+assert.match(launcher, /ANWAR_ADHAN_TEST/,
+  'the native launcher routes test playback to the Android service');
+assert.match(playback, /EXTRA_TEST/,
+  'an explicit user test can play without enabling automatic prayer alarms');
 assert.match(prayer, /events:buildNativeScheduleEvents\(\)/,
   'the Android process receives a complete locally calculated prayer schedule');
 assert.match(prayer, /for\(let offset=0;offset<180;offset\+\+\)/,
@@ -180,6 +188,7 @@ assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
   'the sanitized Pages build requires the native messaging relationship');
 
-assert.match(worker, /anwar-shell-2026-12-01-v268/);
+const shellRevision = worker.match(/anwar-shell-2026-12-01-v(\d+)/);
+assert.ok(shellRevision && Number(shellRevision[1]) >= 269, 'TWA bridge update ships in the refreshed offline app shell');
 assert.match(worker, /\.\/twa-native-bridge\.js/);
 console.log('TWA native adhan bridge tests passed: origin authentication, local six-month schedule, encrypted settings, exact alarms and verified local foreground playback.');
