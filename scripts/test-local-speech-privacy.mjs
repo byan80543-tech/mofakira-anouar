@@ -9,6 +9,7 @@ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const headers=fs.readFileSync(new URL('../_headers',import.meta.url),'utf8');
 const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
 const core=fs.readFileSync(new URL('../app-core.js',import.meta.url),'utf8');
+const privacy=JSON.parse(fs.readFileSync(new URL('../privacy-security.json',import.meta.url),'utf8'));
 
 class LocalRecognizer {
   constructor(){this.lang='';this.started=false}
@@ -67,6 +68,10 @@ assert.match(worker,/\.\/local-speech-privacy\.js/,'the local speech privacy gat
 assert.match(worker,/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/,'the offline shell uses a dated, versioned release cache');
 assert.match(html,/لا يبدأ الميكروفون إلا عندما يدعم المتصفح المعالجة على الجهاز نفسه/,'tasbih explains that microphone access requires on-device processing support');
 assert.doesNotMatch(html,/قد يرسل المتصفح الصوت إلى خدمة التعرف التابعة له/,'the obsolete remote-processing disclosure is removed after local-only enforcement');
+assert.equal(privacy.permissions_and_input.tasbih_voice_recognition.enforces_on_device_processing,true,'the machine-readable privacy profile matches the enforced local-only tasbih path');
+assert.equal(privacy.permissions_and_input.tasbih_voice_recognition.requires_processLocally,true,'the privacy profile records the browser local-processing requirement');
+assert.equal(privacy.permissions_and_input.tasbih_voice_recognition.fails_closed_when_unavailable,true,'the privacy profile records fail-closed behavior');
+assert.equal(privacy.permissions_and_input.tasbih_voice_recognition.browser_provider_may_receive_audio,false,'the tasbih path has no remote speech fallback');
 
 console.log('PASS: writing dictation is removed; tasbih voice starts only through the on-device gate and fails closed on network recognition errors.');
 
