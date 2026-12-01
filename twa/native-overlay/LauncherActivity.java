@@ -31,6 +31,8 @@ public final class LauncherActivity extends Activity {
     private boolean serviceBound;
     private boolean launchedTwa;
     private boolean returnedFromTwa;
+    private boolean originValidated;
+    private boolean navigationFinished;
     private boolean channelReady;
     private boolean channelRequestPending;
 
@@ -38,11 +40,13 @@ public final class LauncherActivity extends Activity {
         @Override
         public void onNavigationEvent(int navigationEvent, Bundle extras) {
             if (navigationEvent == NAVIGATION_STARTED) {
+                navigationFinished = false;
                 channelReady = false;
                 channelRequestPending = false;
                 return;
             }
             if (navigationEvent == NAVIGATION_FINISHED) {
+                navigationFinished = true;
                 requestBridgeChannel();
             }
         }
@@ -52,11 +56,14 @@ public final class LauncherActivity extends Activity {
                                                     boolean result, Bundle extras) {
             if (relation == CustomTabsService.RELATION_USE_AS_ORIGIN
                     && SITE_ORIGIN.equals(requestedOrigin)) {
+                originValidated = result;
                 Log.i(TAG, "TWA use_as_origin relationship verified: " + result);
                 if (!result) {
                     channelReady = false;
                     channelRequestPending = false;
                     Log.e(TAG, "Digital Asset Links did not authorize this Android app origin.");
+                } else {
+                    requestBridgeChannel();
                 }
             }
         }
@@ -87,6 +94,11 @@ public final class LauncherActivity extends Activity {
                 return;
             }
             ACTIVE_SESSION = session;
+            boolean validationRequested = session.validateRelationship(
+                    CustomTabsService.RELATION_USE_AS_ORIGIN, SITE_ORIGIN, new Bundle());
+            if (!validationRequested) {
+                Log.e(TAG, "Unable to request Digital Asset Links use_as_origin validation.");
+            }
             launchTrustedActivity();
         }
 
@@ -94,6 +106,8 @@ public final class LauncherActivity extends Activity {
         public void onServiceDisconnected(ComponentName name) {
             client = null;
             session = null;
+            originValidated = false;
+            navigationFinished = false;
             channelReady = false;
         }
     };
@@ -116,7 +130,7 @@ public final class LauncherActivity extends Activity {
     }
 
     private void requestBridgeChannel() {
-        if (session == null || channelReady || channelRequestPending) return;
+        if (session == null || !originValidated || !navigationFinished || channelReady || channelRequestPending) return;
         channelRequestPending = true;
         boolean accepted = session.requestPostMessageChannel(
                 SITE_ORIGIN, SITE_ORIGIN, new Bundle());
