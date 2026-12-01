@@ -654,19 +654,24 @@ async function submitVaultForm(event,suppliedPassword){
    return;
   }
 
-  let envelope=null,unlocked=null,restoredState=null,recoveredFromBackup=false,hasEncryptedPreferences=false,candidateError=null;
+  let envelope=null,unlocked=null,restoredState=null,recoveredFromBackup=false,recoveredFromMirror=false,hasEncryptedPreferences=false,candidateError=null;
   for(const candidate of [{key:VAULT_STORAGE_KEY,backup:false},{key:VAULT_BACKUP_KEY,backup:true}]){
-   const raw=await AnwarVaultStorage.get(candidate.key);
-   if(raw===null)continue;
-   try{
-    const candidateEnvelope=JSON.parse(raw);
-    const candidateUnlocked=await AnwarVaultCrypto.decryptEnvelope(password,candidateEnvelope);
-    const candidateDecoded=JSON.parse(candidateUnlocked.plaintext);
-    const candidateHasPreferences=!!(candidateDecoded&&typeof candidateDecoded==='object'&&!Array.isArray(candidateDecoded)&&hasOwn(candidateDecoded,'preferences')&&candidateDecoded.preferences&&typeof candidateDecoded.preferences==='object'&&!Array.isArray(candidateDecoded.preferences));
-    const candidateState=readStoredState(candidateUnlocked.plaintext);
-    envelope=candidateEnvelope;unlocked=candidateUnlocked;restoredState=candidateState;
-    hasEncryptedPreferences=candidateHasPreferences;recoveredFromBackup=candidate.backup;break;
-   }catch(error){candidateError=error;console.warn('تجاوزنا سجل خزنة لم يجتز التحقق الكامل',candidate.key,error)}
+   const storedCandidates=await AnwarVaultStorage.getCandidates(candidate.key);
+   for(const storedCandidate of storedCandidates){
+    try{
+     const candidateEnvelope=JSON.parse(storedCandidate.value);
+     const candidateUnlocked=await AnwarVaultCrypto.decryptEnvelope(password,candidateEnvelope);
+     const candidateDecoded=JSON.parse(candidateUnlocked.plaintext);
+     const candidateHasPreferences=!!(candidateDecoded&&typeof candidateDecoded==='object'&&!Array.isArray(candidateDecoded)&&hasOwn(candidateDecoded,'preferences')&&candidateDecoded.preferences&&typeof candidateDecoded.preferences==='object'&&!Array.isArray(candidateDecoded.preferences));
+     const candidateState=readStoredState(candidateUnlocked.plaintext);
+     envelope=candidateEnvelope;unlocked=candidateUnlocked;restoredState=candidateState;
+     hasEncryptedPreferences=candidateHasPreferences;
+     recoveredFromBackup=candidate.backup;
+     recoveredFromMirror=storedCandidate.source==='localStorage';
+     break;
+    }catch(error){candidateError=error;console.warn('تجاوزنا نسخة خزنة لم تجتز التحقق الكامل',candidate.key,storedCandidate.source,error)}
+   }
+   if(unlocked)break;
   }
   if(!unlocked)throw new Error(candidateError
    ?'لم تُفتح الخزنة. تعذّر التحقق من السجل الأساسي والنسخة الاحتياطية؛ احتفظ بملفاتك ولا تمسح بيانات الموقع.'
@@ -685,7 +690,7 @@ async function submitVaultForm(event,suppliedPassword){
    catch(migrationError){vaultUnlocked=false;vaultKey=null;vaultTemplate=null;S=emptyStorageState();throw new Error('تم التحقق من كلمة المرور، لكن تعذّر حفظ إعداداتك القديمة داخل الخزنة. احتفظنا بنسخها القديمة؛ أعد المحاولة بعد إتاحة التخزين.')}
   }
   let primaryRepairSucceeded=true;
-  if(recoveredFromBackup&&!migratedPreferences){
+  if((recoveredFromBackup||recoveredFromMirror)&&!migratedPreferences){
    try{await AnwarVaultStorage.set(VAULT_STORAGE_KEY,JSON.stringify(envelope))}
    catch(repairError){primaryRepairSucceeded=false;console.warn('فُتحت النسخة الاحتياطية المتحقق منها، لكن تعذّر إصلاح السجل الأساسي.',repairError)}
   }
