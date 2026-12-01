@@ -30,11 +30,11 @@ assert.match(notebook, /الخدمات القرآنية والدينية/);
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'the native notebook exposes the native prayer screen directly');
 assert.match(notebook, /ReligiousGateActivity::class\.java/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
-assert.match(religiousGate, /NativeAudioActivity::class\\.java/,
+assert.match(religiousGate, /NativeAudioActivity::class\.java/,
   'Quran, radio, lessons and devotional audio route to the native Media3 screen');
-assert.match(religiousGate, /NativeAdhkarActivity::class\\.java/);
-assert.match(religiousGate, /NativeTasbihActivity::class\\.java/);
-assert.match(religiousGate, /NativeLibraryActivity::class\\.java/,
+assert.match(religiousGate, /NativeAdhkarActivity::class\.java/);
+assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
+assert.match(religiousGate, /NativeLibraryActivity::class\.java/,
   'the library route is native and local');
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/,
   'the visible religious gateway no longer routes to the legacy web shell');
