@@ -14,10 +14,14 @@ const validState=JSON.stringify({
  preferences:{radio:{reciter:'',surah:1},readerAdvance:'c',tasbih:{count:0,dhikr:'أستغفر الله',customDhikrs:[],removedOfficialDhikrs:[]}}
 });
 
-function harness({primary='{"id":"primary"}',backup='{"id":"backup"}',invalidPrimary='json',failRepair=false}={}){
+function harness({primary='{"id":"primary"}',backup='{"id":"backup"}',primaryMirror=null,backupMirror=null,invalidPrimary='json',failRepair=false}={}){
  const records=new Map([
   ['anwar_vault_v1',primary],
   ['anwar_vault_backup_v1',backup]
+ ]);
+ const mirrors=new Map([
+  ...(primaryMirror===null?[]:[['anwar_vault_v1',primaryMirror]]),
+  ...(backupMirror===null?[]:[['anwar_vault_backup_v1',backupMirror]])
  ]);
  const elements={
   vaultPassword:{value:'Correct horse battery staple',disabled:false},
@@ -41,10 +45,18 @@ function harness({primary='{"id":"primary"}',backup='{"id":"backup"}',invalidPri
   S:{notes:[],theme:'',palette:'blue',wallColor:'mist',paperColor:'white',days:[],preferences:{}},
   AnwarVaultStorage:{
    async get(key){return records.has(key)?records.get(key):null},
+   async getCandidates(key){
+    const candidates=[];
+    const databaseValue=records.get(key);
+    const mirrorValue=mirrors.get(key);
+    if(typeof databaseValue==='string'&&databaseValue)candidates.push({value:databaseValue,source:'indexedDB'});
+    if(typeof mirrorValue==='string'&&mirrorValue&&!candidates.some(item=>item.value===mirrorValue))candidates.push({value:mirrorValue,source:'localStorage'});
+    return candidates;
+   },
    async set(key,value){
     calls.repairs.push(key);
     if(failRepair&&key==='anwar_vault_v1')throw new Error('simulated primary repair failure');
-    records.set(key,String(value));return true;
+    records.set(key,String(value));mirrors.set(key,String(value));return true;
    },
    async remove(key){records.delete(key);return true}
   },
@@ -88,6 +100,16 @@ for(const type of ['primary-json-broken','primary-state-broken']){
  assert.equal(h.records.get('anwar_vault_v1'),h.records.get('anwar_vault_backup_v1'),type+' verified backup repairs the primary envelope');
  assert.equal(h.sandbox.vaultTemplate.id,'backup',type+' keeps the recovered backup as the active template');
 }
+
+const mirrorRecovery=harness({
+ primary:JSON.stringify({id:'primary-json-broken'}),
+ primaryMirror:JSON.stringify({id:'backup'})
+});
+await mirrorRecovery.run({preventDefault(){}});
+assert.equal(mirrorRecovery.calls.finished,true,'a valid newer local mirror is tried after a damaged IndexedDB primary');
+assert.deepEqual(mirrorRecovery.calls.decryptAttempts,['primary-json-broken','backup'],'the IndexedDB record is validated before the local mirror is tried');
+assert.equal(JSON.parse(mirrorRecovery.records.get('anwar_vault_v1')).id,'backup','the verified mirror repairs the damaged IndexedDB record instead of being overwritten by an older backup');
+assert.ok(mirrorRecovery.calls.toasts.some(message=>message.includes('نسخة مشفرة سليمة')),'mirror recovery is reported clearly to the owner');
 
 const repairFailure=harness({primary:JSON.stringify({id:'primary-state-broken'}),failRepair:true});
 await repairFailure.run({preventDefault(){}});
