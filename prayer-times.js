@@ -386,6 +386,7 @@
   try{return bridge.postMessage(JSON.stringify(payload))!==false}catch(_e){return false}
  }
  window.addEventListener('anwar-native-bridge-ready',()=>{
+  if(!audio.paused)audio.pause();
   if(settings.enabled&&syncNativeBackground()){
    setStatus('تم تحديث جدول الأذان المحلي على Android.');
    status.dataset.state='success';
@@ -532,7 +533,21 @@
  }
  function alreadyPlayed(key){return settings.lastPlayedKey===key}
  function markPlayed(key){settings.lastPlayedKey=String(key||'').slice(0,180);persist()}
+ function nativeAdhanReady(){
+  return !!(window.AnwarAdhanBridge&&window.AnwarAdhanBridge.ready===true&&typeof window.AnwarAdhanBridge.postMessage==='function');
+ }
  async function playAdhan(prayer,isTest){
+  if(nativeAdhanReady()){
+   if(!isTest)return false;
+   const sent=window.AnwarAdhanBridge.postMessage({
+    type:'ANWAR_ADHAN_TEST',
+    version:1
+   });
+   setStatus(sent?'أُرسل اختبار الأذان إلى مشغّل Android الأصلي.':'تعذّر إرسال اختبار الأذان إلى Android.');
+   if(!sent)status.dataset.state='error';
+   else status.dataset.state='pending';
+   return sent;
+  }
   if(!isTest&&!settings.enabled)return false;
   if(!audio.paused&&!audio.ended){if(isTest)setStatus('الأذان يعمل بالفعل.');return false;}
   audio.volume=settings.volume;
@@ -552,7 +567,7 @@
  audio.addEventListener('error',()=>setStatus('تعذّر تحميل صوت الأذان.'));
  function tick(){
   const now=Date.now(),events=eventList();
-  if(settings.enabled){
+  if(settings.enabled&&!nativeAdhanReady()){
    events.forEach(event=>{
     const key=event.date+'|'+event.key+'|'+settings.city+'|'+settings.country;
     if(lastTick<event.at&&now>=event.at&&now-event.at<=180000&&!alreadyPlayed(key)){
