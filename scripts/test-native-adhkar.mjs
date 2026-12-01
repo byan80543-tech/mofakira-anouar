@@ -48,13 +48,23 @@ assert.match(activity, /LegacyWebActivity::class\.java/,
   'the previous web notebook remains reachable for older notes and its font catalogue');
 assert.match(legacy, /WEB_MESSAGE_LISTENER/,
   'the existing web compatibility activity is retained');
-assert.match(generator, /official-adhkar\\.js/);
-assert.match(generator, /android.*app.*src.*main.*assets.*official-adhkar\\.json/);
-assert.match(gradle, /generateNativeAdhkarCatalog/);
-assert.match(gradle, /dependsOn\\(syncAnwarWebAssets, generateNativeAdhkarCatalog\\)/);
-assert.match(validation, /node scripts\\/test-native-adhkar\\.mjs/);
-assert.match(validation, /node scripts\\/generate-native-adhkar-catalog\\.mjs/);
-assert.match(release, /actions\\/setup-node/);
+assert.ok(activity.includes('assets.open("official-adhkar.json")'),
+  'the native screen reads the bundled official catalog without a network request');
+for (const period of ['PERIOD_MORNING', 'PERIOD_EVENING', 'PERIOD_DAILY', 'PERIOD_TASBIH']) {
+  assert.ok(activity.includes(period), 'native catalog supports ' + period);
+}
+for (const label of ['أذكار الصباح', 'أذكار المساء', 'أذكار يومية', 'أذكار التسبيح']) {
+  assert.ok(activity.includes(label), 'native catalog exposes ' + label);
+}
+assert.ok(activity.includes('item.source') && activity.includes('item.occasion') && activity.includes('item.count'),
+  'native catalog preserves source, occasion and stated repetition count');
+assert.ok(generator.includes('official-adhkar.js'));
+assert.ok(generator.includes("android', 'app', 'src', 'main', 'assets', 'official-adhkar.json"));
+assert.ok(gradle.includes('generateNativeAdhkarCatalog'));
+assert.ok(gradle.includes('dependsOn(syncAnwarWebAssets, generateNativeAdhkarCatalog)'));
+assert.ok(validation.includes('node scripts/test-native-adhkar.mjs'));
+assert.ok(validation.includes('node scripts/generate-native-adhkar-catalog.mjs'));
+assert.ok(release.includes('actions/setup-node'));
 assert.match(gradle, /versionCode = 19/);
 assert.ok(gradle.includes('versionName = "0.10.0"'));
 assert.match(migration, /أذكار التحصين الشخصية/);
