@@ -5,11 +5,13 @@ on:
   pull_request:
     paths:
       - "ANDROID-TASBIH/**"
+      - "scripts/test-tasbihatak-ui.mjs"
       - ".github/workflows/android-tasbih-build.yml"
   push:
     branches: [main]
     paths:
       - "ANDROID-TASBIH/**"
+      - "scripts/test-tasbihatak-ui.mjs"
       - ".github/workflows/android-tasbih-build.yml"
 
 permissions:
@@ -47,6 +49,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           gradle-version: "8.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Validate standalone Tasbihatak UI and local-only actions
+        run: node scripts/test-tasbihatak-ui.mjs
+        working-directory: .
       - name: Restore stable debug signing key
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
