@@ -53,6 +53,11 @@ function harness({primary='{"id":"primary"}',backup='{"id":"backup"}',primaryMir
     if(typeof mirrorValue==='string'&&mirrorValue&&!candidates.some(item=>item.value===mirrorValue))candidates.push({value:mirrorValue,source:'localStorage'});
     return candidates;
    },
+   async repair(key,value){
+    calls.repairs.push(key);
+    if(failRepair&&key==='anwar_vault_v1')throw new Error('simulated primary repair failure');
+    records.set(key,String(value));mirrors.set(key,String(value));return true;
+   },
    async set(key,value){
     calls.repairs.push(key);
     if(failRepair&&key==='anwar_vault_v1')throw new Error('simulated primary repair failure');
@@ -107,16 +112,6 @@ const mirrorRecovery=harness({
 });
 await mirrorRecovery.run({preventDefault(){}});
 assert.equal(mirrorRecovery.calls.finished,true,'a valid newer local mirror is tried after a damaged IndexedDB primary');
-assert.deepEqual(mirrorRecovery.calls.decryptAttempts,['primary-json-broken','backup'],'the IndexedDB record is validated before the local mirror is tried');
-assert.equal(JSON.parse(mirrorRecovery.records.get('anwar_vault_v1')).id,'backup','the verified mirror repairs the damaged IndexedDB record instead of being overwritten by an older backup');
-assert.ok(mirrorRecovery.calls.toasts.some(message=>message.includes('نسخة مشفرة سليمة')),'mirror recovery is reported clearly to the owner');
-
-const mirrorRecovery=harness({
- primary:JSON.stringify({id:'primary-json-broken'}),
- primaryMirror:JSON.stringify({id:'backup'})
-});
-await mirrorRecovery.run({preventDefault(){}});
-assert.equal(mirrorRecovery.calls.finished,true,'a valid local mirror is tried after a damaged IndexedDB primary');
 assert.deepEqual(mirrorRecovery.calls.decryptAttempts,['primary-json-broken','backup'],'the IndexedDB record is validated before the local mirror is tried');
 assert.equal(JSON.parse(mirrorRecovery.records.get('anwar_vault_v1')).id,'backup','the verified mirror repairs the damaged IndexedDB record instead of being overwritten by an older backup');
 assert.ok(mirrorRecovery.calls.toasts.some(message=>message.includes('نسخة مشفرة سليمة')),'mirror recovery is reported clearly to the owner');
