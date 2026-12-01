@@ -625,7 +625,7 @@ class NativeNotebookActivity : FragmentActivity() {
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
             "استيراد نسخة مشفرة",
-            "فتح الخدمات الكاملة"
+            "فتح مكتبة أنوار الأصلية"
         )
         AlertDialog.Builder(this)
             .setTitle("أرشيف أنوار")
@@ -634,7 +634,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     0 -> showNativeBookExportOptions()
                     1 -> exportPortableBackup()
                     2 -> selectBackupFile()
-                    3 -> startActivity(Intent(this, LegacyWebActivity::class.java))
+                    3 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
                 }
             }
             .setNegativeButton("إغلاق", null)
