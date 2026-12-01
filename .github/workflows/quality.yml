@@ -122,6 +122,8 @@ jobs:
         run: python3 scripts/test_html_inspector.py
       - name: Test HTML and URL safety regression cases
         run: node scripts/test-html-safety.mjs
+      - name: Test safe preview of imported PDF and image files
+        run: node scripts/test-book-file-preview.mjs
       - name: Validate project origin record and privacy-safe attribution marker
         run: node scripts/test-origin-attribution.mjs
       - name: Validate manifest, icons, HTML IDs and JavaScript syntax
