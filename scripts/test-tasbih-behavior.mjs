@@ -131,6 +131,8 @@ function buildApp(options={}){
   start(){this.started=(this.started||0)+1}
   stop(){this.stopped=(this.stopped||0)+1}
  }
+ MockSpeechRecognition.prototype.processLocally=false;
+ MockSpeechRecognition.available=()=>Promise.resolve('available');
  const sandbox={
   document,window:null,globalThis:null,Date:MockDate,AnwarPrivatePreferences:preferences,
   requestAnimationFrame(callback){const id=++timerSequence;frames.set(id,callback);return id},
@@ -424,6 +426,7 @@ assert.ok(!fontLayer.includes('#rd #tasbihPanel{'),'the stable tasbih frame geom
 
 const recognition=app.recognitions[0];
 assert.equal(recognition.lang,'ar-SA','speech recognition prefers the visitor’s Moroccan Arabic locale');
+assert.equal(recognition.processLocally,true,'the voice recognizer is forced to process audio on-device before microphone start');
 app.nodes.tasbihDhikr.value='سبحان الله';
 app.nodes.tasbihDhikr.dispatch('change');
 app.nodes.tasbihVoice.click();
@@ -529,14 +532,11 @@ networkApp.nodes.tasbihDhikr.dispatch('change');
 networkApp.nodes.tasbihVoice.click();
 const networkRecognition=networkApp.recognitions[0];
 networkRecognition.onerror({error:'network'});
-assert.equal(networkApp.nodes.tasbihVoiceState.textContent,'جارٍ تشغيل الميكروفون','a temporary speech-service network error keeps voice counting recoverable');
+assert.equal(networkApp.nodes.tasbihVoiceState.textContent,'تعذّرت المعالجة الصوتية المحلية','a network error fails closed instead of attempting remote speech recognition');
 networkRecognition.onend();
 networkApp.flushTimers();
-assert.equal(networkRecognition.started,2,'the voice counter automatically starts a new session after a network interruption');
-networkRecognition.onstart();
-const recoveredPhrase={0:{transcript:'سبحان الله'},length:1,isFinal:true};
-networkRecognition.onresult({resultIndex:0,results:[recoveredPhrase]});
-assert.equal(count(networkApp),1,'voice counting resumes after the automatic network recovery');
+assert.equal(networkRecognition.started,1,'the voice counter never retries through a network speech service');
+assert.equal(networkApp.nodes.tasbihVoiceButtonLabel.textContent,'ابدأ العد الصوتي','the user can manually start a new local-only session later');
 
 // A broken speech-recognition constructor must not disable the manual tasbih.
 const brokenVoice=buildApp({throwRecognition:true});
