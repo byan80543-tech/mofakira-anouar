@@ -2,10 +2,10 @@
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
- * v276 refreshes the verified vault storage and app-core asset cache keys.
+ * v277 refreshes the verified vault recovery and local-only tasbih speech paths.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-01-v276';
+const CACHE_NAME='anwar-shell-2026-12-01-v277';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
