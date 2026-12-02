@@ -137,7 +137,7 @@ const staleShellAssets = [];
 const workerTimestamp = lastModifiedTimestamp('service-worker.js');
 const assetPattern = /['"](\.\/[^'"]+)['"]/g;
 for (const match of shellBlock[1].matchAll(assetPattern)) {
-  const relativePath = path.normalize(match[1].replace(/^\.\//, ''));
+  const relativePath = path.normalize(match[1].split(/[?#]/, 1)[0].replace(/^\.\//, ''));
   const modifiedDate = lastModifiedDate(relativePath);
   const modifiedTimestamp = lastModifiedTimestamp(relativePath);
   if (cacheDate < modifiedDate) {
