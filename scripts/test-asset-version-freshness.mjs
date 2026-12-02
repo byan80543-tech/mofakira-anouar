@@ -17,31 +17,39 @@ function readRepoFile(relativePath) {
 // Untracked files and checkouts without any commit history still fail.
 function lastModifiedValue(relativePath, format, pattern, description) {
   const options = { cwd: root, encoding: 'utf8' };
-  let value = execFileSync(
+  const pathValue = execFileSync(
     'git',
     ['log', '-1', `--format=${format}`, '--', relativePath],
     options
   ).trim();
 
-  if (!value) {
-    execFileSync('git', ['ls-files', '--error-unmatch', '--', relativePath], options);
-    value = execFileSync(
-      'git',
-      ['log', '-1', `--format=${format}`, 'HEAD'],
-      options
-    ).trim();
+  if (pathValue) {
+    assert.match(pathValue, pattern, `Git history returned invalid metadata for ${relativePath}`);
+    return { value: pathValue, usedHeadFallback: false };
   }
 
-  assert.match(value, pattern, `Git history is required to ${description} ${relativePath}`);
-  return value;
+  // Confirm the file is committed before using the checkout commit as a
+  // conservative date bound. Untracked files must never pass this check.
+  execFileSync('git', ['ls-files', '--error-unmatch', '--', relativePath], options);
+  const headValue = execFileSync(
+    'git',
+    ['log', '-1', `--format=${format}`, 'HEAD'],
+    options
+  ).trim();
+  assert.match(headValue, pattern, `Git history is required to ${description} ${relativePath}`);
+  return { value: headValue, usedHeadFallback: true };
 }
 
 function lastModifiedDate(relativePath) {
-  return lastModifiedValue(relativePath, '%cs', /^\d{4}-\d{2}-\d{2}$/, 'inspect');
+  return lastModifiedValue(relativePath, '%cs', /^\\d{4}-\\d{2}-\\d{2}$/, 'inspect').value;
 }
 
 function lastModifiedTimestamp(relativePath) {
-  return Number(lastModifiedValue(relativePath, '%ct', /^\d+$/, 'timestamp'));
+  const metadata = lastModifiedValue(relativePath, '%ct', /^\\d+$/, 'timestamp');
+  // HEAD is a safe date upper bound, but its timestamp may postdate the
+  // service-worker update in this same PR. Keep the date check and omit only
+  // the unavailable per-file timestamp comparison.
+  return metadata.usedHeadFallback ? null : Number(metadata.value);
 }
 function dateFromVersion(value) {
   const match = /^(\d{4})(\d{2})(\d{2})/.exec(value);
