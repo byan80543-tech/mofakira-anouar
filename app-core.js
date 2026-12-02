@@ -1588,7 +1588,7 @@ function lines(){const L=[];pg.querySelectorAll(':scope>*').forEach(e=>{const t=
 function info(){
  if(!cur){$('info').textContent='';$('info').removeAttribute('title');return}
  const t=pg.innerText||'',w=(t.match(/\S+/g)||[]).length;
- let detail=\`قراءة ≈ \${Math.max(1,Math.round(w/180))} د\`;
+ let detail='قراءة ≈ '+Math.max(1,Math.round(w/180))+' د';
  if(cur.type==='poem'){
   const L=lines();
   if(L.length){
@@ -1596,11 +1596,11 @@ function info(){
    const E=L.map(l=>cl(l).slice(-1).replace('ة','ه').replace('ى','ي')),c={};
    E.forEach(x=>c[x]=(c[x]||0)+1);
    const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0],bad=E.map((x,i)=>x!==top[0]?i+1:0).filter(Boolean);
-   detail+=\` · \${L.length} بيتًا · القافية: \${top[0]||'؟'}\`;
-   if(L.length>2)detail+=bad.length?\` · تخالف في: \${bad.join('، ')}\`:' · منتظمة ✓';
+   detail+=' · '+L.length+' بيتًا · القافية: '+(top[0]||'؟');
+   if(L.length>2)detail+=bad.length?' · تخالف في: '+bad.join('، '):' · منتظمة ✓';
   }
  }
- $('info').textContent=\`\${w} كلمة\`;
+ $('info').textContent=w+' كلمة';
  $('info').title=detail;
 }
 let pendingBefore=null;
