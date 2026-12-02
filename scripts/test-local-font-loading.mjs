@@ -41,7 +41,7 @@ assert.ok((html.match(/app-core\.js\?v=20261201-89/g)||[]).length>=2,
   'both app-core references use the new asset revision');
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
-const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-2026-12-01-v(\d+)';/);
+const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
 assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
   'service worker shell cache revision includes the current offline security update');
 
