@@ -6,7 +6,6 @@
  * v280 rebuilds the shell for the December 2 writing-tools drawer refinement.
  * v282 refreshes the shell for the updated writing toolbar.
  */
-/* Temporary CI trigger; removed immediately after dispatch. */
 'use strict';
 const CACHE_NAME='anwar-shell-2026-12-02-v282';
 const APP_BASE=new URL('./',self.registration.scope);
