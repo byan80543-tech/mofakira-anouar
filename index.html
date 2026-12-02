@@ -5407,5 +5407,85 @@ dialog[open]>.float-head{display:none!important}
  #rib .rib-quick-button{transition:none!important}
 }
 </style>
+
+<style id="anwar-inline-ribbon-panels-v2">
+/* Tool groups expand in the toolbar flow; no floating sheets or overlays. */
+#rib{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;
+ align-items:start!important;
+ gap:0!important;
+ overflow:visible!important;
+}
+#rib>.rib-tabs{grid-row:1;min-width:0;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important}
+#rib>#rib-panels{
+ grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);
+ width:100%;min-width:0;max-width:100%;
+}
+#rib-panels .rib-pop{
+ position:static!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ transform:none!important;display:grid!important;grid-template-columns:minmax(0,1fr);
+ width:100%!important;min-width:0!important;max-width:none!important;
+ max-height:min(32dvh,260px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+ margin:7px 0 0!important;padding:9px 10px!important;
+ border:1px solid var(--bd)!important;border-radius:10px!important;
+ background:var(--sf)!important;box-shadow:none!important;
+ overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+#rib-panels .rib-pop[hidden]{display:none!important}
+#rib-panels .rib-pop::before{display:none!important;content:none!important}
+#rib-panels .rib-pop-title{position:sticky;top:-9px;z-index:2;background:var(--sf)}
+#rib-panels .rib-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#rib-panels .rib-controls>*{max-width:100%}
+#rib-panels #bookToolContent .book-tool-field{min-width:min(100%,220px)}
+#rib-panels #bookToolContent .book-tool-field input{min-width:0}
+#rib-panels #bookToolContent .book-tool-head::before,
+#rib-panels #bookToolContent .book-tool-head::after,
+#rib-panels #bookToolContent .book-tool-toggle::before,
+#rib-panels #bookToolContent .book-tool-toggle::after,
+#rib-panels #bookToolContent .book-tool-icon::before,
+#rib-panels #bookToolContent .book-tool-icon::after{content:none!important;display:none!important}
+#rib-panels #bookToolContent #addBookFile{width:auto;height:auto;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--mu);font:700 10px Cairo,Tahoma,sans-serif;box-shadow:none}
+
+#rib .rib-menu[open]>.rib-trigger{box-shadow:inset 0 -2px 0 var(--ac)}
+@media(max-width:800px){
+ #rib{gap:0!important}
+ #rib-panels .rib-pop{max-height:min(34dvh,240px)!important;padding:8px!important}
+ #rib-panels .rib-controls{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #rib-panels .rib-pop{scroll-behavior:auto!important}
+}
+</style>
+<script id="anwar-inline-ribbon-panels-v2-script">
+(()=>{
+ const rib=document.getElementById('rib');
+ if(!rib||rib.dataset.inlinePanelsReady==='true')return;
+ const tabs=rib.querySelector('.rib-tabs');
+ if(!tabs)return;
+ const host=document.createElement('div');
+ host.id='rib-panels';
+ host.setAttribute('aria-label','محتوى أدوات الكتابة');
+ rib.appendChild(host);
+ const menus=[...tabs.querySelectorAll(':scope > details.rib-menu')];
+ menus.forEach((menu,index)=>{
+  const summary=menu.querySelector(':scope > summary');
+  const panel=menu.querySelector(':scope > .rib-pop');
+  if(!summary||!panel)return;
+  if(!panel.id)panel.id='anwar-ribbon-panel-'+(index+1);
+  summary.setAttribute('aria-controls',panel.id);
+  summary.setAttribute('aria-expanded',String(menu.open));
+  panel.hidden=!menu.open;
+  host.appendChild(panel);
+  menu.addEventListener('toggle',()=>{
+   panel.hidden=!menu.open;
+   summary.setAttribute('aria-expanded',String(menu.open));
+  });
+ });
+ rib.dataset.inlinePanelsReady='true';
+})();
+</script>
+
 </body>
 </html>
