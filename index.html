@@ -3373,12 +3373,24 @@ dialog[open]>.float-head{display:none!important}
   <button id="listMore" class="render-more" type="button" hidden aria-controls="cards">عرض المزيد</button>
   <button id="new">+ عمل جديد</button>
  </section>
- <section id="area"><div id="pg" contenteditable="true" data-ph="ابدأ الكتابة هنا… استخدم زر «بيت» لكتابة الصدر والعجز"></div><div class="empty" id="em" style="display:none">اختر عملًا أو أنشئ عملًا جديدًا</div></section>
-</main>
-<div class="st"><span id="info"></span><span>تكبير <input type="range" id="zm" min="60" max="150" value="100"></span></div>
-
-<div class="rib" id="rib" aria-label="أدوات المفكرة">
- <div class="rib-tabs" role="group" aria-label="مجموعات أدوات الكتابة">
+ <section id="area">
+<div class="rib" id="rib" aria-label="أدوات مفكرة أنوار">
+ <div class="rib-tabs" role="group" aria-label="شريط أدوات الكتابة">
+ <details class="rib-menu rib-insert-menu" id="insertToolPanel" name="anwar-ribbon-menu">
+  <summary class="rib-trigger" aria-label="إدراج محتوى في النص" title="إدراج عناصر داخل الكتابة"><span aria-hidden="true">＋</span><small>إدراج</small></summary>
+  <div class="rib-pop">
+   <div class="rib-pop-title">إدراج داخل النص</div>
+   <div class="rib-controls"><button class="b" id="vs" title="إدراج بيت شعري من شطرين" aria-label="إدراج بيت شعري">📜 إدراج بيت</button>
+    <button class="b" data-c="insertUnorderedList" title="قائمة نقطية" aria-label="إدراج قائمة نقطية">• قائمة نقطية</button>
+    <button class="b" data-c="insertOrderedList" title="قائمة مرقمة" aria-label="إدراج قائمة مرقمة">1. قائمة مرقمة</button>
+   </div>
+  </div>
+ </details>
+ <div class="rib-quick-actions" role="group" aria-label="التنسيق السريع">
+  <button class="b rib-quick-button" type="button" data-c="bold" title="خط عريض" aria-label="تغليظ النص"><b>B</b></button>
+  <button class="b rib-quick-button" type="button" data-c="italic" title="خط مائل" aria-label="تمييل النص"><i>I</i></button>
+  <button class="b rib-quick-button" type="button" data-c="underline" title="تسطير" aria-label="تسطير النص"><u>U</u></button>
+ </div>
  <details class="rib-menu" name="anwar-ribbon-menu">
   <summary class="rib-trigger" aria-label="التنسيق" title="الخط والتنسيق"><span aria-hidden="true">Aa</span><small>تنسيق</small></summary>
   <div class="rib-pop">
@@ -3397,12 +3409,7 @@ dialog[open]>.float-head{display:none!important}
     <button type="button" class="paper-style-option" data-paper="poetry" aria-pressed="false"><span class="paper-preview preview-poetry"><i></i><i></i></span><span><b>الشعر العمودي</b><small>صدر وعجز بإطارين</small></span></button>
     <button type="button" class="paper-style-option" data-paper="framed" aria-pressed="false"><span class="paper-preview preview-framed"></span><span><b>مؤطرة</b><small>إطار أدبي رقيق</small></span></button>
    </div>
-   <div class="rib-pop-title">تنسيق النص</div>
-   <div class="rib-controls">
-    <button class="b" data-c="bold" title="خط عريض" aria-label="تغليظ الخط"><b>B</b></button>
-    <button class="b" data-c="italic" title="خط مائل" aria-label="تمييل الخط"><i>I</i></button>
-    <button class="b" data-c="underline" title="تسطير" aria-label="تسطير النص"><u>U</u></button>
-   </div>
+   
   </div>
  </details>
  <details class="rib-menu" name="anwar-ribbon-menu">
@@ -3415,12 +3422,15 @@ dialog[open]>.float-head{display:none!important}
     <button class="b" data-c="justifyLeft" title="محاذاة إلى اليسار" aria-label="محاذاة الفقرة إلى اليسار">يسار</button>
     <button class="b" data-c="justifyFull" title="ضبط جانبي الفقرة" aria-label="ضبط الفقرة من الجانبين">ضبط</button>
    </div>
-   <div class="rib-pop-title">القوائم</div>
-   <div class="rib-controls">
-    <button class="b" data-c="insertUnorderedList" title="قائمة نقطية" aria-label="إدراج قائمة نقطية">• قائمة نقطية</button>
-    <button class="b" data-c="insertOrderedList" title="قائمة مرقمة" aria-label="إدراج قائمة مرقمة">1. قائمة مرقمة</button>
-   </div>
+   
   </div>
+ </details>
+ <details class="rib-menu" name="anwar-ribbon-menu">
+  <summary class="rib-trigger" aria-label="أدوات الكتابة" title="أدوات الكتابة والصوت"><span aria-hidden="true">✍</span><small>الكتابة</small></summary>
+  <div class="rib-pop"><div class="rib-controls">
+   
+   <button class="b" id="speakRead" type="button" title="قراءة النص بصوت مسموع" aria-label="قراءة النص صوتيًا">🔊 قراءة النص</button>
+  </div></div>
  </details>
  <details class="rib-menu" id="bookToolPanel" name="anwar-ribbon-menu">
   <summary class="rib-trigger book-tool-toggle" id="bookToolToggle" aria-expanded="false" aria-controls="bookToolContent" title="الطباعة والتصدير والاستيراد"><span aria-hidden="true">⇧</span><small>الملف</small></summary>
@@ -3450,13 +3460,6 @@ dialog[open]>.float-head{display:none!important}
   </div>
  </details>
  <details class="rib-menu" name="anwar-ribbon-menu">
-  <summary class="rib-trigger" aria-label="أدوات الكتابة" title="أدوات الكتابة والصوت"><span aria-hidden="true">✍</span><small>الكتابة</small></summary>
-  <div class="rib-pop"><div class="rib-controls">
-   <button class="b" id="vs" title="إدراج بيت شعري من شطرين" aria-label="إدراج بيت شعري">📜 إدراج بيت</button>
-   <button class="b" id="speakRead" type="button" title="قراءة النص بصوت مسموع" aria-label="قراءة النص صوتيًا">🔊 قراءة النص</button>
-  </div></div>
- </details>
- <details class="rib-menu" name="anwar-ribbon-menu">
   <summary class="rib-trigger" aria-label="أدوات إضافية" title="التركيز والإلهام والنسخ والتثبيت"><span aria-hidden="true">⋯</span><small>المزيد</small></summary>
   <div class="rib-pop"><div class="g"><div class="rib-controls">
    <button class="b" id="fo" title="إخفاء الأدوات للتركيز على الكتابة" aria-label="تشغيل وضع التركيز">🎯 تركيز</button>
@@ -3469,7 +3472,10 @@ dialog[open]>.float-head{display:none!important}
   </div><small>أدوات أنوار</small></div></div>
  </details>
  </div>
-</div>
+</div><div id="pg" contenteditable="true" data-ph="ابدأ الكتابة هنا… استخدم زر «بيت» لكتابة الصدر والعجز"></div><div class="empty" id="em" style="display:none">اختر عملًا أو أنشئ عملًا جديدًا</div></section>
+</main>
+<div class="st"><span id="info"></span><span>تكبير <input type="range" id="zm" min="60" max="150" value="100"></span></div>
+
 <div id="fm"><input id="fq" placeholder="ابحث عن خط…"><div id="fl"></div></div>
 <div id="pa"></div>
 <div id="rd" aria-label="لوحة الإذاعة">
@@ -5327,5 +5333,79 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 
+
+<style id="anwar-writing-toolbar-top-v1">
+/* شريط أدوات علوي موحد مع الحفاظ على وظائف المفكرة الأصلية. */
+#area{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;
+ padding:8px 10px 18px!important;
+}
+#rib{
+ position:sticky!important;top:0!important;inset-inline:auto!important;
+ order:0!important;align-self:stretch!important;
+ width:min(100%,794px)!important;max-width:794px!important;
+ min-width:0!important;min-height:60px!important;
+ margin:0 auto!important;padding:6px 8px!important;
+ overflow:visible!important;flex-wrap:nowrap!important;
+ border:1px solid var(--bd)!important;border-radius:12px!important;
+ border-bottom:1px solid var(--bd)!important;
+ background:var(--sf)!important;box-shadow:0 3px 12px rgba(0,0,0,.07);
+ z-index:80!important;
+}
+#rib .rib-tabs{
+ display:flex!important;flex:1 1 auto!important;align-items:center!important;
+ min-width:0!important;width:100%!important;gap:5px!important;
+ direction:rtl!important;overflow-x:auto!important;overflow-y:hidden!important;
+ overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+ scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x pan-y;
+}
+#rib .rib-tabs::-webkit-scrollbar{display:none}
+#rib .rib-tabs>.rib-menu{
+ flex:0 0 clamp(60px,8vw,70px)!important;min-width:60px!important;
+ scroll-snap-align:start;
+}
+#rib .rib-quick-actions{
+ display:flex;flex:0 0 auto;align-items:center;gap:4px;
+ padding-inline:3px;border-inline:1px solid var(--bd);
+}
+#rib .rib-quick-button{
+ display:grid;place-items:center;flex:0 0 38px;width:38px;min-width:38px;
+ height:44px;min-height:44px;padding:4px;border:1px solid var(--bd);
+ border-radius:8px;background:var(--bg);color:var(--tx);
+ font:700 16px/1 Arial,sans-serif;
+}
+#rib .rib-quick-button b{font-weight:700}
+#rib .rib-quick-button i{font-style:italic}
+#rib .rib-quick-button u{text-decoration:underline}
+#rib .rib-quick-button:active{background:var(--ac2);border-color:var(--ac)}
+#rib .rib-quick-button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#rib .rib-menu[open]>.rib-trigger{box-shadow:inset 0 -2px 0 var(--ac)}
+.app.ed.ribbon-menu-open #rib{padding-top:6px!important;align-items:center!important}
+#rib .rib-pop,
+#rib .rib-menu[open]>.rib-pop{
+ top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+ max-height:min(54dvh,500px)!important;
+}
+@media(max-width:800px){
+ #area{gap:6px!important;padding:4px 6px 12px!important}
+ #rib{min-height:57px!important;padding:5px 5px!important;border-radius:10px!important}
+ #rib .rib-tabs{gap:4px!important}
+ #rib .rib-tabs>.rib-menu{flex-basis:60px!important;min-width:60px!important}
+ #rib .rib-trigger{min-height:46px!important}
+ #rib .rib-quick-actions{gap:3px;padding-inline:2px}
+ #rib .rib-quick-button{flex-basis:36px;width:36px;min-width:36px;height:43px;min-height:43px}
+ #rib .rib-pop,
+ #rib .rib-menu[open]>.rib-pop{
+  bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  width:calc(100vw - 18px)!important;max-width:540px!important;
+  max-height:min(48dvh,360px)!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #rib .rib-tabs{scroll-behavior:auto}
+ #rib .rib-quick-button{transition:none!important}
+}
+</style>
 </body>
 </html>
