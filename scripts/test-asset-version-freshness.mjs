@@ -10,27 +10,39 @@ function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
 
-function lastModifiedDate(relativePath) {
-  const date = execFileSync(
+// Resolve a file's last-change metadata. Some detached pull-request
+// checkouts contain a tracked file but omit its path-specific history. In
+// that case HEAD's commit time is a conservative upper bound, making the
+// freshness check stricter rather than silently treating the file as old.
+// Untracked files and checkouts without any commit history still fail.
+function lastModifiedValue(relativePath, format, pattern, description) {
+  const options = { cwd: root, encoding: 'utf8' };
+  let value = execFileSync(
     'git',
-    ['log', '-1', '--format=%cs', '--', relativePath],
-    { cwd: root, encoding: 'utf8' }
+    ['log', '-1', `--format=${format}`, '--', relativePath],
+    options
   ).trim();
-  assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Git history is required to inspect ${relativePath}`);
-  return date;
+
+  if (!value) {
+    execFileSync('git', ['ls-files', '--error-unmatch', '--', relativePath], options);
+    value = execFileSync(
+      'git',
+      ['log', '-1', `--format=${format}`, 'HEAD'],
+      options
+    ).trim();
+  }
+
+  assert.match(value, pattern, `Git history is required to ${description} ${relativePath}`);
+  return value;
 }
 
+function lastModifiedDate(relativePath) {
+  return lastModifiedValue(relativePath, '%cs', /^\\d{4}-\\d{2}-\\d{2}$/, 'inspect');
+}
 
 function lastModifiedTimestamp(relativePath) {
-  const timestamp = execFileSync(
-    'git',
-    ['log', '-1', '--format=%ct', '--', relativePath],
-    { cwd: root, encoding: 'utf8' }
-  ).trim();
-  assert.match(timestamp, /^\d+$/, 'Git history is required to timestamp ' + relativePath);
-  return Number(timestamp);
+  return Number(lastModifiedValue(relativePath, '%ct', /^\\d+$/, 'timestamp'));
 }
-
 function dateFromVersion(value) {
   const match = /^(\d{4})(\d{2})(\d{2})/.exec(value);
   assert.ok(match, `Version key must begin with YYYYMMDD: ${value}`);
