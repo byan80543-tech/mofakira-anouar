@@ -244,10 +244,20 @@ jobs:
       - name: Apply native TWA bridge and local background adhan overlay
         run: python3 twa/apply-native-overlay.py
 
-      - name: Compile unsigned release outputs
+      - name: Compile unsigned release outputs without Bubblewrap CLI output buffering
         working-directory: twa
+        shell: bash
         run: |
-          bubblewrap build --directory="." --manifest="./twa-manifest.json" --skipSigning
+          set -euo pipefail
+          # Bubblewrap's build wrapper captures Gradle stderr in a bounded buffer.
+          # Invoke the generated Gradle wrapper directly so verbose build output is streamed.
+          ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app-release-unsigned-aligned.apk"
+          test -s "$UNSIGNED_APK"
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -f -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -p 4 "$ALIGNED_APK"
+          test -s "app/build/outputs/bundle/release/app-release.aab"
 
       - name: Compile a debug APK for device preview
         working-directory: twa
