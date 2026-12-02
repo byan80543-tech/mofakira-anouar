@@ -41,11 +41,11 @@ function lastModifiedValue(relativePath, format, pattern, description) {
 }
 
 function lastModifiedDate(relativePath) {
-  return lastModifiedValue(relativePath, '%cs', /^\\d{4}-\\d{2}-\\d{2}$/, 'inspect').value;
+  return lastModifiedValue(relativePath, '%cs', /^\d{4}-\d{2}-\d{2}$/, 'inspect').value;
 }
 
 function lastModifiedTimestamp(relativePath) {
-  const metadata = lastModifiedValue(relativePath, '%ct', /^\\d+$/, 'timestamp');
+  const metadata = lastModifiedValue(relativePath, '%ct', /^\d+$/, 'timestamp');
   // HEAD is a safe date upper bound, but its timestamp may postdate the
   // service-worker update in this same PR. Keep the date check and omit only
   // the unavailable per-file timestamp comparison.
