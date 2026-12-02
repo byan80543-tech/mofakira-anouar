@@ -4,13 +4,14 @@
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
  * v277 refreshes vault recovery and local-only tasbih speech; v278 rebuilds the shell after the final HTML revision; v279 closes unversioned local asset references.
  * v280 rebuilds the shell for the December 2 writing-tools drawer refinement.
- * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections.
+ * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v284 serves the external ribbon controller.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-02-v283';
+const CACHE_NAME='anwar-shell-2026-12-02-v284';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
+ './inline-ribbon-panels.js',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
