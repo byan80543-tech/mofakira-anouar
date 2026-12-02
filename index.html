@@ -5440,6 +5440,14 @@ dialog[open]>.float-head{display:none!important}
 #rib-panels .rib-controls>*{max-width:100%}
 #rib-panels #bookToolContent .book-tool-field{min-width:min(100%,220px)}
 #rib-panels #bookToolContent .book-tool-field input{min-width:0}
+#rib-panels #bookToolContent .book-tool-head::before,
+#rib-panels #bookToolContent .book-tool-head::after,
+#rib-panels #bookToolContent .book-tool-toggle::before,
+#rib-panels #bookToolContent .book-tool-toggle::after,
+#rib-panels #bookToolContent .book-tool-icon::before,
+#rib-panels #bookToolContent .book-tool-icon::after{content:none!important;display:none!important}
+#rib-panels #bookToolContent #addBookFile{width:auto;height:auto;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--mu);font:700 10px Cairo,Tahoma,sans-serif;box-shadow:none}
+
 #rib .rib-menu[open]>.rib-trigger{box-shadow:inset 0 -2px 0 var(--ac)}
 @media(max-width:800px){
  #rib{gap:0!important}
