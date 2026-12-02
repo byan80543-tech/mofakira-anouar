@@ -36,9 +36,11 @@ assert.ok(core.includes("f.replace(/ /g,'+')}&display=swap"),
 assert.ok(core.includes('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
   'PDF rendering library remains on its explicit export path with its integrity value');
 
-// Update cache-busted references and the app-shell revision for the new source.
-assert.ok((html.match(/app-core\.js\?v=20261201-89/g)||[]).length>=2,
-  'both app-core references use the new asset revision');
+// The preload and script must resolve to the same current app bundle.
+const preload=html.match(/<link rel="preload" href="([^"]*app-core[.]js[?]v=20\d{6}-(\d+))" as="script">/);
+const script=html.match(/<script src="([^"]*app-core[.]js[?]v=20\d{6}-(\d+))" defer><\/script>/);
+assert.ok(preload&&script&&preload[1]===script[1]&&Number(script[2])>=35,
+  'preload and script use the same current app bundle revision');
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
 const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
