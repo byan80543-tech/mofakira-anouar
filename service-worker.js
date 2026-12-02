@@ -7,7 +7,7 @@
  * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-02-v284';
+const CACHE_NAME='anwar-shell-2026-12-02-v286';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
