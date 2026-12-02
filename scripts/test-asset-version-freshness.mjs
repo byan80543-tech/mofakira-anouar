@@ -37,11 +37,11 @@ function lastModifiedValue(relativePath, format, pattern, description) {
 }
 
 function lastModifiedDate(relativePath) {
-  return lastModifiedValue(relativePath, '%cs', /^\\d{4}-\\d{2}-\\d{2}$/, 'inspect');
+  return lastModifiedValue(relativePath, '%cs', /^\d{4}-\d{2}-\d{2}$/, 'inspect');
 }
 
 function lastModifiedTimestamp(relativePath) {
-  return Number(lastModifiedValue(relativePath, '%ct', /^\\d+$/, 'timestamp'));
+  return Number(lastModifiedValue(relativePath, '%ct', /^\d+$/, 'timestamp'));
 }
 function dateFromVersion(value) {
   const match = /^(\d{4})(\d{2})(\d{2})/.exec(value);
