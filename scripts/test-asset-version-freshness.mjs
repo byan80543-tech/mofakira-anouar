@@ -10,27 +10,47 @@ function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
 
-function lastModifiedDate(relativePath) {
-  const date = execFileSync(
+// Resolve a file's last-change metadata. Some detached pull-request
+// checkouts contain a tracked file but omit its path-specific history. In
+// that case HEAD's commit time is a conservative upper bound, making the
+// freshness check stricter rather than silently treating the file as old.
+// Untracked files and checkouts without any commit history still fail.
+function lastModifiedValue(relativePath, format, pattern, description) {
+  const options = { cwd: root, encoding: 'utf8' };
+  const pathValue = execFileSync(
     'git',
-    ['log', '-1', '--format=%cs', '--', relativePath],
-    { cwd: root, encoding: 'utf8' }
+    ['log', '-1', `--format=${format}`, '--', relativePath],
+    options
   ).trim();
-  assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Git history is required to inspect ${relativePath}`);
-  return date;
+
+  if (pathValue) {
+    assert.match(pathValue, pattern, `Git history returned invalid metadata for ${relativePath}`);
+    return { value: pathValue, usedHeadFallback: false };
+  }
+
+  // Confirm the file is committed before using the checkout commit as a
+  // conservative date bound. Untracked files must never pass this check.
+  execFileSync('git', ['ls-files', '--error-unmatch', '--', relativePath], options);
+  const headValue = execFileSync(
+    'git',
+    ['log', '-1', `--format=${format}`, 'HEAD'],
+    options
+  ).trim();
+  assert.match(headValue, pattern, `Git history is required to ${description} ${relativePath}`);
+  return { value: headValue, usedHeadFallback: true };
 }
 
+function lastModifiedDate(relativePath) {
+  return lastModifiedValue(relativePath, '%cs', /^\d{4}-\d{2}-\d{2}$/, 'inspect').value;
+}
 
 function lastModifiedTimestamp(relativePath) {
-  const timestamp = execFileSync(
-    'git',
-    ['log', '-1', '--format=%ct', '--', relativePath],
-    { cwd: root, encoding: 'utf8' }
-  ).trim();
-  assert.match(timestamp, /^\d+$/, 'Git history is required to timestamp ' + relativePath);
-  return Number(timestamp);
+  const metadata = lastModifiedValue(relativePath, '%ct', /^\d+$/, 'timestamp');
+  // HEAD is a safe date upper bound, but its timestamp may postdate the
+  // service-worker update in this same PR. Keep the date check and omit only
+  // the unavailable per-file timestamp comparison.
+  return metadata.usedHeadFallback ? null : Number(metadata.value);
 }
-
 function dateFromVersion(value) {
   const match = /^(\d{4})(\d{2})(\d{2})/.exec(value);
   assert.ok(match, `Version key must begin with YYYYMMDD: ${value}`);
@@ -117,7 +137,7 @@ const staleShellAssets = [];
 const workerTimestamp = lastModifiedTimestamp('service-worker.js');
 const assetPattern = /['"](\.\/[^'"]+)['"]/g;
 for (const match of shellBlock[1].matchAll(assetPattern)) {
-  const relativePath = path.normalize(match[1].replace(/^\.\//, ''));
+  const relativePath = path.normalize(match[1].split(/[?#]/, 1)[0].replace(/^\.\//, ''));
   const modifiedDate = lastModifiedDate(relativePath);
   const modifiedTimestamp = lastModifiedTimestamp(relativePath);
   if (cacheDate < modifiedDate) {
