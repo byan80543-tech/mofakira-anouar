@@ -120,6 +120,8 @@ assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionS
 
 assert.ok(html.includes('<style id="anwar-docked-writing-tools-v1">') && html.includes('position:sticky!important'),
   'the contextual tools use a docked sticky row in normal editor layout');
+assert.ok(!html.includes('position:absolute;z-index:145') && !html.includes('#area{position:relative}'),
+  'the previous caret-floating toolbar positioning rules are removed');
 assert.ok(contextualTools.includes('area.insertBefore(toolbar,editor)') &&
   contextualTools.includes('editor.textContent.length===0') &&
   !contextualTools.includes('computeToolbarPosition') &&
