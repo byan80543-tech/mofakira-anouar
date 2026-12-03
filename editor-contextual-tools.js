@@ -272,8 +272,9 @@
    input.value=source?.value||fallback;
    input.addEventListener('pointerdown',saveCurrentSelection);
    input.addEventListener('change',()=>{
+    const nextColor=input.value;
     restoreEditorSelection();
-    if(source){source.value=input.value;source.dispatchEvent(new root.Event('input',{bubbles:true}))}
+    if(source){source.value=nextColor;source.dispatchEvent(new root.Event('input',{bubbles:true}))}
     scheduleUpdate(true);
    });
    return input;
