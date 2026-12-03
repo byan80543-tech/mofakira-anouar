@@ -284,7 +284,9 @@ assert.ok(bridgeSource.includes('storageRecoveryBlocked'), 'the update bridge re
 assert.ok(bridgeSource.includes('vaultSaveQueue') && bridgeSource.includes('Promise.race') && bridgeSource.includes('await Promise.race'), 'the update bridge waits for the encrypted save queue with a bounded timeout');
 assert.ok(bridgeSource.includes('flushPrivatePreferenceSave()'), 'the update bridge flushes delayed preference changes');
 assert.ok(bridgeSource.indexOf('app.inert = true') < bridgeSource.indexOf('flushPendingEdit(false)'), 'editing is frozen before pending note changes are flushed');
-assert.ok(bridgeSource.indexOf('flushPendingEdit(false)') < bridgeSource.indexOf('await vaultSaveQueue'), 'pending editor changes are flushed before the encrypted queue is awaited');
+assert.ok(bridgeSource.indexOf('flushPendingEdit(false)') < bridgeSource.indexOf('await Promise.race'), 'pending editor changes are flushed before the bounded encrypted-save wait begins');
+assert.ok(bridgeSource.includes('window.setTimeout') && bridgeSource.includes('8000'), 'a stalled encrypted-save queue has an eight-second cancellation deadline');
+assert.ok(bridgeSource.includes('window.clearTimeout') && bridgeSource.includes('release();'), 'the timeout is cleared and interaction is restored when the update is cancelled');
 assert.ok(bridgeSource.includes('vaultLastWriteError'), 'a failed encrypted write cancels the update');
 
 console.log('Safe update notification, first-install tracking, deferral and encrypted-save tests passed.');
