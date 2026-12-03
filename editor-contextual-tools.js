@@ -162,8 +162,191 @@
   contextAction.title='اقتراح تنسيق مناسب';
   contextAction.setAttribute('aria-label','تنفيذ اقتراح التنسيق');
 
-  toolbar.append(contextLabel,typeButton,...commandButtons,contextAction,typeMenu);
+  const separators=[];
+  function separator(){
+   const node=doc.createElement('span');
+   node.className='anwar-contextual-separator';
+   node.setAttribute('aria-hidden','true');
+   return node;
+  }
+  function makeButton(label,title,tool,handler){
+   const button=doc.createElement('button');
+   button.type='button';
+   button.className='anwar-contextual-button anwar-contextual-suite-button';
+   button.textContent=label;
+   button.title=title;
+   button.setAttribute('aria-label',title);
+   button.dataset.tool=tool;
+   button.addEventListener('pointerdown',saveCurrentSelection);
+   button.addEventListener('click',()=>{
+    if(handler)handler(button);
+    scheduleUpdate(true);
+   });
+   return button;
+  }
+  function sourceButton(label,title,tool,sourceId,restoreSelection){
+   return makeButton(label,title,tool,()=>{
+    if(restoreSelection)restoreEditorSelection();
+    const source=doc.getElementById(sourceId);
+    if(source)source.click();
+   });
+  }
+  function addSelect(tool,title,sourceId,options){
+   const select=doc.createElement('select');
+   select.className='anwar-contextual-inline-select';
+   select.dataset.tool=tool;
+   select.title=title;
+   select.setAttribute('aria-label',title);
+   options.forEach(option=>{
+    const item=doc.createElement('option');
+    item.value=option.value;
+    item.textContent=option.label;
+    select.appendChild(item);
+   });
+   const source=doc.getElementById(sourceId);
+   if(source)select.value=source.value;
+   select.addEventListener('pointerdown',saveCurrentSelection);
+   select.addEventListener('change',()=>{
+    restoreEditorSelection();
+    if(source){
+     source.value=select.value;
+     source.dispatchEvent(new root.Event('change',{bubbles:true}));
+    }
+    scheduleUpdate(true);
+   });
+   return select;
+  }
+  const typeButtons=['poem','text','idea'].map((value,index)=>{
+   const labels=['قصيدة','نص','فكرة'];
+   return makeButton(labels[index],'نوع العمل: '+labels[index],'type-'+value,()=>{
+    const select=doc.getElementById('ty');
+    if(select){
+     select.value=value;
+     select.dispatchEvent(new root.Event('change',{bubbles:true}));
+    }
+    typeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tool==='type-'+value)));
+   });
+  });
+  const fontChoices=['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'];
+  let fontIndex=-1;
+  const fontButton=makeButton('خط','تغيير نوع الخط','font-next',()=>{
+   const source=doc.getElementById('fb');
+   if(!source)return;
+   source.click();
+   const next=(fontIndex+1)%fontChoices.length;
+   const choice=fontChoices[next];
+   const fontOption=Array.from(doc.querySelectorAll('#fl [data-f]')).find(item=>item.dataset.f===choice);
+   if(fontOption){
+    fontIndex=next;
+    fontOption.click();
+    fontButton.textContent=choice.split(' ').map(word=>word[0]).join('').slice(0,4);
+    fontButton.title='نوع الخط: '+choice+'؛ اضغط للتغيير';
+    fontButton.setAttribute('aria-label',fontButton.title);
+   }else{
+    doc.getElementById('fm')?.classList.remove('o');
+   }
+  });
+  const sizeSelect=addSelect('font-size','حجم الخط','sz',
+   Array.from(doc.getElementById('sz')?.options||[]).map(option=>({value:option.value,label:option.value})));
+  sizeSelect.classList.add('anwar-contextual-size');
+  const colorChoices=['#202020','#173d5c','#0d5b43','#8a3c32','#795d22'];
+  const highlightChoices=['#fff2a8','#dceef5','#e3f0dc','#f8dfdf','#eadff4'];
+  let colorIndex=0,highlightIndex=0;
+  const colorButton=makeButton('لون','تغيير لون الخط','text-color',()=>{
+   colorIndex=(colorIndex+1)%colorChoices.length;
+   const input=doc.getElementById('fc');
+   if(input){input.value=colorChoices[colorIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
+   colorButton.style.color=colorChoices[colorIndex];
+  });
+  const highlightButton=makeButton('تمييز','تغيير لون تمييز النص','highlight-color',()=>{
+   highlightIndex=(highlightIndex+1)%highlightChoices.length;
+   const input=doc.getElementById('hc');
+   if(input){input.value=highlightChoices[highlightIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
+   highlightButton.style.textDecoration='underline';
+   highlightButton.style.textDecorationColor=highlightChoices[highlightIndex];
+  });
+  const paperButtons=[
+   ['أبيض','plain'],['مسطر','ruled'],['شعري','poetry'],['إطار','framed']
+  ].map(([label,value])=>makeButton(label,'شكل الورقة: '+label,'paper-'+value,()=>{
+   const source=doc.querySelector('#paperStylePanel [data-paper="'+value+'"]');
+   if(source)source.click();
+  }));
+  const utilityButtons=[
+   sourceButton('بيت','إدراج بيت شعري من شطرين','insert-verse','vs',true),
+   sourceButton('🔊','قراءة النص بصوت مسموع','read-aloud','speakRead',false),
+   sourceButton('نسخ','نسخ النص','copy-text','cy',false),
+   sourceButton('☆','تثبيت العمل أو إلغاء تثبيته','pin-note','pn',false),
+   sourceButton('✦','فكرة للإلهام','inspiration','ip',false),
+   sourceButton('تركيز','وضع التركيز','focus-mode','fo',false),
+   sourceButton('إدراج ملف','استيراد ملف من الجهاز','import-file','addBookFile',false),
+   sourceButton('نسخة','إنشاء نسخة إنقاذ مشفرة','rescue-backup','bkp',false),
+   sourceButton('استعادة','استعادة نسخة إنقاذ','restore-rescue','restoreRescueBtn',false),
+   sourceButton('تذكير','تذكير النسخة الاحتياطية','rescue-reminder','rescueReminderBtn',false),
+   sourceButton('السجل','سجل إصدارات العمل','history','hist',false),
+   sourceButton('حذف','حذف العمل الحالي','delete-note','dl',false)
+  ];
+  const finishButton=makeButton('انتهيت','إنهاء الكتابة وإظهار أدوات التصدير','finish-writing',()=>{
+   toolbar.classList.add('is-finished');
+   toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=false);
+   finishButton.textContent='عودة';
+   finishButton.title='العودة إلى الكتابة وإخفاء أدوات التصدير';
+   finishButton.setAttribute('aria-label',finishButton.title);
+   finishButton.dataset.finished='true';
+  });
+  finishButton.addEventListener('click',()=>{
+   if(finishButton.dataset.finished==='true'){
+    toolbar.classList.remove('is-finished');
+    toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=true);
+    finishButton.dataset.finished='false';
+    finishButton.textContent='انتهيت';
+    finishButton.title='إنهاء الكتابة وإظهار أدوات التصدير';
+    finishButton.setAttribute('aria-label',finishButton.title);
+   }
+  });
+  const exportButtons=[
+   sourceButton('طباعة','طباعة العمل الحالي','print','prn',false),
+   sourceButton('PDF','تصدير العمل بصيغة PDF','export-pdf','pdf',false),
+   sourceButton('Word','تصدير العمل بصيغة Word','export-word','word',false),
+   sourceButton('تصدير مجموعة','تصدير مجموعة من الأعمال','export-book','createBook',false)
+  ];
+  exportButtons.forEach(button=>{button.hidden=true;button.dataset.exportTool='true'});
+  const exportScope=addSelect('export-scope','نطاق التصدير','bookScope',
+   Array.from(doc.getElementById('bookScope')?.options||[]).map(option=>({value:option.value,label:option.textContent})));
+  exportScope.hidden=true;exportScope.dataset.exportTool='true';
+  const exportFormat=addSelect('export-format','صيغة التصدير','bookFormat',
+   Array.from(doc.getElementById('bookFormat')?.options||[]).map(option=>({value:option.value,label:option.value.toUpperCase()})));
+  exportFormat.hidden=true;exportFormat.dataset.exportTool='true';
+  const exportTitle=doc.createElement('input');
+  exportTitle.type='text';
+  exportTitle.className='anwar-contextual-inline-title';
+  exportTitle.placeholder='اسم الملف';
+  exportTitle.setAttribute('aria-label','اسم الملف المصدر');
+  exportTitle.maxLength=100;
+  exportTitle.value=doc.getElementById('bookTitle')?.value||'';
+  exportTitle.hidden=true;
+  exportTitle.dataset.exportTool='true';
+  exportTitle.addEventListener('input',()=>{const source=doc.getElementById('bookTitle');if(source)source.value=exportTitle.value});
+  const startGroup=[
+   contextLabel,...typeButtons,separator(),fontButton,sizeSelect,colorButton,highlightButton,
+   separator(),...paperButtons,separator(),...commandButtons,separator(),...utilityButtons,
+   separator(),finishButton,...exportButtons,exportScope,exportFormat,exportTitle,contextAction
+  ];
+  toolbar.replaceChildren(...startGroup);
   area.appendChild(toolbar);
+  app.classList.add('anwar-contextual-suite-ready');
+  toolbar.addEventListener('pointerdown',saveCurrentSelection);
+  toolbar.addEventListener('mousedown',saveCurrentSelection);
+  toolbar.addEventListener('touchstart',saveCurrentSelection,{passive:true});
+  editor.addEventListener('input',()=>{
+   if(finishButton.dataset.finished==='true'){
+    finishButton.dataset.finished='false';
+    finishButton.textContent='انتهيت';
+    finishButton.title='إنهاء الكتابة وإظهار أدوات التصدير';
+    finishButton.setAttribute('aria-label',finishButton.title);
+    toolbar.classList.remove('is-finished');
+    toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=true);
+   }
+  });
 
   let savedRange=null;
   let hideTimer=null;
@@ -307,8 +490,7 @@
    if(!toolbar.hidden)schedulePosition();
   }
 
-  typeButton.addEventListener('click',toggleTypeMenu);
-  contextAction.addEventListener('click',()=>{
+    contextAction.addEventListener('click',()=>{
    restoreEditorSelection();
    if(state.action)state.action();
    scheduleUpdate(true);
