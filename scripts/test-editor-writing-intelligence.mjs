@@ -38,7 +38,7 @@ try{
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
  await page.addScriptTag({path:enginePath});
  const notice=page.locator('#anwarWritingContextNotice');
- await page.waitForSelector('#anwarWritingContextNotice[hidden]');
+ await page.waitForSelector('#anwarWritingContextNotice[hidden]',{state:'attached'});
 
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
  await page.waitForFunction(()=>!document.querySelector('#anwarWritingContextNotice')?.hidden);
