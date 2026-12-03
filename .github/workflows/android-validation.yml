@@ -15,6 +15,7 @@ on:
       - "scripts/test-native-book-export.mjs"
       - "scripts/test-native-pdf-library-reader.mjs"
       - "scripts/generate-native-adhkar-catalog.mjs"
+      - "scripts/test-native-adhkar.mjs"
       - "official-adhkar.js"
       - ".github/workflows/android-validation.yml"
 permissions:
@@ -48,6 +49,10 @@ jobs:
           node-version: 22
       - name: Test the native tasbih screen, catalog and preserved features
         run: node scripts/test-native-tasbih.mjs
+      - name: Verify the full native adhkar catalog, offline rendering and private entries
+        run: node scripts/test-native-adhkar.mjs
+      - name: Generate the bundled native adhkar catalog from the canonical source
+        run: node scripts/generate-native-adhkar-catalog.mjs
       - name: Verify encrypted Android private storage and device re-authentication
         run: node scripts/test-android-private-storage.mjs
       - name: Verify the original rose play control and bloom animation are native Android
