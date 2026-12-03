@@ -30,8 +30,14 @@ assert.match(notebook, /الخدمات القرآنية والدينية/);
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'the native notebook exposes the native prayer screen directly');
 assert.match(notebook, /ReligiousGateActivity::class\.java/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
-assert.match(religiousGate, /startActivity\(Intent\(this, LegacyWebActivity::class.java\)\)/,
-  'remaining complete web services stay reachable inside the religious gateway');
+assert.match(religiousGate, /NativeAudioActivity::class\.java/,
+  'Quran, radio, lessons and devotional audio route to the native Media3 screen');
+assert.match(religiousGate, /NativeAdhkarActivity::class\.java/);
+assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
+assert.match(religiousGate, /NativeLibraryActivity::class\.java/,
+  'the library route is native and local');
+assert.doesNotMatch(religiousGate, /LegacyWebActivity/,
+  'the visible religious gateway no longer routes to the legacy web shell');
 assert.doesNotMatch(nativeHome, /https?:\/\//,
   'launcher delegates the complete UI to the bundled WebView activity without hard-coded remote URLs');
 
@@ -127,8 +133,10 @@ assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/,
   'the native screen can request Android exact-alarm access itself');
 assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/,
   'the native screen can request Android notification permission itself');
-assert.match(nativePrayer, /LegacyWebActivity::class\.java/,
-  'all remaining legacy services stay reachable from the native prayer screen');
+assert.match(nativePrayer, /ReligiousGateActivity::class\.java/,
+  'the native prayer screen returns to the native religious services gateway');
+assert.doesNotMatch(nativePrayer, /LegacyWebActivity/,
+  'the native prayer screen does not route into the legacy web shell');
 assert.match(prayerSettings, /fun updateNative\(/,
   'native controls persist to the same prayer preference store as the legacy bridge');
 assert.match(localCalculator, /"الحسيمة"/,
