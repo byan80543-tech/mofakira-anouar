@@ -7,14 +7,15 @@
  * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller; v291 kept the contextual label visible; v292 replaces it with an inline, actionable context panel; v293 refreshes the shell after the final editor-context UI and test refinements.
  * v294 adds the compact caret-following formatting strip while preserving the original bottom ribbon.
  * v295 rebuilds the shell after the final toolbar and browser-test updates.
+ * v296 refreshes the shell for the unified contextual writing suite and deferred export actions.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v295';
+const CACHE_NAME='anwar-shell-2026-12-03-v296';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261203-1',
+ './editor-contextual-tools.js?v=20261203-2',
  './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
