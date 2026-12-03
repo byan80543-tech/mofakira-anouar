@@ -222,7 +222,7 @@
    const suite=document.getElementById('anwarContextualTools');
    const activate=tool=>suite?.querySelector('[data-tool="'+tool+'"]')?.click();
    if(kind==='poem')activate('paper-poetry');
-   else if(kind==='list')activate('insert-verse');
+   else if(kind==='list')activate('insertUnorderedList');
    else if(kind==='idea')activate('type-idea');
    else if(kind==='prose')activate('justifyFull');
    schedule();
