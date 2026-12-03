@@ -55,6 +55,8 @@ try{
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
  const toolbar=page.locator('#anwarContextualTools');
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'flex',
+  'the original ribbon remains available before the contextual toolbar takes focus');
  await page.locator('#pg').focus();
  await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
  assert.equal(await toolbar.isVisible(),true,'tools are available before the first character on a new page');
