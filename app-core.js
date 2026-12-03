@@ -606,10 +606,10 @@ async function submitVaultForm(event,suppliedPassword){
  const passwordLength=Array.from(password).length;
  if(vaultGateMode==='setup'){
   if(passwordLength<12){showError('عبارة المرور قصيرة. استخدم 12 محرفًا على الأقل.');return}
-  if(password.length>2048){showError('عبارة المرور طويلة جدًا. الحد الأقصى 2048 محرفًا.');return}
+  if(passwordLength>128){showError('عبارة المرور تتجاوز الحد الأقصى وهو 128 محرفًا.');return}
   if(password!==confirmation){showError('عبارتا المرور غير متطابقتين.');return}
  }else if(!password){showError('أدخل عبارة المرور أولًا.');return}
- else if(password.length>2048){showError('عبارة المرور تتجاوز الحد الأقصى وهو 2048 محرفًا.');return}
+ else if(passwordLength>128){showError('عبارة المرور تتجاوز الحد الأقصى وهو 128 محرفًا.');return}
  submit.disabled=true;
  $('vaultPassword').disabled=true;$('vaultPasswordConfirm').disabled=true;
  showError('يجري تجهيز التشفير والتحقق من سلامة البيانات…');
