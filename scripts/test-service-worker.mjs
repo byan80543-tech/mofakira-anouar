@@ -130,12 +130,11 @@ assert.equal(networkCalls,audioNetworkCalls,'offline local adhan playback does n
 const offlineNavigation=makeFetchEvent({url:onlineRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(offlineNavigation);
 const offlineResponse=await offlineNavigation.response;
-assert.equal(await offlineResponse.text(),'network:'+onlineRoute+':'+fetchSequence,'offline navigation immediately uses the latest cached page');
-await offlineNavigation.lifecycle;
-assert.equal(networkCalls,callsBeforeOffline+1,'offline background refresh fails once without blocking the cached response');
+assert.equal(await offlineResponse.text(),'previously-cached-page','offline navigation serves the unchanged page from the active worker cache');
+assert.equal(networkCalls,callsBeforeOffline,'offline cached navigation requires no network request');
 
 const offlineUnknownRoute=new URL('offline-route/',scopeUrl).href;
-const latestCachedShell=store.get(new URL('./',scopeUrl).href)?.body;
+const latestCachedShell=store.get(absolute('./index.html'))?.body;
 const fallbackNavigation=makeFetchEvent({url:offlineUnknownRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(fallbackNavigation);
 const fallbackResponse=await fallbackNavigation.response;
