@@ -41,7 +41,10 @@ try{
    const host=document.querySelector('#fl');host.replaceChildren();
    ['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'].forEach(name=>{
     const option=document.createElement('button');option.dataset.f=name;option.textContent=name;
-    option.addEventListener('click',()=>sourceActions.push('font:'+name));host.append(option);
+    option.addEventListener('click',()=>{
+     document.querySelector('#pg').style.fontFamily="'"+name+"', Amiri, serif";
+     sourceActions.push('font:'+name);
+    });host.append(option);
    });
   });
   document.querySelector('#fc').addEventListener('input',()=>sourceActions.push('text-color'));
@@ -61,6 +64,7 @@ try{
   document.getElementById('sz').value='28';
   document.getElementById('fc').value='#173d5c';
   document.getElementById('hc').value='#dceef5';
+  document.getElementById('pg').style.fontFamily="'Alexandria', Amiri, serif";
   document.getElementById('pn').textContent='⭐ تثبيت';
   document.getElementById('pg').classList.add('paper-poetry');
  });
@@ -90,6 +94,11 @@ try{
 
  await toolbar.locator('[data-tool="insert-verse"]').click();
  await toolbar.locator('[data-tool="font-next"]').click();
+ assert.ok((await page.locator('#pg').evaluate(el=>el.style.fontFamily)).includes('IBM Plex Sans Arabic'),
+  'font cycling advances from the active Alexandria font instead of restarting at Cairo');
+ await toolbar.locator('[data-tool="font-next"]').click();
+ assert.ok((await page.locator('#pg').evaluate(el=>el.style.fontFamily)).includes('Tajawal'),
+  'repeated font cycling advances from the font just applied');
  await toolbar.locator('[data-tool="font-size"]').selectOption('24');
  await toolbar.locator('[data-tool="text-color"]').evaluate(el=>{el.value='#173d5c';el.dispatchEvent(new Event('change',{bubbles:true}))});
  await toolbar.locator('[data-tool="highlight-color"]').evaluate(el=>{el.value='#dceef5';el.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -102,7 +111,7 @@ try{
  assert.equal(await page.locator('#hc').inputValue(),'#dceef5','custom highlight color reaches the existing control');
  for(const tool of ['pin-note','inspiration','import-file','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
- for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
+ for(const action of ['vs','fb','font:IBM Plex Sans Arabic','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
