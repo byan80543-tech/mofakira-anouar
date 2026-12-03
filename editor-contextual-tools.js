@@ -314,6 +314,7 @@
   exportTitle.placeholder='اسم الملف';
   exportTitle.setAttribute('aria-label','اسم الملف المصدر');
   exportTitle.maxLength=100;
+  exportTitle.dataset.tool='export-title';
   exportTitle.value=doc.getElementById('bookTitle')?.value||'';
   exportTitle.hidden=true;
   exportTitle.dataset.exportTool='true';
