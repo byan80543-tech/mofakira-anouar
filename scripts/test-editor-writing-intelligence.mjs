@@ -12,7 +12,7 @@ const fixture=[
 '[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
 editorCss,suiteCss,
 '</style></head><body><div id="app" class="ed">',
-'<div id="rib">',
+'<div id="rib"><div class="rib-tabs"></div>',
 '<button id="vs" type="button">إدراج بيت</button>',
 '<button data-c="bold" type="button">B</button><button data-c="italic" type="button">I</button><button data-c="underline" type="button">U</button>',
 '<button data-c="insertUnorderedList" type="button">•</button><button data-c="insertOrderedList" type="button">1.</button>',
