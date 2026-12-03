@@ -24,10 +24,9 @@
  * v311 rebuilds the app shell after finalizing the ribbon-removal stylesheet and test.
  * v312 keeps navigation HTML inside the same versioned cache as its JavaScript assets.
  * v313 requests unknown navigations from the network first, then uses the matching cached shell as an offline fallback.
- * v314 ships the recoverable update flow and per-control click-rate limiting.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v314';
+const CACHE_NAME='anwar-shell-2026-12-03-v313';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
