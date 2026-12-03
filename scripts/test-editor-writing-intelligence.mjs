@@ -7,7 +7,7 @@ const htmlSource = readFileSync('index.html','utf8');
 const css = htmlSource.match(/<style id="anwar-writing-context-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 assert.ok(css,'the visible contextual strip has a dedicated style block');
 
-const fixture = \`<!doctype html>
+const fixture = `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
 :root{--bd:#d5d9e0;--ac:#2b579a;--ac2:#dbe6f6;--tx:#222;--mu:#6b7280;--sf:#fff}
 #rib{display:grid;grid-template-rows:auto auto}
@@ -16,7 +16,7 @@ const fixture = \`<!doctype html>
 #rib-panels .rib-pop[hidden]{display:none!important}
 .rib-menu{display:block}
 [hidden]{display:none!important}
-\${css}
+${css}
 </style></head><body>
 <div id="app" class="ed">
  <div id="rib"><div class="rib-tabs">
@@ -30,7 +30,7 @@ const fixture = \`<!doctype html>
  <div id="paperStylePanel"><button type="button" data-paper="poetry">الشعر العمودي</button></div>
  <div id="pg" contenteditable="true"></div>
 </div>
-</body></html>\`;
+</body></html>`;
 
 const browser = await chromium.launch({headless:true});
 try{
