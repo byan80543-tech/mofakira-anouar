@@ -59,12 +59,19 @@
 
   const paragraphs=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
   const totalWords=countWords(text);
-  const averageWords=totalWords/Math.max(1,lines.length);
-  if(text.length>=180&&totalWords>=28&&(paragraphs.length>=2||(lines.length>=2&&averageWords>=14))){
+  // Contenteditable often stores an entire paragraph in one block. Do not
+  // require explicit line breaks because visual wrapping is not a newline.
+  if(text.length>=120&&totalWords>=20){
    return {kind:'prose',confidence:0.8};
   }
 
   return null;
+ }
+
+ function resolveWritingContext(value){
+  const text=normalizeText(value);
+  if(!text)return null;
+  return classifyWritingContext(text)||{kind:'free',confidence:0.35};
  }
 
  function installEditorUI(doc){
@@ -72,8 +79,17 @@
   const app=doc.getElementById('app');
   const editor=doc.getElementById('pg');
   const ribbon=doc.querySelector('#rib .rib-tabs');
-  const panelHost=doc.getElementById('rib-panels');
-  if(!app||!editor||!ribbon||!panelHost)return;
+  let panelHost=doc.getElementById('rib-panels');
+  if(!app||!editor||!ribbon)return;
+  // Create the panel host if the auxiliary ribbon controller is unavailable.
+  if(!panelHost){
+   const rib=doc.getElementById('rib');
+   if(!rib)return;
+   panelHost=doc.createElement('div');
+   panelHost.id='rib-panels';
+   panelHost.setAttribute('aria-label','محتوى أدوات الكتابة');
+   rib.appendChild(panelHost);
+  }
 
   const menu=doc.createElement('details');
   menu.id='anwarWritingContextMenu';
@@ -138,6 +154,11 @@
     label:'نص',
     description:'تبدو الكتابة نصًا متصلًا أو مقالًا. افتح أدوات الفقرة لتنسيقها عند الحاجة.',
     action:'فتح أدوات الفقرة'
+   },
+   free:{
+    label:'حر',
+    description:'هذه مساحة كتابة حرة. واصل الكتابة دون قالب مفروض؛ ستظهر اقتراحات متخصصة عندما تتضح طبيعة النص.',
+    action:''
    }
   };
 
@@ -159,7 +180,7 @@
 
   function currentSuggestion(){
    if(!app.classList.contains('ed'))return null;
-   const context=classifyWritingContext(editor.innerText||editor.textContent||'');
+   const context=resolveWritingContext(editor.innerText||editor.textContent||'');
    if(!context)return null;
 
    const type=doc.getElementById('ty')?.value||'';
@@ -185,6 +206,7 @@
    shortLabel.textContent=definition.label;
    copy.textContent=definition.description;
    action.textContent=definition.action;
+   action.hidden=context.kind==='free';
   }
 
   function schedule(){
@@ -223,6 +245,7 @@
   function runAction(){
    const kind=currentKind;
    menu.open=false;
+   if(kind==='free')return;
    if(kind==='poem'){
     const option=doc.querySelector('#paperStylePanel [data-paper="poetry"]');
     const formatButton=doc.getElementById('paperStyleBtn');
@@ -268,7 +291,7 @@
   schedule();
  }
 
- root.AnwarWritingIntelligence=Object.freeze({classifyWritingContext,normalizeText});
+ root.AnwarWritingIntelligence=Object.freeze({classifyWritingContext,resolveWritingContext,normalizeText});
  if(root.document){
   const start=()=>installEditorUI(root.document);
   if(root.document.readyState==='loading'){
