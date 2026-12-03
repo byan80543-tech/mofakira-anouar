@@ -67,7 +67,7 @@ try{
 }catch(error){failures.push('Anwar Shield runtime/performance checks: '+error.message)}
 
 ok(appCore.includes('function countUnicodeCharacters(value)') && appCore.includes('countUnicodeCharacters(htmlToPlainText(') && appCore.includes('oversizedLiveBody') && appCore.includes('getLiveBodyCharacterCount') && appCore.includes('installNotebookInputLimits') && appCore.includes("['t',200,'عنوان العمل']") && appCore.includes("['q',300,'البحث']"), 'notebook title, search and 50,000-character body limits use allocation-light counting and a cached live editor count');
-ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="256"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="256"'), 'visible title, search and password fields advertise matching input ceilings');
+ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="128"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128"'), 'visible title, search and password fields advertise matching input ceilings');
 ok(vaultCrypto.includes('characters>128') && vaultCrypto.includes('bytes>512') && /const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v[0-9]+';/.test(serviceWorker), 'vault password policy is 128 Unicode characters / 512 UTF-8 bytes and offline shell cache is versioned');
 
 const iconTouchStyleStart=html.indexOf('<style id="anwar-unified-icon-touch-v1">');

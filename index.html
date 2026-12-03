@@ -7,7 +7,7 @@
 <meta name="google-site-verification" content="Dz2LQIWswTf9iY7h8k6cUGYjbdktZC9LBp_1J5fBads" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==' 'sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://upload.wikimedia.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.mp3quran.net https://anwar-api-gateway.byan80543.workers.dev; media-src 'self' blob: https://mp3quran.net https://*.mp3quran.net https://media.way2quran.com https://archive.org https://*.archive.org https://d1.islamhouse.com https://al-badr.net https://*.al-badr.net https://sabil-alrashad.com https://asmaki.ma:8000; frame-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="./app-core.js?v=20261203-43" as="script">
+<link rel="preload" href="./app-core.js?v=20261203-44" as="script">
 <script src="./api-gateway-config.js?v=20261201-1"></script>
 <script src="./origin-shield.js?v=20261125-1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3813,7 +3813,7 @@ dialog[open]>.float-head{display:none!important}
  <p><small>الملف مشفر بالكامل. اختر ملف النسخة من جهازك، ثم أدخل عبارة مرور الخزنة التي أُنشئت بها النسخة.</small></p>
  <p id="rescueFileName" style="padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);overflow-wrap:anywhere">لم يتم اختيار ملف بعد.</p>
  <label class="vault-backup-password" for="backupPassword">عبارة مرور الخزنة الأصلية</label>
- <input id="backupPassword" type="password" autocomplete="current-password" placeholder="أدخل عبارة مرور الخزنة">
+ <input id="backupPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" placeholder="من 12 إلى 128 محرفًا">
  <p style="font-size:11px;color:var(--mu)">لا تُرسل النسخة أو عبارة المرور إلى أي خادم. لن تتغير أعمالك الحالية إذا فشل فك التشفير أو التحقق.</p>
  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="b" id="rs" type="button">♻️ استعادة الأعمال</button><button class="b" id="cl" type="button">إغلاق</button></div>
 </dialog>
@@ -3889,9 +3889,9 @@ dialog[open]>.float-head{display:none!important}
   <form id="vaultForm">
    <div id="vaultPasswordFields">
     <label for="vaultPassword">عبارة المرور</label>
-    <input id="vaultPassword" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="من 12 إلى 128 محرفًا">
+    <input id="vaultPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="من 12 إلى 128 محرفًا">
     <label id="vaultConfirmRow" for="vaultPasswordConfirm">تأكيد عبارة المرور</label>
-    <input id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="أعد كتابة عبارة المرور">
+    <input id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="أعد كتابة عبارة المرور">
     <button id="vaultSubmit" type="submit">تشفير المفكرة وفتحها</button>
    </div>
   </form>
@@ -3906,7 +3906,7 @@ dialog[open]>.float-head{display:none!important}
  <p class="vault-device-explanation">سيطلب المتصفح تحقق الهاتف الآمن، مثل قفل الشاشة أو البصمة بحسب إعداد جهازك. لا يقرأ الموقع رسم القفل ولا يخزنه.</p>
  <form id="vaultDeviceSetupForm">
   <label for="vaultDeviceSetupPassword">أعد إدخال كلمة المرور الأساسية للتأكيد</label>
-  <input id="vaultDeviceSetupPassword" type="password" autocomplete="current-password" minlength="12" maxlength="2048" required>
+  <input id="vaultDeviceSetupPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
   <button id="vaultDeviceSetupSubmit" type="submit">تفعيل الفتح بقفل الهاتف</button>
  </form>
  <p id="vaultDeviceSetupStatus" role="status" aria-live="polite"></p>
@@ -3922,7 +3922,7 @@ dialog[open]>.float-head{display:none!important}
 <script src="./anwar-shield-3d.js?v=20261130-5" defer></script>
 <script src="./anwar-behavior-sentinel.js?v=20261130-1" defer></script>
 <script src="./editor-dom-sanitizer.js?v=20261127-1" defer></script>
-<script src="./app-core.js?v=20261203-43" defer></script>
+<script src="./app-core.js?v=20261203-44" defer></script>
 <script src="./adhkar-page-theme.js?v=20261126-1" defer></script>
 <script src="./ibtihalat-radio.js?v=20261121-1" defer></script>
 <script src="./official-adhkar.js?v=20261119-2" defer></script>
@@ -5571,7 +5571,7 @@ dialog[open]>.float-head{display:none!important}
 #anwarContextualTools button:focus-visible{outline:none!important;box-shadow:none!important}
 #anwarContextualTools button:focus-visible{text-decoration:underline;text-decoration-color:#c9a96a;text-underline-offset:5px}
 #anwarContextualTools .is-bold{font-weight:900}
-#anwarContextualTools .is-italic{font-style:normal;text-decoration:underline}
+#anwarContextualTools .is-italic{font-style:italic;text-decoration:none}
 #anwarContextualTools .is-underline{text-decoration:underline;text-underline-offset:3px}
 #anwarContextualTools .is-list{font-size:20px}
 #anwarContextualTools .is-numbered{font-size:11px}

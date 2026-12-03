@@ -234,22 +234,28 @@
    });
   });
   const preferredFontOrder=['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'];
-  let fontIndex=-1;
   const fontButton=makeButton('خط','تغيير نوع الخط','font-next',()=>{
    restoreEditorSelection();
    const source=doc.getElementById('fb');
-   if(!source)return;
+   const editor=doc.getElementById('pg');
+   if(!source||!editor)return;
+   const selection=doc.getSelection();
+   let activeElement=selection?.anchorNode||editor;
+   if(activeElement.nodeType===3)activeElement=activeElement.parentElement;
+   if(!activeElement||!editor.contains(activeElement))activeElement=editor;
+   const activeFontStack=doc.defaultView?.getComputedStyle(activeElement)?.fontFamily||editor.style.fontFamily||'';
+   const activeFontNames=activeFontStack.split(',').map(name=>name.trim().replace(/^['\"]|['\"]$/g,'').toLowerCase());
    source.click();
    const available=Array.from(doc.querySelectorAll('#fl [data-f]'))
     .map(item=>item.dataset.f).filter(name=>name&&name!=='Amiri');
    const ordered=[...preferredFontOrder.filter(name=>available.includes(name)),
     ...available.filter(name=>!preferredFontOrder.includes(name))];
    if(!ordered.length){doc.getElementById('fm')?.classList.remove('o');return}
-   const next=(fontIndex+1)%ordered.length;
+   const currentIndex=ordered.findIndex(name=>activeFontNames.includes(name.toLowerCase()));
+   const next=currentIndex<0?0:(currentIndex+1)%ordered.length;
    const choice=ordered[next];
    const fontOption=Array.from(doc.querySelectorAll('#fl [data-f]')).find(item=>item.dataset.f===choice);
    if(fontOption){
-    fontIndex=next;
     fontOption.click();
     fontButton.textContent=choice.split(' ').map(word=>word[0]).join('').slice(0,4);
     fontButton.title='نوع الخط: '+choice+'؛ اضغط للتغيير';

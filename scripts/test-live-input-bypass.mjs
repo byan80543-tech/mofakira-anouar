@@ -205,10 +205,12 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ acceptDownloads: true, serviceWorkers:'block' });
 const page = await context.newPage();
 const consoleErrors = [];
+const pageErrors = [];
 const blockedRequests = [];
 page.on('console', message => {
   if (message.type() === 'error') consoleErrors.push(message.text().slice(0,500));
 });
+page.on('pageerror', error => pageErrors.push(String(error?.stack || error).slice(0,1000)));
 page.on('requestfailed', request => blockedRequests.push(request.url()));
 
 try {
@@ -280,7 +282,30 @@ try {
   await page.locator('#vaultPassword').fill(temporaryPassphrase);
   await page.locator('#vaultPasswordConfirm').fill(temporaryPassphrase);
   await page.locator('#vaultForm').evaluate(form => form.requestSubmit());
-  await gate.waitFor({state:'hidden',timeout:30000});
+  try {
+    await gate.waitFor({state:'hidden',timeout:30000});
+  } catch (error) {
+    const diagnostic = await page.evaluate(async () => {
+      let localStorageAvailable = false;
+      let storageEstimate = null;
+      try { localStorageAvailable = !!localStorage && (localStorage.getItem('__anwar_probe__') === null); } catch {}
+      try { storageEstimate = await navigator.storage?.estimate?.() || null; } catch {}
+      return {
+        gateHidden: document.querySelector('#vaultGate')?.hidden ?? null,
+        vaultError: document.querySelector('#vaultError')?.textContent || '',
+        submitDisabled: document.querySelector('#vaultSubmit')?.disabled ?? null,
+        passwordLength: document.querySelector('#vaultPassword')?.value?.length ?? null,
+        confirmationLength: document.querySelector('#vaultPasswordConfirm')?.value?.length ?? null,
+        cryptoSubtleAvailable: !!globalThis.crypto?.subtle,
+        secureContext: globalThis.isSecureContext === true,
+        indexedDBAvailable: !!globalThis.indexedDB,
+        localStorageAvailable,
+        storageEstimate: storageEstimate ? {usage: storageEstimate.usage ?? null, quota: storageEstimate.quota ?? null} : null
+      };
+    });
+    log({kind:'vault-bootstrap-failure',diagnostic,pageErrors:pageErrors.slice(0,8),consoleErrors:consoleErrors.slice(0,8)});
+    throw new Error('Vault setup did not complete: ' + JSON.stringify(diagnostic) + '; ' + String(error?.message || error));
+  }
   await page.waitForFunction(() =>
     document.querySelector('#vaultLockBtn')?.getAttribute('aria-label') === 'قفل المساحات الخاصة الآن',
     null,
@@ -794,6 +819,7 @@ try {
   });
   log({kind:'network-guard',blockedThirdPartyRequests:blockedRequests.length});
   log({kind:'console-errors',count:consoleErrors.length,items:consoleErrors.slice(0,10)});
+  log({kind:'page-errors',count:pageErrors.length,items:pageErrors.slice(0,10)});
 
   assert.equal(failures.length,0,failures.join('\n'));
   console.log('LIVE_INPUT_BYPASS_RESULT PASS');
