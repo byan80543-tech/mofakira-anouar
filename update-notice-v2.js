@@ -151,6 +151,14 @@
         await controllerChanged;
         window.location.reload();
       } catch (error) {
+        // Recover even when this page was loaded by an older update bridge
+        // that left the entire app inert before the current bridge was available.
+        try {
+          const app = document.getElementById?.('app');
+          if (app) app.inert = false;
+        } catch (recoveryError) {
+          console.warn('تعذّرت إزالة حالة الجمود القديمة من المفكرة', recoveryError);
+        }
         // Every non-reload exit must restore the editor before exposing retry.
         try {
           if (typeof releasePage === 'function') releasePage();
