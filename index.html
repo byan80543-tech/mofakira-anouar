@@ -5461,11 +5461,10 @@ dialog[open]>.float-head{display:none!important}
 </style>
 <script src="./inline-ribbon-panels.js?v=20261202-1" defer></script>
 <style id="anwar-contextual-tools-ui-v1">
-/* شريط تنسيق صغير يتبع موضع الكتابة، مع إبقاء الشريط السفلي الأصلي. */
-#area{position:relative}
+/* قواعد أساس للشريط السياقي؛ التموضع النهائي ثابت داخل تدفق المحرر. */
 #rib-panels #anwarWritingContextNotice{display:none!important}
 #anwarContextualTools{
- position:absolute;z-index:145;display:flex;align-items:center;gap:3px;
+ position:sticky;top:0;z-index:145;display:flex;align-items:center;gap:3px;
  width:max-content;max-width:calc(100% - 16px);direction:rtl;
  padding:4px 5px;border:1px solid rgba(9,38,77,.16);border-radius:12px;
  background:rgba(255,255,255,.97);color:#20242a;
