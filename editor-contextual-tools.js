@@ -286,22 +286,13 @@
    sourceButton('حذف','حذف العمل الحالي','delete-note','dl',false)
   ];
   const finishButton=makeButton('انتهيت','إنهاء الكتابة وإظهار أدوات التصدير','finish-writing',()=>{
-   toolbar.classList.add('is-finished');
-   toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=false);
-   finishButton.textContent='عودة';
-   finishButton.title='العودة إلى الكتابة وإخفاء أدوات التصدير';
+   const finished=finishButton.dataset.finished!=='true';
+   finishButton.dataset.finished=String(finished);
+   toolbar.classList.toggle('is-finished',finished);
+   toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=!finished);
+   finishButton.textContent=finished?'عودة':'انتهيت';
+   finishButton.title=finished?'العودة إلى الكتابة وإخفاء أدوات التصدير':'إنهاء الكتابة وإظهار أدوات التصدير';
    finishButton.setAttribute('aria-label',finishButton.title);
-   finishButton.dataset.finished='true';
-  });
-  finishButton.addEventListener('click',()=>{
-   if(finishButton.dataset.finished==='true'){
-    toolbar.classList.remove('is-finished');
-    toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=true);
-    finishButton.dataset.finished='false';
-    finishButton.textContent='انتهيت';
-    finishButton.title='إنهاء الكتابة وإظهار أدوات التصدير';
-    finishButton.setAttribute('aria-label',finishButton.title);
-   }
   });
   const exportButtons=[
    sourceButton('طباعة','طباعة العمل الحالي','print','prn',false),
