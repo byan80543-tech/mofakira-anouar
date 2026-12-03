@@ -21,9 +21,10 @@
  * v308 aligns vault passphrase input limits with the cryptographic contract and fixes active-font cycling.
  * v309 rebuilds the app shell after the final vault input markup correction.
  * v310 removes the redundant fixed bottom ribbon from mobile writing mode.
+ * v311 rebuilds the app shell after finalizing the ribbon-removal stylesheet and test.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v310';
+const CACHE_NAME='anwar-shell-2026-12-03-v311';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
