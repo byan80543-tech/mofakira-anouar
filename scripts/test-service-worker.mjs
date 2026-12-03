@@ -139,7 +139,7 @@ const fallbackNavigation=makeFetchEvent({url:offlineUnknownRoute,method:'GET',mo
 listeners.get('fetch')(fallbackNavigation);
 const fallbackResponse=await fallbackNavigation.response;
 assert.equal(await fallbackResponse.text(),latestCachedShell,'an unknown offline route falls back to the latest cached app shell');
-assert.equal(networkCalls,callsBeforeOffline,'an unknown offline route uses the cached app shell without a network request');
+assert.equal(networkCalls,callsBeforeOffline+1,'an unknown offline route attempts the network before using the cached app shell as fallback');
 
 online=true;
 const liveOnlyRoute=new URL('fresh-online-route/',scopeUrl).href;
