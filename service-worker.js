@@ -9,9 +9,10 @@
  * v295 rebuilds the shell after the final toolbar and browser-test updates.
  * v296 refreshes the shell for the unified contextual writing suite and deferred export actions.
  * v297 rebuilds the shell after the final toolbar action map and browser coverage updates.
+ * v298 refreshes the shell after the final contextual toolbar UI and behavior adjustments.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v297';
+const CACHE_NAME='anwar-shell-2026-12-03-v298';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
