@@ -12,9 +12,10 @@
  * v298 refreshes the shell after the final contextual toolbar UI and behavior adjustments.
  * v299 refreshes the shell for inline custom color controls and the final editor test fixture.
  * v300 refreshes the shell after preserving selection through native color-picker completion.
+ * v301 refreshes the shell with the complete paragraph alignment command set.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v300';
+const CACHE_NAME='anwar-shell-2026-12-03-v301';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
