@@ -228,15 +228,20 @@
     typeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tool==='type-'+value)));
    });
   });
-  const fontChoices=['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'];
+  const preferredFontOrder=['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'];
   let fontIndex=-1;
   const fontButton=makeButton('خط','تغيير نوع الخط','font-next',()=>{
    restoreEditorSelection();
    const source=doc.getElementById('fb');
    if(!source)return;
    source.click();
-   const next=(fontIndex+1)%fontChoices.length;
-   const choice=fontChoices[next];
+   const available=Array.from(doc.querySelectorAll('#fl [data-f]'))
+    .map(item=>item.dataset.f).filter(name=>name&&name!=='Amiri');
+   const ordered=[...preferredFontOrder.filter(name=>available.includes(name)),
+    ...available.filter(name=>!preferredFontOrder.includes(name))];
+   if(!ordered.length){doc.getElementById('fm')?.classList.remove('o');return}
+   const next=(fontIndex+1)%ordered.length;
+   const choice=ordered[next];
    const fontOption=Array.from(doc.querySelectorAll('#fl [data-f]')).find(item=>item.dataset.f===choice);
    if(fontOption){
     fontIndex=next;
