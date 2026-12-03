@@ -42,7 +42,7 @@ try{
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
 
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
- await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
+ await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='حر');
  assert.equal(await page.locator('.anwar-contextual-kind').textContent(),'حر');
  assert.equal(await page.locator('.anwar-contextual-action').isVisible(),false);
 
