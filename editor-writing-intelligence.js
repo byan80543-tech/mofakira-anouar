@@ -1,6 +1,6 @@
-/* Local-first writing-context suggestions for the Anwar editor.
- * This module analyses only the text already present in the open editor.
- * It never rewrites the document and never contacts an external service.
+/* Visible, local-first writing guidance for the Anwar editor.
+ * Analyses only the open editor's text. It never rewrites content,
+ * reads storage, or sends text over the network.
  */
 (function installAnwarWritingIntelligence(root){
  'use strict';
@@ -57,10 +57,8 @@
    }
   }
 
-  const paragraphs=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
   const totalWords=countWords(text);
-  // Contenteditable often stores an entire paragraph in one block. Do not
-  // require explicit line breaks because visual wrapping is not a newline.
+  // A contenteditable paragraph may be stored as one block without line breaks.
   if(text.length>=120&&totalWords>=20){
    return {kind:'prose',confidence:0.8};
   }
@@ -75,112 +73,95 @@
  }
 
  function installEditorUI(doc){
-  if(!doc||doc.getElementById('anwarWritingContextMenu'))return;
+  if(!doc||doc.getElementById('anwarWritingContextNotice'))return true;
+
   const app=doc.getElementById('app');
   const editor=doc.getElementById('pg');
-  const ribbon=doc.querySelector('#rib .rib-tabs');
+  const ribbon=doc.getElementById('rib');
+  const tabs=ribbon&&ribbon.querySelector('.rib-tabs');
   let panelHost=doc.getElementById('rib-panels');
-  if(!app||!editor||!ribbon)return;
-  // Create the panel host if the auxiliary ribbon controller is unavailable.
+
+  // The editor is static in the WEB-PWA shell. If an extension has not built
+  // the panel host yet, create it here rather than silently disabling guidance.
+  if(!app||!editor||!ribbon||!tabs)return false;
   if(!panelHost){
-   const rib=doc.getElementById('rib');
-   if(!rib)return;
    panelHost=doc.createElement('div');
    panelHost.id='rib-panels';
    panelHost.setAttribute('aria-label','محتوى أدوات الكتابة');
-   rib.appendChild(panelHost);
+   ribbon.appendChild(panelHost);
   }
 
-  const menu=doc.createElement('details');
-  menu.id='anwarWritingContextMenu';
-  menu.className='rib-menu anwar-writing-context-menu';
-  menu.setAttribute('name','anwar-ribbon-menu');
-  menu.hidden=true;
-
-  const summary=doc.createElement('summary');
-  summary.className='rib-trigger';
-  summary.setAttribute('aria-label','اقتراحات الكتابة السياقية');
-  summary.setAttribute('aria-controls','anwarWritingContextPanel');
-  summary.setAttribute('aria-expanded','false');
-  summary.title='اقتراح محلي يناسب شكل النص';
+  const notice=doc.createElement('section');
+  notice.id='anwarWritingContextNotice';
+  notice.className='anwar-writing-context-notice';
+  notice.hidden=true;
+  notice.setAttribute('aria-label','اقتراحات أنوار أثناء الكتابة');
+  notice.setAttribute('aria-live','polite');
 
   const mark=doc.createElement('span');
+  mark.className='anwar-writing-context-mark';
   mark.setAttribute('aria-hidden','true');
   mark.textContent='✦';
-  const shortLabel=doc.createElement('small');
-  shortLabel.textContent='السياق';
-  summary.append(mark,shortLabel);
-  menu.append(summary);
 
-  const panel=doc.createElement('div');
-  panel.id='anwarWritingContextPanel';
-  panel.className='rib-pop anwar-writing-context-panel';
-  panel.hidden=true;
-  panel.setAttribute('aria-labelledby','anwarWritingContextMenu');
+  const copyBox=doc.createElement('div');
+  copyBox.className='anwar-writing-context-copybox';
 
-  const heading=doc.createElement('div');
-  heading.className='rib-pop-title';
-  heading.textContent='اقتراح من أنوار';
+  const heading=doc.createElement('strong');
+  heading.className='anwar-writing-context-heading';
+  heading.textContent='اقتراح أنوار';
 
-  const copy=doc.createElement('p');
+  const copy=doc.createElement('span');
   copy.className='anwar-writing-context-copy';
-  copy.setAttribute('aria-live','polite');
+
+  copyBox.append(heading,copy);
 
   const action=doc.createElement('button');
+  action.id='anwarWritingContextAction';
   action.type='button';
-  action.className='b anwar-writing-context-action';
+  action.className='anwar-writing-context-action';
+  action.hidden=true;
 
-  panel.append(heading,copy,action);
-  ribbon.insertBefore(menu,ribbon.firstChild);
-  panelHost.appendChild(panel);
+  notice.append(mark,copyBox,action);
+  panelHost.insertBefore(notice,panelHost.firstChild);
 
   const definitions={
+   free:{
+    label:'كتابة حرة',
+    description:'اكتب بطريقتك؛ لا قالب مفروض ولا تغيير تلقائي للنص.',
+    action:''
+   },
    poem:{
-    label:'الشعر',
-    description:'تبدو الأسطر قصيرة ومتتابعة. يمكنك استخدام صفحة الشعر العمودي مع إبقاء كلماتك كما هي.',
-    action:'تفعيل صفحة الشعر'
+    label:'كتابة شعرية',
+    description:'تبدو الأسطر أبياتًا. يمكنك فتح تنسيق الشعر العمودي مع بقاء كلماتك كما كتبتها.',
+    action:'فتح تنسيق الشعر'
    },
    list:{
     label:'قائمة',
-    description:'تبدو الكتابة كبنود متتابعة. افتح أدوات الإدراج لاختيار قائمة نقطية أو مرقمة.',
+    description:'تبدو الكتابة بنودًا متتابعة. افتح أدوات الإدراج لاختيار قائمة نقطية أو مرقمة.',
     action:'فتح أدوات القوائم'
    },
    idea:{
-    label:'فكرة',
-    description:'تبدو هذه الملاحظة فكرة أولية. افتح نوع العمل لتصنيفها ضمن الأفكار.',
-    action:'فتح تصنيف العمل'
+    label:'فكرة أولية',
+    description:'تبدو هذه الملاحظة فكرة أو اقتراحًا. يمكنك فتح تصنيف العمل لمتابعتها.',
+    action:'فتح تصنيف الفكرة'
    },
    prose:{
-    label:'نص',
-    description:'تبدو الكتابة نصًا متصلًا أو مقالًا. افتح أدوات الفقرة لتنسيقها عند الحاجة.',
-    action:'فتح أدوات الفقرة'
-   },
-   free:{
-    label:'حر',
-    description:'هذه مساحة كتابة حرة. واصل الكتابة دون قالب مفروض؛ ستظهر اقتراحات متخصصة عندما تتضح طبيعة النص.',
-    action:''
+    label:'نص متصل',
+    description:'تبدو الكتابة فقرة أو مقالًا. يمكنك الوصول مباشرة إلى أدوات تنسيق الفقرة.',
+    action:'أدوات الفقرة'
    }
   };
 
   let currentKind='';
   let timer=null;
 
-  function setOpenState(){
-   panel.hidden=!menu.open;
-   summary.setAttribute('aria-expanded',String(menu.open));
+  function editorText(){
+   return editor.innerText||editor.textContent||'';
   }
 
-  function hide(){
-   currentKind='';
-   menu.hidden=true;
-   menu.open=false;
-   panel.hidden=true;
-   summary.setAttribute('aria-expanded','false');
-  }
-
-  function currentSuggestion(){
+  function currentContext(){
    if(!app.classList.contains('ed'))return null;
-   const context=resolveWritingContext(editor.innerText||editor.textContent||'');
+   const context=resolveWritingContext(editorText());
    if(!context)return null;
 
    const type=doc.getElementById('ty')?.value||'';
@@ -193,88 +174,75 @@
 
   function render(){
    timer=null;
-   const context=currentSuggestion();
+   const context=currentContext();
    if(!context||!definitions[context.kind]){
-    hide();
+    currentKind='';
+    notice.hidden=true;
     return;
    }
+
    const definition=definitions[context.kind];
    currentKind=context.kind;
-   menu.hidden=false;
-   summary.setAttribute('aria-label','اقتراح كتابة: '+definition.label);
-   summary.title='اقتراح محلي: '+definition.label;
-   shortLabel.textContent=definition.label;
+   mark.textContent=context.kind==='free'?'✦':context.kind==='poem'?'✒':context.kind==='list'?'☷':context.kind==='idea'?'◇':'¶';
+   heading.textContent=definition.label;
    copy.textContent=definition.description;
    action.textContent=definition.action;
-   action.hidden=context.kind==='free';
+   action.hidden=!definition.action;
+   notice.hidden=false;
   }
 
   function schedule(){
    if(timer!==null)root.clearTimeout(timer);
-   timer=root.setTimeout(render,140);
+   timer=root.setTimeout(render,120);
   }
 
   function openMenu(target){
    if(!target)return false;
    target.open=true;
-   const targetSummary=target.querySelector('summary');
-   if(targetSummary&&typeof targetSummary.scrollIntoView==='function'){
-    targetSummary.scrollIntoView({block:'nearest',inline:'nearest'});
+   const summary=target.querySelector(':scope > summary');
+   if(summary&&typeof summary.scrollIntoView==='function'){
+    summary.scrollIntoView({block:'nearest',inline:'nearest'});
    }
    return true;
   }
 
-  function openParagraphTools(){
-   const candidates=Array.from(doc.querySelectorAll('#rib .rib-tabs > details.rib-menu'));
-   const target=candidates.find(candidate=>{
-    const item=candidate.querySelector(':scope > summary');
-    return item&&item.getAttribute('aria-label')==='الفقرة';
-   });
-   return openMenu(target);
-  }
-
-  function openFormattingTools(){
-   const candidates=Array.from(doc.querySelectorAll('#rib .rib-tabs > details.rib-menu'));
-   const target=candidates.find(candidate=>{
-    const item=candidate.querySelector(':scope > summary');
-    return item&&item.getAttribute('aria-label')==='التنسيق';
-   });
-   return openMenu(target);
+  function ribbonMenu(label){
+   return Array.from(doc.querySelectorAll('#rib .rib-tabs > details.rib-menu')).find(candidate=>{
+    const summary=candidate.querySelector(':scope > summary');
+    return summary&&summary.getAttribute('aria-label')===label;
+   })||null;
   }
 
   function runAction(){
    const kind=currentKind;
-   menu.open=false;
-   if(kind==='free')return;
    if(kind==='poem'){
     const option=doc.querySelector('#paperStylePanel [data-paper="poetry"]');
     const formatButton=doc.getElementById('paperStyleBtn');
-    if(!option||!formatButton||!openFormattingTools())return;
+    if(!option||!formatButton||!openMenu(ribbonMenu('التنسيق')))return;
     formatButton.click();
     option.click();
    }else if(kind==='list'){
     openMenu(doc.getElementById('insertToolPanel'));
-   }else if(kind==='idea'||kind==='prose'){
-    if(kind==='prose')openParagraphTools();
-    else{
-     const bookMenu=doc.getElementById('bookToolPanel');
-     if(openMenu(bookMenu)){
-      const typeSelect=doc.getElementById('ty');
-      if(typeSelect){
-       typeSelect.focus();
-       if(typeof typeSelect.scrollIntoView==='function'){
-        typeSelect.scrollIntoView({block:'nearest',inline:'nearest'});
-       }
+   }else if(kind==='idea'){
+    const bookMenu=doc.getElementById('bookToolPanel');
+    if(openMenu(bookMenu)){
+     const typeSelect=doc.getElementById('ty');
+     if(typeSelect){
+      typeSelect.focus();
+      if(typeof typeSelect.scrollIntoView==='function'){
+       typeSelect.scrollIntoView({block:'nearest',inline:'nearest'});
       }
      }
     }
+   }else if(kind==='prose'){
+    openMenu(ribbonMenu('الفقرة'));
    }
    schedule();
   }
 
-  menu.addEventListener('toggle',setOpenState);
   action.addEventListener('click',runAction);
   editor.addEventListener('input',schedule);
+  editor.addEventListener('compositionend',schedule);
   editor.addEventListener('blur',schedule);
   const typeSelect=doc.getElementById('ty');
   if(typeSelect)typeSelect.addEventListener('change',schedule);
@@ -289,9 +257,15 @@
   }
 
   schedule();
+  return true;
  }
 
- root.AnwarWritingIntelligence=Object.freeze({classifyWritingContext,resolveWritingContext,normalizeText});
+ root.AnwarWritingIntelligence=Object.freeze({
+  classifyWritingContext,
+  resolveWritingContext,
+  normalizeText
+ });
+
  if(root.document){
   const start=()=>installEditorUI(root.document);
   if(root.document.readyState==='loading'){
