@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 
 const core=fs.readFileSync(new URL('../app-core.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+const writingIntelligence=fs.readFileSync(new URL('../editor-writing-intelligence.js',import.meta.url),'utf8');
 
 // A normal page visit must not schedule a background request to Google Fonts.
 assert.ok(!core.includes('function scheduleBaseFonts'), 'startup font scheduler is removed');
@@ -47,4 +49,35 @@ const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]
 assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
   'service worker shell cache revision includes the current offline security update');
 
+// The writing-context engine is a local, deterministic helper. It must not
+// read or write browser storage, nor open a network channel.
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-1" defer></script>'),
+  'the writing-context engine is loaded as a deferred local asset');
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-1'"),
+  'the writing-context engine is included in the offline app shell');
+assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
+  'writing-context analysis does not access network or browser storage APIs');
+
+const sandbox={};
+vm.runInNewContext(writingIntelligence,sandbox,{timeout:1000});
+const classify=sandbox.AnwarWritingIntelligence?.classifyWritingContext;
+assert.equal(typeof classify,'function','the deterministic writing-context classifier is exposed');
+
+const poem='على شرفة الليل أرقب نجمة\\nوفي كفّي بقايا حكاية\\nيمرّ النسيم كأنه وعد\\nويوقظ في القلب ألف أغنية';
+assert.equal(classify(poem)?.kind,'poem','short poetic lines are recognized conservatively');
+
+const list='- مراجعة المسودة\\n- تدقيق العنوان\\n- تجهيز النسخة النهائية';
+assert.equal(classify(list)?.kind,'list','explicit bullet lists are recognized');
+
+const idea='فكرة: مساحة كتابة تتكيف مع نوع النص وتكشف أدواته عند الحاجة';
+assert.equal(classify(idea)?.kind,'idea','explicit idea notes are recognized');
+
+const prose='هذا نص طويل يشرح الفكرة في سياق متصل ويعرض أسبابها ونتائجها.\\n\\nثم ينتقل إلى فقرة أخرى تتناول التفاصيل العملية، وتشرح كيف يمكن تطوير التجربة تدريجيًا مع الحفاظ على سهولة الكتابة ووضوح الواجهة.';
+assert.equal(classify(prose)?.kind,'prose','long multi-paragraph prose is recognized');
+
+assert.equal(classify('ملاحظة قصيرة\\nوسطر ثانٍ فقط'),null,
+  'short ordinary notes are not assigned an automatic writing mode');
+assert.equal(classify(''),null,'empty editor content produces no suggestion');
+
 console.log('Deferred third-party font loading privacy tests passed.');
+console.log('Local writing-context intelligence tests passed.');
