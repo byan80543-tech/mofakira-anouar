@@ -55,6 +55,9 @@ try{
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
  const toolbar=page.locator('#anwarContextualTools');
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
+ await page.locator('#pg').focus();
+ await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
+ assert.equal(await toolbar.isVisible(),true,'tools are available before the first character on a new page');
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='حر');
  assert.equal(await toolbar.isVisible(),true,'toolbar appears during typing');
@@ -72,8 +75,9 @@ try{
  await toolbar.locator('[data-tool="justifyFull"]').click();
  await toolbar.locator('[data-tool="read-aloud"]').click();
  await toolbar.locator('[data-tool="copy-text"]').click();
+ for(const tool of ['pin-note','inspiration','import-file','rescue-backup','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
- for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
+ for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','bkp','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
@@ -112,6 +116,15 @@ try{
  assert.ok((await page.evaluate(()=>window.sourceActions)).includes('pdf'),'PDF action routes to the existing export function');
  await toolbar.locator('[data-tool="export-word"]').click();
  assert.ok((await page.evaluate(()=>window.sourceActions)).includes('word'),'Word action routes to the existing export function');
+ await toolbar.locator('[data-tool="print"]').click();
+ await toolbar.locator('[data-tool="export-scope"]').selectOption('current');
+ await toolbar.locator('[data-tool="export-format"]').selectOption('pdf');
+ await toolbar.locator('[data-tool="export-title"]').fill('اختبار التصدير');
+ assert.equal(await page.locator('#bookScope').inputValue(),'current');
+ assert.equal(await page.locator('#bookFormat').inputValue(),'pdf');
+ assert.equal(await page.locator('#bookTitle').inputValue(),'اختبار التصدير');
+ await toolbar.locator('[data-tool="export-book"]').click();
+ assert.ok((await page.evaluate(()=>window.sourceActions)).includes('createBook'),'batch export routes to the existing book exporter');
 
  await page.locator('#pg').fill('عودة إلى الكتابة');
  assert.equal(await toolbar.locator('[data-tool="export-pdf"]').isVisible(),false,'export actions hide again when writing resumes');
