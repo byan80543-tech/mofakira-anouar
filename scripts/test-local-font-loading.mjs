@@ -47,7 +47,7 @@ assert.ok(preload&&script&&preload[1]===script[1]&&Number(script[2])>=35,
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
 const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
-assert.ok(shellRevision && Number(shellRevision[1]) >= 296,
+assert.ok(shellRevision && Number(shellRevision[1]) >= 297,
   'service worker shell cache revision includes the current offline security update');
 
 // The writing-context engine is a local, deterministic helper. It must not
@@ -93,7 +93,7 @@ assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;')
   'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
 assert.ok(html.includes('border:0!important;border-radius:0!important;'),
   'contextual tools use frameless controls rather than popup cards');
-assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-2" defer></script>'),
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-3" defer></script>'),
   'the caret-following toolbar is loaded as a local deferred asset');
 assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-1'"),
   'the contextual toolbar is included in the offline app shell');
