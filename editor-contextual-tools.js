@@ -116,7 +116,11 @@
    {command:'italic',label:'I',title:'تمييل النص',className:'is-italic'},
    {command:'underline',label:'U',title:'تسطير النص',className:'is-underline'},
    {command:'insertUnorderedList',label:'•',title:'قائمة نقطية',className:'is-list'},
-   {command:'insertOrderedList',label:'1.',title:'قائمة مرقمة',className:'is-numbered'}
+   {command:'insertOrderedList',label:'1.',title:'قائمة مرقمة',className:'is-numbered'},
+   {command:'justifyRight',label:'يمين',title:'محاذاة إلى اليمين',className:'is-align'},
+   {command:'justifyCenter',label:'وسط',title:'توسيط الفقرة',className:'is-align'},
+   {command:'justifyLeft',label:'يسار',title:'محاذاة إلى اليسار',className:'is-align'},
+   {command:'justifyFull',label:'ضبط',title:'ضبط الفقرة من الجانبين',className:'is-align'}
   ];
 
   function restoreEditorSelection(){
