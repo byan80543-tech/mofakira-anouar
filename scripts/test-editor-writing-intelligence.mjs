@@ -58,8 +58,8 @@ try{
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
  const toolbar=page.locator('#anwarContextualTools');
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
- assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'flex',
-  'the original ribbon remains available before the contextual toolbar takes focus');
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the fixed legacy ribbon is hidden as soon as the contextual suite installs, before typing');
  await page.evaluate(()=>{
   document.getElementById('sz').value='28';
   document.getElementById('fc').value='#173d5c';
@@ -87,7 +87,7 @@ try{
  assert.equal(await toolbar.isVisible(),true,'toolbar appears during typing');
  await page.waitForTimeout(2800);
  assert.equal(await toolbar.isVisible(),true,'the tools remain available after a pause so the writer can finish and export');
- assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none','the original ribbon is visually hidden but remains in the DOM');
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none','the fixed legacy ribbon stays removed while contextual tools are visible');
  assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
  assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
  for(const tool of ['export-pdf','export-word','print','rescue-backup'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
