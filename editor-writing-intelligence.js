@@ -211,14 +211,23 @@
    return openMenu(target);
   }
 
+  function openFormattingTools(){
+   const candidates=Array.from(doc.querySelectorAll('#rib .rib-tabs > details.rib-menu'));
+   const target=candidates.find(candidate=>{
+    const item=candidate.querySelector(':scope > summary');
+    return item&&item.getAttribute('aria-label')==='التنسيق';
+   });
+   return openMenu(target);
+  }
+
   function runAction(){
    const kind=currentKind;
    menu.open=false;
    if(kind==='poem'){
     const option=doc.querySelector('#paperStylePanel [data-paper="poetry"]');
-    if(!option)return;
     const formatButton=doc.getElementById('paperStyleBtn');
-    if(formatButton)openMenu(formatButton.closest('details'));
+    if(!option||!formatButton||!openFormattingTools())return;
+    formatButton.click();
     option.click();
    }else if(kind==='list'){
     openMenu(doc.getElementById('insertToolPanel'));
