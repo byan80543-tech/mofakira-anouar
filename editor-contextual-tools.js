@@ -288,7 +288,6 @@
    sourceButton('✦','فكرة للإلهام','inspiration','ip',false),
    sourceButton('تركيز','وضع التركيز','focus-mode','fo',false),
    sourceButton('إدراج ملف','استيراد ملف من الجهاز','import-file','addBookFile',false),
-   sourceButton('نسخة','إنشاء نسخة إنقاذ مشفرة','rescue-backup','bkp',false),
    sourceButton('استعادة','استعادة نسخة إنقاذ','restore-rescue','restoreRescueBtn',false),
    sourceButton('تذكير','تذكير النسخة الاحتياطية','rescue-reminder','rescueReminderBtn',false),
    sourceButton('السجل','سجل إصدارات العمل','history','hist',false),
@@ -304,6 +303,7 @@
    finishButton.setAttribute('aria-label',finishButton.title);
   });
   const exportButtons=[
+   sourceButton('نسخة إنقاذ','تنزيل نسخة إنقاذ مشفرة','rescue-backup','bkp',false),
    sourceButton('طباعة','طباعة العمل الحالي','print','prn',false),
    sourceButton('PDF','تصدير العمل بصيغة PDF','export-pdf','pdf',false),
    sourceButton('Word','تصدير العمل بصيغة Word','export-word','word',false),
