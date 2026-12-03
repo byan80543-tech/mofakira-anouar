@@ -97,7 +97,7 @@ assert.ok(html.includes('#rib-panels #anwarWritingContextNotice{display:none!imp
   'the former full-width context notice is hidden to avoid duplicate clutter');
 assert.ok(writingIntelligence.includes('root.AnwarContextualTools.setWritingContext'),
   'writing-context suggestions are handed to the contextual toolbar');
-assert.ok(!/\\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\\b/.test(contextualTools),
+assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
   'the contextual toolbar does not access network or browser storage APIs');
 
 const contextualSandbox={};
