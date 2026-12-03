@@ -51,9 +51,9 @@ assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
 
 // The writing-context engine is a local, deterministic helper. It must not
 // read or write browser storage, nor open a network channel.
-assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-1" defer></script>'),
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-2" defer></script>'),
   'the writing-context engine is loaded as a deferred local asset');
-assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-1'"),
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-2'"),
   'the writing-context engine is included in the offline app shell');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
   'writing-context analysis does not access network or browser storage APIs');
