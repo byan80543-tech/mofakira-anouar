@@ -111,7 +111,7 @@ try{
  assert.equal(await page.locator('#hc').inputValue(),'#dceef5','custom highlight color reaches the existing control');
  for(const tool of ['pin-note','inspiration','import-file','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
- for(const action of ['vs','fb','font:IBM Plex Sans Arabic','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
+ for(const action of ['vs','fb','font:IBM Plex Sans Arabic','font:Tajawal','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
