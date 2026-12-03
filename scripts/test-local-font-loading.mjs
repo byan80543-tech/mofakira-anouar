@@ -94,9 +94,9 @@ assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;')
   'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
 assert.ok(html.includes('border:0!important;border-radius:0!important;'),
   'contextual tools use frameless controls rather than popup cards');
-assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-4" defer></script>'),
-  'the caret-following toolbar is loaded as a local deferred asset');
-assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-4'"),
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-5" defer></script>'),
+  'the docked first-character toolbar is loaded as a local deferred asset');
+assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-5'"),
   'the contextual toolbar is included in the offline app shell');
 assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
   'the contextual toolbar API loads before the writing-context engine');
@@ -118,23 +118,14 @@ assert.ok(!/\\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|session
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
   'the contextual toolbar does not access network or browser storage APIs');
 
-const contextualSandbox={};
-vm.runInNewContext(contextualTools,contextualSandbox,{timeout:1000});
-const position=contextualSandbox.AnwarContextualTools?.computeToolbarPosition;
-assert.equal(typeof position,'function','the contextual toolbar exposes a testable positioning helper');
-const area={left:0,top:100,scrollLeft:0,scrollTop:200,clientLeft:0,clientTop:0};
-const placement=position(
-  {left:340,top:620,right:345,bottom:642,width:5,height:22},
-  area,
-  {width:280,height:44},
-  {left:0,top:0,width:360,height:650}
-);
-const viewportLeft=placement.left+area.left-area.scrollLeft;
-const viewportTop=placement.top+area.top-area.scrollTop;
-assert.ok(viewportLeft>=8&&viewportLeft<=72,
-  'the contextual toolbar remains horizontally inside the visible viewport');
-assert.ok(viewportTop>=8&&viewportTop<=598,
-  'the contextual toolbar remains vertically inside the visible viewport, including keyboard space');
+assert.ok(html.includes('<style id="anwar-docked-writing-tools-v1">') && html.includes('position:sticky!important'),
+  'the contextual tools use a docked sticky row in normal editor layout');
+assert.ok(contextualTools.includes('area.insertBefore(toolbar,editor)') &&
+  contextualTools.includes('editor.textContent.length===0') &&
+  !contextualTools.includes('computeToolbarPosition') &&
+  !contextualTools.includes('caretRectangle') &&
+  !contextualTools.includes('positionToolbar'),
+  'the strip is inserted before the editor and has no caret-following positioning logic');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');
