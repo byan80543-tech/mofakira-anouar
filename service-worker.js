@@ -7,12 +7,12 @@
  * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v289';
+const CACHE_NAME='anwar-shell-2026-12-03-v290';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-writing-intelligence.js?v=20261203-1',
+ './editor-writing-intelligence.js?v=20261203-2',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
