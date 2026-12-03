@@ -1,5 +1,5 @@
-/* Compact, caret-aware writing tools for the original Anwar WEB-PWA.
- * The original bottom ribbon remains intact during this trial.
+/* Docked, first-character writing tools for the original Anwar WEB-PWA.
+ * The strip is part of editor layout and never follows caret geometry.
  * This module touches only the active editor UI and never reads or writes storage.
  */
 (function installAnwarContextualTools(root){
@@ -7,36 +7,6 @@
 
  const SHORT_LABELS={free:'حر',poem:'شعر',list:'قائمة',idea:'فكرة',prose:'نص'};
  const TYPE_LABELS={poem:'قصيدة',text:'نص',idea:'فكرة'};
-
- function clamp(value,min,max){
-  return Math.min(Math.max(value,min),Math.max(min,max));
- }
-
- function computeToolbarPosition(caret,area,toolbar,viewport){
-  const width=Math.max(1,Number(toolbar.width)||280);
-  const height=Math.max(1,Number(toolbar.height)||42);
-  const viewLeft=Number(viewport.left)||0;
-  const viewTop=Number(viewport.top)||0;
-  const viewWidth=Math.max(1,Number(viewport.width)||320);
-  const viewHeight=Math.max(1,Number(viewport.height)||480);
-  const caretLeft=Number(caret.left)||0;
-  const caretTop=Number(caret.top)||viewTop;
-  const caretBottom=Number(caret.bottom)||caretTop+20;
-  const caretWidth=Math.max(0,Number(caret.width)||0);
-  const center=caretLeft+caretWidth/2;
-  const maxLeft=Math.max(viewLeft+8,viewLeft+viewWidth-width-8);
-  const absoluteLeft=clamp(center-width/2,viewLeft+8,maxLeft);
-  const viewBottom=viewTop+viewHeight;
-  let absoluteTop=caretBottom+10;
-  if(absoluteTop+height>viewBottom-8){
-   absoluteTop=caretTop-height-10;
-  }
-  absoluteTop=clamp(absoluteTop,viewTop+8,viewBottom-height-8);
-  return {
-   left:absoluteLeft-(Number(area.left)||0)+(Number(area.scrollLeft)||0)-(Number(area.clientLeft)||0),
-   top:absoluteTop-(Number(area.top)||0)+(Number(area.scrollTop)||0)-(Number(area.clientTop)||0)
-  };
- }
 
  const state={context:null,definition:null,action:null,controller:null};
 
@@ -47,7 +17,7 @@
   if(state.controller)state.controller.refresh();
  }
 
- const api=Object.freeze({computeToolbarPosition,setWritingContext});
+ const api=Object.freeze({setWritingContext});
  root.AnwarContextualTools=api;
 
  function install(doc){
