@@ -20,7 +20,7 @@ assert.ok(openNoteStart>=0&&openNoteEnd>openNoteStart,'openNote function is pres
 const openNote=core.slice(openNoteStart,openNoteEnd);
 const editorBranch=openNote.indexOf('if(on){');
 const baseFontCall=openNote.indexOf('loadFontStylesheets(false)');
-const closedBranch=openNote.indexOf('\n else {',editorBranch);
+const closedBranchMatch=openNote.slice(editorBranch).match(/\n\s*else\s*\{/);\nconst closedBranch=closedBranchMatch?editorBranch+closedBranchMatch.index:-1;
 assert.ok(editorBranch>=0&&baseFontCall>editorBranch&&baseFontCall<closedBranch,
   'base fonts are requested only when a note is opened in the editor');
 
