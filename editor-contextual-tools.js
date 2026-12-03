@@ -346,7 +346,7 @@
    separator(),finishButton,...exportButtons,exportScope,exportFormat,exportTitle,contextAction
   ];
   toolbar.replaceChildren(...startGroup);
-  area.appendChild(toolbar);
+  area.insertBefore(toolbar,editor);
   app.classList.add('anwar-contextual-suite-ready');
   toolbar.addEventListener('pointerdown',saveCurrentSelection);
   toolbar.addEventListener('mousedown',saveCurrentSelection);
@@ -364,7 +364,6 @@
 
   let savedRange=null;
   let hideTimer=null;
-  let framePending=false;
 
   function isInsideEditor(node){
    return Boolean(node&&(node===editor||editor.contains(node)));
@@ -434,46 +433,6 @@
    }
   }
 
-  function caretRectangle(){
-   const current=readSelection();
-   if(current){
-    try{
-     const range=current.range;
-     if(!range.collapsed){
-      const pieces=range.getClientRects();
-      if(pieces&&pieces.length)return pieces[pieces.length-1];
-     }
-     const rect=range.getBoundingClientRect();
-     if(rect&&rect.height>0)return rect;
-     const pieces=range.getClientRects();
-     if(pieces&&pieces.length)return pieces[pieces.length-1];
-    }catch(error){}
-   }
-   const rect=editor.getBoundingClientRect();
-   const top=Math.max(rect.top,Math.min(rect.bottom-20,rect.top+12));
-   return {left:rect.left+Math.min(24,rect.width/2),right:rect.left+Math.min(24,rect.width/2),
-    top,bottom:top+20,width:0,height:20};
-  }
-
-  function positionToolbar(){
-   if(toolbar.hidden)return;
-   const areaRect=area.getBoundingClientRect();
-   const caret=caretRectangle();
-   const visual=root.visualViewport;
-   const viewport={
-    left:visual?visual.offsetLeft:0,
-    top:visual?visual.offsetTop:0,
-    width:visual?visual.width:(root.innerWidth||360),
-    height:visual?visual.height:(root.innerHeight||640)
-   };
-   const position=computeToolbarPosition(caret,{
-    left:areaRect.left,top:areaRect.top,scrollLeft:area.scrollLeft||0,
-    scrollTop:area.scrollTop||0,clientLeft:area.clientLeft||0,clientTop:area.clientTop||0
-   },{width:toolbar.offsetWidth||280,height:toolbar.offsetHeight||42},viewport);
-   toolbar.style.left=position.left+'px';
-   toolbar.style.top=position.top+'px';
-  }
-
   function isActive(){
    const active=doc.activeElement;
    return active===editor||editor.contains(active)||toolbar.contains(active);
@@ -486,26 +445,15 @@
    closeTypeMenu();
   }
 
-  function schedulePosition(){
-   if(framePending)return;
-   framePending=true;
-   const request=root.requestAnimationFrame||function(callback){return root.setTimeout(callback,16)};
-   request(()=>{
-    framePending=false;
-    positionToolbar();
-   });
-  }
-
   function scheduleUpdate(resetIdle){
    const editing=app.classList.contains('ed');
-   if(!editing||app.classList.contains('focus')||!isActive()){
+   if(!editing||app.classList.contains('focus')||!isActive()||editor.textContent.length===0){
     hide();
     return;
    }
    toolbar.hidden=false;
    app.classList.add('anwar-contextual-tools-visible');
    renderContext();
-   schedulePosition();
 
    if(hideTimer!==null){root.clearTimeout(hideTimer);hideTimer=null}
    // Keep the full tool strip available while the editor remains focused.
@@ -514,7 +462,6 @@
 
   function refresh(){
    renderContext();
-   if(!toolbar.hidden)schedulePosition();
   }
 
     contextAction.addEventListener('click',()=>{
@@ -551,18 +498,13 @@
    if(toolbar.contains(event.target)||editor.contains(event.target))return;
    hide();
   },true);
-  area.addEventListener('scroll',()=>{if(!toolbar.hidden)schedulePosition()},{passive:true});
-  doc.addEventListener('scroll',()=>{if(!toolbar.hidden)schedulePosition()},{capture:true,passive:true});
-  root.addEventListener('resize',()=>{if(!toolbar.hidden)schedulePosition()},{passive:true});
-  if(root.visualViewport){
-   root.visualViewport.addEventListener('resize',()=>{if(!toolbar.hidden)schedulePosition()},{passive:true});
-   root.visualViewport.addEventListener('scroll',()=>{if(!toolbar.hidden)schedulePosition()},{passive:true});
-  }
+  // The docked toolbar participates in normal editor layout; no caret geometry,
+  // viewport polling, or floating-position listeners are needed.
 
   if(typeof root.MutationObserver==='function'){
    const observer=new root.MutationObserver(()=>{
     if(!app.classList.contains('ed')||app.classList.contains('focus'))hide();
-    else if(!toolbar.hidden)schedulePosition();
+    else if(!toolbar.hidden)renderContext();
    });
    observer.observe(app,{attributes:true,attributeFilter:['class']});
   }
