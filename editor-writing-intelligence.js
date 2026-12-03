@@ -60,7 +60,7 @@
   const paragraphs=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
   const totalWords=countWords(text);
   const averageWords=totalWords/Math.max(1,lines.length);
-  if(text.length>=260&&totalWords>=38&&(paragraphs.length>=2||(lines.length>=2&&averageWords>=14))){
+  if(text.length>=180&&totalWords>=28&&(paragraphs.length>=2||(lines.length>=2&&averageWords>=14))){
    return {kind:'prose',confidence:0.8};
   }
 
