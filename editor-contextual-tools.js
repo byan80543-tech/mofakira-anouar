@@ -147,6 +147,7 @@
    const button=doc.createElement('button');
    button.type='button';
    button.className='anwar-contextual-button anwar-contextual-format ' + definition.className;
+   button.dataset.tool=definition.command;
    button.textContent=definition.label;
    button.title=definition.title;
    button.setAttribute('aria-label',definition.title);
