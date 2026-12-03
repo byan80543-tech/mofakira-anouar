@@ -18,9 +18,10 @@
  * v305 refreshes the contextual writing toolbar asset after the unified suite update and keeps the HTML/worker asset versions coherent.
  * v306 includes the bounded update-save wait so a stalled encrypted write cannot leave the app inert.
  * v307 rebuilds the shell after the matching index.html cache-key update.
+ * v308 aligns vault passphrase input limits with the cryptographic contract and fixes active-font cycling.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v307';
+const CACHE_NAME='anwar-shell-2026-12-03-v308';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
