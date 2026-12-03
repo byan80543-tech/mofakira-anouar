@@ -4589,7 +4589,8 @@ window.AnouarUpdateBridge = Object.freeze({
 
     if (editor && document.activeElement === editor) editor.blur();
     if (titleInput && document.activeElement === titleInput) titleInput.blur();
-    if (app) app.inert = true;
+    // Keep the notebook, recovery controls and update notice responsive.
+    // Only the active editor and title field are paused while the final save is checked.
     if (editor) editor.setAttribute('contenteditable', 'false');
     if (titleInput) titleInput.disabled = true;
 
