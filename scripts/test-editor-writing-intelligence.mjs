@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const htmlSource=readFileSync('index.html','utf8');
-const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\\s\\S]*?)<\\/style>/)?.[1];
+const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 assert.ok(editorCss,'the compact contextual toolbar has a dedicated style block');
 
 const fixture=`<!doctype html>
@@ -57,12 +57,12 @@ try{
  await page.locator('.anwar-contextual-action').click();
  await page.waitForFunction(()=>document.querySelector('#paragraphMenu')?.open===true);
 
- await page.locator('#pg').fill('- البند الأول\\n- البند الثاني\\n- البند الثالث');
+ await page.locator('#pg').fill('- البند الأول\n- البند الثاني\n- البند الثالث');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='قائمة');
  await page.locator('.anwar-contextual-action').click();
  await page.waitForFunction(()=>document.querySelector('#insertToolPanel')?.open===true);
 
- await page.locator('#pg').fill('على شرفة الليل أرقب نجمة\\nوفي كفي بقايا حكاية\\nيمر النسيم كأنه وعد');
+ await page.locator('#pg').fill('على شرفة الليل أرقب نجمة\nوفي كفي بقايا حكاية\nيمر النسيم كأنه وعد');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='شعر');
  await page.locator('.anwar-contextual-action').click();
  await page.waitForFunction(()=>document.querySelector('#formatMenu')?.open===true);
