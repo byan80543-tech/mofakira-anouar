@@ -82,6 +82,8 @@ assert.equal(classify(singleParagraph)?.kind,'prose',
 assert.equal(resolve('ملاحظة أولية قصيرة')?.kind,'free',
   'ordinary short writing keeps the free-writing context visible');
 assert.equal(resolve(''),null,'empty writing does not show the contextual prompt');
+assert.ok(html.includes('<style id="anwar-writing-context-mobile-visibility-v1">'),
+  'the contextual writing label remains visible on mobile despite the compact ribbon label rule');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');

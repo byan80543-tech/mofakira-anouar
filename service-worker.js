@@ -4,10 +4,10 @@
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
  * v277 refreshes vault recovery and local-only tasbih speech; v278 rebuilds the shell after the final HTML revision; v279 closes unversioned local asset references.
  * v280 rebuilds the shell for the December 2 writing-tools drawer refinement.
- * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller.
+ * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller; v291 keeps the contextual writing label visible on mobile.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v290';
+const CACHE_NAME='anwar-shell-2026-12-03-v291';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
