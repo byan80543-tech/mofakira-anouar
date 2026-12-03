@@ -8,14 +8,15 @@
  * v294 adds the compact caret-following formatting strip while preserving the original bottom ribbon.
  * v295 rebuilds the shell after the final toolbar and browser-test updates.
  * v296 refreshes the shell for the unified contextual writing suite and deferred export actions.
+ * v297 rebuilds the shell after the final toolbar action map and browser coverage updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v296';
+const CACHE_NAME='anwar-shell-2026-12-03-v297';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261203-2',
+ './editor-contextual-tools.js?v=20261203-3',
  './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
