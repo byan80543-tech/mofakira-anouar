@@ -85,6 +85,11 @@
       let releasePage = null;
       try {
         // Validate the waiting worker before pausing the editor or waiting for storage.
+        const targetWorker = getWaitingWorker() || worker;
+        if (!targetWorker || !['installed', 'activating', 'activated'].includes(targetWorker.state)) {
+          throw new Error('لم يعد التحديث جاهزاً. أعد المحاولة بعد لحظة.');
+        }
+
         const bridge = window.AnouarUpdateBridge;
         if (!bridge || typeof bridge.prepareForReload !== 'function') {
           const approved = typeof window.confirm === 'function' && window.confirm(
@@ -96,11 +101,6 @@
           description.textContent = 'وافقت على التحديث الاضطراري. يجري تفعيل الإصدار الجديد…';
         } else {
           releasePage = await bridge.prepareForReload();
-        }
-
-        const targetWorker = getWaitingWorker() || worker;
-        if (!targetWorker || !['installed', 'activating', 'activated'].includes(targetWorker.state)) {
-          throw new Error('لم يعد التحديث جاهزاً. أعد المحاولة بعد لحظة.');
         }
 
         description.textContent = 'تم تجهيز الصفحة. يجري تفعيل الإصدار الجديد…';
