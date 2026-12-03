@@ -102,21 +102,23 @@ assert.equal(cacheObjects.has('unrelated-cache'),true,'activate preserves caches
 assert.equal(clientsClaimed,true,'activate claims controlled clients');
 
 const firstRoute=new URL('./',scopeUrl).href;
+const callsBeforeFirstNavigation=networkCalls;
 const firstNavigation=makeFetchEvent({url:firstRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(firstNavigation);
 const firstResponse=await firstNavigation.response;
 assert.equal(await firstResponse.text(),'cached:./index.html','the precached app shell is shown immediately on the first controlled navigation');
-await firstNavigation.lifecycle;
-assert.equal(store.get(firstRoute)?.body,'network:'+firstRoute+':'+fetchSequence,'the first controlled navigation refreshes the shell from the network in the background');
+assert.equal(networkCalls,callsBeforeFirstNavigation,'a cached app-shell navigation does not fetch a newer HTML document into an older worker cache');
+assert.equal(store.get(absolute('./index.html'))?.body,'cached:./index.html','the active worker keeps its original HTML paired with its own cached JavaScript assets');
 
 const onlineRoute=new URL('cached-route/',scopeUrl).href;
 store.set(onlineRoute,new TestResponse('previously-cached-page'));
+const callsBeforeCachedNavigation=networkCalls;
 const cachedNavigation=makeFetchEvent({url:onlineRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(cachedNavigation);
 const cachedResponse=await cachedNavigation.response;
 assert.equal(await cachedResponse.text(),'previously-cached-page','repeat navigation returns the cached page without waiting for the network');
-await cachedNavigation.lifecycle;
-assert.equal(store.get(onlineRoute)?.body,'network:'+onlineRoute+':'+fetchSequence,'navigation refreshes the cached page in the background');
+assert.equal(networkCalls,callsBeforeCachedNavigation,'cached secondary navigation does not initiate a background HTML refresh');
+assert.equal(store.get(onlineRoute)?.body,'previously-cached-page','cached navigation is not overwritten by HTML from a different deployment');
 
 const callsBeforeOffline=networkCalls;
 online=false;
@@ -128,19 +130,27 @@ assert.equal(networkCalls,audioNetworkCalls,'offline local adhan playback does n
 const offlineNavigation=makeFetchEvent({url:onlineRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(offlineNavigation);
 const offlineResponse=await offlineNavigation.response;
-assert.equal(await offlineResponse.text(),'network:'+onlineRoute+':'+fetchSequence,'offline navigation immediately uses the latest cached page');
-await offlineNavigation.lifecycle;
-assert.equal(networkCalls,callsBeforeOffline+1,'offline background refresh fails once without blocking the cached response');
+assert.equal(await offlineResponse.text(),'previously-cached-page','offline navigation serves the unchanged page from the active worker cache');
+assert.equal(networkCalls,callsBeforeOffline,'offline cached navigation requires no network request');
 
 const offlineUnknownRoute=new URL('offline-route/',scopeUrl).href;
-const latestCachedShell=store.get(new URL('./',scopeUrl).href)?.body;
+const latestCachedShell=store.get(absolute('./index.html'))?.body;
 const fallbackNavigation=makeFetchEvent({url:offlineUnknownRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(fallbackNavigation);
 const fallbackResponse=await fallbackNavigation.response;
 assert.equal(await fallbackResponse.text(),latestCachedShell,'an unknown offline route falls back to the latest cached app shell');
-await fallbackNavigation.lifecycle;
+assert.equal(networkCalls,callsBeforeOffline+1,'an unknown offline route attempts the network before using the cached app shell as fallback');
 
 online=true;
+const liveOnlyRoute=new URL('fresh-online-route/',scopeUrl).href;
+const callsBeforeLiveOnly=networkCalls;
+const liveOnlyNavigation=makeFetchEvent({url:liveOnlyRoute,method:'GET',mode:'navigate'});
+listeners.get('fetch')(liveOnlyNavigation);
+const liveOnlyResponse=await liveOnlyNavigation.response;
+assert.match(await liveOnlyResponse.text(),/^network:/,'an uncached online navigation can still load from the network');
+assert.equal(networkCalls,callsBeforeLiveOnly+1,'only an uncached navigation requests the network');
+assert.equal(store.has(liveOnlyRoute),false,'an uncached network HTML response is not inserted into an older worker cache');
+
 const callsBeforeAsset=networkCalls;
 const cachedAsset=makeFetchEvent({url:new URL('index.html?revision=next',scopeUrl).href,method:'GET',mode:'cors'});
 listeners.get('fetch')(cachedAsset);
@@ -170,4 +180,4 @@ const postRequest=makeFetchEvent({url:new URL('api/write',scopeUrl).href,method:
 listeners.get('fetch')(postRequest);
 assert.equal(postRequest.response,null,'non-GET requests are not intercepted');
 
-console.log('Fast navigation, background refresh, cached update assets and offline fallback tests passed.');
+console.log('Version-coherent navigation, cached update assets and offline fallback tests passed.');

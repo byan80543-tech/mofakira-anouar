@@ -1,4 +1,4 @@
-/* Fast local app-shell delivery with background navigation refresh.
+/* Fast local app-shell delivery with version-coherent navigation.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
@@ -22,9 +22,11 @@
  * v309 rebuilds the app shell after the final vault input markup correction.
  * v310 removes the redundant fixed bottom ribbon from mobile writing mode.
  * v311 rebuilds the app shell after finalizing the ribbon-removal stylesheet and test.
+ * v312 keeps navigation HTML inside the same versioned cache as its JavaScript assets.
+ * v313 requests unknown navigations from the network first, then uses the matching cached shell as an offline fallback.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v311';
+const CACHE_NAME='anwar-shell-2026-12-03-v313';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -97,22 +99,19 @@ self.addEventListener('activate',event=>{
 });
 
 async function findCachedNavigation(cache,request){
- return await cache.match(request,{ignoreSearch:true})||
-  await cache.match(APP_BASE.href)||
-  await cache.match(new URL('index.html',APP_BASE).href);
-}
-
-async function refreshNavigation(request){
- const response=await fetch(request);
- if(response&&response.ok&&response.type==='basic'){
-  try{
-   const cache=await caches.open(CACHE_NAME);
-   await cache.put(request,response.clone());
-  }catch(error){
-   // A cache write failure must never block a successful page response.
-  }
+ const cached=await cache.match(request,{ignoreSearch:true});
+ if(cached)return cached;
+ // Only the app root should resolve directly to the cached shell. For other
+ // uncached paths, try the network before using the shell as an offline fallback.
+ if(new URL(request.url).pathname===APP_BASE.pathname){
+  return await cache.match(APP_BASE.href)||
+   await cache.match(new URL('index.html',APP_BASE).href);
  }
- return response;
+ return null;
+}
+async function findCachedAppShell(cache){
+ return await cache.match(APP_BASE.href)||
+  await cache.match(new URL('index.html',APP_BASE).href);
 }
 
 async function cacheFirst(request){
@@ -133,18 +132,29 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin||!url.pathname.startsWith(APP_BASE.pathname))return;
 
  if(request.mode==='navigate'){
-  const cachePromise=caches.open(CACHE_NAME);
-  const cachedPromise=cachePromise.then(cache=>findCachedNavigation(cache,request));
-  // Start the network refresh after the cache lookup, but never make the
-  // visitor wait for it when a usable page is already stored locally.
-  const refreshPromise=cachedPromise.then(()=>refreshNavigation(request));
-  event.waitUntil(refreshPromise.then(()=>undefined).catch(()=>undefined));
+  // Navigation HTML is version-bound to the cache that also contains the
+  // matching JavaScript and CSS. Never refresh it in the background here:
+  // an older active worker could otherwise cache a newer index.html while
+  // continuing to serve its older app-core.js and other assets.
   event.respondWith((async()=>{
-   const cached=await cachedPromise;
-   if(cached)return cached;
+   let cache=null,cached=null;
    try{
-    const fresh=await refreshPromise;
+    cache=await caches.open(CACHE_NAME);
+    cached=await findCachedNavigation(cache,request);
+   }catch(error){}
+   if(cached)return cached;
+   // Unknown routes stay network-first. The response is never written into
+   // this worker's versioned shell cache, so it cannot mix deployment assets.
+   try{
+    const fresh=await fetch(request);
     if(fresh)return fresh;
+   }catch(error){}
+   // Offline fallback is safe because it is served with this worker's own
+   // precached JavaScript and CSS, not cached HTML from another deployment.
+   try{
+    if(!cache)cache=await caches.open(CACHE_NAME);
+    const shell=await findCachedAppShell(cache);
+    if(shell)return shell;
    }catch(error){}
    return new Response('مفكرة أنوار غير متاحة دون اتصال بعد أول زيارة ناجحة.',{
     status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
