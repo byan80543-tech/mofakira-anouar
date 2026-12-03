@@ -5460,46 +5460,75 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 <script src="./inline-ribbon-panels.js?v=20261202-1" defer></script>
-<style id="anwar-writing-context-ui-v1">
-/* A visible contextual strip lives below the ribbon, not behind a tiny hidden tab. */
-#rib-panels .anwar-writing-context-notice{
- display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;
- min-width:0;margin:0 0 7px;padding:8px 10px;
- border:1px solid var(--bd);border-inline-start:3px solid var(--ac);
- border-radius:10px;background:var(--ac2);color:var(--tx);
+<style id="anwar-contextual-tools-ui-v1">
+/* شريط تنسيق صغير يتبع موضع الكتابة، مع إبقاء الشريط السفلي الأصلي. */
+#area{position:relative}
+#rib-panels #anwarWritingContextNotice{display:none!important}
+#anwarContextualTools{
+ position:absolute;z-index:145;display:flex;align-items:center;gap:3px;
+ width:max-content;max-width:calc(100% - 16px);direction:rtl;
+ padding:4px 5px;border:1px solid rgba(9,38,77,.16);border-radius:12px;
+ background:rgba(255,255,255,.97);color:#20242a;
+ box-shadow:0 5px 18px rgba(0,0,0,.13);
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
-#rib-panels .anwar-writing-context-notice[hidden],
-#rib-panels .anwar-writing-context-action[hidden]{display:none!important}
-#rib-panels .anwar-writing-context-mark{
- display:grid;place-items:center;width:28px;height:28px;border-radius:9px;
- background:var(--sf);color:var(--ac);font:700 18px/1 Arial,sans-serif;
+#anwarContextualTools[hidden],
+#anwarContextualTypeMenu[hidden],
+#anwarContextualTools .anwar-contextual-action[hidden]{display:none!important}
+#anwarContextualTools .anwar-contextual-kind{
+ display:grid;place-items:center;min-width:30px;max-width:52px;
+ overflow:hidden;padding:3px 5px;border-radius:7px;
+ background:#eef2f7;color:#34465d;
+ font:700 10px/1.3 Cairo,Tahoma,sans-serif;white-space:nowrap;
 }
-#rib-panels .anwar-writing-context-copybox{display:grid;gap:2px;min-width:0}
-#rib-panels .anwar-writing-context-heading{font:800 11px/1.4 Cairo,Tahoma,sans-serif}
-#rib-panels .anwar-writing-context-copy{font:400 10px/1.55 Cairo,Tahoma,sans-serif;color:var(--mu)}
-#rib-panels .anwar-writing-context-action{
- min-height:34px;padding:5px 10px;border:1px solid var(--ac);
- border-radius:8px;background:var(--sf);color:var(--ac);
- font:700 10px/1.4 Cairo,Tahoma,sans-serif;white-space:nowrap;
+#anwarContextualTools .anwar-contextual-button{
+ display:grid;place-items:center;flex:none;min-width:34px;min-height:38px;
+ padding:4px 6px;border:1px solid transparent;border-radius:8px;
+ background:transparent;color:#26384d;font:700 14px/1 Arial,sans-serif;
+ -webkit-tap-highlight-color:transparent;
 }
-#rib-panels .anwar-writing-context-action:focus-visible{
- outline:2px solid var(--ac);outline-offset:2px;
+#anwarContextualTools .anwar-contextual-button:active,
+#anwarContextualTools .anwar-contextual-button[aria-pressed="true"]{
+ background:#e7edf5;border-color:#bdcbdc;
 }
-@media(max-width:800px){
- #rib-panels .anwar-writing-context-notice{
-  grid-template-columns:26px minmax(0,1fr) auto;gap:7px;
-  margin:0 0 5px;padding:6px 7px;border-radius:9px;
- }
- #rib-panels .anwar-writing-context-mark{width:25px;height:25px;font-size:16px}
- #rib-panels .anwar-writing-context-heading{font-size:10px}
- #rib-panels .anwar-writing-context-copy{font-size:9px;line-height:1.4}
- #rib-panels .anwar-writing-context-action{min-height:31px;padding:4px 7px;font-size:9px}
+#anwarContextualTools .anwar-contextual-type{min-width:40px;font:700 11px Cairo,Tahoma,sans-serif}
+#anwarContextualTools .is-italic{font-style:italic}
+#anwarContextualTools .is-underline{text-decoration:underline;text-underline-offset:3px}
+#anwarContextualTools .is-list{font-size:22px}
+#anwarContextualTools .is-numbered{font-size:12px}
+#anwarContextualTools .anwar-contextual-action{
+ min-width:34px;color:#795d22;background:#faf5e9;
+ border-color:#e7d8b1;font-size:17px;
+}
+#anwarContextualTools .anwar-contextual-type-menu{
+ position:absolute;inset-inline-end:4px;bottom:calc(100% + 7px);
+ display:flex;gap:4px;padding:5px;border:1px solid #d9dee6;
+ border-radius:10px;background:#fff;color:#20242a;
+ box-shadow:0 5px 18px rgba(0,0,0,.14);
+}
+#anwarContextualTools .anwar-contextual-type-option{
+ min-height:36px;padding:5px 10px;border:1px solid #e0e4ea;
+ border-radius:7px;background:#f8f9fb;color:#26384d;
+ font:700 11px Cairo,Tahoma,sans-serif;white-space:nowrap;
+}
+#anwarContextualTools .anwar-contextual-type-option[aria-pressed="true"]{
+ border-color:#8da4c1;background:#eaf0f7;
+}
+#anwarContextualTools button:focus-visible{
+ outline:2px solid #2b579a;outline-offset:2px;
+}
+@media(max-width:380px){
+ #anwarContextualTools{gap:2px;padding:3px}
+ #anwarContextualTools .anwar-contextual-button{min-width:31px;min-height:36px;padding:3px 4px}
+ #anwarContextualTools .anwar-contextual-kind{max-width:42px;min-width:26px}
+ #anwarContextualTools .anwar-contextual-type{min-width:36px}
 }
 @media(prefers-reduced-motion:reduce){
- #rib-panels .anwar-writing-context-notice{scroll-behavior:auto}
+ #anwarContextualTools,#anwarContextualTools *{transition:none!important}
 }
 </style>
-<script src="./editor-writing-intelligence.js?v=20261203-3" defer></script>
+<script src="./editor-contextual-tools.js?v=20261203-1" defer></script>
+<script src="./editor-writing-intelligence.js?v=20261203-4" defer></script>
 
 
 <style id="anwar-notesnook-editor-layout-v1">
