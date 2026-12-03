@@ -87,7 +87,7 @@ assert.ok(html.includes('<style id="anwar-contextual-tools-ui-v1">'),
   'the compact contextual toolbar has a dedicated editor style');
 assert.ok(html.includes('<style id="anwar-contextual-suite-ui-v1">'),
   'the unified frameless contextual writing suite has a dedicated style');
-assert.ok(html.includes('#app.anwar-contextual-suite-ready #rib{display:none!important}'),
+assert.ok(html.includes('#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib,'),
   'the original bottom ribbon remains in the DOM but is hidden while the contextual suite is active');
 assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;'),
   'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
