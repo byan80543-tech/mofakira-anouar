@@ -51,9 +51,9 @@ assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
 
 // The writing-context engine is a local, deterministic helper. It must not
 // read or write browser storage, nor open a network channel.
-assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-2" defer></script>'),
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-3" defer></script>'),
   'the writing-context engine is loaded as a deferred local asset');
-assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-2'"),
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-3'"),
   'the writing-context engine is included in the offline app shell');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
   'writing-context analysis does not access network or browser storage APIs');
@@ -82,8 +82,8 @@ assert.equal(classify(singleParagraph)?.kind,'prose',
 assert.equal(resolve('ملاحظة أولية قصيرة')?.kind,'free',
   'ordinary short writing keeps the free-writing context visible');
 assert.equal(resolve(''),null,'empty writing does not show the contextual prompt');
-assert.ok(html.includes('<style id="anwar-writing-context-mobile-visibility-v1">'),
-  'the contextual writing label remains visible on mobile despite the compact ribbon label rule');
+assert.ok(html.includes('<style id="anwar-writing-context-ui-v1">'),
+  'visible writing-context guidance has its own dedicated editor style');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');

@@ -3304,19 +3304,6 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 
-<style id="anwar-writing-context-mobile-visibility-v1">
-/* Keep the contextual writing label visible on mobile; the general ribbon rule hides other labels. */
-@media(max-width:800px){
- #app.ed #anwarWritingContextMenu .rib-trigger{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;gap:3px!important;min-width:58px!important;
- }
- #app.ed #anwarWritingContextMenu .rib-trigger small{
-  display:block!important;font:700 10px/1.2 Cairo,Tahoma,sans-serif!important;
-  color:var(--ac)!important;white-space:nowrap!important;
- }
-}
-</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -5473,7 +5460,46 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 <script src="./inline-ribbon-panels.js?v=20261202-1" defer></script>
-<script src="./editor-writing-intelligence.js?v=20261203-2" defer></script>
+<style id="anwar-writing-context-ui-v1">
+/* A visible contextual strip lives below the ribbon, not behind a tiny hidden tab. */
+#rib-panels .anwar-writing-context-notice{
+ display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;
+ min-width:0;margin:0 0 7px;padding:8px 10px;
+ border:1px solid var(--bd);border-inline-start:3px solid var(--ac);
+ border-radius:10px;background:var(--ac2);color:var(--tx);
+}
+#rib-panels .anwar-writing-context-notice[hidden],
+#rib-panels .anwar-writing-context-action[hidden]{display:none!important}
+#rib-panels .anwar-writing-context-mark{
+ display:grid;place-items:center;width:28px;height:28px;border-radius:9px;
+ background:var(--sf);color:var(--ac);font:700 18px/1 Arial,sans-serif;
+}
+#rib-panels .anwar-writing-context-copybox{display:grid;gap:2px;min-width:0}
+#rib-panels .anwar-writing-context-heading{font:800 11px/1.4 Cairo,Tahoma,sans-serif}
+#rib-panels .anwar-writing-context-copy{font:400 10px/1.55 Cairo,Tahoma,sans-serif;color:var(--mu)}
+#rib-panels .anwar-writing-context-action{
+ min-height:34px;padding:5px 10px;border:1px solid var(--ac);
+ border-radius:8px;background:var(--sf);color:var(--ac);
+ font:700 10px/1.4 Cairo,Tahoma,sans-serif;white-space:nowrap;
+}
+#rib-panels .anwar-writing-context-action:focus-visible{
+ outline:2px solid var(--ac);outline-offset:2px;
+}
+@media(max-width:800px){
+ #rib-panels .anwar-writing-context-notice{
+  grid-template-columns:26px minmax(0,1fr) auto;gap:7px;
+  margin:0 0 5px;padding:6px 7px;border-radius:9px;
+ }
+ #rib-panels .anwar-writing-context-mark{width:25px;height:25px;font-size:16px}
+ #rib-panels .anwar-writing-context-heading{font-size:10px}
+ #rib-panels .anwar-writing-context-copy{font-size:9px;line-height:1.4}
+ #rib-panels .anwar-writing-context-action{min-height:31px;padding:4px 7px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ #rib-panels .anwar-writing-context-notice{scroll-behavior:auto}
+}
+</style>
+<script src="./editor-writing-intelligence.js?v=20261203-3" defer></script>
 
 
 <style id="anwar-notesnook-editor-layout-v1">
