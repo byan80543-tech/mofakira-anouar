@@ -61,6 +61,8 @@ try{
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='حر');
  assert.equal(await toolbar.isVisible(),true,'toolbar appears during typing');
+ await page.waitForTimeout(2800);
+ assert.equal(await toolbar.isVisible(),true,'the tools remain available after a pause so the writer can finish and export');
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none','the original ribbon is visually hidden but remains in the DOM');
  assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
  assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
