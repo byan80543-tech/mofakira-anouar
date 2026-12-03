@@ -168,7 +168,6 @@
   let savedRange=null;
   let hideTimer=null;
   let framePending=false;
-  let pointerStartedInside=false;
 
   function isInsideEditor(node){
    return Boolean(node&&(node===editor||editor.contains(node)));
@@ -316,7 +315,6 @@
   });
 
   toolbar.addEventListener('pointerdown',()=>{
-   pointerStartedInside=true;
    saveCurrentSelection();
   });
   toolbar.addEventListener('mousedown',saveCurrentSelection);
@@ -343,7 +341,6 @@
   doc.addEventListener('pointerdown',event=>{
    if(toolbar.contains(event.target)||editor.contains(event.target))return;
    hide();
-   pointerStartedInside=false;
   },true);
   area.addEventListener('scroll',()=>{if(!toolbar.hidden)schedulePosition()},{passive:true});
   doc.addEventListener('scroll',()=>{if(!toolbar.hidden)schedulePosition()},{capture:true,passive:true});
