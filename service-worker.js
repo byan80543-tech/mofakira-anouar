@@ -15,9 +15,10 @@
  * v301 refreshes the shell with the complete paragraph alignment command set.
  * v302 refreshes the shell after active-note control synchronization.
  * v303 refreshes the shell after preserving inline select choices across focus restoration.
+ * v304 refreshes the shell after preserving custom color choices across focus restoration.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v303';
+const CACHE_NAME='anwar-shell-2026-12-03-v304';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
