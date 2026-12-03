@@ -57,9 +57,27 @@ try{
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'flex',
   'the original ribbon remains available before the contextual toolbar takes focus');
+ await page.evaluate(()=>{
+  document.getElementById('sz').value='28';
+  document.getElementById('fc').value='#173d5c';
+  document.getElementById('hc').value='#dceef5';
+  document.getElementById('pn').textContent='⭐ تثبيت';
+  document.getElementById('pg').classList.add('paper-poetry');
+ });
  await page.locator('#pg').focus();
  await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
  assert.equal(await toolbar.isVisible(),true,'tools are available before the first character on a new page');
+ assert.equal(await toolbar.locator('[data-tool="font-size"]').inputValue(),'28',
+  'the inline font size reflects the active note');
+ assert.equal(await toolbar.locator('[data-tool="text-color"]').inputValue(),'#173d5c',
+  'the text color swatch reflects the active note');
+ assert.equal(await toolbar.locator('[data-tool="highlight-color"]').inputValue(),'#dceef5',
+  'the highlight swatch reflects the active note');
+ assert.equal(await toolbar.locator('[data-tool="paper-poetry"]').getAttribute('aria-pressed'),'true',
+  'the active paper style is indicated');
+ assert.equal(await toolbar.locator('[data-tool="pin-note"]').textContent(),'★',
+  'the pin control reflects the active note state');
+ await page.locator('#pg').evaluate(el=>el.classList.remove('paper-poetry'));
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='حر');
  assert.equal(await toolbar.isVisible(),true,'toolbar appears during typing');
