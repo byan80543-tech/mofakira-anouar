@@ -4579,8 +4579,7 @@ window.AnouarUpdateBridge = Object.freeze({
     const release = () => {
       if (released) return;
       released = true;
-      // Clear a stale whole-app lock left by an older update script.
-      if (app) app.inert = false;
+      if (app) app.inert = previous.appInert;
       if (editor) {
         if (previous.editorEditable === null) editor.removeAttribute('contenteditable');
         else editor.setAttribute('contenteditable', previous.editorEditable);
@@ -4590,9 +4589,7 @@ window.AnouarUpdateBridge = Object.freeze({
 
     if (editor && document.activeElement === editor) editor.blur();
     if (titleInput && document.activeElement === titleInput) titleInput.blur();
-    // Clear any stale whole-app inert state, but never set it during an update.
-    // Only the active editor and title field are paused while the final save is checked.
-    if (app) app.inert = false;
+    if (app) app.inert = true;
     if (editor) editor.setAttribute('contenteditable', 'false');
     if (titleInput) titleInput.disabled = true;
 
