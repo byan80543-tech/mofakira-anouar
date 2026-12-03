@@ -113,7 +113,7 @@ try{
  assert.equal((await page.locator('#pg').innerText()).trim(),'اختبار التنسيق');
 
  await toolbar.locator('[data-tool="finish-writing"]').click();
- for(const tool of ['print','export-pdf','export-word','export-book','export-scope','export-format'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),true,tool+' appears after finishing');
+ for(const tool of ['rescue-backup','print','export-pdf','export-word','export-book','export-scope','export-format','export-title'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),true,tool+' appears after finishing');
  await toolbar.locator('[data-tool="rescue-backup"]').click();
  assert.ok((await page.evaluate(()=>window.sourceActions)).includes('bkp'),'encrypted rescue backup is available only after finishing');
  await toolbar.locator('[data-tool="export-pdf"]').click();
