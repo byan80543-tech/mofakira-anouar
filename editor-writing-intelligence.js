@@ -219,28 +219,12 @@
 
   function runAction(){
    const kind=currentKind;
-   if(kind==='poem'){
-    const option=doc.querySelector('#paperStylePanel [data-paper="poetry"]');
-    const formatButton=doc.getElementById('paperStyleBtn');
-    if(!option||!formatButton||!openMenu(ribbonMenu('التنسيق')))return;
-    formatButton.click();
-    option.click();
-   }else if(kind==='list'){
-    openMenu(doc.getElementById('insertToolPanel'));
-   }else if(kind==='idea'){
-    const bookMenu=doc.getElementById('bookToolPanel');
-    if(openMenu(bookMenu)){
-     const typeSelect=doc.getElementById('ty');
-     if(typeSelect){
-      typeSelect.focus();
-      if(typeof typeSelect.scrollIntoView==='function'){
-       typeSelect.scrollIntoView({block:'nearest',inline:'nearest'});
-      }
-     }
-    }
-   }else if(kind==='prose'){
-    openMenu(ribbonMenu('الفقرة'));
-   }
+   const suite=document.getElementById('anwarContextualTools');
+   const activate=tool=>suite?.querySelector('[data-tool="'+tool+'"]')?.click();
+   if(kind==='poem')activate('paper-poetry');
+   else if(kind==='list')activate('insertUnorderedList');
+   else if(kind==='idea')activate('type-idea');
+   else if(kind==='prose')activate('justifyFull');
    schedule();
   }
 

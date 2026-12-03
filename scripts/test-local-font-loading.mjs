@@ -47,7 +47,7 @@ assert.ok(preload&&script&&preload[1]===script[1]&&Number(script[2])>=35,
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
 const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
-assert.ok(shellRevision && Number(shellRevision[1]) >= 294,
+assert.ok(shellRevision && Number(shellRevision[1]) >= 304,
   'service worker shell cache revision includes the current offline security update');
 
 // The writing-context engine is a local, deterministic helper. It must not
@@ -85,9 +85,17 @@ assert.equal(resolve('ملاحظة أولية قصيرة')?.kind,'free',
 assert.equal(resolve(''),null,'empty writing does not show the contextual prompt');
 assert.ok(html.includes('<style id="anwar-contextual-tools-ui-v1">'),
   'the compact contextual toolbar has a dedicated editor style');
-assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-1" defer></script>'),
+assert.ok(html.includes('<style id="anwar-contextual-suite-ui-v1">'),
+  'the unified frameless contextual writing suite has a dedicated style');
+assert.ok(html.includes('#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib,'),
+  'the original bottom ribbon remains in the DOM but is hidden while the contextual suite is active');
+assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;'),
+  'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
+assert.ok(html.includes('border:0!important;border-radius:0!important;'),
+  'contextual tools use frameless controls rather than popup cards');
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-3" defer></script>'),
   'the caret-following toolbar is loaded as a local deferred asset');
-assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-1'"),
+assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-3'"),
   'the contextual toolbar is included in the offline app shell');
 assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
   'the contextual toolbar API loads before the writing-context engine');
@@ -97,6 +105,15 @@ assert.ok(html.includes('#rib-panels #anwarWritingContextNotice{display:none!imp
   'the former full-width context notice is hidden to avoid duplicate clutter');
 assert.ok(writingIntelligence.includes('root.AnwarContextualTools.setWritingContext'),
   'writing-context suggestions are handed to the contextual toolbar');
+for(const tool of ['insert-verse','read-aloud','copy-text','pin-note','inspiration','focus-mode','import-file','rescue-backup','restore-rescue','rescue-reminder','history','delete-note','print','export-pdf','export-word','export-book']){
+ assert.ok(contextualTools.includes("'"+tool+"'"),'contextual suite exposes '+tool);
+}
+assert.ok(contextualTools.includes("toolbar.querySelectorAll('[data-export-tool]').forEach(item=>item.hidden=!finished)"),
+  'print and download actions remain hidden until the writer finishes');
+assert.ok(contextualTools.includes("app.classList.add('anwar-contextual-suite-ready')"),
+  'the original ribbon is hidden only after the contextual suite mounts');
+assert.ok(!/\\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\\b/.test(contextualTools),
+  'the unified contextual suite does not access network or browser storage APIs');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
   'the contextual toolbar does not access network or browser storage APIs');
 

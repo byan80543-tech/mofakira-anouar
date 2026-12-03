@@ -7,14 +7,23 @@
  * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller; v291 kept the contextual label visible; v292 replaces it with an inline, actionable context panel; v293 refreshes the shell after the final editor-context UI and test refinements.
  * v294 adds the compact caret-following formatting strip while preserving the original bottom ribbon.
  * v295 rebuilds the shell after the final toolbar and browser-test updates.
+ * v296 refreshes the shell for the unified contextual writing suite and deferred export actions.
+ * v297 rebuilds the shell after the final toolbar action map and browser coverage updates.
+ * v298 refreshes the shell after the final contextual toolbar UI and behavior adjustments.
+ * v299 refreshes the shell for inline custom color controls and the final editor test fixture.
+ * v300 refreshes the shell after preserving selection through native color-picker completion.
+ * v301 refreshes the shell with the complete paragraph alignment command set.
+ * v302 refreshes the shell after active-note control synchronization.
+ * v303 refreshes the shell after preserving inline select choices across focus restoration.
+ * v304 refreshes the shell after preserving custom color choices across focus restoration.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v295';
+const CACHE_NAME='anwar-shell-2026-12-03-v304';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261203-1',
+ './editor-contextual-tools.js?v=20261203-3',
  './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
