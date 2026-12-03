@@ -16,9 +16,10 @@
  * v302 refreshes the shell after active-note control synchronization.
  * v303 refreshes the shell after preserving inline select choices across focus restoration.
  * v305 refreshes the contextual writing toolbar asset after the unified suite update and keeps the HTML/worker asset versions coherent.
+ * v306 includes the bounded update-save wait so a stalled encrypted write cannot leave the app inert.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v305';
+const CACHE_NAME='anwar-shell-2026-12-03-v306';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
