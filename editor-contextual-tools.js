@@ -266,7 +266,7 @@
    const source=doc.getElementById(sourceId);
    input.value=source?.value||fallback;
    input.addEventListener('pointerdown',saveCurrentSelection);
-   input.addEventListener('input',()=>{
+   input.addEventListener('change',()=>{
     restoreEditorSelection();
     if(source){source.value=input.value;source.dispatchEvent(new root.Event('input',{bubbles:true}))}
     scheduleUpdate(true);
