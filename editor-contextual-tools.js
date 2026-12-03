@@ -212,9 +212,10 @@
    if(source)select.value=source.value;
    select.addEventListener('pointerdown',saveCurrentSelection);
    select.addEventListener('change',()=>{
+    const nextValue=select.value;
     restoreEditorSelection();
     if(source){
-     source.value=select.value;
+     source.value=nextValue;
      source.dispatchEvent(new root.Event('change',{bubbles:true}));
     }
     scheduleUpdate(true);
