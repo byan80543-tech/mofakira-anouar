@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 
 if(!globalThis.crypto?.subtle){
@@ -52,4 +53,19 @@ await assert.rejects(
  /8 ميغابايت/,
  'oversized encrypted backups are rejected before AES-GCM encryption'
 );
-console.log('All encrypted-vault cryptography tests passed.');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const appCore=readFileSync(new URL('../app-core.js',import.meta.url),'utf8');
+for(const id of ['backupPassword','vaultPassword','vaultPasswordConfirm','vaultDeviceSetupPassword']){
+ const field=html.match(new RegExp('<input\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];
+ assert.ok(field, id+' passphrase input exists');
+ assert.ok(field.includes('minlength="12"'),id+' requires at least 12 characters');
+ assert.ok(field.includes('maxlength="128"'),id+' matches the cryptographic 128-character limit');
+}
+const submitStart=appCore.indexOf('async function submitVaultForm(');
+const submitEnd=appCore.indexOf('function beginVaultDisableEncryption(',submitStart);
+assert.ok(submitStart>=0&&submitEnd>submitStart,'vault submission handler is present');
+const submitSource=appCore.slice(submitStart,submitEnd);
+assert.ok(submitSource.includes('passwordLength>128'),'the UI rejects overlong passwords before starting cryptographic work');
+assert.ok(!submitSource.includes('password.length>2048'),'stale 2048-character precheck is removed');
+
+console.log('All encrypted-vault cryptography and passphrase-boundary tests passed.');
