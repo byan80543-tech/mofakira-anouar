@@ -4599,7 +4599,21 @@ window.AnouarUpdateBridge = Object.freeze({
         flushPendingEdit(false);
         flushPrivatePreferenceSave();
       }
-      await vaultSaveQueue;
+      // Never leave the whole app inert indefinitely if IndexedDB or a queued
+      // encrypted write stalls. Abort the update safely and restore interaction.
+      let saveWaitTimeout = null;
+      try {
+        await Promise.race([
+          vaultSaveQueue,
+          new Promise((_, reject) => {
+            saveWaitTimeout = window.setTimeout(() => {
+              reject(new Error('تأخر التحقق من الحفظ. أُلغي التحديث وأُعيد التفاعل مع المفكرة؛ لم نحذف بياناتك.'));
+            }, 8000);
+          })
+        ]);
+      } finally {
+        if (saveWaitTimeout !== null) window.clearTimeout(saveWaitTimeout);
+      }
       if (vaultLastWriteError) {
         throw new Error('تعذّر التحقق من آخر حفظ. ألغينا التحديث حمايةً لبياناتك؛ حاول الحفظ مجدداً.');
       }
