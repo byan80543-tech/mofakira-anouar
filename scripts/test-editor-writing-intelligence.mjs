@@ -66,7 +66,7 @@ try{
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none','the original ribbon is visually hidden but remains in the DOM');
  assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
  assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
- for(const tool of ['export-pdf','export-word','print'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
+ for(const tool of ['export-pdf','export-word','print','rescue-backup'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
 
  await toolbar.locator('[data-tool="insert-verse"]').click();
  await toolbar.locator('[data-tool="font-next"]').click();
@@ -77,9 +77,9 @@ try{
  await toolbar.locator('[data-tool="justifyFull"]').click();
  await toolbar.locator('[data-tool="read-aloud"]').click();
  await toolbar.locator('[data-tool="copy-text"]').click();
- for(const tool of ['pin-note','inspiration','import-file','rescue-backup','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
+ for(const tool of ['pin-note','inspiration','import-file','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
- for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','bkp','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
+ for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
@@ -114,6 +114,8 @@ try{
 
  await toolbar.locator('[data-tool="finish-writing"]').click();
  for(const tool of ['print','export-pdf','export-word','export-book','export-scope','export-format'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),true,tool+' appears after finishing');
+ await toolbar.locator('[data-tool="rescue-backup"]').click();
+ assert.ok((await page.evaluate(()=>window.sourceActions)).includes('bkp'),'encrypted rescue backup is available only after finishing');
  await toolbar.locator('[data-tool="export-pdf"]').click();
  assert.ok((await page.evaluate(()=>window.sourceActions)).includes('pdf'),'PDF action routes to the existing export function');
  await toolbar.locator('[data-tool="export-word"]').click();
