@@ -458,8 +458,7 @@
 
   function scheduleUpdate(resetIdle){
    const editing=app.classList.contains('ed');
-   const text=String(editor.innerText||editor.textContent||'').trim();
-   if(!editing||app.classList.contains('focus')||!isActive()||!text){
+   if(!editing||app.classList.contains('focus')||!isActive()){
     hide();
     return;
    }
