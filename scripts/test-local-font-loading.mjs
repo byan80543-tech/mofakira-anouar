@@ -93,9 +93,9 @@ assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;')
   'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
 assert.ok(html.includes('border:0!important;border-radius:0!important;'),
   'contextual tools use frameless controls rather than popup cards');
-assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-3" defer></script>'),
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-4" defer></script>'),
   'the caret-following toolbar is loaded as a local deferred asset');
-assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-3'"),
+assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-4'"),
   'the contextual toolbar is included in the offline app shell');
 assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
   'the contextual toolbar API loads before the writing-context engine');
