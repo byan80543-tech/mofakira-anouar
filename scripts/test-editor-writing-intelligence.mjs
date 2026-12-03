@@ -9,7 +9,7 @@ assert.ok(editorCss&&suiteCss,'the contextual writing suite has its dedicated st
 
 const fixture=[
 '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>',
-'[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
+'[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
 editorCss,suiteCss,
 '</style></head><body><div id="app" class="ed">',
 '<div id="rib">',
