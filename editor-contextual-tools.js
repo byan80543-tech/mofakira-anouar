@@ -256,24 +256,25 @@
   const sizeSelect=addSelect('font-size','حجم الخط','sz',
    Array.from(doc.getElementById('sz')?.options||[]).map(option=>({value:option.value,label:option.value})));
   sizeSelect.classList.add('anwar-contextual-size');
-  const colorChoices=['#202020','#173d5c','#0d5b43','#8a3c32','#795d22'];
-  const highlightChoices=['#fff2a8','#dceef5','#e3f0dc','#f8dfdf','#eadff4'];
-  let colorIndex=0,highlightIndex=0;
-  const colorButton=makeButton('لون','تغيير لون الخط','text-color',()=>{
-   restoreEditorSelection();
-   colorIndex=(colorIndex+1)%colorChoices.length;
-   const input=doc.getElementById('fc');
-   if(input){input.value=colorChoices[colorIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
-   colorButton.style.color=colorChoices[colorIndex];
-  });
-  const highlightButton=makeButton('تمييز','تغيير لون تمييز النص','highlight-color',()=>{
-   restoreEditorSelection();
-   highlightIndex=(highlightIndex+1)%highlightChoices.length;
-   const input=doc.getElementById('hc');
-   if(input){input.value=highlightChoices[highlightIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
-   highlightButton.style.textDecoration='underline';
-   highlightButton.style.textDecorationColor=highlightChoices[highlightIndex];
-  });
+  function addColorControl(tool,title,sourceId,fallback){
+   const input=doc.createElement('input');
+   input.type='color';
+   input.className='anwar-contextual-color';
+   input.dataset.tool=tool;
+   input.title=title;
+   input.setAttribute('aria-label',title);
+   const source=doc.getElementById(sourceId);
+   input.value=source?.value||fallback;
+   input.addEventListener('pointerdown',saveCurrentSelection);
+   input.addEventListener('input',()=>{
+    restoreEditorSelection();
+    if(source){source.value=input.value;source.dispatchEvent(new root.Event('input',{bubbles:true}))}
+    scheduleUpdate(true);
+   });
+   return input;
+  }
+  const colorButton=addColorControl('text-color','اختيار لون الخط','fc','#202020');
+  const highlightButton=addColorControl('highlight-color','اختيار لون تمييز النص','hc','#fff2a8');
   const paperButtons=[
    ['أبيض','plain'],['مسطر','ruled'],['شعري','poetry'],['إطار','framed']
   ].map(([label,value])=>makeButton(label,'شكل الورقة: '+label,'paper-'+value,()=>{
