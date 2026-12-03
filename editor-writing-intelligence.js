@@ -175,6 +175,10 @@
   function render(){
    timer=null;
    const context=currentContext();
+   if(root.AnwarContextualTools&&typeof root.AnwarContextualTools.setWritingContext==='function'){
+    if(context&&definitions[context.kind])root.AnwarContextualTools.setWritingContext(context,definitions[context.kind],runAction);
+    else root.AnwarContextualTools.setWritingContext(null,null,null);
+   }
    if(!context||!definitions[context.kind]){
     currentKind='';
     notice.hidden=true;
