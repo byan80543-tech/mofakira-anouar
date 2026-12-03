@@ -97,6 +97,9 @@ try{
  await toolbar.locator('[data-tool="justifyFull"]').click();
  await toolbar.locator('[data-tool="read-aloud"]').click();
  await toolbar.locator('[data-tool="copy-text"]').click();
+ assert.equal(await page.locator('#sz').inputValue(),'24','font size selection reaches the existing control');
+ assert.equal(await page.locator('#fc').inputValue(),'#173d5c','custom text color reaches the existing control');
+ assert.equal(await page.locator('#hc').inputValue(),'#dceef5','custom highlight color reaches the existing control');
  for(const tool of ['pin-note','inspiration','import-file','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
  for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
