@@ -11,9 +11,10 @@
  * v297 rebuilds the shell after the final toolbar action map and browser coverage updates.
  * v298 refreshes the shell after the final contextual toolbar UI and behavior adjustments.
  * v299 refreshes the shell for inline custom color controls and the final editor test fixture.
+ * v300 refreshes the shell after preserving selection through native color-picker completion.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v299';
+const CACHE_NAME='anwar-shell-2026-12-03-v300';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
