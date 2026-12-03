@@ -5,15 +5,34 @@ import assert from 'node:assert/strict';
 const code=fs.readFileSync(new URL('../click-guard.js',import.meta.url),'utf8');
 let now=0,handler=null,nextTimer=0;
 const timers=new Map();
-const insideTarget={inside:true,closest(){return null}};
-const tasbihTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel button')}};
-const tasbihVoiceTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel button')}};
-const tasbihInputTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel input')}};
-const tasbihCounterTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel [role="button"]')}};
-const tasbihToggleTarget={inside:true,closest(selector){return selector.includes('#adhkarTasbihToggle')}};
-const adhkarFontPickerTarget={inside:true,closest(selector){return selector.includes('#adhkarContent .adhkar-font-picker')}};
-const adhkarFontDialogTarget={inside:true,closest(selector){return selector.includes('#adhkarFontDialog')}};
-const outsideTarget={inside:false,closest(){return null}};
+const CONTROL_SELECTOR='button, a[href], summary, [role="button"], input[type="button"], input[type="submit"]';
+const EXEMPT_SELECTOR='#tasbihPanel button, #tasbihPanel input, #tasbihPanel select, #tasbihPanel textarea, #tasbihPanel [role="button"], #anwarFloatTap, #adhkarTasbihToggle, [data-anwar-counter-tap], .adhkar-note-dismiss, #adhkarContent .protective-entry-menu, #adhkarContent .adhkar-font-picker, #adhkarFontDialog, [data-anwar-prayer-permission], #anouarUpdateNotice, #storageRecoveryNotice, #vaultGate, #vaultDeviceSetupDialog';
+
+function makeControl(id,{exempt=false,disabled=false}={}){
+ return {
+  id,inside:true,disabled,
+  attributes:{},
+  getAttribute(name){return this.attributes[name]??null},
+  closest(selector){
+   if(selector===CONTROL_SELECTOR)return this;
+   if(selector===EXEMPT_SELECTOR)return exempt?this:null;
+   return null;
+  }
+ };
+}
+function makeChild(control){
+ return {
+  inside:true,
+  closest(selector){return selector===CONTROL_SELECTOR?control:selector===EXEMPT_SELECTOR&&control.exempt?control:null},
+  control
+ };
+}
+const first=makeControl('first');
+const second=makeControl('second');
+const update=makeControl('update',{exempt:true});update.exempt=true;
+const recovery=makeControl('recovery',{exempt:true});recovery.exempt=true;
+const tasbih=makeControl('tasbih',{exempt:true});tasbih.exempt=true;
+const outside={inside:false,closest(){return null}};
 const body={
  children:[],
  appendChild(node){this.children.push(node)},
@@ -22,15 +41,9 @@ const body={
 const document={
  body,
  createElement(tag){
-  return {
-   tagName:tag.toUpperCase(),
-   id:'',
-   textContent:'',
-   style:{},
-   attributes:{},
+  return {tagName:tag.toUpperCase(),id:'',textContent:'',style:{},attributes:{},
    setAttribute(name,value){this.attributes[name]=String(value)},
-   contains(){return false}
-  };
+   contains(){return false}};
  },
  addEventListener(type,callback,capture){
   assert.equal(type,'click');
@@ -41,90 +54,62 @@ const document={
 const sandbox={
  document,
  performance:{now:()=>now},
- setTimeout(callback,delay){
-  const id=++nextTimer;
-  timers.set(id,{callback,delay});
-  return id;
- },
+ setTimeout(callback,delay){const id=++nextTimer;timers.set(id,{callback,delay});return id},
  clearTimeout(id){timers.delete(id)},
  Date
 };
 vm.runInNewContext(code,sandbox,{timeout:2000});
 assert.equal(typeof handler,'function','guard registers a capturing click listener');
 const notice=body.children.find(node=>node.id==='anwar-click-guard-notice');
-assert.ok(notice,'guard creates a single accessible warning notice');
+assert.ok(notice,'guard creates one accessible warning notice');
 assert.equal(notice.attributes.role,'alert','warning is announced to assistive technology');
 
-function tap({trusted=true,detail=1,target=insideTarget}={}){
- const event={
-  isTrusted:trusted,
-  detail,
-  target,
-  defaultPrevented:false,
-  stopped:false,
+function tap({trusted=true,detail=1,target=first}={}){
+ const event={isTrusted:trusted,detail,target,defaultPrevented:false,stopped:false,
   preventDefault(){this.defaultPrevented=true},
-  stopImmediatePropagation(){this.stopped=true}
- };
+  stopImmediatePropagation(){this.stopped=true}};
  handler(event);
  return event;
 }
 
-// Keyboard-generated and synthetic clicks must remain unaffected.
-assert.equal(tap({trusted:false}).defaultPrevented,false,'script-generated clicks are not counted or blocked');
-assert.equal(tap({detail:0}).defaultPrevented,false,'keyboard and assistive-technology activation is exempt');
-assert.equal(tap({target:outsideTarget}).defaultPrevented,false,'events outside the page body are ignored');
+// Keyboard, synthetic, and outside clicks are never rate-limited.
+assert.equal(tap({trusted:false}).defaultPrevented,false,'synthetic clicks remain unaffected');
+assert.equal(tap({detail:0}).defaultPrevented,false,'keyboard activation remains unaffected');
+assert.equal(tap({target:outside}).defaultPrevented,false,'outside clicks are ignored');
 
-// Opening the tasbih panel is navigation, not a counter tap. It must never be
-// swallowed by the global click-burst guard, even after repeated interactions.
+// Clicks across different controls do not accumulate into a global freeze.
 for(let i=0;i<15;i++){
- now=i*40;
- assert.equal(tap({target:tasbihToggleTarget}).defaultPrevented,false,'tasbih launch icon tap '+(i+1)+' is never blocked');
+ now=i*50;
+ assert.equal(tap({target:i%2?first:second}).defaultPrevented,false,'different controls remain independently responsive');
 }
 
-// Ten pointer taps in the rolling window are allowed.
+// Ten rapid activations of one control are allowed; the 11th only blocks that control.
 for(let i=0;i<10;i++){
- now=i*100;
- const event=tap();
- assert.equal(event.defaultPrevented,false,'tap '+(i+1)+' of 10 is allowed');
+ now=2000+i*100;
+ assert.equal(tap({target:first}).defaultPrevented,false,'tap '+(i+1)+' of 10 on one control is allowed');
 }
+now=3000;
+const eleventh=tap({target:first});
+assert.equal(eleventh.defaultPrevented,true,'the 11th rapid tap on one control is prevented');
+assert.equal(eleventh.stopped,true,'the blocked tap does not reach the control handler');
+assert.equal(notice.style.opacity,'1','the anti-repeat warning appears');
 
-// Rapid tasbih taps are exempt so the global guard cannot interrupt counting.
-for(let i=0;i<30;i++){
- now=2000+i*25;
- assert.equal(tap({target:tasbihTarget}).defaultPrevented,false,'tasbih count tap '+(i+1)+' is never blocked');
-}
+// The cooldown is local to that control: all other controls remain usable.
+now=3100;
+assert.equal(tap({target:first}).defaultPrevented,true,'the repeated control stays in cooldown');
+assert.equal(tap({target:second}).defaultPrevented,false,'another control remains responsive during cooldown');
 
-// Tasbih voice, add-dhikr and circular-counter controls remain usable during cooldown.
-for (const target of [tasbihVoiceTarget,tasbihInputTarget,tasbihCounterTarget]) {
- now=2600;
- assert.equal(tap({target}).defaultPrevented,false,'legitimate tasbih controls are exempt from click cooldown');
-}
-
-// The 11th ordinary tap is prevented and does not reach the page click handlers.
-now=1000;
-const eleventh=tap();
-assert.equal(eleventh.defaultPrevented,true,'the 11th rapid tap is prevented');
-assert.equal(eleventh.stopped,true,'the 11th rapid tap cannot reach delegated or button click handlers');
-assert.equal(notice.style.opacity,'1','the anti-repeat warning becomes visible');
-
-// The launch icon remains usable even while ordinary burst clicks are cooling down.
-now=2500;
-assert.equal(tap({target:tasbihToggleTarget}).defaultPrevented,false,'tasbih launch icon remains usable during cooldown');
-
-// The font chooser remains usable during cooldown so it cannot become a dead control.
-for(const target of [adhkarFontPickerTarget,adhkarFontDialogTarget]){
+// Recovery and update controls always remain clickable, including during cooldown.
+for(const target of [update,recovery,tasbih]){
  for(let i=0;i<15;i++){
-  now=2500+i*20;
-  assert.equal(tap({target}).defaultPrevented,false,'adhkar font control remains usable during cooldown');
+  now=3200+i*20;
+  assert.equal(tap({target}).defaultPrevented,false,'recovery/update/special controls remain exempt');
  }
 }
 
-// Further repeated ordinary taps are suppressed for the complete cooldown.
-now=2500;
-assert.equal(tap().defaultPrevented,true,'repeated taps remain blocked during cooldown');
-assert.equal(notice.style.opacity,'1','one warning remains visible rather than spawning repeated notices');
+// The same control becomes usable again after its cooldown.
+now=8100;
+assert.equal(tap({target:first}).defaultPrevented,false,'the original control recovers after cooldown');
+assert.equal(notice.style.opacity,'1','one warning notice remains instead of repeated overlays');
 
-// Normal interaction resumes after the cooldown.
-now=6000;
-assert.equal(tap().defaultPrevented,false,'clicking resumes after the cooldown');
-console.log('Click guard checks passed: burst limit, cooldown, keyboard exemption, trusted-event handling, and tasbih/font-picker exemptions.');
+console.log('Click guard tests passed: per-control cooldown, no global freeze, keyboard exemption, and update/recovery exemptions.');

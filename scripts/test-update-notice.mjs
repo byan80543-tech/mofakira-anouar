@@ -18,6 +18,7 @@ class FakeElement {
     this.disabled = false;
   }
   setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
   append(...items) {
     for (const item of items) {
       item.parentNode = this;
@@ -117,8 +118,10 @@ function createHarness({ controller = true, bridge = null, confirmUpdate = false
       }
     }
   };
+  const app = { inert: true };
   const document = {
     body,
+    getElementById(id) { return id === 'app' ? app : null; },
     readyState: 'complete',
     visibilityState: 'visible',
     createElement(tagName) { return new FakeElement(tagName); },
@@ -156,6 +159,7 @@ function createHarness({ controller = true, bridge = null, confirmUpdate = false
 
   return {
     body,
+    app,
     registration,
     serviceWorker,
     window,
@@ -234,6 +238,28 @@ safeVisit.triggerControllerChange();
 await updatePromise;
 assert.equal(safeVisit.reloadCount(), 1, 'the page reloads only after the new worker takes control');
 
+// If activation stalls after the save has been prepared, the bridge release
+// callback runs and both update actions become usable again.
+let releaseCount = 0;
+const stalledVisit = createHarness({
+  controller: true,
+  bridge: { async prepareForReload() { return () => { releaseCount++; }; } }
+});
+await new Promise(resolve => setImmediate(resolve));
+stalledVisit.registration.waiting = new FakeWorker('installed');
+stalledVisit.triggerVisibilityChange();
+const stalledBanner = stalledVisit.body.find(node => node.id === 'anouarUpdateNotice');
+const stalledButton = stalledBanner.find(node => node.textContent === 'تحديث الآن');
+const stalledAction = stalledButton.click();
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(stalledButton.disabled, true, 'the update is marked busy while waiting for worker activation');
+stalledVisit.window.timeoutHandler();
+await stalledAction;
+assert.equal(releaseCount, 1, 'the editor is restored when worker activation times out');
+assert.equal(stalledButton.disabled, false, 'the update button is re-enabled after activation timeout');
+assert.equal(stalledBanner.find(node => node.textContent === 'لاحقاً').disabled, false, 'the later action is re-enabled after activation timeout');
+assert.equal(stalledVisit.reloadCount(), 0, 'an activation timeout never reloads the page');
+
 const failedVisit = createHarness({
   controller: true,
   bridge: { async prepareForReload() { throw new Error('تعذّر حفظ الخزنة'); } }
@@ -246,6 +272,24 @@ const failedButton = failedBanner.find(node => node.textContent === 'تحديث 
 await failedButton.click();
 assert.equal(failedVisit.registration.waiting.messages.length, 0, 'save failure prevents worker activation');
 assert.equal(failedButton.disabled, false, 'failed save re-enables the update action');
+assert.equal(failedVisit.app.inert, false, 'a failed update clears a stale whole-app inert state');
+
+// A worker that has already failed is rejected before the editor is paused.
+let staleBridgeCalls = 0;
+const staleVisit = createHarness({
+  controller: true,
+  bridge: { async prepareForReload() { staleBridgeCalls++; return () => {}; } }
+});
+await new Promise(resolve => setImmediate(resolve));
+const staleWorker = new FakeWorker('installed');
+staleVisit.registration.waiting = staleWorker;
+staleVisit.triggerVisibilityChange();
+const staleBanner = staleVisit.body.find(node => node.id === 'anouarUpdateNotice');
+const staleButton = staleBanner.find(node => node.textContent === 'تحديث الآن');
+staleWorker.setState('redundant');
+await staleButton.click();
+assert.equal(staleBridgeCalls, 0, 'a redundant waiting worker is rejected before save preparation');
+assert.equal(staleButton.disabled, false, 'a stale worker leaves the update action retryable');
 
 const noBridgeVisit = createHarness({ controller: true, bridge: null });
 await new Promise(resolve => setImmediate(resolve));
@@ -257,6 +301,7 @@ await noBridgeButton.click();
 assert.ok(noBridgeVisit.window.confirmMessage.includes('قد تفقد أي كتابة لم تُحفظ بعد'), 'missing save bridge displays an explicit data-loss warning');
 assert.equal(noBridgeVisit.registration.waiting.messages.length, 0, 'declining emergency update never activates a worker');
 assert.equal(noBridgeButton.disabled, false, 'declining emergency update restores the update action');
+assert.equal(noBridgeVisit.app.inert, false, 'declining emergency update clears a stale whole-app inert state');
 
 const emergencyVisit = createHarness({ controller: true, bridge: null, confirmUpdate: true });
 await new Promise(resolve => setImmediate(resolve));
@@ -283,8 +328,8 @@ assert.ok(initClose > bridgeStart, 'the update bridge remains inside the noteboo
 assert.ok(bridgeSource.includes('storageRecoveryBlocked'), 'the update bridge refuses to reload during storage recovery');
 assert.ok(bridgeSource.includes('vaultSaveQueue') && bridgeSource.includes('Promise.race') && bridgeSource.includes('await Promise.race'), 'the update bridge waits for the encrypted save queue with a bounded timeout');
 assert.ok(bridgeSource.includes('flushPrivatePreferenceSave()'), 'the update bridge flushes delayed preference changes');
-assert.ok(bridgeSource.indexOf('app.inert = true') < bridgeSource.indexOf('flushPendingEdit(false)'), 'editing is frozen before pending note changes are flushed');
-assert.ok(bridgeSource.indexOf('flushPendingEdit(false)') < bridgeSource.indexOf('await Promise.race'), 'pending editor changes are flushed before the bounded encrypted-save wait begins');
+assert.ok(!bridgeSource.includes('app.inert = true'), 'the whole application is never made inert during update preparation');
+assert.ok(bridgeSource.indexOf("editor.setAttribute('contenteditable', 'false')") < bridgeSource.indexOf('await Promise.race'), 'only the active editor is paused before the bounded encrypted-save wait begins');
 assert.ok(bridgeSource.includes('window.setTimeout') && bridgeSource.includes('8000'), 'a stalled encrypted-save queue has an eight-second cancellation deadline');
 assert.ok(bridgeSource.includes('window.clearTimeout') && bridgeSource.includes('release();'), 'the timeout is cleared and interaction is restored when the update is cancelled');
 assert.ok(bridgeSource.includes('vaultLastWriteError'), 'a failed encrypted write cancels the update');
