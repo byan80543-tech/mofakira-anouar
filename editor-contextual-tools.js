@@ -471,14 +471,8 @@
    schedulePosition();
 
    if(hideTimer!==null){root.clearTimeout(hideTimer);hideTimer=null}
-   const current=readSelection();
-   const selected=Boolean(current&&!current.selection.isCollapsed);
-   if(resetIdle!==false&&!selected&&typeMenu.hidden){
-    hideTimer=root.setTimeout(()=>{
-     if(typeMenu.hidden)toolbar.hidden=true;
-     hideTimer=null;
-    },2600);
-   }
+   // Keep the full tool strip available while the editor remains focused.
+   // It hides only when focus leaves the editor/toolbar or the editor closes.
   }
 
   function refresh(){
