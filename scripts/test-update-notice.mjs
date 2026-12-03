@@ -234,6 +234,28 @@ safeVisit.triggerControllerChange();
 await updatePromise;
 assert.equal(safeVisit.reloadCount(), 1, 'the page reloads only after the new worker takes control');
 
+// If activation stalls after the save has been prepared, the bridge release
+// callback runs and both update actions become usable again.
+let releaseCount = 0;
+const stalledVisit = createHarness({
+  controller: true,
+  bridge: { async prepareForReload() { return () => { releaseCount++; }; } }
+});
+await new Promise(resolve => setImmediate(resolve));
+stalledVisit.registration.waiting = new FakeWorker('installed');
+stalledVisit.triggerVisibilityChange();
+const stalledBanner = stalledVisit.body.find(node => node.id === 'anouarUpdateNotice');
+const stalledButton = stalledBanner.find(node => node.textContent === 'تحديث الآن');
+const stalledAction = stalledButton.click();
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(stalledButton.disabled, true, 'the update is marked busy while waiting for worker activation');
+stalledVisit.window.timeoutHandler();
+await stalledAction;
+assert.equal(releaseCount, 1, 'the editor is restored when worker activation times out');
+assert.equal(stalledButton.disabled, false, 'the update button is re-enabled after activation timeout');
+assert.equal(stalledBanner.find(node => node.textContent === 'لاحقاً').disabled, false, 'the later action is re-enabled after activation timeout');
+assert.equal(stalledVisit.reloadCount(), 0, 'an activation timeout never reloads the page');
+
 const failedVisit = createHarness({
   controller: true,
   bridge: { async prepareForReload() { throw new Error('تعذّر حفظ الخزنة'); } }
@@ -246,6 +268,23 @@ const failedButton = failedBanner.find(node => node.textContent === 'تحديث 
 await failedButton.click();
 assert.equal(failedVisit.registration.waiting.messages.length, 0, 'save failure prevents worker activation');
 assert.equal(failedButton.disabled, false, 'failed save re-enables the update action');
+
+// A worker that has already failed is rejected before the editor is paused.
+let staleBridgeCalls = 0;
+const staleVisit = createHarness({
+  controller: true,
+  bridge: { async prepareForReload() { staleBridgeCalls++; return () => {}; } }
+});
+await new Promise(resolve => setImmediate(resolve));
+const staleWorker = new FakeWorker('installed');
+staleVisit.registration.waiting = staleWorker;
+staleVisit.triggerVisibilityChange();
+const staleBanner = staleVisit.body.find(node => node.id === 'anouarUpdateNotice');
+const staleButton = staleBanner.find(node => node.textContent === 'تحديث الآن');
+staleWorker.setState('redundant');
+await staleButton.click();
+assert.equal(staleBridgeCalls, 0, 'a redundant waiting worker is rejected before save preparation');
+assert.equal(staleButton.disabled, false, 'a stale worker leaves the update action retryable');
 
 const noBridgeVisit = createHarness({ controller: true, bridge: null });
 await new Promise(resolve => setImmediate(resolve));
