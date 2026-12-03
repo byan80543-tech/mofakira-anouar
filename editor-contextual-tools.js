@@ -386,6 +386,7 @@
    const type=doc.getElementById('ty')?.value||'text';
    contextLabel.textContent=SHORT_LABELS[kind]||TYPE_LABELS[type]||'حر';
    contextLabel.title=state.definition?.label||TYPE_LABELS[type]||'كتابة حرة';
+   toolbar.querySelectorAll('[data-tool^="type-"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tool==='type-'+type)));
    const hasAction=Boolean(state.action&&state.definition&&state.definition.action);
    contextAction.hidden=!hasAction;
    if(hasAction){
