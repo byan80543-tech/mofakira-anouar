@@ -25,14 +25,16 @@
  * v312 keeps navigation HTML inside the same versioned cache as its JavaScript assets.
  * v313 requests unknown navigations from the network first, then uses the matching cached shell as an offline fallback.
  * v315 refreshes the restored pre-391 application shell and unique cache-busting asset references.
+ * v316 refreshes the docked first-character writing toolbar and its matching script.
+ * v317 rebuilds the shell after the final docked-toolbar layout and verification updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v315';
+const CACHE_NAME='anwar-shell-2026-12-03-v317';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261203-4',
+ './editor-contextual-tools.js?v=20261203-5',
  './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',

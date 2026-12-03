@@ -5461,11 +5461,10 @@ dialog[open]>.float-head{display:none!important}
 </style>
 <script src="./inline-ribbon-panels.js?v=20261202-1" defer></script>
 <style id="anwar-contextual-tools-ui-v1">
-/* شريط تنسيق صغير يتبع موضع الكتابة، مع إبقاء الشريط السفلي الأصلي. */
-#area{position:relative}
+/* قواعد أساس للشريط السياقي؛ التموضع النهائي ثابت داخل تدفق المحرر. */
 #rib-panels #anwarWritingContextNotice{display:none!important}
 #anwarContextualTools{
- position:absolute;z-index:145;display:flex;align-items:center;gap:3px;
+ position:sticky;top:0;z-index:145;display:flex;align-items:center;gap:3px;
  width:max-content;max-width:calc(100% - 16px);direction:rtl;
  padding:4px 5px;border:1px solid rgba(9,38,77,.16);border-radius:12px;
  background:rgba(255,255,255,.97);color:#20242a;
@@ -5624,7 +5623,7 @@ dialog[open]>.float-head{display:none!important}
  #anwarContextualTools,#anwarContextualTools *{transition:none!important}
 }
 </style>
-<script src="./editor-contextual-tools.js?v=20261203-4" defer></script>
+<script src="./editor-contextual-tools.js?v=20261203-5" defer></script>
 <script src="./editor-writing-intelligence.js?v=20261203-4" defer></script>
 
 
@@ -5732,6 +5731,51 @@ dialog[open]>.float-head{display:none!important}
   #app.ed>.tb #bk{font-size:0!important;width:42px;height:42px;background:transparent;color:#41464a}
   #app.ed>.tb #bk::before{content:"←";font:400 30px/1 Arial,sans-serif}
   #app.ed>.tb #vaultLockBtn{margin-inline-start:auto}
+}
+</style>
+
+
+<style id="anwar-docked-writing-tools-v1">
+/* Dock the contextual tools in the editor flow; never position them beside the caret. */
+#app.anwar-contextual-suite-ready.ed #area{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+}
+#app.anwar-contextual-suite-ready.ed #anwarContextualTools{
+ position:sticky!important;
+ inset-inline:auto!important;
+ left:auto!important;
+ top:0!important;
+ z-index:145!important;
+ order:0!important;
+ align-self:stretch!important;
+ flex:0 0 auto!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ margin:0 0 10px!important;
+ border:0!important;
+ border-bottom:1px solid rgba(9,38,77,.12)!important;
+ border-radius:0!important;
+ box-shadow:0 2px 8px rgba(9,38,77,.06)!important;
+ background:rgba(255,255,255,.98)!important;
+}
+#app.anwar-contextual-suite-ready.ed #anwarContextualTools[hidden]{
+ display:none!important;
+}
+@media(max-width:800px){
+ #app.anwar-contextual-suite-ready.ed #anwarContextualTools{
+  top:calc(140px + env(safe-area-inset-top,0px))!important;
+  min-height:48px!important;
+  max-height:54px!important;
+  padding-inline:8px!important;
+  margin-bottom:8px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #app.anwar-contextual-suite-ready.ed #anwarContextualTools{scroll-behavior:auto!important}
 }
 </style>
 
