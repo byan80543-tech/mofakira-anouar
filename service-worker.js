@@ -5,14 +5,16 @@
  * v277 refreshes vault recovery and local-only tasbih speech; v278 rebuilds the shell after the final HTML revision; v279 closes unversioned local asset references.
  * v280 rebuilds the shell for the December 2 writing-tools drawer refinement.
  * v282 refreshes the shell for the updated writing toolbar; v283 switches tool panels to inline scrollable ribbon sections; v285 serves the external ribbon controller; v291 kept the contextual label visible; v292 replaces it with an inline, actionable context panel; v293 refreshes the shell after the final editor-context UI and test refinements.
+ * v294 adds the compact caret-following formatting strip while preserving the original bottom ribbon.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v293';
+const CACHE_NAME='anwar-shell-2026-12-03-v294';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-writing-intelligence.js?v=20261203-3',
+ './editor-contextual-tools.js?v=20261203-1',
+ './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
