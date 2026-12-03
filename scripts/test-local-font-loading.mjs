@@ -6,6 +6,7 @@ const core=fs.readFileSync(new URL('../app-core.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
 const writingIntelligence=fs.readFileSync(new URL('../editor-writing-intelligence.js',import.meta.url),'utf8');
+const contextualTools=fs.readFileSync(new URL('../editor-contextual-tools.js',import.meta.url),'utf8');
 
 // A normal page visit must not schedule a background request to Google Fonts.
 assert.ok(!core.includes('function scheduleBaseFonts'), 'startup font scheduler is removed');
@@ -46,14 +47,14 @@ assert.ok(preload&&script&&preload[1]===script[1]&&Number(script[2])>=35,
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
 const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
-assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
+assert.ok(shellRevision && Number(shellRevision[1]) >= 294,
   'service worker shell cache revision includes the current offline security update');
 
 // The writing-context engine is a local, deterministic helper. It must not
 // read or write browser storage, nor open a network channel.
-assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-3" defer></script>'),
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-4" defer></script>'),
   'the writing-context engine is loaded as a deferred local asset');
-assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-3'"),
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-4'"),
   'the writing-context engine is included in the offline app shell');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
   'writing-context analysis does not access network or browser storage APIs');
@@ -82,8 +83,40 @@ assert.equal(classify(singleParagraph)?.kind,'prose',
 assert.equal(resolve('ملاحظة أولية قصيرة')?.kind,'free',
   'ordinary short writing keeps the free-writing context visible');
 assert.equal(resolve(''),null,'empty writing does not show the contextual prompt');
-assert.ok(html.includes('<style id="anwar-writing-context-ui-v1">'),
-  'visible writing-context guidance has its own dedicated editor style');
+assert.ok(html.includes('<style id="anwar-contextual-tools-ui-v1">'),
+  'the compact contextual toolbar has a dedicated editor style');
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-1" defer></script>'),
+  'the caret-following toolbar is loaded as a local deferred asset');
+assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-1'"),
+  'the contextual toolbar is included in the offline app shell');
+assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
+  'the contextual toolbar API loads before the writing-context engine');
+assert.ok(html.includes('<div class="rib" id="rib"'),
+  'the original bottom writing ribbon remains present during the trial');
+assert.ok(html.includes('#rib-panels #anwarWritingContextNotice{display:none!important}'),
+  'the former full-width context notice is hidden to avoid duplicate clutter');
+assert.ok(writingIntelligence.includes('root.AnwarContextualTools.setWritingContext'),
+  'writing-context suggestions are handed to the contextual toolbar');
+assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
+  'the contextual toolbar does not access network or browser storage APIs');
+
+const contextualSandbox={};
+vm.runInNewContext(contextualTools,contextualSandbox,{timeout:1000});
+const position=contextualSandbox.AnwarContextualTools?.computeToolbarPosition;
+assert.equal(typeof position,'function','the contextual toolbar exposes a testable positioning helper');
+const area={left:0,top:100,scrollLeft:0,scrollTop:200,clientLeft:0,clientTop:0};
+const placement=position(
+  {left:340,top:620,right:345,bottom:642,width:5,height:22},
+  area,
+  {width:280,height:44},
+  {left:0,top:0,width:360,height:650}
+);
+const viewportLeft=placement.left+area.left-area.scrollLeft;
+const viewportTop=placement.top+area.top-area.scrollTop;
+assert.ok(viewportLeft>=8&&viewportLeft<=72,
+  'the contextual toolbar remains horizontally inside the visible viewport');
+assert.ok(viewportTop>=8&&viewportTop<=598,
+  'the contextual toolbar remains vertically inside the visible viewport, including keyboard space');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');
