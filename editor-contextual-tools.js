@@ -401,6 +401,23 @@
    contextLabel.textContent=SHORT_LABELS[kind]||TYPE_LABELS[type]||'حر';
    contextLabel.title=state.definition?.label||TYPE_LABELS[type]||'كتابة حرة';
    toolbar.querySelectorAll('[data-tool^="type-"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tool==='type-'+type)));
+   const sizeSource=doc.getElementById('sz');
+   if(sizeSource&&sizeSelect)sizeSelect.value=sizeSource.value;
+   const textColorSource=doc.getElementById('fc');
+   if(textColorSource&&colorButton)colorButton.value=textColorSource.value;
+   const highlightSource=doc.getElementById('hc');
+   if(highlightSource&&highlightButton)highlightButton.value=highlightSource.value;
+   paperButtons.forEach(button=>{
+    const paper=button.dataset.tool.slice('paper-'.length);
+    button.setAttribute('aria-pressed',String(editor.classList.contains('paper-'+paper)));
+   });
+   const pinSource=doc.getElementById('pn');
+   const pinButton=toolbar.querySelector('[data-tool="pin-note"]');
+   if(pinSource&&pinButton)pinButton.textContent=pinSource.textContent.includes('⭐')?'★':'☆';
+   if(exportScope&&doc.getElementById('bookScope'))exportScope.value=doc.getElementById('bookScope').value;
+   if(exportFormat&&doc.getElementById('bookFormat'))exportFormat.value=doc.getElementById('bookFormat').value;
+   const titleSource=doc.getElementById('bookTitle');
+   if(titleSource&&exportTitle&&doc.activeElement!==exportTitle)exportTitle.value=titleSource.value;
    const hasAction=Boolean(state.action&&state.definition&&state.definition.action);
    contextAction.hidden=!hasAction;
    if(hasAction){
