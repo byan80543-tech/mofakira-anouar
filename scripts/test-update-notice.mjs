@@ -118,8 +118,10 @@ function createHarness({ controller = true, bridge = null, confirmUpdate = false
       }
     }
   };
+  const app = { inert: true };
   const document = {
     body,
+    getElementById(id) { return id === 'app' ? app : null; },
     readyState: 'complete',
     visibilityState: 'visible',
     createElement(tagName) { return new FakeElement(tagName); },
@@ -157,6 +159,7 @@ function createHarness({ controller = true, bridge = null, confirmUpdate = false
 
   return {
     body,
+    app,
     registration,
     serviceWorker,
     window,
@@ -269,6 +272,7 @@ const failedButton = failedBanner.find(node => node.textContent === 'تحديث 
 await failedButton.click();
 assert.equal(failedVisit.registration.waiting.messages.length, 0, 'save failure prevents worker activation');
 assert.equal(failedButton.disabled, false, 'failed save re-enables the update action');
+assert.equal(failedVisit.app.inert, false, 'a failed update clears a stale whole-app inert state');
 
 // A worker that has already failed is rejected before the editor is paused.
 let staleBridgeCalls = 0;
@@ -297,6 +301,7 @@ await noBridgeButton.click();
 assert.ok(noBridgeVisit.window.confirmMessage.includes('قد تفقد أي كتابة لم تُحفظ بعد'), 'missing save bridge displays an explicit data-loss warning');
 assert.equal(noBridgeVisit.registration.waiting.messages.length, 0, 'declining emergency update never activates a worker');
 assert.equal(noBridgeButton.disabled, false, 'declining emergency update restores the update action');
+assert.equal(noBridgeVisit.app.inert, false, 'declining emergency update clears a stale whole-app inert state');
 
 const emergencyVisit = createHarness({ controller: true, bridge: null, confirmUpdate: true });
 await new Promise(resolve => setImmediate(resolve));
