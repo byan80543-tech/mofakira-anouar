@@ -452,6 +452,7 @@
   function hide(){
    if(hideTimer!==null){root.clearTimeout(hideTimer);hideTimer=null}
    toolbar.hidden=true;
+   app.classList.remove('anwar-contextual-tools-visible');
    closeTypeMenu();
   }
 
@@ -472,6 +473,7 @@
     return;
    }
    toolbar.hidden=false;
+   app.classList.add('anwar-contextual-tools-visible');
    renderContext();
    schedulePosition();
 
