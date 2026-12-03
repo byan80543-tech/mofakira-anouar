@@ -47,7 +47,7 @@ assert.ok(preload&&script&&preload[1]===script[1]&&Number(script[2])>=35,
 assert.ok(!html.includes('app-core.js?v=20261129-87')&&!html.includes('app-core.js?v=20261129-86'),
   'no stale app-core asset reference remains');
 const shellRevision = worker.match(/const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v([0-9]+)';/);
-assert.ok(shellRevision && Number(shellRevision[1]) >= 303,
+assert.ok(shellRevision && Number(shellRevision[1]) >= 304,
   'service worker shell cache revision includes the current offline security update');
 
 // The writing-context engine is a local, deterministic helper. It must not
