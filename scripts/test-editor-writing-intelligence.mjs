@@ -73,8 +73,8 @@ try{
  await toolbar.locator('[data-tool="insert-verse"]').click();
  await toolbar.locator('[data-tool="font-next"]').click();
  await toolbar.locator('[data-tool="font-size"]').selectOption('24');
- await toolbar.locator('[data-tool="text-color"]').click();
- await toolbar.locator('[data-tool="highlight-color"]').click();
+ await toolbar.locator('[data-tool="text-color"]').evaluate(el=>{el.value='#173d5c';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await toolbar.locator('[data-tool="highlight-color"]').evaluate(el=>{el.value='#dceef5';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await toolbar.locator('[data-tool="paper-poetry"]').click();
  await toolbar.locator('[data-tool="justifyFull"]').click();
  await toolbar.locator('[data-tool="read-aloud"]').click();
