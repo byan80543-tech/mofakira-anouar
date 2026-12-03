@@ -19,9 +19,10 @@
  * v306 includes the bounded update-save wait so a stalled encrypted write cannot leave the app inert.
  * v307 rebuilds the shell after the matching index.html cache-key update.
  * v308 aligns vault passphrase input limits with the cryptographic contract and fixes active-font cycling.
+ * v309 rebuilds the app shell after the final vault input markup correction.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v308';
+const CACHE_NAME='anwar-shell-2026-12-03-v309';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
