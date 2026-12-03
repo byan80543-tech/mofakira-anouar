@@ -281,7 +281,7 @@ const bridgeSource = appScript.slice(bridgeStart, bridgeEnd);
 const initClose = appScript.indexOf('},0));', bridgeStart);
 assert.ok(initClose > bridgeStart, 'the update bridge remains inside the notebook initialization scope');
 assert.ok(bridgeSource.includes('storageRecoveryBlocked'), 'the update bridge refuses to reload during storage recovery');
-assert.ok(bridgeSource.includes('await vaultSaveQueue'), 'the update bridge waits for the encrypted save queue');
+assert.ok(bridgeSource.includes('vaultSaveQueue') && bridgeSource.includes('Promise.race') && bridgeSource.includes('await Promise.race'), 'the update bridge waits for the encrypted save queue with a bounded timeout');
 assert.ok(bridgeSource.includes('flushPrivatePreferenceSave()'), 'the update bridge flushes delayed preference changes');
 assert.ok(bridgeSource.indexOf('app.inert = true') < bridgeSource.indexOf('flushPendingEdit(false)'), 'editing is frozen before pending note changes are flushed');
 assert.ok(bridgeSource.indexOf('flushPendingEdit(false)') < bridgeSource.indexOf('await vaultSaveQueue'), 'pending editor changes are flushed before the encrypted queue is awaited');
