@@ -51,9 +51,9 @@ assert.ok(shellRevision && Number(shellRevision[1]) >= 273,
 
 // The writing-context engine is a local, deterministic helper. It must not
 // read or write browser storage, nor open a network channel.
-assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-1" defer></script>'),
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-2" defer></script>'),
   'the writing-context engine is loaded as a deferred local asset');
-assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-1'"),
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-2'"),
   'the writing-context engine is included in the offline app shell');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
   'writing-context analysis does not access network or browser storage APIs');
@@ -61,7 +61,9 @@ assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionS
 const sandbox={};
 vm.runInNewContext(writingIntelligence,sandbox,{timeout:1000});
 const classify=sandbox.AnwarWritingIntelligence?.classifyWritingContext;
+const resolve=sandbox.AnwarWritingIntelligence?.resolveWritingContext;
 assert.equal(typeof classify,'function','the deterministic writing-context classifier is exposed');
+assert.equal(typeof resolve,'function','the free-writing context resolver is exposed');
 
 const poem='على شرفة الليل أرقب نجمة\nوفي كفّي بقايا حكاية\nيمرّ النسيم كأنه وعد\nويوقظ في القلب ألف أغنية';
 assert.equal(classify(poem)?.kind,'poem','short poetic lines are recognized conservatively');
@@ -74,6 +76,12 @@ assert.equal(classify(idea)?.kind,'idea','explicit idea notes are recognized');
 
 const prose='هذا نص طويل يشرح الفكرة في سياق متصل ويعرض أسبابها ونتائجها.\n\nثم ينتقل إلى فقرة أخرى تتناول التفاصيل العملية، وتشرح كيف يمكن تطوير التجربة تدريجيًا مع الحفاظ على سهولة الكتابة ووضوح الواجهة.';
 assert.equal(classify(prose)?.kind,'prose','long multi-paragraph prose is recognized');
+const singleParagraph='يبدأ الكاتب هنا بمقدمة واضحة تعرض الفكرة وتشرح خلفيتها وأسبابها، ثم تنتقل الجمل إلى بيان التفاصيل والنتائج المتوقعة بصورة مترابطة دون فواصل أسطر داخل الفقرة الواحدة.';
+assert.equal(classify(singleParagraph)?.kind,'prose',
+  'single-block prose is recognized without visual line breaks');
+assert.equal(resolve('ملاحظة أولية قصيرة')?.kind,'free',
+  'ordinary short writing keeps the free-writing context visible');
+assert.equal(resolve(''),null,'empty writing does not show the contextual prompt');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');
