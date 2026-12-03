@@ -34,6 +34,8 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the fixed bottom ribbon is absent from the first render of writing mode');
  await page.evaluate(()=>{
   window.sourceActions=[];
   document.querySelectorAll('#rib button').forEach(button=>button.addEventListener('click',()=>sourceActions.push(button.id||button.dataset.c||'button')));
