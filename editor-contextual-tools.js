@@ -231,6 +231,7 @@
   const fontChoices=['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'];
   let fontIndex=-1;
   const fontButton=makeButton('خط','تغيير نوع الخط','font-next',()=>{
+   restoreEditorSelection();
    const source=doc.getElementById('fb');
    if(!source)return;
    source.click();
@@ -254,12 +255,14 @@
   const highlightChoices=['#fff2a8','#dceef5','#e3f0dc','#f8dfdf','#eadff4'];
   let colorIndex=0,highlightIndex=0;
   const colorButton=makeButton('لون','تغيير لون الخط','text-color',()=>{
+   restoreEditorSelection();
    colorIndex=(colorIndex+1)%colorChoices.length;
    const input=doc.getElementById('fc');
    if(input){input.value=colorChoices[colorIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
    colorButton.style.color=colorChoices[colorIndex];
   });
   const highlightButton=makeButton('تمييز','تغيير لون تمييز النص','highlight-color',()=>{
+   restoreEditorSelection();
    highlightIndex=(highlightIndex+1)%highlightChoices.length;
    const input=doc.getElementById('hc');
    if(input){input.value=highlightChoices[highlightIndex];input.dispatchEvent(new root.Event('input',{bubbles:true}))}
