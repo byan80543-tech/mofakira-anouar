@@ -63,19 +63,19 @@ vm.runInNewContext(writingIntelligence,sandbox,{timeout:1000});
 const classify=sandbox.AnwarWritingIntelligence?.classifyWritingContext;
 assert.equal(typeof classify,'function','the deterministic writing-context classifier is exposed');
 
-const poem='على شرفة الليل أرقب نجمة\\nوفي كفّي بقايا حكاية\\nيمرّ النسيم كأنه وعد\\nويوقظ في القلب ألف أغنية';
+const poem='على شرفة الليل أرقب نجمة\nوفي كفّي بقايا حكاية\nيمرّ النسيم كأنه وعد\nويوقظ في القلب ألف أغنية';
 assert.equal(classify(poem)?.kind,'poem','short poetic lines are recognized conservatively');
 
-const list='- مراجعة المسودة\\n- تدقيق العنوان\\n- تجهيز النسخة النهائية';
+const list='- مراجعة المسودة\n- تدقيق العنوان\n- تجهيز النسخة النهائية';
 assert.equal(classify(list)?.kind,'list','explicit bullet lists are recognized');
 
 const idea='فكرة: مساحة كتابة تتكيف مع نوع النص وتكشف أدواته عند الحاجة';
 assert.equal(classify(idea)?.kind,'idea','explicit idea notes are recognized');
 
-const prose='هذا نص طويل يشرح الفكرة في سياق متصل ويعرض أسبابها ونتائجها.\\n\\nثم ينتقل إلى فقرة أخرى تتناول التفاصيل العملية، وتشرح كيف يمكن تطوير التجربة تدريجيًا مع الحفاظ على سهولة الكتابة ووضوح الواجهة.';
+const prose='هذا نص طويل يشرح الفكرة في سياق متصل ويعرض أسبابها ونتائجها.\n\nثم ينتقل إلى فقرة أخرى تتناول التفاصيل العملية، وتشرح كيف يمكن تطوير التجربة تدريجيًا مع الحفاظ على سهولة الكتابة ووضوح الواجهة.';
 assert.equal(classify(prose)?.kind,'prose','long multi-paragraph prose is recognized');
 
-assert.equal(classify('ملاحظة قصيرة\\nوسطر ثانٍ فقط'),null,
+assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');
 assert.equal(classify(''),null,'empty editor content produces no suggestion');
 
