@@ -4,106 +4,124 @@ import { chromium } from 'playwright';
 
 const htmlSource=readFileSync('index.html','utf8');
 const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\s\S]*?)<\/style>/)?.[1];
-assert.ok(editorCss,'the compact contextual toolbar has a dedicated style block');
+const suiteCss=htmlSource.match(/<style id="anwar-contextual-suite-ui-v1">([\s\S]*?)<\/style>/)?.[1];
+assert.ok(editorCss&&suiteCss,'the contextual writing suite has its dedicated styles');
 
-const fixture=`<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
-:root{--bd:#d5d9e0;--ac:#2b579a;--ac2:#dbe6f6;--tx:#222;--mu:#6b7280;--sf:#fff}
-#rib{display:grid;grid-template-rows:auto auto}
-#rib>.rib-tabs{grid-row:1;display:flex;gap:5px}
-#rib>#rib-panels{grid-row:2;display:grid;min-width:0}
-#rib-panels .rib-pop[hidden]{display:none!important}
-.rib-menu{display:block}
-[hidden]{display:none!important}
-${editorCss}
-</style></head><body>
-<div id="app" class="ed">
- <div id="rib"><div class="rib-tabs">
-  <details id="insertToolPanel" class="rib-menu"><summary aria-label="إدراج">إدراج</summary><div class="rib-pop" hidden></div></details>
-  <details id="formatMenu" class="rib-menu"><summary aria-label="التنسيق">تنسيق</summary><div class="rib-pop" hidden></div></details>
-  <details id="paragraphMenu" class="rib-menu"><summary aria-label="الفقرة">فقرة</summary><div class="rib-pop" hidden></div></details>
-  <details id="bookToolPanel" class="rib-menu"><summary aria-label="الملف">ملف</summary><div class="rib-pop" hidden></div></details>
- </div><div id="rib-panels"></div></div>
- <select id="ty"><option value="poem">شعر</option><option value="idea">فكرة</option><option value="text">نص</option></select>
- <button id="paperStyleBtn" type="button">شكل الورقة</button>
- <div id="paperStylePanel"><button type="button" data-paper="poetry">الشعر العمودي</button></div>
- <section id="area"><div id="pg" contenteditable="true"></div></section>
-</div>
-</body></html>`;
+const fixture=[
+'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>',
+'[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
+editorCss,suiteCss,
+'</style></head><body><div id="app" class="ed">',
+'<div id="rib">',
+'<button id="vs" type="button">إدراج بيت</button>',
+'<button data-c="bold" type="button">B</button><button data-c="italic" type="button">I</button><button data-c="underline" type="button">U</button>',
+'<button data-c="insertUnorderedList" type="button">•</button><button data-c="insertOrderedList" type="button">1.</button>',
+'<button data-c="justifyRight" type="button">يمين</button><button data-c="justifyCenter" type="button">وسط</button><button data-c="justifyFull" type="button">ضبط</button>',
+'<button id="fb" type="button">خط</button><select id="sz"><option>14</option><option>16</option><option>18</option><option selected>20</option><option>24</option><option>28</option></select>',
+'<input id="fc" type="color" value="#202020"><input id="hc" type="color" value="#fff2a8">',
+'<button id="speakRead" type="button">قراءة</button><button id="prn" type="button">طباعة</button><button id="pdf" type="button">PDF</button><button id="word" type="button">Word</button><button id="createBook" type="button">تصدير مجموعة</button>',
+'<select id="ty"><option value="poem">قصيدة</option><option value="text" selected>نص</option><option value="idea">فكرة</option></select>',
+'<select id="bookScope"><option value="current">الحالي</option><option value="all" selected>الكل</option></select><select id="bookFormat"><option value="pdf">PDF</option><option value="docx" selected>DOCX</option></select><input id="bookTitle" value="مختارات من مفكرة أنوار">',
+'<button id="addBookFile" type="button">استيراد</button><button id="fo" type="button">تركيز</button><button id="ip" type="button">إلهام</button>',
+'<button id="pn" type="button">تثبيت</button><button id="cy" type="button">نسخ</button><button id="bkp" type="button">نسخة</button><button id="restoreRescueBtn" type="button">استعادة</button>',
+'<button id="rescueReminderBtn" type="button">تذكير</button><button id="hist" type="button">السجل</button><button id="dl" type="button">حذف</button><button id="paperStyleBtn" type="button">شكل الورقة</button>',
+'</div><div id="fm"><div id="fl"></div></div><div id="paperStylePanel" hidden>',
+'<button data-paper="plain" type="button">بيضاء</button><button data-paper="ruled" type="button">مخططة</button><button data-paper="poetry" type="button">شعر</button><button data-paper="framed" type="button">مؤطرة</button>',
+'</div><section id="area"><div id="pg" contenteditable="true"></div></section></div></body></html>'
+].join('');
 
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
+ await page.evaluate(()=>{
+  window.sourceActions=[];
+  document.querySelectorAll('#rib button').forEach(button=>button.addEventListener('click',()=>sourceActions.push(button.id||button.dataset.c||'button')));
+  document.querySelector('#fb').addEventListener('click',()=>{
+   const host=document.querySelector('#fl');host.replaceChildren();
+   ['Cairo','Alexandria','IBM Plex Sans Arabic','Tajawal','Noto Naskh Arabic','Aref Ruqaa'].forEach(name=>{
+    const option=document.createElement('button');option.dataset.f=name;option.textContent=name;
+    option.addEventListener('click',()=>sourceActions.push('font:'+name));host.append(option);
+   });
+  });
+  document.querySelector('#fc').addEventListener('input',()=>sourceActions.push('text-color'));
+  document.querySelector('#hc').addEventListener('input',()=>sourceActions.push('highlight-color'));
+  document.querySelector('#sz').addEventListener('change',()=>sourceActions.push('font-size'));
+  document.querySelector('#ty').addEventListener('change',()=>sourceActions.push('type:'+document.querySelector('#ty').value));
+  document.querySelectorAll('#paperStylePanel [data-paper]').forEach(button=>button.addEventListener('click',()=>sourceActions.push('paper:'+button.dataset.paper)));
+  document.querySelectorAll('#rib [data-c]').forEach(button=>button.addEventListener('click',()=>document.execCommand(button.dataset.c,false,null)));
+ });
  await page.addScriptTag({path:'editor-contextual-tools.js'});
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
-
  const toolbar=page.locator('#anwarContextualTools');
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
-
  await page.locator('#pg').fill('ملاحظة أولية قصيرة');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='حر');
- assert.equal(await page.locator('.anwar-contextual-kind').textContent(),'حر');
- assert.equal(await page.locator('.anwar-contextual-action').isVisible(),false);
+ assert.equal(await toolbar.isVisible(),true,'toolbar appears during typing');
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none','the original ribbon is visually hidden but remains in the DOM');
+ assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
+ assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
+ for(const tool of ['export-pdf','export-word','print'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
+
+ await toolbar.locator('[data-tool="insert-verse"]').click();
+ await toolbar.locator('[data-tool="font-next"]').click();
+ await toolbar.locator('[data-tool="font-size"]').selectOption('24');
+ await toolbar.locator('[data-tool="text-color"]').click();
+ await toolbar.locator('[data-tool="highlight-color"]').click();
+ await toolbar.locator('[data-tool="paper-poetry"]').click();
+ await toolbar.locator('[data-tool="justifyFull"]').click();
+ await toolbar.locator('[data-tool="read-aloud"]').click();
+ await toolbar.locator('[data-tool="copy-text"]').click();
+ const actions=await page.evaluate(()=>window.sourceActions);
+ for(const action of ['vs','fb','font:Cairo','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
- assert.equal(await page.locator('.anwar-contextual-action').isVisible(),true);
- await page.locator('.anwar-contextual-action').click();
- await page.waitForFunction(()=>document.querySelector('#bookToolPanel')?.open===true);
+ await toolbar.locator('.anwar-contextual-action').click();
+ await page.waitForFunction(()=>document.querySelector('#ty')?.value==='idea');
 
  await page.locator('#pg').fill('هذا نص متصل يشرح الفكرة بوضوح ويعرض خلفيتها وأسبابها ونتائجها المحتملة. ثم ينتقل إلى تفاصيل أخرى مترابطة تساعد الكاتب على شرح الموضوع بصورة منظمة ومفهومة للقارئ.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='نص');
- await page.locator('.anwar-contextual-action').click();
- await page.waitForFunction(()=>document.querySelector('#paragraphMenu')?.open===true);
+ await toolbar.locator('.anwar-contextual-action').click();
+ await page.waitForFunction(()=>window.sourceActions.includes('justifyFull'));
 
  await page.locator('#pg').fill('- البند الأول\n- البند الثاني\n- البند الثالث');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='قائمة');
- await page.locator('.anwar-contextual-action').click();
- await page.waitForFunction(()=>document.querySelector('#insertToolPanel')?.open===true);
+ await toolbar.locator('.anwar-contextual-action').click();
+ await page.waitForFunction(()=>window.sourceActions.includes('insertUnorderedList'));
 
  await page.locator('#pg').fill('على شرفة الليل أرقب نجمة\nوفي كفي بقايا حكاية\nيمر النسيم كأنه وعد');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='شعر');
- await page.locator('.anwar-contextual-action').click();
- await page.waitForFunction(()=>document.querySelector('#formatMenu')?.open===true);
+ await toolbar.locator('.anwar-contextual-action').click();
+ await page.waitForFunction(()=>window.sourceActions.includes('paper:poetry'));
 
  await page.locator('#pg').fill('اختبار التنسيق');
  await page.evaluate(()=>{
-  const editor=document.getElementById('pg');
-  const text=editor.firstChild;
-  const range=document.createRange();
-  range.selectNodeContents(text);
-  const selection=document.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
+  const editor=document.getElementById('pg'),text=editor.firstChild;
+  const range=document.createRange();range.selectNodeContents(text);
+  const selection=document.getSelection();selection.removeAllRanges();selection.addRange(range);
  });
  await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
  await toolbar.locator('.is-bold').click();
  await page.waitForFunction(()=>Boolean(document.querySelector('#pg strong,#pg b')));
  assert.equal((await page.locator('#pg').innerText()).trim(),'اختبار التنسيق');
 
- await page.locator('#anwarContextualTools .anwar-contextual-type').click();
- await page.locator('#anwarContextualTypeMenu [data-type="idea"]').click();
- assert.equal(await page.locator('#ty').inputValue(),'idea');
+ await toolbar.locator('[data-tool="finish-writing"]').click();
+ for(const tool of ['print','export-pdf','export-word','export-book','export-scope','export-format'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),true,tool+' appears after finishing');
+ await toolbar.locator('[data-tool="export-pdf"]').click();
+ assert.ok((await page.evaluate(()=>window.sourceActions)).includes('pdf'),'PDF action routes to the existing export function');
+ await toolbar.locator('[data-tool="export-word"]').click();
+ assert.ok((await page.evaluate(()=>window.sourceActions)).includes('word'),'Word action routes to the existing export function');
 
- const mobileState=await toolbar.evaluate(el=>{
-  const rect=el.getBoundingClientRect();
-  const viewport=window.visualViewport;
-  return {
-   hidden:el.hidden,width:rect.width,height:rect.height,left:rect.left,top:rect.top,
-   right:rect.right,bottom:rect.bottom,
-   viewLeft:viewport?viewport.offsetLeft:0,
-   viewTop:viewport?viewport.offsetTop:0,
-   viewRight:(viewport?viewport.offsetLeft:0)+(viewport?viewport.width:innerWidth),
-   viewBottom:(viewport?viewport.offsetTop:0)+(viewport?viewport.height:innerHeight)
-  };
- });
- assert.equal(mobileState.hidden,false);
- assert.ok(mobileState.width>0&&mobileState.height>0,'the compact formatting strip is visibly rendered');
- assert.ok(mobileState.left>=0&&mobileState.right<=390,'the contextual strip stays inside the phone viewport');
- assert.ok(mobileState.top>=0&&mobileState.bottom<=844,'the contextual strip stays inside the phone viewport');
+ await page.locator('#pg').fill('عودة إلى الكتابة');
+ assert.equal(await toolbar.locator('[data-tool="export-pdf"]').isVisible(),false,'export actions hide again when writing resumes');
 
- console.log('PASS: contextual tools follow editor activity, classify writing, open relevant tools, preserve selection and format selected text.');
-}finally{
- await browser.close();
-}
+ const visual=await toolbar.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}});
+ assert.ok(visual.width>0&&visual.height>0,'the unified strip is visibly rendered');
+ assert.ok(visual.left>=0&&visual.right<=390,'the strip stays inside the phone viewport');
+ assert.ok(visual.top>=0&&visual.bottom<=844,'the strip stays inside the phone viewport');
+ const style=await toolbar.locator('[data-tool="insert-verse"]').evaluate(el=>{const css=getComputedStyle(el);return {border:css.borderWidth,shadow:css.boxShadow}});
+ assert.equal(style.border,'0px','tool buttons have no visible frames');
+ assert.equal(style.shadow,'none','tool buttons have no popup-card shadows');
+ console.log('PASS: unified frameless contextual toolbar exposes writing tools, preserves original actions, hides exports until finish, and restores edit mode on new input.');
+}finally{await browser.close()}
