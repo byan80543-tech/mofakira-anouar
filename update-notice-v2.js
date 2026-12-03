@@ -78,10 +78,13 @@
       if (updateButton.disabled) return;
       updateButton.disabled = true;
       laterButton.disabled = true;
+      updateButton.setAttribute('aria-busy', 'true');
+      laterButton.setAttribute('aria-busy', 'true');
       description.textContent = 'جارٍ حفظ تعديلاتك والتحقق منها…';
 
       let releasePage = null;
       try {
+        // Validate the waiting worker before pausing the editor or waiting for storage.
         const bridge = window.AnouarUpdateBridge;
         if (!bridge || typeof bridge.prepareForReload !== 'function') {
           const approved = typeof window.confirm === 'function' && window.confirm(
@@ -148,9 +151,16 @@
         await controllerChanged;
         window.location.reload();
       } catch (error) {
-        if (typeof releasePage === 'function') releasePage();
+        // Every non-reload exit must restore the editor before exposing retry.
+        try {
+          if (typeof releasePage === 'function') releasePage();
+        } catch (releaseError) {
+          console.warn('تعذّرت استعادة حالة محرر أنوار بعد إلغاء التحديث', releaseError);
+        }
         updateButton.disabled = false;
         laterButton.disabled = false;
+        updateButton.removeAttribute('aria-busy');
+        laterButton.removeAttribute('aria-busy');
         description.textContent = error && error.message
           ? error.message
           : 'تعذّر إتمام التحديث. بقيت بياناتك كما هي؛ حاول مجدداً.';
