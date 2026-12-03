@@ -5,12 +5,13 @@ import { chromium } from 'playwright';
 const htmlSource=readFileSync('index.html','utf8');
 const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 const suiteCss=htmlSource.match(/<style id="anwar-contextual-suite-ui-v1">([\s\S]*?)<\/style>/)?.[1];
-assert.ok(editorCss&&suiteCss,'the contextual writing suite has its dedicated styles');
+const dockCss=htmlSource.match(/<style id="anwar-docked-writing-tools-v1">([\s\S]*?)<\/style>/)?.[1];
+assert.ok(editorCss&&suiteCss&&dockCss,'the contextual writing suite has its dedicated and docked styles');
 
 const fixture=[
 '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>',
 '[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
-editorCss,suiteCss,
+editorCss,suiteCss,dockCss,
 '</style></head><body><div id="app" class="ed">',
 '<div id="rib"><div class="rib-tabs"></div>',
 '<button id="vs" type="button">إدراج بيت</button>',
@@ -71,8 +72,12 @@ try{
   document.getElementById('pg').classList.add('paper-poetry');
  });
  await page.locator('#pg').focus();
+ assert.equal(await toolbar.isVisible(),false,'the docked tools stay hidden while a new editor is empty');
+ await page.locator('#pg').fill('م');
  await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
- assert.equal(await toolbar.isVisible(),true,'tools are available before the first character on a new page');
+ assert.equal(await toolbar.isVisible(),true,'the docked tools appear immediately after the first typed character');
+ assert.equal(await toolbar.evaluate(el=>el.nextElementSibling?.id),'pg','the toolbar is inserted directly before the editor in normal document flow');
+ assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).position),'sticky','the toolbar is docked in the editor flow rather than floating beside the caret');
  assert.equal(await toolbar.locator('[data-tool="font-size"]').inputValue(),'28',
   'the inline font size reflects the active note');
  assert.equal(await toolbar.locator('[data-tool="text-color"]').inputValue(),'#173d5c',
@@ -171,8 +176,13 @@ try{
  assert.ok(visual.width>0&&visual.height>0,'the unified strip is visibly rendered');
  assert.ok(visual.left>=0&&visual.right<=390,'the strip stays inside the phone viewport');
  assert.ok(visual.top>=0&&visual.bottom<=844,'the strip stays inside the phone viewport');
+ const dockStyle=await toolbar.evaluate(el=>getComputedStyle(el).position);
+ assert.equal(dockStyle,'sticky','the writing strip remains a sticky in-flow row');
  const style=await toolbar.locator('[data-tool="insert-verse"]').evaluate(el=>{const css=getComputedStyle(el);return {border:css.borderWidth,shadow:css.boxShadow}});
  assert.equal(style.border,'0px','tool buttons have no visible frames');
  assert.equal(style.shadow,'none','tool buttons have no popup-card shadows');
- console.log('PASS: unified frameless contextual toolbar exposes writing tools, preserves original actions, hides exports until finish, and restores edit mode on new input.');
+ await page.locator('#pg').fill('');
+ await page.waitForFunction(()=>document.querySelector('#anwarContextualTools')?.hidden===true);
+ assert.equal(await toolbar.isVisible(),false,'the docked toolbar hides again when the editor becomes empty');
+ console.log('PASS: docked first-character toolbar exposes writing tools, preserves original actions, hides exports until finish, and hides again when the editor is cleared.');
 }finally{await browser.close()}
