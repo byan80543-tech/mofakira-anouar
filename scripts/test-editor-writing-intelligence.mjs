@@ -36,6 +36,8 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
+ assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the original writing ribbon remains available before the contextual toolbar module mounts');
  await page.addScriptTag({content:clickGuardSource});
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
   'the fixed bottom ribbon is absent from the first render of writing mode');
@@ -61,6 +63,8 @@ try{
  });
  await page.addScriptTag({path:'editor-contextual-tools.js'});
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
  const toolbar=page.locator('#anwarContextualTools');
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
