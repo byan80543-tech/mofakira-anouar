@@ -67,6 +67,8 @@ try{
  // The installer intentionally schedules its DOM mount on the next animation
  // frame; wait for the actual toolbar node before asserting the handoff.
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
+ assert.equal(await page.locator('#app').evaluate(el=>el.classList.contains('anwar-contextual-suite-ready')),true,
+  'the application receives the ready marker only after the toolbar finishes initialization');
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
   'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
  await page.evaluate(()=>{
