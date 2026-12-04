@@ -78,6 +78,8 @@
       if (updateButton.disabled) return;
       updateButton.disabled = true;
       laterButton.disabled = true;
+      updateButton.setAttribute('aria-busy', 'true');
+      laterButton.setAttribute('aria-busy', 'true');
       description.textContent = 'جارٍ حفظ تعديلاتك والتحقق منها…';
 
       let releasePage = null;
@@ -148,9 +150,22 @@
         await controllerChanged;
         window.location.reload();
       } catch (error) {
-        if (typeof releasePage === 'function') releasePage();
+        // Restore interaction after an interrupted update, including pages paused by an older bridge.
+        try {
+          const app = document.getElementById?.('app');
+          if (app) app.inert = false;
+        } catch (recoveryError) {
+          console.warn('تعذّرت إزالة حالة الجمود القديمة من المفكرة', recoveryError);
+        }
+        try {
+          if (typeof releasePage === 'function') releasePage();
+        } catch (releaseError) {
+          console.warn('تعذّرت استعادة حالة محرر أنوار بعد إلغاء التحديث', releaseError);
+        }
         updateButton.disabled = false;
         laterButton.disabled = false;
+        updateButton.removeAttribute('aria-busy');
+        laterButton.removeAttribute('aria-busy');
         description.textContent = error && error.message
           ? error.message
           : 'تعذّر إتمام التحديث. بقيت بياناتك كما هي؛ حاول مجدداً.';
