@@ -27,9 +27,10 @@
  * v315 refreshes the restored pre-391 application shell and unique cache-busting asset references.
  * v316 refreshes the docked first-character writing toolbar and its matching script.
  * v317 rebuilds the shell after the final docked-toolbar layout and verification updates.
+ * v318 refreshes the offline shell with the writing-toolbar click-guard exemption.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-03-v317';
+const CACHE_NAME='anwar-shell-2026-12-04-v318';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
