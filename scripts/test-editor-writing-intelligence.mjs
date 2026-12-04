@@ -63,12 +63,12 @@ try{
  });
  await page.addScriptTag({path:'editor-contextual-tools.js'});
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
- assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
  const toolbar=page.locator('#anwarContextualTools');
+ // The installer intentionally schedules its DOM mount on the next animation
+ // frame; wait for the actual toolbar node before asserting the handoff.
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the fixed legacy ribbon is hidden as soon as the contextual suite installs, before typing');
+  'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
  await page.evaluate(()=>{
   document.getElementById('sz').value='28';
   document.getElementById('fc').value='#173d5c';
