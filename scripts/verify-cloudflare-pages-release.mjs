@@ -95,7 +95,7 @@ async function verifyOriginRouting() {
   if (!root.response.ok || !rootType.toLowerCase().includes("text/html")) {
     failures.push({ path: "/", status: root.response.status, contentType: rootType });
   }
-  if (!/url=\\/mofakira-anouar\\//i.test(rootHtml) || !rootHtml.includes('href="/mofakira-anouar/"')) {
+  if (!/url=\/mofakira-anouar\//i.test(rootHtml) || !rootHtml.includes('href="/mofakira-anouar/"')) {
     failures.push({ path: "/", error: "root redirect/entry link missing" });
   }
 
@@ -111,15 +111,15 @@ async function verifyOriginRouting() {
   }
 
   const localAssets = new Set();
-  for (const tag of appHtml.matchAll(/<(script|link)\\b[^>]*>/gi)) {
+  for (const tag of appHtml.matchAll(/<(script|link)\b[^>]*>/gi)) {
     const element = tag[0];
-    const isScript = /^<script\\b/i.test(element);
-    const isLink = /^<link\\b/i.test(element);
+    const isScript = /^<script\b/i.test(element);
+    const isLink = /^<link\b/i.test(element);
     if (!isScript && !isLink) continue;
-    const match = (isScript ? /\\bsrc\\s*=\\s*["']([^"']+)["']/i : /\\bhref\\s*=\\s*["']([^"']+)["']/i).exec(element);
+    const match = (isScript ? /\bsrc\s*=\s*["']([^"']+)["']/i : /\bhref\s*=\s*["']([^"']+)["']/i).exec(element);
     if (!match) continue;
     const asset = new URL(match[1], APP_URL);
-    if (asset.origin !== ORIGIN || !/\\.(?:js|css|json|webmanifest|png|svg|ico)(?:$|\\?)/i.test(asset.href)) continue;
+    if (asset.origin !== ORIGIN || !/\.(?:js|css|json|webmanifest|png|svg|ico)(?:$|\?)/i.test(asset.href)) continue;
     localAssets.add(asset.pathname + asset.search);
   }
   localAssets.add(APP_BASE + "service-worker.js");
