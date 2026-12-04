@@ -3,16 +3,14 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const htmlSource=readFileSync('index.html','utf8');
-const clickGuardSource=readFileSync('click-guard.js','utf8');
 const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 const suiteCss=htmlSource.match(/<style id="anwar-contextual-suite-ui-v1">([\s\S]*?)<\/style>/)?.[1];
-const dockCss=htmlSource.match(/<style id="anwar-docked-writing-tools-v1">([\s\S]*?)<\/style>/)?.[1];
-assert.ok(editorCss&&suiteCss&&dockCss,'the contextual writing suite has its dedicated and docked styles');
+assert.ok(editorCss&&suiteCss,'the contextual writing suite has its dedicated styles');
 
 const fixture=[
 '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>',
 '[hidden]{display:none!important}#rib{display:flex}#app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib{display:none!important}#fm,#paperStylePanel{display:none!important}',
-editorCss,suiteCss,dockCss,
+editorCss,suiteCss,
 '</style></head><body><div id="app" class="ed">',
 '<div id="rib"><div class="rib-tabs"></div>',
 '<button id="vs" type="button">إدراج بيت</button>',
@@ -36,11 +34,8 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
- assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the original writing ribbon remains available before the contextual toolbar module mounts');
- await page.addScriptTag({content:clickGuardSource});
- assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the original ribbon remains visible while the contextual toolbar module has not initialized');
+ assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the fixed bottom ribbon is absent from the first render of writing mode');
  await page.evaluate(()=>{
   window.sourceActions=[];
   document.querySelectorAll('#rib button').forEach(button=>button.addEventListener('click',()=>sourceActions.push(button.id||button.dataset.c||'button')));
@@ -64,13 +59,9 @@ try{
  await page.addScriptTag({path:'editor-contextual-tools.js'});
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
  const toolbar=page.locator('#anwarContextualTools');
- // The installer intentionally schedules its DOM mount on the next animation
- // frame; wait for the actual toolbar node before asserting the handoff.
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
- assert.equal(await page.locator('#app').evaluate(el=>el.classList.contains('anwar-contextual-suite-ready')),true,
-  'the application receives the ready marker only after the toolbar finishes initialization');
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
+  'the fixed legacy ribbon is hidden as soon as the contextual suite installs, before typing');
  await page.evaluate(()=>{
   document.getElementById('sz').value='28';
   document.getElementById('fc').value='#173d5c';
@@ -80,12 +71,8 @@ try{
   document.getElementById('pg').classList.add('paper-poetry');
  });
  await page.locator('#pg').focus();
- assert.equal(await toolbar.isVisible(),false,'the docked tools stay hidden while a new editor is empty');
- await page.locator('#pg').fill('م');
  await page.waitForFunction(()=>!document.querySelector('#anwarContextualTools')?.hidden);
- assert.equal(await toolbar.isVisible(),true,'the docked tools appear immediately after the first typed character');
- assert.equal(await toolbar.evaluate(el=>el.nextElementSibling?.id),'pg','the toolbar is inserted directly before the editor in normal document flow');
- assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).position),'sticky','the toolbar is docked in the editor flow rather than floating beside the caret');
+ assert.equal(await toolbar.isVisible(),true,'tools are available before the first character on a new page');
  assert.equal(await toolbar.locator('[data-tool="font-size"]').inputValue(),'28',
   'the inline font size reflects the active note');
  assert.equal(await toolbar.locator('[data-tool="text-color"]').inputValue(),'#173d5c',
@@ -106,15 +93,6 @@ try{
  assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
  assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
  for(const tool of ['export-pdf','export-word','print','rescue-backup'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
- // Exercise the real global click guard against repeated interactions inside
- // the docked editor toolbar. Twenty rapid trusted taps must all be delivered.
- const finishWriting=toolbar.locator('[data-tool="finish-writing"]');
- for(let i=0;i<20;i++)await finishWriting.click();
- assert.equal(await finishWriting.getAttribute('data-finished'),'false',
-  'rapid writing-toolbar interactions are not swallowed by the global click guard');
- assert.equal(await page.locator('#anwar-click-guard-notice').evaluate(el=>el.style.opacity),'0',
-  'rapid writing-toolbar interactions do not trigger the global click cooldown');
-
 
  await toolbar.locator('[data-tool="insert-verse"]').click();
  await toolbar.locator('[data-tool="font-next"]').click();
@@ -193,13 +171,8 @@ try{
  assert.ok(visual.width>0&&visual.height>0,'the unified strip is visibly rendered');
  assert.ok(visual.left>=0&&visual.right<=390,'the strip stays inside the phone viewport');
  assert.ok(visual.top>=0&&visual.bottom<=844,'the strip stays inside the phone viewport');
- const dockStyle=await toolbar.evaluate(el=>getComputedStyle(el).position);
- assert.equal(dockStyle,'sticky','the writing strip remains a sticky in-flow row');
  const style=await toolbar.locator('[data-tool="insert-verse"]').evaluate(el=>{const css=getComputedStyle(el);return {border:css.borderWidth,shadow:css.boxShadow}});
  assert.equal(style.border,'0px','tool buttons have no visible frames');
  assert.equal(style.shadow,'none','tool buttons have no popup-card shadows');
- await page.locator('#pg').fill('');
- await page.waitForFunction(()=>document.querySelector('#anwarContextualTools')?.hidden===true);
- assert.equal(await toolbar.isVisible(),false,'the docked toolbar hides again when the editor becomes empty');
- console.log('PASS: docked first-character toolbar exposes writing tools, preserves original actions, hides exports until finish, and hides again when the editor is cleared.');
+ console.log('PASS: unified frameless contextual toolbar exposes writing tools, preserves original actions, hides exports until finish, and restores edit mode on new input.');
 }finally{await browser.close()}

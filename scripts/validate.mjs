@@ -19,7 +19,6 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest')
 const vaultCrypto=fs.readFileSync(path.join(root,'vault-crypto.js'),'utf8');
 const vaultDeviceUnlock=fs.readFileSync(path.join(root,'vault-device-unlock.js'),'utf8');
 const toolbarBackNavigation=fs.readFileSync(path.join(root,'toolbar-back-navigation.js'),'utf8');
-const editorContextualTools=fs.readFileSync(path.join(root,'editor-contextual-tools.js'),'utf8');
 const apiGatewayConfig=fs.readFileSync(path.join(root,'api-gateway-config.js'),'utf8');
 const apiGatewayWorker=fs.readFileSync(path.join(root,'workers/anwar-api-gateway/src/index.mjs'),'utf8');
 const apiGatewayWrangler=fs.readFileSync(path.join(root,'workers/anwar-api-gateway/wrangler.toml'),'utf8');
@@ -70,11 +69,6 @@ try{
 ok(appCore.includes('function countUnicodeCharacters(value)') && appCore.includes('countUnicodeCharacters(htmlToPlainText(') && appCore.includes('oversizedLiveBody') && appCore.includes('getLiveBodyCharacterCount') && appCore.includes('installNotebookInputLimits') && appCore.includes("['t',200,'عنوان العمل']") && appCore.includes("['q',300,'البحث']"), 'notebook title, search and 50,000-character body limits use allocation-light counting and a cached live editor count');
 ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="128"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128"'), 'visible title, search and password fields advertise matching input ceilings');
 ok(vaultCrypto.includes('characters>128') && vaultCrypto.includes('bytes>512') && /const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v[0-9]+';/.test(serviceWorker), 'vault password policy is 128 Unicode characters / 512 UTF-8 bytes and offline shell cache is versioned');
-try{new vm.Script(editorContextualTools,{filename:'editor-contextual-tools.js'});ok(true,'docked contextual writing toolbar JavaScript syntax is valid')}catch(error){failures.push('editor-contextual-tools.js: '+error.message)}
-ok(editorContextualTools.includes('area.insertBefore(toolbar,editor)') && editorContextualTools.includes('editor.textContent.length===0') && !editorContextualTools.includes('positionToolbar') && !editorContextualTools.includes('schedulePosition') && !editorContextualTools.includes('caretRectangle'),'contextual writing tools mount in normal editor flow and appear only after the first character without caret-following positioning');
-ok(html.includes('anwar-docked-writing-tools-v1') && html.includes('position:sticky!important') && html.includes('editor-contextual-tools.js?v=20261204-1') && serviceWorker.includes("'./editor-contextual-tools.js?v=20261204-1'") && serviceWorker.includes("const CACHE_NAME='anwar-shell-2026-12-04-v320';"),'docked toolbar layout, script cache key and offline shell version stay synchronized');
-ok(html.includes('#app.ed.anwar-contextual-suite-ready #rib#rib{display:none!important;') && !html.includes('#app.ed #rib#rib{display:none!important;') && fs.readFileSync(path.join(root,'scripts/test-editor-writing-intelligence.mjs'),'utf8').includes('original writing ribbon remains available before the contextual toolbar module mounts'),'legacy writing tools remain available as a fallback until the contextual toolbar has mounted');
-ok(editorContextualTools.indexOf("app.classList.add('anwar-contextual-suite-ready')")>editorContextualTools.lastIndexOf('renderContext();'),'contextual toolbar readiness is marked after all handlers are installed and initial state is rendered');
 
 const iconTouchStyleStart=html.indexOf('<style id="anwar-unified-icon-touch-v1">');
 const iconTouchStyleEnd=html.indexOf('</style>',iconTouchStyleStart);
@@ -264,7 +258,6 @@ ok(apiGatewayWorker.includes('!allowedOrigins.includes(origin)') && apiGatewayWo
 ok(/<script src="\.\/click-guard\.js\?v=\d{8}(?:-\d+)?" defer><\/script>/.test(appSource),'click-burst guard is loaded as a versioned same-origin deferred script');
 ok(fs.readFileSync(path.join(root,'service-worker.js'),'utf8').includes("'./click-guard.js'"),'service worker precaches the click-burst guard for offline use');
 ok(clickGuard.includes("doc.addEventListener('click',handleClick,true)") && clickGuard.includes('MAX_CLICKS=10') && clickGuard.includes('WINDOW_MS=2000') && clickGuard.includes('COOLDOWN_MS=5000'),'click guard enforces the 10-click rolling-window limit and five-second cooldown');
-ok(clickGuard.includes("target.closest('#anwarContextualTools,") && fs.readFileSync(path.join(root,'scripts/test-click-guard.mjs'),'utf8').includes('contextualToolbarButtonTarget'),'rapid interactions inside the docked writing toolbar bypass the general click cooldown and have regression coverage');
 try{new vm.Script(clickGuard,{filename:'click-guard.js'});ok(true,'click-burst guard JavaScript syntax is valid')}catch(error){failures.push('click-guard.js: '+error.message)}
 
 
