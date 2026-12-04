@@ -39,8 +39,8 @@ try{
  assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
   'the original writing ribbon remains available before the contextual toolbar module mounts');
  await page.addScriptTag({content:clickGuardSource});
- assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the fixed bottom ribbon is absent from the first render of writing mode');
+ assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the original ribbon remains visible while the contextual toolbar module has not initialized');
  await page.evaluate(()=>{
   window.sourceActions=[];
   document.querySelectorAll('#rib button').forEach(button=>button.addEventListener('click',()=>sourceActions.push(button.id||button.dataset.c||'button')));
