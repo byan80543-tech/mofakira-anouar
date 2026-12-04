@@ -11,8 +11,8 @@ const preferenceSource=between('/* Encrypted private settings shared by the note
 const extracted=[
   between('function cleanNote(n){','function createNoteId(){'),
   between('function showStorageRecoveryNotice(','function exportStorageRecovery()'),
-  between('function exportStorageRecovery(){','function save(){'),
-  between('function save(){','function toast('),
+  between('function exportStorageRecovery(){','function save(skipEditorFlush=false){'),
+  between('function save(skipEditorFlush=false){','function toast('),
   between('function htmlToPlainText(value){','const notePlainTextCache='),
   between('let pendingBefore=null;','function saveSel(){'),
   between('function openNote(n){','function applyPaperClass(style){')
