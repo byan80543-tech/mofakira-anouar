@@ -364,7 +364,7 @@ test('contenteditable: multiline input uses a consistent text projection without
   set(value){this._text=String(value);}
  });
  Object.defineProperty(editor,'innerText',{
-  get(){const value=this.textContent;return value.slice(0,3)+'\\n'+value.slice(3);}
+  get(){const value=this.textContent;return value.slice(0,3)+'\n'+value.slice(3);}
  });
  editor.textContent='أولثان';
  const event=(target,extra={})=>Object.assign({
