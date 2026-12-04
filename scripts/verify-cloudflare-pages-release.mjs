@@ -59,6 +59,98 @@ const localHashes = new Map(files.map(outputPath => {
   return [outputPath, createHash("sha256").update(content).digest("hex")];
 }));
 
+
+const APP_URL = new URL(APP_BASE, ORIGIN);
+
+async function fetchSameOrigin(path) {
+  let current = new URL(path, ORIGIN);
+  for (let redirects = 0; redirects <= 5; redirects += 1) {
+    const response = await fetch(current, {
+      method: "GET",
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+      headers: { Accept: "*/*", "Cache-Control": "no-cache, no-store", Pragma: "no-cache" }
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error(path + ": redirect without Location");
+      const next = new URL(location, current);
+      if (next.origin !== ORIGIN || next.username || next.password) {
+        throw new Error(path + ": cross-origin or credentialed redirect refused");
+      }
+      current = next;
+      continue;
+    }
+    return { response, url: current };
+  }
+  throw new Error(path + ": too many redirects");
+}
+
+async function verifyOriginRouting() {
+  const failures = [];
+  const root = await fetchSameOrigin("/");
+  const rootType = root.response.headers.get("content-type") || "";
+  const rootHtml = await root.response.text();
+  if (!root.response.ok || !rootType.toLowerCase().includes("text/html")) {
+    failures.push({ path: "/", status: root.response.status, contentType: rootType });
+  }
+  if (!/url=\/mofakira-anouar\//i.test(rootHtml) || !rootHtml.includes('href="/mofakira-anouar/"')) {
+    failures.push({ path: "/", error: "root redirect/entry link missing" });
+  }
+
+  const app = await fetchSameOrigin(APP_BASE);
+  const appType = app.response.headers.get("content-type") || "";
+  const appHtml = await app.response.text();
+  if (!app.response.ok || !appType.toLowerCase().includes("text/html")) {
+    failures.push({ path: APP_BASE, status: app.response.status, contentType: appType });
+  }
+  if (!appHtml.includes("<title>مفكرة أنوار</title>") ||
+      !appHtml.includes('href="https://mofakira-anouar.pages.dev/mofakira-anouar/"')) {
+    failures.push({ path: APP_BASE, error: "application HTML identity/canonical missing" });
+  }
+
+  const localAssets = new Set();
+  for (const tag of appHtml.matchAll(/<(script|link)\b[^>]*>/gi)) {
+    const element = tag[0];
+    const isScript = /^<script\b/i.test(element);
+    const isLink = /^<link\b/i.test(element);
+    if (!isScript && !isLink) continue;
+    const match = (isScript ? /\bsrc\s*=\s*["']([^"']+)["']/i : /\bhref\s*=\s*["']([^"']+)["']/i).exec(element);
+    if (!match) continue;
+    const asset = new URL(match[1], APP_URL);
+    if (asset.origin !== ORIGIN || !/\.(?:js|css|json|webmanifest|png|svg|ico)(?:$|\?)/i.test(asset.href)) continue;
+    localAssets.add(asset.pathname + asset.search);
+  }
+  localAssets.add(APP_BASE + "service-worker.js");
+  localAssets.add(APP_BASE + "manifest.webmanifest");
+
+  for (const asset of [...localAssets].sort()) {
+    try {
+      const result = await fetchSameOrigin(asset);
+      if (!result.response.ok) failures.push({ path: asset, status: result.response.status });
+    } catch (error) {
+      failures.push({ path: asset, error: String(error).slice(0, 160) });
+    }
+  }
+
+  const manifestResult = await fetchSameOrigin(APP_BASE + "manifest.webmanifest");
+  if (manifestResult.response.ok) {
+    const manifest = await manifestResult.response.json();
+    if (manifest.scope !== APP_BASE || manifest.start_url !== APP_BASE) {
+      failures.push({ path: APP_BASE + "manifest.webmanifest", error: "manifest scope/start_url mismatch" });
+    }
+  }
+  console.log(JSON.stringify({
+    kind: "production-origin-routing-smoke",
+    rootStatus: root.response.status,
+    appStatus: app.response.status,
+    checkedLocalAssets: localAssets.size,
+    failures
+  }));
+  if (failures.length) throw new Error("Production origin routing smoke test failed: " + JSON.stringify(failures));
+}
+
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function checkFile(outputPath, expectedHash) {
@@ -116,6 +208,8 @@ async function checkFile(outputPath, expectedHash) {
     return { path: outputPath, status: 0, matched: false, error: String(error).slice(0, 180) };
   }
 }
+
+await verifyOriginRouting();
 
 console.log(JSON.stringify({
   kind: "CLOUDFLARE_PAGES_RELEASE_VERIFICATION",
