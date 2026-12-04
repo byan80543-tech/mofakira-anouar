@@ -67,9 +67,11 @@
   const target=event.target;
   if(!target||!body.contains(target)||target===notice||
      (typeof notice.contains==='function'&&notice.contains(target)))return;
-  // Tasbih buttons are intentionally high-frequency controls; do not let the
-  // global anti-burst guard interrupt a legitimate counting session.
-  if(typeof target.closest==='function'&&target.closest('#tasbihPanel button, #tasbihPanel input, #tasbihPanel select, #tasbihPanel textarea, #tasbihPanel [role="button"], #anwarFloatTap, #adhkarTasbihToggle, [data-anwar-counter-tap], .adhkar-note-dismiss, #adhkarContent .protective-entry-menu, #adhkarContent .adhkar-font-picker, #adhkarFontDialog, [data-anwar-prayer-permission]'))return;
+  // The docked writing toolbar is a group of distinct editor commands, not
+  // repeated navigation. Exempt its controls so ordinary formatting/export
+  // workflows are never swallowed by the global click-burst cooldown.
+  // Tasbih and adhkar controls retain their existing high-frequency exemption.
+  if(typeof target.closest==='function'&&target.closest('#anwarContextualTools, #tasbihPanel button, #tasbihPanel input, #tasbihPanel select, #tasbihPanel textarea, #tasbihPanel [role="button"], #anwarFloatTap, #adhkarTasbihToggle, [data-anwar-counter-tap], .adhkar-note-dismiss, #adhkarContent .protective-entry-menu, #adhkarContent .adhkar-font-picker, #adhkarFontDialog, [data-anwar-prayer-permission]'))return;
 
   const timestamp=clock();
   if(timestamp<cooldownUntil){
