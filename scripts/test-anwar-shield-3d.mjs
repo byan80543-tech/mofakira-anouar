@@ -350,9 +350,7 @@ test('contenteditable: multiline input uses a consistent text projection without
  vm.runInNewContext(source,eventSandbox,{filename:'anwar-shield-multiline.js'});
  eventSandbox.normalizeCalls=0;
  vm.runInNewContext(
-  'const originalNormalize=String.prototype.normalize; String.prototype.normalize=function(...args){globalThis.normalizeCalls++;return originalNormalize.apply(this,args);};',
-  eventSandbox
- );
+
 
  const editor={
   nodeType:1,tagName:'DIV',isContentEditable:true,ownerDocument:doc,childNodes:[],parentElement:null,
@@ -374,15 +372,21 @@ test('contenteditable: multiline input uses a consistent text projection without
   stopImmediatePropagation(){}
  },extra);
 
- handlers.focusin(event(editor));
- const before=event(editor,{data:'و',inputType:'insertText'});
- handlers.beforeinput(before);
- assert.equal(before.defaultPrevented,false,'ordinary Arabic insertion is accepted');
- const scansAfterBeforeInput=eventSandbox.normalizeCalls;
- editor.textContent+='و';
- handlers.input(event(editor,{inputType:'insertText'}));
- assert.equal(eventSandbox.normalizeCalls,scansAfterBeforeInput,
-  'the input event reuses the validated candidate instead of rescanning the entire multiline note');
+ const originalNormalize=String.prototype.normalize;
+ String.prototype.normalize=function(...args){eventSandbox.normalizeCalls++;return originalNormalize.apply(this,args);};
+ try{
+  handlers.focusin(event(editor));
+  const before=event(editor,{data:'و',inputType:'insertText'});
+  handlers.beforeinput(before);
+  assert.equal(before.defaultPrevented,false,'ordinary Arabic insertion is accepted');
+  const scansAfterBeforeInput=eventSandbox.normalizeCalls;
+  editor.textContent+='و';
+  handlers.input(event(editor,{inputType:'insertText'}));
+  assert.equal(eventSandbox.normalizeCalls,scansAfterBeforeInput,
+   'the input event reuses the validated candidate instead of rescanning the entire multiline note');
+ }finally{
+  String.prototype.normalize=originalNormalize;
+ }
 });
 
 test('contenteditable: rejects malicious paste and drag-drop before insertion',()=>{
