@@ -67,6 +67,9 @@ try{
 }catch(error){failures.push('Anwar Shield runtime/performance checks: '+error.message)}
 
 ok(appCore.includes('function countUnicodeCharacters(value)') && appCore.includes('countUnicodeCharacters(htmlToPlainText(') && appCore.includes('oversizedLiveBody') && appCore.includes('getLiveBodyCharacterCount') && appCore.includes('installNotebookInputLimits') && appCore.includes("['t',200,'عنوان العمل']") && appCore.includes("['q',300,'البحث']"), 'notebook title, search and 50,000-character body limits use allocation-light counting and a cached live editor count');
+const touchBlock=appCore.match(/function touch\(\)\{([\s\S]*?)\n\}/);
+const flushBlock=appCore.match(/function flushPendingEdit\(updateList=true\)\{([\s\S]*?)\n\}/);
+ok(!!touchBlock && !/san\(pg\.innerHTML\)|\binfo\(\)/.test(touchBlock[1]) && !!flushBlock && flushBlock[1].includes('san(pg.innerHTML)') && flushBlock[1].includes('info();') && appCore.includes('function save(){') && appCore.includes('if(!bypassEditorFlushForSave&&cur&&(tm||pendingBefore!==null))return flushPendingEdit(false);') && flushBlock[1].includes('saveWithoutPendingEditorFlush()'), 'editor defers whole-document sanitization and analysis until idle while direct save actions flush pending editor changes');
 ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="128"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128"'), 'visible title, search and password fields advertise matching input ceilings');
 ok(vaultCrypto.includes('characters>128') && vaultCrypto.includes('bytes>512') && /const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v[0-9]+';/.test(serviceWorker), 'vault password policy is 128 Unicode characters / 512 UTF-8 bytes and offline shell cache is versioned');
 
@@ -293,13 +296,13 @@ ok(/async function bootVault\(\)[\s\S]*?showVaultGate\('setup','التشفير �
 ok(/if\(mode==='encrypted'&&savedVault===null&&savedBackup===null\)/.test(appSource),'a missing encrypted vault blocks startup instead of opening empty or plaintext content');
 ok(appSource.includes('savedVault=await AnwarVaultStorage.get(VAULT_STORAGE_KEY)') && appSource.includes('if(savedVault!==null||savedBackup!==null)'), 'a tampered plaintext mode marker cannot hide or overwrite an existing encrypted vault');
 ok(/function persistPlainSnapshot\(\)\s*\{\s*throw new Error\('الحفظ دون تشفير معطّل/.test(appSource),'the legacy plaintext snapshot writer is permanently disabled');
-ok(/function save\(\)\s*\{[\s\S]*?if\(!vaultKey\|\|!vaultTemplate\)/.test(appSource),'private saves are blocked unless an active encrypted vault key and template exist');
+ok(/function save(?:\(\)|\(skipEditorFlush=false\))\s*\{[\s\S]*?if\(!vaultKey\|\|!vaultTemplate\)/.test(appSource),'private saves are blocked unless an active encrypted vault key and template exist');
 ok(appSource.includes("if(disableEncryption)disableEncryption.hidden=true") && appSource.includes("if(cancelSetup)cancelSetup.hidden=true"),'the UI permanently hides plaintext continuation and encryption-disable actions');
 ok(/function beginVaultDisableEncryption\(\)[\s\S]*?التشفير الشامل إلزامي/.test(appSource),'the legacy disable-encryption action cannot downgrade the vault to plaintext');
 ok(/async function cancelVaultSetup\(\)[\s\S]*?يجب إكمال إعداد التشفير/.test(appSource),'mandatory encryption setup cannot be cancelled to enter plaintext mode');
 ok(appSource.includes("if(vaultGateMode==='setup')return;"),'the mandatory setup gate cannot be dismissed');
 
-ok(/function save\(\)\s*\{[\s\S]*?persistVaultSnapshot\(snapshot\)/.test(appSource) && /async function persistVaultSnapshot\(plaintext,options=\{\}\)\s*\{[\s\S]*?AnwarVaultCrypto\.encryptWithKey/.test(appSource),'notebook saves queue snapshots through encrypted vault persistence');
+ok(/function save(?:\(\)|\(skipEditorFlush=false\))\s*\{[\s\S]*?persistVaultSnapshot\(snapshot\)/.test(appSource) && /async function persistVaultSnapshot\(plaintext,options=\{\}\)\s*\{[\s\S]*?AnwarVaultCrypto\.encryptWithKey/.test(appSource),'notebook saves queue snapshots through encrypted vault persistence');
 ok(appSource.includes('snapshot.notes.length>2500') && appSource.includes('snapshot.notes.some(noteContentTooLarge)') && appSource.includes('parsed.notes.some(noteContentTooLarge)') && appSource.includes('function noteContentTooLarge(note)'),'startup restore and encrypted saves share the same safe legacy-note size guard');
 ok(appSource.includes("if(S.notes.length>=2500){toast("),'the UI blocks creation beyond the restore-supported 2500-note limit');
 ok(vaultCrypto.includes("CIPHER='AES-256-GCM'") && vaultCrypto.includes("ITERATIONS=600000"),'vault helper pins AES-GCM and the approved PBKDF2 work factor');

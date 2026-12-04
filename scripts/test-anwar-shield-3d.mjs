@@ -319,6 +319,74 @@ test('contenteditable: blocks the final typed character before the attack word a
  assert.equal(editor.textContent,'XS','the attack token never appears in the editor');
 });
 
+test('contenteditable: multiline input uses a consistent text projection without a duplicate full scan',()=>{
+ const handlers={};
+ const doc={
+  body:{children:[],appendChild(node){this.children.push(node);}},
+  addEventListener(type,callback,capture){assert.equal(capture,true);handlers[type]=callback;},
+  getElementById(id){return this.body.children.find(node=>node.id===id)||null;},
+  createElement(){return{id:'',style:{},hidden:false,setAttribute(){},textContent:''};},
+  createRange(){
+   let mode='all';
+   return{
+    selectNodeContents(){mode='all';},
+    setEnd(){mode='before';},
+    setStart(){mode='after';},
+    toString(){return mode==='after'?'':editor.textContent;}
+   };
+  }
+ };
+ const eventSandbox={
+  document:doc,
+  CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
+  dispatchEvent(){},
+  decodeURIComponent,
+  setTimeout(){return 1;},
+  clearTimeout(){},
+  getSelection(){return{rangeCount:1,getRangeAt(){return{startContainer:editor,endContainer:editor,startOffset:1,endOffset:1};}};},
+  WeakMap,Object,String,Array,RegExp
+ };
+ eventSandbox.globalThis=eventSandbox;
+ vm.runInNewContext(source,eventSandbox,{filename:'anwar-shield-multiline.js'});
+ eventSandbox.normalizeCalls=0;
+
+ const editor={
+  nodeType:1,tagName:'DIV',isContentEditable:true,ownerDocument:doc,childNodes:[],parentElement:null,
+  disabled:false,readOnly:false,
+  getAttribute(name){return name==='contenteditable'?'true':null;},
+  contains(node){return node===this;},
+  replaceChildren(...nodes){this.childNodes=nodes;}
+ };
+ Object.defineProperty(editor,'textContent',{
+  get(){return this._text||'';},
+  set(value){this._text=String(value);}
+ });
+ Object.defineProperty(editor,'innerText',{
+  get(){const value=this.textContent;return value.slice(0,3)+'\n'+value.slice(3);}
+ });
+ editor.textContent='أولثان';
+ const event=(target,extra={})=>Object.assign({
+  target,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},
+  stopImmediatePropagation(){}
+ },extra);
+
+ const originalNormalize=String.prototype.normalize;
+ String.prototype.normalize=function(...args){eventSandbox.normalizeCalls++;return originalNormalize.apply(this,args);};
+ try{
+  handlers.focusin(event(editor));
+  const before=event(editor,{data:'و',inputType:'insertText'});
+  handlers.beforeinput(before);
+  assert.equal(before.defaultPrevented,false,'ordinary Arabic insertion is accepted');
+  const scansAfterBeforeInput=eventSandbox.normalizeCalls;
+  editor.textContent+='و';
+  handlers.input(event(editor,{inputType:'insertText'}));
+  assert.equal(eventSandbox.normalizeCalls,scansAfterBeforeInput,
+   'the input event reuses the validated candidate instead of rescanning the entire multiline note');
+ }finally{
+  String.prototype.normalize=originalNormalize;
+ }
+});
+
 test('contenteditable: rejects malicious paste and drag-drop before insertion',()=>{
  const handlers={};
  const doc={
