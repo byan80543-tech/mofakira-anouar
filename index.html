@@ -5528,7 +5528,8 @@ dialog[open]>.float-head{display:none!important}
 </style>
 <style id="anwar-contextual-suite-ui-v1">
 /* أدوات الشريط القديم تبقى كمصادر داخلية للأوامر فقط؛ لا يظهر شريط سفلي ثابت في وضع الكتابة. */
-#app.ed #rib#rib{display:none!important;position:static!important;inset:auto!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+/* احتفظ بالشريط الأصلي كمسار احتياطي حتى تنجح تهيئة الشريط السياقي الجديد. */
+#app.ed.anwar-contextual-suite-ready #rib#rib{display:none!important;position:static!important;inset:auto!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
 #app.anwar-contextual-suite-ready.anwar-contextual-tools-visible #rib,
 #app.anwar-contextual-suite-ready.focus #rib{display:none!important}
 @media(max-width:800px){
@@ -5623,7 +5624,7 @@ dialog[open]>.float-head{display:none!important}
  #anwarContextualTools,#anwarContextualTools *{transition:none!important}
 }
 </style>
-<script src="./editor-contextual-tools.js?v=20261203-5" defer></script>
+<script src="./editor-contextual-tools.js?v=20261204-1" defer></script>
 <script src="./editor-writing-intelligence.js?v=20261203-4" defer></script>
 
 

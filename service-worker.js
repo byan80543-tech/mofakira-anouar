@@ -28,14 +28,16 @@
  * v316 refreshes the docked first-character writing toolbar and its matching script.
  * v317 rebuilds the shell after the final docked-toolbar layout and verification updates.
  * v318 refreshes the offline shell with the writing-toolbar click-guard exemption.
+ * v319 keeps the original editor ribbon visible until the contextual toolbar is mounted.
+ * v320 refreshes the contextual toolbar module and marks readiness only after handler setup.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-04-v318';
+const CACHE_NAME='anwar-shell-2026-12-04-v320';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261203-5',
+ './editor-contextual-tools.js?v=20261204-1',
  './editor-writing-intelligence.js?v=20261203-4',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',

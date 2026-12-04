@@ -36,9 +36,11 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
+ assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the original writing ribbon remains available before the contextual toolbar module mounts');
  await page.addScriptTag({content:clickGuardSource});
- assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the fixed bottom ribbon is absent from the first render of writing mode');
+ assert.notEqual(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
+  'the original ribbon remains visible while the contextual toolbar module has not initialized');
  await page.evaluate(()=>{
   window.sourceActions=[];
   document.querySelectorAll('#rib button').forEach(button=>button.addEventListener('click',()=>sourceActions.push(button.id||button.dataset.c||'button')));
@@ -62,9 +64,13 @@ try{
  await page.addScriptTag({path:'editor-contextual-tools.js'});
  await page.addScriptTag({path:'editor-writing-intelligence.js'});
  const toolbar=page.locator('#anwarContextualTools');
+ // The installer intentionally schedules its DOM mount on the next animation
+ // frame; wait for the actual toolbar node before asserting the handoff.
  await page.waitForSelector('#anwarContextualTools[hidden]',{state:'attached'});
+ assert.equal(await page.locator('#app').evaluate(el=>el.classList.contains('anwar-contextual-suite-ready')),true,
+  'the application receives the ready marker only after the toolbar finishes initialization');
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
-  'the fixed legacy ribbon is hidden as soon as the contextual suite installs, before typing');
+  'the original ribbon is hidden only after the contextual toolbar has mounted successfully');
  await page.evaluate(()=>{
   document.getElementById('sz').value='28';
   document.getElementById('fc').value='#173d5c';

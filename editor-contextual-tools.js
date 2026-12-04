@@ -317,7 +317,6 @@
   ];
   toolbar.replaceChildren(...startGroup);
   area.insertBefore(toolbar,editor);
-  app.classList.add('anwar-contextual-suite-ready');
   toolbar.addEventListener('pointerdown',saveCurrentSelection);
   toolbar.addEventListener('mousedown',saveCurrentSelection);
   toolbar.addEventListener('touchstart',saveCurrentSelection,{passive:true});
@@ -481,6 +480,8 @@
 
   state.controller={refresh};
   renderContext();
+  // Hide the legacy ribbon only after the contextual toolbar and all handlers are ready.
+  app.classList.add('anwar-contextual-suite-ready');
   return true;
  }
 

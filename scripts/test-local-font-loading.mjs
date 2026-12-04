@@ -94,9 +94,9 @@ assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;')
   'the unified toolbar keeps every tool reachable through horizontal touch scrolling');
 assert.ok(html.includes('border:0!important;border-radius:0!important;'),
   'contextual tools use frameless controls rather than popup cards');
-assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261203-5" defer></script>'),
+assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261204-1" defer></script>'),
   'the docked first-character toolbar is loaded as a local deferred asset');
-assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261203-5'"),
+assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261204-1'"),
   'the contextual toolbar is included in the offline app shell');
 assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
   'the contextual toolbar API loads before the writing-context engine');
@@ -113,6 +113,10 @@ assert.ok(contextualTools.includes("toolbar.querySelectorAll('[data-export-tool]
   'print and download actions remain hidden until the writer finishes');
 assert.ok(contextualTools.includes("app.classList.add('anwar-contextual-suite-ready')"),
   'the original ribbon is hidden only after the contextual suite mounts');
+const readyMarker=contextualTools.indexOf("app.classList.add('anwar-contextual-suite-ready')");
+const completedRender=contextualTools.lastIndexOf('renderContext();');
+assert.ok(readyMarker>completedRender,
+  'the editor is marked ready only after the contextual toolbar handlers are wired and its first state is rendered');
 assert.ok(!/\\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\\b/.test(contextualTools),
   'the unified contextual suite does not access network or browser storage APIs');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
