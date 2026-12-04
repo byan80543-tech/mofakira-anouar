@@ -397,7 +397,8 @@
  }
  function read(target){
   if(isEditable(target)){
-   if(typeof target.innerText==='string')return target.innerText;
+   // Match Range.toString() in insertedValue(): textContent does not invent
+   // visual line breaks between block elements, unlike innerText.
    return String(target.textContent||'');
   }
   return typeof target.value==='string'?target.value:'';
