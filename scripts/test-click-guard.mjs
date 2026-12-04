@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const code=fs.readFileSync(new URL('../click-guard.js',import.meta.url),'utf8');
 let now=0,handler=null,nextTimer=0;
 const timers=new Map();
-const insideTarget={inside:true,closest(){return null}};
+const insideTarget={inside:true,disabled:false,closest(selector){return selector.includes('button, a[href]')?this:null},getAttribute(){return null}};
 const tasbihTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel button')}};
 const tasbihVoiceTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel button')}};
 const tasbihInputTarget={inside:true,closest(selector){return selector.includes('#tasbihPanel input')}};

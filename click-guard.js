@@ -1,6 +1,6 @@
 /* Anwar notebook click-burst guard.
- * Allows up to 10 trusted pointer clicks in a rolling 2-second window.
- * The 11th click starts a short local cooldown; keyboard activation is exempt.
+ * Rate-limit repeated activation of one control, never the whole application.
+ * Navigation, recovery and update controls are always kept responsive.
  */
 (function installAnwarClickGuard(root){
  'use strict';
@@ -12,15 +12,24 @@
  const WINDOW_MS=2000;
  const COOLDOWN_MS=5000;
  const NOTICE_MS=2400;
- let clickTimes=[];
- let cooldownUntil=0;
+ const CONTROL_SELECTOR='button, a[href], summary, [role="button"], input[type="button"], input[type="submit"]';
+ const EXEMPT_SELECTOR=[
+  '#tasbihPanel button','#tasbihPanel input','#tasbihPanel select','#tasbihPanel textarea',
+  '#tasbihPanel [role="button"]','#anwarFloatTap','#adhkarTasbihToggle',
+  '[data-anwar-counter-tap]','.adhkar-note-dismiss',
+  '#adhkarContent .protective-entry-menu','#adhkarContent .adhkar-font-picker',
+  '#adhkarFontDialog','[data-anwar-prayer-permission]',
+  '#anouarUpdateNotice','#storageRecoveryNotice','#vaultGate',
+  '#vaultDeviceSetupDialog'
+ ].join(', ');
+ const states=new WeakMap();
  let noticeTimer=null;
 
  const notice=doc.createElement('div');
  notice.id='anwar-click-guard-notice';
  notice.setAttribute('role','alert');
  notice.setAttribute('aria-live','assertive');
- notice.textContent='تم إيقاف النقر المتكرر مؤقتًا. انتظر 5 ثوانٍ ثم حاول مجددًا.';
+ notice.textContent='تم إيقاف تكرار الضغط على هذا الزر مؤقتًا. يمكنك متابعة استخدام بقية المفكرة.';
  Object.assign(notice.style,{
   position:'fixed',
   zIndex:'2147483000',
@@ -67,23 +76,30 @@
   const target=event.target;
   if(!target||!body.contains(target)||target===notice||
      (typeof notice.contains==='function'&&notice.contains(target)))return;
-  // Tasbih buttons are intentionally high-frequency controls; do not let the
-  // global anti-burst guard interrupt a legitimate counting session.
-  if(typeof target.closest==='function'&&target.closest('#tasbihPanel button, #tasbihPanel input, #tasbihPanel select, #tasbihPanel textarea, #tasbihPanel [role="button"], #anwarFloatTap, #adhkarTasbihToggle, [data-anwar-counter-tap], .adhkar-note-dismiss, #adhkarContent .protective-entry-menu, #adhkarContent .adhkar-font-picker, #adhkarFontDialog, [data-anwar-prayer-permission]'))return;
+  if(typeof target.closest!=='function')return;
+
+  // Only rate-limit actual controls. A rapid sequence across different buttons
+  // must never disable navigation, editing, or the rest of the notebook.
+  const control=target.closest(CONTROL_SELECTOR);
+  if(!control||control.disabled||control.getAttribute?.('aria-disabled')==='true')return;
+  if(typeof control.closest==='function'&&control.closest(EXEMPT_SELECTOR))return;
 
   const timestamp=clock();
-  if(timestamp<cooldownUntil){
+  let state=states.get(control);
+  if(!state){
+   state={times:[],cooldownUntil:0};
+   states.set(control,state);
+  }
+  if(timestamp<state.cooldownUntil){
    cancelClick(event);
    return;
   }
 
-  clickTimes=clickTimes.filter(time=>timestamp-time<WINDOW_MS);
-  clickTimes.push(timestamp);
-
-  // The first ten taps are allowed. The 11th is blocked and starts the cooldown.
-  if(clickTimes.length>MAX_CLICKS){
-   clickTimes.length=0;
-   cooldownUntil=timestamp+COOLDOWN_MS;
+  state.times=state.times.filter(time=>timestamp-time<WINDOW_MS);
+  state.times.push(timestamp);
+  if(state.times.length>MAX_CLICKS){
+   state.times.length=0;
+   state.cooldownUntil=timestamp+COOLDOWN_MS;
    cancelClick(event);
    showNotice();
   }
