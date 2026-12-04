@@ -13,6 +13,9 @@ const tasbihCounterTarget={inside:true,closest(selector){return selector.include
 const tasbihToggleTarget={inside:true,closest(selector){return selector.includes('#adhkarTasbihToggle')}};
 const adhkarFontPickerTarget={inside:true,closest(selector){return selector.includes('#adhkarContent .adhkar-font-picker')}};
 const adhkarFontDialogTarget={inside:true,closest(selector){return selector.includes('#adhkarFontDialog')}};
+const contextualToolbarButtonTarget={inside:true,closest(selector){return selector.includes('#anwarContextualTools')}};
+const contextualToolbarSelectTarget={inside:true,closest(selector){return selector.includes('#anwarContextualTools')}};
+const contextualToolbarColorTarget={inside:true,closest(selector){return selector.includes('#anwarContextualTools')}};
 const outsideTarget={inside:false,closest(){return null}};
 const body={
  children:[],
@@ -81,7 +84,18 @@ for(let i=0;i<15;i++){
  assert.equal(tap({target:tasbihToggleTarget}).defaultPrevented,false,'tasbih launch icon tap '+(i+1)+' is never blocked');
 }
 
-// Ten pointer taps in the rolling window are allowed.
+// The complete docked writing toolbar is exempt, including nested buttons,
+// selects and color inputs. Rapidly switching between formatting tools must
+// never enter the global cooldown or consume the ordinary-click allowance.
+for (const target of [contextualToolbarButtonTarget,contextualToolbarSelectTarget,contextualToolbarColorTarget]) {
+ for(let i=0;i<20;i++){
+  now=1000+i*20;
+  assert.equal(tap({target}).defaultPrevented,false,'contextual writing tool '+(i+1)+' remains available');
+ }
+}
+
+// Ten ordinary pointer taps in the rolling window are allowed. Toolbar
+// interactions above must not have contributed to this count.
 for(let i=0;i<10;i++){
  now=i*100;
  const event=tap();
@@ -100,12 +114,27 @@ for (const target of [tasbihVoiceTarget,tasbihInputTarget,tasbihCounterTarget]) 
  assert.equal(tap({target}).defaultPrevented,false,'legitimate tasbih controls are exempt from click cooldown');
 }
 
+// A contextual toolbar action between the tenth and eleventh ordinary taps
+// remains usable and must not change the guard's rolling click count.
+now=950;
+assert.equal(tap({target:contextualToolbarButtonTarget}).defaultPrevented,false,
+ 'writing toolbar remains available immediately before an ordinary click would trigger cooldown');
+
 // The 11th ordinary tap is prevented and does not reach the page click handlers.
 now=1000;
 const eleventh=tap();
 assert.equal(eleventh.defaultPrevented,true,'the 11th rapid tap is prevented');
 assert.equal(eleventh.stopped,true,'the 11th rapid tap cannot reach delegated or button click handlers');
 assert.equal(notice.style.opacity,'1','the anti-repeat warning becomes visible');
+
+// Every writing-tool control remains usable even while ordinary page clicks
+// are cooling down; the exemption is scoped to the editor toolbar itself.
+for (const target of [contextualToolbarButtonTarget,contextualToolbarSelectTarget,contextualToolbarColorTarget]) {
+ for(let i=0;i<20;i++){
+  now=2500+i*20;
+  assert.equal(tap({target}).defaultPrevented,false,'writing toolbar remains usable during cooldown');
+ }
+}
 
 // The launch icon remains usable even while ordinary burst clicks are cooling down.
 now=2500;
@@ -127,4 +156,4 @@ assert.equal(notice.style.opacity,'1','one warning remains visible rather than s
 // Normal interaction resumes after the cooldown.
 now=6000;
 assert.equal(tap().defaultPrevented,false,'clicking resumes after the cooldown');
-console.log('Click guard checks passed: burst limit, cooldown, keyboard exemption, trusted-event handling, and tasbih/font-picker exemptions.');
+console.log('Click guard checks passed: burst limit, cooldown, keyboard exemption, trusted-event handling, and tasbih/adhkar/docked-writing-toolbar exemptions.');
