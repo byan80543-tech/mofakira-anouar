@@ -26,9 +26,10 @@
  * v313 requests unknown navigations from the network first, then uses the matching cached shell as an offline fallback.
  * v315 refreshes the restored pre-391 application shell and unique cache-busting asset references.
  * v324 refreshes the shell for deferred editor analysis and the multiline Shield input fix.
+ * v325 refreshes the shell after the final guarded-save compatibility adjustment.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-04-v324';
+const CACHE_NAME='anwar-shell-2026-12-04-v325';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
