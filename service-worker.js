@@ -27,7 +27,7 @@
  * v315 refreshes the restored pre-391 application shell and unique cache-busting asset references.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-04-v322';
+const CACHE_NAME='anwar-shell-2026-12-04-v323';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
