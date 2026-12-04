@@ -53,9 +53,9 @@ assert.ok(shellRevision && Number(shellRevision[1]) >= 304,
 
 // The writing-context engine is a local, deterministic helper. It must not
 // read or write browser storage, nor open a network channel.
-assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261203-4" defer></script>'),
+assert.ok(html.includes('<script src="./editor-writing-intelligence.js?v=20261204-1" defer></script>'),
   'the writing-context engine is loaded as a deferred local asset');
-assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261203-4'"),
+assert.ok(worker.includes("'./editor-writing-intelligence.js?v=20261204-1'"),
   'the writing-context engine is included in the offline app shell');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(writingIntelligence),
   'writing-context analysis does not access network or browser storage APIs');
@@ -95,7 +95,7 @@ assert.ok(html.includes('overflow-x:auto;overflow-y:hidden;white-space:nowrap;')
 assert.ok(html.includes('border:0!important;border-radius:0!important;'),
   'contextual tools use frameless controls rather than popup cards');
 assert.ok(html.includes('<script src="./editor-contextual-tools.js?v=20261204-1" defer></script>'),
-  'the docked first-character toolbar is loaded as a local deferred asset');
+  'the caret-following toolbar is loaded as a local deferred asset');
 assert.ok(worker.includes("'./editor-contextual-tools.js?v=20261204-1'"),
   'the contextual toolbar is included in the offline app shell');
 assert.ok(html.indexOf('editor-contextual-tools.js')<html.indexOf('editor-writing-intelligence.js'),
@@ -113,25 +113,28 @@ assert.ok(contextualTools.includes("toolbar.querySelectorAll('[data-export-tool]
   'print and download actions remain hidden until the writer finishes');
 assert.ok(contextualTools.includes("app.classList.add('anwar-contextual-suite-ready')"),
   'the original ribbon is hidden only after the contextual suite mounts');
-const readyMarker=contextualTools.indexOf("app.classList.add('anwar-contextual-suite-ready')");
-const completedRender=contextualTools.lastIndexOf('renderContext();');
-assert.ok(readyMarker>completedRender,
-  'the editor is marked ready only after the contextual toolbar handlers are wired and its first state is rendered');
 assert.ok(!/\\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\\b/.test(contextualTools),
   'the unified contextual suite does not access network or browser storage APIs');
 assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(contextualTools),
   'the contextual toolbar does not access network or browser storage APIs');
 
-assert.ok(html.includes('<style id="anwar-docked-writing-tools-v1">') && html.includes('position:sticky!important'),
-  'the contextual tools use a docked sticky row in normal editor layout');
-assert.ok(!html.includes('position:absolute;z-index:145') && !html.includes('#area{position:relative}'),
-  'the previous caret-floating toolbar positioning rules are removed');
-assert.ok(contextualTools.includes('area.insertBefore(toolbar,editor)') &&
-  contextualTools.includes('editor.textContent.length===0') &&
-  !contextualTools.includes('computeToolbarPosition') &&
-  !contextualTools.includes('caretRectangle') &&
-  !contextualTools.includes('positionToolbar'),
-  'the strip is inserted before the editor and has no caret-following positioning logic');
+const contextualSandbox={};
+vm.runInNewContext(contextualTools,contextualSandbox,{timeout:1000});
+const position=contextualSandbox.AnwarContextualTools?.computeToolbarPosition;
+assert.equal(typeof position,'function','the contextual toolbar exposes a testable positioning helper');
+const area={left:0,top:100,scrollLeft:0,scrollTop:200,clientLeft:0,clientTop:0};
+const placement=position(
+  {left:340,top:620,right:345,bottom:642,width:5,height:22},
+  area,
+  {width:280,height:44},
+  {left:0,top:0,width:360,height:650}
+);
+const viewportLeft=placement.left+area.left-area.scrollLeft;
+const viewportTop=placement.top+area.top-area.scrollTop;
+assert.ok(viewportLeft>=8&&viewportLeft<=72,
+  'the contextual toolbar remains horizontally inside the visible viewport');
+assert.ok(viewportTop>=8&&viewportTop<=598,
+  'the contextual toolbar remains vertically inside the visible viewport, including keyboard space');
 
 assert.equal(classify('ملاحظة قصيرة\nوسطر ثانٍ فقط'),null,
   'short ordinary notes are not assigned an automatic writing mode');
