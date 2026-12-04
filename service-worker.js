@@ -27,13 +27,11 @@
  * v315 refreshes the restored pre-391 application shell and unique cache-busting asset references.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-04-v321';
+const CACHE_NAME='anwar-shell-2026-12-04-v322';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './editor-contextual-tools.js?v=20261204-1',
- './editor-writing-intelligence.js?v=20261204-1',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
