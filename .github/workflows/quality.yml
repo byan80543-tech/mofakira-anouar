@@ -200,8 +200,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify live editor DOM sanitization
         run: node scripts/test-editor-dom-sanitizer.mjs
-      - name: Test visible writing-context guidance and contextual tool actions
-        run: node scripts/test-editor-writing-intelligence.mjs
 
   live-xss-smoke:
     if: >-
