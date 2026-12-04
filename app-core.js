@@ -1234,10 +1234,13 @@ function getLiveBodyCharacterCount(){
  }
  return liveBodyCharacterCount;
 }
-function save(){
+function save(skipEditorFlush=false){
  if(storageRecoveryBlocked){toast('الحفظ متوقف حمايةً للبيانات القديمة. عالج الاسترداد أولًا.',5000);return false}
  if(!vaultUnlocked){toast('المفكرة مقفلة؛ افتحها قبل التعديل.',4500);return false}
  if(!vaultKey||!vaultTemplate){toast('الحفظ متوقف حتى اكتمال التشفير الشامل. لم تُحفظ بيانات مكشوفة.',5000);return false}
+ // Any direct save action must first commit a pending editor debounce, so toolbar
+ // actions cannot persist a stale pre-keystroke note snapshot.
+ if(!skipEditorFlush&&cur&&(tm||pendingBefore!==null))return flushPendingEdit(false);
  const oversizedTitle=(S.notes||[]).some(note=>countUnicodeCharacters(String(note&&note.title||''))>200);
  const oversizedBody=(S.notes||[]).some(note=>countUnicodeCharacters(htmlToPlainText(note&&note.html||''))>50000);
  const oversizedLiveBody=!!(pg&&countUnicodeCharacters(pg.innerText||pg.textContent||'')>50000);
@@ -1647,7 +1650,7 @@ function flushPendingEdit(updateList=true){
   cur.history=cur.history.slice(-15);
  }
  pendingBefore=null;
- const ok=save();
+ const ok=save(true);
  if(ok&&updateList)renderList();
  return ok;
 }
