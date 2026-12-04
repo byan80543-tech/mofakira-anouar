@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const htmlSource=readFileSync('index.html','utf8');
+const clickGuardSource=readFileSync('click-guard.js','utf8');
 const editorCss=htmlSource.match(/<style id="anwar-contextual-tools-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 const suiteCss=htmlSource.match(/<style id="anwar-contextual-suite-ui-v1">([\s\S]*?)<\/style>/)?.[1];
 const dockCss=htmlSource.match(/<style id="anwar-docked-writing-tools-v1">([\s\S]*?)<\/style>/)?.[1];
@@ -35,6 +36,7 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.setContent(fixture,{waitUntil:'domcontentloaded'});
+ await page.addScriptTag({content:clickGuardSource});
  assert.equal(await page.locator('#rib').evaluate(el=>getComputedStyle(el).display),'none',
   'the fixed bottom ribbon is absent from the first render of writing mode');
  await page.evaluate(()=>{
@@ -98,6 +100,15 @@ try{
  assert.ok(await toolbar.locator('[data-tool]').count()>=30,'the contextual strip contains the complete writing-tool set');
  assert.ok(await toolbar.evaluate(el=>el.scrollWidth>el.clientWidth),'all tools remain reachable through horizontal touch scrolling');
  for(const tool of ['export-pdf','export-word','print','rescue-backup'])assert.equal(await toolbar.locator('[data-tool="'+tool+'"]').isVisible(),false,tool+' stays hidden during writing');
+ // Exercise the real global click guard against repeated interactions inside
+ // the docked editor toolbar. Twenty rapid trusted taps must all be delivered.
+ const finishWriting=toolbar.locator('[data-tool="finish-writing"]');
+ for(let i=0;i<20;i++)await finishWriting.click();
+ assert.equal(await finishWriting.getAttribute('data-finished'),'false',
+  'rapid writing-toolbar interactions are not swallowed by the global click guard');
+ assert.equal(await page.locator('#anwar-click-guard-notice').evaluate(el=>el.style.opacity),'0',
+  'rapid writing-toolbar interactions do not trigger the global click cooldown');
+
 
  await toolbar.locator('[data-tool="insert-verse"]').click();
  await toolbar.locator('[data-tool="font-next"]').click();
