@@ -1234,14 +1234,10 @@ function getLiveBodyCharacterCount(){
  }
  return liveBodyCharacterCount;
 }
-let bypassEditorFlushForSave=false;
 function save(){
  if(storageRecoveryBlocked){toast('الحفظ متوقف حمايةً للبيانات القديمة. عالج الاسترداد أولًا.',5000);return false}
  if(!vaultUnlocked){toast('المفكرة مقفلة؛ افتحها قبل التعديل.',4500);return false}
  if(!vaultKey||!vaultTemplate){toast('الحفظ متوقف حتى اكتمال التشفير الشامل. لم تُحفظ بيانات مكشوفة.',5000);return false}
- // Any direct save action must first commit a pending editor debounce, so toolbar
- // actions cannot persist a stale pre-keystroke note snapshot.
- if(!bypassEditorFlushForSave&&cur&&(tm||pendingBefore!==null))return flushPendingEdit(false);
  const oversizedTitle=(S.notes||[]).some(note=>countUnicodeCharacters(String(note&&note.title||''))>200);
  const oversizedBody=(S.notes||[]).some(note=>countUnicodeCharacters(htmlToPlainText(note&&note.html||''))>50000);
  const oversizedLiveBody=!!(pg&&countUnicodeCharacters(pg.innerText||pg.textContent||'')>50000);
@@ -1256,11 +1252,6 @@ function save(){
   toast('تعذّر إتمام الحفظ والتحقق منه. لا تمسح بيانات الموقع قبل معالجة المشكلة.',6500);
  });
  return true;
-}
-function saveWithoutPendingEditorFlush(){
- const previous=bypassEditorFlushForSave;
- bypassEditorFlushForSave=true;
- try{return save()}finally{bypassEditorFlushForSave=previous}
 }
 function installNotebookInputLimits(){
  const limits=[['t',200,'عنوان العمل'],['q',300,'البحث']];
@@ -1641,7 +1632,6 @@ function flushPendingEdit(updateList=true){
  cur.html=nextHtml;
  cur.title=nextTitle;
  $('t').value=cur.title;
- info();
  if(wasDraft){
   pendingBefore=null;
   if(!commitDraftIfReady())return true;
@@ -1656,7 +1646,7 @@ function flushPendingEdit(updateList=true){
   cur.history=cur.history.slice(-15);
  }
  pendingBefore=null;
- const ok=saveWithoutPendingEditorFlush();
+ const ok=save();
  if(ok&&updateList)renderList();
  return ok;
 }
@@ -1674,15 +1664,20 @@ function titleFromEditor(){
 }
 function touch(){
  if(!cur||storageRecoveryBlocked)return;
- if(cur!==draftNote)capturePendingBefore();
- // Keep keystrokes cheap: update only the first-line title and activity time.
- // Full HTML sanitization, word counting, poem analysis and encrypted persistence
- // run once after the existing idle debounce in flushPendingEdit().
- cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();
- if(cur!==draftNote){
-  const d=iso(new Date());if(!S.days.includes(d))S.days.push(d);
+ if(cur===draftNote){
+  cur.html=san(pg.innerHTML);cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();pendingBefore=null;
+  if(!plain(cur.html).replace(/\u200b/g,'').trim()){
+   if(tm){clearTimeout(tm);tm=null}
+   info();return;
+  }
+  info();if(tm)clearTimeout(tm);
+  tm=setTimeout(()=>flushPendingEdit(true),650);
+  return;
  }
- if(tm)clearTimeout(tm);
+ capturePendingBefore();
+ cur.html=san(pg.innerHTML);cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();
+ const d=iso(new Date());if(!S.days.includes(d))S.days.push(d);
+ info();if(tm)clearTimeout(tm);
  tm=setTimeout(()=>flushPendingEdit(true),650);
 }
 function saveSel(){const s=getSelection();if(s.rangeCount&&pg.contains(s.anchorNode))saved=s.getRangeAt(0).cloneRange()}
