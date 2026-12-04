@@ -349,8 +349,6 @@ test('contenteditable: multiline input uses a consistent text projection without
  eventSandbox.globalThis=eventSandbox;
  vm.runInNewContext(source,eventSandbox,{filename:'anwar-shield-multiline.js'});
  eventSandbox.normalizeCalls=0;
- vm.runInNewContext(
-
 
  const editor={
   nodeType:1,tagName:'DIV',isContentEditable:true,ownerDocument:doc,childNodes:[],parentElement:null,
