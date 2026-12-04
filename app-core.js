@@ -1632,6 +1632,7 @@ function flushPendingEdit(updateList=true){
  cur.html=nextHtml;
  cur.title=nextTitle;
  $('t').value=cur.title;
+ info();
  if(wasDraft){
   pendingBefore=null;
   if(!commitDraftIfReady())return true;
@@ -1664,20 +1665,15 @@ function titleFromEditor(){
 }
 function touch(){
  if(!cur||storageRecoveryBlocked)return;
- if(cur===draftNote){
-  cur.html=san(pg.innerHTML);cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();pendingBefore=null;
-  if(!plain(cur.html).replace(/\u200b/g,'').trim()){
-   if(tm){clearTimeout(tm);tm=null}
-   info();return;
-  }
-  info();if(tm)clearTimeout(tm);
-  tm=setTimeout(()=>flushPendingEdit(true),650);
-  return;
+ if(cur!==draftNote)capturePendingBefore();
+ // Keep keystrokes cheap: update only the first-line title and activity time.
+ // Full HTML sanitization, word counting, poem analysis and encrypted persistence
+ // run once after the existing idle debounce in flushPendingEdit().
+ cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();
+ if(cur!==draftNote){
+  const d=iso(new Date());if(!S.days.includes(d))S.days.push(d);
  }
- capturePendingBefore();
- cur.html=san(pg.innerHTML);cur.title=titleFromEditor();$('t').value=cur.title;cur.ts=Date.now();
- const d=iso(new Date());if(!S.days.includes(d))S.days.push(d);
- info();if(tm)clearTimeout(tm);
+ if(tm)clearTimeout(tm);
  tm=setTimeout(()=>flushPendingEdit(true),650);
 }
 function saveSel(){const s=getSelection();if(s.rangeCount&&pg.contains(s.anchorNode))saved=s.getRangeAt(0).cloneRange()}
