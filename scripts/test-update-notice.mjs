@@ -18,6 +18,7 @@ class FakeElement {
     this.disabled = false;
   }
   setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
   append(...items) {
     for (const item of items) {
       item.parentNode = this;
