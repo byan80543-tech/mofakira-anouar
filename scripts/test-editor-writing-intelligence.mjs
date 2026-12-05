@@ -19,7 +19,7 @@ editorCss,suiteCss,
 '<button data-c="justifyRight" type="button">يمين</button><button data-c="justifyCenter" type="button">وسط</button><button data-c="justifyFull" type="button">ضبط</button>',
 '<button id="fb" type="button">خط</button><select id="sz"><option>14</option><option>16</option><option>18</option><option selected>20</option><option>24</option><option>28</option></select>',
 '<input id="fc" type="color" value="#202020"><input id="hc" type="color" value="#fff2a8">',
-'<button id="speakRead" type="button">قراءة</button><button id="prn" type="button">طباعة</button><button id="pdf" type="button">PDF</button><button id="word" type="button">Word</button><button id="createBook" type="button">تصدير مجموعة</button>',
+'<button id="prn" type="button">طباعة</button><button id="pdf" type="button">PDF</button><button id="word" type="button">Word</button><button id="createBook" type="button">تصدير مجموعة</button>',
 '<select id="ty"><option value="poem">قصيدة</option><option value="text" selected>نص</option><option value="idea">فكرة</option></select>',
 '<select id="bookScope"><option value="current">الحالي</option><option value="all" selected>الكل</option></select><select id="bookFormat"><option value="pdf">PDF</option><option value="docx" selected>DOCX</option></select><input id="bookTitle" value="مختارات من مفكرة أنوار">',
 '<button id="addBookFile" type="button">استيراد</button><button id="fo" type="button">تركيز</button><button id="ip" type="button">إلهام</button>',
@@ -113,7 +113,7 @@ try{
  assert.equal(await page.locator('#hc').inputValue(),'#dceef5','custom highlight color reaches the existing control');
  for(const tool of ['pin-note','inspiration','import-file','restore-rescue','rescue-reminder','history'])await toolbar.locator('[data-tool="'+tool+'"]').click();
  const actions=await page.evaluate(()=>window.sourceActions);
- for(const action of ['vs','fb','font:IBM Plex Sans Arabic','font:Tajawal','font-size','text-color','highlight-color','paper:poetry','justifyFull','speakRead','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
+ for(const action of ['vs','fb','font:IBM Plex Sans Arabic','font:Tajawal','font-size','text-color','highlight-color','paper:poetry' ,'justifyFull','cy','pn','ip','addBookFile','restoreRescueBtn','rescueReminderBtn','hist'])assert.ok(actions.includes(action),'contextual tool invokes original action: '+action);
 
  await page.locator('#pg').fill('فكرة: أريد بناء مساحة كتابة عربية تساعد الكاتب على تنظيم أفكاره دون فرض قوالب أو إرباك تجربة الكتابة اليومية.');
  await page.waitForFunction(()=>document.querySelector('.anwar-contextual-kind')?.textContent==='فكرة');
