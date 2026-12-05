@@ -50,6 +50,9 @@ assert.equal(persisted.adhkarPageTheme,'gold','protective adhkar palette is pers
 api.set('toolCenter',['draw','symbols','draw','../invalid','table']);
 assert.deepEqual(Array.from(api.get().toolCenter),['draw','symbols','table'],'selected local tools are deduplicated and validated');
 assert.deepEqual(Array.from(persisted.toolCenter),['draw','symbols','table'],'selected tools are persisted through the encrypted vault');
+const largeToolSet=Array.from({length:120},(_,index)=>'tool-'+index);
+assert.equal(api.normalize({toolCenter:largeToolSet}).toolCenter.length,120,'the encrypted preference model supports an expandable personal encyclopedia');
+assert.deepEqual(Array.from(api.normalize({toolCenter:['draw','draw','invalid/path','symbols']} ).toolCenter),['draw','symbols'],'tool ids remain deduplicated and path-like values are rejected');
 assert.ok(notifications>=5,'subscribers receive initial and changed preference snapshots');
 
 state=api.normalize({
