@@ -33,6 +33,8 @@ const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
+ './anwar-tool-center.js?v=20261205-1',
+ './anwar-tool-center.css?v=20261205-1',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
