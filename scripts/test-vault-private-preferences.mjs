@@ -47,6 +47,9 @@ assert.equal(persisted.prayer.city,'Meknes','prayer preferences are passed to th
 api.set('adhkarPageTheme','gold');
 assert.equal(api.get().adhkarPageTheme,'gold');
 assert.equal(persisted.adhkarPageTheme,'gold','protective adhkar palette is persisted by the vault');
+api.set('toolCenter',['draw','symbols','draw','../invalid','table']);
+assert.deepEqual(Array.from(api.get().toolCenter),['draw','symbols','table'],'selected local tools are deduplicated and validated');
+assert.deepEqual(Array.from(persisted.toolCenter),['draw','symbols','table'],'selected tools are persisted through the encrypted vault');
 assert.ok(notifications>=5,'subscribers receive initial and changed preference snapshots');
 
 state=api.normalize({

@@ -16,6 +16,7 @@
    },
    readerAdvance:source.readerAdvance==='s'?'s':'c',
    adhkarPageTheme:['white','rose','blue','yellow','purple','gold'].includes(source.adhkarPageTheme)?source.adhkarPageTheme:'white',
+   toolCenter:Array.isArray(source.toolCenter)?[...new Set(source.toolCenter.filter(item=>typeof item==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(item)))].slice(0,24):[],
    prayer:{
     country:typeof prayer.country==='string'?prayer.country.trim().slice(0,90):'',
     city:typeof prayer.city==='string'?prayer.city.trim().slice(0,90):'',
@@ -52,7 +53,7 @@
  }
  function load(value){state=normalize(value);notify();return copy()}
  function set(section,value){
-  if(!['radio','readerAdvance','tasbih','prayer','adhkarPageTheme'].includes(section))throw new Error('إعداد خاص غير معروف.');
+  if(!['radio','readerAdvance','tasbih','prayer','adhkarPageTheme','toolCenter'].includes(section))throw new Error('إعداد خاص غير معروف.');
   const next=copy();next[section]=value;state=normalize(next);
   const snapshot=copy();
   if(persistHandler){
@@ -75,7 +76,7 @@ requestAnimationFrame(()=>setTimeout(()=>{
 const TYPES={poem:'قصيدة',text:'نص',idea:'فكرة'},IC={poem:'🪶',text:'📜',idea:'💡'};
 const FONTS=['Amiri','Amiri Quran','Aref Ruqaa','Aref Ruqaa Ink','Scheherazade New','Lateef','Harmattan','Noto Naskh Arabic','Markazi Text','Mirza','Katibeh','Gulzar','Cairo','Tajawal','Almarai','Alexandria','Changa','Mada','Readex Pro','IBM Plex Sans Arabic','Noto Sans Arabic','Noto Kufi Arabic','Vazirmatn','Rubik','Baloo Bhaijaan 2','Lemonada','Reem Kufi','Reem Kufi Fun','Reem Kufi Ink','El Messiri','Kufam','Lalezar','Rakkas','Jomhuria','Marhey','Vibes','Blaka','Qahiri','Playpen Sans Arabic','Noto Nastaliq Urdu','Traditional Arabic','Simplified Arabic','Sakkal Majalla','Segoe UI','Tahoma','Arial','Times New Roman','Courier New'];
 const PROMPTS=['اكتب عن رائحة المطر على أول تراب بعد غياب طويل','قصيدة عن ضوء مصباح وحيد في آخر الليل','ماذا يقول القمر لمن ينتظر؟','صف وجهًا لا تنساه دون أن تذكر ملامحه','اكتب رسالة إلى نفسك بعد عشر سنوات','قصيدة عن وطن يسكن حقيبة سفر','ما الذي تعلّمته من الصمت؟','اكتب عن قهوة الصباح كأنها صديق قديم','بيت شعر يبدأ بكلمة «لولا»','اكتب عن بابٍ لم تجرؤ على فتحه','قصيدة عن الحنين بثلاث صور فقط'];
-let S={notes:[],customAdhkar:[],theme:'',palette:'blue',wallColor:'mist',paperColor:'white',days:[],preferences:globalThis.AnwarPrivatePreferences.normalize({})},cur=null,draftNote=null,flt='all',tm,speaking=false,poetryDictationController=null,poetryDictationRange=null,poetryDictationNeedsSpace=false,poetryDictationAdvanceTimer=null,saved=null,storageRecoveryBlocked=false,storageRecoveryRaw=null,storageRecoveryExported=false,storageRecoveryMode='none',storageRecoveryBackupAvailable=false;
+let S={notes:[],customAdhkar:[],theme:'',palette:'blue',wallColor:'mist',paperColor:'white',days:[],preferences:globalThis.AnwarPrivatePreferences.normalize({})},cur=null,draftNote=null,flt='all',tm,poetryDictationController=null,poetryDictationRange=null,poetryDictationNeedsSpace=false,poetryDictationAdvanceTimer=null,saved=null,storageRecoveryBlocked=false,storageRecoveryRaw=null,storageRecoveryExported=false,storageRecoveryMode='none',storageRecoveryBackupAvailable=false;
 const $=id=>document.getElementById(id),pg=$('pg');
 const VAULT_STORAGE_KEY='anwar_vault_v1',VAULT_BACKUP_KEY='anwar_vault_backup_v1',VAULT_MODE_KEY='anwar_vault_mode_v1';
 let adhkarFontTarget=null;
@@ -1585,24 +1586,7 @@ function insertPoetryVerse(afterRow=null){
  focusVerseCell(row.children[0]);touch();
 }
 function lines(){const L=[];pg.querySelectorAll(':scope>*').forEach(e=>{const t=e.classList.contains('v')?(e.children[1]||e).textContent:e.textContent;if(t.replace(/[\u200b\s]/g,''))L.push(t)});if(!L.length&&pg.textContent.trim())L.push(pg.textContent);return L}
-function info(){
- if(!cur){$('info').textContent='';$('info').removeAttribute('title');return}
- const t=pg.innerText||'',w=(t.match(/\S+/g)||[]).length;
- let detail='قراءة ≈ '+Math.max(1,Math.round(w/180))+' د';
- if(cur.type==='poem'){
-  const L=lines();
-  if(L.length){
-   const cl=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[^\u0621-\u064A]/g,'');
-   const E=L.map(l=>cl(l).slice(-1).replace('ة','ه').replace('ى','ي')),c={};
-   E.forEach(x=>c[x]=(c[x]||0)+1);
-   const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0],bad=E.map((x,i)=>x!==top[0]?i+1:0).filter(Boolean);
-   detail+=' · '+L.length+' بيتًا · القافية: '+(top[0]||'؟');
-   if(L.length>2)detail+=bad.length?' · تخالف في: '+bad.join('، '):' · منتظمة ✓';
-  }
- }
- $('info').textContent=w+' كلمة';
- $('info').title=detail;
-}
+function info(){const element=$('info');if(element){element.textContent='';element.removeAttribute('title')}}
 let pendingBefore=null;
 function capturePendingBefore(){
  if(!cur||pendingBefore!==null)return;
@@ -2847,11 +2831,6 @@ function togglePoetryDictation(){
   toast('أداة الإملاء الصوتي غير محمّلة. أعد تحميل المفكرة وحاول مجددًا.');
   return;
  }
- if(speaking){
-  speaking=false;speakText.run=(speakText.run||0)+1;
-  try{window.speechSynthesis?.cancel()}catch(error){}
-  $('speakRead').textContent='🔊 قراءة';
- }
  clearPoetryDictationAdvanceTimer();
  if(cur.paper==='poetry'&&!pg.querySelector('.v'))insertPoetryVerse();
  poetryDictationRange=capturePoetryDictationRange();
@@ -2873,68 +2852,6 @@ function togglePoetryDictation(){
  toast('ألقِ الشطر الأول، ثم توقف ثانية لينتقل المؤشر إلى الشطر الثاني تلقائيًا. لا يبدأ الميكروفون إلا مع تعرف محلي مؤكد على الجهاز؛ وإلا يبقى الإلقاء الصوتي متوقفًا.',5000);
 }
 window.addEventListener('pagehide',()=>stopPoetryDictation(false));
-function speakText(){
-  if(poetryDictationController&&poetryDictationController.isRequested())stopPoetryDictation(false);
-  const synth=window.speechSynthesis;
-  if(!synth||typeof window.SpeechSynthesisUtterance!=='function'){
-   toast('الإلقاء الصوتي غير متاح في هذا المتصفح؛ جرّب Chrome المحدّث');
-   return;
-  }
-  if(speaking){
-   speaking=false;speakText.run=(speakText.run||0)+1;
-   synth.cancel();$('speakRead').textContent='🔊 قراءة';toast('تم إيقاف الإلقاء');
-   return;
-  }
-  const text=(pg.innerText||pg.textContent||'').replace(/\u200b/g,' ').replace(/[ \t]+\n/g,'\n').trim();
-  if(!text){toast('اكتب نصًا أولًا ثم اضغط «قراءة»');return;}
-  const voices=typeof synth.getVoices==='function'?synth.getVoices():[];
-  const voice=voices.find(v=>/^ar[-_]MA/i.test(v.lang||''))||
-   voices.find(v=>/^ar[-_]SA/i.test(v.lang||''))||
-   voices.find(v=>/^ar([_-]|$)/i.test(v.lang||''))||null;
-  const chunks=[];
-  let rest=text;
-  while(rest.length>220){
-   let cut=-1;
-   ['\n','؟','!','،','؛','.',' '].forEach(mark=>{
-    const p=rest.lastIndexOf(mark,220);
-    if(p>95&&p>cut)cut=p+(mark===' '?0:1);
-   });
-   if(cut<96)cut=220;
-   chunks.push(rest.slice(0,cut).trim());
-   rest=rest.slice(cut).trim();
-  }
-  if(rest)chunks.push(rest);
-  let index=0;
-  const run=speakText.run=(speakText.run||0)+1;
-  speaking=true;$('speakRead').textContent='⏹️ إيقاف';
-  toast(voice?'بدأ الإلقاء بالصوت العربي: '+voice.name:'بدأ الإلقاء؛ يستخدم المتصفح صوته الافتراضي إن كان يدعم العربية');
-  function finish(message){
-   if(run!==speakText.run)return;
-   speaking=false;$('speakRead').textContent='🔊 قراءة';
-   if(message)toast(message,4000);
-  }
-  function next(){
-   if(run!==speakText.run||!speaking)return;
-   if(index>=chunks.length){finish('اكتمل إلقاء النص');return;}
-   const utterance=new window.SpeechSynthesisUtterance(chunks[index]);
-   utterance.lang=voice?.lang||'ar-SA';
-   if(voice)utterance.voice=voice;
-   utterance.rate=.85;utterance.pitch=1;utterance.volume=1;
-   utterance.onend=()=>{if(run!==speakText.run)return;index++;next();};
-   utterance.onerror=e=>{
-    if(run!==speakText.run)return;
-    const reason=e&&e.error;
-    finish(reason==='not-allowed'?
-     'منع المتصفح الإلقاء؛ اضغط الزر مجددًا واسمح بخدمة تحويل النص إلى كلام':
-     'تعذّر تشغيل الصوت. تحقّق من تثبيت صوت عربي في إعدادات تحويل النص إلى كلام بالهاتف');
-   };
-   try{synth.speak(utterance);}
-   catch(e){finish('تعذّر بدء الإلقاء في هذا المتصفح');}
-  }
-  synth.cancel();
-  if(synth.paused)try{synth.resume();}catch(e){}
-  next();
- }
 $('rib').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 try{if(localStorage.getItem('anwar_adhkar_notice_privacy')==='dismissed')document.querySelector('#anwarAdhkarPage .adhkar-privacy-note')?.remove()}catch(error){console.warn('تعذّر استعادة حالة إرشاد الخصوصية',error)}
 
@@ -2999,7 +2916,6 @@ document.addEventListener('click',e=>{
  else if(id==='pdf')doPdf();
  else if(id==='word')doWord();
 
- else if(id==='speakRead')speakText();
  else if(id==='fb'){const r=t.getBoundingClientRect(),m=$('fm');m.style.top=r.bottom+4+'px';m.style.left=Math.max(6,Math.min(r.left,innerWidth-266))+'px';fontList('');$('fq').value='';m.classList.toggle('o');loadFontStylesheets(true).catch(error=>{console.warn(error);toast('بعض الخطوط تحتاج إلى اتصال بالإنترنت',3500)})}
  else if(id==='vs'&&cur)insertPoetryVerse();
  else if(id==='exitFocus'){$('app').classList.remove('focus');requestAnimationFrame(()=>$('fo')?.focus())}
