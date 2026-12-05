@@ -16,7 +16,7 @@
    },
    readerAdvance:source.readerAdvance==='s'?'s':'c',
    adhkarPageTheme:['white','rose','blue','yellow','purple','gold'].includes(source.adhkarPageTheme)?source.adhkarPageTheme:'white',
-   toolCenter:Array.isArray(source.toolCenter)?[...new Set(source.toolCenter.filter(item=>typeof item==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(item))].slice(0,24):[],
+   toolCenter:Array.isArray(source.toolCenter)?[...new Set(source.toolCenter.filter(item=>typeof item==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(item)))].slice(0,24):[],
    prayer:{
     country:typeof prayer.country==='string'?prayer.country.trim().slice(0,90):'',
     city:typeof prayer.city==='string'?prayer.city.trim().slice(0,90):'',
@@ -1586,20 +1586,7 @@ function insertPoetryVerse(afterRow=null){
  focusVerseCell(row.children[0]);touch();
 }
 function lines(){const L=[];pg.querySelectorAll(':scope>*').forEach(e=>{const t=e.classList.contains('v')?(e.children[1]||e).textContent:e.textContent;if(t.replace(/[\u200b\s]/g,''))L.push(t)});if(!L.length&&pg.textContent.trim())L.push(pg.textContent);return L}
-function info(){
- if(!cur){$('info').textContent='';$('info').removeAttribute('title');return}
- const t=pg.innerText||'',w=(t.match(/\S+/g)||[]).length;
- let detail='قراءة ≈ '+Math.max(1,Math.round(w/180))+' د';
- if(cur.type==='poem'){
-  const L=lines();
-  if(L.length){
-   const cl=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[^\u0621-\u064A]/g,'');
-   const E=L.map(l=>cl(l).slice(-1).replace('ة','ه').replace('ى','ي')),c={};
-   E.forEach(x=>c[x]=(c[x]||0)+1);
-   const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0],bad=E.map((x,i)=>x!==top[0]?i+1:0).filter(Boolean);
-   detail+=' · '+L.length+' بيتًا · القافية: '+(top[0]||'؟');
-   if(L.length>2)detail+=bad.length?' · تخالف في: '+bad.join('، '):' · منتظمة ✓';
-  }
+function info(){const element=$('info');if(element){element.textContent='';element.removeAttribute('title')}
  }
  $('info').textContent=w+' كلمة';
  $('info').title=detail;
