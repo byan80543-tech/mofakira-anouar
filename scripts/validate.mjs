@@ -78,9 +78,9 @@ ok(iconTouchStyleStart>=0 && iconTouchStyle.includes('-webkit-tap-highlight-colo
 try{new vm.Script(tasbihController,{filename:'tasbih-controller.js'});ok(true,'standalone tasbih controller JavaScript syntax is valid')}catch(error){failures.push('tasbih-controller.js: '+error.message)}
 try{new vm.Script(protectiveAdhkar,{filename:'protective-adhkar.js'});ok(true,'protective adhkar data JavaScript syntax is valid')}catch(error){failures.push('protective-adhkar.js: '+error.message)}
 try{new vm.Script(floatingPanels,{filename:'floating-panels.js'});ok(true,'floating panel controller JavaScript syntax is valid')}catch(error){failures.push('floating-panels.js: '+error.message)}
-ok(!html.includes('id="sp"')&&html.includes('id="speakRead"'),'writing tools retain spoken reading and expose no microphone dictation control');
+ok(!html.includes('id="sp"')&&!html.includes('id="speakRead"'),'writing tools expose neither microphone dictation nor spoken-reading controls');
 ok(!html.includes('./poetry-dictation.js')&&!serviceWorker.includes("'./poetry-dictation.js'")&&!appCore.includes("else if(id==='sp')togglePoetryDictation()"),'the microphone dictation controller is not loaded, precached or reachable from the writing toolbar');
-ok(appCore.includes("else if(id==='speakRead')speakText()")&&appCore.includes('function speakText()'),'spoken reading remains available as output-only speech without microphone capture');
+ok(!appCore.includes("else if(id==='speakRead')speakText()")&&!appCore.includes('function speakText()'),'spoken-reading implementation is removed from the editor');
 ok(appCore.includes('window.AnwarRenderAdhkar=function(){return renderProtectiveAdhkar();}') && appCore.includes('window.AnwarShowOwnerPanel=function(which)'), 'notebook exposes narrow bridges for direct protection rendering and owner/publication selection');
 ok(html.includes('class="protective-page-title">أذكار التحصين</h2>') && !html.includes('adhkarAdminDialog') && !html.includes('id="morningTab"') && !html.includes('id="eveningTab"'),'the adhkar screen is a blank personal page without preset or owner-library tabs');
 ok(appCore.includes("window.AnwarRenderAdhkar('protection')") && appCore.includes('function renderProtectiveAdhkar()') && appCore.includes('customAdhkar:cleanCustomAdhkar(d.customAdhkar)'), 'the dashboard opens the personal adhkar renderer and persists visitor-owned entries');
@@ -282,7 +282,7 @@ const iconPolishEnd=html.indexOf('</style>',iconPolishStart);
 const iconPolish=html.slice(iconPolishStart,iconPolishEnd);
 ok(iconPolish.includes('.tb #vaultLockBtn') && !iconPolish.includes('#bkp'),'top toolbar icon polish includes the lock and excludes the relocated backup control');
 ok(appSource.includes('#rib .bkp-tool svg') && appSource.includes('#rib .bkp-tool:focus-visible'),'relocated backup control has a consistent in-panel icon and keyboard focus treatment');
-const accessibleControlIds=['prn','pdf','vs','speakRead','fo','ip','pn','cy','hist','dl'];
+const accessibleControlIds=['prn','pdf','vs','fo','ip','pn','cy','hist','dl'];
 ok(accessibleControlIds.every(id=>htmlAudit.elements.some(element=>element.attrs.id===id&&(element.attrs['aria-label']||element.attrs.title))),'editor action icons have readable accessible names or titles');
 ok(toolbarBackNavigation.includes("paletteButton.setAttribute('aria-expanded'") && toolbarBackNavigation.includes("radioButton.setAttribute('aria-pressed'") && toolbarBackNavigation.includes('إيقاف إذاعة القرآن مؤقتًا'),'toolbar controls keep palette and Quran playback states accessible');
 
@@ -346,7 +346,7 @@ const appCoreScript=htmlAudit.script_sources.find(src=>src.includes('app-core.js
 ok(!!appCorePreload && !!appCoreScript && appCorePreload===appCoreScript && appCore.length>200000,'main application bundle is externally loaded and preload/script cache versions match');
 ok(!html.includes('id="transcriptTool"') && !html.includes('id="transcriptAudioFile"') && !html.includes('id="transcriptGenerate"') && !html.includes('anwar-transcript-editor-v1') && !appCore.includes('async function transcribeAudioFile()') && !appCore.includes('function parseCaptionFile') && !appCore.includes('function formatTranscriptText'),'the audio-to-text panel, caption importer and transcript editor have been removed from the active notebook');
 ok(appCore.includes('function transcriptWordTableXml') && appCore.includes('note.transcriptRows'),'legacy transcript tables remain exportable from previously saved notes');
-ok(html.includes('id="tasbihVoice"') && !html.includes('id="tasbihVoiceTranscript"') && !html.includes('anwar-tasbih-transcript') && !html.includes('id="sp"') && !appCore.includes("else if(id==='sp')togglePoetryDictation()") && html.includes('id="speakRead"'), 'tasbih voice counting has no transcript UI while writing tools remain free of microphone capture');
+ok(html.includes('id="tasbihVoice"') && !html.includes('id="tasbihVoiceTranscript"') && !html.includes('anwar-tasbih-transcript') && !html.includes('id="sp"') && !appCore.includes("else if(id==='sp')togglePoetryDictation()") && !html.includes('id="speakRead"'), 'tasbih voice counting has no transcript UI and writing tools contain no microphone or spoken-reading controls');
 ok(appSource.includes("backdrop-filter:none;-webkit-backdrop-filter:none"),'vault startup overlay avoids an expensive full-screen blur');
 
 
