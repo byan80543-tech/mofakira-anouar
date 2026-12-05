@@ -62,7 +62,7 @@
  }
  function insertText(value){
   const fragment=doc.createDocumentFragment();
-  String(value).split('\\n').forEach((line,index)=>{if(index)fragment.appendChild(doc.createElement('br'));fragment.appendChild(doc.createTextNode(line))});
+  String(value).split('\n').forEach((line,index)=>{if(index)fragment.appendChild(doc.createElement('br'));fragment.appendChild(doc.createTextNode(line))});
   insertNodes([fragment]);
  }
  function emptyParagraph(){const paragraph=doc.createElement('p');paragraph.appendChild(doc.createElement('br'));return paragraph}
@@ -127,7 +127,7 @@
    case 'divider':insertNodes([doc.createElement('hr'),emptyParagraph()]);closeCenter();break;
    case 'quote':{const quote=doc.createElement('blockquote'),paragraph=doc.createElement('p');paragraph.textContent='اكتب الاقتباس هنا…';quote.appendChild(paragraph);insertNodes([quote,emptyParagraph()]);closeCenter();break;}
    case 'checklist':{const list=doc.createElement('ul');['☐ بند أول','☐ بند ثانٍ','☐ بند ثالث'].forEach(label=>{const item=doc.createElement('li');item.textContent=label;list.appendChild(item)});insertNodes([list,emptyParagraph()]);closeCenter();break;}
-   case 'table':insertText('العنوان الأول  |  العنوان الثاني\\nــــــــــــــــ  |  ــــــــــــــــ\\n                 |                 ');closeCenter();break;
+   case 'table':insertText('العنوان الأول  |  العنوان الثاني\nــــــــــــــــ  |  ــــــــــــــــ\n                 |                 ');closeCenter();break;
    case 'pagebreak':insertNodes([doc.createElement('hr'),emptyParagraph()]);closeCenter();break;
    case 'symbols':showSymbols();break;
    case 'calculator':showCalculator();break;
