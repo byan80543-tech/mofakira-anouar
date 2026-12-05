@@ -295,7 +295,6 @@
   }));
   const utilityButtons=[
    sourceButton('بيت','إدراج بيت شعري من شطرين','insert-verse','vs',true),
-   sourceButton('🔊','قراءة النص بصوت مسموع','read-aloud','speakRead',false),
    sourceButton('نسخ','نسخ النص','copy-text','cy',false),
    sourceButton('☆','تثبيت العمل أو إلغاء تثبيته','pin-note','pn',false),
    sourceButton('✦','فكرة للإلهام','inspiration','ip',false),
