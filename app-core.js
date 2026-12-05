@@ -2831,11 +2831,6 @@ function togglePoetryDictation(){
   toast('أداة الإملاء الصوتي غير محمّلة. أعد تحميل المفكرة وحاول مجددًا.');
   return;
  }
- if(speaking){
-  speaking=false;speakText.run=(speakText.run||0)+1;
-  try{window.speechSynthesis?.cancel()}catch(error){}
-  $('speakRead').textContent='🔊 قراءة';
- }
  clearPoetryDictationAdvanceTimer();
  if(cur.paper==='poetry'&&!pg.querySelector('.v'))insertPoetryVerse();
  poetryDictationRange=capturePoetryDictationRange();
