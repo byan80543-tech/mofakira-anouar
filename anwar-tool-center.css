@@ -1,5 +1,6 @@
 /* Anwar Tool Center — isolated full-screen library, no external assets. */
 .anwar-tool-center[hidden],.anwar-tool-view[hidden]{display:none!important}
+body.anwar-tool-center-open{overflow:hidden!important;overscroll-behavior:none}
 .anwar-tool-center{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;background:#fff;color:#17232b;direction:rtl;font-family:Cairo,Tahoma,sans-serif;overflow:hidden;overscroll-behavior:contain}
 .anwar-tool-center-head{height:auto;min-height:70px;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px));border-bottom:1px solid #e9edf0;background:#fff;flex-shrink:0}
 .anwar-tool-center-head>div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
@@ -23,8 +24,8 @@
 .anwar-tool-card button{margin-top:auto;align-self:stretch;min-height:31px;border:1px solid #e1e7e9;border-radius:8px;background:#fff;color:#53616c;font:700 11px Cairo,Tahoma,sans-serif;cursor:pointer}
 .anwar-tool-card button[aria-pressed=true]{background:#f1f5f2;border-color:#cbd9ce;color:#315c42}
 .anwar-tool-center-note{margin:20px 0 0;color:#90999f;font-size:10px;line-height:1.8;text-align:center}
-.anwar-tool-center-launch{width:34px;height:34px;min-width:34px;display:none;place-items:center;padding:6px;border:1px solid #e7dfd0;border-radius:11px;background:transparent;color:#98753c;cursor:pointer;box-shadow:none}
-.anwar-tool-center-launch svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.tb>.anwar-tool-center-launch{width:34px;height:34px;min-width:34px;display:none;place-items:center;padding:6px;border:1px solid #e7dfd0;border-radius:11px;background:transparent;color:#98753c;cursor:pointer;box-shadow:none}
+.tb>.anwar-tool-center-launch svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
 #app.ed .anwar-tool-center-launch{display:grid}
 #anwarMyToolsPanel{flex:0 0 auto}
 #anwarMyToolsPanel>.rib-trigger{border-color:#e7dfd0;color:#876a37}
