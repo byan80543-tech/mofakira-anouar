@@ -354,7 +354,7 @@
    case 'base64-encode':return encodeBase64(text);
    case 'base64-decode':return decodeBase64(text);
    case 'html-escape':return text.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-   case 'html-unescape':{const area=doc.createElement('textarea');area.innerHTML=text;return area.value}
+   case 'html-unescape':return decodeHtmlEntities(text)
    case 'csv-to-json':return JSON.stringify(csvToObjects(text),null,2);
    case 'json-to-csv':return objectsToCsv(JSON.parse(text));
    default:throw new Error('هذه الأداة غير متاحة في هذه النسخة.');
@@ -369,6 +369,16 @@
   const binary=root.atob(text.replace(/\s+/g,'')),bytes=new Uint8Array(binary.length);
   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
   return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ }
+ function decodeHtmlEntities(value){
+  const named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0',copy:'©',reg:'®',trade:'™',hellip:'…',mdash:'—',ndash:'–',laquo:'«',raquo:'»'};
+  return String(value).replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/gi,(match,entity)=>{
+   if(entity[0]!=='#')return Object.prototype.hasOwnProperty.call(named,entity.toLowerCase())?named[entity.toLowerCase()]:match;
+   const hex=entity[1]?.toLowerCase()==='x';
+   const code=Number.parseInt(entity.slice(hex?2:1),hex?16:10);
+   if(!Number.isFinite(code)||code<0||code>0x10ffff||(code>=0xd800&&code<=0xdfff))return '\uFFFD';
+   return String.fromCodePoint(code);
+  });
  }
  function csvRows(text){
   const rows=[];let row=[],cell='',quoted=false;
