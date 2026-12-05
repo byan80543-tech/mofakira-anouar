@@ -17,7 +17,7 @@
   {id:'divider',name:'خط فاصل',category:'writing',icon:'—',description:'أدرج فاصلاً هادئاً بين المقاطع.',run:'divider'},
   {id:'quote',name:'اقتباس',category:'writing',icon:'❞',description:'أضف مساحة اقتباس منسقة.',run:'quote'},
   {id:'checklist',name:'قائمة مهام',category:'organize',icon:'☑',description:'أدرج قائمة بعناصر قابلة للتأشير.',run:'checklist'},
-  {id:'table',name:'جدول',category:'organize',icon:'▤',description:'أدرج جدولاً أولياً من صفين وعمودين.',run:'table'},
+  {id:'table',name:'جدول',category:'organize',icon:'▤',description:'أنشئ جدولاً نصياً بسيطاً داخل الكتابة.',run:'table'},
   {id:'calculator',name:'آلة حاسبة',category:'utility',icon:'＋',description:'احسب العمليات الأساسية دون اتصال.',run:'calculator'},
   {id:'link',name:'إدراج رابط',category:'writing',icon:'↗',description:'أضف رابطاً إلى النص بعد التحقق منه.',run:'link'},
   {id:'pagebreak',name:'فاصل صفحة',category:'organize',icon:'⌁',description:'أضف فاصلاً واضحاً بين أجزاء المستند.',run:'pagebreak'}
@@ -119,7 +119,7 @@
    case 'divider':insertHTML('<hr><p><br></p>');closeCenter();break;
    case 'quote':insertHTML('<blockquote><p>اكتب الاقتباس هنا…</p></blockquote><p><br></p>');closeCenter();break;
    case 'checklist':insertHTML('<ul><li>☐ بند أول</li><li>☐ بند ثانٍ</li><li>☐ بند ثالث</li></ul><p><br></p>');closeCenter();break;
-   case 'table':insertHTML('<table><tbody><tr><td>عنوان</td><td>عنوان</td></tr><tr><td> </td><td> </td></tr></tbody></table><p><br></p>');closeCenter();break;
+   case 'table':insertText('العنوان الأول  |  العنوان الثاني\\nــــــــــــــــ  |  ــــــــــــــــ\\n                 |                 ');closeCenter();break;
    case 'pagebreak':insertHTML('<hr data-anwar-page-break="true"><p><br></p>');closeCenter();break;
    case 'symbols':showSymbols();break;
    case 'calculator':showCalculator();break;
@@ -129,7 +129,7 @@
     let parsed;try{parsed=new URL(url)}catch(error){root.alert('الرابط غير صالح.');return}
     if(!['https:','mailto:'].includes(parsed.protocol)){root.alert('يسمح فقط بروابط HTTPS أو البريد الإلكتروني.');return}
     const label=root.prompt('النص الذي سيظهر للرابط:',url)||url;
-    insertHTML('<a href="'+escapeHTML(parsed.href)+'" rel="noopener noreferrer">'+escapeHTML(label)+'</a>');closeCenter();break;
+    insertText(label+' — '+parsed.href);closeCenter();break;
    }
   }
  }
