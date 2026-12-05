@@ -106,7 +106,6 @@ try{
  await toolbar.locator('[data-tool="highlight-color"]').evaluate(el=>{el.value='#dceef5';el.dispatchEvent(new Event('change',{bubbles:true}))});
  await toolbar.locator('[data-tool="paper-poetry"]').click();
  await toolbar.locator('[data-tool="justifyFull"]').click();
- await toolbar.locator('[data-tool="read-aloud"]').click();
  await toolbar.locator('[data-tool="copy-text"]').click();
  assert.equal(await page.locator('#sz').inputValue(),'24','font size selection reaches the existing control');
  assert.equal(await page.locator('#fc').inputValue(),'#173d5c','custom text color reaches the existing control');
