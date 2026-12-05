@@ -16,7 +16,7 @@
    },
    readerAdvance:source.readerAdvance==='s'?'s':'c',
    adhkarPageTheme:['white','rose','blue','yellow','purple','gold'].includes(source.adhkarPageTheme)?source.adhkarPageTheme:'white',
-   toolCenter:Array.isArray(source.toolCenter)?[...new Set(source.toolCenter.filter(item=>typeof item==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(item)))].slice(0,24):[],
+   toolCenter:Array.isArray(source.toolCenter)?[...new Set(source.toolCenter.filter(item=>typeof item==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(item)))].slice(0,500):[],
    prayer:{
     country:typeof prayer.country==='string'?prayer.country.trim().slice(0,90):'',
     city:typeof prayer.city==='string'?prayer.city.trim().slice(0,90):'',
