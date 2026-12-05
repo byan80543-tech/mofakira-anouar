@@ -1586,11 +1586,7 @@ function insertPoetryVerse(afterRow=null){
  focusVerseCell(row.children[0]);touch();
 }
 function lines(){const L=[];pg.querySelectorAll(':scope>*').forEach(e=>{const t=e.classList.contains('v')?(e.children[1]||e).textContent:e.textContent;if(t.replace(/[\u200b\s]/g,''))L.push(t)});if(!L.length&&pg.textContent.trim())L.push(pg.textContent);return L}
-function info(){const element=$('info');if(element){element.textContent='';element.removeAttribute('title')}
- }
- $('info').textContent=w+' كلمة';
- $('info').title=detail;
-}
+function info(){const element=$('info');if(element){element.textContent='';element.removeAttribute('title')}}
 let pendingBefore=null;
 function capturePendingBefore(){
  if(!cur||pendingBefore!==null)return;
