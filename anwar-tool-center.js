@@ -51,6 +51,8 @@
   {id:'remove-empty-lines',name:'حذف الأسطر الفارغة',category:'writing',icon:'remove-lines',description:'أزل الأسطر الخالية من النص.',mode:'text'},
   {id:'split-sentences',name:'فصل الجمل',category:'writing',icon:'sentences',description:'ضع كل جملة في سطر مستقل بعد علامات الوقف.',mode:'text'},
   {id:'extract-links',name:'استخراج الروابط',category:'writing',icon:'link',description:'استخرج الروابط والبريد الإلكتروني من النص.',mode:'text'},
+  {id:'symbols',name:'الرموز وعلامات الترقيم',category:'writing',icon:'punctuation',description:'اختر علامات الترقيم والرموز الطباعية لإدراجها في النص.',mode:'custom'},
+  {id:'link',name:'إدراج رابط آمن',category:'writing',icon:'link',description:'أدرج رابط HTTPS أو بريدًا إلكترونيًا بعنوان واضح.',mode:'custom'},
   {id:'slug',name:'إنشاء رابط نصي',category:'developer',icon:'link',description:'حوّل العنوان إلى صيغة مناسبة للرابط.',mode:'text'},
   {id:'reverse-text',name:'عكس النص',category:'writing',icon:'reverse',description:'اعكس ترتيب المحارف مع المحافظة على المحارف المركبة قدر الإمكان.',mode:'text'},
 
@@ -149,7 +151,9 @@
   download:['M12 3v12M7 10l5 5 5-5M4 20h16'],
   draw:['M4 17l-1 4 4-1L20 7l-3-3z','M15 6l3 3'],
   design:['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
-  convert:['M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4']
+  convert:['M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4'],
+  file:['M6 3h8l4 4v14H6z','M14 3v5h4','M9 13h6M9 17h6'],
+  audio:['M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4']
  };
  let selected=[],category='all',savedRange=null,lastFocus=null,selectedCategory='all';
  const $=id=>doc.getElementById(id);
@@ -471,6 +475,12 @@
   const actions=makeActions();actions.append(makeButton('احسب',()=>{if(!start.value||!end.value){result.textContent='أدخل التاريخين.';return}const a=new Date(start.value+'T00:00:00Z'),b=new Date(end.value+'T00:00:00Z');if(b<a){result.textContent='يجب أن يكون التاريخ الثاني بعد الأول.';return}const days=Math.round((b-a)/86400000);if(ageMode){let years=b.getUTCFullYear()-a.getUTCFullYear(),months=b.getUTCMonth()-a.getUTCMonth(),d=b.getUTCDate()-a.getUTCDate();if(d<0){months--;d+=new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),0)).getUTCDate()}if(months<0){years--;months+=12}result.textContent=years+' سنة، '+months+' شهر، '+d+' يوم'}else result.textContent=days+' يومًا، أي '+(days/7).toFixed(2)+' أسبوع'},true),makeButton('إدراج النتيجة',()=>{if(result.textContent&&!result.textContent.includes('اختر')&&!result.textContent.includes('أدخل')&&!result.textContent.includes('يجب')){insertText(result.textContent);closeCenter()}}));
   wrap.append(l1,l2,result,actions);showView(ageMode?'حاسبة العمر':'الفرق بين تاريخين',wrap);
  }
+ function showSymbols(){
+  const symbols=['،','؛','؟','!','…','ـ','«','»','(',')','[',']','{','}','—','–','•','→','←','✓','☐','§','©','®','™'];
+  const wrap=doc.createElement('div');wrap.className='anwar-symbol-grid';
+  symbols.forEach(symbol=>{const button=doc.createElement('button');button.type='button';button.textContent=symbol;button.setAttribute('aria-label','إدراج '+symbol);button.addEventListener('click',()=>{insertText(symbol);closeCenter()});wrap.appendChild(button)});
+  showView('الرموز وعلامات الترقيم',wrap);
+ }
  function showLinkTool(){
   const wrap=doc.createElement('div');wrap.className='anwar-tool-form';
   const url=doc.createElement('input');url.type='url';url.placeholder='https://example.com';url.inputMode='url';
@@ -617,9 +627,15 @@
  function runTool(id){
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
   if(tool.mode==='external'){openExternal(tool);return}
+  if(tool.mode==='extension'){
+   try{tool.run({editor,insertText,insertNodes,close:closeCenter,document:doc})}
+   catch(error){const status=doc.createElement('p');status.className='anwar-tool-status';status.textContent='تعذّر تشغيل الإضافة: '+(error&&error.message?error.message:'خطأ غير معروف');showView(tool.name,status)}
+   return;
+  }
   if(tool.mode==='insert'){insertTemplate(id);return}
   if(tool.mode==='text'){showTextTool(tool);return}
   switch(id){
+   case 'symbols':showSymbols();break;
    case 'link':showLinkTool();break;
    case 'calculator':showCalculator();break;
    case 'percentage':showPercentage();break;
