@@ -100,8 +100,11 @@
   const tabs=doc.querySelector('#rib .rib-tabs');if(!tabs)return null;
   let panel=$('anwarMyToolsPanel');if(panel)return panel;
   panel=doc.createElement('details');panel.id='anwarMyToolsPanel';panel.className='rib-menu';panel.setAttribute('name','anwar-ribbon-menu');
-  const summary=doc.createElement('summary');summary.className='rib-trigger';summary.title='أدواتك المختارة';summary.setAttribute('aria-label','أدواتي');summary.innerHTML='<span aria-hidden="true">✧</span><small>أدواتي</small>';
-  const pop=doc.createElement('div');pop.className='rib-pop';pop.innerHTML='<div class="rib-pop-title">أدواتك المختارة</div>';
+  const summary=doc.createElement('summary');summary.className='rib-trigger';summary.title='أدواتك المختارة';summary.setAttribute('aria-label','أدواتي');
+  const glyph=doc.createElement('span');glyph.setAttribute('aria-hidden','true');glyph.textContent='✧';
+  const label=doc.createElement('small');label.textContent='أدواتي';summary.append(glyph,label);
+  const pop=doc.createElement('div');pop.className='rib-pop';
+  const heading=doc.createElement('div');heading.className='rib-pop-title';heading.textContent='أدواتك المختارة';pop.appendChild(heading);
   const list=doc.createElement('div');list.className='anwar-my-tools-list';list.id='anwarMyToolsList';pop.appendChild(list);panel.append(summary,pop);tabs.appendChild(panel);
   return panel;
  }
