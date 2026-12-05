@@ -41,23 +41,31 @@
    if(editor.contains(range.commonAncestorContainer))savedRange=range.cloneRange();
   }
  }
- function insertHTML(html){
+ function insertNodes(nodes){
   editor.focus({preventScroll:true});
   const selection=root.getSelection?.();
-  if(selection&&savedRange&&editor.contains(savedRange.commonAncestorContainer)){
-   selection.removeAllRanges();selection.addRange(savedRange);
-  }
-  let inserted=false;
-  try{inserted=doc.execCommand('insertHTML',false,html)}catch(error){console.warn('تعذر إدراج الأداة',error)}
-  if(!inserted){
-   const range=selection&&selection.rangeCount?selection.getRangeAt(0):null;
-   if(range&&editor.contains(range.commonAncestorContainer)){range.deleteContents();const holder=doc.createElement('template');holder.innerHTML=html;range.insertNode(holder.content);range.collapse(false);selection.removeAllRanges();selection.addRange(range)}
-  }
+  let range=null;
+  if(savedRange&&editor.contains(savedRange.commonAncestorContainer))range=savedRange.cloneRange();
+  else if(selection&&selection.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer))range=selection.getRangeAt(0).cloneRange();
+  else{range=doc.createRange();range.selectNodeContents(editor);range.collapse(false)}
+  range.deleteContents();
+  const fragment=doc.createDocumentFragment();
+  nodes.filter(Boolean).forEach(node=>fragment.appendChild(node));
+  const last=fragment.lastChild;
+  if(!last)return;
+  range.insertNode(fragment);
+  range.setStartAfter(last);range.collapse(true);
+  if(selection){selection.removeAllRanges();selection.addRange(range)}
+  savedRange=range.cloneRange();
   editor.dispatchEvent(new root.Event('input',{bubbles:true}));
   captureSelection();
  }
- function insertText(text){insertHTML(escapeHTML(text).replace(/\n/g,'<br>'))}
- function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+ function insertText(value){
+  const fragment=doc.createDocumentFragment();
+  String(value).split('\\n').forEach((line,index)=>{if(index)fragment.appendChild(doc.createElement('br'));fragment.appendChild(doc.createTextNode(line))});
+  insertNodes([fragment]);
+ }
+ function emptyParagraph(){const paragraph=doc.createElement('p');paragraph.appendChild(doc.createElement('br'));return paragraph}
  function openCenter(){
   captureSelection();lastFocus=doc.activeElement;center.hidden=false;center.setAttribute('aria-hidden','false');doc.body.classList.add('anwar-tool-center-open');renderLibrary();renderMyTools();setTimeout(()=>search?.focus(),40);
  }
@@ -116,11 +124,11 @@
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
   switch(id){
    case 'date':insertText(new Intl.DateTimeFormat('ar-MA',{dateStyle:'long'}).format(new Date()));closeCenter();break;
-   case 'divider':insertHTML('<hr><p><br></p>');closeCenter();break;
-   case 'quote':insertHTML('<blockquote><p>اكتب الاقتباس هنا…</p></blockquote><p><br></p>');closeCenter();break;
-   case 'checklist':insertHTML('<ul><li>☐ بند أول</li><li>☐ بند ثانٍ</li><li>☐ بند ثالث</li></ul><p><br></p>');closeCenter();break;
+   case 'divider':insertNodes([doc.createElement('hr'),emptyParagraph()]);closeCenter();break;
+   case 'quote':{const quote=doc.createElement('blockquote'),paragraph=doc.createElement('p');paragraph.textContent='اكتب الاقتباس هنا…';quote.appendChild(paragraph);insertNodes([quote,emptyParagraph()]);closeCenter();break;}
+   case 'checklist':{const list=doc.createElement('ul');['☐ بند أول','☐ بند ثانٍ','☐ بند ثالث'].forEach(label=>{const item=doc.createElement('li');item.textContent=label;list.appendChild(item)});insertNodes([list,emptyParagraph()]);closeCenter();break;}
    case 'table':insertText('العنوان الأول  |  العنوان الثاني\\nــــــــــــــــ  |  ــــــــــــــــ\\n                 |                 ');closeCenter();break;
-   case 'pagebreak':insertHTML('<hr data-anwar-page-break="true"><p><br></p>');closeCenter();break;
+   case 'pagebreak':insertNodes([doc.createElement('hr'),emptyParagraph()]);closeCenter();break;
    case 'symbols':showSymbols();break;
    case 'calculator':showCalculator();break;
    case 'draw':showDrawing();break;
