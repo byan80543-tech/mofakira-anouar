@@ -28,9 +28,10 @@
  * v325 precaches the Anwar Tool Center and its updated editor bundle.
  * v326 rebuilds the app shell after the final synchronized HTML cache-key update.
  * v327 refreshes the shell after advancing the app-core bundle revision.
+ * v328 rebuilds the shell after adding the static user-tools menu.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-05-v327';
+const CACHE_NAME='anwar-shell-2026-12-05-v328';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
