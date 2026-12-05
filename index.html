@@ -7,7 +7,7 @@
 <meta name="google-site-verification" content="Dz2LQIWswTf9iY7h8k6cUGYjbdktZC9LBp_1J5fBads" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==' 'sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://upload.wikimedia.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.mp3quran.net https://anwar-api-gateway.byan80543.workers.dev; media-src 'self' blob: https://mp3quran.net https://*.mp3quran.net https://media.way2quran.com https://archive.org https://*.archive.org https://d1.islamhouse.com https://al-badr.net https://*.al-badr.net https://sabil-alrashad.com https://asmaki.ma:8000; frame-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="./app-core.js?v=20261205-46" as="script">
+<link rel="preload" href="./app-core.js?v=20261205-47" as="script">
 <script src="./api-gateway-config.js?v=20261201-1"></script>
 <script src="./origin-shield.js?v=20261125-1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2076,7 +2076,7 @@ dialog[open]>.float-head{display:none!important}
 </style>
 
 <link rel="stylesheet" href="./floating-panels.css?v=20261121-3">
- <link rel="stylesheet" href="./anwar-tool-center.css?v=20261205-1">
+ <link rel="stylesheet" href="./anwar-tool-center.css?v=20261205-2">
 <style id="anwar-adhkar-refinement-v1">
 /* واجهة أذكار التحصين: عمود متوازن وخانة كتابة خالية من العناوين الجانبية */
 #anwarAdhkarPage .anwar-adhkar-page-content{
@@ -3316,7 +3316,7 @@ dialog[open]>.float-head{display:none!important}
  <input id="t" maxlength="200" placeholder="عنوان الملاحظة">
  <button type="button" id="archiveBtn" class="archive-launch" aria-label="أرشيف أنوار" title="أرشيف أنوار" aria-haspopup="dialog" aria-controls="archiveDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM5 8.5v11h14v-11M9 12h6M9 15h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  <button type="button" id="rb" class="radio-toolbar-toggle" title="تشغيل أو إيقاف إذاعة القرآن" aria-label="تشغيل إذاعة القرآن" aria-pressed="false"><svg class="radio-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"/><path d="m6 6.5 11-3M5.5 13h6v5h-6z"/><circle cx="17" cy="15.5" r="2.5"/><path d="M8 7.2h.01"/></svg></button>
-  <button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="مركز أدوات أنوار" title="مركز أدوات أنوار"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.1 14.4 7.5 12 11.9 9.6 7.5 12 3.1ZM20.9 12l-4.4 2.4-4.4-2.4 4.4-2.4 4.4 2.4ZM12 20.9l-2.4-4.4 2.4-4.4 2.4 4.4-2.4 4.4ZM3.1 12l4.4-2.4 4.4 2.4-4.4 2.4L3.1 12Z"/><circle cx="12" cy="12" r="1.35"/></svg></button>
+  <button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="مركز أدوات أنوار" title="مركز أدوات أنوار"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h16v12H4zM9 8V5h6v3M4 12h16M10 12v2h4v-2"/></svg></button>
 <button id="th" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع الليلي والنهاري"><svg class="toolbar-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="theme-sun" cx="12" cy="12" r="4"/><path class="theme-sun" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/><path class="theme-moon" d="M20.3 15.4A8.5 8.5 0 0 1 8.6 3.7 8.5 8.5 0 1 0 20.3 15.4Z"/></svg></button>
  <button id="paletteBtn" type="button" aria-label="تغيير ألوان المفكرة" title="تغيير ألوان المفكرة"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.3a1.9 1.9 0 0 0 1.3-3.3 1.8 1.8 0 0 1 1.3-3h1.3a3.7 3.7 0 0 0 3.7-3.7c0-4.2-4-7.6-8.9-7.6Z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10" cy="7.4" r="1"/><circle cx="14.3" cy="7.4" r="1"/><circle cx="17.2" cy="10.2" r="1"/></svg></button>
 
@@ -3430,7 +3430,7 @@ dialog[open]>.float-head{display:none!important}
  </details>
  
  <details class="rib-menu" id="anwarMyToolsPanel" name="anwar-ribbon-menu" hidden>
-   <summary class="rib-trigger" aria-label="أدواتي" title="أدواتك المختارة"><span aria-hidden="true">✧</span><small>أدواتي</small></summary>
+   <summary class="rib-trigger" aria-label="أدواتي" title="أدواتك المختارة"><svg class="anwar-my-tools-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 5V3h8v2M8 10h8M8 14h8"/></svg><small>أدواتي</small></summary>
    <div class="rib-pop"><div class="rib-pop-title">أدواتك المختارة</div><div class="anwar-my-tools-list" id="anwarMyToolsList"></div></div>
   </details>
   <details class="rib-menu" id="bookToolPanel" name="anwar-ribbon-menu">
@@ -3479,8 +3479,8 @@ dialog[open]>.float-head{display:none!important}
 
 <div id="fm"><input id="fq" placeholder="ابحث عن خط…"><div id="fl"></div></div>
 <section id="anwarToolCenter" class="anwar-tool-center" hidden aria-label="مركز أدوات أنوار" aria-modal="true" role="dialog">
- <header class="anwar-tool-center-head"><button type="button" class="anwar-tool-center-close" id="anwarToolCenterClose" aria-label="إغلاق مركز الأدوات" title="إغلاق">×</button><div><strong>مركز أدوات أنوار</strong><small>اختر الأدوات التي تريد إضافتها إلى أدوات الكتابة</small></div><span class="anwar-tool-center-mark" aria-hidden="true">✧</span></header>
- <div class="anwar-tool-center-body" id="anwarToolCenterLibrary"><label class="anwar-tool-search"><span aria-hidden="true">⌕</span><input id="anwarToolSearch" type="search" placeholder="ابحث في الأدوات…" autocomplete="off"></label><nav class="anwar-tool-categories" id="anwarToolCategories" aria-label="تصنيفات الأدوات"></nav><div class="anwar-tool-grid" id="anwarToolGrid"></div><p class="anwar-tool-center-note">الأدوات الأساسية تعمل على جهازك. إضافتها لا تمنحها وصولاً إلى الخزنة أو بياناتك الخاصة.</p></div>
+ <header class="anwar-tool-center-head"><button type="button" class="anwar-tool-center-close" id="anwarToolCenterClose" aria-label="إغلاق مركز الأدوات" title="إغلاق">×</button><div><strong>مركز أدوات أنوار</strong><small>اختر الأدوات التي تريد إضافتها إلى أدوات الكتابة</small></div><span class="anwar-tool-center-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM9 8V5h6v3M4 12h16M10 12v2h4v-2"/></svg></span></header>
+ <div class="anwar-tool-center-body" id="anwarToolCenterLibrary"><label class="anwar-tool-search"><span aria-hidden="true">⌕</span><input id="anwarToolSearch" type="search" placeholder="ابحث في الأدوات…" autocomplete="off"></label><nav class="anwar-tool-categories" id="anwarToolCategories" aria-label="تصنيفات الأدوات"></nav><p id="anwarToolCatalogCount" class="anwar-tool-catalog-count" aria-live="polite"></p><div class="anwar-tool-grid" id="anwarToolGrid"></div><p class="anwar-tool-center-note">الأدوات الداخلية تعالج بياناتك داخل المتصفح. الخدمات الخارجية تفتح مواقع مستقلة؛ لا تُرسل المفكرة إليها نصوصك تلقائيًا.</p></div>
  <section class="anwar-tool-view" id="anwarToolView" hidden aria-live="polite"></section></section>
 <div id="pa"></div>
 <div id="rd" aria-label="لوحة الإذاعة">
@@ -3926,8 +3926,8 @@ dialog[open]>.float-head{display:none!important}
 <script src="./anwar-shield-3d.js?v=20261204-2" defer></script>
 <script src="./anwar-behavior-sentinel.js?v=20261130-1" defer></script>
 <script src="./editor-dom-sanitizer.js?v=20261127-1" defer></script>
-<script src="./app-core.js?v=20261205-46" defer></script>
- <script src="./anwar-tool-center.js?v=20261205-1" defer></script>
+<script src="./app-core.js?v=20261205-47" defer></script>
+ <script src="./anwar-tool-center.js?v=20261205-3" defer></script>
 <script src="./adhkar-page-theme.js?v=20261126-1" defer></script>
 <script src="./ibtihalat-radio.js?v=20261121-1" defer></script>
 <script src="./official-adhkar.js?v=20261119-2" defer></script>
