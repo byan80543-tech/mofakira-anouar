@@ -7,6 +7,7 @@
  * not "poetically impossible".
  */
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
+import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
 
 export const PROSODY_RULE_SOURCES = Object.freeze(Object.fromEntries(
   PROSODY_LEARNING_BOOKS.map(book => [book.id, Object.freeze({
@@ -16,13 +17,25 @@ export const PROSODY_RULE_SOURCES = Object.freeze(Object.fromEntries(
   })])
 ));
 
-const license = (rule, location, note) => Object.freeze({
-  rule,
-  location,
-  status: "provisional-pending-seven-book-verification",
-  sourceIds: [],
-  note: note + " جدول الترخيص الحالي يحافظ على سلوك الإصدار السابق، لكنه لم يُعَد اعتماده بعد على صفحات الكتب السبعة."
-});
+const license = (rule, location, note, meterKey, footKey) => {
+  const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
+  const evidenceIds = findRuleEvidence(meterKey, location, footKey, rule);
+  const entries = evidenceIds.map(id => STUDY_ENTRY_BY_ID.get(id)).filter(Boolean);
+  const sourceIds = [...new Set(entries.map(entry => entry.bookId))];
+  return Object.freeze({
+    rule,
+    location,
+    status: review?.status ?? (entries.length
+      ? "source-attested-pending-specialist-review"
+      : "provisional-pending-seven-book-verification"),
+    sourceIds: review?.sourceIds ?? sourceIds,
+    evidenceIds: review?.evidenceIds ?? evidenceIds,
+    reviewNote: review?.note ?? null,
+    note: note + (entries.length
+      ? " توجد إحالة إلى مادة مصدرية مسجلة، لكنها لم تعتمد نهائيًا بعد."
+      : " جدول الترخيص الحالي يحافظ على سلوك الإصدار السابق، لكنه لم يُعَد اعتماده بعد على صفحات الكتب السبعة.")
+  });
+};
 
 /**
  * Position keys:
@@ -128,6 +141,107 @@ export const METER_RULE_LICENSES = Object.freeze({
   }
 });
 
+
+const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
+
+export const METER_RULE_EVIDENCE = Object.freeze({
+  tawil: {
+    arud: { mafailun: { "القبض": ["ateeq-tawil-base-and-arud-p28", "mizan-tawil-arud-paired", "qistas-tawil-arud-and-darb"] } },
+    darb: { mafailun: { "القبض": ["ateeq-tawil-darb-variation-p28", "qistas-tawil-arud-and-darb"], "الحذف": ["qistas-tawil-arud-and-darb"] } }
+  },
+  madid: {
+    hashw: { failatun: { "الخبن": ["ateeq-madid-forms-p39", "qistas-madid-structures"] } }
+  },
+  basit: {
+    hashw: {
+      mustafilun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"], "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"] },
+      failun: { "الخبن": ["ateeq-basit-zihaf-p46-47"] }
+    }
+  },
+  wafir: {
+    hashw: { mafaalatun: { "العصب": ["qistas-wafir-hashw-and-endings"], "العقل": ["qistas-wafir-hashw-and-endings"], "النقص": ["qistas-wafir-hashw-and-endings"] } }
+  },
+  kamil: {
+    hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
+  },
+  rajaz: {
+    hashw: { mustafilun: { "الخبن": ["qistas-rajaz-four-forms"], "الطي": ["qistas-rajaz-four-forms"], "الخبل": ["qistas-rajaz-four-forms"] } }
+  },
+  ramal: {
+    hashw: { failatun: { "الخبن": ["qistas-ramal-structures"], "الكف": ["qistas-ramal-structures"], "الشكل": ["qistas-ramal-structures"] } }
+  },
+  saree: {
+    hashw: {
+      mustafilun: { "الخبن": ["qistas-sari-position-restrictions"], "الطي": ["qistas-sari-position-restrictions"], "الخبل": ["qistas-sari-position-restrictions"] },
+      mafoolatu: { "الخبن": ["qistas-sari-position-restrictions"], "الطي": ["qistas-sari-position-restrictions"] }
+    }
+  },
+  muqtadib: {
+    hashw: { mafoolatu: { "الخبن": ["ateeq-muqtadab-form-p110-111"], "الطي": ["ateeq-muqtadab-form-p110-111"] } }
+  },
+  mujtath: {
+    hashw: {
+      mustafeilun: { "الخبن": ["ateeq-mujtath-khabn-only-p116", "qistas-mujtath-majzu-and-allowed-changes"], "الكف": ["qistas-mujtath-majzu-and-allowed-changes"] },
+      failatun: { "الخبن": ["qistas-mujtath-majzu-and-allowed-changes"], "الكف": ["qistas-mujtath-majzu-and-allowed-changes"] }
+    }
+  },
+  mutaqarib: {
+    hashw: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"] } }
+  },
+  mutadarik: {
+    hashw: { failun: { "الخبن": ["ateeq-mutadarik-forms-p130"] } }
+  }
+});
+
+export const METER_RULE_REVIEW_QUEUE = Object.freeze([
+  {
+    meterKey: "basit", location: "hashw", footKey: "mustafilun", rule: "الطي",
+    status: "source-attested-needs-half-line-context",
+    sourceIds: ["mizan-al-dhahab", "ilm-al-arud-wa-alqafiya"],
+    evidenceIds: ["mizan-basit-tayy-position", "ateeq-basit-zihaf-p46-47"],
+    note: "ميزان الذهب يقيد الطي بصدر البيت، بينما جدول الفحص الحالي لا يحمل جهة الشطر إلى كل موضع من الحشو؛ لذلك يبقى الحكم موثقًا لكنه غير محسوم آليًا."
+  },
+  {
+    meterKey: "mujtath", location: "hashw", footKey: "failatun", rule: "الكف",
+    status: "source-disputed-contextual",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-mujtath-majzu-and-allowed-changes"],
+    note: "القسطاس يربط كف فاعلاتن بسلامة مستفع لن وينقل خلافًا في هذه الصورة؛ يحتاج الترخيص إلى فحص التفعيلة المجاورة."
+  },
+  {
+    meterKey: "mutaqarib", location: "hashw", footKey: "faulun", rule: "القبض",
+    status: "source-disputed-contextual",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-mutaqarib-qabd-dispute"],
+    note: "القسطاس ينقل منع الخليل قبض الجزء السابق للضرب المحذوف أو الأبتر، ويذكر إجازة غيره؛ لا يجوز حسم الخلاف دون تحديد الوجه المعتمد وصورة الضرب."
+  },
+  {
+    meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الطي",
+    status: "explicitly-prohibited-by-source",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
+    note: "القسطاس ينص على منع الطي في مستفع لن في الخفيف."
+  },
+  {
+    meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الخبل",
+    status: "explicitly-prohibited-by-source",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
+    note: "القسطاس ينص على منع الخبل في مستفع لن في الخفيف."
+  }
+]);
+
+function findRuleEvidence(meterKey, location, footKey, rule) {
+  return METER_RULE_EVIDENCE[meterKey]?.[location]?.[footKey]?.[rule] ?? [];
+}
+
+export function getMeterRuleReviewNote(meterKey, location, footKey, rule) {
+  return METER_RULE_REVIEW_QUEUE.find(item =>
+    item.meterKey === meterKey && item.location === location
+      && item.footKey === footKey && item.rule === rule
+  ) ?? null;
+}
+
 const LOCATION_LABELS = Object.freeze({
   hashw: "الحشو",
   arud: "العروض — آخر تفعيلة في الصدر",
@@ -141,7 +255,9 @@ export function getMeterRuleLicense(meterKey, location, footKey, rule) {
     rule,
     location,
     "أُجيز هذا التغيير في " + LOCATION_LABELS[location]
-      + " لهذه التفعيلة في جدول البحر الحالي؛ لا يُعمّم على غير هذا الموضع."
+      + " لهذه التفعيلة في جدول البحر الحالي؛ لا يُعمّم على غير هذا الموضع.",
+    meterKey,
+    footKey
   );
 }
 
