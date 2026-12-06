@@ -38,9 +38,10 @@
  * v335 adds the local prosody laboratory to the tool catalog and offline app shell.
  * v336 refreshes the offline prosody modules after the reasoning and analysis updates.
  * v337 ships the source-backed meter grammar, external prosody UI and locally cached Ichkil/ONNX tashkeel engine.
+ * v338 rebuilds the full offline shell after the final meter grammar, tashkeel, tests and documentation updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v337';
+const CACHE_NAME='anwar-shell-2026-12-06-v338';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
