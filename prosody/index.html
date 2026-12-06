@@ -147,14 +147,11 @@
       results.append(renderHalf(sadr ? "تحليل الصدر" : "تحليل العجز", half));
     }
   });
-</script>
-</body>
-</html>
 
   analyzePoemButton.addEventListener("click", () => {
     results.replaceChildren();
-    const verses = poemInput.value.split(/\\r?\\n/u).map(line => line.trim()).filter(Boolean).map(line => {
-      const parts = line.split(/\\s*\\*\\*\\*\\s*/u);
+    const verses = poemInput.value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map(line => {
+      const parts = line.split(/\s*\*\*\*\s*/u);
       return parts.length === 2 ? [parts[0], parts[1]] : null;
     });
     if (!verses.length || verses.some(verse => !verse)) {
@@ -178,3 +175,7 @@
       results.append(versePanel);
     });
   });
+
+</script>
+</body>
+</html>
