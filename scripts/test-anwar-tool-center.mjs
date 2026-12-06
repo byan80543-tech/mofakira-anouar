@@ -1,0 +1,186 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const toolCenterSource = fs.readFileSync(new URL('../anwar-tool-center.js', import.meta.url), 'utf8');
+const sanitizerSource = fs.readFileSync(new URL('../editor-dom-sanitizer.js', import.meta.url), 'utf8');
+const browser = await chromium.launch({ headless: true });
+
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.setContent(\`<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>اختبار مركز أدوات أنوار</title></head>
+<body>
+  <div id="app" class="app">
+    <div class="tb"><button type="button" id="ordinaryTopButton">زر علوي</button></div>
+    <main>
+      <section id="area">
+        <div id="rib" class="rib">
+          <div class="rib-tabs">
+            <details id="anwarMyToolsPanel" class="rib-menu" hidden>
+              <summary class="rib-trigger">أدواتي</summary>
+              <div class="rib-pop">
+                <div class="rib-pop-title">أدواتي</div>
+                <div id="anwarMyToolsList" class="anwar-my-tools-list"></div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <button id="anwarToolCenterOpen" type="button" class="anwar-tool-center-launch">مركز الأدوات</button>
+        <div id="pg" contenteditable="true"><p>مرحبا بالعالم</p></div>
+      </section>
+    </main>
+  </div>
+  <section id="anwarToolCenter" hidden aria-hidden="true">
+    <button id="anwarToolCenterClose" type="button">إغلاق</button>
+    <div id="anwarToolCenterLibrary">
+      <input id="anwarToolSearch" type="search">
+      <nav id="anwarToolCategories"></nav>
+      <p id="anwarToolCatalogCount"></p>
+      <div id="anwarToolGrid"></div>
+    </div>
+    <section id="anwarToolView" hidden></section>
+  </section>
+</body></html>\`);
+
+  await page.evaluate(() => {
+    const state = { toolCenter: [] };
+    window.AnwarPrivatePreferences = {
+      get() { return { toolCenter: [...state.toolCenter] }; },
+      set(key, value) { if (key === 'toolCenter') state.toolCenter = [...value]; },
+      subscribe() { return () => {}; }
+    };
+  });
+  await page.addScriptTag({ content: sanitizerSource });
+  await page.addScriptTag({ content: toolCenterSource });
+
+  const initial = await page.evaluate(() => ({
+    launcherInsideEditor: !!document.querySelector('#area #anwarToolCenterOpen'),
+    launcherInTopbar: !!document.querySelector('.tb #anwarToolCenterOpen'),
+    catalog: window.AnwarToolCenter.getCatalog()
+  }));
+
+  assert.equal(initial.launcherInsideEditor, true, 'tool center access must live inside the writing workspace');
+  assert.equal(initial.launcherInTopbar, false, 'tool center must not occupy the crowded top toolbar');
+  assert.ok(initial.catalog.length >= 70, 'the internal catalog must remain broad');
+  assert.equal(initial.catalog.some(tool => tool.category === 'external' || tool.mode === 'external'), false, 'no external web-service tools may remain');
+
+  await page.evaluate(() => {
+    const editor = document.getElementById('pg');
+    const text = editor.querySelector('p').firstChild;
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 5);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await page.locator('#anwarToolCenterOpen').click();
+  await page.evaluate(() => {
+    const add = name => {
+      const card = [...document.querySelectorAll('.anwar-tool-card')]
+        .find(item => item.querySelector('strong')?.textContent === name);
+      if (!card) throw new Error('Tool card not found: ' + name);
+      const button = card.querySelector('button');
+      if (button.getAttribute('aria-pressed') !== 'true') button.click();
+    };
+    [
+      'تغليظ النص',
+      'جدول قابل للتحرير',
+      'إضافة صف للجدول',
+      'إضافة عمود للجدول',
+      'بحث واستبدال داخل المستند'
+    ].forEach(add);
+  });
+  await page.locator('#anwarToolCenterClose').click();
+
+  const myTools = page.locator('#anwarMyToolsList button');
+  const bold = myTools.filter({ hasText: 'تغليظ النص' });
+  assert.equal(await bold.count(), 1, 'a chosen tool must appear in the compact personal tools strip');
+  assert.equal(await bold.locator('svg').getAttribute('width'), '14', 'selected tool icons must use the compact line-icon size');
+
+  await bold.click();
+  await page.waitForFunction(() => {
+    const editor = document.getElementById('pg');
+    return !!editor.querySelector('b, strong') && editor.textContent.includes('مرحبا بالعالم');
+  });
+
+  await page.locator('#anwarToolCenterOpen').click();
+  await page.evaluate(() => {
+    const card = [...document.querySelectorAll('.anwar-tool-card')]
+      .find(item => item.querySelector('strong')?.textContent === 'تغليظ النص');
+    const button = card?.querySelector('button');
+    if (!button || button.getAttribute('aria-pressed') !== 'true') throw new Error('selected state was not retained');
+    button.click();
+  });
+  assert.equal(await page.locator('#anwarMyToolsList button').filter({ hasText: 'تغليظ النص' }).count(), 0, 'a chosen tool must be removable from the personal strip');
+  await page.locator('#anwarToolCenterClose').click();
+
+  await page.evaluate(() => {
+    const paragraph = document.querySelector('#pg p');
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+
+  await page.locator('#anwarMyToolsList button').filter({ hasText: 'جدول قابل للتحرير' }).click();
+  await page.locator('#anwarToolView button').filter({ hasText: 'إدراج الجدول في الورقة' }).click();
+  await page.waitForFunction(() => !!document.querySelector('#pg table.anwar-tool-table'));
+  assert.equal(await page.locator('#pg table.anwar-tool-table tr').count(), 2, 'table builder must create the requested rows');
+  assert.equal(await page.locator('#pg table.anwar-tool-table tr:first-child th').count(), 3, 'table builder must create editable columns');
+
+  await page.evaluate(() => {
+    const cell = document.querySelector('#pg table.anwar-tool-table tbody td');
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await page.locator('#anwarMyToolsList button').filter({ hasText: 'إضافة صف للجدول' }).click();
+  assert.equal(await page.locator('#pg table.anwar-tool-table tr').count(), 3, 'table tools must add a row to the table under the caret');
+
+  await page.evaluate(() => {
+    const cell = document.querySelector('#pg table.anwar-tool-table tbody td');
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await page.locator('#anwarMyToolsList button').filter({ hasText: 'إضافة عمود للجدول' }).click();
+  assert.equal(await page.locator('#pg table.anwar-tool-table tr:first-child th').count(), 4, 'table tools must add a column to every row');
+
+  await page.locator('#anwarMyToolsList button').filter({ hasText: 'بحث واستبدال داخل المستند' }).click();
+  const fields = page.locator('#anwarToolView .anwar-tool-form input');
+  await fields.nth(0).fill('بالعالم');
+  await fields.nth(1).fill('بالعالم كله');
+  await page.locator('#anwarToolView button').filter({ hasText: 'استبدال جميع المطابقات' }).click();
+  await page.waitForFunction(() => document.getElementById('pg').textContent.includes('بالعالم كله'));
+  assert.ok((await page.locator('#pg').innerText()).includes('بالعالم كله'), 'search and replace must update text in the editor');
+
+  console.log(JSON.stringify({
+    kind: 'anwar-tool-center-interactions',
+    status: 'PASS',
+    catalogSize: initial.catalog.length,
+    launcherInsideEditor: true,
+    externalTools: 0,
+    compactSelectedIcons: true,
+    nativeFormatting: true,
+    addRemoveTools: true,
+    editableTables: true,
+    searchReplace: true
+  }));
+} finally {
+  await browser.close();
+}
