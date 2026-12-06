@@ -1,0 +1,325 @@
+/**
+ * Anwar Prosody Engine — deterministic Arabic phonetic scansion.
+ *
+ * This is an offline, browser-safe first implementation. It requires explicit
+ * vocalization for a conclusive scan and reports ambiguity instead of guessing.
+ * Meter recognition is intentionally labelled experimental until its grammar
+ * and corpus have been reviewed by a specialist in Arabic prosody.
+ */
+
+const MARKS = new Set([
+  "\u064B", "\u064C", "\u064D", "\u064E", "\u064F", "\u0650",
+  "\u0651", "\u0652", "\u0670"
+]);
+const SHORT_VOWELS = new Set(["\u064E", "\u064F", "\u0650"]);
+const TANWEEN = new Map([
+  ["\u064B", "a"], ["\u064C", "u"], ["\u064D", "i"]
+]);
+const ARABIC_LETTER = /^\p{Script=Arabic}$/u;
+const SUN_LETTERS = new Set([... "تثدذرزسشصضطظلن"]);
+const PUNCTUATION = /[،؛:,.!?؟()[\]{}«»“”"']/gu;
+const LONG_VOWELS = new Set(["ا", "ى", "و", "ي"]);
+
+export function normalizeProsodyInput(input) {
+  if (typeof input !== "string") throw new TypeError("يجب إدخال نص عربي.");
+  return input.normalize("NFC")
+    .replace(/[ـ\u200B-\u200F\uFEFF]/gu, "")
+    .replace(PUNCTUATION, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+function splitClusters(word) {
+  const result = [];
+  for (const char of word) {
+    if (ARABIC_LETTER.test(char) && !MARKS.has(char)) {
+      result.push({ letter: char, marks: [] });
+    } else if (MARKS.has(char) && result.length) {
+      result[result.length - 1].marks.push(char);
+    }
+  }
+  return result;
+}
+
+function isLongCarrier(clusters, index) {
+  const current = clusters[index];
+  const previous = clusters[index - 1];
+  if (!current || !previous || current.marks.length) return false;
+  const vowel = previous.marks.find(mark => SHORT_VOWELS.has(mark));
+  return (current.letter === "ا" || current.letter === "ى") && vowel === "\u064E"
+    || current.letter === "و" && vowel === "\u064F"
+    || current.letter === "ي" && vowel === "\u0650";
+}
+
+function scanWord(word, wordIndex, isFirstWord, options, issues) {
+  const clusters = splitClusters(word);
+  const bits = [];
+  const trace = [];
+  if (!clusters.length) return { bits, trace };
+
+  // Hamzat al-wasl is pronounced only at the beginning of connected speech.
+  let start = 0;
+  if (!isFirstWord && clusters[0]?.letter === "ا" && !clusters[0].marks.length) {
+    start = 1;
+  }
+
+  // In al- + solar consonant, the lam is assimilated; the solar letter must
+  // carry shadda in a fully vocalized input.
+  if (clusters[start]?.letter === "ا" && clusters[start + 1]?.letter === "ل") {
+    const next = clusters[start + 2];
+    if (next && SUN_LETTERS.has(next.letter)) {
+      if (!next.marks.includes("\u0651")) {
+        issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
+      }
+      start += 2;
+    } else {
+      // Moon-letter article: alif is wasl after the first word; lam is pronounced.
+      if (!isFirstWord) start += 1;
+    }
+  }
+
+  for (let i = start; i < clusters.length; i += 1) {
+    const unit = clusters[i];
+    const next = clusters[i + 1];
+    const previous = clusters[i - 1];
+    const { letter, marks } = unit;
+
+    if (isLongCarrier(clusters, i)) {
+      bits.push("0");
+      trace.push({ bit: "0", letter, reason: "long-vowel", wordIndex });
+      continue;
+    }
+
+    const hasShadda = marks.includes("\u0651");
+    const vowel = marks.find(mark => SHORT_VOWELS.has(mark));
+    const tanweenMark = marks.find(mark => TANWEEN.has(mark));
+    const hasSukun = marks.includes("\u0652");
+
+    if (hasShadda) {
+      bits.push("0");
+      trace.push({ bit: "0", letter, reason: "shadda-first", wordIndex });
+    }
+
+    if (tanweenMark) {
+      bits.push("1", "0");
+      trace.push({ bit: "1", letter, reason: "tanween-vowel", wordIndex });
+      trace.push({ bit: "0", letter: "ن", reason: "tanween-nun", wordIndex });
+      continue;
+    }
+
+    if (vowel) {
+      bits.push("1");
+      trace.push({ bit: "1", letter, reason: "short-vowel", wordIndex });
+      continue;
+    }
+
+    if (hasSukun) {
+      bits.push("0");
+      trace.push({ bit: "0", letter, reason: "sukun", wordIndex });
+      continue;
+    }
+
+    // Bare alif at the beginning of connected speech is a wasl carrier and
+    // has already been removed above. Other bare consonants are ambiguous.
+    if (LONG_VOWELS.has(letter) && !marks.length) {
+      if (letter === "ا" || letter === "ى") {
+        issues.push({ code: "UNRESOLVED_ALIF", wordIndex, message: "ألف غير محسومة: قد تكون همزة وصل أو حرف مد." });
+      } else {
+        issues.push({ code: "UNRESOLVED_MADD", wordIndex, message: "واو أو ياء بلا حركة سابقة واضحة؛ يلزم ضبط النطق." });
+      }
+    } else {
+      issues.push({ code: "MISSING_VOWEL", wordIndex, letter, message: "حرف غير مشكول؛ لا يمكن الجزم بحركته أو سكونه." });
+    }
+  }
+
+  // Optional pause reading: the last short-vowelled consonant is made still.
+  if (options.pauseAtEnd && trace.length) {
+    const last = trace[trace.length - 1];
+    if (last.bit === "1" && last.reason === "short-vowel") {
+      bits[bits.length - 1] = "0";
+      last.bit = "0";
+      last.reason = "pause-sukun";
+    }
+  }
+
+  return { bits, trace };
+}
+
+export function scanHemistich(input, options = {}) {
+  const normalized = normalizeProsodyInput(input);
+  if (!normalized) {
+    return { normalized, pattern: "", trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
+  }
+  const words = normalized.split(" ");
+  const issues = [];
+  const trace = [];
+  const bits = [];
+
+  words.forEach((word, index) => {
+    const result = scanWord(word, index, index === 0, {
+      pauseAtEnd: options.pauseAtEnd !== false
+    }, issues);
+    bits.push(...result.bits);
+    trace.push(...result.trace);
+  });
+
+  return {
+    normalized,
+    words,
+    pattern: bits.join(""),
+    trace,
+    issues,
+    ready: issues.length === 0 && bits.length > 0,
+    notation: "1 = متحرك، 0 = ساكن"
+  };
+}
+
+// The ten classical feet and their canonical binary patterns.
+export const FOOT_CATALOG = Object.freeze({
+  faulun: { name: "فعولن", pattern: "11010" },
+  failun: { name: "فاعلن", pattern: "10110" },
+  mafailun: { name: "مفاعيلن", pattern: "1101010" },
+  mustafilun: { name: "مستفعلن", pattern: "1010110" },
+  mutafailun: { name: "متفاعلن", pattern: "1110110" },
+  mafaalatun: { name: "مفاعلتن", pattern: "1101110" },
+  mafoolatu: { name: "مفعولاتُ", pattern: "1010101" },
+  failatun: { name: "فاعلاتن", pattern: "1011010" },
+  mustafeilun: { name: "مستفعِ لن", pattern: "1010110" },
+  failatun_mafruq: { name: "فاعِ لاتن", pattern: "1011010" }
+});
+
+// Canonical half-line forms. These are starting grammars, not an exhaustive
+// encoding of every licensed cadence, rare form, or school-specific variation.
+export const METER_CATALOG = Object.freeze([
+  { key: "tawil", name: "الطويل", feet: ["faulun", "mafailun", "faulun", "mafailun"] },
+  { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
+  { key: "basit", name: "البسيط", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
+  { key: "wafir", name: "الوافر", feet: ["mafaalatun", "mafaalatun", "faulun"] },
+  { key: "kamil", name: "الكامل", feet: ["mutafailun", "mutafailun", "mutafailun"] },
+  { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
+  { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
+  { key: "ramal", name: "الرمل", feet: ["failatun", "failatun", "failatun"] },
+  { key: "saree", name: "السريع", feet: ["mustafilun", "mustafilun", "mafoolatu"] },
+  { key: "munsarih", name: "المنسرح", feet: ["mustafilun", "mafoolatu", "mustafilun"] },
+  { key: "khafif", name: "الخفيف", feet: ["failatun", "mustafeilun", "failatun"] },
+  { key: "mudari", name: "المضارع", feet: ["mafailun", "failatun_mafruq"] },
+  { key: "muqtadib", name: "المقتضب", feet: ["mafoolatu", "mustafilun"] },
+  { key: "mujtath", name: "المجتث", feet: ["mustafeilun", "failatun"] },
+  { key: "mutaqarib", name: "المتقارب", feet: ["faulun", "faulun", "faulun", "faulun"] },
+  { key: "mutadarik", name: "المتدارك", feet: ["failun", "failun", "failun", "failun"] }
+]);
+
+function footVariants(footKey, position, count) {
+  const base = FOOT_CATALOG[footKey].pattern;
+  const variants = [{ pattern: base, rule: "سالمة" }];
+  const addDelete = (index, rule) => {
+    if (index < base.length && base[index] === "0") {
+      variants.push({ pattern: base.slice(0, index) + base.slice(index + 1), rule });
+    }
+  };
+  const addTaskeen = (index, rule) => {
+    if (index < base.length && base[index] === "1") {
+      variants.push({ pattern: base.slice(0, index) + "0" + base.slice(index + 1), rule });
+    }
+  };
+
+  // Common hashw zihaf candidates, constrained by the foot structure.
+  if (["failun", "failatun", "mustafilun", "mustafeilun", "mafoolatu", "mutafailun"].includes(footKey)) addDelete(1, "الخبن");
+  if (["mustafilun", "mafoolatu"].includes(footKey)) addDelete(3, "الطي");
+  if (["faulun", "mafailun"].includes(footKey)) addDelete(4, "القبض");
+  if (["mafailun", "failatun", "mustafeilun"].includes(footKey)) addDelete(6, "الكف");
+  if (footKey === "mutafailun") addTaskeen(1, "الإضمار");
+  if (footKey === "mafaalatun") addTaskeen(4, "العصب");
+
+  // Ending-only cadences. The exact licensing depends on meter and position;
+  // matches are therefore presented as candidates pending scholar-reviewed rules.
+  if (position === count - 1) {
+    if (base.endsWith("10")) variants.push({ pattern: base.slice(0, -2), rule: "الحذف (احتمال)" });
+    if (base.endsWith("110")) variants.push({ pattern: base.slice(0, -2) + "0", rule: "القطع (احتمال)" });
+    if (base.endsWith("10")) variants.push({ pattern: base.slice(0, -1), rule: "القصر (احتمال)" });
+    if (footKey === "mutafailun") variants.push({ pattern: base.slice(0, -3), rule: "الحذذ (احتمال)" });
+    if (footKey === "mafaalatun") variants.push({ pattern: "11010", rule: "القطف (احتمال)" });
+  }
+
+  const seen = new Set();
+  return variants.filter(item => {
+    const key = item.pattern + "|" + item.rule;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function matchMeterPattern(pattern, meter) {
+  const paths = [];
+  function visit(footIndex, cursor, feet) {
+    if (paths.length >= 8) return;
+    if (footIndex === meter.feet.length) {
+      if (cursor === pattern.length) paths.push(feet);
+      return;
+    }
+    const key = meter.feet[footIndex];
+    for (const variant of footVariants(key, footIndex, meter.feet.length)) {
+      if (pattern.startsWith(variant.pattern, cursor)) {
+        visit(footIndex + 1, cursor + variant.pattern.length, [
+          ...feet,
+          {
+            base: FOOT_CATALOG[key].name,
+            actual: variant.pattern,
+            rule: variant.rule,
+            start: cursor,
+            end: cursor + variant.pattern.length
+          }
+        ]);
+      }
+    }
+  }
+  visit(0, 0, []);
+  return paths;
+}
+
+export function identifyMeters(scan, options = {}) {
+  if (!scan?.ready) {
+    return {
+      status: "needs-vocalization",
+      message: "لا يمكن تحديد البحر قبل ضبط الحركات والسكنات.",
+      candidates: []
+    };
+  }
+
+  const meters = options.meter
+    ? METER_CATALOG.filter(item => item.key === options.meter || item.name === options.meter)
+    : METER_CATALOG;
+
+  const candidates = [];
+  for (const meter of meters) {
+    const parses = matchMeterPattern(scan.pattern, meter);
+    if (parses.length) {
+      candidates.push({
+        key: meter.key,
+        name: meter.name,
+        parses: parses.map(feet => ({
+          feet,
+          variations: feet.filter(foot => foot.rule !== "سالمة").map(foot => foot.rule)
+        }))
+      });
+    }
+  }
+
+  return {
+    status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-exact-match",
+    message: candidates.length === 1
+      ? "توافق وزني محتمل؛ يلزم التحقق من مواضع الزحافات والعلل."
+      : candidates.length > 1
+        ? "ظهر أكثر من احتمال وزني؛ لا يمكن ترجيح بحر واحد بهذه المرحلة."
+        : "لم يظهر تطابق مع الصور المبرمجة حاليًا؛ لا يعني ذلك وحده أن الشطر مكسور.",
+    candidates,
+    coverage: "قوالب أساسية وبعض التغييرات الشائعة؛ ليست قاعدة عروضية نهائية."
+  };
+}
+
+export function analyzeHemistich(input, options = {}) {
+  const scan = scanHemistich(input, options);
+  const identification = identifyMeters(scan, options);
+  return { ...scan, identification };
+}
