@@ -6,6 +6,7 @@ import {
   analyzeVerse,
   analyzePoem,
   identifyMeters,
+  areMeterHemistichParsesCompatible,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
@@ -231,4 +232,53 @@ test("Tawil allows qabd in arud and deletion only in darb", () => {
     { meter: "tawil", role: "arud" }
   );
   assert.equal(wrongRole.candidates.length, 0, "a darb-only cadence is not licensed as arud");
+});
+
+
+test("mudari monitoring requires exactly one of qabd or kaff in the opening mafailun", () => {
+  const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
+  const first = FOOT_CATALOG.mafailun.pattern;
+  const final = FOOT_CATALOG.failatun_mafruq.pattern;
+  const qabdPattern = remove(first, 4) + final;
+  const kaffPattern = remove(first, 6) + final;
+  const unchangedPattern = first + final;
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const qabd = identifyMeters(scan(qabdPattern), { meter: "mudari", role: "arud" });
+  const kaff = identifyMeters(scan(kaffPattern), { meter: "mudari", role: "arud" });
+  const unchanged = identifyMeters(scan(unchangedPattern), { meter: "mudari", role: "arud" });
+  assert.ok(qabd.candidates.some(candidate => candidate.key === "mudari"));
+  assert.ok(kaff.candidates.some(candidate => candidate.key === "mudari"));
+  assert.equal(unchanged.candidates.length, 0);
+});
+
+test("mudari allows kaff in fail-latun-mafruq at arud but not at darb", () => {
+  const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
+  const first = remove(FOOT_CATALOG.mafailun.pattern, 4);
+  const finalKaff = remove(FOOT_CATALOG.failatun_mafruq.pattern, 6);
+  const pattern = first + finalKaff;
+  const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
+  assert.ok(identifyMeters(scan, { meter: "mudari", role: "arud" }).candidates.some(c => c.key === "mudari"));
+  assert.equal(identifyMeters(scan, { meter: "mudari", role: "darb" }).candidates.length, 0);
+});
+
+test("muqtadib monitoring requires khabn or tayy, and its ending must be tayy", () => {
+  const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
+  const first = FOOT_CATALOG.mafoolatu.pattern;
+  const final = FOOT_CATALOG.mustafilun.pattern;
+  const khabnAndTayy = remove(first, 1) + remove(final, 3);
+  const unchangedFirst = first + remove(final, 3);
+  const unchangedEnding = remove(first, 1) + final;
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  assert.ok(identifyMeters(scan(khabnAndTayy), { meter: "muqtadib", role: "arud" }).candidates.some(c => c.key === "muqtadib"));
+  assert.equal(identifyMeters(scan(unchangedFirst), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
+  assert.equal(identifyMeters(scan(unchangedEnding), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
+});
+
+test("mudari cross-hemistich monitoring requires qabd and kaff to alternate", () => {
+  const parse = rule => ({ feet: [{ rule }] });
+  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("القبض"), parse("الكف")), true);
+  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("الكف"), parse("القبض")), true);
+  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("القبض"), parse("القبض")), false);
+  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("الكف"), parse("الكف")), false);
+  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("سالمة"), parse("القبض")), false);
 });
