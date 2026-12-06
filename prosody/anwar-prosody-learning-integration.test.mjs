@@ -23,6 +23,7 @@ test("the versioned offline shell precaches the new internal learning module", a
   const worker = await read("../service-worker.js");
   assert.match(worker, /anwar-shell-2026-12-06-v344/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
+  assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
 });
 
 test("the grammar no longer refers to unapproved external books or websites", async () => {
