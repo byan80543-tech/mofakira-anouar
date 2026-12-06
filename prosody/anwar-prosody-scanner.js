@@ -320,7 +320,12 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
-    if (review?.status === "explicitly-prohibited-by-source") return;
+    if ([
+      "explicitly-prohibited-by-source",
+      "source-attested-contextual-not-enabled",
+      "source-disputed-alias-not-enabled"
+    ].includes(review?.status)) return;
+    if (review?.status === "source-attested-needs-half-line-context" && role !== "arud") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
     // Learned permissions are form-specific: a rule verified for the full
     // meter must not silently authorize its majzu form, or the reverse.

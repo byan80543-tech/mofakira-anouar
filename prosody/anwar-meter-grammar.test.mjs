@@ -16,7 +16,9 @@ import {
   METER_FOOT_VARIANT_POLICIES,
   METER_REQUIRED_FOOT_RULES,
   METER_ADJACENT_FOOT_POLICIES,
-  areMeterFootSequenceCompatible
+  areMeterFootSequenceCompatible,
+  METER_CADENCE_MATRIX,
+  getMeterCadenceMatrixEntry
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -36,6 +38,64 @@ test("segmentation policy classifies all sixteen meters without conflating shatr
 });
 
 
+
+test("cadence matrix covers all sixteen meter families and every listed form has arud and darb", () => {
+  assert.deepEqual(Object.keys(METER_CADENCE_MATRIX).sort(), Object.keys(METER_FORM_POLICIES).sort());
+  assert.equal(Object.keys(METER_CADENCE_MATRIX).length, 16);
+  for (const [meterKey, meter] of Object.entries(METER_CADENCE_MATRIX)) {
+    assert.ok(meter.name, meterKey + " name");
+    assert.ok(meter.evidenceIds.length > 0, meterKey + " evidence");
+    assert.ok(meter.forms.length > 0, meterKey + " forms");
+    for (const form of meter.forms) {
+      assert.ok(form.arud.length > 0, meterKey + " " + form.form + " arud");
+      assert.ok(form.darb.length > 0, meterKey + " " + form.form + " darb");
+      for (const cadence of [...form.arud, ...form.darb]) {
+        assert.ok(cadence.name && cadence.output, meterKey + " cadence label/output");
+      }
+    }
+  }
+});
+
+
+test("every cadence matrix evidence ID resolves to an approved study-ledger entry", () => {
+  const ids = new Set(PROSODY_STUDY_ENTRIES.map(entry => entry.id));
+  for (const [meterKey, meter] of Object.entries(METER_CADENCE_MATRIX)) {
+    for (const evidenceId of meter.evidenceIds) {
+      assert.ok(ids.has(evidenceId), meterKey + " missing evidence " + evidenceId);
+    }
+  }
+  assert.equal(METER_CADENCE_MATRIX.mutadarik.sourceStatus, "source-attested-with-cause-dispute");
+});
+
+
+test("cadence matrix form labels agree with the independent tajzia policy", () => {
+  for (const [meterKey, policy] of Object.entries(METER_FORM_POLICIES)) {
+    const forms = new Set(METER_CADENCE_MATRIX[meterKey].forms.map(item => item.form));
+    if (policy.tajzia === "obligatory") assert.ok(forms.has("مجزوء"), meterKey + " obligatory majzu");
+    if (policy.tajzia === "prohibited") assert.ok(forms.has("تام"), meterKey + " full form");
+    if (policy.tajzia === "permissible") {
+      assert.ok(forms.has("تام"), meterKey + " full form");
+      assert.ok(forms.has("مجزوء"), meterKey + " majzu form");
+    }
+  }
+  assert.ok(METER_CADENCE_MATRIX.madid.forms[0].notes.some(note => note.includes("يسمي عتيق")));
+});
+
+test("cadence matrix preserves contextual restrictions and source disputes", () => {
+  const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام")[0];
+  assert.ok(mutaqarib);
+  assert.equal(mutaqarib.darb.some(item => item.rule === "القبض"), false);
+  const mutadarik = getMeterCadenceMatrixEntry("mutadarik", "تام")[0];
+  assert.equal(mutadarik.arud[0].name, "صحيحة");
+  assert.equal(mutadarik.darb[0].name, "صحيح");
+  assert.ok(mutadarik.notes.some(note => note.includes("لا ينشئ عروضًا أو ضربًا إضافيًا")));
+  assert.equal(getMeterCadenceMatrixEntry("mutadarik", "مجزوء")[0].darb.length, 3);
+  assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
+  assert.equal(getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء")[0].arud[0].rule, "الحذف");
+  assert.equal(getMeterCadenceMatrixEntry("basit", "مجزوء").length, 2);
+  assert.equal(getMeterCadenceMatrixEntry("kamil", "تام").length, 2);
+});
+
 test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", () => {
   assert.equal(METER_ADJACENT_FOOT_POLICIES.khafif.length, 2);
   const feet = (a, b, c) => [
@@ -52,6 +112,15 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
 test("explicitly prohibited changes are not licensed", () => {
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
+});
+
+
+test("contextual and disputed rules cannot become runtime licenses without their missing conditions", () => {
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "القبض"), null);
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);
+  assert.ok(getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي"));
+  assert.equal(getMeterRuleReviewNote("basit", "hashw", "mustafilun", "الطي").status, "source-attested-needs-half-line-context");
+  assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
 });
 
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {

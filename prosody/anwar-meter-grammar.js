@@ -433,6 +433,13 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     note: "القسطاس ينص على منع الطي في مستفع لن في الخفيف."
   },
   {
+    meterKey: "mutadarik", location: "hashw", footKey: "failun", rule: "القطع",
+    status: "source-disputed-alias-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
+    evidenceIds: ["qistas-rakd-mutadarik-alias", "ahda-mutadarik-arud-darb-p73"],
+    note: "صورة فعلن في المتدارك لها تفسيرات اصطلاحية متعددة: التشعيث أو القطع أو الإضمار بعد الخبن. لا يُنشأ ترخيص مستقل باسم القطع حتى لا تتكرر الصورة نفسها بأسماء متعارضة؛ يعتمد المحرك الصورة الصوتية الموثقة دون مضاعفة التحليل."
+  },
+  {
     meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الخبل",
     status: "explicitly-prohibited-by-source",
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
@@ -460,7 +467,7 @@ const LOCATION_LABELS = Object.freeze({
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
-  if (review?.status === "explicitly-prohibited-by-source") return null;
+  if (["explicitly-prohibited-by-source", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
     : meterKey;
@@ -522,6 +529,188 @@ export const PROSODY_WITNESSES = Object.freeze([
     evidenceKind: "poem-attribution-and-text"
   }
 ]);
+
+
+const cadence = (name, output, rule = null, status = "source-attested") =>
+  Object.freeze({ name, output, rule, status });
+const cadenceForm = (form, arud, darb, notes = []) => Object.freeze({
+  form,
+  arud: Object.freeze(arud),
+  darb: Object.freeze(darb),
+  notes: Object.freeze(notes)
+});
+
+// Reference matrix for the sixteen meter families. It records cadence
+// pairings by form; it is not a blanket permission table. Runtime permissions
+// remain restricted by METER_RULE_LICENSES and METER_FORM_RULE_LICENSES.
+export const METER_CADENCE_MATRIX = Object.freeze({
+  tawil: Object.freeze({
+    name: "الطويل", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-tawil-base-and-arud-p28", "mizan-tawil-arud-paired", "qistas-tawil-arud-and-darb"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("مقبوضة", "مفاعلن", "القبض")],
+        [cadence("مقبوض", "مفاعلن", "القبض"), cadence("محذوف", "مفاعلْ", "الحذف"), cadence("صحيح", "مفاعيلن")])
+    ])
+  }),
+  madid: Object.freeze({
+    name: "المديد", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-madid-forms-p39", "qistas-madid-structures"],
+    forms: Object.freeze([
+      cadenceForm("مجزوء",
+        [cadence("صحيحة", "فاعلاتن"), cadence("محذوفة", "فاعلن", "الحذف"), cadence("محذوفة مخبونة", "فعِلن", "الحذف والخبن")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مقصور", "فاعلاتْ", "القصر"), cadence("محذوف مخبون", "فعِلن", "الحذف والخبن")],
+        ["يسمي عتيق الصورة المستعملة ذات الثلاث تفعيلات في الشطر مديدًا تامًا؛ ويصنفها جدول التجزئة الدائري واجبة الجزء. حُفظ الاسمان دون تغيير بنية الوزن.", "في الحشو معاقبة بين كف فاعلاتن وخبن فاعلن؛ لا يجتمع الحذفان في الزوج المتجاور."])
+    ])
+  }),
+  basit: Object.freeze({
+    name: "البسيط", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("مخبونة", "فعِلن", "الخبن")],
+        [cadence("مخبون", "فعِلن", "الخبن"), cadence("مقطوع", "فاعلْ", "القطع")]),
+      cadenceForm("مجزوء", [cadence("مقطوعة", "مستفعلْ", "القطع")], [cadence("صحيح", "مستفعلن")]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
+        [cadence("صحيح", "مستفعلن"), cadence("مذيل", "مستفعلان", "التذييل"), cadence("مقطوع", "مستفعلْ", "القطع")]),
+      cadenceForm("مخلع", [cadence("مخلعة", "فعولن", "الخبن والقطع")], [cadence("مخلع", "فعولن", "الخبن والقطع")])
+    ])
+  }),
+  wafir: Object.freeze({
+    name: "الوافر", sourceStatus: "source-attested",
+    evidenceIds: ["ahda-wafir-qutuf-and-majzu-forms-p37", "qistas-wafir-hashw-and-endings"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعلْتن", "العصب")],
+        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")])
+    ])
+  }),
+  kamil: Object.freeze({
+    name: "الكامل", sourceStatus: "source-attested",
+    evidenceIds: ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("صحيحة", "متفاعلن")],
+        [cadence("صحيح", "متفاعلن"), cadence("مقطوع", "متفاعلْ", "القطع"), cadence("أحذ مضمر", "متْفا", "الحذذ والإضمار")]),
+      cadenceForm("تام", [cadence("حذاء", "متَفا", "الحذذ")],
+        [cadence("أحذ", "متَفا", "الحذذ"), cadence("أحذ مضمر", "متْفا", "الحذذ والإضمار")]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "متفاعلن")],
+        [cadence("صحيح", "متفاعلن"), cadence("مقطوع", "متفاعلْ", "القطع"), cadence("مذيل", "متفاعلان", "التذييل"), cadence("مرفل", "متفاعلاتن", "الترفيل")])
+    ])
+  }),
+  hazaj: Object.freeze({
+    name: "الهزج", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-hazaj-majzu-and-qabd-position"],
+    forms: Object.freeze([
+      cadenceForm("مجزوء", [cadence("صحيحة", "مفاعيلن")],
+        [cadence("صحيح", "مفاعيلن"), cadence("محذوف", "مفاعلْ", "الحذف")],
+        ["لا يجيز هذا الجدول القبض في العروض أو الضرب؛ موضعه وخلاف الزجاج محفوظان في سجل المراجعة."])
+    ])
+  }),
+  rajaz: Object.freeze({
+    name: "الرجز", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-rajaz-four-forms"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("صحيحة", "مستفعلن")],
+        [cadence("صحيح", "مستفعلن"), cadence("مقطوع", "مستفعلْ", "القطع")]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")], [cadence("صحيح", "مستفعلن")])
+    ]),
+    otherStructures: Object.freeze(["مشطور", "منهوك"])
+  }),
+  ramal: Object.freeze({
+    name: "الرمل", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-ramal-structures"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("محذوفة", "فاعلن", "الحذف"), cadence("صحيحة في التصريع", "فاعلاتن", null, "first-verse-only")],
+        [cadence("محذوف", "فاعلن", "الحذف"), cadence("مقصور", "فاعلاتْ", "القصر"), cadence("صحيح", "فاعلاتن")]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "فاعلاتن")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مسبغ", "فاعلاتان", "التسبيغ"), cadence("محذوف", "فاعلن", "الحذف")])
+    ])
+  }),
+  saree: Object.freeze({
+    name: "السريع", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-sari-position-restrictions"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("مطوية مكسوفة", "فاعلن", "الطي والكسف")],
+        [cadence("مطوي مكسوف", "فاعلن", "الطي والكسف"), cadence("أصلم", "فعْلن", "الصلم"), cadence("مطوي موقوف", "مفعلاتْ", "الطي والوقف")]),
+      cadenceForm("تام", [cadence("مخبولة مكسوفة", "فعَلن", "الخبل والكسف")],
+        [cadence("مخبول مكسوف", "فعَلن", "الخبل والكسف"), cadence("أصلم", "فعْلن", "الصلم")])
+    ]),
+    otherStructures: Object.freeze(["مشطور: موقوف أو مكسوف"])
+  }),
+  munsarih: Object.freeze({
+    name: "المنسرح", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-munsarih-buildings-and-khabl-position"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("مطوية", "مستعلن", "الطي")],
+        [cadence("مطوي", "مستعلن", "الطي"), cadence("مقطوع", "مستفعلْ", "القطع")])
+    ]),
+    otherStructures: Object.freeze(["منهوك: الوقف أو الكسف في مفعولات"])
+  }),
+  khafif: Object.freeze({
+    name: "الخفيف", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-khafif-full-forms-p99-100", "ateeq-khafif-majzu-p102", "qistas-khafif-no-tayy-in-mustafeilun", "ahda-khafif-muaqaba-between-middle-and-final"],
+    forms: Object.freeze([
+      cadenceForm("تام",
+        [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن"), cadence("مشعثة في التصريع", "فالاتن", "التشعيث", "first-verse-only")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("محذوف", "فاعلن", "الحذف"), cadence("مشعث", "فالاتن", "التشعيث")],
+        ["التشعيث في الضرب، وفي العروض عند التصريع فقط؛ الكف في فاعلاتن قبيح شاذ. لا طي ولا خبل في مستفع لن. تطبق المعاقبة على زوجي الأسباب المتجاورين الموثقين."]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "مستفع لن"), cadence("مخبونة", "متفع لن", "الخبن")],
+        [cadence("صحيح", "مستفع لن"), cadence("مخبون مقصور", "متفع لْ", "الخبن والقصر"), cadence("مخبون", "متفع لن", "الخبن")])
+    ])
+  }),
+  mudari: Object.freeze({
+    name: "المضارع", sourceStatus: "source-attested",
+    evidenceIds: ["qistas-mudari-majzu-muraqaba-and-kaf"],
+    forms: Object.freeze([
+      cadenceForm("مجزوء", [cadence("صحيحة", "فاع لاتن")], [cadence("صحيح", "فاع لاتن")],
+        ["الحشو مفاعيلن لا تستعمل سالمة؛ يجب القبض أو الكف بالمراقبة."])
+    ])
+  }),
+  muqtadib: Object.freeze({
+    name: "المقتضب", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-muqtadab-form-p110-111", "mizan-muqtadib-final-tayy"],
+    forms: Object.freeze([
+      cadenceForm("مجزوء", [cadence("مطوية وجوبًا", "مفتعلن", "الطي")], [cadence("مطوي وجوبًا", "مفتعلن", "الطي")],
+        ["الطي لازم في مستفعلن الأخيرة من الصدر والعجز؛ لا يمدد إلى الحشو."])
+    ])
+  }),
+  mujtath: Object.freeze({
+    name: "المجتث", sourceStatus: "source-attested",
+    evidenceIds: ["ateeq-mujtath-khabn-only-p116", "qistas-mujtath-majzu-and-allowed-changes"],
+    forms: Object.freeze([
+      cadenceForm("مجزوء", [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("مشعث", "فالاتن", "التشعيث")],
+        ["مستفع لن في الحشو تقبل الخبن ولا تقبل الطي."])
+    ])
+  }),
+  mutaqarib: Object.freeze({
+    name: "المتقارب", sourceStatus: "source-attested-with-dispute",
+    evidenceIds: ["qistas-mutaqarib-qabd-dispute"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("صحيحة", "فعولن"), cadence("مقبوضة", "فعول", "القبض"), cadence("محذوفة", "فعَلْ", "الحذف")],
+        [cadence("صحيح", "فعولن"), cadence("محذوف", "فعَلْ", "الحذف"), cadence("مقصور", "فعولْ", "القصر"), cadence("أبتر", "فعْ", "البتر")],
+        ["القبض لا يدخل الضرب. يعتمد المحرك منع قبض التفعيلة السابقة مباشرة للضرب المحذوف أو الأبتر على مذهب الخليل، مع حفظ الخلاف."]),
+      cadenceForm("مجزوء", [cadence("محذوفة", "فعَلْ", "الحذف")],
+        [cadence("محذوف", "فعَلْ", "الحذف"), cadence("أبتر", "فعْ", "البتر")])
+    ])
+  }),
+  mutadarik: Object.freeze({
+    name: "المتدارك", sourceStatus: "source-attested-with-cause-dispute",
+    evidenceIds: ["ateeq-mutadarik-forms-p130", "qistas-rakd-mutadarik-alias", "ahda-mutadarik-arud-darb-p73"],
+    forms: Object.freeze([
+      cadenceForm("تام", [cadence("صحيحة", "فاعلن")], [cadence("صحيح", "فاعلن")],
+        ["صورة فعلن قد تفسر بالتشعيث أو القطع أو الإضمار بعد الخبن؛ الخلاف في تسمية التغيير لا ينشئ عروضًا أو ضربًا إضافيًا."]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "فاعلن")],
+        [cadence("صحيح", "فاعلن"), cadence("مخبون مرفل", "فعلاتن", "الخبن والترفيل"), cadence("مذيل", "فاعلان", "التذييل")])
+    ])
+  })
+});
+
+export function getMeterCadenceMatrixEntry(meterKey, form) {
+  const canonicalMeterKey = meterKey.endsWith("-majzu")
+    ? meterKey.replace("-majzu", "")
+    : meterKey;
+  const meter = METER_CADENCE_MATRIX[canonicalMeterKey];
+  return meter?.forms.filter(item => item.form === form) ?? [];
+}
 
 export const RULE_COVERAGE = Object.freeze({
   status: "provisional-pending-seven-book-verification",

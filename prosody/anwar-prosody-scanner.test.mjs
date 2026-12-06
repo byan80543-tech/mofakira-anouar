@@ -145,6 +145,41 @@ test("khafif rejects mu'aqaba violations at both adjacent boundaries and ignores
   assert.equal(learned.candidates.length, 0);
 });
 
+
+
+test("basit tayy is enabled only in the sadr where the source allows it", () => {
+  const base = FOOT_CATALOG.mustafilun.pattern;
+  const tayy = base.slice(0, 3) + base.slice(4);
+  const failun = FOOT_CATALOG.failun.pattern;
+  const pattern = tayy + failun + base + failun;
+  const learnedRules = [{ meterKey: "basit", footKey: "mustafilun", location: "hashw", change: "الطي" }];
+  const sadr = identifyMeters(
+    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+    { meter: "basit", role: "arud", learnedRules }
+  );
+  const ajuz = identifyMeters(
+    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+    { meter: "basit", role: "darb", learnedRules }
+  );
+  assert.ok(sadr.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0].rule === "الطي")));
+  assert.equal(ajuz.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0].rule === "الطي")), false);
+});
+
+test("learned rules cannot bypass contextual-only restrictions in the hazaj", () => {
+  const base = FOOT_CATALOG.mafailun.pattern;
+  const qabd = base.slice(0, -1);
+  const pattern = qabd + base;
+  const result = identifyMeters(
+    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+    {
+      meter: "hazaj",
+      role: "arud",
+      learnedRules: [{ meterKey: "hazaj", footKey: "mafailun", location: "hashw", change: "القبض" }]
+    }
+  );
+  assert.equal(result.candidates.length, 0);
+});
+
 test("mutadarik distinguishes khabn and tashith in its hashw", () => {
   const base = FOOT_CATALOG.failun.pattern;
   const khabn = base.slice(0, 1) + base.slice(2);
