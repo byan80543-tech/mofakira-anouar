@@ -67,9 +67,9 @@ test('attack vocabulary is review-only and never blocks ordinary words',()=>{
   assert.notEqual(shield.inspect(value).status,'blocked',value);
  }
 });
-test('blocks executable payload forms but permits benign technology names',()=>{
+test('programming vocabulary remains writable or review-only outside active HTML',()=>{
  for(const value of ['vbscript:alert(1)','eval(alert(1))','document.cookie','innerHTML=payload','outerHTML=payload','onerror=alert(1)','onload=alert(1)']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.notEqual(shield.inspect(value).status,'blocked',value);
  }
  for(const value of ['JavaScript','javascript','SQL','HTML','innerHTML','onerror','الحماية','الجلسة']){
   assert.equal(shield.inspect(value).status,'clean',value);
@@ -83,10 +83,14 @@ test('accepts standalone global words while blocking complete SQL and shell atta
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
-test('blocks common XSS and malicious URLs',()=>{
- for(const value of ['<script>alert(1)</script>','<img src=x onerror=alert(1)>','javascript:alert(1)','<svg onload=alert(1)>','https://example.test/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E','https://example.test/%2e%2e/%2e%2e/etc/passwd']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+test('blocks active HTML clipboard payloads but permits literal code examples',()=>{
+ for(const value of ['<script>alert(1)</script>','<svg onload=alert(1)>','<iframe srcdoc="<script>alert(1)</script>"></iframe>','<img src=x onerror=alert(1)>','<a href="javascript:alert(1)">x</a>']){
+  assert.equal(shield.inspect(value,{html:true}).status,'blocked',value);
  }
+ for(const value of ['<script>alert(1)</script>','<img src=x>','javascript:alert(1)','document.cookie','onerror=alert(1)']){
+  assert.notEqual(shield.inspect(value).status,'blocked',value);
+ }
+ assert.equal(shield.inspect('<p>Ordinary HTML paragraph</p>',{html:true}).status,'clean');
 });
 test('blocks deceptive URL authorities, redirect chains, reserved hosts, IDN and test-net addresses',()=>{
  for(const value of [
@@ -250,7 +254,7 @@ test('review-only patterns remain writable and expose metadata without storing n
 /* Exercise the actual capture-phase event handlers, including contenteditable.
    This catches the regression where the browser warning appeared but the editor
    still retained the text because contenteditable has no .value property. */
-test('contenteditable: permits attack vocabulary but blocks active executable markup',()=>{
+test('contenteditable: permits attack vocabulary and literal HTML code samples',()=>{
  const handlers={};
  const doc={
   handlers,
@@ -324,18 +328,14 @@ test('contenteditable: permits attack vocabulary but blocks active executable ma
   handlers.input(event(editor,{inputType:'insertText'}));
  }
  const safeText=editor.textContent;
- for(const character of '<script'){
+ for(const character of '<script>alert(1)</script>'){
   const before=event(editor,{data:character,inputType:'insertText'});
   handlers.beforeinput(before);
-  if(before.defaultPrevented)break;
+  assert.equal(before.defaultPrevented,false,'literal HTML examples are editable text, not active clipboard markup');
   editor.textContent=editor.textContent+character;
   handlers.input(event(editor,{inputType:'insertText'}));
  }
- const finalCharacter=event(editor,{data:'t',inputType:'insertText'});
- handlers.beforeinput(finalCharacter);
- assert.equal(finalCharacter.defaultPrevented,true,'the character completing an active script element is cancelled');
- assert.equal(finalCharacter.stopped,true,'the rejected input cannot reach later handlers');
- assert.equal(editor.textContent,safeText+'<scrip','the active markup never completes in the editor');
+ assert.equal(editor.textContent,safeText+'<script>alert(1)</script>','the complete literal code example remains in the editor');
 
   const arabicEditor=makeEditor('ب');
   handlers.focusin(event(arabicEditor));
@@ -589,4 +589,20 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
  for(const value of ['..%2fprivate.txt','%2e%2e%2fsecret.txt','%252e%252e%252fprivate.txt']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
+});
+
+
+test('input fallback never clears a note when no verified snapshot exists',()=>{
+ const handlers={};
+ const doc={body:{children:[],appendChild(node){this.children.push(node);}},addEventListener(type,callback,capture){assert.equal(capture,true);handlers[type]=callback;},getElementById(id){return this.body.children.find(node=>node.id===id)||null;},createElement(){return{id:'',style:{},hidden:false,setAttribute(){},textContent:''};}};
+ const eventSandbox={document:doc,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(){},decodeURIComponent,setTimeout(){return 1;},clearTimeout(){},WeakMap,Object,String,Array,RegExp};
+ eventSandbox.globalThis=eventSandbox;
+ vm.runInNewContext(source,eventSandbox,{filename:'anwar-shield-no-snapshot.js'});
+ const editor={nodeType:1,tagName:'DIV',isContentEditable:true,ownerDocument:doc,childNodes:[],parentElement:null,getAttribute(name){return name==='contenteditable'?'true':null;},contains(node){return node===this||this.childNodes.includes(node);},replaceChildren(...nodes){this.childNodes=nodes;nodes.forEach(node=>{node.parentElement=this;});}};
+ const makeText=value=>({nodeType:3,textContent:value,parentElement:editor,cloneNode(){return makeText(this.textContent);}});
+ Object.defineProperty(editor,'textContent',{get(){return this.childNodes.map(node=>node.textContent||'').join('');},set(value){this.replaceChildren(makeText(String(value)));}});
+ Object.defineProperty(editor,'innerText',{get(){return this.textContent;}});
+ editor.textContent='محتوى المستخدم الذي يجب ألا يُمحى';
+ handlers.input({target:editor,inputType:'insertText'});
+ assert.equal(editor.textContent,'محتوى المستخدم الذي يجب ألا يُمحى','a missing snapshot must never cause the whole note to be cleared');
 });
