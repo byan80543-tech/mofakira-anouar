@@ -23,6 +23,13 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
   assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الإضمار"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "القطع"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "التذييل"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الترفيل"));
+  assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "التذييل"), null);
+  assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "التذييل"), null);
   assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "العصب"));
   assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"));
   assert.equal(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "القطف"), null);
