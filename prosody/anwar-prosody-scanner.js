@@ -264,7 +264,8 @@ export const METER_CATALOG = Object.freeze([
   { key: "basit", name: "البسيط", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
   { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
   { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
-  { key: "kamil", name: "الكامل", feet: ["mutafailun", "mutafailun", "mutafailun"] },
+  { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
+  { key: "kamil-majzu", name: "مجزوء الكامل", form: "مجزوء", feet: ["mutafailun", "mutafailun"] },
   { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
   { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
   { key: "ramal", name: "الرمل", feet: ["failatun", "failatun", "failatun"] },
@@ -310,7 +311,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
-    const canonicalMeterKey = meterKey === "wafir-majzu" ? "wafir" : meterKey;
+    const canonicalMeterKey = meterKey === "wafir-majzu" || meterKey === "kamil-majzu"
+      ? meterKey.replace("-majzu", "")
+      : meterKey;
     const learned = learnedRules.some(item =>
       item.meterKey === canonicalMeterKey
       && (item.footKey === footKey || item.footKey === foot.name)
@@ -355,6 +358,16 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       && position === count - 1 && role === "darb") {
     const asab = setPatternBit(base, 4, "0");
     add(asab.slice(0, -2), "القطف");
+  }
+
+  // Majzu Kamil has a sound arud and four attested darb families:
+  // sound (including idmar), maqtu, mudhayyal, and murafal.
+  // These extensions must never be offered by the full six-foot Kamil.
+  if (meterKey === "kamil-majzu" && footKey === "mutafailun"
+      && position === count - 1 && role === "darb") {
+    add(base.slice(0, -2) + "0", "القطع");
+    add(base + "0", "التذييل");
+    add(base + "10", "الترفيل");
   }
 
   // Compound zihaf is built from its exact component positions, then licensed.
