@@ -348,6 +348,24 @@ test('contenteditable: allows attack vocabulary as text while rejecting active m
    handlers.input(event(arabicEditor,{inputType:'insertText'}));
   }
   assert.equal(arabicEditor.textContent,'ب'+marks.join(''),'all individually entered Arabic marks remain in the editor');
+
+ const globalEditor=makeEditor('A');
+ handlers.focusin(event(globalEditor));
+ const globalMarks=['\\u0301','\\u093E','\\u094D','\\u0E31'];
+ for(const mark of globalMarks){
+  const markInput=event(globalEditor,{data:mark,inputType:'insertText'});
+  handlers.beforeinput(markInput);
+  assert.equal(markInput.defaultPrevented,false,'a valid combining mark from another writing system remains typeable');
+  globalEditor.textContent=globalEditor.textContent+mark;
+  handlers.input(event(globalEditor,{inputType:'insertText'}));
+ }
+ assert.equal(globalEditor.textContent,'A'+globalMarks.join(''),'international combining marks remain in the contenteditable field');
+
+ const isolatedMarkEditor=makeEditor('');
+ handlers.focusin(event(isolatedMarkEditor));
+ const isolatedMark=event(isolatedMarkEditor,{data:'\\u0301',inputType:'insertText'});
+ handlers.beforeinput(isolatedMark);
+ assert.equal(isolatedMark.defaultPrevented,true,'combining marks without any visible text remain rejected as invisible-only payloads');
 });
 
 test('contenteditable: rejects malicious paste and drag-drop before insertion',()=>{
@@ -518,6 +536,17 @@ test('global ISO index includes 249 country and territory entries, including rem
  for(const code of ['AQ','AS','AW','AX','BV','CC','CK','CX','FJ','FM','GI','GU','HM','IO','KI','KM','MH','MP','MV','NC','NF','NR','NU','PF','PN','PW','SB','SC','SH','ST','SX','TK','TO','TV','UM','VU','WF','WS','YT']){
   assert.ok(alpha2.has(code),'missing global territory code '+code);
  }
+});
+
+test('preserves official UK subdivision flag emoji while rejecting hidden tag payloads',()=>{
+ const flags=[
+  String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0065,0xE006E,0xE0067,0xE007F),
+  String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0073,0xE0063,0xE0074,0xE007F),
+  String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0077,0xE006C,0xE0073,0xE007F)
+ ];
+ for(const flag of flags)assert.equal(shield.inspect(flag).status,'clean','recognized subdivision flag must remain writable');
+ const arbitraryTag=String.fromCodePoint(0xE0061);
+ assert.equal(shield.inspect('ordinary'+arbitraryTag+'text').status,'blocked','unrecognized Unicode tag payload remains blocked');
 });
 
 test('country and island names are never treated as attack vocabulary',()=>{
