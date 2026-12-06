@@ -276,6 +276,14 @@
   }
   return nodes;
  }
+ const TEXT_CODE_REVIEW_RULES=new Set([
+  'standalone-executable-terms','xss-dangerous-element','xss-event-handler',
+  'xss-javascript-url','xss-html-data-url','xss-css-execution','xss-html-injection',
+  'encoded-executable-markup','sql-union-select','sql-destructive','sql-stacked-command',
+  'sql-time-probe','sql-metadata-probe','nosql-operator-injection','ldap-filter-injection',
+  'xml-external-entity','crlf-header-injection','command-chain','command-substitution',
+  'command-pipe-to-shell','path-traversal'
+ ]);
  const SEMANTIC_MATCHER=buildSemanticMatcher();
  function findSemanticMatch(folded){
   if(!folded)return null;
@@ -340,9 +348,12 @@
   return forms.filter((form,index,list)=>form.length<=MAX*2&&list.indexOf(form)===index);
  }
  function normalize(value){return normalizeForms(value).join('\n');}
- function inspect(value){
+ function inspect(value,context){
   const raw=String(value==null?'':value).slice(0,MAX);
-  if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-html-payload',version:VERSION});
+  const inputContext=context==='html'?'html':'text';
+  if(inputContext==='html'?isInvisibleOnlyHTML(raw):isInvisibleOnlyText(raw)){
+   return Object.freeze({blocked:true,status:'blocked',id:inputContext==='html'?'invisible-only-html-payload':'invisible-only-payload',version:VERSION});
+  }
   /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
   const invisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
   const hasInvisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u.test(raw);
@@ -358,6 +369,10 @@
     rule.re.lastIndex=0;
     if(!rule.re.test(form))continue;
     if(rule.status==='blocked'){
+     if(inputContext==='text'&&TEXT_CODE_REVIEW_RULES.has(rule.id)){
+      if(!reviewMatch)reviewMatch=rule.id;
+      continue;
+     }
      return Object.freeze({blocked:true,status:'blocked',id:rule.id,version:VERSION});
     }
     if(!reviewMatch)reviewMatch=rule.id;
@@ -579,7 +594,7 @@
   /* Inspect rich HTML before plain text: clipboard payloads can hide active markup in text/html. */
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,'html');
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'paste-html');
     return;
@@ -605,7 +620,7 @@
   if(!transfer||typeof transfer.getData!=='function')return;
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,'html');
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'drop-html');
     return;
