@@ -4,6 +4,7 @@ import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
 import {
   METER_RULE_LICENSES,
+  METER_FORM_POLICIES,
   PROSODY_RULE_SOURCES,
   PROSODY_WITNESSES,
   RULE_COVERAGE,
@@ -18,11 +19,30 @@ test("meter-specific grammar has entries for all sixteen meters", () => {
   assert.equal(Object.keys(METER_RULE_LICENSES).length, 16);
 });
 
+test("segmentation policy classifies all sixteen meters without conflating shatr and nahk", () => {
+  assert.equal(Object.keys(METER_FORM_POLICIES).length, 16);
+  assert.equal(Object.values(METER_FORM_POLICIES).filter(item => item.tajzia === "permissible").length, 8);
+  assert.equal(Object.values(METER_FORM_POLICIES).filter(item => item.tajzia === "obligatory").length, 5);
+  assert.equal(Object.values(METER_FORM_POLICIES).filter(item => item.tajzia === "prohibited").length, 3);
+  assert.equal(METER_FORM_POLICIES.hazaj.tajzia, "obligatory");
+  assert.match(METER_FORM_POLICIES.hazaj.dispute, /الأخفش والزجاج/u);
+  assert.deepEqual(METER_FORM_POLICIES.rajaz.otherForms, ["مشطور", "منهوك"]);
+  assert.equal(METER_FORM_POLICIES.saree.tajzia, "prohibited");
+  assert.equal(METER_FORM_POLICIES.munsarih.tajzia, "prohibited");
+});
+
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
   assert.ok(getMeterRuleLicense("tawil", "hashw", "faulun", "القبض"));
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
   assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الإضمار"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "القطع"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "التذييل"));
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الترفيل"));
+  assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "التذييل"), null);
+  assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "التذييل"), null);
   assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "العصب"));
   assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"));
   assert.equal(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "القطف"), null);

@@ -150,6 +150,38 @@ export const METER_RULE_LICENSES = Object.freeze({
     hashw: { failun: ["الخبن"] }
   }
 });
+ 
+// Form-specific cadences override the base meter table. This prevents a
+// square-form cadence from leaking into the full six-foot Kamil.
+export const METER_FORM_RULE_LICENSES = Object.freeze({
+  "kamil-majzu": {
+    darb: {
+      mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
+    }
+  }
+});
+
+// Classical default policy for segmentation (tajzi'a), kept separate from
+// shatr/manhuk structures and from the meter's individual cadence rules.
+export const METER_FORM_POLICIES = Object.freeze({
+  tawil: { tajzia: "prohibited", defaultForm: "تام" },
+  madid: { tajzia: "obligatory", defaultForm: "مجزوء", note: "الاستعمال المشهور في التقسيم التعليمي واجب الجزء." },
+  basit: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  wafir: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  kamil: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  hazaj: { tajzia: "obligatory", defaultForm: "مجزوء", dispute: "ينسب إلى الأخفش والزجاج إجازة التمام؛ لا يعتمدها القالب الافتراضي." },
+  rajaz: { tajzia: "permissible", defaultForm: "تام أو مجزوء", otherForms: ["مشطور", "منهوك"] },
+  ramal: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  saree: { tajzia: "prohibited", defaultForm: "تام", otherForms: ["مشطور"] },
+  munsarih: { tajzia: "prohibited", defaultForm: "تام", otherForms: ["منهوك"] },
+  khafif: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  mudari: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  muqtadib: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  mujtath: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  mutaqarib: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  mutadarik: { tajzia: "permissible", defaultForm: "تام أو مجزوء" }
+});
+
 
 
 const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
@@ -189,6 +221,16 @@ export const METER_RULE_EVIDENCE = Object.freeze({
   },
   kamil: {
     hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
+  },
+  "kamil-majzu": {
+    darb: {
+      mutafailun: {
+        "الإضمار": ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+        "القطع": ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+        "التذييل": ["ahda-kamil-tam-and-majzu-p40"],
+        "الترفيل": ["ahda-kamil-tam-and-majzu-p40"]
+      }
+    }
   },
   rajaz: {
     hashw: { mustafilun: { "الخبن": ["qistas-rajaz-four-forms"], "الطي": ["qistas-rajaz-four-forms"], "الخبل": ["qistas-rajaz-four-forms"] } }
@@ -289,15 +331,20 @@ const LOCATION_LABELS = Object.freeze({
 });
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
-  const canonicalMeterKey = meterKey === "wafir-majzu" ? "wafir" : meterKey;
-  const allowed = METER_RULE_LICENSES[canonicalMeterKey]?.[location]?.[footKey] ?? [];
+  const canonicalMeterKey = meterKey === "wafir-majzu" || meterKey === "kamil-majzu"
+    ? meterKey.replace("-majzu", "")
+    : meterKey;
+  const formRules = METER_FORM_RULE_LICENSES[meterKey]?.[location]?.[footKey];
+  const allowed = formRules
+    ?? METER_RULE_LICENSES[canonicalMeterKey]?.[location]?.[footKey]
+    ?? [];
   if (!allowed.includes(rule)) return null;
   return license(
     rule,
     location,
     "أُجيز هذا التغيير في " + LOCATION_LABELS[location]
       + " لهذه التفعيلة في جدول البحر الحالي؛ لا يُعمّم على غير هذا الموضع.",
-    canonicalMeterKey,
+    meterKey,
     footKey
   );
 }
