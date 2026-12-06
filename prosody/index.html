@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>الميزان العروضي – أنوار</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Noto Naskh Arabic", sans-serif; background: #f7f5ef; color: #24231f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 16px 48px; }
+    main { width: min(900px, 100%); margin: 0 auto; }
+    header { margin-bottom: 22px; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.1rem); }
+    p { line-height: 1.8; }
+    .intro { color: #5f5b52; margin: 0; }
+    .notice { background: #fff8e8; border: 1px solid #ead9aa; border-radius: 12px; padding: 12px 14px; margin: 18px 0; line-height: 1.8; }
+    .panel { background: #fff; border: 1px solid #e5e1d8; border-radius: 16px; padding: 18px; margin: 14px 0; }
+    label { display: block; font-weight: 650; margin: 0 0 8px; }
+    textarea { width: 100%; min-height: 100px; resize: vertical; border: 1px solid #d8d3c8; border-radius: 10px; padding: 12px; font: inherit; font-size: 1.1rem; line-height: 1.9; background: #fffefa; }
+    textarea:focus { outline: 2px solid #8a7855; outline-offset: 2px; }
+    .field + .field { margin-top: 16px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+    button { border: 0; border-radius: 10px; background: #3d4a3b; color: white; padding: 11px 20px; font: inherit; font-weight: 650; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #b79b5a; outline-offset: 2px; }
+    .hint { color: #706b61; font-size: .92rem; }
+    .result-title { font-size: 1.15rem; margin: 0 0 12px; }
+    .pattern { direction: ltr; text-align: left; overflow-wrap: anywhere; font: 700 1.15rem ui-monospace, monospace; letter-spacing: .12em; background: #f4f2ed; padding: 12px; border-radius: 10px; }
+    .candidate { border-top: 1px solid #ebe7df; padding: 12px 0; }
+    .candidate:first-child { border-top: 0; }
+    .candidate strong { font-size: 1.05rem; }
+    .feet { margin-top: 8px; color: #555148; line-height: 1.9; }
+    .issue { color: #8b3d2d; margin: 6px 0; line-height: 1.7; }
+    .muted { color: #777166; }
+    footer { margin-top: 20px; color: #777166; font-size: .88rem; line-height: 1.8; }
+    @media (max-width: 560px) { body { padding: 16px 12px 32px; } .panel { padding: 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>الميزان العروضي – أنوار</h1>
+    <p class="intro">مختبر محلي لتقطيع الشعر العربي وفحص توافقه مع أوزان البحور.</p>
+  </header>
+
+  <div class="notice">
+    هذه نسخة تجريبية مستقلة. يلزم تشكيل الكلمات لتحديد الحركات والسكنات. النتائج احتمالات آلية وليست حكمًا عروضيًا نهائيًا، ولا تُرسل الأبيات إلى خادم.
+  </div>
+
+  <section class="panel" aria-label="إدخال البيت">
+    <div class="field">
+      <label for="sadr">الصدر</label>
+      <textarea id="sadr" placeholder="اكتب الصدر مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <label for="ajuz">العجز</label>
+      <textarea id="ajuz" placeholder="اكتب العجز مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
+    </div>
+    <div class="actions">
+      <button id="analyze" type="button">حلّل الوزن</button>
+      <span class="hint">يمكن فحص شطر واحد بترك الحقل الآخر فارغًا.</span>
+    </div>
+  </section>
+
+  <section id="results" aria-live="polite" aria-atomic="false"></section>
+
+  <footer>
+    المحرك يعمل داخل المتصفح. لا يوجد تشكيل آلي في هذه المرحلة. قد لا تُغطّى بعض صور الزحافات والعلل والضرورات الشعرية؛ عند غياب التطابق لا يعني ذلك بالضرورة وجود كسر.
+  </footer>
+</main>
+
+<script type="module">
+  import { analyzeHemistich, analyzeVerse } from "./anwar-prosody-scanner.js";
+
+  const sadrInput = document.querySelector("#sadr");
+  const ajuzInput = document.querySelector("#ajuz");
+  const results = document.querySelector("#results");
+  const analyzeButton = document.querySelector("#analyze");
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderHalf(title, analysis) {
+    const panel = element("section", "panel");
+    panel.append(element("h2", "result-title", title));
+    panel.append(element("p", "muted", analysis.identification.message));
+    if (analysis.pattern) {
+      panel.append(element("div", "pattern", analysis.pattern));
+    }
+    for (const issue of analysis.issues) {
+      panel.append(element("p", "issue", issue.message));
+    }
+    if (analysis.identification.candidates.length) {
+      for (const candidate of analysis.identification.candidates) {
+        const row = element("div", "candidate");
+        row.append(element("strong", "", candidate.name));
+        const parse = candidate.parses[0];
+        if (parse) {
+          row.append(element("div", "feet", parse.feet.map((foot, index) =>
+            (index + 1) + ". " + foot.base + " ← " + foot.rule
+          ).join(" · ")));
+        }
+        panel.append(row);
+      }
+    } else if (analysis.ready) {
+      panel.append(element("p", "muted", analysis.identification.coverage));
+    }
+    return panel;
+  }
+
+  analyzeButton.addEventListener("click", () => {
+    const sadr = sadrInput.value.trim();
+    const ajuz = ajuzInput.value.trim();
+    results.replaceChildren();
+
+    if (!sadr && !ajuz) {
+      results.append(element("section", "panel issue", "أدخل الصدر أو العجز أولًا."));
+      return;
+    }
+
+    if (sadr && ajuz) {
+      const verse = analyzeVerse(sadr, ajuz);
+      const summary = element("section", "panel");
+      summary.append(element("h2", "result-title", "نتيجة البيت"));
+      summary.append(element("p", "muted", verse.message));
+      if (verse.candidates.length) {
+        summary.append(element("p", "", "البحور المشتركة: " + verse.candidates.map(item => item.name).join("، ")));
+      }
+      results.append(summary);
+      results.append(renderHalf("تحليل الصدر", verse.sadr));
+      results.append(renderHalf("تحليل العجز", verse.ajuz));
+    } else {
+      const half = analyzeHemistich(sadr || ajuz);
+      results.append(renderHalf(sadr ? "تحليل الصدر" : "تحليل العجز", half));
+    }
+  });
+</script>
+</body>
+</html>
