@@ -44,7 +44,7 @@ try{
  const shieldSandbox={document:{addEventListener(){}}};
  vm.runInNewContext(anwarShieldSource,shieldSandbox,{timeout:3000});
  const shield=shieldSandbox.AnwarShield3D;
- ok(!!shield&&shield.version==='0.12.2','Anwar Shield loads v0.12.2 global-writing-safe threat rules');
+ ok(!!shield&&shield.version==='0.12.3','Anwar Shield loads v0.12.3 global-writing-safe threat rules');
  const tashkeelSamples=['\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6','ب\u064E'];
  ok(tashkeelSamples.every(value=>shield.inspect(value).status==='clean') && shield.inspect('تَجاوُزُ الحِمايَة').status==='review','standalone Arabic diacritics remain writable and diacritic-obfuscated attack language remains review-only');
  const blockedSamples=[
@@ -87,7 +87,7 @@ try{
 
 
 try{new vm.Script(anwarI18n,{filename:'anwar-i18n.js'});ok(true,'offline interface localization module JavaScript syntax is valid')}catch(error){failures.push('anwar-i18n.js: '+error.message)}
-ok(html.includes('id="localeBtn"') && html.includes('id="localeDialog"') && html.includes('anwar-i18n.js?v=20261206-2') && html.indexOf('anwar-i18n.js?v=20261206-2')<html.indexOf('<script src="./app-core.js') && serviceWorker.includes("'./anwar-i18n.js?v=20261206-2'"),'local language selector and ISO country catalogue are loaded before app initialization and precached for offline use');
+ok(html.includes('id="localeBtn"') && html.includes('id="localeDialog"') && html.includes('anwar-i18n.js?v=20261206-3') && html.indexOf('anwar-i18n.js?v=20261206-2')<html.indexOf('<script src="./app-core.js') && serviceWorker.includes("'./anwar-i18n.js?v=20261206-2'"),'local language selector and ISO country catalogue are loaded before app initialization and precached for offline use');
 ok(anwarI18n.includes('localStorage') && anwarI18n.includes('anwar_ui_locale_v1') && anwarI18n.includes('MutationObserver') && anwarI18n.includes('contenteditable') && anwarI18n.includes('data-user-content'),'locale preference stays on-device and translation observer excludes user-authored content');
 ok(appCore.includes('function countUnicodeCharacters(value)') && appCore.includes('countUnicodeCharacters(htmlToPlainText(') && appCore.includes('oversizedLiveBody') && appCore.includes('getLiveBodyCharacterCount') && appCore.includes('installNotebookInputLimits') && appCore.includes("['t',200,'عنوان العمل']") && appCore.includes("['q',300,'البحث']"), 'notebook title, search and 50,000-character body limits use allocation-light counting and a cached live editor count');
 ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="128"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128"'), 'visible title, search and password fields advertise matching input ceilings');
