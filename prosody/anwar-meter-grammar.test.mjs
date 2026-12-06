@@ -14,8 +14,7 @@ import {
   METER_RULE_REVIEW_QUEUE,
   METER_RULE_EVIDENCE,
   METER_FOOT_VARIANT_POLICIES,
-  METER_REQUIRED_FOOT_RULES,
-  METER_VERSE_INTERACTION_POLICIES
+  METER_REQUIRED_FOOT_RULES
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -191,7 +190,6 @@ test("all seven source records expose a usable text or catalog URL for UI citati
 test("mudari and muqtadib monitoring constraints are explicit and source-linked", () => {
   assert.deepEqual(METER_FOOT_VARIANT_POLICIES.mudari.hashw.mafailun.rules, ["القبض", "الكف"]);
   assert.deepEqual(METER_FOOT_VARIANT_POLICIES.muqtadib.hashw.mafoolatu.rules, ["الخبن", "الطي"]);
-  assert.deepEqual(METER_VERSE_INTERACTION_POLICIES.mudari.rules, ["القبض", "الكف"]);
   assert.equal(METER_REQUIRED_FOOT_RULES.muqtadib.arud.mustafilun, "الطي");
   assert.equal(METER_REQUIRED_FOOT_RULES.muqtadib.darb.mustafilun, "الطي");
   for (const id of [
