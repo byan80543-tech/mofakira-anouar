@@ -114,6 +114,37 @@ test("khafif rejects simultaneous mu'aqaba deletions across adjacent feet", () =
   assert.equal(result.candidates.length, 0);
 });
 
+
+test("khafif rejects mu'aqaba violations at both adjacent boundaries and ignores learned override of explicit bans", () => {
+  const a = FOOT_CATALOG.failatun.pattern;
+  const b = FOOT_CATALOG.mustafeilun.pattern;
+  const khabnA = a.slice(0, 1) + a.slice(2);
+  const kaffA = a.slice(0, -1);
+  const khabnB = b.slice(0, 1) + b.slice(2);
+  const kaffB = b.slice(0, -1);
+  const firstBoundaryViolation = kaffA + khabnB + a;
+  const secondBoundaryViolation = a + kaffB + khabnA;
+  for (const pattern of [firstBoundaryViolation, secondBoundaryViolation]) {
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "khafif", role: "arud" }
+    );
+    assert.equal(result.candidates.length, 0);
+  }
+
+  const tayyMiddle = b.slice(0, 3) + b.slice(4);
+  const invalidTayy = a + tayyMiddle + a;
+  const learned = identifyMeters(
+    { ready: true, pattern: invalidTayy, readings: [{ mode: "given", pattern: invalidTayy }] },
+    {
+      meter: "khafif",
+      role: "arud",
+      learnedRules: [{ meterKey: "khafif", footKey: "mustafeilun", location: "hashw", change: "الطي" }]
+    }
+  );
+  assert.equal(learned.candidates.length, 0);
+});
+
 test("mutadarik distinguishes khabn and tashith in its hashw", () => {
   const base = FOOT_CATALOG.failun.pattern;
   const khabn = base.slice(0, 1) + base.slice(2);
