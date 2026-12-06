@@ -151,3 +151,12 @@ test("Qistas catalog keeps the chapter-level full-text cross-check separate from
   assert.equal(qistas.fullTextCrossCheckUrl, "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض");
   assert.match(qistas.fullTextCrossCheckProvenance, /locator not established/u);
 });
+
+test("Wafir is compared across the approved Mizan, Ahdā Sabil and Qistas sources", () => {
+  const entries = getProsodyStudyEntries({ meterKey: "wafir" });
+  const books = new Set(entries.map(entry => entry.bookId));
+  assert.ok(books.has("mizan-al-dhahab"));
+  assert.ok(books.has("ahda-sabil"));
+  assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
+  assert.ok(entries.every(entry => entry.runtimeEligible === false));
+});
