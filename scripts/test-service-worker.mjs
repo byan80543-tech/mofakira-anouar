@@ -77,7 +77,7 @@ assert.equal(store.get(absolute('./vault-device-unlock.js'))?.body,'cached:./vau
 assert.equal(store.get(absolute('./toolbar-back-navigation.js'))?.body,'cached:./toolbar-back-navigation.js','install precaches contextual back navigation for offline use');
 assert.equal(store.get(absolute('./api-gateway-config.js'))?.body,'cached:./api-gateway-config.js','install precaches the API gateway endpoint configuration for offline use');
 assert.equal(store.get(absolute('./click-guard.js'))?.body,'cached:./click-guard.js','install precaches the click-burst guard for offline use');
-assert.equal(store.get(absolute('./anwar-shield-3d.js?v=20261206-5'))?.body,'cached:./anwar-shield-3d.js?v=20261206-5','install precaches the exact versioned notebook input threat gate for offline use');
+assert.equal(store.get(absolute('./anwar-shield-3d.js?v=20261206-6'))?.body,'cached:./anwar-shield-3d.js?v=20261206-6','install precaches the exact versioned notebook input threat gate for offline use');
 assert.equal(store.get(absolute('./anwar-i18n.js?v=20261206-2'))?.body,'cached:./anwar-i18n.js?v=20261206-2','install precaches local interface translations for offline use');
 assert.equal(store.get(absolute('./anwar-behavior-sentinel.js'))?.body,'cached:./anwar-behavior-sentinel.js','install precaches the metadata-only behavior sentinel for offline use');
 assert.equal(store.get(absolute('./floating-panels.js'))?.body,'cached:./floating-panels.js','install precaches the floating tool panel controller for offline use');
