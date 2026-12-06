@@ -24,3 +24,8 @@ jobs:
       - name: Run local prosody test suite
         working-directory: prosody
         run: npm test
+      - name: Check standalone browser module syntax
+        working-directory: prosody
+        shell: bash
+        run: |
+          sed -n '/<script type="module">/,/<\\/script>/p' index.html | sed '1d;$d' | node --input-type=module --check
