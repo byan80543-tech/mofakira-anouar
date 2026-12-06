@@ -31,13 +31,15 @@ export const PROSODY_LEARNING_BOOKS = Object.freeze([
   },
   {
     id: "musiqat-al-shiir",
-    title: "موسيقى الشعر بين الاتباع والابتداع",
+    title: "موسيقى الشعر",
+    catalogTitle: "موسيقى الشعر بين الاتباع والابتداع",
     author: "شعبان صلاح",
     domains: ["rhythm", "meters", "poetic-forms", "scansion"]
   },
   {
     id: "fann-al-taqti-al-shiri",
-    title: "فن التقطيع الشعري والقافية",
+    title: "فن التقطيع الشعري",
+    catalogTitle: "فن التقطيع الشعري والقافية",
     author: "صفاء خلوصي",
     domains: ["scansion", "qafiya", "meters", "exercises", "witnesses"]
   },
@@ -279,6 +281,9 @@ export function createMemoryProsodyLearningStore() {
       if (!candidates.has(candidate.id)) throw new Error("عنصر التعلم غير موجود.");
       candidates.set(candidate.id, clone(candidate));
     },
+    async updateProgress(item) {
+      progress.set(item.bookId, clone(item));
+    },
     async listProgress() {
       return [...progress.values()].map(clone);
     }
@@ -361,6 +366,16 @@ export function createIndexedDbProsodyLearningStore(indexedDBProvider = globalTh
         transaction.onabort = () => reject(transaction.error || new Error("أُلغيت مراجعة المعرفة."));
       });
     },
+    async updateProgress(item) {
+      const db = await dbPromise;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction("progress", "readwrite");
+        transaction.objectStore("progress").put(item);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("تعذر حفظ تقدم قراءة الكتاب."));
+        transaction.onabort = () => reject(transaction.error || new Error("أُلغيت عملية حفظ تقدم القراءة."));
+      });
+    },
     async listProgress() {
       return readAll("progress");
     }
@@ -411,7 +426,7 @@ function validateKnowledgeRecord(candidate, decision) {
 }
 
 export function createProsodyLearningEngine(store = createIndexedDbProsodyLearningStore()) {
-  for (const method of ["commitIngestion", "listPages", "listCandidates", "getCandidate", "updateCandidate", "listProgress"]) {
+  for (const method of ["commitIngestion", "listPages", "listCandidates", "getCandidate", "updateCandidate", "listProgress", "updateProgress"]) {
     if (typeof store?.[method] !== "function") throw new TypeError("مخزن التعلم لا يطبق العقد المطلوب: " + method);
   }
 
@@ -419,13 +434,31 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
     async ingestBookPages(bookId, pages, options = {}) {
       const bundle = await prepareProsodyBookIngestion(bookId, pages, options);
       await store.commitIngestion(bundle);
+
+      // Progress is cumulative across multiple page batches and replaces for
+      // a page only when that page is re-imported with a new content hash.
+      const [allPages, allCandidates] = await Promise.all([
+        store.listPages(bookId),
+        store.listCandidates(bookId)
+      ]);
+      const cumulativeProgress = {
+        bookId,
+        bookTitle: bundle.bookTitle,
+        pageCount: allPages.length,
+        totalCharacters: allPages.reduce((sum, page) => sum + page.characterCount, 0),
+        candidateCount: allCandidates.length,
+        lastIndexedVersion: PROSODY_LEARNING_VERSION,
+        status: "indexed-needs-knowledge-review"
+      };
+      await store.updateProgress(cumulativeProgress);
       return {
         bookId,
         bookTitle: bundle.bookTitle,
-        pagesRead: bundle.pages.length,
-        charactersIndexed: bundle.progress.totalCharacters,
-        knowledgeCandidates: bundle.candidates.length,
-        status: bundle.progress.status
+        pagesRead: cumulativeProgress.pageCount,
+        pagesAddedOrReplaced: bundle.pages.length,
+        charactersIndexed: cumulativeProgress.totalCharacters,
+        knowledgeCandidates: cumulativeProgress.candidateCount,
+        status: cumulativeProgress.status
       };
     },
 
