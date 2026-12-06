@@ -1,5 +1,9 @@
 name: Anwar Prosody Tests
 
+# Least-privilege access: this workflow only checks out and tests repository files.
+permissions:
+  contents: read
+
 on:
   push:
     branches:
