@@ -37,9 +37,11 @@
  * v334 refreshes the editor tool bundle after fixing custom-tool launch from the compact selected-tools strip.
  * v335 adds the local prosody laboratory to the tool catalog and offline app shell.
  * v336 refreshes the offline prosody modules after the reasoning and analysis updates.
+ * v337 ships the source-backed meter grammar, external prosody UI and locally cached Ichkil/ONNX tashkeel engine.
+ * v338 rebuilds the full offline shell after the final meter grammar, tashkeel, tests and documentation updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v336';
+const CACHE_NAME='anwar-shell-2026-12-06-v338';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -48,6 +50,10 @@ const SHELL_ASSETS=[
  './prosody/index.html',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
+ './prosody/anwar-meter-grammar.js',
+ './prosody/anwar-prosody-ui.js',
+ './prosody/anwar-tashkeel.js',
+ './prosody/anwar-prosody-evidence.js',
  './anwar-tool-center.css?v=20261206-1',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',

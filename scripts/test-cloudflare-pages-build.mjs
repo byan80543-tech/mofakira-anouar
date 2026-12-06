@@ -61,6 +61,18 @@ try {
     assert.equal(exists(path.join(dist, directory)), false, "development-only content must not be published: " + directory);
   }
 
+  for (const file of [
+    "prosody/index.html",
+    "prosody/anwar-prosody-engine.js",
+    "prosody/anwar-prosody-scanner.js",
+    "prosody/anwar-meter-grammar.js",
+    "prosody/anwar-prosody-ui.js",
+    "prosody/anwar-tashkeel.js",
+    "prosody/anwar-prosody-evidence.js"
+  ]) {
+    assert.ok(exists(path.join(app, file)), "missing prosody release asset: " + file);
+  }
+
   const manifest = JSON.parse(readFileSync(path.join(app, "manifest.webmanifest"), "utf8"));
   assert.equal(manifest.scope, "/mofakira-anouar/");
   assert.equal(manifest.start_url, "/mofakira-anouar/");

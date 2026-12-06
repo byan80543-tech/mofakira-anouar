@@ -83,6 +83,11 @@ assert.equal(store.get(absolute('./floating-panels.js'))?.body,'cached:./floatin
 assert.equal(store.get(absolute('./floating-panels.css'))?.body,'cached:./floating-panels.css','install precaches the floating tool panel stylesheet for offline use');
 assert.equal(store.get(absolute('./update-notice-v2.js'))?.body,'cached:./update-notice-v2.js','install precaches the update checker');
 assert.equal(store.get(absolute('./update-notice-v2.css'))?.body,'cached:./update-notice-v2.css','install precaches the update styling');
+assert.equal(store.get(absolute('./prosody/index.html'))?.body,'cached:./prosody/index.html','install precaches the independent prosody laboratory');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-ui.js'))?.body,'cached:./prosody/anwar-prosody-ui.js','install precaches the external prosody interface');
+assert.equal(store.get(absolute('./prosody/anwar-meter-grammar.js'))?.body,'cached:./prosody/anwar-meter-grammar.js','install precaches source-backed meter rules');
+assert.equal(store.get(absolute('./prosody/anwar-tashkeel.js'))?.body,'cached:./prosody/anwar-tashkeel.js','install precaches the local tashkeel controller');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-evidence.js'))?.body,'cached:./prosody/anwar-prosody-evidence.js','install precaches the documented poetry witnesses');
 assert.equal(store.has(absolute('./')),false,'the duplicate root document is not downloaded during installation');
 
 const messageEvent={data:{type:'ANOUAR_ACTIVATE_UPDATE'},source:{url:scopeUrl+'index.html'},promise:null,waitUntil(p){this.promise=p}};
