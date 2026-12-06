@@ -305,8 +305,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
 
   const add = (pattern, rule) => {
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
+    const canonicalMeterKey = meterKey === "wafir-majzu" ? "wafir" : meterKey;
     const learned = learnedRules.some(item =>
-      item.meterKey === meterKey
+      item.meterKey === canonicalMeterKey
       && (item.footKey === footKey || item.footKey === foot.name)
       && item.location === location
       && item.change === rule
