@@ -23,6 +23,10 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
   assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "العصب"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "arud", "faulun", "القطف"));
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "القبض"), null);
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);
   assert.equal(getMeterRuleLicense("wafir", "hashw", "mafaalatun", "الخبن"), null);
 });
 
@@ -111,7 +115,8 @@ test("explicit source prohibitions remain outside the licensed variant table", (
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
   assert.equal(getMeterRuleReviewNote("khafif", "hashw", "mustafeilun", "الطي").status, "explicitly-prohibited-by-source");
-  assert.ok(METER_RULE_REVIEW_QUEUE.length >= 5);
+  assert.equal(getMeterRuleReviewNote("hazaj", "hashw", "mafailun", "القبض").status, "source-attested-contextual-not-enabled");
+  assert.ok(METER_RULE_REVIEW_QUEUE.length >= 7);
   assert.ok(Object.keys(METER_RULE_EVIDENCE).length >= 10);
 });
 
