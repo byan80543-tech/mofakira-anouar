@@ -88,3 +88,45 @@ test("unvocalized poem verses are reported for review, not classified as broken"
   assert.match(report.message, /لم تتوفر مطابقة كافية/);
 });
 
+
+
+test("wafir majzu is identified as a distinct two-foot form, with qatif ending", async () => {
+  const { identifyMeters } = await import("./anwar-prosody-scanner.js");
+  const pattern = "1101110" + "11010";
+  const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
+  const result = identifyMeters(scan, { meter: "wafir-majzu", role: "arud" });
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].name, "مجزوء الوافر");
+  assert.equal(result.candidates[0].form, "مجزوء");
+  assert.equal(result.candidates[0].parses[0].feet.length, 2);
+  assert.equal(result.candidates[0].parses[0].feet[1].rule, "القطف");
+});
+
+test("wafir majzu licenses the documented opening-foot zihaf and kharm family only", async () => {
+  const { identifyMeters } = await import("./anwar-prosody-scanner.js");
+  const patterns = [
+    ["العصب", "1101010"],
+    ["العقل", "110110"],
+    ["النقص", "110101"],
+    ["العضب", "101110"],
+    ["الأقصم", "101010"],
+    ["الأجم", "10110"],
+    ["الأعقص", "10101"]
+  ];
+  for (const [rule, first] of patterns) {
+    const pattern = first + "11010";
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "wafir-majzu", role: "arud" });
+    assert.ok(result.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0].rule === rule)), rule);
+  }
+});
+
+test("hazaj default template remains strictly سالم and rejects unlicensed zihaf patterns", async () => {
+  const { identifyMeters } = await import("./anwar-prosody-scanner.js");
+  const base = "1101010" + "1101010";
+  const plain = identifyMeters({ ready: true, pattern: base, readings: [{ mode: "given", pattern: base }] }, { meter: "hazaj", role: "arud" });
+  assert.equal(plain.candidates.length, 1);
+  for (const changed of ["101010" + "1101010", "110101" + "1101010"]) {
+    const result = identifyMeters({ ready: true, pattern: changed, readings: [{ mode: "given", pattern: changed }] }, { meter: "hazaj", role: "arud" });
+    assert.equal(result.candidates.length, 0);
+  }
+});
