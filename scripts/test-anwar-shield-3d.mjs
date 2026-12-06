@@ -20,13 +20,13 @@ const semanticFamilies = sandbox.__ANWAR_SEMANTIC_TEST_FIXTURES__;
 assert.ok(Array.isArray(semanticFamilies), 'Semantic phrase fixtures must be available only in this isolated test sandbox.');
 const shield=sandbox.AnwarShield3D;
 
-test('version',()=>assert.equal(shield.version,'0.12.0'));
+test('version',()=>assert.equal(shield.version,'0.12.1'));
 
 test('upgrades a previously loaded 0.9.0 shield instance',()=>{
  const legacySandbox={...sandbox,AnwarShield3D:{version:'0.9.0'}};
  legacySandbox.globalThis=legacySandbox;
  vm.runInNewContext(source,legacySandbox,{filename:'anwar-shield-3d.js'});
- assert.equal(legacySandbox.AnwarShield3D.version,'0.12.0');
+ assert.equal(legacySandbox.AnwarShield3D.version,'0.12.1');
 });
 test('rejects invisible-only payloads while preserving visible Arabic and ordinary whitespace',()=>{
  for(const value of [
@@ -40,7 +40,8 @@ test('rejects invisible-only payloads while preserving visible Arabic and ordina
   'ب\u200Dسم الله الرحمن الرحيم',
   '👩\u200D💻',
   '   \\n\\t',
-  'النص العربي الطبيعي مع التشكيل'
+  '\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6',
+  'ب\u064E','مُ','النص العربي الطبيعي مع التشكيل'
  ]){
   assert.equal(shield.inspect(value).status,'clean',JSON.stringify(value));
  }
@@ -54,6 +55,9 @@ test('blocks rich HTML clipboard fragments whose only text is invisible Unicode'
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
  assert.equal(shield.inspect('<span>نص عربي سليم</span>').status,'clean');
+ for(const value of ['<span>\u064E</span>','<b>\u0651</b>']){
+  assert.equal(shield.inspect(value).status,'clean',value);
+ }
 });
 test('blocks isolated attack vocabulary',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
@@ -317,6 +321,18 @@ test('contenteditable: blocks the final typed character before the attack word a
  assert.equal(finalCharacter.defaultPrevented,true,'the final character completing XSS is cancelled');
  assert.equal(finalCharacter.stopped,true,'the rejected input cannot reach later handlers');
  assert.equal(editor.textContent,'XS','the attack token never appears in the editor');
+
+  const arabicEditor=makeEditor('ب');
+  handlers.focusin(event(arabicEditor));
+  const marks=['\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6'];
+  for(const mark of marks){
+   const markInput=event(arabicEditor,{data:mark,inputType:'insertText'});
+   handlers.beforeinput(markInput);
+   assert.equal(markInput.defaultPrevented,false,'a standalone Arabic tashkeel character must remain typeable');
+   arabicEditor.textContent=arabicEditor.textContent+mark;
+   handlers.input(event(arabicEditor,{inputType:'insertText'}));
+  }
+  assert.equal(arabicEditor.textContent,'ب'+marks.join(''),'all individually entered Arabic marks remain in the editor');
 });
 
 test('contenteditable: rejects malicious paste and drag-drop before insertion',()=>{
