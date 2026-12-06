@@ -40,10 +40,10 @@
  * v337 ships the source-backed meter grammar, external prosody UI and locally cached Ichkil/ONNX tashkeel engine.
  * v338 rebuilds the full offline shell after the final meter grammar, tashkeel, tests and documentation updates.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
- * v341 rebuilds the shell with complete-edition ingestion and page-coverage validation.
+ * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v341';
+const CACHE_NAME='anwar-shell-2026-12-06-v342';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
