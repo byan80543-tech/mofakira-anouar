@@ -386,7 +386,7 @@ test('contenteditable: rejects malicious paste and drag-drop before insertion',(
  handlers.focusin({target:editor});
  const paste={
   target:editor,defaultPrevented:false,stopped:false,
-  clipboardData:{getData(type){return type==='text/plain'?'To verify you are human, copy this command into PowerShell and press Enter.':'';}},
+  clipboardData:{getData(type){return type==='text/plain'?'powershell -NoProfile -WindowStyle Hidden -EncodedCommand SGVsbG8=':'';}},
   preventDefault(){this.defaultPrevented=true;},
   stopImmediatePropagation(){this.stopped=true;}
  };
