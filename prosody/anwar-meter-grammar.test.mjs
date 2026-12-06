@@ -7,7 +7,10 @@ import {
   PROSODY_WITNESSES,
   RULE_COVERAGE,
   getMeterRuleLicense,
-  getMeterRuleLocation
+  getMeterRuleLocation,
+  getMeterRuleReviewNote,
+  METER_RULE_REVIEW_QUEUE,
+  METER_RULE_EVIDENCE
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -53,8 +56,13 @@ test("legacy rule table never claims book verification without page-level eviden
         for (const rule of rules) {
           const record = getMeterRuleLicense(meterKey, location, footKey, rule);
           assert.ok(record, meterKey + "/" + location + "/" + footKey + "/" + rule);
-          assert.equal(record.status, "provisional-pending-seven-book-verification");
-          assert.deepEqual(record.sourceIds, []);
+          if (record.evidenceIds?.length) {
+            assert.ok(record.sourceIds.length > 0);
+            assert.ok(["source-attested-pending-specialist-review", "source-attested-needs-half-line-context", "source-disputed-contextual"].includes(record.status));
+          } else {
+            assert.equal(record.status, "provisional-pending-seven-book-verification");
+            assert.deepEqual(record.sourceIds, []);
+          }
         }
       }
     }
@@ -73,4 +81,35 @@ test("witness records are explicitly attributed and linked to source pages", () 
 test("coverage does not claim full coverage of every cadence and tradition", () => {
   assert.equal(RULE_COVERAGE.status, "provisional-pending-seven-book-verification");
   assert.match(RULE_COVERAGE.note, /لم يُطابق بعد/u);
+});
+
+test("page-level source evidence is attached to exact rule tuples without claiming final approval", () => {
+  const tawil = getMeterRuleLicense("tawil", "arud", "mafailun", "القبض");
+  assert.equal(tawil.status, "source-attested-pending-specialist-review");
+  assert.deepEqual(new Set(tawil.sourceIds), new Set([
+    "ilm-al-arud-wa-alqafiya", "mizan-al-dhahab", "al-qistas-fi-ilm-al-arud"
+  ]));
+  assert.ok(tawil.evidenceIds.includes("ateeq-tawil-base-and-arud-p28"));
+  assert.ok(tawil.evidenceIds.includes("mizan-tawil-arud-paired"));
+  assert.ok(tawil.evidenceIds.includes("qistas-tawil-arud-and-darb"));
+});
+
+test("source disagreements and missing context are surfaced rather than hidden", () => {
+  const basitTayy = getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي");
+  assert.equal(basitTayy.status, "source-attested-needs-half-line-context");
+  assert.match(basitTayy.reviewNote, /صدر البيت/u);
+  const mujtathKaf = getMeterRuleLicense("mujtath", "hashw", "failatun", "الكف");
+  assert.equal(mujtathKaf.status, "source-disputed-contextual");
+  assert.match(mujtathKaf.reviewNote, /سلامة مستفع لن/u);
+  const mutaqaribQabd = getMeterRuleLicense("mutaqarib", "hashw", "faulun", "القبض");
+  assert.equal(mutaqaribQabd.status, "source-disputed-contextual");
+  assert.match(mutaqaribQabd.reviewNote, /الخليل/u);
+});
+
+test("explicit source prohibitions remain outside the licensed variant table", () => {
+  assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
+  assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
+  assert.equal(getMeterRuleReviewNote("khafif", "hashw", "mustafeilun", "الطي").status, "explicitly-prohibited-by-source");
+  assert.ok(METER_RULE_REVIEW_QUEUE.length >= 5);
+  assert.ok(Object.keys(METER_RULE_EVIDENCE).length >= 10);
 });
