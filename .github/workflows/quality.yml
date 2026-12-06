@@ -210,7 +210,8 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository &&
        (github.event.pull_request.head.ref == 'security-review-2026-11-27' ||
         github.event.pull_request.head.ref == 'security/final-production-closeout-20261130' ||
-        github.event.pull_request.head.ref == 'fix/arabic-tashkeel-shield-20261206')) ||
+        github.event.pull_request.head.ref == 'fix/arabic-tashkeel-shield-20261206' ||
+        github.event.pull_request.head.ref == 'feat/global-language-and-safe-shield-20261206')) ||
       (github.repository == 'byan80543-tech/mofakira-anouar' &&
        github.event_name == 'workflow_dispatch' &&
        github.ref == 'refs/heads/main')
