@@ -161,6 +161,27 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
   }
 });
 
+// Classical default policy for segmentation (tajzi'a), kept separate from
+// shatr/manhuk structures and from the meter's individual cadence rules.
+export const METER_FORM_POLICIES = Object.freeze({
+  tawil: { tajzia: "prohibited", defaultForm: "تام" },
+  madid: { tajzia: "obligatory", defaultForm: "مجزوء", note: "الاستعمال المشهور في التقسيم التعليمي واجب الجزء." },
+  basit: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  wafir: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  kamil: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  hazaj: { tajzia: "obligatory", defaultForm: "مجزوء", dispute: "ينسب إلى الأخفش والزجاج إجازة التمام؛ لا يعتمدها القالب الافتراضي." },
+  rajaz: { tajzia: "permissible", defaultForm: "تام أو مجزوء", otherForms: ["مشطور", "منهوك"] },
+  ramal: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  saree: { tajzia: "prohibited", defaultForm: "تام", otherForms: ["مشطور"] },
+  munsarih: { tajzia: "prohibited", defaultForm: "تام", otherForms: ["منهوك"] },
+  khafif: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  mudari: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  muqtadib: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  mujtath: { tajzia: "obligatory", defaultForm: "مجزوء" },
+  mutaqarib: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  mutadarik: { tajzia: "permissible", defaultForm: "تام أو مجزوء" }
+});
+
 
 
 const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
