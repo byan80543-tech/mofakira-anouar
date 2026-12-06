@@ -42,13 +42,14 @@
  * v375 allows Arabic tashkeel input while preserving invisible-payload detection.
  * v376 makes attack vocabulary review-only and adds offline local interface localization.
  * v377 preserves international combining marks and standard UK subdivision flags while refreshing the global-writing shield.
+ * v378 refreshes translated language choices and automatic text direction for titles and search fields.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v377';
+const CACHE_NAME='anwar-shell-2026-12-06-v378';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -83,7 +84,7 @@ const SHELL_ASSETS=[
  './local-speech-privacy.js',
  './protective-adhkar.js',
  './anwar-shield-3d.js',
- './anwar-i18n.js?v=20261206-1',
+ './anwar-i18n.js?v=20261206-2',
  './anwar-behavior-sentinel.js',
  './editor-dom-sanitizer.js',
  './tasbih-controller.js',
