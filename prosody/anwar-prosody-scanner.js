@@ -7,6 +7,8 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
+import { getMeterRuleLicense, getMeterRuleLocation } from "./anwar-meter-grammar.js";
+
 const MARKS = new Set([
   "\u064B", "\u064C", "\u064D", "\u064E", "\u064F", "\u0650",
   "\u0651", "\u0652", "\u0670"
@@ -275,68 +277,68 @@ export const METER_CATALOG = Object.freeze([
   { key: "mutadarik", name: "المتدارك", feet: ["failun", "failun", "failun", "failun"] }
 ]);
 
-function footVariants(footKey, position, count) {
-  const base = FOOT_CATALOG[footKey].pattern;
-  const variants = [{ pattern: base, rule: "سالمة" }];
-  const addDelete = (index, rule) => {
-    if (index < base.length && base[index] === "0") {
-      variants.push({ pattern: base.slice(0, index) + base.slice(index + 1), rule });
-    }
-  };
-  const addTaskeen = (index, rule) => {
-    if (index < base.length && base[index] === "1") {
-      variants.push({ pattern: base.slice(0, index) + "0" + base.slice(index + 1), rule });
-    }
-  };
-
-  // Common hashw zihaf candidates, constrained by the foot structure.
-  if (["failun", "failatun", "mustafilun", "mustafeilun", "mafoolatu", "mutafailun"].includes(footKey)) addDelete(1, "الخبن");
-  if (["mustafilun", "mafoolatu"].includes(footKey)) addDelete(3, "الطي");
-  if (["faulun", "mafailun"].includes(footKey)) addDelete(4, "القبض");
-  if (["mafailun", "failatun", "mustafeilun"].includes(footKey)) addDelete(6, "الكف");
-  if (footKey === "mutafailun") {
-    addTaskeen(1, "الإضمار");
-    if (base[1] === "1") variants.push({ pattern: base.slice(0, 1) + base.slice(2), rule: "الوقص" });
-    const idmar = base.slice(0, 1) + "0" + base.slice(2);
-    if (idmar[3] === "0") variants.push({ pattern: idmar.slice(0, 3) + idmar.slice(4), rule: "الخزل" });
-  }
-  if (footKey === "mafaalatun") {
-    addTaskeen(4, "العصب");
-    if (base[4] === "1") variants.push({ pattern: base.slice(0, 4) + base.slice(5), rule: "العقل" });
-  }
-  if (footKey === "mustafilun" || footKey === "mafoolatu") {
-    if (base[1] === "0" && base[3] === "0") {
-      const afterTay = base.slice(0, 3) + base.slice(4);
-      const khabal = afterTay.slice(0, 1) + afterTay.slice(2);
-      variants.push({ pattern: khabal, rule: "الخبل" });
-    }
-  }
-
-  // Cadence changes are admitted only where the foot's final structural unit
-  // licenses them. Meter-position licensing is still checked in later grammar work.
-  if (position === count - 1) {
-    const endingUnit = FOOT_CATALOG[footKey].endingUnit;
-    if (endingUnit === "sabab_khafif" && base.endsWith("10")) {
-      variants.push({ pattern: base.slice(0, -2), rule: "الحذف (احتمال)" });
-      variants.push({ pattern: base.slice(0, -1), rule: "القصر (احتمال)" });
-    }
-    if (endingUnit === "watad_majmu" && base.endsWith("110")) {
-      variants.push({ pattern: base.slice(0, -2) + "0", rule: "القطع (احتمال)" });
-    }
-    if (footKey === "mutafailun") variants.push({ pattern: base.slice(0, -3), rule: "الحذذ (احتمال)" });
-    if (footKey === "mafaalatun") variants.push({ pattern: "11010", rule: "القطف (احتمال)" });
-  }
-
-  const seen = new Set();
-  return variants.filter(item => {
-    const key = item.pattern + "|" + item.rule;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+function removePatternBit(pattern, index) {
+  return pattern.slice(0, index) + pattern.slice(index + 1);
 }
 
-function matchMeterPattern(pattern, meter) {
+function setPatternBit(pattern, index, value) {
+  return pattern.slice(0, index) + value + pattern.slice(index + 1);
+}
+
+function footVariants(footKey, position, count, meterKey, role = "unknown") {
+  const foot = FOOT_CATALOG[footKey];
+  if (!foot) return [];
+  const base = foot.pattern;
+  const location = getMeterRuleLocation(position, count, role);
+  const variants = [{
+    pattern: base,
+    rule: "سالمة",
+    location,
+    license: { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
+  }];
+  const seen = new Set([base + "|سالمة"]);
+
+  const add = (pattern, rule) => {
+    const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
+    if (!permission) return;
+    const identity = pattern + "|" + rule;
+    if (seen.has(identity)) return;
+    seen.add(identity);
+    variants.push({ pattern, rule, location, license: permission });
+  };
+
+  // Single zihaf: each candidate is checked against the meter + position table.
+  if (base[1] === "0") add(removePatternBit(base, 1), "الخبن");
+  if (base[3] === "0") add(removePatternBit(base, 3), "الطي");
+  if (base[4] === "0") add(removePatternBit(base, 4), "القبض");
+  if (base[6] === "0") add(removePatternBit(base, 6), "الكف");
+  if (base[1] === "1") add(setPatternBit(base, 1, "0"), "الإضمار");
+  if (base[1] === "1") add(removePatternBit(base, 1), "الوقص");
+  if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب");
+  if (base[4] === "1") add(removePatternBit(base, 4), "العقل");
+
+  // Compound zihaf is built from its exact component positions, then licensed.
+  if (base[1] === "0" && base[3] === "0") {
+    const khabal = removePatternBit(removePatternBit(base, 3), 1);
+    add(khabal, "الخبل");
+  }
+  if (base[1] === "1" && base[3] === "0") {
+    const khazl = removePatternBit(setPatternBit(base, 1, "0"), 3);
+    add(khazl, "الخزل");
+  }
+  if (base[1] === "0" && base[6] === "0") {
+    const shakl = removePatternBit(removePatternBit(base, 6), 1);
+    add(shakl, "الشكل");
+  }
+  if (base[4] === "1" && base[6] === "0") {
+    const naqs = removePatternBit(setPatternBit(base, 4, "0"), 6);
+    add(naqs, "النقص");
+  }
+
+  return variants;
+}
+
+function matchMeterPattern(pattern, meter, role = "unknown") {
   const paths = [];
   function visit(footIndex, cursor, feet) {
     if (paths.length >= 8) return;
@@ -345,7 +347,7 @@ function matchMeterPattern(pattern, meter) {
       return;
     }
     const key = meter.feet[footIndex];
-    for (const variant of footVariants(key, footIndex, meter.feet.length)) {
+    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role)) {
       if (pattern.startsWith(variant.pattern, cursor)) {
         visit(footIndex + 1, cursor + variant.pattern.length, [
           ...feet,
@@ -353,6 +355,8 @@ function matchMeterPattern(pattern, meter) {
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
             rule: variant.rule,
+            location: variant.location,
+            license: variant.license,
             start: cursor,
             end: cursor + variant.pattern.length
           }
@@ -365,11 +369,11 @@ function matchMeterPattern(pattern, meter) {
 }
 
 
-function generateMeterPaths(meter) {
+function generateMeterPaths(meter, role = "unknown") {
   let paths = [{ pattern: "", feet: [] }];
   for (let index = 0; index < meter.feet.length; index += 1) {
     const key = meter.feet[index];
-    const variants = footVariants(key, index, meter.feet.length);
+    const variants = footVariants(key, index, meter.feet.length, meter.key, role);
     const next = [];
     for (const path of paths) {
       for (const variant of variants) {
@@ -378,7 +382,9 @@ function generateMeterPaths(meter) {
           feet: [...path.feet, {
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
-            rule: variant.rule
+            rule: variant.rule,
+            location: variant.location,
+            license: variant.license
           }]
         });
         if (next.length >= 512) break;
@@ -446,7 +452,7 @@ export function identifyMeters(scan, options = {}) {
   const candidates = [];
   for (const meter of meters) {
     const parses = readings.flatMap(reading =>
-      matchMeterPattern(reading.pattern, meter).map(feet => ({ feet, endingMode: reading.mode }))
+      matchMeterPattern(reading.pattern, meter, options.role).map(feet => ({ feet, endingMode: reading.mode }))
     );
     if (parses.length) {
       candidates.push({
@@ -466,7 +472,7 @@ export function identifyMeters(scan, options = {}) {
     nearMatches = meters.map(meter => {
       let best = null;
       for (const reading of readings) {
-        for (const path of generateMeterPaths(meter)) {
+        for (const path of generateMeterPaths(meter, options.role)) {
           const aligned = alignPatterns(reading.pattern, path.pattern);
           if (!best || aligned.distance < best.distance) {
             best = {
@@ -507,8 +513,8 @@ export function analyzeHemistich(input, options = {}) {
 
 
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
-  const sadr = analyzeHemistich(sadrText, options);
-  const ajuz = analyzeHemistich(ajuzText, options);
+  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
+  const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
   if (!sadr.ready || !ajuz.ready) {
     return {
       status: "needs-vocalization",
