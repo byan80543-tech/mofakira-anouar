@@ -19,7 +19,7 @@ export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "al-qistas-fi-ilm-al-arud", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] }
 ]);
 
-const ateeq = "https://turath.io/book/11298";
+const clone = value => typeof structuredClone === "function"\n  ? structuredClone(value)\n  : JSON.parse(JSON.stringify(value));\n\nconst ateeq = "https://turath.io/book/11298";
 const mizan = "https://mizanalarab.com";
 
 export const PROSODY_STUDY_ENTRIES = Object.freeze([
@@ -234,9 +234,9 @@ export function getProsodyStudyEntries(filters = {}) {
     .filter(entry => !filters.bookId || entry.bookId === filters.bookId)
     .filter(entry => !filters.meterKey || entry.meterKey === filters.meterKey)
     .filter(entry => !filters.topicId || entry.topicIds.includes(filters.topicId))
-    .map(entry => structuredClone(entry));
+    .map(clone);
 }
 
 export function getProsodyStudyCoverage() {
-  return PROSODY_STUDY_BOOK_COVERAGE.map(item => structuredClone(item));
+  return PROSODY_STUDY_BOOK_COVERAGE.map(clone);
 }
