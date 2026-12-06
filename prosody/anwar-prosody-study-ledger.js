@@ -15,8 +15,8 @@ export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
-  { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
-  { bookId: "al-qistas-fi-ilm-al-arud", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] }
+  { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
+  { bookId: "al-qistas-fi-ilm-al-arud", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 144 صفحة من النص المستخرج آليًا ومقابلتها بالنسخة المصورة، ومراجعة اختلاف ترقيم النص البديل ذي 118 صفحة"] }
 ]);
 
 const clone = value => typeof structuredClone === "function"
