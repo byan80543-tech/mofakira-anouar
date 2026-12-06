@@ -115,3 +115,11 @@ test("the Mizan source keeps the alternate full-text edition and chapter count e
   assert.equal(mizan.textAccessUrl, "https://mizanalarab.com/kitab/mizan");
   assert.equal(mizan.textChapters, 72);
 });
+
+test("Ahdā Sabil Kamil evidence is linked to its printed page and remains unactivated", () => {
+  const entry = getProsodyStudyEntries({ bookId: "ahda-sabil", meterKey: "kamil" })[0];
+  assert.equal(entry.locator.page, 40);
+  assert.match(entry.claim, /ثلاث أعاريض وتسعة أضرب/u);
+  assert.equal(entry.runtimeEligible, false);
+  assert.equal(entry.sourceUrls[0], "https://turath.io/book/10860?page=64");
+});
