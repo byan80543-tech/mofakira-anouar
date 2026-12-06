@@ -21,7 +21,7 @@ test("the meter silently initializes its local learning store without exposing a
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v354/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v355/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
 });
@@ -42,8 +42,8 @@ test("the continuous mentor module is precached and integrated into verse analys
   assert.match(ui, /صورة البحر/u);
 });
 
-test("prosody UI renders page-level evidence links and contextual review notes", () => {
-  const ui = readFileSync(new URL("./anwar-prosody-ui.js", import.meta.url), "utf8");
+test("prosody UI renders page-level evidence links and contextual review notes", async () => {
+  const ui = await read("./anwar-prosody-ui.js");
   assert.match(ui, /PROSODY_STUDY_ENTRIES/u);
   assert.match(ui, /foot\.evidenceIds/u);
   assert.match(ui, /foot\.reviewNote/u);
