@@ -364,6 +364,14 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     arud: { failatun: { "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } },
     darb: { failatun: { "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } }
   },
+  khafif: {
+    hashw: {
+      failatun: { "الخبن": ["qistas-khafif-no-tayy-in-mustafeilun"], "الكف": ["qistas-khafif-no-tayy-in-mustafeilun"] },
+      mustafeilun: { "الخبن": ["qistas-khafif-no-tayy-in-mustafeilun"], "الكف": ["qistas-khafif-no-tayy-in-mustafeilun"] }
+    },
+    arud: { failatun: { "الخبن": ["ateeq-khafif-full-forms-p99-100"] } },
+    darb: { failatun: { "الخبن": ["ateeq-khafif-full-forms-p99-100"], "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } }
+  },
   mutaqarib: {
     hashw: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"] } },
     arud: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"], "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
