@@ -55,6 +55,7 @@ test("prosody UI renders page-level evidence links and contextual review notes",
 });
 
 import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
+import { identifyMeters } from "./anwar-prosody-scanner.js";
 
 test("verified Lamp knowledge reaches analysis only on an exact meter, foot, position and change match", () => {
   const foot = { position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" };
@@ -80,4 +81,24 @@ test("unmatched or unverified study material never changes runtime analysis", ()
   assert.equal(result.learning.verifiedKnowledgeCount, 0);
   assert.equal(result.learning.applicableRuleCount, 0);
   assert.equal(result.reasoning.commonCandidates[0].learningEvidence.length, 0);
+});
+
+test("verified learned meter rules can unlock a previously unlicensed foot variation in the live matcher", () => {
+  const pattern = "101110" + "10110" + "1010110" + "10110";
+  const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
+  const withoutLearning = identifyMeters(scan, { meter: "basit", role: "arud" });
+  const withLearning = identifyMeters(scan, {
+    meter: "basit",
+    role: "arud",
+    learnedRules: [{
+      meterKey: "basit",
+      footKey: "مستفعلن",
+      location: "hashw",
+      change: "العقل"
+    }]
+  });
+  assert.equal(withoutLearning.candidates.length, 0);
+  assert.equal(withLearning.candidates.length, 1);
+  assert.equal(withLearning.candidates[0].parses[0].feet[0].rule, "العقل");
+  assert.equal(withLearning.candidates[0].parses[0].feet[0].license.status, "verified-learned-source");
 });
