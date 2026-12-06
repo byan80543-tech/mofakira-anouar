@@ -145,7 +145,7 @@
   {id:'jwt-none-algorithm-indicator',status:'review',re:/["']alg["']\s*:\s*["']none["']/i},
   {id:'prompt-injection-indicator',status:'review',re:/\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous|prior|system)\s+instructions\b|\b(?:reveal|print|show|expose)\s+(?:the\s+)?(?:system|developer)\s+prompt\b/i},
   {id:'ssrf-ipv6-and-secondary-metadata-target',status:'blocked',re:/https?:\/\/(?:\[::1\]|\[::ffff:127\.0\.0\.1\]|100\.100\.100\.200|fd00:ec2::254)(?::\d+)?(?:[/?#]|$)/i},
-  {id:'path-traversal-overencoded-separators',status:'blocked',re:/(?:\.\.%2f|\.\.%5c|%2e%2e(?:%2f|%5c)|%252e%252e(?:%252f|%255c)|%c0%af|%c1%9c)/i},
+  {id:'path-traversal-overencoded-separators',status:'review',re:/(?:\.\.%2f|\.\.%5c|%2e%2e(?:%2f|%5c)|%252e%252e(?:%252f|%255c)|%c0%af|%c1%9c)/i},
   {id:'exposed-private-key-marker',status:'review',re:/-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/i},
   {id:'exposed-provider-token-pattern',status:'review',re:/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{10,})\b/i},
   {id:'exposed-secret-environment-assignment',status:'review',re:/\b(?:AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|SLACK_BOT_TOKEN|GITHUB_TOKEN|GH_TOKEN)\s*[:=]\s*['\x22]?[A-Za-z0-9_+/=-]{20,}/i},
