@@ -486,6 +486,7 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
         next.push({
           pattern: path.pattern + variant.pattern,
           feet: [...path.feet, {
+            footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
             rule: variant.rule,
