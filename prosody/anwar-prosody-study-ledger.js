@@ -10,7 +10,7 @@
 export const PROSODY_STUDY_LEDGER_VERSION = "1.0.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
-  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
+  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
@@ -178,6 +178,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     scope: { position: "hashw", foot: "failun", changes: ["الخبن", "التشعيث"] },
     sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-wafir-full-and-majzu-forms",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "chapter", label: "ملخص بحر الوافر" },
+    topicIds: ["meters", "poetic-forms", "positions"],
+    meterKey: "wafir",
+    claim: "يجوز استعمال الوافر تامًا ومجزوءًا. في التام تكون العروض والضرب على فعولن؛ وفي المجزوء تكون العروض مفاعلتن، ويأتي الضرب مفاعلتن أو مفاعيلن المعصوبة.",
+    scope: { forms: ["تام", "مجزوء"], position: "arud-and-darb", changes: ["العصب"], fullForm: "فعولن", majzuArud: "مفاعلتن", majzuDarb: ["مفاعلتن", "مفاعيلن"] },
+    sourceUrls: [mizan + "/bab/1300021"],
+    evidence: "ملخص بحر الوافر، وفيه يميز المؤلف صراحة بين استعماله التام والمجزوء وصور العروض والضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
