@@ -69,7 +69,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   // وَاسْتَغْفَرَ). The article's lām is also dropped before a solar letter.
   if (hasPrefixedWasl) {
     const prefix = clusters[0];
-    const prefixShadda = prefix.marks.includes("\\u0651");
+    const prefixShadda = prefix.marks.includes("\u0651");
     const prefixVowel = prefix.marks.find(mark => SHORT_VOWELS.has(mark));
     const prefixTanween = prefix.marks.find(mark => TANWEEN.has(mark));
     if (prefixShadda) {
@@ -83,7 +83,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     } else if (prefixVowel) {
       bits.push("1");
       trace.push({ bit: "1", letter: prefix.letter, reason: "short-vowel", wordIndex });
-    } else if (prefix.marks.includes("\\u0652")) {
+    } else if (prefix.marks.includes("\u0652")) {
       bits.push("0");
       trace.push({ bit: "0", letter: prefix.letter, reason: "sukun", wordIndex });
     } else {
@@ -92,7 +92,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
 
     start = 2;
     if (clusters[2]?.letter === "ل" && clusters[3] && SUN_LETTERS.has(clusters[3].letter)) {
-      if (!clusters[3].marks.includes("\\u0651")) {
+      if (!clusters[3].marks.includes("\u0651")) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
       start = 3;
