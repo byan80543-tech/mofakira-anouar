@@ -34,6 +34,15 @@ test('clear executable attack-shaped payloads remain blocked', () => {
   ]) assert.equal(inspect(value, value.startsWith('<') ? {html:true} : undefined).blocked, true, value);
 });
 
+test('valid internationalized and documentation URLs are not blocked as attacks', () => {
+  for (const value of [
+    'https://xn--e1afmkfd.xn--p1ai/',
+    'https://docs.mozilla.org/reference/../guide',
+    'https://192.0.2.10/documentation',
+    'https://example.invalid/tutorial'
+  ]) assert.notEqual(inspect(value).status, 'blocked', value);
+});
+
 test('Arabic diacritics and mixed scripts remain writable', () => {
   assert.notEqual(inspect('السَّلَامُ عَلَيْكُمْ').status, 'blocked');
   assert.notEqual(inspect('Anouar أنوار 123 — café').status, 'blocked');

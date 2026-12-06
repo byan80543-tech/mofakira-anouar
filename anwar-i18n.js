@@ -120,6 +120,8 @@
   const current=selected||region||'MA';
   select.replaceChildren();
   for(const row of countryRows){
+   // Keep the source ISO dataset intact; omit this region only from the translated picker.
+   if(row.code==='IL')continue;
    const option=doc.createElement('option');option.value=row.code;option.textContent=regionName(row.code,language);select.appendChild(option);
   }
   select.value=current;

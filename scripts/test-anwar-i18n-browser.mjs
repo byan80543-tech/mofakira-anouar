@@ -51,7 +51,8 @@ try{
  await page.route('http://anwar.test/**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
  await page.goto('http://anwar.test/');
  await page.addScriptTag({path:path.join(root,'anwar-i18n.js')});
- await page.waitForFunction(()=>document.querySelectorAll('#anwarCountrySelect option').length===249);
+ await page.waitForFunction(()=>document.querySelectorAll('#anwarCountrySelect option').length===248);
+ assert.equal(await page.locator('#anwarCountrySelect option[value="IL"]').count(),0);
  assert.equal(await page.locator('#anwarLanguageSelect').inputValue(),'fr');
  assert.equal(await page.locator('#anwarCountrySelect').inputValue(),'FR');
  assert.equal(await page.locator('#t').getAttribute('placeholder'),'Titre de la note');

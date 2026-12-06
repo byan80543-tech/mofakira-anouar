@@ -36,6 +36,11 @@ test('includes all 249 ISO country and territory codes with no duplicates',()=>{
   assert.ok(alpha2.includes('AQ'));
 });
 
+test('the translated country picker omits IL without altering the complete ISO source dataset',()=>{
+  assert.match(source,/if\(row\.code===\x27IL\x27\)continue/);
+  assert.ok(countries.slice(1).some(line=>line.startsWith('IL\t')),'the ISO source data remains unchanged');
+});
+
 test('language selection is local-only and direction-aware',()=>{
   assert.match(source,/anwar\.notebook\.locale\.v1/);
   assert.match(source,/root\.localStorage/);
