@@ -1,0 +1,280 @@
+/**
+ * Local Arabic diacritization for the Anwar prosody laboratory.
+ *
+ * The text is always processed in the browser by ONNX Runtime Web. The only
+ * remote requests fetch pinned runtime/model assets; poem text is never sent.
+ * Runtime, WASM, model and vocabulary are cached in IndexedDB after first use.
+ */
+export const TASHKEEL_CONFIG = Object.freeze({
+  modelRevision: "v0.3.0",
+  modelSizeLabel: "22.3 MB",
+  modelSha256: "9779e1aca89cebc77a9b92037b7d700c422cdf6c3774d4883f4652f641f3f705",
+  runtimeVersion: "1.31.1",
+  runtimeScriptUrl: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js",
+  runtimeWasmUrl: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
+  modelUrl: "https://huggingface.co/ichkil/ichkil/resolve/v0.3.0/model.onnx",
+  configUrl: "https://huggingface.co/ichkil/ichkil/resolve/v0.3.0/config.json",
+  maxCharacters: 1024
+});
+
+const DB_NAME = "anwar-tashkeel-local-v1";
+const STORE_NAME = "assets";
+const MARK_RE = /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
+const ARABIC_LETTER_RE = /^[\u0621-\u063A\u0641-\u064A]$/u;
+const TATWEEL = "\u0640";
+const ZERO_WIDTH_RE = /^[\u200B-\u200F\uFEFF]$/u;
+
+export const TASHKEEL_LABELS = Object.freeze([
+  "", "", "\u064E", "\u064F", "\u0650", "\u0652", "\u0651",
+  "\u0651\u064E", "\u0651\u064F", "\u0651\u0650",
+  "\u064B", "\u064C", "\u064D",
+  "\u0651\u064B", "\u0651\u064C", "\u0651\u064D"
+]);
+
+const CHARACTER_MAP = Object.freeze({
+  "\u0671": "\u0627",
+  "\u06CC": "\u064A",
+  "\u06A9": "\u0643",
+  "\u06C1": "\u0647",
+  "\u00A0": " "
+});
+
+function normalizeCharacter(char) {
+  return CHARACTER_MAP[char] ?? char;
+}
+
+export function prepareTashkeelInput(input) {
+  const chars = [];
+  const existingMarks = [];
+  for (const original of Array.from(String(input ?? "").normalize("NFC"))) {
+    if (ZERO_WIDTH_RE.test(original) || original === TATWEEL) continue;
+    if (MARK_RE.test(original)) {
+      if (chars.length && ARABIC_LETTER_RE.test(chars[chars.length - 1])) {
+        existingMarks[existingMarks.length - 1] += original;
+      }
+      continue;
+    }
+    const char = normalizeCharacter(original);
+    if (/\s/u.test(char)) {
+      if (chars.length && chars[chars.length - 1] !== " ") {
+        chars.push(" ");
+        existingMarks.push("");
+      }
+      continue;
+    }
+    chars.push(char);
+    existingMarks.push("");
+  }
+  if (chars.at(-1) === " ") {
+    chars.pop();
+    existingMarks.pop();
+  }
+  return { characters: chars, text: chars.join(""), existingMarks };
+}
+
+export function encodeTashkeelInput(text, sym2id, unknownId = 1) {
+  return Array.from(text, char => Object.hasOwn(sym2id, char) ? sym2id[char] : unknownId);
+}
+
+export function decodeTashkeelLabels(text, labels, existingMarks = []) {
+  const chars = Array.from(text);
+  if (labels.length !== chars.length) {
+    throw new RangeError("عدد علامات التشكيل لا يطابق عدد المحارف.");
+  }
+  return chars.map((char, index) => {
+    if (!ARABIC_LETTER_RE.test(char)) return char;
+    // Never overwrite a mark the poet already entered. The model fills gaps only.
+    const marks = existingMarks[index] || TASHKEEL_LABELS[labels[index]] || "";
+    return char + marks;
+  }).join("");
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!globalThis.indexedDB) {
+      reject(new Error("المتصفح لا يدعم التخزين المحلي المطلوب للنموذج."));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("تعذر فتح مخزن النموذج المحلي."));
+  });
+}
+
+async function getAsset(key) {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const request = tx.objectStore(STORE_NAME).get(key);
+      request.onsuccess = () => resolve(request.result ?? null);
+      request.onerror = () => reject(request.error ?? new Error("تعذر قراءة أصل محلي."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function putAsset(key, value) {
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(value, key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error ?? new Error("تعذر حفظ أصل النموذج محليًا."));
+      tx.onabort = () => reject(tx.error ?? new Error("أُلغي حفظ أصل النموذج."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function deleteAsset(key) {
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error ?? new Error("تعذر حذف أصل تالف."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function fetchAndCache(key, url, kind, onProgress) {
+  const cached = await getAsset(key);
+  if (cached) return cached;
+  onProgress?.("يُحمّل " + kind + " للمرة الأولى...");
+  const response = await fetch(url, { mode: "cors", credentials: "omit", cache: "force-cache" });
+  if (!response.ok) throw new Error("تعذر تحميل " + kind + " (HTTP " + response.status + ").");
+  const content = key === "runtimeScript" ? await response.text() : await response.arrayBuffer();
+  await putAsset(key, content);
+  return content;
+}
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function getVerifiedModel(onProgress) {
+  let model = await fetchAndCache("model", TASHKEEL_CONFIG.modelUrl, "arrayBuffer", onProgress);
+  const digest = await sha256Hex(model);
+  if (digest !== TASHKEEL_CONFIG.modelSha256) {
+    await deleteAsset("model");
+    throw new Error("فشل التحقق من سلامة نموذج التشكيل. حُذف الملف المحلي التالف.");
+  }
+  return model;
+}
+
+async function loadOnnxRuntime(onProgress) {
+  if (globalThis.ort?.InferenceSession) return globalThis.ort;
+
+  const runtimeScript = await fetchAndCache(
+    "runtimeScript",
+    TASHKEEL_CONFIG.runtimeScriptUrl,
+    "arrayBuffer",
+    onProgress
+  );
+  const runtimeWasm = await fetchAndCache(
+    "runtimeWasm",
+    TASHKEEL_CONFIG.runtimeWasmUrl,
+    "arrayBuffer",
+    onProgress
+  );
+
+  globalThis.__ANWAR_TASHKEEL_WASM__ = new Uint8Array(runtimeWasm);
+  const blob = new Blob([runtimeScript], { type: "text/javascript" });
+  const scriptUrl = URL.createObjectURL(blob);
+  try {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = scriptUrl;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("تعذر تشغيل محرك ONNX المحلي."));
+      document.head.append(script);
+    });
+  } finally {
+    URL.revokeObjectURL(scriptUrl);
+  }
+  const ort = globalThis.ort;
+  if (!ort?.InferenceSession) throw new Error("لم يتهيأ محرك ONNX Runtime Web.");
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+  ort.env.wasm.wasmBinary = globalThis.__ANWAR_TASHKEEL_WASM__;
+  return ort;
+}
+
+let enginePromise = null;
+
+export async function createLocalTashkeelEngine(onProgress) {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      const ort = await loadOnnxRuntime(onProgress);
+      const [model, config] = await Promise.all([
+        getVerifiedModel(onProgress),
+        fetchAndCache("config", TASHKEEL_CONFIG.configUrl, "arrayBuffer", onProgress)
+          .then(value => typeof value === "string" ? JSON.parse(value) : JSON.parse(new TextDecoder().decode(value)))
+      ]);
+      if (!config?.sym2id || config.num_tags !== 16) {
+        throw new Error("إعدادات نموذج التشكيل غير متوافقة مع الإصدار المثبت.");
+      }
+      const session = await ort.InferenceSession.create(model, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all"
+      });
+      const unknownId = config.sym2id["<unk>"] ?? 1;
+      return {
+        async diacritize(input) {
+          const prepared = prepareTashkeelInput(input);
+          if (!prepared.text) return "";
+          const length = prepared.characters.length;
+          if (length > TASHKEEL_CONFIG.maxCharacters) {
+            throw new RangeError("قسّم النص إلى مقاطع أقصر من 1024 محرفًا لتشكيلها بدقة.");
+          }
+          const ids = encodeTashkeelInput(prepared.text, config.sym2id, unknownId);
+          const tensorData = BigInt64Array.from(ids, value => BigInt(value));
+          const tensor = new ort.Tensor("int64", tensorData, [1, ids.length]);
+          const outputs = await session.run({ input_ids: tensor });
+          const logits = outputs.logits?.data;
+          if (!logits || logits.length !== ids.length * 16) {
+            throw new Error("أعاد نموذج التشكيل خرجًا غير متوقع.");
+          }
+          const labels = new Array(ids.length);
+          for (let index = 0; index < ids.length; index += 1) {
+            const offset = index * 16;
+            let best = 0;
+            let bestValue = Number.NEGATIVE_INFINITY;
+            for (let label = 0; label < 16; label += 1) {
+              const value = logits[offset + label];
+              if (value > bestValue) {
+                bestValue = value;
+                best = label;
+              }
+            }
+            labels[index] = best;
+          }
+          return decodeTashkeelLabels(prepared.text, labels, prepared.existingMarks);
+        },
+        revision: TASHKEEL_CONFIG.modelRevision,
+        runtimeVersion: TASHKEEL_CONFIG.runtimeVersion
+      };
+    })().catch(error => {
+      enginePromise = null;
+      throw error;
+    });
+  }
+  return enginePromise;
+}
+
+export function resetTashkeelEngineForTests() {
+  enginePromise = null;
+}
