@@ -80,8 +80,10 @@ export const METER_RULE_LICENSES = Object.freeze({
   },
   wafir: {
     hashw: {
-      mafaalatun: ["العصب", "العقل", "النقص"]
-    }
+      mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]
+    },
+    arud: { faulun: ["القطف"] },
+    darb: { faulun: ["القطف"] }
   },
   kamil: {
     hashw: {
@@ -90,11 +92,7 @@ export const METER_RULE_LICENSES = Object.freeze({
     arud: { mutafailun: ["الإضمار"] },
     darb: { mutafailun: ["الإضمار"] }
   },
-  hazaj: {
-    hashw: {
-      mafailun: ["القبض", "الكف"]
-    }
-  },
+  hazaj: {},
   rajaz: {
     hashw: {
       mustafilun: ["الخبن", "الطي", "الخبل"]
@@ -168,7 +166,17 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     }
   },
   wafir: {
-    hashw: { mafaalatun: { "العصب": ["qistas-wafir-hashw-and-endings"], "العقل": ["qistas-wafir-hashw-and-endings"], "النقص": ["qistas-wafir-hashw-and-endings"] } }
+    hashw: { mafaalatun: {
+      "العصب": ["qistas-wafir-hashw-and-endings"],
+      "العقل": ["qistas-wafir-hashw-and-endings"],
+      "النقص": ["qistas-wafir-hashw-and-endings"],
+      "العضب": ["qistas-wafir-hashw-and-endings"],
+      "الأقصم": ["qistas-wafir-hashw-and-endings"],
+      "الأجم": ["qistas-wafir-hashw-and-endings"],
+      "الأعقص": ["qistas-wafir-hashw-and-endings"]
+    } },
+    arud: { faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] } },
+    darb: { faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] } }
   },
   kamil: {
     hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
@@ -203,6 +211,20 @@ export const METER_RULE_EVIDENCE = Object.freeze({
 });
 
 export const METER_RULE_REVIEW_QUEUE = Object.freeze([
+  {
+    meterKey: "hazaj", location: "hashw", footKey: "mafailun", rule: "القبض",
+    status: "source-attested-contextual-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-hazaj-majzu-and-qabd-position"],
+    note: "القسطاس يذكر القبض في الصدر والابتداء دون العروض والضرب، وينقل قول الزجاج؛ أُبقيت هذه الرواية في سجل المراجعة ولم تُفعّل في المطابقة الافتراضية للهزج."
+  },
+  {
+    meterKey: "hazaj", location: "hashw", footKey: "mafailun", rule: "الكف",
+    status: "source-attested-contextual-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-hazaj-majzu-and-qabd-position"],
+    note: "ورد شاهد مكفوف في القسطاس؛ لا يُعمم على جميع المواضع، ولذلك لا يُفعّل في القالب الافتراضي."
+  },
   {
     meterKey: "basit", location: "hashw", footKey: "mustafilun", rule: "الطي",
     status: "source-attested-needs-half-line-context",
@@ -258,14 +280,15 @@ const LOCATION_LABELS = Object.freeze({
 });
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
-  const allowed = METER_RULE_LICENSES[meterKey]?.[location]?.[footKey] ?? [];
+  const canonicalMeterKey = meterKey === "wafir-majzu" ? "wafir" : meterKey;
+  const allowed = METER_RULE_LICENSES[canonicalMeterKey]?.[location]?.[footKey] ?? [];
   if (!allowed.includes(rule)) return null;
   return license(
     rule,
     location,
     "أُجيز هذا التغيير في " + LOCATION_LABELS[location]
       + " لهذه التفعيلة في جدول البحر الحالي؛ لا يُعمّم على غير هذا الموضع.",
-    meterKey,
+    canonicalMeterKey,
     footKey
   );
 }
