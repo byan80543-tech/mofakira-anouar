@@ -93,8 +93,11 @@ test('locale catalog exposes five complete translations and all 249 ISO regions'
  const f=fixture();
  vm.runInNewContext(source,f.sandbox,{filename:'anwar-i18n.js'});
  assert.deepEqual(f.sandbox.AnwarI18n.languages().map(item=>item.code),['ar','en','fr','es','pt']);
- assert.equal(f.sandbox.AnwarI18n.countries().length,249);
- assert.equal(new Set(f.sandbox.AnwarI18n.countries()).size,249);
+ const regionCodes=f.sandbox.AnwarI18n.countries();
+ assert.equal(regionCodes.length,249);
+ assert.equal(new Set(regionCodes).size,249);
+ const officialCodes=fs.readFileSync(new URL('../ANWAR-SHIELD-ISO3166-1.tsv',import.meta.url),'utf8').trim().split(/\\r?\\n/).slice(1).map(line=>line.split('\\t')[0]);
+ assert.deepEqual(regionCodes,officialCodes,'the locale selector uses the same complete ISO 3166-1 catalogue');
  assert.equal(f.sandbox.AnwarI18n.getLocale().locale,'ar-MA');
 });
 
