@@ -122,6 +122,8 @@ test("Ahdā Sabil Kamil evidence is linked to its printed page and remains unact
   const entry = getProsodyStudyEntries({ bookId: "ahda-sabil", meterKey: "kamil" })[0];
   assert.equal(entry.locator.page, 40);
   assert.match(entry.claim, /ثلاث أعاريض وتسعة أضرب/u);
+  assert.match(entry.claim, /في مجزوئه تبقى تفعيلتان/u);
+  assert.match(entry.claim, /صحيح ومقطوع ومذيل ومرفل/u);
   assert.equal(entry.runtimeEligible, false);
   assert.equal(entry.sourceUrls[0], "https://turath.io/book/10860?page=64");
 });
