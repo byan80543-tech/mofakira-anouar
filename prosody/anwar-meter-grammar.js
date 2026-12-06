@@ -433,6 +433,13 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     note: "القسطاس ينص على منع الطي في مستفع لن في الخفيف."
   },
   {
+    meterKey: "mutadarik", location: "hashw", footKey: "failun", rule: "القطع",
+    status: "source-disputed-alias-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
+    evidenceIds: ["qistas-rakd-mutadarik-alias", "ahda-mutadarik-arud-darb-p73"],
+    note: "صورة فعلن في المتدارك لها تفسيرات اصطلاحية متعددة: التشعيث أو القطع أو الإضمار بعد الخبن. لا يُنشأ ترخيص مستقل باسم القطع حتى لا تتكرر الصورة نفسها بأسماء متعارضة؛ يعتمد المحرك الصورة الصوتية الموثقة دون مضاعفة التحليل."
+  },
+  {
     meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الخبل",
     status: "explicitly-prohibited-by-source",
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
@@ -460,7 +467,12 @@ const LOCATION_LABELS = Object.freeze({
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
-  if (review?.status === "explicitly-prohibited-by-source") return null;
+  if ([
+    "explicitly-prohibited-by-source",
+    "source-attested-contextual-not-enabled",
+    "source-attested-needs-half-line-context",
+    "source-disputed-alias-not-enabled"
+  ].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
     : meterKey;
@@ -686,14 +698,13 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     ])
   }),
   mutadarik: Object.freeze({
-    name: "المتدارك", sourceStatus: "source-disputed",
-    evidenceIds: ["ateeq-mutadarik-forms-p130", "qistas-rakd-mutadarik-alias"],
+    name: "المتدارك", sourceStatus: "source-attested-with-cause-dispute",
+    evidenceIds: ["ateeq-mutadarik-forms-p130", "qistas-rakd-mutadarik-alias", "ahda-mutadarik-arud-darb-p73"],
     forms: Object.freeze([
-      cadenceForm("تام", [cadence("تفصيل العروض غير محسوم من النصوص المتاحة", "فاعلن", null, "needs-primary-scan")],
-        [cadence("تفصيل الضرب غير محسوم من النصوص المتاحة", "فاعلن", null, "needs-primary-scan")],
-        ["عتيق يثبت الخبن والتشعيث في الحشو؛ والقسطاس يذكر المخبون أو المقطوع دون ضبط موضعهما في النص المستخرج. لا يفعّل القطع قبل مقابلة صورة النسخة."]),
+      cadenceForm("تام", [cadence("صحيحة", "فاعلن")], [cadence("صحيح", "فاعلن")],
+        ["صورة فعلن قد تفسر بالتشعيث أو القطع أو الإضمار بعد الخبن؛ الخلاف في تسمية التغيير لا ينشئ عروضًا أو ضربًا إضافيًا."]),
       cadenceForm("مجزوء", [cadence("صحيحة", "فاعلن")],
-        [cadence("صحيح", "فاعلن"), cadence("مذيل", "فاعلان", "التذييل"), cadence("مخبون مرفل", "فعلاتن", "الخبن والترفيل")])
+        [cadence("صحيح", "فاعلن"), cadence("مخبون مرفل", "فعلاتن", "الخبن والترفيل"), cadence("مذيل", "فاعلان", "التذييل")])
     ])
   })
 });
