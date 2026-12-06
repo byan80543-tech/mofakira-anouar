@@ -42,10 +42,10 @@
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
- * v350 precaches verified scan-OCR text routes for Kafi and Qistas and their coverage states.
+ * v351 precaches the Qistas chapter-level study ledger and its additional full-text cross-check route.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v350';
+const CACHE_NAME='anwar-shell-2026-12-06-v351';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
