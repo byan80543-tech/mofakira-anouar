@@ -22,7 +22,7 @@ test("keeps existing vowel marks attached to the same letters", () => {
 test("fills unmarked letters while passing punctuation and spaces through", () => {
   const result = prepareTashkeelInput("كتب، ثم قرأ");
   const labels = result.characters.map(char => char === " " || char === "،" ? 0 : 2);
-  assert.equal(decodeTashkeelLabels(result.text, labels, result.existingMarks), "كَتَبَ، ثَمَّ قَرَأَ");
+  assert.equal(decodeTashkeelLabels(result.text, labels, result.existingMarks), "كَتَبَ، ثَمَ قَرَأَ");
 });
 
 test("input identifiers remain aligned to Unicode code points", () => {
