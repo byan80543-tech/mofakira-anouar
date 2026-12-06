@@ -11,17 +11,20 @@ test("the learning bulb is static, inaccessible to pointer interaction, and not 
   assert.doesNotMatch(html, /<button[^>]*learning-lamp|<a[^>]*learning-lamp/u);
 });
 
-test("the meter silently initializes its local learning store without exposing a learning panel", async () => {
+test("the meter sends verse analysis through the local learning bridge and renders its verified impact", async () => {
   const ui = await read("./anwar-prosody-ui.js");
   const html = await read("./index.html");
-  assert.match(ui, /initializeProsodyLearningEngine\(\)\.catch\(\(\)\s*=>\s*\{\}\)/u);
-  assert.match(ui, /from "\.\/anwar-prosody-learning\.js"/u);
-  assert.doesNotMatch(html, /id="learning-dashboard"|id="learning-library"/u);
+  assert.match(ui, /analyzeVerseWithLearning/u);
+  assert.match(ui, /analyzeHemistichWithLearning/u);
+  assert.match(ui, /renderLearningImpact/u);
+  assert.match(ui, /أثر تعلم المصباح/u);
+  assert.match(html, /id="results"/u);
 });
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v356/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v358/u);
+  assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
 });
@@ -49,4 +52,53 @@ test("prosody UI renders page-level evidence links and contextual review notes",
   assert.match(ui, /foot\.reviewNote/u);
   assert.match(ui, /evidence\.sourceUrls/u);
   assert.match(ui, /rule-license-status/u);
+});
+
+import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
+import { identifyMeters } from "./anwar-prosody-scanner.js";
+
+test("verified Lamp knowledge reaches analysis only on an exact meter, foot, position and change match", () => {
+  const foot = { position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" };
+  const candidate = { key: "tawil", name: "الطويل", sadr: { parses: [{ feet: [foot] }] }, ajuz: { parses: [] } };
+  const source = {
+    source: "mizan-al-dhahab", pageNumber: 42, section: "الزحاف",
+    reviewer: "مراجع عروض", rationale: "قورنت القاعدة بموضعها في نص الكتاب وسياق الباب.",
+    knowledge: { kind: "meter-rule", meterKey: "tawil", footKey: "مفاعيلن", location: "hashw", change: "القبض", statement: "يجوز القبض في مفاعيلن في حشو الطويل." }
+  };
+  const result = applyVerifiedProsodyKnowledge({ reasoning: { commonCandidates: [candidate] } }, {
+    approvedSourceIds: ["mizan-al-dhahab"], verifiedKnowledge: [source]
+  });
+  assert.equal(result.learning.applicableRuleCount, 1);
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence[0].pageNumber, 42);
+  assert.match(result.learning.explanation, /طبّق الميزان قاعدة اعتمدها المصباح/u);
+});
+
+test("unmatched or unverified study material never changes runtime analysis", () => {
+  const candidate = { key: "tawil", name: "الطويل", sadr: { parses: [{ feet: [{ position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" }] }] }, ajuz: { parses: [] } };
+  const result = applyVerifiedProsodyKnowledge({ status: "single-candidate", candidates: [{ key: "tawil" }], reasoning: { commonCandidates: [candidate] } }, {
+    approvedSourceIds: ["mizan-al-dhahab"], verifiedKnowledge: []
+  });
+  assert.equal(result.learning.verifiedKnowledgeCount, 0);
+  assert.equal(result.learning.applicableRuleCount, 0);
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence.length, 0);
+});
+
+test("verified learned meter rules can unlock a previously unlicensed foot variation in the live matcher", () => {
+  const pattern = "11010" + "101010" + "11010" + "1101010";
+  const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
+  const withoutLearning = identifyMeters(scan, { meter: "basit", role: "arud" });
+  const withLearning = identifyMeters(scan, {
+    meter: "tawil",
+    role: "arud",
+    learnedRules: [{
+      meterKey: "tawil",
+      footKey: "مفاعيلن",
+      location: "hashw",
+      change: "الوقص"
+    }]
+  });
+  assert.equal(withoutLearning.candidates.length, 0);
+  assert.equal(withLearning.candidates.length, 1);
+  assert.equal(withLearning.candidates[0].parses[0].feet[1].rule, "الوقص");
+  assert.equal(withLearning.candidates[0].parses[0].feet[1].license.status, "verified-learned-source");
 });

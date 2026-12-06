@@ -168,6 +168,7 @@ function describeFoot(foot, index) {
       : foot.license?.status === "source-disputed-contextual" ? "حكم موضعي مختلف فيه يحتاج إلى سياق"
       : foot.license?.status === "explicitly-prohibited-by-source" ? "صورة ممنوعة في المصدر المسجل"
       : foot.license?.status === "source-attested-pending-specialist-review" ? "شاهد مصدري قيد المراجعة"
+      : foot.license?.status === "verified-learned-source" ? "قاعدة متعلمة موثقة من مصدر معتمد"
       : "تغيير في القاعدة الأولية غير موثق بالكامل",
     positionKind: foot.location || "غير محدد",
     sourceIds: foot.license?.sourceIds ?? [],

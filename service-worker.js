@@ -45,7 +45,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v356';
+const CACHE_NAME='anwar-shell-2026-12-06-v358';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -59,6 +59,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-tashkeel.js',
  './prosody/anwar-prosody-evidence.js',
  './prosody/anwar-prosody-learning.js',
+ './prosody/anwar-prosody-runtime-learning.js',
     './prosody/anwar-prosody-mentor.js',
  './prosody/anwar-prosody-study-ledger.js',
  './anwar-tool-center.css?v=20261206-1',
