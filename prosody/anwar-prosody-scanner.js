@@ -7,7 +7,13 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
-import { getMeterRuleLicense, getMeterRuleLocation } from "./anwar-meter-grammar.js";
+import {
+  getMeterRuleLicense,
+  getMeterRuleLocation,
+  METER_FOOT_VARIANT_POLICIES,
+  METER_REQUIRED_FOOT_RULES,
+  METER_VERSE_INTERACTION_POLICIES
+} from "./anwar-meter-grammar.js";
 
 const MARKS = new Set([
   "\u064B", "\u064C", "\u064D", "\u064E", "\u064F", "\u0650",
@@ -392,6 +398,16 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(base.slice(0, -2), "الحذف");
   }
 
+  const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
+  if (requiredRule) {
+    return variants.filter(variant => variant.rule === requiredRule);
+  }
+
+  const interaction = METER_FOOT_VARIANT_POLICIES[meterKey]?.[location]?.[footKey];
+  if (interaction?.mode === "exactly-one-of") {
+    return variants.filter(variant => interaction.rules.includes(variant.rule));
+  }
+
   return variants;
 }
 
@@ -571,6 +587,16 @@ export function analyzeHemistich(input, options = {}) {
 }
 
 
+export function areMeterHemistichParsesCompatible(meterKey, sadrParse, ajuzParse) {
+  const policy = METER_VERSE_INTERACTION_POLICIES[meterKey];
+  if (!policy) return true;
+  const sadrRule = sadrParse?.feet?.[policy.sadrFootIndex]?.rule;
+  const ajuzRule = ajuzParse?.feet?.[policy.ajuzFootIndex]?.rule;
+  if (!policy.rules.includes(sadrRule) || !policy.rules.includes(ajuzRule)) return false;
+  if (policy.mode === "different-rules") return sadrRule !== ajuzRule;
+  return false;
+}
+
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
   const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
@@ -583,15 +609,35 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
       message: "يلزم ضبط الصدر والعجز قبل الحكم على توافق البيت."
     };
   }
-  const ajuzKeys = new Set(ajuz.identification.candidates.map(candidate => candidate.key));
-  const candidates = sadr.identification.candidates.filter(candidate => ajuzKeys.has(candidate.key));
+  const ajuzByKey = new Map(ajuz.identification.candidates.map(candidate => [candidate.key, candidate]));
+  const candidates = [];
+  for (const sadrCandidate of sadr.identification.candidates) {
+    const ajuzCandidate = ajuzByKey.get(sadrCandidate.key);
+    if (!ajuzCandidate) continue;
+    const policy = METER_VERSE_INTERACTION_POLICIES[sadrCandidate.key];
+    if (!policy) {
+      candidates.push(sadrCandidate);
+      continue;
+    }
+    const compatibleParsePairs = [];
+    for (const sadrParse of sadrCandidate.parses) {
+      for (const ajuzParse of ajuzCandidate.parses) {
+        if (areMeterHemistichParsesCompatible(sadrCandidate.key, sadrParse, ajuzParse)) {
+          compatibleParsePairs.push({ sadr: sadrParse, ajuz: ajuzParse });
+        }
+      }
+    }
+    if (compatibleParsePairs.length) {
+      candidates.push({ ...sadrCandidate, compatibleParsePairs, verseInteraction: policy });
+    }
+  }
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
     sadr,
     ajuz,
     candidates,
     message: candidates.length
-      ? "توافق محتمل بين الصدر والعجز؛ راجع التفعيلات والزحافات المعروضة."
+      ? "توافق محتمل بين الصدر والعجز بعد تطبيق قيود التفاعل العروضي."
       : "لم يظهر بحر مشترك ضمن القوالب الحالية؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }
