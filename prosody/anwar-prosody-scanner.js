@@ -160,7 +160,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
 export function scanHemistich(input, options = {}) {
   const normalized = normalizeProsodyInput(input);
   if (!normalized) {
-    return { normalized, pattern: "", trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
+    return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
   }
   const words = normalized.split(" ");
   const issues = [];
@@ -175,10 +175,27 @@ export function scanHemistich(input, options = {}) {
     trace.push(...result.trace);
   });
 
+  const pattern = bits.join("");
+  const readings = [{ mode: trace.at(-1)?.reason === "pause-sukun" ? "pause" : "connected", pattern }];
+  const finalUnit = trace.at(-1);
+  if (finalUnit?.reason === "pause-sukun") {
+    const connected = pattern.slice(0, -1) + "1";
+    readings.push({ mode: "connected", pattern: connected });
+    readings.push({ mode: "ishba", pattern: connected + "0" });
+  } else if (finalUnit?.reason === "short-vowel") {
+    readings.push({ mode: "pause", pattern: pattern.slice(0, -1) + "0" });
+    readings.push({ mode: "ishba", pattern: pattern + "0" });
+  }
+
+  const uniqueReadings = readings.filter((reading, index, all) =>
+    all.findIndex(item => item.pattern === reading.pattern) === index
+  );
+
   return {
     normalized,
     words,
-    pattern: bits.join(""),
+    pattern,
+    readings: uniqueReadings,
     trace,
     issues,
     ready: issues.length === 0 && bits.length > 0,
@@ -303,16 +320,20 @@ export function identifyMeters(scan, options = {}) {
     ? METER_CATALOG.filter(item => item.key === options.meter || item.name === options.meter)
     : METER_CATALOG;
 
+  const readings = scan.readings?.length ? scan.readings : [{ mode: "given", pattern: scan.pattern }];
   const candidates = [];
   for (const meter of meters) {
-    const parses = matchMeterPattern(scan.pattern, meter);
+    const parses = readings.flatMap(reading =>
+      matchMeterPattern(reading.pattern, meter).map(feet => ({ feet, endingMode: reading.mode }))
+    );
     if (parses.length) {
       candidates.push({
         key: meter.key,
         name: meter.name,
-        parses: parses.map(feet => ({
-          feet,
-          variations: feet.filter(foot => foot.rule !== "سالمة").map(foot => foot.rule)
+        parses: parses.map(parse => ({
+          feet: parse.feet,
+          endingMode: parse.endingMode,
+          variations: parse.feet.filter(foot => foot.rule !== "سالمة").map(foot => foot.rule)
         }))
       });
     }
