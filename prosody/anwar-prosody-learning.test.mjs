@@ -120,6 +120,31 @@ test("verified knowledge requires a reviewer, rationale and complete rule coordi
   );
 });
 
+test("book progress accumulates across page batches and counts replaced pages once", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  const first = await engine.ingestBookPages("mizan-al-dhahab", [
+    { pageNumber: 1, text: page }
+  ]);
+  assert.equal(first.pagesRead, 1);
+
+  const second = await engine.ingestBookPages("mizan-al-dhahab", [
+    { pageNumber: 2, section: "البحور", text: page + "\n\nيتناول هذا الباب البحور وأوزانها وتفاصيل التفعيلات." }
+  ]);
+  assert.equal(second.pagesRead, 2);
+  const progress = await engine.getProgress();
+  const book = progress.books.find(item => item.bookId === "mizan-al-dhahab");
+  assert.equal(book.pagesRead, 2);
+  assert.equal(book.charactersIndexed, page.length + (page + "\n\nيتناول هذا الباب البحور وأوزانها وتفاصيل التفعيلات.").length);
+
+  const replaced = await engine.ingestBookPages("mizan-al-dhahab", [
+    { pageNumber: 1, text: page + "\n\nإضافة موثقة في الصفحة نفسها." }
+  ]);
+  assert.equal(replaced.pagesRead, 2);
+  assert.equal(replaced.pagesAddedOrReplaced, 1);
+  const allPages = await engine.getProgress();
+  assert.equal(allPages.books.find(item => item.bookId === "mizan-al-dhahab").pagesRead, 2);
+});
+
 test("verified entries keep provenance and remain proposals, not live grammar mutations", async () => {
   const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
   await engine.ingestBookPages("ahda-sabil", [{ pageNumber: 33, section: "الزحاف المفرد", text: page }]);
