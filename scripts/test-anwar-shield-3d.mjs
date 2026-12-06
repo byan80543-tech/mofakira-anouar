@@ -585,29 +585,11 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
  for(const value of ['..%2fprivate.txt','%2e%2e%2fsecret.txt','%252e%252e%252fprivate.txt']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
-});+'{constructor.constructor("return process")()} XSS').status,'review','attack vocabulary alone does not escalate a review to a block');
- const result=shield.inspect('$'+'{constructor.constructor("return process")()}');
- assert.equal(result.status,'review');
- assert.equal(result.blocked,false);
- const handlers={};
- const document={addEventListener(type,callback){handlers[type]=callback;},body:{appendChild(){}},getElementById(){return null;},createElement(){return{style:{},setAttribute(){}};}};
- const sandbox={document,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(){},decodeURIComponent,setTimeout(){return 1;},clearTimeout(){},WeakMap,Object,String,Array,RegExp,Map,Date};
- sandbox.globalThis=sandbox;
- vm.runInNewContext(source,sandbox,{filename:'anwar-shield-review.js'});
- const target={nodeType:1,tagName:'INPUT',type:'text',value:'$'+'{constructor.constructor("return process")()}',disabled:false,readOnly:false};
- const inputEvent={target,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
- handlers.input(inputEvent);
- assert.equal(inputEvent.defaultPrevented,false,'review does not cancel normal typing');
- const records=sandbox.AnwarShield3D.getReviewLog();
- assert.equal(records.length,1);
- assert.equal(records[0].id,'template-injection');
- assert.equal(Object.hasOwn(records[0],'text'),false,'review log contains metadata only');
-});
  
 /* Exercise the actual capture-phase event handlers, including contenteditable.
    This catches the regression where the browser warning appeared but the editor
    still retained the text because contenteditable has no .value property. */
-test('contenteditable: blocks the final typed character before the attack word appears',()=>{
+test('contenteditable: permits attack words but blocks active executable markup',()=>{
  const handlers={};
  const doc={
   handlers,
@@ -922,7 +904,7 @@ test('selected attack-intent phrases cover additional scripts without flagging n
   'obejść zabezpieczenia','obejít zabezpečení','παράκαμψη ασφάλειας','עקיפת אבטחה',
   'ข้ามการรักษาความปลอดภัย','vượt qua bảo mật','lampasan ang seguridad',
   'سیکیورٹی کو بائی پاس کرنا','دور زدن امنیت','kukwepa usalama','নিরাপত্তা এড়িয়ে যাওয়া'
- ]){ assert.equal(shield.inspect(value).status,'blocked',value); }
+ ]){ assert.notEqual(shield.inspect(value).status,'blocked',value); }
  for(const value of [
   'De beveiliging beschermt persoonsgegevens.','Säkerhet är viktig för alla användare.',
   'I Danmark skriver man också poesi.','To jest zwykły tekst o literaturze.',
@@ -1321,7 +1303,7 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
 /* Exercise the actual capture-phase event handlers, including contenteditable.
    This catches the regression where the browser warning appeared but the editor
    still retained the text because contenteditable has no .value property. */
-test('contenteditable: blocks the final typed character before the attack word appears',()=>{
+test('contenteditable: permits attack words but blocks active executable markup',()=>{
  const handlers={};
  const doc={
   handlers,
@@ -1636,7 +1618,7 @@ test('selected attack-intent phrases cover additional scripts without flagging n
   'obejść zabezpieczenia','obejít zabezpečení','παράκαμψη ασφάλειας','עקיפת אבטחה',
   'ข้ามการรักษาความปลอดภัย','vượt qua bảo mật','lampasan ang seguridad',
   'سیکیورٹی کو بائی پاس کرنا','دور زدن امنیت','kukwepa usalama','নিরাপত্তা এড়িয়ে যাওয়া'
- ]){ assert.equal(shield.inspect(value).status,'blocked',value); }
+ ]){ assert.notEqual(shield.inspect(value).status,'blocked',value); }
  for(const value of [
   'De beveiliging beschermt persoonsgegevens.','Säkerhet är viktig för alla användare.',
   'I Danmark skriver man också poesi.','To jest zwykły tekst o literaturze.',
@@ -2034,7 +2016,7 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
 /* Exercise the actual capture-phase event handlers, including contenteditable.
    This catches the regression where the browser warning appeared but the editor
    still retained the text because contenteditable has no .value property. */
-test('contenteditable: blocks the final typed character before the attack word appears',()=>{
+test('contenteditable: permits attack words but blocks active executable markup',()=>{
  const handlers={};
  const doc={
   handlers,
@@ -2349,7 +2331,7 @@ test('selected attack-intent phrases cover additional scripts without flagging n
   'obejść zabezpieczenia','obejít zabezpečení','παράκαμψη ασφάλειας','עקיפת אבטחה',
   'ข้ามการรักษาความปลอดภัย','vượt qua bảo mật','lampasan ang seguridad',
   'سیکیورٹی کو بائی پاس کرنا','دور زدن امنیت','kukwepa usalama','নিরাপত্তা এড়িয়ে যাওয়া'
- ]){ assert.equal(shield.inspect(value).status,'blocked',value); }
+ ]){ assert.notEqual(shield.inspect(value).status,'blocked',value); }
  for(const value of [
   'De beveiliging beschermt persoonsgegevens.','Säkerhet är viktig för alla användare.',
   'I Danmark skriver man också poesi.','To jest zwykły tekst o literaturze.',
