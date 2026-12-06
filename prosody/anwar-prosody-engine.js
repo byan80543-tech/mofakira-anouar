@@ -163,9 +163,16 @@ function describeFoot(foot, index) {
     explanation: rule.explanation,
     note: foot.license?.note || rule.note,
     changed: foot.rule !== "سالمة",
-    licenseStatus: foot.rule === "سالمة" ? "الصورة الأصلية" : "تغيير مجاز في القاعدة الموضعية الحالية",
+    licenseStatus: foot.rule === "سالمة" ? "الصورة الأصلية"
+      : foot.license?.status === "source-attested-needs-half-line-context" ? "شاهد مصدري يحتاج إلى تحديد جهة الشطر"
+      : foot.license?.status === "source-disputed-contextual" ? "حكم موضعي مختلف فيه يحتاج إلى سياق"
+      : foot.license?.status === "explicitly-prohibited-by-source" ? "صورة ممنوعة في المصدر المسجل"
+      : foot.license?.status === "source-attested-pending-specialist-review" ? "شاهد مصدري قيد المراجعة"
+      : "تغيير في القاعدة الأولية غير موثق بالكامل",
     positionKind: foot.location || "غير محدد",
     sourceIds: foot.license?.sourceIds ?? [],
+    evidenceIds: foot.license?.evidenceIds ?? [],
+    reviewNote: foot.license?.reviewNote ?? null,
     licenseEvidence: foot.license?.status ?? "not-recorded"
   };
 }
