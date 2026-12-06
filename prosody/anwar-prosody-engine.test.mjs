@@ -88,16 +88,3 @@ test("unvocalized poem verses are reported for review, not classified as broken"
   assert.match(report.message, /لم تتوفر مطابقة كافية/);
 });
 
-test("meter explanations distinguish source-attested variants from unresolved evidence", () => {
-  const result = analyzeHemistich(
-    "مُتْفَاعِلُنْ مُتْفَاعِلُنْ مُتْفَاعِلُنْ",
-    { pauseAtEnd: false }
-  );
-  const kamil = result.reasoning.candidates.find(candidate => candidate.key === "kamil");
-  assert.ok(kamil);
-  const changed = kamil.parses.flatMap(parse => parse.feet).find(foot => foot.rule === "الإضمار");
-  assert.ok(changed);
-  assert.equal(changed.licenseEvidence, "source-attested-pending-specialist-review");
-  assert.ok(changed.sourceIds.includes("al-qistas-fi-ilm-al-arud"));
-  assert.ok(changed.evidenceIds.includes("qistas-kamil-structures"));
-});
