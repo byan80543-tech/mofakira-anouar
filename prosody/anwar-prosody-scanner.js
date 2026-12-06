@@ -285,7 +285,7 @@ function setPatternBit(pattern, index, value) {
   return pattern.slice(0, index) + value + pattern.slice(index + 1);
 }
 
-function footVariants(footKey, position, count, meterKey, role = "unknown") {
+function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = []) {
   const foot = FOOT_CATALOG[footKey];
   if (!foot) return [];
   const base = foot.pattern;
@@ -300,11 +300,24 @@ function footVariants(footKey, position, count, meterKey, role = "unknown") {
 
   const add = (pattern, rule) => {
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
-    if (!permission) return;
+    const learned = learnedRules.some(item =>
+      item.meterKey === meterKey
+      && (item.footKey === footKey || item.footKey === foot.name)
+      && item.location === location
+      && item.change === rule
+    );
+    if (!permission && !learned) return;
     const identity = pattern + "|" + rule;
     if (seen.has(identity)) return;
     seen.add(identity);
-    variants.push({ pattern, rule, location, license: permission });
+    variants.push({
+      pattern, rule, location,
+      license: permission || {
+        status: "verified-learned-source",
+        location,
+        note: "أُجيز هذا التغيير بقاعدة موثقة اعتمدها المصباح من الكتب المحددة."
+      }
+    });
   };
 
   // Single zihaf: each candidate is checked against the meter + position table.
@@ -343,7 +356,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown") {
   return variants;
 }
 
-function matchMeterPattern(pattern, meter, role = "unknown") {
+function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) {
   const paths = [];
   function visit(footIndex, cursor, feet) {
     if (paths.length >= 8) return;
@@ -352,7 +365,7 @@ function matchMeterPattern(pattern, meter, role = "unknown") {
       return;
     }
     const key = meter.feet[footIndex];
-    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role)) {
+    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role, learnedRules)) {
       if (pattern.startsWith(variant.pattern, cursor)) {
         visit(footIndex + 1, cursor + variant.pattern.length, [
           ...feet,
@@ -374,11 +387,11 @@ function matchMeterPattern(pattern, meter, role = "unknown") {
 }
 
 
-function generateMeterPaths(meter, role = "unknown") {
+function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
   let paths = [{ pattern: "", feet: [] }];
   for (let index = 0; index < meter.feet.length; index += 1) {
     const key = meter.feet[index];
-    const variants = footVariants(key, index, meter.feet.length, meter.key, role);
+    const variants = footVariants(key, index, meter.feet.length, meter.key, role, learnedRules);
     const next = [];
     for (const path of paths) {
       for (const variant of variants) {
@@ -457,7 +470,7 @@ export function identifyMeters(scan, options = {}) {
   const candidates = [];
   for (const meter of meters) {
     const parses = readings.flatMap(reading =>
-      matchMeterPattern(reading.pattern, meter, options.role).map(feet => ({ feet, endingMode: reading.mode }))
+      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules).map(feet => ({ feet, endingMode: reading.mode }))
     );
     if (parses.length) {
       candidates.push({
@@ -477,7 +490,7 @@ export function identifyMeters(scan, options = {}) {
     nearMatches = meters.map(meter => {
       let best = null;
       for (const reading of readings) {
-        for (const path of generateMeterPaths(meter, options.role)) {
+        for (const path of generateMeterPaths(meter, options.role, options.learnedRules)) {
           const aligned = alignPatterns(reading.pattern, path.pattern);
           if (!best || aligned.distance < best.distance) {
             best = {
