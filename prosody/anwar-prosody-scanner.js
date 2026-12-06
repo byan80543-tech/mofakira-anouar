@@ -67,14 +67,14 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
       // Keep the initial hamza only at the beginning of the hemistich.
-      start = isFirstWord ? 0 : 2;
+      start = isFirstWord ? 2 : 2;
       if (isFirstWord) {
         bits.push("1");
         trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
       }
     } else {
       // Moon-letter article: keep alif at the beginning; drop it in wasl.
-      start = isFirstWord ? 0 : 1;
+      start = 1;
       if (isFirstWord) {
         bits.push("1");
         trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
@@ -84,6 +84,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     if (isFirstWord) {
       bits.push("1");
       trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
+      start = 1;
     } else {
       start = 1;
     }
