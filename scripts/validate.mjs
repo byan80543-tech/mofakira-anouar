@@ -43,7 +43,9 @@ try{
  const shieldSandbox={document:{addEventListener(){}}};
  vm.runInNewContext(anwarShieldSource,shieldSandbox,{timeout:3000});
  const shield=shieldSandbox.AnwarShield3D;
- ok(!!shield&&shield.version==='0.12.0','Anwar Shield loads the v0.12.0 paste-borne threat and deceptive URL blocklist');
+ ok(!!shield&&shield.version==='0.12.1','Anwar Shield loads the v0.12.1 Arabic-tashkeel-safe threat blocklist');
+ const tashkeelSamples=['\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6','ب\u064E'];
+ ok(tashkeelSamples.every(value=>shield.inspect(value).status==='clean') && shield.inspect('تَجاوُزُ الحِمايَة').status==='blocked','standalone Arabic diacritics remain writable while diacritic-obfuscated attack intent is still detected');
  const blockedSamples=[
   '<script>alert(1)</script>',
   "' OR 1=1 --",
