@@ -101,7 +101,7 @@ test("a classical Tawil example is found as a possible shared meter", () => {
 
 test("a classical Wafir example is found as a possible shared meter", () => {
   const result = analyzeVerse(
-    "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومِ",
+    "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
     "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ"
   );
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir"));
