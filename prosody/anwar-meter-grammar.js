@@ -467,12 +467,7 @@ const LOCATION_LABELS = Object.freeze({
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
-  if ([
-    "explicitly-prohibited-by-source",
-    "source-attested-contextual-not-enabled",
-    "source-attested-needs-half-line-context",
-    "source-disputed-alias-not-enabled"
-  ].includes(review?.status)) return null;
+  if (["explicitly-prohibited-by-source", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
     : meterKey;
