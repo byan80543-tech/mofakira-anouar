@@ -21,6 +21,13 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("wafir", "hashw", "mafaalatun", "الخبن"), null);
 });
 
+test("the long-meter final license distinguishes arud qabd from darb deletion", () => {
+  assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
+  assert.ok(getMeterRuleLicense("tawil", "darb", "mafailun", "الحذف"));
+  assert.equal(getMeterRuleLicense("tawil", "arud", "mafailun", "الحذف"), null);
+  assert.equal(getMeterRuleLicense("wafir", "darb", "mafaalatun", "الحذف"), null);
+});
+
 test("final positions are not called hashw and unknown end-role is not guessed", () => {
   assert.equal(getMeterRuleLocation(0, 3, "arud"), "hashw");
   assert.equal(getMeterRuleLocation(2, 3, "arud"), "arud");
