@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   scanHemistich,
   analyzeHemistich,
+  analyzeVerse,
+  analyzePoem,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
@@ -49,4 +51,16 @@ test("the scanner can identify a canonical full Kamil hemistich as a candidate",
 test("ambiguous or unsupported cases are not reported as confirmed broken poetry", () => {
   const result = analyzeHemistich("مُتَفَاعِلُنْ");
   assert.notEqual(result.identification.status, "confirmed-broken");
+});
+
+
+test("verse analysis requires both hemistichs to be analyzable", () => {
+  const result = analyzeVerse("ولقد ذكرتك", "مُتَفَاعِلُنْ");
+  assert.equal(result.status, "needs-vocalization");
+});
+
+test("poem analysis handles an empty poem without inventing a meter", () => {
+  const result = analyzePoem([]);
+  assert.equal(result.status, "empty");
+  assert.equal(result.meter, null);
 });
