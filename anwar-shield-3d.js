@@ -126,7 +126,7 @@
   {id:'nosql-operator-injection',status:'blocked',re:/[$＄]\s*(?:where|ne|gt|gte|lt|lte|regex|exists|expr|in|nin)\b/i},
   {id:'ldap-filter-injection',status:'blocked',re:/\*\)\s*\(\s*&|\(\s*\|\s*\(\s*[\w.-]+\s*=\s*\*\s*\)|\(\s*!\s*\(\s*[\w.-]+\s*=/i},
   {id:'xml-external-entity',status:'blocked',re:/<!\s*(?:DOCTYPE|ENTITY)\b[\s\S]{0,500}?(?:SYSTEM|PUBLIC)\b/i},
-  {id:'path-traversal',status:'blocked',re:/(?:\.\.\/|\.\.\\|%2e%2e(?:%2f|%5c|\/|\\)|%252e%252e(?:%252f|%255c)|%c0%ae%c0%ae)/i},
+  {id:'path-traversal',status:'blocked',re:/(?:\.\.\/|\.\.\\|%2e%2e(?:%2f|%5c|\/|\\)|%252e%252e(?:%252f|%255c)|%c0%ae%c0%ae)[^\r\n]{0,120}(?:etc[\\/]\s*(?:passwd|shadow)|proc[\\/]\s*self|root[\\/]\.ssh|\.ssh[\\/]\s*id_rsa|windows[\\/]\s*(?:win\.ini|system32)|boot\.ini)/i},
   {id:'crlf-header-injection',status:'blocked',re:/(?:%0d%0a|\\r\\n|\r\n)(?:[a-z0-9-]{2,40}\s*:|location\s*:)/i},
   {id:'command-chain',status:'blocked',re:/(?:;|&&|\|\|?)\s*(?:curl|wget|bash|sh|zsh|powershell|pwsh|cmd(?:\.exe)?|nc|netcat|python(?:3)?|perl|ruby|node|php|rm|chmod|whoami|uname|cat|base64|env|printenv)\b/i},
   {id:'command-substitution',status:'blocked',re:/\$\s*\(\s*(?:curl|wget|bash|sh|powershell|cmd|nc|python|perl|ruby|node|php)\b|\x60(?:curl|wget|bash|sh|powershell|cmd|nc)\b/i},
