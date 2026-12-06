@@ -1,0 +1,37 @@
+name: Anwar Prosody Tests
+
+# Least-privilege access: this workflow only checks out and tests repository files.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/anwar-prosody-engine-phase1-20261206"
+    paths:
+      - "prosody/**"
+      - ".github/workflows/anwar-prosody-tests.yml"
+  pull_request:
+    paths:
+      - "prosody/**"
+      - ".github/workflows/anwar-prosody-tests.yml"
+
+jobs:
+  prosody-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Run local prosody test suite
+        working-directory: prosody
+        run: npm test
+      - name: Check standalone browser module syntax
+        working-directory: prosody
+        shell: bash
+        run: |
+          sed -n '/<script type="module">/,/<\/script>/p' index.html | sed '1d;$d' | node --input-type=module --check

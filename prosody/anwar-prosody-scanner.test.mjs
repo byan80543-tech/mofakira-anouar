@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  scanHemistich,
+  analyzeHemistich,
+  analyzeVerse,
+  analyzePoem,
+  identifyMeters,
+  METER_CATALOG,
+  FOOT_CATALOG
+} from "./anwar-prosody-scanner.js";
+
+test("catalog contains all sixteen classical meters", () => {
+  assert.equal(METER_CATALOG.length, 16);
+});
+
+test("catalog exposes the canonical binary pattern for mutafa'ilun", () => {
+  assert.equal(FOOT_CATALOG.mutafailun.pattern, "1110110");
+});
+
+test("fully vocalized foot is scanned to its expected binary pattern", () => {
+  const result = scanHemistich("مُتَفَاعِلُنْ", { pauseAtEnd: false });
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, "1110110");
+});
+
+test("shadda is represented as a still consonant followed by the moved consonant", () => {
+  const result = scanHemistich("مُدَرِّسٌ", { pauseAtEnd: false });
+  assert.equal(result.ready, true);
+  assert.ok(result.trace.some(unit => unit.reason === "shadda-first" && unit.bit === "0"));
+  assert.ok(result.trace.some(unit => unit.reason === "tanween-nun" && unit.bit === "0"));
+});
+
+test("unvocalized consonants prevent a conclusive scan", () => {
+  const result = scanHemistich("ولقد ذكرتك");
+  assert.equal(result.ready, false);
+  assert.ok(result.issues.some(issue => issue.code === "MISSING_VOWEL"));
+});
+
+test("pause is applied only to the final word, not every word", () => {
+  const connected = scanHemistich("كَتَبَ كِتَابٌ");
+  const noPause = scanHemistich("كَتَبَ كِتَابٌ", { pauseAtEnd: false });
+  assert.equal(connected.pattern.slice(0, 3), "111");
+  assert.equal(noPause.pattern.slice(0, 3), "111");
+});
+
+test("the scanner can identify a canonical full Kamil hemistich as a candidate", () => {
+  const result = analyzeHemistich("مُتَفَاعِلُنْ مُتَفَاعِلُنْ مُتَفَاعِلُنْ", { pauseAtEnd: false });
+  assert.ok(result.identification.candidates.some(candidate => candidate.key === "kamil"));
+});
+
+test("ambiguous or unsupported cases are not reported as confirmed broken poetry", () => {
+  const result = analyzeHemistich("مُتَفَاعِلُنْ");
+  assert.notEqual(result.identification.status, "confirmed-broken");
+});
+
+
+test("verse analysis requires both hemistichs to be analyzable", () => {
+  const result = analyzeVerse("ولقد ذكرتك", "مُتَفَاعِلُنْ");
+  assert.equal(result.status, "needs-vocalization");
+});
+
+test("poem analysis handles an empty poem without inventing a meter", () => {
+  const result = analyzePoem([]);
+  assert.equal(result.status, "empty");
+  assert.equal(result.meter, null);
+});
+
+
+test("scans a vocalized classical Tawil hemistich without missing-mark warnings", () => {
+  const result = scanHemistich("قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ");
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+});
+
+test("scans a vocalized classical Mutaqarib hemistich without missing-mark warnings", () => {
+  const result = scanHemistich("أَخِي جَاوَزَ الظَّالِمُونَ الْمَدَى");
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+});
+
+
+test("each canonical meter template recognizes its own concatenated base feet", () => {
+  for (const meter of METER_CATALOG) {
+    const pattern = meter.feet.map(key => FOOT_CATALOG[key].pattern).join("");
+    const result = identifyMeters({ ready: true, pattern });
+    assert.ok(
+      result.candidates.some(candidate => candidate.key === meter.key),
+      "لم يتعرف المحرك على القالب الأساسي لبحر " + meter.name
+    );
+  }
+});
+
+
+test("a classical Tawil example is found as a possible shared meter", () => {
+  const result = analyzeVerse(
+    "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ",
+    "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"
+  );
+  assert.ok(result.candidates.some(candidate => candidate.key === "tawil"));
+});
+
+
+test("a classical Wafir example is found as a possible shared meter", () => {
+  const result = analyzeVerse(
+    "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
+    "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ"
+  );
+  assert.ok(result.candidates.some(candidate => candidate.key === "wafir"));
+});
+
+
+test("offers pause, connected, and isba readings when a final short vowel allows them", () => {
+  const result = scanHemistich("مَرُومِ");
+  assert.deepEqual(result.readings.map(reading => reading.mode), ["pause", "connected", "ishba"]);
+});
+
+
+test("near-match diagnostics show differences without declaring a broken meter", () => {
+  const result = identifyMeters(
+    { ready: true, pattern: "11101101110110111011101" },
+    { meter: "kamil" }
+  );
+  assert.equal(result.status, "no-exact-match");
+  assert.equal(result.nearMatches[0].key, "kamil");
+  assert.ok(result.nearMatches[0].differences.length > 0);
+});
+
+
+test("poem-level analysis identifies the dominant meter from a verified sample verse", () => {
+  const report = analyzePoem([[
+    "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
+    "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ"
+  ]]);
+  assert.equal(report.meterKey, "wafir");
+  assert.equal(report.supportingVerses, 1);
+});
