@@ -41,6 +41,7 @@
  * v338 rebuilds the full offline shell after the final meter grammar, tashkeel, tests and documentation updates.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
+ * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  */
 'use strict';
 const CACHE_NAME='anwar-shell-2026-12-06-v343';
