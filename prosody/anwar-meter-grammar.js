@@ -83,7 +83,10 @@ export const METER_RULE_LICENSES = Object.freeze({
       mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]
     },
     arud: { faulun: ["القطف"] },
-    darb: { faulun: ["القطف"] }
+    darb: {
+      faulun: ["القطف"],
+      mafaalatun: ["العصب", "القطف"]
+    }
   },
   kamil: {
     hashw: {
@@ -176,7 +179,13 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       "الأعقص": ["qistas-wafir-hashw-and-endings"]
     } },
     arud: { faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] } },
-    darb: { faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] } }
+    darb: {
+      faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] },
+      mafaalatun: {
+        "العصب": ["qistas-wafir-hashw-and-endings"],
+        "القطف": ["qistas-wafir-hashw-and-endings"]
+      }
+    }
   },
   kamil: {
     hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
