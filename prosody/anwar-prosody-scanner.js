@@ -327,6 +327,71 @@ function matchMeterPattern(pattern, meter) {
   return paths;
 }
 
+
+function generateMeterPaths(meter) {
+  let paths = [{ pattern: "", feet: [] }];
+  for (let index = 0; index < meter.feet.length; index += 1) {
+    const key = meter.feet[index];
+    const variants = footVariants(key, index, meter.feet.length);
+    const next = [];
+    for (const path of paths) {
+      for (const variant of variants) {
+        next.push({
+          pattern: path.pattern + variant.pattern,
+          feet: [...path.feet, {
+            base: FOOT_CATALOG[key].name,
+            actual: variant.pattern,
+            rule: variant.rule
+          }]
+        });
+        if (next.length >= 512) break;
+      }
+      if (next.length >= 512) break;
+    }
+    paths = next;
+  }
+  return paths;
+}
+
+function alignPatterns(actual, expected) {
+  const rows = actual.length + 1;
+  const cols = expected.length + 1;
+  const dp = Array.from({ length: rows }, () => Array(cols).fill(0));
+  for (let i = 0; i < rows; i += 1) dp[i][0] = i;
+  for (let j = 0; j < cols; j += 1) dp[0][j] = j;
+
+  for (let i = 1; i < rows; i += 1) {
+    for (let j = 1; j < cols; j += 1) {
+      const cost = actual[i - 1] === expected[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+    }
+  }
+
+  const differences = [];
+  let i = actual.length;
+  let j = expected.length;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && actual[i - 1] === expected[j - 1] && dp[i][j] === dp[i - 1][j - 1]) {
+      i -= 1; j -= 1;
+    } else if (i > 0 && j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) {
+      differences.push({ type: "state-mismatch", actualIndex: i - 1, expectedIndex: j - 1, actual: actual[i - 1], expected: expected[j - 1] });
+      i -= 1; j -= 1;
+    } else if (i > 0 && dp[i][j] === dp[i - 1][j] + 1) {
+      differences.push({ type: "extra-bit", actualIndex: i - 1, expectedIndex: j, actual: actual[i - 1], expected: null });
+      i -= 1;
+    } else {
+      differences.push({ type: "missing-bit", actualIndex: i, expectedIndex: j - 1, actual: null, expected: expected[j - 1] });
+      j -= 1;
+    }
+  }
+
+  return { distance: dp[actual.length][expected.length], differences: differences.reverse() };
+}
+
 export function identifyMeters(scan, options = {}) {
   if (!scan?.ready) {
     return {
@@ -359,14 +424,37 @@ export function identifyMeters(scan, options = {}) {
     }
   }
 
+  let nearMatches = [];
+  if (!candidates.length) {
+    nearMatches = meters.map(meter => {
+      let best = null;
+      for (const path of generateMeterPaths(meter)) {
+        const aligned = alignPatterns(scan.pattern, path.pattern);
+        if (!best || aligned.distance < best.distance) {
+          best = {
+            key: meter.key,
+            name: meter.name,
+            distance: aligned.distance,
+            score: Math.max(0, 1 - aligned.distance / Math.max(scan.pattern.length, path.pattern.length, 1)),
+            expectedPattern: path.pattern,
+            feet: path.feet,
+            differences: aligned.differences
+          };
+        }
+      }
+      return best;
+    }).filter(Boolean).sort((a, b) => a.distance - b.distance || b.score - a.score).slice(0, 3);
+  }
+
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-exact-match",
     message: candidates.length === 1
       ? "توافق وزني محتمل؛ يلزم التحقق من مواضع الزحافات والعلل."
       : candidates.length > 1
         ? "ظهر أكثر من احتمال وزني؛ لا يمكن ترجيح بحر واحد بهذه المرحلة."
-        : "لم يظهر تطابق مع الصور المبرمجة حاليًا؛ لا يعني ذلك وحده أن الشطر مكسور.",
+        : "لا يوجد تطابق حرفي مع القوالب الحالية. أقرب الأوزان مجرد مؤشرات للمراجعة، ولا تثبت وجود كسر.",
     candidates,
+    nearMatches,
     coverage: "قوالب أساسية وبعض التغييرات الشائعة؛ ليست قاعدة عروضية نهائية."
   };
 }
