@@ -352,6 +352,7 @@
   const withoutFlagTags=raw.replace(VALID_SUBDIVISION_FLAG_TAG,'');
   if(/[\u{E0000}-\u{E007F}]/u.test(withoutFlagTags))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   const forms=normalizeForms(raw);
+  const hasStealthFormatting=/[\\p{Cf}\\uFE00-\\uFE0F\\u{E0100}-\\u{E01EF}]/u.test(raw);
   let reviewMatch=null;
   for(const rule of RULES){
    for(const form of forms){
@@ -359,6 +360,9 @@
     if(!rule.re.test(form))continue;
     if(rule.status==='blocked'){
      return Object.freeze({blocked:true,status:'blocked',id:rule.id,version:VERSION});
+    }
+    if(hasStealthFormatting&&(rule.id==='known-attack-vocabulary'||rule.id==='standalone-attack-keywords'||rule.id.startsWith('semantic-'))){
+     return Object.freeze({blocked:true,status:'blocked',id:'unicode-obfuscated-attack-intent',version:VERSION});
     }
     if(!reviewMatch)reviewMatch=rule.id;
    }
@@ -369,7 +373,10 @@
    if(!folded||checkedIntentForms.has(folded))continue;
    checkedIntentForms.add(folded);
    const semanticId=findSemanticMatch(folded);
-   if(semanticId)return Object.freeze({blocked:false,status:'review',id:semanticId,version:VERSION});
+   if(semanticId){
+    if(hasStealthFormatting)return Object.freeze({blocked:true,status:'blocked',id:'unicode-obfuscated-attack-intent',version:VERSION});
+    return Object.freeze({blocked:false,status:'review',id:semanticId,version:VERSION});
+   }
   }
   if(reviewMatch)return Object.freeze({blocked:false,status:'review',id:reviewMatch,version:VERSION});
   return Object.freeze({blocked:false,status:'clean',id:null,version:VERSION});
