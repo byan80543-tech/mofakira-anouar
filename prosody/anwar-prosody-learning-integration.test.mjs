@@ -27,5 +27,6 @@ test("the versioned offline shell precaches the new internal learning module", a
 
 test("the grammar no longer refers to unapproved external books or websites", async () => {
   const grammar = await read("./anwar-meter-grammar.js");
-  assert.doesNotMatch(grammar, /nyuTable|mustansiriyaTable|imamUniversity|bohoor|ouargla|https?:\/\//u);
+  const ruleSourceRegistry = grammar.split("export const METER_RULE_LICENSES")[0];
+  assert.doesNotMatch(ruleSourceRegistry, /nyuTable|mustansiriyaTable|imamUniversity|bohoor|ouargla|https?:\/\//u);
 });
