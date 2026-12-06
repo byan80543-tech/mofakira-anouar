@@ -439,13 +439,6 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
     note: "القسطاس ينص على منع الخبل في مستفع لن في الخفيف."
   },
-  {
-    meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الطي",
-    status: "explicitly-prohibited-by-source",
-    sourceIds: ["al-qistas-fi-ilm-al-arud"],
-    evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
-    note: "الطي ممتنع في مستفع لن بالخفيف؛ الفاء من الوتد المفروق، ولا يحق للتعلم تجاوز المنع."
-  }
 ]);
 
 function findRuleEvidence(meterKey, location, footKey, rule) {
