@@ -323,9 +323,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     if ([
       "explicitly-prohibited-by-source",
       "source-attested-contextual-not-enabled",
-      "source-attested-needs-half-line-context",
       "source-disputed-alias-not-enabled"
     ].includes(review?.status)) return;
+    if (review?.status === "source-attested-needs-half-line-context" && role !== "arud") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
     // Learned permissions are form-specific: a rule verified for the full
     // meter must not silently authorize its majzu form, or the reverse.
