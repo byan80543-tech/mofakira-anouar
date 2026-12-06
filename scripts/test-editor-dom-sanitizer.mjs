@@ -22,7 +22,8 @@ try {
       '<script>window.__anwarSanitizerCanary++</script>' +
       '<iframe srcdoc="<script>parent.__anwarSanitizerCanary++</script>"></iframe>' +
       '<a href="javascript:window.__anwarSanitizerCanary++">رابط غير آمن</a>' +
-      '<div class="v" onclick="window.__anwarSanitizerCanary++"><span>صدر البيت</span><span>عجز البيت</span></div>';
+      '<div class="v" onclick="window.__anwarSanitizerCanary++"><span>صدر البيت</span><span>عجز البيت</span></div>' +
+      '<table class="anwar-tool-table" onclick="window.__anwarSanitizerCanary++"><thead><tr><th>عنوان العمود</th></tr></thead><tbody><tr><td>خلية محفوظة</td></tr></tbody></table>';
 
     const immediatelyAfterInnerHTML = {
       activeNodes: editor.querySelectorAll('img,svg,script,iframe,object,embed,math,a,[onerror],[onload],[onclick],[srcdoc]').length,
@@ -61,6 +62,9 @@ try {
         editor.textContent.includes('صدر البيت') &&
         editor.textContent.includes('عجز البيت'),
       verseClassPreserved: !!verse && verse.className === 'v',
+      tablePreserved: !!editor.querySelector('table.anwar-tool-table thead th') &&
+        !!editor.querySelector('table.anwar-tool-table tbody td') &&
+        editor.querySelector('table.anwar-tool-table tbody td').textContent === 'خلية محفوظة',
       safeColorPreserved: !!style && style.includes('color:blue'),
       unsafeStyleRemoved: !style || !/url\s*\(/i.test(style)
     };
@@ -77,6 +81,7 @@ try {
   assert.equal(result.canary, 0, 'no XSS canary may execute');
   assert.equal(result.textPreserved, true, 'ordinary text must remain readable');
   assert.equal(result.verseClassPreserved, true, 'poetry verse-row class must remain available');
+  assert.equal(result.tablePreserved, true, 'native editable table structure must survive sanitization');
   assert.equal(result.safeColorPreserved, true, 'safe formatting must remain available');
   assert.equal(result.unsafeStyleRemoved, true, 'unsafe CSS declarations must be removed');
 
