@@ -74,6 +74,8 @@ jobs:
         run: node --test scripts/test-anwar-shield-3d.mjs
       - name: Test notebook language catalog and global country selector data
         run: node --test scripts/test-anwar-i18n.mjs
+      - name: Test multilingual writing acceptance and active attack payloads
+        run: node --test tests/anwar-shield-international-input.test.mjs
       - name: Check notebook localization controller syntax
         run: node --check anwar-i18n.js
       - name: Test metadata-only behavior sentinel thresholds and privacy
