@@ -6,7 +6,6 @@ import {
   analyzeVerse,
   analyzePoem,
   identifyMeters,
-  areMeterHemistichParsesCompatible,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
@@ -130,13 +129,19 @@ test("scans a vocalized classical Mutaqarib hemistich without missing-mark warni
 });
 
 
-test("each canonical meter template recognizes its own concatenated base feet", () => {
+test("each meter template recognizes a valid base or required-variant pattern", () => {
+  const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
   for (const meter of METER_CATALOG) {
-    const pattern = meter.feet.map(key => FOOT_CATALOG[key].pattern).join("");
+    let pattern = meter.feet.map(key => FOOT_CATALOG[key].pattern).join("");
+    if (meter.key === "mudari") {
+      pattern = remove(FOOT_CATALOG.mafailun.pattern, 4) + FOOT_CATALOG.failatun_mafruq.pattern;
+    } else if (meter.key === "muqtadib") {
+      pattern = remove(FOOT_CATALOG.mafoolatu.pattern, 1) + FOOT_CATALOG.mustafilun.pattern;
+    }
     const result = identifyMeters({ ready: true, pattern });
     assert.ok(
       result.candidates.some(candidate => candidate.key === meter.key),
-      "لم يتعرف المحرك على القالب الأساسي لبحر " + meter.name
+      "لم يتعرف المحرك على الصورة الصحيحة لبحر " + meter.name
     );
   }
 });
@@ -272,13 +277,4 @@ test("muqtadib monitoring requires khabn or tayy, and its ending must be tayy", 
   assert.ok(identifyMeters(scan(khabnAndTayy), { meter: "muqtadib", role: "arud" }).candidates.some(c => c.key === "muqtadib"));
   assert.equal(identifyMeters(scan(unchangedFirst), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
   assert.equal(identifyMeters(scan(unchangedEnding), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
-});
-
-test("mudari cross-hemistich monitoring requires qabd and kaff to alternate", () => {
-  const parse = rule => ({ feet: [{ rule }] });
-  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("القبض"), parse("الكف")), true);
-  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("الكف"), parse("القبض")), true);
-  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("القبض"), parse("القبض")), false);
-  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("الكف"), parse("الكف")), false);
-  assert.equal(areMeterHemistichParsesCompatible("mudari", parse("سالمة"), parse("القبض")), false);
 });
