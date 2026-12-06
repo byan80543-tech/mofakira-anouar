@@ -242,9 +242,9 @@ test("incremental book-package ingestion never calls a partial edition complete"
 
 test("a book index refuses to mix editions or source fingerprints", async () => {
   const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
-  await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "الطبعة الأولى", expectedPageCount: 2, sourceFingerprint: "source-a" });
+  await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "الطبعة الأولى", expectedPageCount: 2, sourceFingerprint: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" });
   await assert.rejects(engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page }], { edition: "الطبعة الثانية" }), /خلط طبعتين/u);
-  await assert.rejects(engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page }], { sourceFingerprint: "source-b" }), /بصمة ملف المصدر تغيرت/u);
+  await assert.rejects(engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page }], { sourceFingerprint: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }), /بصمة ملف المصدر تغيرت/u);
 });
 
 test("the JSON book-package entry point returns an audit and complete corpus status", async () => {
