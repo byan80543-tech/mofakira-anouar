@@ -368,6 +368,12 @@ try {
     ].map(value=>{
       target.replaceChildren(document.createTextNode(baseline));
       target.focus();
+      const selection=window.getSelection();
+      const range=document.createRange();
+      range.selectNodeContents(target);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
       const transfer=new DataTransfer();
       transfer.setData('text/plain',value);
       const event=new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer});
