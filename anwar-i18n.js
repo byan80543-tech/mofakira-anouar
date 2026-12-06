@@ -172,7 +172,7 @@
  };
  const textOriginals=new WeakMap();
  const attrOriginals=new WeakMap();
- const SKIP='script,style,noscript,template,input,textarea,select,option,svg,[contenteditable="true"],[contenteditable="plaintext-only"],[data-user-content],#pg,#cards,#archiveItems,#toast,.adhkar-list';
+ const SKIP='script,style,noscript,template,input,textarea,svg,[contenteditable="true"],[contenteditable="plaintext-only"],[data-user-content],#pg,#cards,#archiveItems,#toast,.adhkar-list';
  let current={language:'ar',country:'MA'};
  function readSaved(){
   try{
