@@ -129,12 +129,12 @@ function san(h){
  const liveSanitizer=globalThis.AnwarEditorDomSanitizer;
  if(liveSanitizer&&typeof liveSanitizer.sanitizeHtml==='function')return liveSanitizer.sanitizeHtml(h);
  const t=document.createElement('template');t.innerHTML=String(h||'');
- const allowed=new Set(['DIV','P','BR','SPAN','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','FONT','H1','H2','H3','H4','HR']);
+ const allowed=new Set(['DIV','P','BR','SPAN','B','STRONG','I','EM','U','S','DEL','INS','SUB','SUP','CODE','PRE','UL','OL','LI','BLOCKQUOTE','FONT','H1','H2','H3','H4','HR','TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','CAPTION']);
  const safeStyle=new Set(['color','background-color','font-size','font-family','font-weight','font-style','text-decoration','text-align','line-height']);
  [...t.content.querySelectorAll('*')].forEach(el=>{
   if(!allowed.has(el.tagName)){el.replaceWith(...el.childNodes);return}
   [...el.attributes].forEach(a=>{
-   if(a.name==='class'&&el.tagName==='DIV'&&a.value==='v')return;
+   if(a.name==='class'&&((el.tagName==='DIV'&&a.value==='v')||(el.tagName==='TABLE'&&a.value==='anwar-tool-table')||(el.tagName==='UL'&&a.value==='anwar-tool-checklist')||(el.tagName==='HR'&&a.value==='anwar-tool-page-break')))return;
    if(a.name==='style'){
     const kept=[];a.value.split(';').forEach(rule=>{const i=rule.indexOf(':');if(i<1)return;const k=rule.slice(0,i).trim().toLowerCase(),v=rule.slice(i+1).trim();if(safeStyle.has(k)&&!/(url\s*\(|expression|javascript:|@import)/i.test(v))kept.push(k+':'+v)});
     if(kept.length)el.setAttribute('style',kept.join(';'));else el.removeAttribute('style');
@@ -1363,7 +1363,7 @@ function htmlToPlainText(value){
  const blockTags=new Set([
   'address','article','aside','blockquote','br','dd','div','dl','dt','fieldset',
   'figcaption','figure','footer','form','h1','h2','h3','h4','header','hr','li',
-  'main','nav','ol','p','pre','section','table','tr','ul'
+  'main','nav','ol','p','pre','section','table','tr','td','th','ul'
  ]);
  const output=[];
  let index=0,rawTag='';
