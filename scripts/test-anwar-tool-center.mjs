@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const toolCenterSource = fs.readFileSync(new URL('../anwar-tool-center.js', import.meta.url), 'utf8');
 const sanitizerSource = fs.readFileSync(new URL('../editor-dom-sanitizer.js', import.meta.url), 'utf8');
+const toolCenterCss = fs.readFileSync(new URL('../anwar-tool-center.css', import.meta.url), 'utf8');
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -52,6 +53,7 @@ try {
       subscribe() { return () => {}; }
     };
   });
+  await page.addStyleTag({ content: toolCenterCss });
   await page.addScriptTag({ content: sanitizerSource });
   await page.addScriptTag({ content: toolCenterSource });
 
@@ -95,6 +97,7 @@ try {
     ].forEach(add);
   });
   await page.locator('#anwarToolCenterClose').click();
+  await page.evaluate(() => { document.getElementById('anwarMyToolsPanel').open = true; });
 
   const myTools = page.locator('#anwarMyToolsList button');
   const bold = myTools.filter({ hasText: 'تغليظ النص' });
@@ -117,6 +120,7 @@ try {
   });
   assert.equal(await page.locator('#anwarMyToolsList button').filter({ hasText: 'تغليظ النص' }).count(), 0, 'a chosen tool must be removable from the personal strip');
   await page.locator('#anwarToolCenterClose').click();
+  await page.evaluate(() => { document.getElementById('anwarMyToolsPanel').open = true; });
 
   await page.evaluate(() => {
     const paragraph = document.querySelector('#pg p');
