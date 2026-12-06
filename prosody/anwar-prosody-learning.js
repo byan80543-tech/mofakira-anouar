@@ -131,6 +131,8 @@ export function parseProsodyBookPackage(input) {
   if (edition.length < 2 || edition.length > 180) throw new TypeError("يلزم تحديد الطبعة أو النسخة التي يجري استيعابها.");
   const expectedPageCount = source.expectedPageCount;
   if (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
+  const sourceFingerprint = String(source.sourceFingerprint || "").trim();
+  if (sourceFingerprint && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("بصمة ملف المصدر يجب أن تكون SHA-256 بصيغة سداسية.");
   if (!Array.isArray(source.pages) || source.pages.length === 0) throw new TypeError("حزمة الكتاب لا تحتوي على صفحات.");
   const seen = new Set();
   const pages = source.pages.map((page, index) => {
@@ -163,7 +165,7 @@ export function auditProsodyBookPackage(input) {
     if (seenText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenText.get(normalized) });
     else seenText.set(normalized, page.pageNumber);
   }
-  const complete = missingPageNumbers.length === 0 && pageFindings.length === 0 && nonBlankPages.length > 0;
+  const complete = missingPageNumbers.length === 0 && pageFindings.length === 0 && duplicateTextPages.length === 0 && nonBlankPages.length > 0;
   return { bookId: pack.bookId, edition: pack.edition, expectedPageCount: pack.expectedPageCount, suppliedPageCount: pack.pages.length, missingPageNumbers, pageFindings, pagesWithoutArabic, duplicateTextPages, complete, status: complete ? "complete-page-coverage-clean-text" : "incomplete-or-needs-extraction-review", note: "اكتمال الصفحات وفحص النص لا يثبتان صحة OCR أو صحة الفهم العلمي؛ يلزم تدقيق النص مقابل صور الصفحات ومراجعة المعرفة المستخلصة." };
 }
 function splitPassages(text) {
@@ -516,13 +518,20 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
         : [];
       const extractionFindings = allPages.filter(page => (page.extractionFindings || []).length > 0)
         .map(page => ({ pageNumber: page.pageNumber, findings: page.extractionFindings }));
+      const seenPageText = new Map();
+      const duplicateTextPages = [];
+      for (const page of allPages.filter(item => !item.isBlank)) {
+        const normalized = normalizePageText(page.text).replace(/\\s+/gu, " ");
+        if (seenPageText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenPageText.get(normalized) });
+        else seenPageText.set(normalized, page.pageNumber);
+      }
       const complete = Number.isSafeInteger(expectedPageCount) && missingPageNumbers.length === 0
-        && extractionFindings.length === 0 && allPages.some(page => !page.isBlank);
+        && extractionFindings.length === 0 && duplicateTextPages.length === 0 && allPages.some(page => !page.isBlank);
       const cumulativeProgress = {
         bookId, bookTitle: bundle.bookTitle, edition: edition || null, expectedPageCount,
         sourceFingerprint: sourceFingerprint || null, pageCount: allPages.length,
         totalCharacters: allPages.reduce((sum, page) => sum + page.characterCount, 0),
-        candidateCount: allCandidates.length, missingPageNumbers, extractionFindings,
+        candidateCount: allCandidates.length, missingPageNumbers, extractionFindings, duplicateTextPages,
         completionPercent: Number.isSafeInteger(expectedPageCount)
           ? Math.round((allPages.length / expectedPageCount) * 1000) / 10 : null,
         corpusStatus: complete ? "complete-pending-knowledge-review"
@@ -534,7 +543,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
         bookId, bookTitle: bundle.bookTitle, pagesRead: cumulativeProgress.pageCount,
         pagesAddedOrReplaced: bundle.pages.length, expectedPageCount, missingPageNumbers,
         completionPercent: cumulativeProgress.completionPercent, corpusStatus: cumulativeProgress.corpusStatus,
-        extractionFindings, charactersIndexed: cumulativeProgress.totalCharacters,
+        extractionFindings, duplicateTextPages, charactersIndexed: cumulativeProgress.totalCharacters,
         knowledgeCandidates: cumulativeProgress.candidateCount, status: cumulativeProgress.status
       };
     },
@@ -574,6 +583,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
           expectedPageCount: progress?.expectedPageCount ?? null,
           missingPageNumbers: progress?.missingPageNumbers ?? [],
           extractionFindings: progress?.extractionFindings ?? [],
+          duplicateTextPages: progress?.duplicateTextPages ?? [],
           completionPercent: progress?.completionPercent ?? null,
           corpusStatus: progress?.corpusStatus ?? "not-imported",
           status: progress?.status ?? "not-ingested"
