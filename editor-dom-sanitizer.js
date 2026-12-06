@@ -7,8 +7,10 @@
   'use strict';
 
   const ALLOWED_TAGS = new Set([
-    'DIV', 'P', 'BR', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'U',
-    'UL', 'OL', 'LI', 'BLOCKQUOTE', 'FONT', 'H1', 'H2', 'H3', 'H4', 'HR'
+    'DIV', 'P', 'BR', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'DEL', 'INS',
+    'SUB', 'SUP', 'CODE', 'PRE', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'FONT',
+    'H1', 'H2', 'H3', 'H4', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TFOOT',
+    'TR', 'TH', 'TD', 'CAPTION'
   ]);
   const SAFE_STYLES = new Set([
     'color', 'background-color', 'font-size', 'font-family', 'font-weight',
@@ -55,8 +57,13 @@
       const name = String(attribute.name || '').toLowerCase();
       if (name === 'style') {
         sanitizeStyle(node, attribute.value);
-      } else if (node.tagName === 'DIV' && name === 'class' && attribute.value === 'v') {
-        // The poetry verse-row class is the only retained class.
+      } else if (
+        (node.tagName === 'DIV' && name === 'class' && attribute.value === 'v') ||
+        (node.tagName === 'TABLE' && name === 'class' && attribute.value === 'anwar-tool-table') ||
+        (node.tagName === 'UL' && name === 'class' && attribute.value === 'anwar-tool-checklist') ||
+        (node.tagName === 'HR' && name === 'class' && attribute.value === 'anwar-tool-page-break')
+      ) {
+        // Retain only the exact classes used by native editor structures.
       } else if (node.tagName === 'FONT' && (name === 'color' || name === 'face')) {
         // Legacy FONT formatting remains supported by the existing editor.
       } else if (node.tagName === 'FONT' && name === 'size' && /^[1-7]$/.test(attribute.value)) {
