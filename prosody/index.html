@@ -56,8 +56,13 @@
       <label for="ajuz">العجز</label>
       <textarea id="ajuz" placeholder="اكتب العجز مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
     </div>
+    <div class="field">
+      <label for="poem">القصيدة كاملة (اختياري)</label>
+      <textarea id="poem" placeholder="ضع كل بيت في سطر، وافصل الصدر عن العجز بالرمز ***" spellcheck="false"></textarea>
+    </div>
     <div class="actions">
-      <button id="analyze" type="button">حلّل الوزن</button>
+      <button id="analyze" type="button">حلّل البيت</button>
+      <button id="analyze-poem" type="button">حلّل القصيدة</button>
       <span class="hint">يمكن فحص شطر واحد بترك الحقل الآخر فارغًا.</span>
     </div>
   </section>
@@ -70,12 +75,14 @@
 </main>
 
 <script type="module">
-  import { analyzeHemistich, analyzeVerse } from "./anwar-prosody-scanner.js";
+  import { analyzeHemistich, analyzeVerse, analyzePoem } from "./anwar-prosody-scanner.js";
 
   const sadrInput = document.querySelector("#sadr");
   const ajuzInput = document.querySelector("#ajuz");
+  const poemInput = document.querySelector("#poem");
   const results = document.querySelector("#results");
   const analyzeButton = document.querySelector("#analyze");
+  const analyzePoemButton = document.querySelector("#analyze-poem");
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -103,6 +110,8 @@
           row.append(element("div", "feet", parse.feet.map((foot, index) =>
             (index + 1) + ". " + foot.base + " ← " + foot.rule
           ).join(" · ")));
+          const endingNames = { pause: "الوقف", connected: "الوصل", ishba: "الإشباع" };
+          row.append(element("p", "muted", "قراءة نهاية الشطر: " + (endingNames[parse.endingMode] || "غير محددة")));
         }
         panel.append(row);
       }
@@ -141,3 +150,31 @@
 </script>
 </body>
 </html>
+
+  analyzePoemButton.addEventListener("click", () => {
+    results.replaceChildren();
+    const verses = poemInput.value.split(/\\r?\\n/u).map(line => line.trim()).filter(Boolean).map(line => {
+      const parts = line.split(/\\s*\\*\\*\\*\\s*/u);
+      return parts.length === 2 ? [parts[0], parts[1]] : null;
+    });
+    if (!verses.length || verses.some(verse => !verse)) {
+      results.append(element("section", "panel issue", "افصل شطري كل بيت بالرمز ***، واجعل كل بيت في سطر مستقل."));
+      return;
+    }
+    const report = analyzePoem(verses);
+    const summary = element("section", "panel");
+    summary.append(element("h2", "result-title", "نتيجة تحليل القصيدة"));
+    summary.append(element("p", "muted", report.message));
+    if (report.meter) summary.append(element("p", "", "البحر الأكثر توافقًا: " + report.meter + " — " + report.supportingVerses + " من " + report.totalVerses + " بيتًا"));
+    results.append(summary);
+    report.verses.forEach(item => {
+      const versePanel = element("section", "panel");
+      versePanel.append(element("h2", "result-title", "البيت " + (item.index + 1)));
+      versePanel.append(element("p", "muted", item.analysis.message));
+      if (item.analysis.sadr) {
+        versePanel.append(element("p", "pattern", "الصدر: " + item.analysis.sadr.pattern));
+        versePanel.append(element("p", "pattern", "العجز: " + item.analysis.ajuz.pattern));
+      }
+      results.append(versePanel);
+    });
+  });
