@@ -196,11 +196,24 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 130, section: "وزن المتدارك وزحافه" },
     topicIds: ["meters", "feet", "zihafat", "poetic-forms"],
     meterKey: "mutadarik",
-    claim: "أصل المتدارك ثماني تفعيلات من فاعلن. ويذكر المصدر الخبن والتشعيث في الحشو، ويفصل في المجزوء ثلاثة أضرب: الصحيح والمذيل والمخبون المرفل. لا يخلط المحرك بين التشعيث والقطع، ويحتفظ بذكر القطع في القسطاس في سجل المراجعة إلى حين مقابلة صورة النص.",
-    scope: { forms: ["تام", "مجزوء"], hashw: { foot: "failun", changes: ["الخبن", "التشعيث"] }, majzuDarb: ["صحيح", "مذيل", "مخبون مرفل"], unresolved: ["القطع المنقول في القسطاس يحتاج مقابلة النسخة"] },
+    claim: "أصل المتدارك ثماني تفعيلات من فاعلن. ويذكر المصدر الخبن والتشعيث في الحشو، وتفصل أهدى سبيل عروضه التامة الصحيحة وضربها الصحيح، وعروضه المجزوءة الصحيحة وأضربها الثلاثة: الصحيح والمذيل والمخبون المرفل. وتحفظ اختلافات تعليل صورة فعلن في سجل مستقل.",
+    scope: { forms: ["تام", "مجزوء"], hashw: { foot: "failun", changes: ["الخبن", "التشعيث"] }, fullCadence: { arud: "صحيحة", darb: "صحيح" }, majzuDarb: ["صحيح", "مذيل", "مخبون مرفل"], causeDispute: ["التشعيث", "القطع", "الإضمار بعد الخبن"] },
     sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
     reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-mutadarik-arud-darb-p73",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-page", page: 73, section: "البحر المتدارك" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "mutadarik",
+    claim: "للمتدارك عروضان وأربعة أضرب: عروض تامة صحيحة وضرب مثلها، وعروض مجزوءة صحيحة لها ثلاثة أضرب: الصحيح، والمخبون المرفل، والمذيل. ويذكر المصدر أن صورة فعلن اختلفوا في تعليلها بين التشعيث والقطع والإضمار بعد الخبن، ولا يترتب على الخلاف أثر عملي في الصورة.",
+    scope: { forms: ["تام", "مجزوء"], full: { arud: "صحيحة فاعلن", darb: ["صحيح فاعلن"] }, majzu: { arud: "صحيحة فاعلن", darb: ["صحيح فاعلن", "مخبون مرفل فعلاتن", "مذيل فاعلان"] }, causeDispute: ["التشعيث", "القطع", "الإضمار بعد الخبن"] },
+    sourceUrls: [ahda],
+    evidence: "باب المتدارك، الصفحة المطبوعة 73، تفصيل العروضين والأضرب الأربعة.",
+    reviewStatus: "source-attested-pending-cross-book-review",
     runtimeEligible: false
   },
   {
