@@ -91,6 +91,9 @@ APP="$DEST/mofakira-anouar"
 for file in index.html app-core.js api-gateway-config.js service-worker.js manifest.webmanifest origin-manifest.json; do
   test -s "$APP/$file"
 done
+for file in prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js; do
+  test -s "$APP/$file"
+done
 for file in robots.txt sitemap.xml privacy-security.html privacy-security.json; do
   test -s "$DEST/$file"
 done

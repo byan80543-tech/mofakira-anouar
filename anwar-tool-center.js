@@ -30,6 +30,7 @@
   {id:'footnote',name:'ملاحظة هامشية',category:'writing',icon:'note',description:'أضف موضعًا لمصدر أو تعليق هامشي.',mode:'insert'},
   {id:'pagebreak',name:'فاصل صفحة',category:'writing',icon:'page',description:'افصل بين أجزاء العمل.',mode:'insert'},
   {id:'poem-couplet',name:'بيت شعري',category:'poetry',icon:'columns',description:'أدرج قالب صدر وعجز قابلًا للكتابة.',mode:'insert'},
+  {id:'prosody-meter',name:'الميزان العروضي',category:'poetry',icon:'scale',description:'افحص الشطر والبيت والقصيدة في مختبر أنوار المحلي؛ لا تُرسل الأبيات إلى خادم.',mode:'page',href:'./prosody/index.html'},
 
   {id:'clean-spacing',name:'تنظيف المسافات',category:'arabic',icon:'text',description:'أزل الفراغات الزائدة مع حفظ فواصل الأسطر.',mode:'text'},
   {id:'punctuation',name:'ضبط علامات الترقيم',category:'arabic',icon:'punctuation',description:'حوّل العلامات الشائعة إلى نظائرها العربية.',mode:'text'},
@@ -113,6 +114,7 @@
   page:['M6 3h8l4 4v14H6z','M14 3v5h4M9 12h6M9 16h6'],
   book:['M4 5.5c4-2 6-1 8 0v14c-2-1-4-2-8 0z','M20 5.5c-4-2-6-1-8 0v14c2-1 4-2 8 0z'],
   columns:['M4 6h7v12H4zM13 6h7v12h-7z'],
+  scale:['M3 6h18M12 3v18M5 6l-3 8h6L5 6ZM19 6l-3 8h6l-3-8ZM8 21h8'],
   outline:['M5 5h4M5 11h4M5 17h4M12 5h7M12 11h7M12 17h7'],
   clipboard:['M8 5h8M9 3h6v4H9zM6 5H4v16h16V5h-2','M8 12h8M8 16h8'],
   'calendar-check':['M5 4h14v16H5z','M8 2.8v3.5M16 2.8v3.5M5 8h14','M8 14l2 2 4-4'],
@@ -703,6 +705,11 @@
    catch(error){const status=doc.createElement('p');status.className='anwar-tool-status';status.textContent='تعذّر تشغيل الإضافة: '+(error&&error.message?error.message:'خطأ غير معروف');showView(tool.name,status)}
    return;
   }
+  if(tool.mode==='page'){
+   const target=resolveToolPageUrl(tool);
+   if(!target||new URL(target).origin!==root.location.origin)return;
+   root.location.assign(target);return;
+  }
   if(tool.mode==='command'){applyEditorCommand(tool.command,tool.value);closeCenter();return}
   if(tool.mode==='insert'){insertTemplate(id);return}
   if(tool.mode==='text'){if(center.hidden)openCenter();showTextTool(tool);return}
@@ -760,8 +767,13 @@
   if(added.length)renderLibrary();
   return added;
  }
+ function resolveToolPageUrl(tool){
+  if(!tool||tool.mode!=='page'||typeof tool.href!=='string')return null;
+  try{return new URL(tool.href,doc.baseURI).href}catch(error){return null}
+ }
  root.AnwarToolCenter=Object.freeze({
   open:openCenter,close:closeCenter,
+  getToolPageUrl:id=>resolveToolPageUrl(TOOLS.find(tool=>tool.id===id)),
   getCatalog:()=>TOOLS.map(({id,name,category,description,mode})=>({id,name,category,description,mode})),
   registerPack
  });
