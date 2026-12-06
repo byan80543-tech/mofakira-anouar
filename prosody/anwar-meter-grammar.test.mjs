@@ -118,7 +118,8 @@ test("explicitly prohibited changes are not licensed", () => {
 test("contextual and disputed rules cannot become runtime licenses without their missing conditions", () => {
   assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "القبض"), null);
   assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);
-  assert.equal(getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي"), null);
+  assert.ok(getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي"));
+  assert.equal(getMeterRuleReviewNote("basit", "hashw", "mustafilun", "الطي").status, "source-attested-needs-half-line-context");
   assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
 });
 
