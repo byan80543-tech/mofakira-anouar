@@ -6,61 +6,22 @@
  * Coverage is intentionally conservative: absent entries mean "not covered",
  * not "poetically impossible".
  */
-export const PROSODY_RULE_SOURCES = Object.freeze({
-  nyuTable: {
-    title: "جدول الزحافات وموقعه من الجزء والبحور التي يدخلها",
-    url: "https://mc.dlib.nyu.edu/files/books/nyu_aco000259/nyu_aco000259_hi.pdf#page=50",
-    scope: "جدول يربط الزحاف بالتفعيلة والبحور التي يدخلها، ويشرح مواضع الخبن والوقص والإضمار والقبض والعصب والعقل والطي والكف"
-  },
-  mustansiriyaTable: {
-    title: "جدول الزحافات والبحور التي تدخل عليها — الجامعة المستنصرية",
-    url: "https://uomustansiriyah.edu.iq/media/lectures/8/8_2026_05_17%2111_56_33_PM.pdf#page=15",
-    scope: "جدول يحدد البحور التي يدخلها كل زحاف مفرد ومزدوج، من الخبن والطي والقبض والكف إلى الخبل والخزل والشكل والنقص"
-  },
-  nyuTawil: {
-    title: "بحر الطويل: العروض والضرب وصور القبض",
-    url: "https://mc.dlib.nyu.edu/files/books/columbia_aco002484/columbia_aco002484_lo.pdf#page=112",
-    scope: "مرجع يقرر عروض الطويل المقبوضة ويفصل صور الضرب الصحيح والمقبوض والمحذوف، ويذكر القبض في الحشو والعروض والضرب"
-  },
-  imamUniversity: {
-    title: "ما يدخل الأبحر الستة من الزحاف والعلل",
-    url: "https://units.imamu.edu.sa/deanships/elearn/Documents/e-learning_1/hs3/%D8%A7%D9%84%D8%B9%D8%B1%D9%88%D8%B6-%D9%88%D8%A7%D9%84%D9%82%D8%A7%D9%81%D9%8A%D8%A9-%D8%AB%D8%A7%D9%84%D8%AB%D8%A9-%D8%AB%D8%A7%D9%86%D9%88%D9%8A-%D9%811-%D9%812.pdf#page=42",
-    scope: "جدول تعليمي يفرق بين زحافات الحشو وأحكام العروض والضرب وبعض صور العلل"
-  },
-  bohoor: {
-    title: "مدخل إلى العروض: المقاطع والتفعيلات والزحافات والعلل",
-    url: "https://bohoor.net/bahrs/arud",
-    scope: "مراجعة تعريفات الزحافات المفردة والمزدوجة والبحور التي تدخلها"
-  },
-  ouargla: {
-    title: "أدوات الممارسة النقدية في كتاب المتوسط الكافي في علمي العروض والقوافي",
-    url: "https://dspace.univ-ouargla.dz/jspui/bitstream/123456789/39444/1/%D9%84%D9%88%D8%B5%D9%8A%D9%81%20%D8%B1%D9%81%D9%8A%D8%AF%D8%A9.pdf#page=44",
-    scope: "نقل وتحليل مواضع قبض الطويل، مع التفريق بين فعولن ومفاعيلن في الحشو والعروض والضرب"
-  }
-});
+import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 
-const SHARED_RULE_SOURCE = Object.freeze({
-  "الخبن": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "الطي": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "القبض": ["nyuTable", "ouargla", "mustansiriyaTable"],
-  "الكف": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "الإضمار": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "الوقص": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "العصب": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "العقل": ["nyuTable", "bohoor", "mustansiriyaTable"],
-  "الخبل": ["bohoor", "mustansiriyaTable"],
-  "الخزل": ["bohoor", "mustansiriyaTable"],
-  "الشكل": ["bohoor", "mustansiriyaTable"],
-  "النقص": ["bohoor", "mustansiriyaTable"],
-  "الحذف": ["nyuTawil", "mustansiriyaTable"],
-});
+export const PROSODY_RULE_SOURCES = Object.freeze(Object.fromEntries(
+  PROSODY_LEARNING_BOOKS.map(book => [book.id, Object.freeze({
+    title: book.title,
+    author: book.author,
+    scope: "مصدر التعلم المعتمد. لا تُنسب إليه قاعدة محددة حتى توثق إحالة الصفحة وتراجع علميًا."
+  })])
+));
 
 const license = (rule, location, note) => Object.freeze({
   rule,
   location,
-  status: "documented-in-current-rule-table",
-  sourceIds: SHARED_RULE_SOURCE[rule] ?? [],
-  note
+  status: "provisional-pending-seven-book-verification",
+  sourceIds: [],
+  note: note + " جدول الترخيص الحالي يحافظ على سلوك الإصدار السابق، لكنه لم يُعَد اعتماده بعد على صفحات الكتب السبعة."
 });
 
 /**
@@ -229,7 +190,7 @@ export const PROSODY_WITNESSES = Object.freeze([
 ]);
 
 export const RULE_COVERAGE = Object.freeze({
-  status: "conservative-source-backed-subset",
+  status: "provisional-pending-seven-book-verification",
   meterCount: Object.keys(METER_RULE_LICENSES).length,
-  note: "تغطي القاعدة صورًا موثقة من الزحافات في البحور الستة عشر. لم تُستكمل بعد جميع أعاريض كل بحر وأضربه وعلله وطرائق الرواية؛ التغيير غير المدرج لا يُقبل آليًا ولا يوصف بأنه ممتنع شعرًا."
+  note: "جدول القواعد الحالي مرحلة أولية محفوظة من الإصدار السابق، ولم يُطابق بعد صفحةً بصفحة مع الكتب السبعة. لا تُعد أي قاعدة معتمدة علميًا قبل توثيق الكتاب والصفحة والباب والشاهد ومراجعتها؛ وما لم يُسجل يعني غير مغطى بعد، لا أنه ممتنع شعرًا."
 });

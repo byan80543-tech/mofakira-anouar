@@ -11,6 +11,9 @@
     body { margin: 0; padding: 24px 16px 48px; }
     main { width: min(900px, 100%); margin: 0 auto; }
     header { margin-bottom: 22px; }
+    .header-title-row { display:flex; align-items:center; gap:10px; }
+    .header-title-row h1 { margin:0; }
+    .learning-lamp { display:inline-flex; align-items:center; justify-content:center; font-size:1.2rem; line-height:1; user-select:none; pointer-events:none; cursor:default; }
     h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.1rem); }
     p { line-height: 1.8; }
     .intro { color: #5f5b52; margin: 0; }
@@ -65,7 +68,10 @@
 <body>
 <main>
   <header>
-    <h1>الميزان العروضي – أنوار</h1>
+    <div class="header-title-row">
+      <h1>الميزان العروضي – أنوار</h1>
+      <span class="learning-lamp" aria-hidden="true">💡</span>
+    </div>
     <p class="intro">مختبر محلي لتقطيع الشعر العربي وفحص توافقه مع أوزان البحور.</p>
   </header>
 

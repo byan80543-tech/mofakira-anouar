@@ -1,6 +1,7 @@
 import { analyzeHemistich, analyzeVerse, analyzePoem, PROSODY_RULE_SOURCES } from "./anwar-prosody-engine.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
+import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
 
   const sadrInput = document.querySelector("#sadr");
   const ajuzInput = document.querySelector("#ajuz");
@@ -263,3 +264,6 @@ import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
 
   renderWitnesses();
   setupTashkeelButtons();
+
+  // Hidden, local-only learning store. No UI, telemetry, or runtime-rule mutation.
+  void initializeProsodyLearningEngine().catch(() => {});
