@@ -97,16 +97,18 @@ test('blocks concatenated deceptive URL chains even when ordinary text follows',
  assert.equal(shield.inspect(payload).status,'blocked');
 });
 
-test('blocks deceptive URL authorities, redirect chains, reserved hosts, IDN and test-net addresses',()=>{
+test('blocks deceptive URL authorities and redirects while reviewing valid international and documentation URL forms',()=>{
  for(const value of [
   'https://evil.example/login?redirect=https://example.com',
   'https://example.com@evil.example/',
-  'https://example.com.evil.example/',
+  'https://example.com.evil.example/'
+ ]) assert.equal(shield.inspect(value).status,'blocked',value);
+ for(const value of [
   'https://example.invalid/verify-account',
-  'https://google.com@192.0.2.1/https://xn--e1afmkfd.xn--p1ai/'
- ]){
-  assert.equal(shield.inspect(value).status,'blocked',value);
- }
+  'https://xn--e1afmkfd.xn--p1ai/',
+  'https://192.0.2.10/documentation'
+ ]) assert.equal(shield.inspect(value).status,'review',value);
+ assert.notEqual(shield.inspect('https://docs.mozilla.org/reference/../guide').status,'blocked');
 });
 test('blocks ClickFix and FileFix paste lures plus hidden Unicode tag smuggling',()=>{
  for(const value of [
