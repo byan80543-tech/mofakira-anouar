@@ -16,7 +16,7 @@ test("meter-specific grammar has entries for all sixteen meters", () => {
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
   assert.ok(getMeterRuleLicense("tawil", "hashw", "faulun", "القبض"));
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
-  assert.equal(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"), null);
+  assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
   assert.equal(getMeterRuleLicense("wafir", "hashw", "mafaalatun", "الخبن"), null);
 });
