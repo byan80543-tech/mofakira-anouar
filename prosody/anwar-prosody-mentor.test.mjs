@@ -105,8 +105,10 @@ test("source registry points to readable text for the books where verified text 
 
 test("the free source catalog exposes the readable Qistas text without claiming redistribution rights", () => {
   const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
-  assert.equal(qistas.textAccessUrl, "https://qurangallery.com/maktabah/book/658");
-  assert.equal(qistas.textPages, 118);
+  assert.equal(qistas.textAccessUrl, "https://turath.io/book/1008454");
+  assert.equal(qistas.textPages, 144);
+  assert.equal(qistas.alternateTextAccessUrl, "https://qurangallery.com/maktabah/book/658");
+  assert.equal(qistas.alternateTextPages, 118);
   assert.match(qistas.rights, /text-redistribution-not-assumed/u);
 });
 
