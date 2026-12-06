@@ -16,12 +16,6 @@ function getLearningInitialization() {
 }
 
 const BOOKS_BY_ID = new Map(PROSODY_LEARNING_BOOKS.map(book => [book.id, book]));
-const POSITION_BY_LOCATION = Object.freeze({
-  hashw: "الحشو",
-  arud: "العروض",
-  darb: "الضرب"
-});
-
 function matchesVerifiedRule(knowledge, candidateKey, foot) {
   if (knowledge.kind !== "meter-rule" || knowledge.meterKey !== candidateKey) return false;
   if (knowledge.footKey !== foot.base && knowledge.footKey !== foot.actual) return false;
@@ -31,8 +25,10 @@ function matchesVerifiedRule(knowledge, candidateKey, foot) {
 
 function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
   const evidence = [];
-  for (const side of ["sadr", "ajuz"]) {
-    for (const parse of candidate[side]?.parses ?? []) {
+  const sides = candidate.sadr || candidate.ajuz ? ["sadr", "ajuz"] : ["hemistich"];
+  for (const side of sides) {
+    const parses = side === "hemistich" ? candidate.parses ?? [] : candidate[side]?.parses ?? [];
+    for (const parse of parses) {
       for (const foot of parse.feet ?? []) {
         for (const record of verifiedKnowledge) {
           if (!matchesVerifiedRule(record.knowledge, candidate.key, foot)) continue;
