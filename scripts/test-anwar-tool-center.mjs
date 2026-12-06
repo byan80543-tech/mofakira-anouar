@@ -134,6 +134,8 @@ try {
   });
 
   await page.locator('#anwarMyToolsList button').filter({ hasText: 'جدول قابل للتحرير' }).click();
+  await page.waitForFunction(() => !document.getElementById('anwarToolCenter').hidden, null, { timeout: 2000 });
+  assert.equal(await page.locator('#anwarToolView').isVisible(), true, 'a selected custom tool must open its full tool view when the library is closed');
   await page.locator('#anwarToolView button').filter({ hasText: 'إدراج الجدول في الورقة' }).click();
   await page.waitForFunction(() => !!document.querySelector('#pg table.anwar-tool-table'));
   assert.equal(await page.locator('#pg table.anwar-tool-table tr').count(), 2, 'table builder must create the requested rows');
