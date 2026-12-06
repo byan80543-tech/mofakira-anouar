@@ -55,7 +55,7 @@ test("prosody UI renders page-level evidence links and contextual review notes",
 });
 
 import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
-import { identifyMeters } from "./anwar-prosody-scanner.js";
+import { identifyMeters, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 
 test("verified Lamp knowledge reaches analysis only on an exact meter, foot, position and change match", () => {
   const foot = { position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" };
