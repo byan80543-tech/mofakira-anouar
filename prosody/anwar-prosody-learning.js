@@ -199,49 +199,46 @@ function classifyPassage(text) {
     .map(topic => topic.id);
 }
 
-const STUDY_SIGNAL_PATTERNS = Object.freeze({
+const STUDY_SIGNAL_TERMS = Object.freeze({
   meters: [
-    ["tawil", /الطويل/u], ["madid", /المديد/u], ["basit", /البسيط/u],
-    ["wafir", /الوافر/u], ["kamil", /الكامل/u], ["hazaj", /الهزج/u],
-    ["rajaz", /الرجز/u], ["ramal", /الرمل/u], ["saree", /السريع/u],
-    ["munsarih", /المنسرح/u], ["khafif", /الخفيف/u], ["mudari", /المضارع/u],
-    ["muqtadib", /المقتضب/u], ["mujtath", /المجتث/u],
-    ["mutaqarib", /المتقارب/u], ["mutadarik", /المتدارك|الخبب/u]
+    ["tawil", "الطويل"], ["madid", "المديد"], ["basit", "البسيط"],
+    ["wafir", "الوافر"], ["kamil", "الكامل"], ["hazaj", "الهزج"],
+    ["rajaz", "الرجز"], ["ramal", "الرمل"], ["saree", "السريع"],
+    ["munsarih", "المنسرح"], ["khafif", "الخفيف"], ["mudari", "المضارع"],
+    ["muqtadib", "المقتضب"], ["mujtath", "المجتث"],
+    ["mutaqarib", "المتقارب"], ["mutadarik", "المتدارك"], ["mutadarik", "الخبب"]
   ],
   forms: [
-    ["tam", /(?:البحر|الوزن|البيت)\s+التام|التام/u],
-    ["majzu", /المجزوء|مجزوء/u],
-    ["mashtur", /المشطور|مشطور/u],
-    ["manhuk", /المنهوك|منهوك/u],
-    ["mukhalla", /المخلع|مخلع/u]
+    ["tam", "التام"], ["majzu", "المجزوء"], ["majzu", "مجزوء"],
+    ["mashtur", "المشطور"], ["mashtur", "مشطور"],
+    ["manhuk", "المنهوك"], ["manhuk", "منهوك"],
+    ["mukhalla", "المخلع"], ["mukhalla", "مخلع"]
   ],
   rules: [
-    ["الخبن", /الخبن/u], ["الطي", /الطي/u], ["القبض", /القبض/u],
-    ["الكف", /الكف/u], ["الإضمار", /الإضمار/u], ["الوقص", /الوقص/u],
-    ["العصب", /العصب/u], ["العقل", /العقل/u], ["الخبل", /الخبل/u],
-    ["الحذف", /الحذف/u], ["القطع", /القطع/u], ["القصر", /القصر/u],
-    ["التذييل", /التذييل/u], ["التسبيغ", /التسبيغ/u], ["القطف", /القطف/u]
+    ["الخبن", "الخبن"], ["الطي", "الطي"], ["القبض", "القبض"],
+    ["الكف", "الكف"], ["الإضمار", "الإضمار"], ["الوقص", "الوقص"],
+    ["العصب", "العصب"], ["العقل", "العقل"], ["الخبل", "الخبل"],
+    ["الحذف", "الحذف"], ["القطع", "القطع"], ["القصر", "القصر"],
+    ["التذييل", "التذييل"], ["التسبيغ", "التسبيغ"], ["القطف", "القطف"]
   ],
-  positions: [
-    ["hashw", /الحشو/u], ["arud", /العروض/u], ["darb", /الضرب/u]
-  ],
+  positions: [["hashw", "الحشو"], ["arud", "العروض"], ["darb", "الضرب"]],
   feet: ["فعولن", "مفاعيلن", "مفاعلتن", "فاعلاتن", "فاعلن", "مستفعلن", "متفاعلن", "مفعولات"]
 });
 
 function extractStudySignals(text) {
-  const collect = entries => entries.filter(([, pattern]) => pattern.test(text)).map(([key]) => key);
+  const collect = entries => [...new Set(entries.filter(([, term]) => text.includes(term)).map(([key]) => key))];
   return {
-    meters: collect(STUDY_SIGNAL_PATTERNS.meters),
-    forms: collect(STUDY_SIGNAL_PATTERNS.forms),
-    rules: collect(STUDY_SIGNAL_PATTERNS.rules),
-    positions: collect(STUDY_SIGNAL_PATTERNS.positions),
-    feet: STUDY_SIGNAL_PATTERNS.feet.filter(foot => text.includes(foot)),
+    meters: collect(STUDY_SIGNAL_TERMS.meters),
+    forms: collect(STUDY_SIGNAL_TERMS.forms),
+    rules: collect(STUDY_SIGNAL_TERMS.rules),
+    positions: collect(STUDY_SIGNAL_TERMS.positions),
+    feet: STUDY_SIGNAL_TERMS.feet.filter(foot => text.includes(foot)),
     extractionKind: "lexical-signals-not-semantic-understanding",
     requiresContextReview: true
   };
 }
 
-async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
+function sha256Hex(text, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle || typeof TextEncoder === "undefined") {
     throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
   }
