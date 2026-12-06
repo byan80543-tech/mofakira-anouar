@@ -42,10 +42,10 @@
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
- * v344 precaches the source-cited prosody study ledger for the internal seven-book review phase.
+ * v345 rebuilds the offline shell after finalizing source-study evidence and its provenance locators.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v344';
+const CACHE_NAME='anwar-shell-2026-12-06-v345';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
