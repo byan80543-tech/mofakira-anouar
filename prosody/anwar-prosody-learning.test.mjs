@@ -260,3 +260,14 @@ test("the JSON book-package entry point returns an audit and complete corpus sta
   assert.equal(result.corpusStatus, "complete-pending-knowledge-review");
   assert.equal(result.pagesRead, 2);
 });
+
+test("corpus audits detect repeated page text and reject malformed source fingerprints", () => {
+  const duplicate = {
+    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 2,
+    pages: [{ pageNumber: 1, text: page }, { pageNumber: 2, text: page }]
+  };
+  const audit = auditProsodyBookPackage(duplicate);
+  assert.equal(audit.complete, false);
+  assert.deepEqual(audit.duplicateTextPages, [{ pageNumber: 2, duplicatesPageNumber: 1 }]);
+  assert.throws(() => parseProsodyBookPackage({ ...duplicate, sourceFingerprint: "not-a-hash" }), /SHA-256/u);
+});
