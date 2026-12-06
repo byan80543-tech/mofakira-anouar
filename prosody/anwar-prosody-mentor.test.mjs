@@ -160,3 +160,36 @@ test("Wafir is compared across the approved Mizan, Ahdā Sabil and Qistas source
   assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
 });
+
+
+test("Qistas transcription audit covers all sixteen meter chapters without claiming scan verification", () => {
+  const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
+  const expected = [
+    "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
+    "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
+    "mutaqarib", "mutadarik"
+  ];
+  const actual = [...new Set(entries.map(entry => entry.meterKey).filter(Boolean))].sort();
+  assert.deepEqual(actual, [...expected].sort());
+  for (const entry of entries) {
+    assert.equal(entry.runtimeEligible, false);
+    assert.equal(entry.transcriptionEvidence.sourceKind, "independent-full-text-transcription");
+    assert.equal(entry.transcriptionEvidence.printedPageLocatorEstablished, false);
+    assert.equal(entry.transcriptionEvidence.scanVerified, false);
+    assert.equal(entry.transcriptionEvidence.sourceUrl, getFreeProsodySource("al-qistas-fi-ilm-al-arud").fullTextCrossCheckUrl);
+    assert.equal(entry.transcriptionEvidence.locator.type, "web-line-range");
+    assert.ok(entry.transcriptionEvidence.locator.startLine > 0);
+    assert.ok(entry.transcriptionEvidence.locator.endLine >= entry.transcriptionEvidence.locator.startLine);
+  }
+});
+
+test("Qistas study notes retain source disputes and position-sensitive restrictions", () => {
+  const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  assert.match(byId.get("qistas-tawil-arud-and-darb").claim, /المفضل/u);
+  assert.match(byId.get("qistas-hazaj-majzu-and-qabd-position").claim, /الزجاج/u);
+  assert.equal(byId.get("qistas-mudari-majzu-muraqaba-and-kaf").scope.allowedPosition, "العروض فقط في فاع لاتن");
+  assert.deepEqual(byId.get("qistas-munsarih-buildings-and-khabl-position").scope.prohibitedPositions, ["العروض", "الضرب"]);
+  assert.equal(byId.get("qistas-basit-forms").scope.unresolvedHeading, "موضع فقرة المربع في التفريغ قبل تفصيل البسيط يحتاج إلى مقابلة الصورة");
+  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+});
