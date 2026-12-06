@@ -116,6 +116,15 @@ import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
       summary.append(element("p", "muted", verse.message));
       if (verse.candidates.length) {
         summary.append(element("p", "", "البحور المشتركة: " + verse.candidates.map(item => item.name).join("، ")));
+        const forms = (verse.reasoning.commonCandidates || [])
+          .map(item => item.name + ": " + item.formAssessment.label);
+        if (forms.length) summary.append(element("p", "muted", "صورة البحر: " + forms.join(" · ")));
+      }
+      if (verse.reasoning.criticalReview) {
+        summary.append(element("p", "reasoning", verse.reasoning.criticalReview.verdict));
+        for (const finding of verse.reasoning.criticalReview.findings.slice(0, 8)) {
+          summary.append(element("p", "status-note", finding.side + " — " + finding.meter + ": " + finding.description + " عند الموضع " + finding.position));
+        }
       }
       results.append(summary);
       results.append(renderHalf("تحليل الصدر", verse.sadr));
