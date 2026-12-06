@@ -19,7 +19,10 @@ export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "al-qistas-fi-ilm-al-arud", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] }
 ]);
 
-const clone = value => typeof structuredClone === "function"\n  ? structuredClone(value)\n  : JSON.parse(JSON.stringify(value));\n\nconst ateeq = "https://turath.io/book/11298";
+const clone = value => typeof structuredClone === "function"
+  ? structuredClone(value)
+  : JSON.parse(JSON.stringify(value));
+const ateeq = "https://turath.io/book/11298";
 const mizan = "https://mizanalarab.com";
 
 export const PROSODY_STUDY_ENTRIES = Object.freeze([
