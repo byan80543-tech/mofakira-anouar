@@ -27,10 +27,10 @@
 ## سياسة المحتوى
 
 - `default-src 'none'` افتراضياً.
-- `script-src` يسمح بملفات الأصل نفسه وبصمتي SRI محددتين (`sha512`) لملف html2canvas 1.4.1 وملف qrcodejs 1.0.0 فقط. يجب أن يحمل كل سكربت خارجي قيمة `integrity` المطابقة و`crossorigin=anonymous`؛ لا يُسمح بنطاق cdnjs كامل ولا بـ`unsafe-inline` أو `unsafe-eval` للسكريبتات.
+- `script-src` يسمح بملفات الأصل نفسه وبصمتي SRI محددتين (`sha512`) لملف html2canvas 1.4.1 وملف qrcodejs 1.0.0، وبـ`blob:` لتحميل ملف ONNX Runtime Web ذي الإصدار المثبت عبر Blob بعد تنزيله والتحقق من الأصل، وبالتوجيه `'wasm-unsafe-eval'` لتجميع WebAssembly فقط. لا يُسمح بـ`unsafe-inline` أو `'unsafe-eval'` لتنفيذ JavaScript. يجب أن يحمل سكربتا CDN التقليديان قيمة `integrity` المطابقة و`crossorigin=anonymous`.
 - `style-src` يسمح بـ`unsafe-inline` بسبب الأنماط المضمنة الحالية؛ هذا لا يفتح تنفيذ JavaScript.
 - تقييد الصور والخطوط والاتصالات والوسائط والإطارات والعاملات إلى المصادر اللازمة لوظائف التطبيق الحالية.
-- حُصرت `connect-src` في `self` وواجهة فهرس القراء `https://www.mp3quran.net` وأصل بوابة أنوار الدقيق `https://anwar-api-gateway.byan80543.workers.dev`. لا توجد سماحية عامة لـ`*.workers.dev` أو نطاقات وسيطة.
+- حُصرت `connect-src` في `self` وواجهة فهرس القراء وأصل بوابة أنوار الدقيق، إضافة إلى `https://cdn.jsdelivr.net` و`https://huggingface.co` ونطاقاته الفرعية و`https://*.hf.co` لتنزيل ملفات ONNX Runtime Web ونموذج التشكيل المثبت. لا توجد سماحية عامة لـ`https:` أو `*.workers.dev` أو نطاقات وسيطة غير لازمة. الأبيات لا تُرسل إلى هذه المضيفات؛ الاتصالات لتنزيل أصول التشغيل والنموذج فقط، وتُخزّن محليًا بعد أول تنزيل.
 - يتحقق `scripts/test-csp.mjs` من أن أصل البوابة المعلن في `api-gateway-config.js` هو الأصل نفسه المسموح به حرفيًا في سياستي HTML وHTTP، ويرفض أي نمط واسع أو مضيف بديل.
 - استُبدلت `media-src https:` بقائمة مضبوطة لمزودي الصوت الذين يستخدمهم التطبيق: MP3Quran، Way2Quran، Internet Archive، IslamHouse، al-Badr، Sabil Al-Rashad، ومحطة asmaki.ma على المنفذ 8000. كما يقبل مشغّل القراء الديناميكي نطاقات MP3Quran الفرعية فقط، ويرفض عناوين HTTPS من نطاقات غير معتمدة.
 - `upgrade-insecure-requests` لترقية الموارد غير الآمنة إلى HTTPS.
