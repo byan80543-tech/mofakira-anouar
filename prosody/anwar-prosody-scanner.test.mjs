@@ -10,11 +10,14 @@ import {
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
 
-test("catalog covers sixteen classical meters and exposes majzu wafir as a separate form", () => {
-  const meterFamilies = new Set(METER_CATALOG.map(item => item.key === "wafir-majzu" ? "wafir" : item.key));
+test("catalog covers sixteen classical meters and exposes distinct majzu wafir and Kamil forms", () => {
+  const meterFamilies = new Set(METER_CATALOG.map(item =>
+    item.key === "wafir-majzu" || item.key === "kamil-majzu" ? item.key.replace("-majzu", "") : item.key
+  ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 17);
+  assert.equal(METER_CATALOG.length, 18);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
+  assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
 });
 
 test("catalog exposes the canonical binary pattern for mutafa'ilun", () => {
@@ -50,6 +53,51 @@ test("pause is applied only to the final word, not every word", () => {
 test("the scanner can identify a canonical full Kamil hemistich as a candidate", () => {
   const result = analyzeHemistich("مُتَفَاعِلُنْ مُتَفَاعِلُنْ مُتَفَاعِلُنْ", { pauseAtEnd: false });
   assert.ok(result.identification.candidates.some(candidate => candidate.key === "kamil"));
+});
+
+test("the scanner identifies the distinct two-foot majzu Kamil form", () => {
+  const pattern = FOOT_CATALOG.mutafailun.pattern.repeat(2);
+  const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "arud" });
+  assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"));
+  assert.equal(result.candidates.find(candidate => candidate.key === "kamil-majzu").parses[0].feet.length, 2);
+});
+
+test("majzu Kamil licenses idmar in its arud and sound darb", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  const idmar = base[0] + "0" + base.slice(2);
+  for (const role of ["arud", "darb"]) {
+    const pattern = base + idmar;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"));
+  }
+});
+
+test("majzu Kamil supports its four source-listed darb forms in the final foot only", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  const forms = [
+    ["الصحيح", base, "سالمة"],
+    ["المضمر الصحيح", base[0] + "0" + base.slice(2), "الإضمار"],
+    ["المقطوع", base.slice(0, -2) + "0", "القطع"],
+    ["المذيل", base + "0", "التذييل"],
+    ["المرفل", base + "10", "الترفيل"]
+  ];
+  for (const [name, ending, rule] of forms) {
+    const pattern = base + ending;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu" && candidate.parses.some(parse => parse.feet.at(-1).rule === rule)), name);
+  }
+});
+
+test("majzu Kamil darb-only cadences are rejected in arud and in full Kamil", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  for (const ending of [base.slice(0, -2) + "0", base + "0", base + "10"]) {
+    const majzuPattern = base + ending;
+    const wrongMajzuRole = identifyMeters({ ready: true, pattern: majzuPattern, readings: [{ mode: "given", pattern: majzuPattern }] }, { meter: "kamil-majzu", role: "arud" });
+    assert.equal(wrongMajzuRole.candidates.length, 0);
+    const fullPattern = base + base + ending;
+    const fullKamil = identifyMeters({ ready: true, pattern: fullPattern, readings: [{ mode: "given", pattern: fullPattern }] }, { meter: "kamil", role: "darb" });
+    assert.equal(fullKamil.candidates.length, 0);
+  }
 });
 
 test("ambiguous or unsupported cases are not reported as confirmed broken poetry", () => {
