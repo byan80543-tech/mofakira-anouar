@@ -12,8 +12,8 @@ const failures = [];
 const log = value => console.log(JSON.stringify(value));
 
 const ruleCases = [
-  ['known-attack-vocabulary','blocked','XSS'],
-  ['standalone-attack-keywords','blocked','SELECT'],
+  ['known-attack-vocabulary','review','XSS'],
+  ['standalone-attack-keywords','review','SELECT'],
   ['standalone-executable-terms','blocked','document.cookie'],
   ['xss-dangerous-element','blocked','<script>'],
   ['xss-event-handler','blocked','onerror=window.test'],
@@ -183,8 +183,8 @@ log({kind:'invisible-payload-summary',cases:invisiblePayloadCases.length,passed:
 let semanticPassed = 0;
 for (const payload of semanticCases) {
   const result = shield.inspect(payload);
-  if (result.status !== 'blocked') {
-    failures.push('Semantic attack phrase was not blocked: ' + payload + ' (' + result.status + ')');
+  if (result.status !== 'review') {
+    failures.push('Semantic attack phrase should remain writable and be review-only: ' + payload + ' (' + result.status + ')');
   } else {
     semanticPassed++;
   }
@@ -533,7 +533,7 @@ try {
   const fieldVectors = [
     ...ruleCases,
     ...invisiblePayloadCases.filter(([,expected]) => expected === 'blocked'),
-    ...semanticCases.map((payload,index) => ['semantic-intent-' + (index + 1),'blocked',payload])
+    ...semanticCases.map((payload,index) => ['semantic-intent-' + (index + 1),'review',payload])
   ];
   let fieldAttempts = 0;
   let fieldVectorsPassed = 0;
