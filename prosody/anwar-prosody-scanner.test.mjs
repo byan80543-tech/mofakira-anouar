@@ -112,3 +112,14 @@ test("offers pause, connected, and isba readings when a final short vowel allows
   const result = scanHemistich("مَرُومِ");
   assert.deepEqual(result.readings.map(reading => reading.mode), ["pause", "connected", "ishba"]);
 });
+
+
+test("near-match diagnostics show differences without declaring a broken meter", () => {
+  const result = identifyMeters(
+    { ready: true, pattern: "11101101110110111011101" },
+    { meter: "kamil" }
+  );
+  assert.equal(result.status, "no-exact-match");
+  assert.equal(result.nearMatches[0].key, "kamil");
+  assert.ok(result.nearMatches[0].differences.length > 0);
+});
