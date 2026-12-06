@@ -603,7 +603,7 @@
   if(!transfer||typeof transfer.getData!=='function')return;
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,{html:true});
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'drop-html');
     return;
