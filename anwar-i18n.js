@@ -99,13 +99,14 @@
   const apply=doc.createElement('button');apply.type='button';apply.className='anwar-language-apply';
   const close=doc.createElement('button');close.type='button';close.className='anwar-language-close';
   actions.append(apply,close);dialog.append(title,languageLabel,languageSelect,countryLabel,countrySelect,hint,actions);doc.body.appendChild(dialog);
+  const closeDialog=()=>{if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');};
   const refreshDialog=()=>{const d=catalog[languageSelect.value]||catalog.ar;title.textContent=d.dialogTitle;languageLabel.textContent=d.languageLabel;countryLabel.textContent=d.countryLabel;hint.textContent=d.countryHint;apply.textContent=d.apply;close.textContent=d.close;buildCountryOptions(countrySelect,languageSelect.value,countrySelect.value||region);};
   languageSelect.value=locale;buildCountryOptions(countrySelect,locale,region);refreshDialog();
   languageSelect.addEventListener('change',refreshDialog);
   button.addEventListener('click',()=>{languageSelect.value=locale;buildCountryOptions(countrySelect,locale,region);refreshDialog();if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');});
-  close.addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-  apply.addEventListener('click',()=>{locale=languageSelect.value;region=countrySelect.value||'MA';safeSet({language:locale,region});applyTranslations();dialog.close();});
+  close.addEventListener('click',closeDialog);
+  dialog.addEventListener('click',event=>{if(event.target===dialog)closeDialog();});
+  apply.addEventListener('click',()=>{locale=languageSelect.value;region=countrySelect.value||'MA';safeSet({language:locale,region});applyTranslations();closeDialog();});
  }
  async function loadCountries(){
   try{
