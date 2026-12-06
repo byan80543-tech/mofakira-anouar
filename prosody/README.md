@@ -105,7 +105,7 @@ npm test
   "bookId": "mizan-al-dhahab",
   "edition": "اسم الطبعة وسنتها",
   "expectedPageCount": 179,
-  "sourceFingerprint": "<64-hex-sha256>",
+  "sourceFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "pages": [
     { "pageNumber": 1, "pageLabel": "أ", "section": "المقدمة", "text": "النص الكامل للصفحة..." },
     { "pageNumber": 2, "pageLabel": "ب", "isBlank": true, "text": "" }
