@@ -585,4 +585,4 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
  for(const value of ['..%2fprivate.txt','%2e%2e%2fsecret.txt','%252e%252e%252fprivate.txt']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
- 
+});
