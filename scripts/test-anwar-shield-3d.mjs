@@ -120,7 +120,7 @@ test('blocks ClickFix and FileFix paste lures plus hidden Unicode tag smuggling'
  assert.equal(shield.inspect('https://example.com/article').status,'clean');
 });
 test('blocks encoded and obfuscated XSS and traversal variants',()=>{
- for(const value of ['%3Cscript%3Ealert(1)%3C/script%3E','%253Cscript%253Ealert(1)%253C/script%253E','&#x3c;script&#x3e;alert(1)','\\x3cscript\\x3ealert(1)','%252e%252e%252fsecret.txt']){
+ for(const value of ['%3Cscript%3Ealert(1)%3C/script%3E','%253Cscript%253Ealert(1)%253C/script%253E','&#x3c;script&#x3e;alert(1)','\\x3cscript\\x3ealert(1)','%252e%252e%252fetc%252fpasswd']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
