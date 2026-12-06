@@ -27,7 +27,7 @@ test("keeps shadda and vowel marks attached to their base letter", () => {
   assert.deepEqual(splitArabicGraphemes("الرِّماحُ"), ["ا", "ل", "رِّ", "م", "ا", "حُ"]);
 });
 
-test("meter verdict remains disabled until phonology rules are implemented", () => {
+test("fully vocalized input is passed to the experimental meter matcher", () => {
   const result = analyzeProsodyInput("مُتَفَاعِلُنْ");
   assert.equal(result.readyForMeterScan, true);
   assert.match(result.reason, /بحاجة إلى تحقق/);
