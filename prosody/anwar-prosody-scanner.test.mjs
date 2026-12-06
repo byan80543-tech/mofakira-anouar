@@ -150,7 +150,7 @@ test("keeps the pronounced lam in an attached moon-letter article", () => {
 test("drops prefixed hamzat al-wasl in a verb without confusing it with hamza qat", () => {
   const result = scanHemistich("وَاسْتَخْرَجَ", { pauseAtEnd: false });
   assert.equal(result.ready, true, JSON.stringify(result.issues));
-  assert.equal(result.pattern, "101111");
+  assert.equal(result.pattern, "101011");
 });
 
 test("does not silently accept an unvocalized attached prefix", () => {
