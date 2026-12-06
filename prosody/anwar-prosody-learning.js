@@ -507,6 +507,10 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
       const edition = String(options.edition ?? prior?.edition ?? "").trim().slice(0, 180);
       const expectedPageCount = options.expectedPageCount ?? prior?.expectedPageCount ?? null;
       const sourceFingerprint = String(options.sourceFingerprint ?? prior?.sourceFingerprint ?? "").trim().slice(0, 128);
+      if (expectedPageCount !== null && (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000)) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
+      if (Number.isSafeInteger(expectedPageCount) && edition.length < 2) throw new TypeError("لا يمكن إعلان اكتمال نسخة بلا تعريف واضح لطبعتها.");
+      if (sourceFingerprint && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("بصمة ملف المصدر يجب أن تكون SHA-256 بصيغة سداسية.");
+      if (Number.isSafeInteger(expectedPageCount) && pages.some(page => page.pageNumber > expectedPageCount)) throw new TypeError("إحدى الصفحات تتجاوز العدد المعلن لصفحات النسخة.");
       if (prior?.edition && edition && prior.edition !== edition) throw new Error("لا يجوز خلط طبعتين من الكتاب في فهرس واحد؛ ابدأ مجموعة استيعاب مستقلة للطبعة الجديدة.");
       if (prior?.expectedPageCount && expectedPageCount && prior.expectedPageCount !== expectedPageCount) throw new Error("عدد صفحات النسخة لا يطابق بيان الاستيعاب السابق.");
       if (prior?.sourceFingerprint && sourceFingerprint && prior.sourceFingerprint !== sourceFingerprint) throw new Error("بصمة ملف المصدر تغيرت؛ لا تخلط صفحات من ملفين مختلفين.");
@@ -525,7 +529,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
         if (seenPageText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenPageText.get(normalized) });
         else seenPageText.set(normalized, page.pageNumber);
       }
-      const complete = Number.isSafeInteger(expectedPageCount) && missingPageNumbers.length === 0
+      const complete = Number.isSafeInteger(expectedPageCount) && allPages.length === expectedPageCount && missingPageNumbers.length === 0
         && extractionFindings.length === 0 && duplicateTextPages.length === 0 && allPages.some(page => !page.isBlank);
       const cumulativeProgress = {
         bookId, bookTitle: bundle.bookTitle, edition: edition || null, expectedPageCount,
