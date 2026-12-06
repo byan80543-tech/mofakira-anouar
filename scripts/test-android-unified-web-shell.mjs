@@ -23,7 +23,7 @@ assert.match(legacy, /setOf\(SITE_ORIGIN\)/, "The JavaScript bridge must be orig
 assert.doesNotMatch(legacy, /mofakira-anouar\.pages\.dev|byan80543-tech\.github\.io/, "The app shell must not require a remote website to render its interface.");
 
 assert.match(gradle, /tasks\.register<Sync>\("syncAnwarWebAssets"\)/, "Gradle must bundle the web app automatically.");
-assert.match(gradle, /dependsOn\(syncAnwarWebAssets\)/, "The asset synchronization must run before Android builds.");
+assert.match(gradle, /dependsOn\(syncAnwarWebAssets,\s*generateNativeAdhkarCatalog\)/, "Web asset synchronization and the generated native adhkar catalog must run before Android builds.");
 for (const path of [
   "index.html",
   "app-core.js",

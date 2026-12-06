@@ -60,6 +60,11 @@ dependencies {
 // or maintained as a separate Android-only copy.
 val anwarWebSourceRoot = rootProject.projectDir.parentFile
 val anwarWebAssets = layout.projectDirectory.dir("src/main/assets/www")
+val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCatalog") {
+    workingDir(anwarWebSourceRoot)
+    commandLine("node", "scripts/generate-native-adhkar-catalog.mjs")
+}
+
 val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
     from(anwarWebSourceRoot) {
         include("index.html")
@@ -82,5 +87,5 @@ val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
     into(anwarWebAssets)
 }
 tasks.named("preBuild").configure {
-    dependsOn(syncAnwarWebAssets)
+    dependsOn(syncAnwarWebAssets, generateNativeAdhkarCatalog)
 }
