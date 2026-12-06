@@ -134,4 +134,9 @@ test("hazaj default template remains strictly سالم and rejects unlicensed zi
     const result = identifyMeters({ ready: true, pattern: changed, readings: [{ mode: "given", pattern: changed }] }, { meter: "hazaj", role: "arud" });
     assert.equal(result.candidates.length, 0);
   }
+  const learnedAttempt = identifyMeters(
+    { ready: true, pattern: "101010" + "1101010", readings: [{ mode: "given", pattern: "101010" + "1101010" }] },
+    { meter: "hazaj", role: "arud", learnedRules: [{ meterKey: "hazaj", footKey: "mafailun", location: "hashw", change: "القبض" }] }
+  );
+  assert.equal(learnedAttempt.candidates.length, 0);
 });
