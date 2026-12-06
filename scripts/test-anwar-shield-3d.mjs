@@ -589,6 +589,8 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
  for(const value of ['..%2f..%2fetc%2fpasswd','%2e%2e%2fetc%2fshadow','%252e%252e%252fetc%252fpasswd']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
+ assert.notEqual(shield.inspect('../chapter/next.md').status,'blocked');
+ assert.notEqual(shield.inspect('..%2fnotes%2fchapter.md').status,'blocked');
 });
 
 
