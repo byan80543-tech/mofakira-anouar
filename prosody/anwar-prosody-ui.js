@@ -29,8 +29,10 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
       return panel;
     }
     panel.append(element("p", "muted",
-      "المعرفة المعتمدة: " + (learning.verifiedKnowledgeCount ?? 0)
-      + " · القواعد التي انطبقت على هذا التحليل: " + (learning.applicableRuleCount ?? 0)
+      "الكتب التي قُرئت: " + (learning.booksRead ?? 0)
+      + " · الصفحات المفهرسة: " + (learning.pagesRead ?? 0)
+      + " · المعارف المعتمدة: " + (learning.verifiedKnowledgeCount ?? 0)
+      + " · القواعد التي أثرت في هذا التحليل: " + (learning.applicableRuleCount ?? 0)
     ));
     panel.append(element("p", "status-note", learning.explanation || "لا توجد قاعدة موثقة انطبقت على هذا التحليل."));
     for (const item of (learning.applicableEvidence || []).slice(0, 8)) {
