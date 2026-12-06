@@ -5,6 +5,7 @@ import {
   analyzeHemistich,
   analyzeVerse,
   analyzePoem,
+  identifyMeters,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
@@ -74,4 +75,16 @@ test("scans a vocalized classical Tawil hemistich without missing-mark warnings"
 test("scans a vocalized classical Mutaqarib hemistich without missing-mark warnings", () => {
   const result = scanHemistich("أَخِي جَاوَزَ الظَّالِمُونَ الْمَدَى");
   assert.equal(result.ready, true, JSON.stringify(result.issues));
+});
+
+
+test("each canonical meter template recognizes its own concatenated base feet", () => {
+  for (const meter of METER_CATALOG) {
+    const pattern = meter.feet.map(key => FOOT_CATALOG[key].pattern).join("");
+    const result = identifyMeters({ ready: true, pattern });
+    assert.ok(
+      result.candidates.some(candidate => candidate.key === meter.key),
+      "لم يتعرف المحرك على القالب الأساسي لبحر " + meter.name
+    );
+  }
 });
