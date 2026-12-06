@@ -349,6 +349,8 @@
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   const forms=normalizeForms(raw);
+  const hiddenSchemeControl=/[\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/u.test(raw);
+  if(hiddenSchemeControl&&forms.some(form=>/\b(?:javascript|vbscript)\s*:/i.test(form)))return Object.freeze({blocked:true,status:'blocked',id:'obfuscated-dangerous-uri-scheme',version:VERSION});
   let reviewMatch=null;
   for(const rule of RULES){
    if(rule.htmlOnly&&!htmlContext)continue;
