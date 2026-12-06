@@ -318,7 +318,7 @@
   observer.observe(root.document.body,{childList:true,subtree:true});
  }
  const api=Object.freeze({
-  version:'1.0.0',
+  version:'1.0.1',
   getLocale:()=>({language:current.language,country:current.country,locale:localeTag(),direction:direction(current.language)}),
   setLocale:saveAndApply,
   languages:()=>LANGUAGES.filter(item=>item.available).map(item=>({...item})),
