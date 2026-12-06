@@ -151,11 +151,11 @@ export const METER_RULE_LICENSES = Object.freeze({
   },
   mutaqarib: {
     hashw: { faulun: ["القبض"] },
-    arud: { faulun: ["القبض"] },
-    darb: { faulun: ["القبض"] }
+    arud: { faulun: ["القبض", "الحذف"] },
+    darb: { faulun: ["الحذف", "القصر", "البتر"] }
   },
   mutadarik: {
-    hashw: { failun: ["الخبن"] }
+    hashw: { failun: ["الخبن", "التشعيث"] }
   }
 });
  
@@ -166,6 +166,13 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     darb: {
       mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
     }
+  },
+  "mutaqarib-majzu": {
+    arud: { faulun: ["الحذف"] },
+    darb: { faulun: ["الحذف", "البتر"] }
+  },
+  "mutadarik-majzu": {
+    darb: { failun: ["التذييل", "الخبن والترفيل"] }
   }
 });
 
@@ -212,11 +219,51 @@ export const METER_FOOT_VARIANT_POLICIES = Object.freeze({
   }
 });
 
+// Cross-foot mu'aqaba constraints. The two documented adjacent pairs in
+// khafif are checked independently; only simultaneous deletion is forbidden.
+export const METER_ADJACENT_FOOT_POLICIES = Object.freeze({
+  khafif: Object.freeze([
+    Object.freeze({
+      leftIndex: 0, rightIndex: 1,
+      leftFootKey: "failatun", rightFootKey: "mustafeilun",
+      leftRule: "الكف", rightRule: "الخبن",
+      evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"]
+    }),
+    Object.freeze({
+      leftIndex: 1, rightIndex: 2,
+      leftFootKey: "mustafeilun", rightFootKey: "failatun",
+      leftRule: "الكف", rightRule: "الخبن",
+      evidenceIds: ["ahda-khafif-muaqaba-between-middle-and-final"]
+    })
+  ])
+});
+
+export function areMeterFootSequenceCompatible(meterKey, feet) {
+  for (const policy of METER_ADJACENT_FOOT_POLICIES[meterKey] ?? []) {
+    const left = feet[policy.leftIndex];
+    const right = feet[policy.rightIndex];
+    if (!left || !right) continue;
+    if (left.footKey !== policy.leftFootKey || right.footKey !== policy.rightFootKey) continue;
+    if (left.rule === policy.leftRule && right.rule === policy.rightRule) return false;
+  }
+  // The default matcher follows Khalil's stricter restriction in mutaqarib:
+  // the foot immediately before deleted or abtar darb remains salim.
+  if (meterKey === "mutaqarib" && feet.length >= 2) {
+    const preceding = feet.at(-2);
+    const darb = feet.at(-1);
+    if (preceding?.rule === "القبض" && ["الحذف", "البتر"].includes(darb?.rule)) return false;
+  }
+  return true;
+}
+
 // The final مستفعلن of the muqtadib must be طيًّا in both hemistichs.
 export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   muqtadib: {
     arud: { mustafilun: "الطي" },
     darb: { mustafilun: "الطي" }
+  },
+  "mutaqarib-majzu": {
+    arud: { faulun: "الحذف" }
   }
 });
 
@@ -309,11 +356,28 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       failatun: { "الخبن": ["qistas-mujtath-majzu-and-allowed-changes"], "الكف": ["qistas-mujtath-majzu-and-allowed-changes"] }
     }
   },
+  khafif: {
+    hashw: {
+      failatun: { "الخبن": ["qistas-khafif-no-tayy-in-mustafeilun"], "الكف": ["qistas-khafif-no-tayy-in-mustafeilun"] },
+      mustafeilun: { "الخبن": ["qistas-khafif-no-tayy-in-mustafeilun"], "الكف": ["qistas-khafif-no-tayy-in-mustafeilun"] }
+    },
+    arud: { failatun: { "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } },
+    darb: { failatun: { "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } }
+  },
   mutaqarib: {
-    hashw: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"] } }
+    hashw: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"] } },
+    arud: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"], "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
+    darb: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"], "القصر": ["qistas-mutaqarib-qabd-dispute"], "البتر": ["qistas-mutaqarib-qabd-dispute"] } }
+  },
+  "mutaqarib-majzu": {
+    arud: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
+    darb: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"], "البتر": ["qistas-mutaqarib-qabd-dispute"] } }
   },
   mutadarik: {
-    hashw: { failun: { "الخبن": ["ateeq-mutadarik-forms-p130"] } }
+    hashw: { failun: { "الخبن": ["ateeq-mutadarik-forms-p130"], "التشعيث": ["ateeq-mutadarik-forms-p130"] } }
+  },
+  "mutadarik-majzu": {
+    darb: { failun: { "التذييل": ["ateeq-mutadarik-forms-p130"], "الخبن والترفيل": ["ateeq-mutadarik-forms-p130"] } }
   }
 });
 
@@ -351,7 +415,7 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     status: "source-disputed-contextual",
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
     evidenceIds: ["qistas-mutaqarib-qabd-dispute"],
-    note: "القسطاس ينقل منع الخليل قبض الجزء السابق للضرب المحذوف أو الأبتر، ويذكر إجازة غيره؛ لا يجوز حسم الخلاف دون تحديد الوجه المعتمد وصورة الضرب."
+    note: "القسطاس ينقل منع الخليل قبض التفعيلة الواقعة مباشرة قبل الضرب المحذوف أو الأبتر، مع إجازة غيره. يعتمد المحرك هذا المنع في الوضع الافتراضي، ويحفظ القول الآخر في سجل الخلاف."
   },
   {
     meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الطي",
@@ -366,6 +430,13 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
     evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
     note: "القسطاس ينص على منع الخبل في مستفع لن في الخفيف."
+  },
+  {
+    meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الطي",
+    status: "explicitly-prohibited-by-source",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-khafif-no-tayy-in-mustafeilun"],
+    note: "الطي ممتنع في مستفع لن بالخفيف؛ الفاء من الوتد المفروق، ولا يحق للتعلم تجاوز المنع."
   }
 ]);
 
@@ -387,7 +458,9 @@ const LOCATION_LABELS = Object.freeze({
 });
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
-  const canonicalMeterKey = meterKey === "wafir-majzu" || meterKey === "kamil-majzu"
+  const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
+  if (review?.status === "explicitly-prohibited-by-source") return null;
+  const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
     : meterKey;
   const formRules = METER_FORM_RULE_LICENSES[meterKey]?.[location]?.[footKey];
