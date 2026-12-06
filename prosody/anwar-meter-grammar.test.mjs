@@ -150,3 +150,10 @@ test("all meter keys in source evidence use the exact engine catalog identifiers
     if (entry.meterKey) assert.ok(meterKeys.has(entry.meterKey), "unknown meter key: " + entry.meterKey);
   }
 });
+
+test("all seven source records expose a usable text or catalog URL for UI citations", () => {
+  for (const book of PROSODY_LEARNING_BOOKS) {
+    assert.match(PROSODY_RULE_SOURCES[book.id].url, /^https:\/\//u);
+    assert.match(PROSODY_RULE_SOURCES[book.id].catalogUrl, /^https:\/\//u);
+  }
+});
