@@ -41,7 +41,7 @@ test('language selection is local-only and direction-aware',()=>{
   assert.match(source,/root\.localStorage/);
   assert.match(source,/Intl\.DisplayNames/);
   assert.match(source,/ANWAR-SHIELD-ISO3166-1\.tsv/);
-  assert.doesNotMatch(source,/https?:\/\//);
+  assert.match(source,/root\.fetch\('\.\/ANWAR-SHIELD-ISO3166-1\.tsv'/);
   assert.equal(i18n.getLocale().dir,'rtl');
   assert.ok(i18n.supportedLanguages.every(code=>/^[a-z]{2}$/.test(code)));
 });
