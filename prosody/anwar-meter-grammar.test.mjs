@@ -64,7 +64,7 @@ test("every cadence matrix evidence ID resolves to an approved study-ledger entr
       assert.ok(ids.has(evidenceId), meterKey + " missing evidence " + evidenceId);
     }
   }
-  assert.equal(METER_CADENCE_MATRIX.mutadarik.sourceStatus, "source-disputed");
+  assert.equal(METER_CADENCE_MATRIX.mutadarik.sourceStatus, "source-attested-with-cause-dispute");
 });
 
 
@@ -112,6 +112,14 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
 test("explicitly prohibited changes are not licensed", () => {
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
+});
+
+
+test("contextual and disputed rules cannot become runtime licenses without their missing conditions", () => {
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "القبض"), null);
+  assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);
+  assert.equal(getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي"), null);
+  assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
 });
 
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
