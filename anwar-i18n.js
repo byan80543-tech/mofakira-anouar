@@ -22,7 +22,7 @@
  };
  const languageNames={ar:'العربية',en:'English',fr:'Français',es:'Español',pt:'Português',de:'Deutsch',tr:'Türkçe',ur:'اردو',fa:'فارسی',zh:'中文',ja:'日本語',hi:'हिन्दी',ru:'Русский',id:'Bahasa Indonesia',it:'Italiano',ko:'한국어'};
  const supportedLanguages=Object.keys(catalog);
- let locale='ar',region='MA',countryRows=[];
+ let locale='ar',region='MA',countryRows=[{code:'MA',name:'Morocco'},{code:'US',name:'United States'},{code:'GB',name:'United Kingdom'},{code:'FR',name:'France'},{code:'ES',name:'Spain'},{code:'DE',name:'Germany'},{code:'JP',name:'Japan'},{code:'CN',name:'China'}];
  const storageKey='anwar.notebook.locale.v1';
  const doc=root.document;
  function safeGet(){try{return JSON.parse(root.localStorage.getItem(storageKey)||'null')||{};}catch(_){return{};}}
@@ -52,6 +52,10 @@
   const filters=doc.querySelectorAll('[data-archive-filter]');
   filters.forEach(button=>{const value=button.getAttribute('data-archive-filter');const key={all:'all',poem:'poems',text:'texts',idea:'ideas',pin:'pinned'}[value];if(key)button.textContent=d[key];});
   setText('#em',d.emptyState);
+  const printButton=doc.querySelector('#prn'),pdfButton=doc.querySelector('#pdf'),wordButton=doc.querySelector('#word');
+  if(printButton){printButton.textContent='🖨️ '+d.print;printButton.title=d.print;printButton.setAttribute('aria-label',d.print);}
+  if(pdfButton){pdfButton.textContent='📄 '+d.pdf;pdfButton.title=d.pdf;pdfButton.setAttribute('aria-label',d.pdf);}
+  if(wordButton){wordButton.textContent='W '+d.word;wordButton.title=d.word;wordButton.setAttribute('aria-label',d.word);}
   setAttr('#rib','aria-label',locale==='ar'?'أدوات مفكرة أنوار':'Notebook writing tools');
   const smalls=doc.querySelectorAll('#rib .rib-trigger small');
   ['insert','format','paragraph','tools','file'].forEach((key,index)=>{if(smalls[index])smalls[index].textContent=d[key];});
