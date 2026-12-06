@@ -220,16 +220,6 @@ export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   }
 });
 
-// The two مفاعيلن openings of the mudari alternate between قبض and كف.
-export const METER_VERSE_INTERACTION_POLICIES = Object.freeze({
-  mudari: Object.freeze({
-    mode: "different-rules",
-    sadrFootIndex: 0,
-    ajuzFootIndex: 0,
-    rules: ["القبض", "الكف"],
-    evidenceIds: ["qistas-mudari-majzu-muraqaba-and-kaf"]
-  })
-});
 
 
 
