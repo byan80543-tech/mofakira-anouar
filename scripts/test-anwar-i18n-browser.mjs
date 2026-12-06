@@ -51,9 +51,10 @@ try{
  await page.route('http://anwar.test/**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
  await page.goto('http://anwar.test/');
  await page.addScriptTag({path:path.join(root,'anwar-i18n.js')});
- await page.waitForFunction(()=>document.querySelectorAll('#anwarCountrySelect option').length===249);
+ await page.waitForFunction(()=>document.querySelectorAll('#anwarCountrySelect option').length===248);
  assert.equal(await page.locator('#anwarLanguageSelect').inputValue(),'fr');
  assert.equal(await page.locator('#anwarCountrySelect').inputValue(),'FR');
+ assert.equal(await page.locator('#anwarCountrySelect option[value="IL"]').count(),0,'IL is excluded from the translation country list');
  assert.equal(await page.locator('#t').getAttribute('placeholder'),'Titre de la note');
  await page.locator('#anwarLanguageButton').click();
  await page.locator('#anwarLanguageSelect').selectOption('ja');
@@ -84,5 +85,5 @@ try{
  const preference=await page.evaluate(()=>JSON.parse(localStorage.getItem('anwar.notebook.locale.v1')));
  assert.deepEqual(preference,{language:'ur',region:'PK'});
  assert.equal(await page.evaluate(()=>window.__countryFetchCount),1);
- console.log('Notebook localization browser tests passed: 16 languages, 249 country/territory choices, RTL/LTR and local persistence.');
+ console.log('Notebook localization browser tests passed: 16 languages, 248 translation country choices (ISO source unchanged), RTL/LTR and local persistence.');
 }finally{await browser.close();}
