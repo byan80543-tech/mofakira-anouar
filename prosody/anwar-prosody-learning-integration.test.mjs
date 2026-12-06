@@ -35,7 +35,7 @@ test("the continuous mentor module is precached and integrated into verse analys
   const worker = await read("../service-worker.js");
   const engine = await read("./anwar-prosody-engine.js");
   const ui = await read("./anwar-prosody-ui.js");
-  assert.match(worker, /prosody\\/anwar-prosody-mentor\\.js/u);
+  assert.match(worker, /prosody\/anwar-prosody-mentor\.js/u);
   assert.match(engine, /assessVerseMeterForm/u);
   assert.match(engine, /buildProsodyCritique/u);
   assert.match(ui, /صورة البحر/u);
