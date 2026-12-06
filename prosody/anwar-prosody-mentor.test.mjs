@@ -186,7 +186,7 @@ test("Qistas transcription audit covers all sixteen meter chapters without claim
 test("Qistas study notes retain source disputes and position-sensitive restrictions", () => {
   const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
   const byId = new Map(entries.map(entry => [entry.id, entry]));
-  assert.match(byId.get("qistas-tawil-arud-and-darb").claim, /المفضل/u);
+  assert.match(byId.get("qistas-tawil-arud-and-darb").claim, /للمفضل/u);
   assert.match(byId.get("qistas-hazaj-majzu-and-qabd-position").claim, /الزجاج/u);
   assert.equal(byId.get("qistas-mudari-majzu-muraqaba-and-kaf").scope.allowedPosition, "العروض فقط في فاع لاتن");
   assert.deepEqual(byId.get("qistas-munsarih-buildings-and-khabl-position").scope.prohibitedPositions, ["العروض", "الضرب"]);
