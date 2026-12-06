@@ -15,13 +15,15 @@ import {
   FOOT_CATALOG,
   METER_CATALOG
 } from "./anwar-prosody-scanner.js";
+import { PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
 
 export {
   normalizeProsodyInput as normalizeArabicText,
   scanHemistich,
   identifyMeters,
   FOOT_CATALOG,
-  METER_CATALOG
+  METER_CATALOG,
+  PROSODY_RULE_SOURCES
 };
 
 /**
@@ -153,8 +155,12 @@ function describeFoot(foot, index) {
     rule: foot.rule,
     family: rule.family,
     explanation: rule.explanation,
-    note: rule.note,
-    changed: foot.rule !== "سالمة"
+    note: foot.license?.note || rule.note,
+    changed: foot.rule !== "سالمة",
+    licenseStatus: foot.rule === "سالمة" ? "الصورة الأصلية" : "تغيير مجاز في القاعدة الموضعية الحالية",
+    positionKind: foot.location || "غير محدد",
+    sourceIds: foot.license?.sourceIds ?? [],
+    licenseEvidence: foot.license?.status ?? "not-recorded"
   };
 }
 
