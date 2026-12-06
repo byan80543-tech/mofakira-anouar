@@ -42,10 +42,24 @@ assert.match(activity, /takePersistableUriPermission\(uri, grantedFlags\)/,
   "The user-selected document grant can be retained for reopening the same file.");
 assert.match(activity, /OpenableColumns\.DISPLAY_NAME/,
   "The local reader displays the selected document name.");
-assert.match(activity, /getSharedPreferences\(PREFERENCES_NAME, MODE_PRIVATE\)/);
-assert.match(activity, /KEY_LAST_URI/);
-assert.match(activity, /KEY_LAST_NAME/);
-assert.match(activity, /KEY_LAST_PAGE/);
+assert.match(activity, /AnwarEncryptedStore\.read\(this, BOOKMARK_STORE_NAMESPACE\)/,
+  "The PDF reader stores its last-book bookmark using the Android Keystore-backed encrypted store.");
+assert.match(activity, /AnwarEncryptedStore\.write\(this, BOOKMARK_STORE_NAMESPACE, json\)/,
+  "The last file, name and page are persisted as an authenticated encrypted bookmark.");
+assert.match(activity, /persistEncryptedBookmark\(bookmark\)/);
+assert.match(activity, /migrateLegacyBookmark\(\)/,
+  "Older plaintext bookmark metadata is migrated rather than discarded.");
+assert.match(activity, /\.remove\(LEGACY_KEY_LAST_URI\)[\s\S]*?\.commit\(\)/,
+  "The old plaintext bookmark is removed only after encryption succeeds.");
+assert.doesNotMatch(activity, /preferences\.edit\(\)\.(putString|putInt)/,
+  "The reader no longer writes last-document metadata to plaintext preferences.");
+assert.match(activity, /BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"/);
+assert.match(activity, /private fun persistCurrentBookmark\(\): Boolean/);
+assert.match(activity, /if \(bookmarkSaved\) "كتاب محلي: " \+ currentName else/,
+  "The reader does not hide an encrypted bookmark write failure behind a success message.");
+assert.match(activity, /return migrateLegacyBookmark\(\)/);
+assert.match(activity, /legacy\.edit\(\)[\s\S]{0,220}\.commit\(\)/,
+  "Legacy plaintext bookmark keys are cleared only after verified encrypted migration.");
 assert.match(activity, /private fun openLastDocument\(\)/);
 assert.match(activity, /private fun changePage\(delta: Int\)/);
 assert.match(activity, /private fun renderCurrentPage\(\)/);
@@ -58,14 +72,12 @@ assert.match(activity, /private const val MAX_BITMAP_PIXELS = 8_000_000L/);
 assert.doesNotMatch(activity, /WebView|JavascriptInterface|http:\/\/|https:\/\//,
   "The local PDF reader has no WebView bridge or remote book fetch.");
 
-assert.match(gate, /private fun openLibraryOptions\(\)/);
-assert.match(gate, /قارئ الكتب PDF الأصلي من الجهاز/);
-assert.match(gate, /NativePdfLibraryActivity::class\.java/,
-  "The library gateway opens the new native PDF reader.");
-assert.match(gate, /المكتبة الكاملة الحالية/);
-assert.match(gate, /LegacyWebActivity::class\.java/,
-  "The complete existing library remains available during migration.");
+assert.match(gate, /NativeLibraryActivity::class\.java/,
+  "The visible library gateway opens the native encrypted PDF collection.");
+assert.match(gate, /مكتبة أنوار الأصلية/);
+assert.doesNotMatch(gate, /LegacyWebActivity/,
+  "The visible library gateway no longer routes into the legacy web shell.");
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
 
-console.log("Native local PDF reader, persisted document access, page rendering and library fallback checks passed.");
+console.log("Native local PDF reader, persisted document access, page rendering and native library routing checks passed.");

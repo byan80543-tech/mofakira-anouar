@@ -21,8 +21,10 @@ assert.match(home, /NativeNotebookActivity::class\.java/,
   "the launcher opens the migrated native notebook first");
 assert.match(activity, /الخدمات القرآنية والدينية/,
   "the original services button is visible in the notebook");
-assert.match(religiousGate, /LegacyWebActivity::class\.java/,
-  'the complete legacy notebook remains reachable from the religious gateway');
+assert.match(religiousGate, /NativeLibraryActivity::class\.java/,
+  'the religious gateway exposes the native library');
+assert.doesNotMatch(religiousGate, /LegacyWebActivity/,
+  'the primary religious gateway does not route to the legacy web shell');
 assert.match(activity, /class NativeNotebookActivity\s*:\s*FragmentActivity\(\)/,
   'the notebook uses FragmentActivity for the AndroidX biometric authentication prompt');
 assert.match(activity, /FLAG_SECURE/,
@@ -163,12 +165,12 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
 assert.match(legacy, /WebView/);
-assert.match(gradle, /versionCode = 19/);
-assert.ok(gradle.includes('versionName = "0.10.0"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.v19"/,
+assert.match(gradle, /versionCode = 20/);
+assert.ok(gradle.includes('versionName = "0.10.1"'));
+assert.match(gradle, /applicationIdSuffix = "\.preview\.v20"/,
   'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 18<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 20<\/string>/);
 assert.match(releaseStrings, /<string name="app_name">مفكرة أنوار<\/string>/);
 assert.doesNotMatch(debugStrings, /التجريبية/);
 assert.match(workflow, /node scripts\/test-native-notebook\.mjs/);

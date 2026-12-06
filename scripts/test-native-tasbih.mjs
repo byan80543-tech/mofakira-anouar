@@ -161,10 +161,11 @@ assert.doesNotMatch(activity, /put\("(transcript|speechText|recognizedWords|audi
 assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
 assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android\.speech\.RecognitionService/);
-assert.match(religiousGate, /LegacyWebActivity::class\.java/);
+assert.match(religiousGate, /NativeLibraryActivity::class\.java/);
+assert.doesNotMatch(religiousGate, /LegacyWebActivity/, 'the service gateway keeps its native routes');
 assert.match(legacy, /WebView/);
-assert.match(gradle, /versionCode = 19/);
-assert.ok(gradle.includes('versionName = "0.10.0"'));
+assert.match(gradle, /versionCode = 20/);
+assert.ok(gradle.includes('versionName = "0.10.1"'));
 
 assert.ok(oldController.includes("preferences.set('tasbih'"),
   'the existing encrypted web preference adapter remains in place');
