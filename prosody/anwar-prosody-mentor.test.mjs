@@ -102,3 +102,16 @@ test("source registry points to readable text for the books where verified text 
   assert.equal(fann.pages, 160);
   assert.match(fann.edition, /1962/u);
 });
+
+test("the free source catalog exposes the readable Qistas text without claiming redistribution rights", () => {
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(qistas.textAccessUrl, "https://qurangallery.com/maktabah/book/658");
+  assert.equal(qistas.textPages, 118);
+  assert.match(qistas.rights, /text-redistribution-not-assumed/u);
+});
+
+test("the Mizan source keeps the alternate full-text edition and chapter count explicit", () => {
+  const mizan = getFreeProsodySource("mizan-al-dhahab");
+  assert.equal(mizan.textAccessUrl, "https://mizanalarab.com/kitab/mizan");
+  assert.equal(mizan.textChapters, 72);
+});
