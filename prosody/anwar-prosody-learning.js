@@ -1,0 +1,518 @@
+/**
+ * Anwar Prosody Learning Core
+ *
+ * The learner accepts corpus text only from the seven explicitly approved
+ * books. It indexes passages locally, preserves page-level provenance, and
+ * creates review candidates. No candidate can alter the active meter grammar
+ * until it has an explicit, traceable verification record.
+ */
+
+export const PROSODY_LEARNING_VERSION = "1.0.0";
+export const PROSODY_LEARNING_DB_NAME = "anwar-prosody-learning-v1";
+
+export const PROSODY_LEARNING_BOOKS = Object.freeze([
+  {
+    id: "mizan-al-dhahab",
+    title: "ميزان الذهب في صناعة شعر العرب",
+    author: "أحمد الهاشمي",
+    domains: ["foundations", "meters", "feet", "zihafat", "ilal", "qafiya", "scansion", "exercises"]
+  },
+  {
+    id: "ahda-sabil",
+    title: "أهدى سبيل إلى علمي الخليل العروض والقافية",
+    author: "محمود مصطفى",
+    domains: ["foundations", "meters", "feet", "zihafat", "ilal", "qafiya", "scansion", "exercises"]
+  },
+  {
+    id: "ilm-al-arud-wa-alqafiya",
+    title: "علم العروض والقافية",
+    author: "عبد العزيز عتيق",
+    domains: ["foundations", "meters", "feet", "zihafat", "ilal", "qafiya", "scansion", "exercises"]
+  },
+  {
+    id: "musiqat-al-shiir",
+    title: "موسيقى الشعر بين الاتباع والابتداع",
+    author: "شعبان صلاح",
+    domains: ["rhythm", "meters", "poetic-forms", "scansion"]
+  },
+  {
+    id: "fann-al-taqti-al-shiri",
+    title: "فن التقطيع الشعري والقافية",
+    author: "صفاء خلوصي",
+    domains: ["scansion", "qafiya", "meters", "exercises", "witnesses"]
+  },
+  {
+    id: "al-kafi-fi-al-arud-wa-alqawafi",
+    title: "الكافي في العروض والقوافي",
+    author: "الخطيب التبريزي",
+    domains: ["foundations", "meters", "feet", "zihafat", "ilal", "qafiya", "poetic-forms", "witnesses"]
+  },
+  {
+    id: "al-qistas-fi-ilm-al-arud",
+    title: "القسطاس في علم العروض",
+    author: "الزمخشري",
+    domains: ["foundations", "meters", "feet", "scansion", "poetic-forms", "witnesses"]
+  }
+]);
+
+export const PROSODY_LEARNING_TOPICS = Object.freeze([
+  { id: "foundations", label: "أصول العروض", pattern: /سبب|وتد|فاصلة|دائرة عروضية|دوائر الشعر|أسباب|أوتاد|فواصل/u },
+  { id: "meters", label: "البحور", pattern: /بحر|البحور|الطويل|المديد|البسيط|الوافر|الكامل|الهزج|الرجز|الرمل|السريع|المنسرح|الخفيف|المضارع|المقتضب|المجتث|المتقارب|المتدارك/u },
+  { id: "feet", label: "التفعيلات", pattern: /فعولن|مفاعيلن|مفاعلتن|فاعِلاتن|فاعلاتن|فاعلن|مستفعلن|متفاعلن|مفعولات|مستفع لن/u },
+  { id: "zihafat", label: "الزحافات", pattern: /الزحاف|الخبن|الطي|القبض|الكف|الإضمار|الوقص|العصب|العقل|الخبل|الخزل|الشكل|النقص/u },
+  { id: "ilal", label: "العلل", pattern: /العلة|العلل|الحذف|القطع|القصر|التذييل|التسبيغ|الحذذ|الصلم|الوقف|الكشف|الكسف/u },
+  { id: "positions", label: "مواضع التفعيلات وصورها", pattern: /الحشو|العروض|الضرب|التام|المجزوء|المشطور|المنهوك|المخلع/u },
+  { id: "rhythm", label: "الموسيقى والإيقاع", pattern: /موسيقى|إيقاع|نغم|جرس|ذوق|إيقاعي|الموسيقي/u },
+  { id: "scansion", label: "التقطيع والنطق", pattern: /التقطيع|الكتابة العروضية|متحرك|ساكن|الوصل|الوقف|النطق|التقطيع الصوتي/u },
+  { id: "qafiya", label: "القافية", pattern: /القافية|القوافي|الروي|الردف|التأسيس|الدخيل|الوصل|الخروج|المجرى|النفاذ|التوجيه|الإشباع|السناد/u },
+  { id: "poetic-forms", label: "صور الشعر", pattern: /التصريع|التدوير|المجزوء|المشطور|المنهوك|الموشح|الدوبيت|الزجل/u },
+  { id: "witnesses", label: "الشواهد والروايات", pattern: /شاهد|شواهد|بيت من الشعر|أبيات|رواية|الشاعر|أنشد|قال الشاعر/u },
+  { id: "exercises", label: "التدريبات والتطبيق", pattern: /تمرين|تدريب|مثال|تطبيق|قطّع|قطع البيت|حلّل|وازن/u }
+]);
+
+const BOOK_BY_ID = new Map(PROSODY_LEARNING_BOOKS.map(book => [book.id, book]));
+const TOPIC_BY_ID = new Map(PROSODY_LEARNING_TOPICS.map(topic => [topic.id, topic]));
+const METER_KEYS = new Set([
+  "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
+  "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
+  "mutaqarib", "mutadarik"
+]);
+const LOCATIONS = new Set(["hashw", "arud", "darb"]);
+const KNOWLEDGE_KINDS = new Set([
+  "concept", "meter-form", "meter-rule", "phonetic-rule", "qafiya-rule", "poetic-form", "exercise", "witness"
+]);
+
+const clone = value => typeof structuredClone === "function"
+  ? structuredClone(value)
+  : JSON.parse(JSON.stringify(value));
+
+function assertKnownBook(bookId) {
+  if (!BOOK_BY_ID.has(bookId)) {
+    throw new TypeError("مصدر التعلم غير معتمد؛ تقتصر المكتبة على الكتب السبعة المحددة.");
+  }
+  return BOOK_BY_ID.get(bookId);
+}
+
+function normalizePageText(value) {
+  if (typeof value !== "string") throw new TypeError("نص الصفحة يجب أن يكون نصًا.");
+  return value.normalize("NFC")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/gu, "")
+    .replace(/[\u200B-\u200F\uFEFF]/gu, "")
+    .replace(/\r\n?/gu, "\n")
+    .trim();
+}
+
+function splitPassages(text) {
+  const blocks = text.split(/\n\s*\n/gu).map(part => part.trim()).filter(Boolean);
+  const sourceBlocks = blocks.length
+    ? blocks
+    : [text.replace(/\n+/gu, " ").trim()].filter(Boolean);
+  const passages = [];
+  for (const block of sourceBlocks) {
+    if (block.length <= 2200) {
+      passages.push(block);
+      continue;
+    }
+    const sentences = block.split(/(?<=[.!؟؛])\s+/u).filter(Boolean);
+    let current = "";
+    for (const sentence of sentences) {
+      if (current && (current.length + sentence.length + 1) > 2200) {
+        passages.push(current.trim());
+        current = "";
+      }
+      current += (current ? " " : "") + sentence;
+    }
+    if (current.trim()) passages.push(current.trim());
+  }
+  return passages;
+}
+
+function classifyPassage(text) {
+  return PROSODY_LEARNING_TOPICS
+    .filter(topic => topic.pattern.test(text))
+    .map(topic => topic.id);
+}
+
+async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle || typeof TextEncoder === "undefined") {
+    throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
+  }
+  const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function getProsodyLearningBook(bookId) {
+  const book = BOOK_BY_ID.get(bookId);
+  return book ? clone(book) : null;
+}
+
+export function getProsodyLearningBookIds() {
+  return PROSODY_LEARNING_BOOKS.map(book => book.id);
+}
+
+export function extractProsodyLearningCandidates({ bookId, pageNumber, section = "", text, contentHash }) {
+  const book = assertKnownBook(bookId);
+  if (!Number.isSafeInteger(pageNumber) || pageNumber < 1) {
+    throw new TypeError("رقم الصفحة يجب أن يكون عددًا صحيحًا موجبًا.");
+  }
+  if (typeof contentHash !== "string" || !/^[a-f0-9]{64}$/u.test(contentHash)) {
+    throw new TypeError("بصمة الصفحة غير صالحة.");
+  }
+  const normalized = normalizePageText(text);
+  const passages = splitPassages(normalized);
+  const candidates = [];
+
+  passages.forEach((passage, index) => {
+    if (passage.length < 28 || !/\p{Script=Arabic}/u.test(passage)) return;
+    const topicIds = classifyPassage(passage);
+    if (!topicIds.length) return;
+
+    const id = bookId + ":p" + pageNumber + ":" + contentHash.slice(0, 16) + ":" + index;
+    candidates.push({
+      id,
+      bookId,
+      bookTitle: book.title,
+      author: book.author,
+      pageNumber,
+      section: String(section || "").trim().slice(0, 180),
+      passageIndex: index,
+      topicIds,
+      excerpt: passage,
+      contentHash,
+      status: "pending",
+      verification: null,
+      createdBy: "deterministic-topic-extractor"
+    });
+  });
+
+  return candidates;
+}
+
+export async function prepareProsodyBookIngestion(bookId, pages, options = {}) {
+  const book = assertKnownBook(bookId);
+  if (!Array.isArray(pages) || pages.length === 0) {
+    throw new TypeError("لم تُقدَّم صفحات لقراءتها.");
+  }
+  const seenPages = new Set();
+  const preparedPages = [];
+  const candidates = [];
+  let totalCharacters = 0;
+
+  for (const inputPage of pages) {
+    const pageNumber = inputPage?.pageNumber;
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > 100000) {
+      throw new TypeError("يوجد رقم صفحة غير صالح في محتوى الكتاب.");
+    }
+    if (seenPages.has(pageNumber)) throw new TypeError("لا يجوز تكرار رقم الصفحة في الدفعة نفسها.");
+    seenPages.add(pageNumber);
+
+    const text = normalizePageText(inputPage.text);
+    if (text.length < 10) throw new TypeError("إحدى الصفحات فارغة أو قصيرة أكثر من اللازم.");
+    const contentHash = await sha256Hex(text, options.crypto);
+    const page = {
+      id: bookId + ":" + pageNumber,
+      bookId,
+      bookTitle: book.title,
+      author: book.author,
+      pageNumber,
+      section: String(inputPage.section || "").trim().slice(0, 180),
+      text,
+      contentHash,
+      characterCount: [...text].length,
+      indexedBy: PROSODY_LEARNING_VERSION
+    };
+    preparedPages.push(page);
+    totalCharacters += page.characterCount;
+    candidates.push(...extractProsodyLearningCandidates({
+      bookId,
+      pageNumber,
+      section: page.section,
+      text,
+      contentHash
+    }));
+  }
+
+  return {
+    bookId,
+    bookTitle: book.title,
+    author: book.author,
+    pages: preparedPages,
+    candidates,
+    progress: {
+      bookId,
+      bookTitle: book.title,
+      pageCount: preparedPages.length,
+      totalCharacters,
+      candidateCount: candidates.length,
+      lastIndexedVersion: PROSODY_LEARNING_VERSION,
+      status: "indexed-needs-knowledge-review"
+    }
+  };
+}
+
+export function createMemoryProsodyLearningStore() {
+  const pages = new Map();
+  const candidates = new Map();
+  const progress = new Map();
+
+  return {
+    async commitIngestion(bundle) {
+      const pageIds = new Set(bundle.pages.map(page => page.id));
+      for (const [id, candidate] of candidates) {
+        if (pageIds.has(candidate.bookId + ":" + candidate.pageNumber)) candidates.delete(id);
+      }
+      for (const page of bundle.pages) pages.set(page.id, clone(page));
+      for (const candidate of bundle.candidates) candidates.set(candidate.id, clone(candidate));
+      progress.set(bundle.progress.bookId, clone(bundle.progress));
+    },
+    async listPages(bookId) {
+      return [...pages.values()].filter(item => !bookId || item.bookId === bookId).map(clone);
+    },
+    async listCandidates(bookId) {
+      return [...candidates.values()].filter(item => !bookId || item.bookId === bookId).map(clone);
+    },
+    async getCandidate(id) {
+      const candidate = candidates.get(id);
+      return candidate ? clone(candidate) : null;
+    },
+    async updateCandidate(candidate) {
+      if (!candidates.has(candidate.id)) throw new Error("عنصر التعلم غير موجود.");
+      candidates.set(candidate.id, clone(candidate));
+    },
+    async listProgress() {
+      return [...progress.values()].map(clone);
+    }
+  };
+}
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("تعذر قراءة قاعدة التعلم المحلية."));
+  });
+}
+
+export function createIndexedDbProsodyLearningStore(indexedDBProvider = globalThis.indexedDB) {
+  if (!indexedDBProvider?.open) throw new Error("التخزين المحلي المفهرس غير متاح في هذا المتصفح.");
+
+  const dbPromise = new Promise((resolve, reject) => {
+    const request = indexedDBProvider.open(PROSODY_LEARNING_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("pages")) db.createObjectStore("pages", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("candidates")) db.createObjectStore("candidates", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("progress")) db.createObjectStore("progress", { keyPath: "bookId" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("تعذر فتح قاعدة التعلم المحلية."));
+    request.onblocked = () => reject(new Error("قاعدة التعلم المحلية مشغولة بتحديث سابق."));
+  });
+
+  async function readAll(storeName) {
+    const db = await dbPromise;
+    const transaction = db.transaction(storeName, "readonly");
+    return requestResult(transaction.objectStore(storeName).getAll());
+  }
+
+  return {
+    async commitIngestion(bundle) {
+      const db = await dbPromise;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(["pages", "candidates", "progress"], "readwrite");
+        const pageStore = transaction.objectStore("pages");
+        const candidateStore = transaction.objectStore("candidates");
+        const pageIds = new Set(bundle.pages.map(page => page.id));
+        const currentCandidates = candidateStore.getAll();
+
+        currentCandidates.onsuccess = () => {
+          for (const candidate of currentCandidates.result) {
+            if (pageIds.has(candidate.bookId + ":" + candidate.pageNumber)) {
+              candidateStore.delete(candidate.id);
+            }
+          }
+          for (const page of bundle.pages) pageStore.put(page);
+          for (const candidate of bundle.candidates) candidateStore.put(candidate);
+          transaction.objectStore("progress").put(bundle.progress);
+        };
+        currentCandidates.onerror = () => transaction.abort();
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("فشل حفظ صفحات التعلم."));
+        transaction.onabort = () => reject(transaction.error || new Error("أُلغيت عملية حفظ صفحات التعلم."));
+      });
+    },
+    async listPages(bookId) {
+      return (await readAll("pages")).filter(item => !bookId || item.bookId === bookId);
+    },
+    async listCandidates(bookId) {
+      return (await readAll("candidates")).filter(item => !bookId || item.bookId === bookId);
+    },
+    async getCandidate(id) {
+      const db = await dbPromise;
+      const transaction = db.transaction("candidates", "readonly");
+      return requestResult(transaction.objectStore("candidates").get(id));
+    },
+    async updateCandidate(candidate) {
+      const db = await dbPromise;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction("candidates", "readwrite");
+        transaction.objectStore("candidates").put(candidate);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("تعذر تحديث مراجعة المعرفة."));
+        transaction.onabort = () => reject(transaction.error || new Error("أُلغيت مراجعة المعرفة."));
+      });
+    },
+    async listProgress() {
+      return readAll("progress");
+    }
+  };
+}
+
+function validateKnowledgeRecord(candidate, decision) {
+  if (!decision || !["verified", "rejected"].includes(decision.status)) {
+    throw new TypeError("قرار المراجعة يجب أن يكون verified أو rejected.");
+  }
+  const reviewer = String(decision.reviewer || "").trim();
+  const rationale = String(decision.rationale || "").trim();
+  if (reviewer.length < 2 || rationale.length < 20) {
+    throw new TypeError("يلزم اسم مراجِع وتعليل علمي واضح لا يقل عن 20 حرفًا.");
+  }
+
+  if (decision.status === "rejected") {
+    return { status: "rejected", reviewer, rationale, knowledge: null };
+  }
+
+  const knowledge = decision.knowledge;
+  if (!knowledge || !KNOWLEDGE_KINDS.has(knowledge.kind)) {
+    throw new TypeError("نوع المعرفة المعتمدة غير معروف.");
+  }
+  const statement = String(knowledge.statement || "").trim();
+  if (statement.length < 12 || statement.length > 1200) {
+    throw new TypeError("صياغة المعرفة المعتمدة يجب أن تتراوح بين 12 و1200 حرف.");
+  }
+  const normalizedKnowledge = {
+    kind: knowledge.kind,
+    statement,
+    meterKey: knowledge.meterKey || null,
+    footKey: knowledge.footKey || null,
+    location: knowledge.location || null,
+    change: knowledge.change || null
+  };
+  if (knowledge.kind === "meter-rule") {
+    if (!METER_KEYS.has(normalizedKnowledge.meterKey)
+      || typeof normalizedKnowledge.footKey !== "string"
+      || !normalizedKnowledge.footKey.trim()
+      || !LOCATIONS.has(normalizedKnowledge.location)
+      || typeof normalizedKnowledge.change !== "string"
+      || !normalizedKnowledge.change.trim()) {
+      throw new TypeError("قاعدة البحر تحتاج بحرًا وتفعيلة وموضعًا وتغييرا محددة.");
+    }
+  }
+  return { status: "verified", reviewer, rationale, knowledge: normalizedKnowledge };
+}
+
+export function createProsodyLearningEngine(store = createIndexedDbProsodyLearningStore()) {
+  for (const method of ["commitIngestion", "listPages", "listCandidates", "getCandidate", "updateCandidate", "listProgress"]) {
+    if (typeof store?.[method] !== "function") throw new TypeError("مخزن التعلم لا يطبق العقد المطلوب: " + method);
+  }
+
+  return Object.freeze({
+    async ingestBookPages(bookId, pages, options = {}) {
+      const bundle = await prepareProsodyBookIngestion(bookId, pages, options);
+      await store.commitIngestion(bundle);
+      return {
+        bookId,
+        bookTitle: bundle.bookTitle,
+        pagesRead: bundle.pages.length,
+        charactersIndexed: bundle.progress.totalCharacters,
+        knowledgeCandidates: bundle.candidates.length,
+        status: bundle.progress.status
+      };
+    },
+
+    async getProgress() {
+      const stored = await store.listProgress();
+      const byId = new Map(stored.map(item => [item.bookId, item]));
+      const books = PROSODY_LEARNING_BOOKS.map(book => {
+        const progress = byId.get(book.id);
+        return {
+          bookId: book.id,
+          title: book.title,
+          author: book.author,
+          pagesRead: progress?.pageCount ?? 0,
+          charactersIndexed: progress?.totalCharacters ?? 0,
+          knowledgeCandidates: progress?.candidateCount ?? 0,
+          status: progress?.status ?? "not-ingested"
+        };
+      });
+      return {
+        approvedSourceCount: PROSODY_LEARNING_BOOKS.length,
+        ingestedBookCount: books.filter(book => book.pagesRead > 0).length,
+        totalPagesRead: books.reduce((sum, book) => sum + book.pagesRead, 0),
+        totalCharactersIndexed: books.reduce((sum, book) => sum + book.charactersIndexed, 0),
+        pendingCandidates: (await store.listCandidates()).filter(item => item.status === "pending").length,
+        verifiedCandidates: (await store.listCandidates()).filter(item => item.status === "verified").length,
+        books
+      };
+    },
+
+    async getCandidateQueue({ bookId, topicId, status } = {}) {
+      if (bookId) assertKnownBook(bookId);
+      if (topicId && !TOPIC_BY_ID.has(topicId)) throw new TypeError("موضوع التعلم غير معروف.");
+      return (await store.listCandidates(bookId))
+        .filter(item => !topicId || item.topicIds.includes(topicId))
+        .filter(item => !status || item.status === status)
+        .sort((a, b) => a.bookId.localeCompare(b.bookId) || a.pageNumber - b.pageNumber || a.passageIndex - b.passageIndex);
+    },
+
+    async assessCandidate(candidateId, decision) {
+      const current = await store.getCandidate(candidateId);
+      if (!current) throw new Error("لم يُعثر على موضع المعرفة المطلوب مراجعته.");
+      const verification = validateKnowledgeRecord(current, decision);
+      const updated = {
+        ...current,
+        status: verification.status,
+        verification: {
+          reviewer: verification.reviewer,
+          rationale: verification.rationale,
+          knowledge: verification.knowledge
+        }
+      };
+      await store.updateCandidate(updated);
+      return clone(updated);
+    },
+
+    async getVerifiedKnowledgeSnapshot() {
+      const verified = (await store.listCandidates())
+        .filter(item => item.status === "verified" && item.verification?.knowledge)
+        .map(item => ({
+          id: item.id,
+          source: item.bookId,
+          pageNumber: item.pageNumber,
+          section: item.section,
+          contentHash: item.contentHash,
+          topics: item.topicIds,
+          knowledge: item.verification.knowledge,
+          reviewer: item.verification.reviewer,
+          rationale: item.verification.rationale
+        }));
+      return {
+        version: PROSODY_LEARNING_VERSION,
+        approvedSourceIds: getProsodyLearningBookIds(),
+        verifiedKnowledge: verified,
+        activation: "not-applied-to-runtime-grammar",
+        safetyNote: "المعرفة المفهرسة لا تغيّر قواعد الميزان المنشورة تلقائيًا؛ يلزم تحويلها إلى اختبارات ثم مراجعة واعتماد إصدار جديد."
+      };
+    }
+  });
+}
+
+export async function initializeProsodyLearningEngine(options = {}) {
+  const indexedDBProvider = options.indexedDB ?? globalThis.indexedDB;
+  if (!indexedDBProvider?.open) {
+    return { available: false, engine: null, reason: "indexeddb-unavailable" };
+  }
+  const store = createIndexedDbProsodyLearningStore(indexedDBProvider);
+  const engine = createProsodyLearningEngine(store);
+  const progress = await engine.getProgress();
+  return { available: true, engine, progress };
+}
