@@ -40,14 +40,15 @@
  * v337 ships the source-backed meter grammar, external prosody UI and locally cached Ichkil/ONNX tashkeel engine.
  * v338 rebuilds the full offline shell after the final meter grammar, tashkeel, tests and documentation updates.
  * v375 allows Arabic tashkeel input while preserving invisible-payload detection.
- * v376 makes attack vocabulary and descriptions review-only, protects editor text from destructive fallback, and adds offline local interface localization.
+ * v376 makes attack vocabulary review-only and adds offline local interface localization.
+ * v377 preserves international combining marks and standard UK subdivision flags while refreshing the global-writing shield.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v376';
+const CACHE_NAME='anwar-shell-2026-12-06-v377';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
