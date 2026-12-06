@@ -121,7 +121,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "munsarih",
     claim: "يذكر المؤلف استعمال المنسرح تامًا ومنهوكًا، ويصف المنهوك بأنه يأتي على تفعيلتين في البيت: مستفعلن مفعولات، مع بيان صورتين ختاميتين لمفعولات.",
     scope: { form: "منهوك", feetPerVerse: 2, finalFoot: "mafoolatu", changes: ["الوقف", "الكسف"] },
-    sourceUrls: [ateeq + "?page=89"],
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=89"],
     evidence: "فقرة أما منهوك المنسرح في باب المنسرح.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -134,7 +134,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "khafif",
     claim: "يستعمل مجزوء الخفيف بأربع تفعيلات في البيت، تفعيلتان في كل شطر: فاعلاتن مستفع لن. ويعرض المؤلف صور العروض والضرب ويقيد القصر بالضرب.",
     scope: { form: "مجزوء", feetPerVerse: 4, position: "darb", changes: ["الخبن", "القصر"] },
-    sourceUrls: [ateeq + "?page=100"],
+    sourceUrls: [ateeq],
     evidence: "باب مجزوء الخفيف وجدول أعاريضه وأضربه.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -147,7 +147,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "mujtath",
     claim: "في حشو المجتث، تفعيلة مستفع لن تقبل الخبن ولا تقبل الطي؛ لأن الحرف الرابع داخل في الوتد المفروق وليس ثاني سبب يجوز حذفه.",
     scope: { position: "hashw", foot: "mustafeilun", allowed: ["الخبن"], prohibited: ["الطي"] },
-    sourceUrls: [ateeq + "?page=114"],
+    sourceUrls: [ateeq],
     evidence: "شرح موضع الفاء في التفعيلة وسبب امتناع الطي.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -160,7 +160,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "muqtadib",
     claim: "يذكر المؤلف أن المقتضب المستعمل مجزوء، ويعرض الخبن والطي في مفعولات مع عدم الجمع بينهما في الحشو، كما يشرح صورة العروض والضرب.",
     scope: { form: "مجزوء", position: "hashw", foot: "mafoolatu", changes: ["الخبن", "الطي"], mutuallyExclusive: true },
-    sourceUrls: [ateeq + "?page=108"],
+    sourceUrls: [ateeq],
     evidence: "باب المقتضب، ولا سيما فقرة عدم الجمع بين الخبن والطي.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -173,7 +173,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "mutadarik",
     claim: "أصل المتدارك ثماني تفعيلات من فاعلن. ويذكر المصدر الخبن والتشعيث، ويشير إلى شيوع الصور المزاحفة في الحشو.",
     scope: { position: "hashw", foot: "failun", changes: ["الخبن", "التشعيث"] },
-    sourceUrls: [ateeq + "?page=128"],
+    sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -198,7 +198,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["zihafat", "feet", "foundations"],
     claim: "يربط المصدر الزحاف بمقاطع التفعيلة وبموضع السبب والوتد، ويفصل بين الزحافات المفردة والمزدوجة، ويعرض صور التفعيلات الناتجة لكل تغيير.",
     scope: { rule: "position-sensitive", categories: ["مفرد", "مزدوج"] },
-    sourceUrls: [ateeq + "?page=169"],
+    sourceUrls: [ateeq],
     evidence: "أبواب الخبن والطي والقبض والكف والعقل والزحافات المزدوجة.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -210,7 +210,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["ilal", "feet", "positions"],
     claim: "يفصل المصدر أبواب علل النقص والزيادة، ويميز الحذف والقطع والقصر والبتر والحذذ والصلم والوقف والكسف بحسب بنية التفعيلة وموضعها.",
     scope: { rule: "ending-sensitive", categories: ["علل النقص", "علل الزيادة", "علل جارية مجرى الزحاف"] },
-    sourceUrls: [ateeq + "?page=179"],
+    sourceUrls: [ateeq],
     evidence: "أبواب أقسام العلة والعلل الجارية مجرى الزحاف.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -222,7 +222,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["foundations", "meters", "feet"],
     claim: "يعرض المصدر تولد أوزان عدد من البحور من الدوائر العروضية، ويبين أن ترتيب الأجزاء في الدائرة يفسر صلات الأوزان دون أن يجعل كل تركيب مهمل بحرًا مستعملًا.",
     scope: { concepts: ["الدوائر", "الأسباب", "الأوتاد", "البحور المهملة"] },
-    sourceUrls: [ateeq + "?page=191"],
+    sourceUrls: [ateeq],
     evidence: "فصول دائرة المختلف والمؤتلف والمجتلب والسريع والمتقارب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
