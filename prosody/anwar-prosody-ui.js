@@ -2,6 +2,9 @@ import { analyzeHemistich, analyzeVerse, analyzePoem, PROSODY_RULE_SOURCES } fro
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
 import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
+import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
+
+const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
 
   const sadrInput = document.querySelector("#sadr");
   const ajuzInput = document.querySelector("#ajuz");
@@ -47,15 +50,26 @@ import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
           detail.append(element("p", "rule-position", "موضع التفعيلة: " + (locationLabels[foot.positionKind] || "غير محدد")));
           if (foot.changed) {
             detail.append(element("p", "rule-caution", foot.note));
-            for (const sourceId of foot.sourceIds || []) {
-              const source = PROSODY_RULE_SOURCES[sourceId];
+            if (foot.licenseStatus) {
+              detail.append(element("p", "rule-license-status", "حالة التوثيق: " + foot.licenseStatus));
+            }
+            if (foot.reviewNote) {
+              detail.append(element("p", "rule-review-note", foot.reviewNote));
+            }
+            for (const evidenceId of foot.evidenceIds || []) {
+              const evidence = STUDY_ENTRY_BY_ID.get(evidenceId);
+              if (!evidence) continue;
+              const source = PROSODY_RULE_SOURCES[evidence.bookId];
               if (!source) continue;
               const link = document.createElement("a");
               link.className = "rule-source-link";
-              link.href = source.url;
+              link.href = evidence.sourceUrls?.[0] || source.url;
               link.target = "_blank";
               link.rel = "noopener noreferrer";
-              link.textContent = "مرجع القاعدة: " + source.title;
+              const locator = evidence.locator?.page
+                ? " — ص " + evidence.locator.page
+                : evidence.locator?.label ? " — " + evidence.locator.label : "";
+              link.textContent = "الشاهد: " + source.title + locator;
               detail.append(link);
             }
           }
