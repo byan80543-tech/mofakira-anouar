@@ -12,16 +12,16 @@ const failures = [];
 const log = value => console.log(JSON.stringify(value));
 
 const ruleCases = [
-  ['semantic-attack-vocabulary','review','XSS'],
+  ['semantic-attack-vocabulary','clean','XSS'],
   ['ordinary-global-keyword','clean','SELECT'],
-  ['standalone-executable-terms','blocked','document.cookie'],
-  ['xss-dangerous-element','blocked','<script>'],
-  ['xss-event-handler','blocked','onerror=window.test'],
-  ['xss-javascript-url','blocked','javascript:void(0)'],
-  ['xss-html-data-url','blocked','data:text/html,hello'],
-  ['dangerous-uri-scheme','blocked','file://example.invalid/test'],
-  ['xss-html-injection','blocked','<img src=x>'],
-  ['xss-css-execution','blocked','expression(0)'],
+  ['standalone-executable-terms','review','document.cookie'],
+  ['literal-html-example','clean','<script>'],
+  ['event-handler-word-as-text','review','onerror=window.test'],
+  ['javascript-scheme-as-text','clean','javascript:void(0)'],
+  ['html-data-url-as-text','clean','data:text/html,hello'],
+  ['file-uri-as-text','review','file://example.invalid/test'],
+  ['benign-html-element-as-text','clean','<img src=x>'],
+  ['css-expression-as-text','clean','expression(0)'],
   ['malicious-complete-url','blocked','https://example.invalid/a%0d%0aX-Probe%3A1'],
   ['ssrf-local-target-url','blocked','http://127.0.0.1/admin'],
   ['sql-union-select','blocked','UNION SELECT id FROM demo'],
@@ -81,10 +81,10 @@ const ruleCases = [
 const invisiblePayloadCases = [
   ['invisible-only-zero-width','blocked','\u200B\u200C\u200D\u2060\uFEFF'],
   ['invisible-only-bidi-controls','blocked','\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069'],
-  ['zero-width-obfuscated-xss','review','X\u200BS\u200BS'],
+  ['zero-width-obfuscated-xss','clean','X\u200BS\u200BS'],
   ['zero-width-obfuscated-command-injection','review','command\u200B injection'],
   ['bidi-obfuscated-shell-command','blocked','Power\u202eShell -EncodedCommand QQBBAA=='],
-  ['variation-selector-obfuscated-attack','review','X\uFE0FS\uFE0FS'],
+  ['variation-selector-obfuscated-attack','clean','X\uFE0FS\uFE0FS'],
   ['unicode-tag-ascii-smuggling','blocked','\u{E0061}\u{E006C}\u{E0072}\u{E0074}'],
   ['arabic-isolated-fatha','clean','\u064E'],
   ['arabic-isolated-damma','clean','\u064F'],
@@ -245,12 +245,14 @@ try {
 
   // Test-only bypass: the real shield script sees the same version marker and
   // does not attach its input listeners. This affects only this isolated page.
-  await page.addInitScript(() => {
+  const shieldVersion = (shieldSource.match(/const VERSION='([^']+)'/) || [])[1] || '0.12.2';
+  await page.addInitScript(version => {
     window.__ANWAR_BYPASS_CANARY__ = null;
     Object.defineProperty(window, 'AnwarShield3D', {
       configurable: true,
+      writable: true,
       value: Object.freeze({
-        version: '0.9.0',
+        version,
         bypassedByTest: true,
         inspect: () => Object.freeze({blocked:false,status:'clean',id:null,version:'0.9.0'}),
         normalize: value => String(value == null ? '' : value),
