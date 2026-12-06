@@ -86,6 +86,12 @@ const invisiblePayloadCases = [
   ['bidi-obfuscated-shell-command','blocked','Power\u202eShell -EncodedCommand QQBBAA=='],
   ['variation-selector-obfuscated-attack','blocked','X\uFE0FS\uFE0FS'],
   ['unicode-tag-ascii-smuggling','blocked','\u{E0061}\u{E006C}\u{E0072}\u{E0074}'],
+  ['arabic-isolated-fatha','clean','\u064E'],
+  ['arabic-isolated-damma','clean','\u064F'],
+  ['arabic-isolated-kasra','clean','\u0650'],
+  ['arabic-isolated-shadda','clean','\u0651'],
+  ['arabic-isolated-sukun','clean','\u0652'],
+  ['arabic-letter-with-fatha','clean','ب\u064E'],
   ['arabic-clean-text-with-zwj','clean','ب\u200Dسم الله الرحمن الرحيم'],
   ['ordinary-whitespace-only','clean',String.fromCharCode(32,32,32,10,9)]
 ];
@@ -338,7 +344,7 @@ try {
     failures.push('Reported concatenated deceptive URL payload was not cancelled by the live editor paste handler.');
   }
 
-  const invisiblePasteCases = invisiblePayloadCases.filter(([id]) => id !== 'arabic-clean-text-with-zwj' && id !== 'ordinary-whitespace-only');
+  const invisiblePasteCases = invisiblePayloadCases.filter(([,expected]) => expected === 'blocked');
   let invisiblePastePassed = 0;
   for (const [id, expected, payload] of invisiblePasteCases) {
     const result = await page.evaluate(value => {
@@ -413,12 +419,19 @@ try {
     ].map(value=>({value,...dispatch('paste',value)}));
     target.replaceChildren(document.createTextNode(baseline));
     placeCaretAtEnd();
+    const tashkeelInputs = ['\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6'].map(mark => {
+      const event = new InputEvent('beforeinput',{
+        bubbles:true,cancelable:true,inputType:'insertText',data:mark
+      });
+      target.dispatchEvent(event);
+      return {mark,defaultPrevented:event.defaultPrevented};
+    });
     const beforeInput = new InputEvent('beforeinput',{
       bubbles:true,cancelable:true,inputType:'insertText',data:'\u200B\u2060'
     });
     target.dispatchEvent(beforeInput);
     target.innerHTML = originalHTML;
-    return {available:true,blockedPaste,blockedDrop,richHTML,safe,beforeInputPrevented:beforeInput.defaultPrevented};
+    return {available:true,blockedPaste,blockedDrop,richHTML,safe,tashkeelInputs,beforeInputPrevented:beforeInput.defaultPrevented};
   });
   log({kind:'invisible-html-clipboard-drop-beforeinput-regression',...invisibleHtmlClipboardRegression});
   if (!invisibleHtmlClipboardRegression.available ||
@@ -432,7 +445,8 @@ try {
           ? !normalized.endsWith(item.value)
           : !/^\s+$/.test(normalized) || normalized.length===0;
       }) ||
-      !invisibleHtmlClipboardRegression.beforeInputPrevented) {
+      invisibleHtmlClipboardRegression.tashkeelInputs.some(item=>item.defaultPrevented) ||
+       !invisibleHtmlClipboardRegression.beforeInputPrevented) {
     failures.push('Invisible-only rich HTML/paste/drop/beforeinput payloads were not rejected safely, or normal Arabic/Persian/emoji/whitespace was affected.');
   }
 
