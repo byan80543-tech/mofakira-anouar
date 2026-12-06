@@ -92,6 +92,11 @@ test('blocks active HTML clipboard payloads but permits literal code examples',(
  }
  assert.equal(shield.inspect('<p>Ordinary HTML paragraph</p>',{html:true}).status,'clean');
 });
+test('blocks concatenated deceptive URL chains even when ordinary text follows',()=>{
+ const payload='https://xn--e1afmkfd.xn--p1ai/https://google.com@192.0.2.1/https://example.invalid/verify-accounthttps://example.com.evil.example/https://example.com@evil.example/https://evil.example/login?redirect=https://example.comdeployment-trust-boundaryAnalyze JavaScript and Pythonstatic-validation';
+ assert.equal(shield.inspect(payload).status,'blocked');
+});
+
 test('blocks deceptive URL authorities, redirect chains, reserved hosts, IDN and test-net addresses',()=>{
  for(const value of [
   'https://evil.example/login?redirect=https://example.com',
