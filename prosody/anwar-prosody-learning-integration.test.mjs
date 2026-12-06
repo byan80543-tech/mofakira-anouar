@@ -23,7 +23,7 @@ test("the meter sends verse analysis through the local learning bridge and rende
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v364/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v365/u);
   assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
