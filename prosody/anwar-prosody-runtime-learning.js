@@ -25,7 +25,7 @@ const POSITION_BY_LOCATION = Object.freeze({
 function matchesVerifiedRule(knowledge, candidateKey, foot) {
   if (knowledge.kind !== "meter-rule" || knowledge.meterKey !== candidateKey) return false;
   if (knowledge.footKey !== foot.base && knowledge.footKey !== foot.actual) return false;
-  if (POSITION_BY_LOCATION[knowledge.location] !== foot.positionKind) return false;
+  if (knowledge.location !== foot.positionKind) return false;
   return knowledge.change === foot.rule;
 }
 
@@ -57,7 +57,7 @@ function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
   return { ...candidate, learningEvidence: evidence };
 }
 
-function addLearningReport(result, snapshot, availability) {
+export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "ready") {
   const verifiedKnowledge = snapshot?.verifiedKnowledge ?? [];
   const candidates = result.reasoning?.commonCandidates ?? result.reasoning?.candidates ?? [];
   const enriched = candidates.map(candidate => attachKnowledgeToCandidate(candidate, verifiedKnowledge));
@@ -100,12 +100,12 @@ async function withLearning(result) {
   try {
     const initialized = await getLearningInitialization();
     if (!initialized.available || !initialized.engine) {
-      return addLearningReport(result, null, "unavailable");
+      return applyVerifiedProsodyKnowledge(result, null, "unavailable");
     }
     const snapshot = await initialized.engine.getVerifiedKnowledgeSnapshot();
-    return addLearningReport(result, snapshot, "ready");
+    return applyVerifiedProsodyKnowledge(result, snapshot, "ready");
   } catch (error) {
-    const enriched = addLearningReport(result, null, "error");
+    const enriched = applyVerifiedProsodyKnowledge(result, null, "error");
     enriched.learning.error = error?.message || "تعذر قراءة معرفة المصباح المحلية.";
     return enriched;
   }
