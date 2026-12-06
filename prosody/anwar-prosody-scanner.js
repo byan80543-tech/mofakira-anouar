@@ -335,3 +335,59 @@ export function analyzeHemistich(input, options = {}) {
   const identification = identifyMeters(scan, options);
   return { ...scan, identification };
 }
+
+
+export function analyzeVerse(sadrText, ajuzText, options = {}) {
+  const sadr = analyzeHemistich(sadrText, options);
+  const ajuz = analyzeHemistich(ajuzText, options);
+  if (!sadr.ready || !ajuz.ready) {
+    return {
+      status: "needs-vocalization",
+      sadr,
+      ajuz,
+      candidates: [],
+      message: "يلزم ضبط الصدر والعجز قبل الحكم على توافق البيت."
+    };
+  }
+  const ajuzKeys = new Set(ajuz.identification.candidates.map(candidate => candidate.key));
+  const candidates = sadr.identification.candidates.filter(candidate => ajuzKeys.has(candidate.key));
+  return {
+    status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
+    sadr,
+    ajuz,
+    candidates,
+    message: candidates.length
+      ? "توافق محتمل بين الصدر والعجز؛ راجع التفعيلات والزحافات المعروضة."
+      : "لم يظهر بحر مشترك ضمن القوالب الحالية؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
+  };
+}
+
+export function analyzePoem(verses, options = {}) {
+  if (!Array.isArray(verses) || verses.length === 0) {
+    return { status: "empty", verses: [], meter: null, message: "أدخل أبيات القصيدة." };
+  }
+  const analyses = verses.map((verse, index) => {
+    const sadr = Array.isArray(verse) ? verse[0] : verse?.sadr;
+    const ajuz = Array.isArray(verse) ? verse[1] : verse?.ajuz;
+    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", options) };
+  });
+  const counts = new Map();
+  for (const item of analyses) {
+    for (const candidate of item.analysis.candidates ?? []) {
+      counts.set(candidate.key, (counts.get(candidate.key) ?? 0) + 1);
+    }
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const dominant = ranked[0] ?? null;
+  return {
+    status: dominant ? "analyzed" : "insufficient-evidence",
+    meter: dominant ? METER_CATALOG.find(item => item.key === dominant[0])?.name ?? dominant[0] : null,
+    meterKey: dominant?.[0] ?? null,
+    supportingVerses: dominant?.[1] ?? 0,
+    totalVerses: verses.length,
+    verses: analyses,
+    message: dominant
+      ? "البحر الأكثر توافقًا مع القوالب الحالية؛ يحتاج إلى مراجعة عروضية قبل اعتماد القصيدة."
+      : "لم تتوفر مطابقة كافية؛ راجع التشكيل أو الأوزان غير المغطاة."
+  };
+}
