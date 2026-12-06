@@ -34,7 +34,8 @@ function getRuntimeRules(snapshot) {
 }
 
 function matchesVerifiedRule(knowledge, candidateKey, foot) {
-  return knowledge.meterKey === candidateKey
+  const canonicalMeterKey = candidateKey === "wafir-majzu" ? "wafir" : candidateKey;
+  return knowledge.meterKey === canonicalMeterKey
     && (knowledge.footKey === foot.base || knowledge.footKey === foot.actual)
     && knowledge.location === foot.positionKind
     && knowledge.change === foot.rule;
