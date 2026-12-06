@@ -24,7 +24,11 @@
     try {
       const url = new root.URL(String(value || '').trim());
       if (url.protocol === 'https:') return !!url.hostname && !url.username && !url.password;
-      if (url.protocol === 'mailto:') return /^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$/.test(url.pathname);
+      if (url.protocol === 'mailto:') {
+        const address = url.pathname, at = address.indexOf('@'), domain = address.slice(at + 1);
+        return at > 0 && at === address.lastIndexOf('@') && !/\s/.test(address) &&
+          domain.includes('.') && !domain.startsWith('.') && !domain.endsWith('.');
+      }
     } catch (error) {}
     return false;
   }
