@@ -72,6 +72,10 @@ jobs:
         run: node scripts/test-workflow-supply-chain.mjs
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
         run: node --test scripts/test-anwar-shield-3d.mjs
+      - name: Test notebook language catalog and global country selector data
+        run: node --test scripts/test-anwar-i18n.mjs
+      - name: Check notebook localization controller syntax
+        run: node --check anwar-i18n.js
       - name: Test metadata-only behavior sentinel thresholds and privacy
         run: node --test scripts/test-anwar-behavior-sentinel.mjs
       - name: Test deferred third-party font loading privacy behavior
