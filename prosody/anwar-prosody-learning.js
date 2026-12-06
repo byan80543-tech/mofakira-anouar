@@ -76,9 +76,9 @@ export const PROSODY_LEARNING_TOPICS = Object.freeze([
 const BOOK_BY_ID = new Map(PROSODY_LEARNING_BOOKS.map(book => [book.id, book]));
 const TOPIC_BY_ID = new Map(PROSODY_LEARNING_TOPICS.map(topic => [topic.id, topic]));
 const METER_KEYS = new Set([
-  "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
-  "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
-  "mutaqarib", "mutadarik"
+  "tawil", "madid", "basit", "wafir", "wafir-majzu", "kamil", "kamil-majzu",
+  "hazaj", "rajaz", "ramal", "saree", "munsarih", "khafif", "mudari",
+  "muqtadib", "mujtath", "mutaqarib", "mutadarik"
 ]);
 const LOCATIONS = new Set(["hashw", "arud", "darb"]);
 const KNOWLEDGE_KINDS = new Set([

@@ -287,3 +287,36 @@ test("corpus audits detect repeated page text and reject malformed source finger
   assert.deepEqual(audit.duplicateTextPages, [{ pageNumber: 2, duplicatesPageNumber: 1 }]);
   assert.throws(() => parseProsodyBookPackage({ ...duplicate, sourceFingerprint: "not-a-hash" }), /SHA-256/u);
 });
+
+
+test("verified meter knowledge accepts distinct full and majzu form identifiers", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  await engine.ingestBookPages("mizan-al-dhahab", [
+    { pageNumber: 71, text: page },
+    { pageNumber: 72, text: page + "\n\nصفحة ثانية لاختبار صورة البحر المجزوء." }
+  ]);
+  for (const [pageNumber, meterKey] of [[71, "kamil"], [72, "kamil-majzu"], [73, "wafir-majzu"]]) {
+    if (pageNumber === 73) {
+      await engine.ingestBookPages("mizan-al-dhahab", [
+        { pageNumber, text: page + "\n\nصفحة ثالثة لصورة الوافر المجزوء." }
+      ]);
+    }
+    const candidate = (await engine.getCandidateQueue({ bookId: "mizan-al-dhahab" }))
+      .find(item => item.pageNumber === pageNumber);
+    assert.ok(candidate, "candidate exists for page " + pageNumber);
+    const verified = await engine.assessCandidate(candidate.id, {
+      status: "verified",
+      reviewer: "مراجع عروض",
+      rationale: "تم التحقق من موضع القاعدة وصورة البحر وتفعيلته قبل اعتمادها.",
+      knowledge: {
+        kind: "meter-rule",
+        statement: "قاعدة اختبارية مرتبطة بصورة البحر المحددة.",
+        meterKey,
+        footKey: "mutafailun",
+        location: "darb",
+        change: "الحذف"
+      }
+    });
+    assert.equal(verified.verification.knowledge.meterKey, meterKey);
+  }
+});

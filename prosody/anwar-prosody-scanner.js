@@ -311,11 +311,10 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
-    const canonicalMeterKey = meterKey === "wafir-majzu" || meterKey === "kamil-majzu"
-      ? meterKey.replace("-majzu", "")
-      : meterKey;
+    // Learned permissions are form-specific: a rule verified for the full
+    // meter must not silently authorize its majzu form, or the reverse.
     const learned = learnedRules.some(item =>
-      item.meterKey === canonicalMeterKey
+      item.meterKey === meterKey
       && (item.footKey === footKey || item.footKey === foot.name)
       && item.location === location
       && item.change === rule

@@ -23,7 +23,7 @@ test("the meter sends verse analysis through the local learning bridge and rende
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v362/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v363/u);
   assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
@@ -55,7 +55,7 @@ test("prosody UI renders page-level evidence links and contextual review notes",
 });
 
 import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
-import { identifyMeters } from "./anwar-prosody-scanner.js";
+import { identifyMeters, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 
 test("verified Lamp knowledge reaches analysis only on an exact meter, foot, position and change match", () => {
   const foot = { position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" };
@@ -101,4 +101,33 @@ test("verified learned meter rules can unlock a previously unlicensed foot varia
   assert.equal(withLearning.candidates.length, 1);
   assert.equal(withLearning.candidates[0].parses[0].feet[1].rule, "الوقص");
   assert.equal(withLearning.candidates[0].parses[0].feet[1].license.status, "verified-learned-source");
+});
+
+
+test("learned meter rules never cross between full Kamil and majzu Kamil", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  const shortened = base.slice(0, -2);
+  const fullPattern = base + base + shortened;
+  const majzuPattern = base + shortened;
+  const fullRule = {
+    meterKey: "kamil", footKey: "متفاعلن", location: "darb", change: "الحذف"
+  };
+  const majzuRule = {
+    meterKey: "kamil-majzu", footKey: "متفاعلن", location: "darb", change: "الحذف"
+  };
+  const full = identifyMeters(
+    { ready: true, pattern: fullPattern, readings: [{ mode: "given", pattern: fullPattern }] },
+    { meter: "kamil", role: "darb", learnedRules: [fullRule] }
+  );
+  assert.ok(full.candidates.some(candidate => candidate.key === "kamil"));
+  const leakedToMajzu = identifyMeters(
+    { ready: true, pattern: majzuPattern, readings: [{ mode: "given", pattern: majzuPattern }] },
+    { meter: "kamil-majzu", role: "darb", learnedRules: [fullRule] }
+  );
+  assert.equal(leakedToMajzu.candidates.length, 0);
+  const majzu = identifyMeters(
+    { ready: true, pattern: majzuPattern, readings: [{ mode: "given", pattern: majzuPattern }] },
+    { meter: "kamil-majzu", role: "darb", learnedRules: [majzuRule] }
+  );
+  assert.ok(majzu.candidates.some(candidate => candidate.key === "kamil-majzu"));
 });
