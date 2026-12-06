@@ -14,7 +14,9 @@ import {
   METER_RULE_REVIEW_QUEUE,
   METER_RULE_EVIDENCE,
   METER_FOOT_VARIANT_POLICIES,
-  METER_REQUIRED_FOOT_RULES
+  METER_REQUIRED_FOOT_RULES,
+  METER_ADJACENT_FOOT_POLICIES,
+  areMeterFootSequenceCompatible
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -31,6 +33,25 @@ test("segmentation policy classifies all sixteen meters without conflating shatr
   assert.deepEqual(METER_FORM_POLICIES.rajaz.otherForms, ["مشطور", "منهوك"]);
   assert.equal(METER_FORM_POLICIES.saree.tajzia, "prohibited");
   assert.equal(METER_FORM_POLICIES.munsarih.tajzia, "prohibited");
+});
+
+
+test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", () => {
+  assert.equal(METER_ADJACENT_FOOT_POLICIES.khafif.length, 2);
+  const feet = (a, b, c) => [
+    { footKey: "failatun", rule: a },
+    { footKey: "mustafeilun", rule: b },
+    { footKey: "failatun", rule: c }
+  ];
+  assert.equal(areMeterFootSequenceCompatible("khafif", feet("الكف", "الخبن", "سالمة")), false);
+  assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الكف", "الخبن")), false);
+  assert.equal(areMeterFootSequenceCompatible("khafif", feet("الكف", "سالمة", "الخبن")), true);
+  assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
+});
+
+test("explicitly prohibited changes are not licensed", () => {
+  assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
+  assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
 });
 
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
