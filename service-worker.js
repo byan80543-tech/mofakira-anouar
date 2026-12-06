@@ -42,10 +42,10 @@
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
- * v352 precaches the cross-book Wafir evidence from Ahdā Sabil and the updated source catalog.
+ * v353 precaches source-evidence licensing metadata and contextual review notes for the prosody engine.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v352';
+const CACHE_NAME='anwar-shell-2026-12-06-v353';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
