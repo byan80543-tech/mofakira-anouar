@@ -702,7 +702,7 @@ export function getMeterCadenceMatrixEntry(meterKey, form) {
     ? meterKey.replace("-majzu", "")
     : meterKey;
   const meter = METER_CADENCE_MATRIX[canonicalMeterKey];
-  return meter?.forms.find(item => item.form === form) ?? null;
+  return meter?.forms.filter(item => item.form === form) ?? [];
 }
 
 export const RULE_COVERAGE = Object.freeze({
