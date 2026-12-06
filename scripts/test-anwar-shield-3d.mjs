@@ -171,6 +171,9 @@ test('blocks hidden-character obfuscation of attack intent but reviews plain hom
  for(const value of ['cօmmand injection','ϐypass security']){
   assert.equal(shield.inspect(value).status,'review',value);
  }
+ for(const value of ['XSS 👩‍💻','command injection 👩‍💻','XSS 🏴'+String.fromCodePoint(0xE0067,0xE0062,0xE0065,0xE006E,0xE0067,0xE007F)]){
+  assert.equal(shield.inspect(value).status,'review',value);
+ }
  for(const value of [
   'هذا نص عربي طبيعي عن الخصوصية والكتابة.',
   'Unicode bidi isolation and variation selectors are character features.',
