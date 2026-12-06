@@ -147,6 +147,13 @@ test('new interface controls are translated without touching user-authored areas
  f.doc.body.appendChild(dynamic);
  FakeObserver.instance.callback([{addedNodes:[dynamic]}]);
  assert.equal(dynamic.textContent,'Change notebook colors');
+ const picker=element('select','formatPicker');
+ const option=element('option','alignRight');
+ option.appendChild(new FakeText('يمين'));
+ picker.appendChild(option);
+ f.doc.body.appendChild(picker);
+ FakeObserver.instance.callback([{addedNodes:[picker]}]);
+ assert.equal(option.textContent,'Right','static option labels are translated without changing option values');
  assert.equal(f.writing.textContent,'ملاحظة المستخدم لا تُترجم');
  assert.equal(f.cards.textContent,'عنوان الملاحظة الخاصة');
 });
