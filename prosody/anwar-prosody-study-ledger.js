@@ -12,7 +12,7 @@ export const PROSODY_STUDY_LEDGER_VERSION = "1.0.0";
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
@@ -178,6 +178,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     scope: { position: "hashw", foot: "failun", changes: ["الخبن", "التشعيث"] },
     sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-kamil-tam-and-majzu-p40",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-page", page: 40, section: "البحر الكامل" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
+    meterKey: "kamil",
+    claim: "أصل الكامل متفاعلن متفاعلن متفاعلن في كل شطر. ويستعمل تامًا ومجزوءًا، وله ثلاث أعاريض وتسعة أضرب؛ ويعرض المصدر للعروض الأولى التامة الصحيحة ثلاثة أضرب، منها الصحيح والمقطوع، وينبه إلى أن الإضمار في مثال الضرب المقطوع زحاف غير لازم.",
+    scope: { forms: ["تام", "مجزوء"], position: "arud-and-darb", changes: ["القطع", "الإضمار"], arudCount: 3, darbCount: 9 },
+    sourceUrls: ["https://turath.io/book/10860?page=64"],
+    evidence: "باب البحر الكامل، ص 40، وفيه أصل التفعيلات وصور الاستعمال وعدد الأعاريض والأضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
