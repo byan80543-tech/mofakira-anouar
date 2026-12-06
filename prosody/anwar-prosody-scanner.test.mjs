@@ -188,8 +188,14 @@ test("mutaqarib keeps the foot before deleted or abtar darb salim by default", (
 test("majzu mutaqarib requires deleted arud and permits deleted or abtar darb", () => {
   const base = FOOT_CATALOG.faulun.pattern;
   const mahzuf = base.slice(0, -2);
+  const arudPattern = base + base + mahzuf;
+  const arud = identifyMeters(
+    { ready: true, pattern: arudPattern, readings: [{ mode: "given", pattern: arudPattern }] },
+    { meter: "mutaqarib-majzu", role: "arud" }
+  );
+  assert.ok(arud.candidates.some(candidate => candidate.key === "mutaqarib-majzu"));
   for (const ending of [mahzuf, "10"]) {
-    const pattern = base + base + mahzuf + ending;
+    const pattern = base + base + ending;
     const result = identifyMeters(
       { ready: true, pattern, readings: [{ mode: "given", pattern }] },
       { meter: "mutaqarib-majzu", role: "darb" }
