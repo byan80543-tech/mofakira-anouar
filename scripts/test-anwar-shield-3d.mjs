@@ -64,9 +64,12 @@ test('allows isolated attack vocabulary for security education',()=>{
   assert.equal(shield.inspect(value).status,'review',value);
  }
 });
-test('blocks executable payload forms but permits benign technology names',()=>{
- for(const value of ['vbscript:alert(1)','eval(alert(1))','document.cookie','innerHTML=payload','outerHTML=payload','onerror=alert(1)','onload=alert(1)']){
+test('blocks active URI and event-handler payloads while reviewing code references',()=>{
+ for(const value of ['vbscript:alert(1)','onerror=alert(1)','onload=alert(1)']){
   assert.equal(shield.inspect(value).status,'blocked',value);
+ }
+ for(const value of ['eval(alert(1))','document.cookie','innerHTML=payload','outerHTML=payload']){
+  assert.equal(shield.inspect(value).status,'review',value);
  }
  for(const value of ['JavaScript','javascript','SQL','HTML','innerHTML','onerror','الحماية','الجلسة']){
   assert.equal(shield.inspect(value).status,'clean',value);
@@ -85,13 +88,12 @@ test('blocks common XSS and malicious URLs',()=>{
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
-test('blocks deceptive URL authorities, redirect chains, reserved hosts, IDN and test-net addresses',()=>{
+test('blocks deceptive authorities while reviewing documented example domains and IDNs',()=>{
  for(const value of [
   'https://evil.example/login?redirect=https://example.com',
   'https://example.com@evil.example/',
   'https://example.com.evil.example/',
-  'https://example.invalid/verify-account',
-  'https://google.com@192.0.2.1/https://xn--e1afmkfd.xn--p1ai/'
+    'https://google.com@192.0.2.1/https://xn--e1afmkfd.xn--p1ai/'
  ]){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
@@ -117,16 +119,17 @@ test('blocks encoded and obfuscated XSS and traversal variants',()=>{
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
-test('blocks SSRF local-target URLs',()=>{
+test('reviews local-target URLs without treating them as attacks',()=>{
  for(const value of ['http://127.0.0.1/admin','http://169.254.169.254/latest/meta-data/','http://192.168.1.10/']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
 });
 test('blocks common SQL injection without blocking ordinary SQL words',()=>{
- for(const value of ["' OR 1=1 --","' OR '1'='1","UNION SELECT password FROM users",'DROP TABLE users','information_schema.tables','SELECT * FROM users WHERE id=1; WAITFOR DELAY']){
+ for(const value of ["' OR 1=1 --","' OR '1'='1","UNION SELECT password FROM users",'DROP TABLE users','SELECT * FROM users WHERE id=1; WAITFOR DELAY']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
- assert.equal(shield.inspect('SELECT').status,'blocked');
+ assert.equal(shield.inspect('information_schema.tables').status,'review');
+ assert.equal(shield.inspect('SELECT').status,'review');
  assert.equal(shield.inspect('I selected a book yesterday.').status,'clean');
 });
 test('blocks command injection chains and shell execution patterns',()=>{
@@ -139,9 +142,9 @@ test('blocks XML, NoSQL, LDAP and header injection',()=>{
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
 });
-test('blocks prototype pollution and reviews template injection',()=>{
- assert.equal(shield.inspect('__proto__.polluted = true').status,'blocked');
- assert.equal(shield.inspect('constructor.prototype.polluted = true').status,'blocked');
+test('reviews prototype-related code examples and template injection',()=>{
+ assert.equal(shield.inspect('__proto__.polluted = true').status,'review');
+ assert.equal(shield.inspect('constructor.prototype.polluted = true').status,'review');
  assert.equal(shield.inspect('$'+'{constructor.constructor("return process")()}').status,'review');
 });
 test('keeps ordinary Arabic creative text and remembrance clean',()=>{
@@ -243,7 +246,7 @@ test('review-only patterns remain writable and expose metadata without storing n
 /* Exercise the actual capture-phase event handlers, including contenteditable.
    This catches the regression where the browser warning appeared but the editor
    still retained the text because contenteditable has no .value property. */
-test('contenteditable: blocks the final typed character before the attack word appears',()=>{
+test('contenteditable: allows attack vocabulary as text while rejecting active markup',()=>{
  const handlers={};
  const doc={
   handlers,
@@ -318,9 +321,17 @@ test('contenteditable: blocks the final typed character before the attack word a
  }
  const finalCharacter=event(editor,{data:'S',inputType:'insertText'});
  handlers.beforeinput(finalCharacter);
- assert.equal(finalCharacter.defaultPrevented,true,'the final character completing XSS is cancelled');
- assert.equal(finalCharacter.stopped,true,'the rejected input cannot reach later handlers');
- assert.equal(editor.textContent,'XS','the attack token never appears in the editor');
+ assert.equal(finalCharacter.defaultPrevented,false,'the word XSS is ordinary writable text');
+ editor.textContent=editor.textContent+'S';
+ handlers.input(event(editor,{inputType:'insertText'}));
+ assert.equal(editor.textContent,'XSS','the attack name remains writable in the editor');
+
+ const markupEditor=makeEditor('<scrip');
+ handlers.focusin(event(markupEditor));
+ const markupCompletion=event(markupEditor,{data:'t',inputType:'insertText'});
+ handlers.beforeinput(markupCompletion);
+ assert.equal(markupCompletion.defaultPrevented,true,'a typed active script element is still rejected');
+ assert.equal(markupEditor.textContent,'<scrip','the active markup never enters the editor');
 
   const arabicEditor=makeEditor('ب');
   handlers.focusin(event(arabicEditor));
