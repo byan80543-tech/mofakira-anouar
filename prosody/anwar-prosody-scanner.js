@@ -335,6 +335,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown") {
     add(naqs, "النقص");
   }
 
+  // The long meter permits deletion in its darb: مفاعيلن → مفاعي.
+  if (location === "darb" && base.endsWith("10")) {
+    add(base.slice(0, -2), "الحذف");
+  }
+
   return variants;
 }
 
