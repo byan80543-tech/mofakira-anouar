@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  METER_RULE_LICENSES,
+  PROSODY_RULE_SOURCES,
+  PROSODY_WITNESSES,
+  RULE_COVERAGE,
+  getMeterRuleLicense,
+  getMeterRuleLocation
+} from "./anwar-meter-grammar.js";
+
+test("meter-specific grammar has entries for all sixteen meters", () => {
+  assert.equal(Object.keys(METER_RULE_LICENSES).length, 16);
+});
+
+test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
+  assert.ok(getMeterRuleLicense("tawil", "hashw", "faulun", "القبض"));
+  assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
+  assert.equal(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"), null);
+  assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
+  assert.equal(getMeterRuleLicense("wafir", "hashw", "mafaalatun", "الخبن"), null);
+});
+
+test("final positions are not called hashw and unknown end-role is not guessed", () => {
+  assert.equal(getMeterRuleLocation(0, 3, "arud"), "hashw");
+  assert.equal(getMeterRuleLocation(2, 3, "arud"), "arud");
+  assert.equal(getMeterRuleLocation(2, 3, "unknown"), "ending-unknown");
+});
+
+test("every licensed rule points to a source id that exists", () => {
+  for (const [meterKey, locations] of Object.entries(METER_RULE_LICENSES)) {
+    for (const [location, feet] of Object.entries(locations)) {
+      for (const [footKey, rules] of Object.entries(feet)) {
+        for (const rule of rules) {
+          const record = getMeterRuleLicense(meterKey, location, footKey, rule);
+          assert.ok(record, meterKey + "/" + location + "/" + footKey + "/" + rule);
+          assert.ok(record.sourceIds.length > 0, "licensed rule has a source id");
+          for (const sourceId of record.sourceIds) assert.ok(PROSODY_RULE_SOURCES[sourceId]);
+        }
+      }
+    }
+  }
+});
+
+test("witness records are explicitly attributed and linked to source pages", () => {
+  assert.ok(PROSODY_WITNESSES.length >= 3);
+  for (const witness of PROSODY_WITNESSES) {
+    assert.ok(witness.poet && witness.meterKey && witness.sadr && witness.ajuz);
+    assert.ok(/^https:\/\//u.test(witness.sourceUrl));
+    assert.equal(witness.evidenceKind, "poem-attribution-and-text");
+  }
+});
+
+test("coverage does not claim full coverage of every cadence and tradition", () => {
+  assert.equal(RULE_COVERAGE.status, "conservative-source-backed-subset");
+  assert.match(RULE_COVERAGE.note, /لم تُستكمل بعد/u);
+});
