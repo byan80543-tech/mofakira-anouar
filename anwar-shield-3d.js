@@ -340,6 +340,40 @@
   return forms.filter((form,index,list)=>form.length<=MAX*2&&list.indexOf(form)===index);
  }
  function normalize(value){return normalizeForms(value).join('\n');}
+ const STEALTH_ATTACK_FORMAT=/[\\p{Cf}\\uFE00-\\uFE0F\\u{E0100}-\\u{E01EF}]/u;
+ function hasStealthObfuscatedAttackIntent(value){
+  const rawPoints=Array.from(String(value==null?'':value).slice(0,MAX));
+  if(!rawPoints.some(character=>STEALTH_ATTACK_FORMAT.test(character)))return false;
+  const compact=[],sourcePositions=[];
+  for(let index=0;index<rawPoints.length;index++){
+   const character=rawPoints[index];
+   if(STEALTH_ATTACK_FORMAT.test(character))continue;
+   const folded=Array.from(foldIntentText(character).replace(/\\s+/g,''));
+   for(const output of folded){
+    compact.push(output);
+    sourcePositions.push(index);
+   }
+  }
+  if(!compact.length)return false;
+  for(const family of SEMANTIC_BLOCK_FAMILIES){
+   for(const phrase of family.phrases){
+    const needle=Array.from(foldIntentText(phrase).replace(/\\s+/g,''));
+    if(!needle.length||needle.length>compact.length)continue;
+    for(let start=0;start<=compact.length-needle.length;start++){
+     let matched=true;
+     for(let offset=0;offset<needle.length;offset++){
+      if(compact[start+offset]!==needle[offset]){matched=false;break;}
+     }
+     if(!matched)continue;
+     const rawStart=sourcePositions[start],rawEnd=sourcePositions[start+needle.length-1];
+     for(let rawIndex=rawStart;rawIndex<=rawEnd;rawIndex++){
+      if(STEALTH_ATTACK_FORMAT.test(rawPoints[rawIndex]))return true;
+     }
+    }
+   }
+  }
+  return false;
+ }
  function inspect(value){
   const raw=String(value==null?'':value).slice(0,MAX);
   if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-html-payload',version:VERSION});
@@ -351,8 +385,8 @@
      Unicode tag characters remain blocked because they can conceal ASCII payloads. */
   const withoutFlagTags=raw.replace(VALID_SUBDIVISION_FLAG_TAG,'');
   if(/[\u{E0000}-\u{E007F}]/u.test(withoutFlagTags))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
+  if(hasStealthObfuscatedAttackIntent(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-obfuscated-attack-intent',version:VERSION});
   const forms=normalizeForms(raw);
-  const hasStealthFormatting=/[\\p{Cf}\\uFE00-\\uFE0F\\u{E0100}-\\u{E01EF}]/u.test(raw);
   let reviewMatch=null;
   for(const rule of RULES){
    for(const form of forms){
@@ -360,9 +394,6 @@
     if(!rule.re.test(form))continue;
     if(rule.status==='blocked'){
      return Object.freeze({blocked:true,status:'blocked',id:rule.id,version:VERSION});
-    }
-    if(hasStealthFormatting&&(rule.id==='known-attack-vocabulary'||rule.id==='standalone-attack-keywords'||rule.id.startsWith('semantic-'))){
-     return Object.freeze({blocked:true,status:'blocked',id:'unicode-obfuscated-attack-intent',version:VERSION});
     }
     if(!reviewMatch)reviewMatch=rule.id;
    }
@@ -373,10 +404,7 @@
    if(!folded||checkedIntentForms.has(folded))continue;
    checkedIntentForms.add(folded);
    const semanticId=findSemanticMatch(folded);
-   if(semanticId){
-    if(hasStealthFormatting)return Object.freeze({blocked:true,status:'blocked',id:'unicode-obfuscated-attack-intent',version:VERSION});
-    return Object.freeze({blocked:false,status:'review',id:semanticId,version:VERSION});
-   }
+   if(semanticId)return Object.freeze({blocked:false,status:'review',id:semanticId,version:VERSION});
   }
   if(reviewMatch)return Object.freeze({blocked:false,status:'review',id:reviewMatch,version:VERSION});
   return Object.freeze({blocked:false,status:'clean',id:null,version:VERSION});
