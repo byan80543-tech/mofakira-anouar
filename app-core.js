@@ -131,8 +131,8 @@ function san(h){
  const t=document.createElement('template');t.innerHTML=String(h||'');
  const allowed=new Set(['DIV','P','BR','SPAN','B','STRONG','I','EM','U','S','STRIKE','DEL','INS','SUB','SUP','CODE','PRE','A','UL','OL','LI','BLOCKQUOTE','FONT','H1','H2','H3','H4','HR','TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','CAPTION']);
  const safeStyle=new Set(['color','background-color','font-size','font-family','font-weight','font-style','text-decoration','text-align','line-height']);
- const safeEditorLink=value=>{try{const u=new URL(String(value||'').trim());if(u.protocol==='https:')return !!u.hostname&&!u.username&&!u.password;if(u.protocol==='mailto:')return /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(u.pathname)}catch(e){}return false};
- [...t.content.querySelectorAll('*')].forEach(el=>{
+ const safeEditorLink=value=>{try{const u=new URL(String(value||'').trim());if(u.protocol==='https:')return !!u.hostname&&!u.username&&!u.password;if(u.protocol==='mailto:'){const address=u.pathname,at=address.indexOf('@'),domain=address.slice(at+1);return at>0&&at===address.lastIndexOf('@')&&!/\s/.test(address)&&domain.includes('.')&&!domain.startsWith('.')&&!domain.endsWith('.')}}catch(e){}return false};
+  [...t.content.querySelectorAll('*')].forEach(el=>{
   if(el.tagName==='A'&&!safeEditorLink(el.getAttribute('href'))){el.replaceWith(...el.childNodes);return}
   if(!allowed.has(el.tagName)){el.replaceWith(...el.childNodes);return}
   [...el.attributes].forEach(a=>{
