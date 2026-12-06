@@ -19,6 +19,21 @@
     label { display: block; font-weight: 650; margin: 0 0 8px; }
     textarea { width: 100%; min-height: 100px; resize: vertical; border: 1px solid #d8d3c8; border-radius: 10px; padding: 12px; font: inherit; font-size: 1.1rem; line-height: 1.9; background: #fffefa; }
     textarea:focus { outline: 2px solid #8a7855; outline-offset: 2px; }
+    .field-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+    .field-label-row label { margin:0; }
+    .tashkeel-button { display:inline-flex; align-items:center; justify-content:center; min-width:38px; height:34px; padding:4px 9px; border:1px solid #d8d3c8; border-radius:9px; background:#fbfaf6; color:#3d4a3b; font:700 1rem inherit; }
+    .tashkeel-button span[aria-hidden="true"] { font-size:1.15rem; line-height:1; }
+    .tashkeel-button:disabled { opacity:.55; cursor:wait; }
+    .tashkeel-preview { margin-top:9px; padding:11px; border:1px solid #e1ddd3; border-radius:10px; background:#fbfaf6; }
+    .tashkeel-preview[hidden] { display:none; }
+    .tashkeel-preview-heading { margin:0 0 8px; font-weight:700; }
+    .tashkeel-suggestion { margin:0; padding:10px; border-radius:8px; background:#fff; font-size:1.12rem; line-height:2; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .tashkeel-apply { margin-top:10px; padding:8px 13px; background:#4c5a49; }
+    .rule-position { margin:4px 0; color:#5f5b52; font-size:.88rem; }
+    .rule-source-link { display:block; margin-top:5px; color:#526548; font-size:.88rem; text-decoration:underline; overflow-wrap:anywhere; }
+    .witness-card { border-top:1px solid #ebe7df; padding:12px 0; }
+    .witness-card:first-of-type { border-top:0; }
+    .witness-verse { margin:8px 0; line-height:2.1; font-size:1.04rem; }
     .field + .field { margin-top: 16px; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
     button { border: 0; border-radius: 10px; background: #3d4a3b; color: white; padding: 11px 20px; font: inherit; font-weight: 650; cursor: pointer; }
@@ -51,170 +66,7 @@
 <main>
   <header>
     <h1>الميزان العروضي – أنوار</h1>
-    <p class="intro">مختبر محلي لتقطيع الشعر العربي وفحص توافقه مع أوزان البحور.</p>
-  </header>
-
-  <div class="notice">
-    مختبر محلي لتحليل النطق والتفعيلات وقرائن البحر. يشرح أسباب المطابقة ويعرض الاحتمالات المتعارضة، ولا يحوّل غياب التطابق إلى حكم بالكسر. لا تُرسل الأبيات إلى خادم.
-  </div>
-
-  <section class="panel" aria-label="إدخال البيت">
-    <div class="field">
-      <label for="sadr">الصدر</label>
-      <textarea id="sadr" placeholder="اكتب الصدر مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
-    </div>
-    <div class="field">
-      <label for="ajuz">العجز</label>
-      <textarea id="ajuz" placeholder="اكتب العجز مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
-    </div>
-    <div class="field">
-      <label for="poem">القصيدة كاملة (اختياري)</label>
-      <textarea id="poem" placeholder="ضع كل بيت في سطر، وافصل الصدر عن العجز بالرمز ***" spellcheck="false"></textarea>
-    </div>
-    <div class="actions">
-      <button id="analyze" type="button">حلّل البيت</button>
-      <button id="analyze-poem" type="button">حلّل القصيدة</button>
-      <span class="hint">يمكن فحص شطر واحد بترك الحقل الآخر فارغًا.</span>
-    </div>
-  </section>
-
-  <section id="results" aria-live="polite" aria-atomic="false"></section>
-
-  <footer>
-    المحرك يعمل داخل المتصفح. لا يوجد تشكيل آلي في هذه المرحلة. قد لا تُغطّى بعض صور الزحافات والعلل والضرورات الشعرية؛ عند غياب التطابق لا يعني ذلك بالضرورة وجود كسر.
-  </footer>
-</main>
-
-<script type="module">
-  import { analyzeHemistich, analyzeVerse, analyzePoem } from "./anwar-prosody-engine.js";
-
-  const sadrInput = document.querySelector("#sadr");
-  const ajuzInput = document.querySelector("#ajuz");
-  const poemInput = document.querySelector("#poem");
-  const results = document.querySelector("#results");
-  const analyzeButton = document.querySelector("#analyze");
-  const analyzePoemButton = document.querySelector("#analyze-poem");
-
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function renderHalf(title, analysis) {
-    const panel = element("section", "panel");
-    panel.append(element("h2", "result-title", title));
-    panel.append(element("p", "muted", analysis.identification.message));
-    if (analysis.pattern) panel.append(element("div", "pattern", analysis.pattern));
-
-    for (const issue of analysis.issues) {
-      panel.append(element("p", "issue", issue.message));
-    }
-
-    if (analysis.reasoning?.summary) {
-      panel.append(element("div", "reasoning", analysis.reasoning.summary));
-    }
-
-    for (const candidate of (analysis.reasoning?.candidates || []).slice(0, 6)) {
-      const row = element("div", "candidate");
-      row.append(element("strong", "", candidate.name));
-      if (candidate.parseCount > 1) {
-        row.append(element("p", "muted", "عدد أوجه المطابقة المسجلة: " + candidate.parseCount));
-      }
-      for (const parse of candidate.parses) {
-        row.append(element("p", "muted", "قراءة نهاية الشطر: " + parse.endingLabel));
-        for (const foot of parse.feet) {
-          const detail = element("div", "foot-detail");
-          detail.append(element("strong", "", foot.position + ". " + foot.base + (foot.changed ? " — " + foot.rule : " — سالمة")));
-          detail.append(element("p", "rule-note", foot.explanation));
-          if (foot.changed) detail.append(element("p", "rule-caution", foot.note));
-          row.append(detail);
-        }
-      }
-      panel.append(row);
-    }
-
-    if (analysis.ready && !analysis.reasoning?.candidates?.length) {
-      panel.append(element("p", "status-note", analysis.reasoning?.nearMatchNote || "التقارب الشكلي لا يثبت صحة البحر ولا وجود الكسر."));
-      for (const near of (analysis.identification.nearMatches || [])) {
-        const row = element("div", "candidate");
-        row.append(element("strong", "", near.name + " — تقارب شكلي " + Math.round(near.score * 100) + "%"));
-        row.append(element("p", "muted", "الفارق البنيوي: " + near.distance + " موضعًا؛ هذه قرينة بحث لا نسبة ثقة."));
-        const descriptions = near.differences.slice(0, 4).map(diff => {
-          const position = (diff.actualIndex ?? diff.expectedIndex ?? 0) + 1;
-          if (diff.type === "extra-bit") return "زيادة في النمط عند الموضع " + position;
-          if (diff.type === "missing-bit") return "نقص في النمط عند الموضع " + position;
-          return "اختلاف حركة أو سكون عند الموضع " + position;
-        });
-        if (descriptions.length) row.append(element("p", "feet", descriptions.join(" · ")));
-        panel.append(row);
-      }
-    }
-
-    if (analysis.traceExplanation?.length) {
-      const details = element("details", "trace-details");
-      details.append(element("summary", "", "كيف حُوّل النطق إلى متحركات وسواكن؟"));
-      const list = element("div", "trace-list");
-      for (const unit of analysis.traceExplanation.slice(0, 80)) {
-        list.append(element("p", "trace-item",
-          unit.index + ". " + unit.letter + " — " + (unit.bit === "1" ? "متحرك" : "ساكن") + ": " + unit.explanation
-        ));
-      }
-      if (analysis.traceExplanation.length > 80) {
-        list.append(element("p", "muted", "عُرضت أول 80 وحدة فقط لتبقى صفحة المختبر خفيفة."));
-      }
-      details.append(list);
-      panel.append(details);
-    }
-    return panel;
-  }
-  analyzeButton.addEventListener("click", () => {
-    const sadr = sadrInput.value.trim();
-    const ajuz = ajuzInput.value.trim();
-    results.replaceChildren();
-
-    if (!sadr && !ajuz) {
-      results.append(element("section", "panel issue", "أدخل الصدر أو العجز أولًا."));
-      return;
-    }
-
-    if (sadr && ajuz) {
-      const verse = analyzeVerse(sadr, ajuz);
-      const summary = element("section", "panel");
-      summary.append(element("h2", "result-title", "نتيجة البيت"));
-      summary.append(element("p", "muted", verse.message));
-      if (verse.candidates.length) {
-        summary.append(element("p", "", "البحور المشتركة: " + verse.candidates.map(item => item.name).join("، ")));
-      }
-      results.append(summary);
-      results.append(renderHalf("تحليل الصدر", verse.sadr));
-      results.append(renderHalf("تحليل العجز", verse.ajuz));
-    } else {
-      const half = analyzeHemistich(sadr || ajuz);
-      results.append(renderHalf(sadr ? "تحليل الصدر" : "تحليل العجز", half));
-    }
-  });
-
-  analyzePoemButton.addEventListener("click", () => {
-    results.replaceChildren();
-    const verses = poemInput.value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map(line => {
-      const parts = line.split(/\s*\*\*\*\s*/u);
-      return parts.length === 2 ? [parts[0], parts[1]] : null;
-    });
-    if (!verses.length || verses.some(verse => !verse)) {
-      results.append(element("section", "panel issue", "افصل شطري كل بيت بالرمز ***، واجعل كل بيت في سطر مستقل."));
-      return;
-    }
-
-    const report = analyzePoem(verses);
-    const summary = element("section", "panel");
-    summary.append(element("h2", "result-title", "نتيجة تحليل القصيدة"));
-    summary.append(element("p", "muted", report.message));
-    if (report.meter) {
-      summary.append(element("p", "", "البحر الأرجح ضمن الأبيات ذات الترجيح المنفرد: " + report.meter));
-    }
-    summary.append(element("p", "report-stats",
+    <p class="int<script type="module" src="./anwar-prosody-ui.js"></script>end(element("p", "report-stats",
       "أبيات قابلة للتحليل: " + report.analyzedVerses
       + " · احتمالات متعددة: " + report.ambiguousVerses
       + " · بلا بحر مشترك في القوالب الحالية: " + report.unmatchedVerses
