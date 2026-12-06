@@ -7,7 +7,12 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
-import { getMeterRuleLicense, getMeterRuleLocation } from "./anwar-meter-grammar.js";
+import {
+  getMeterRuleLicense,
+  getMeterRuleLocation,
+  METER_FOOT_VARIANT_POLICIES,
+  METER_REQUIRED_FOOT_RULES
+} from "./anwar-meter-grammar.js";
 
 const MARKS = new Set([
   "\u064B", "\u064C", "\u064D", "\u064E", "\u064F", "\u0650",
@@ -390,6 +395,16 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   // The long meter permits deletion in its darb: مفاعيلن → مفاعي.
   if (location === "darb" && base.endsWith("10")) {
     add(base.slice(0, -2), "الحذف");
+  }
+
+  const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
+  if (requiredRule) {
+    return variants.filter(variant => variant.rule === requiredRule);
+  }
+
+  const interaction = METER_FOOT_VARIANT_POLICIES[meterKey]?.[location]?.[footKey];
+  if (interaction?.mode === "exactly-one-of") {
+    return variants.filter(variant => interaction.rules.includes(variant.rule));
   }
 
   return variants;

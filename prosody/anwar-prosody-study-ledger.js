@@ -482,6 +482,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
+    id: "mizan-muqtadib-final-tayy",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "chapter", label: "البحر المقتضب، العروض والضرب" },
+    topicIds: ["meters", "positions", "zihafat"],
+    meterKey: "muqtadib",
+    claim: "يقرر المصدر أن عروض المقتضب مطوية على مفتعلن، وأن ضربها مثلها؛ لذلك يلزم الطي في التفعيلة الختامية في الصدر والعجز.",
+    scope: { form: "مجزوء", positions: ["arud", "darb"], foot: "mustafilun", requiredChange: "الطي" },
+    sourceUrls: ["https://www.safahat.org/books/50259706/1.2/"],
+    evidence: "باب المقتضب: نص العروض المطوية والضرب المماثل لها.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
     id: "mizan-wafir-full-and-majzu-forms",
     bookId: "mizan-al-dhahab",
     locator: { type: "chapter", label: "ملخص بحر الوافر" },

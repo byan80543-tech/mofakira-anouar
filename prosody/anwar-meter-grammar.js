@@ -127,12 +127,20 @@ export const METER_RULE_LICENSES = Object.freeze({
   mudari: {
     hashw: {
       mafailun: ["القبض", "الكف"]
+    },
+    arud: {
+      failatun_mafruq: ["الكف"]
     }
   },
   muqtadib: {
     hashw: {
-      mafoolatu: ["الخبن", "الطي"],
-      mustafilun: ["الخبن", "الطي"]
+      mafoolatu: ["الخبن", "الطي"]
+    },
+    arud: {
+      mustafilun: ["الطي"]
+    },
+    darb: {
+      mustafilun: ["الطي"]
     }
   },
   mujtath: {
@@ -181,6 +189,38 @@ export const METER_FORM_POLICIES = Object.freeze({
   mutaqarib: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
   mutadarik: { tajzia: "permissible", defaultForm: "تام أو مجزوء" }
 });
+
+// Local monitoring: exactly one of the two adjacent sabab positions is changed.
+export const METER_FOOT_VARIANT_POLICIES = Object.freeze({
+  mudari: {
+    hashw: {
+      mafailun: Object.freeze({
+        mode: "exactly-one-of",
+        rules: ["القبض", "الكف"],
+        evidenceIds: ["qistas-mudari-majzu-muraqaba-and-kaf"]
+      })
+    }
+  },
+  muqtadib: {
+    hashw: {
+      mafoolatu: Object.freeze({
+        mode: "exactly-one-of",
+        rules: ["الخبن", "الطي"],
+        evidenceIds: ["qistas-muqtadib-majzu-and-muraqaba"]
+      })
+    }
+  }
+});
+
+// The final مستفعلن of the muqtadib must be طيًّا in both hemistichs.
+export const METER_REQUIRED_FOOT_RULES = Object.freeze({
+  muqtadib: {
+    arud: { mustafilun: "الطي" },
+    darb: { mustafilun: "الطي" }
+  }
+});
+
+
 
 
 
@@ -244,8 +284,24 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       mafoolatu: { "الخبن": ["qistas-sari-position-restrictions"], "الطي": ["qistas-sari-position-restrictions"] }
     }
   },
+  mudari: {
+    hashw: {
+      mafailun: {
+        "القبض": ["qistas-mudari-majzu-muraqaba-and-kaf"],
+        "الكف": ["qistas-mudari-majzu-muraqaba-and-kaf"]
+      }
+    },
+    arud: {
+      failatun_mafruq: { "الكف": ["qistas-mudari-majzu-muraqaba-and-kaf"] }
+    }
+  },
   muqtadib: {
-    hashw: { mafoolatu: { "الخبن": ["ateeq-muqtadab-form-p110-111"], "الطي": ["ateeq-muqtadab-form-p110-111"] } }
+    hashw: { mafoolatu: {
+      "الخبن": ["ateeq-muqtadab-form-p110-111", "qistas-muqtadib-majzu-and-muraqaba"],
+      "الطي": ["ateeq-muqtadab-form-p110-111", "qistas-muqtadib-majzu-and-muraqaba"]
+    } },
+    arud: { mustafilun: { "الطي": ["mizan-muqtadib-final-tayy"] } },
+    darb: { mustafilun: { "الطي": ["mizan-muqtadib-final-tayy"] } }
   },
   mujtath: {
     hashw: {

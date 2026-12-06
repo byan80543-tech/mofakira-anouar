@@ -12,7 +12,9 @@ import {
   getMeterRuleLocation,
   getMeterRuleReviewNote,
   METER_RULE_REVIEW_QUEUE,
-  METER_RULE_EVIDENCE
+  METER_RULE_EVIDENCE,
+  METER_FOOT_VARIANT_POLICIES,
+  METER_REQUIRED_FOOT_RULES
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -182,4 +184,31 @@ test("all seven source records expose a usable text or catalog URL for UI citati
     assert.match(PROSODY_RULE_SOURCES[book.id].url, /^https:\/\//u);
     assert.match(PROSODY_RULE_SOURCES[book.id].catalogUrl, /^https:\/\//u);
   }
+});
+
+
+test("mudari and muqtadib monitoring constraints are explicit and source-linked", () => {
+  assert.deepEqual(METER_FOOT_VARIANT_POLICIES.mudari.hashw.mafailun.rules, ["القبض", "الكف"]);
+  assert.deepEqual(METER_FOOT_VARIANT_POLICIES.muqtadib.hashw.mafoolatu.rules, ["الخبن", "الطي"]);
+  assert.equal(METER_REQUIRED_FOOT_RULES.muqtadib.arud.mustafilun, "الطي");
+  assert.equal(METER_REQUIRED_FOOT_RULES.muqtadib.darb.mustafilun, "الطي");
+  for (const id of [
+    "qistas-mudari-majzu-muraqaba-and-kaf",
+    "qistas-muqtadib-majzu-and-muraqaba",
+    "mizan-muqtadib-final-tayy"
+  ]) {
+    assert.ok(PROSODY_STUDY_ENTRIES.some(entry => entry.id === id), "source evidence exists: " + id);
+  }
+});
+
+test("muqtadib ending tayy is licensed only in arud and darb, not hashw", () => {
+  assert.ok(getMeterRuleLicense("muqtadib", "arud", "mustafilun", "الطي"));
+  assert.ok(getMeterRuleLicense("muqtadib", "darb", "mustafilun", "الطي"));
+  assert.equal(getMeterRuleLicense("muqtadib", "hashw", "mustafilun", "الطي"), null);
+  assert.equal(getMeterRuleLicense("muqtadib", "arud", "mustafilun", "الخبن"), null);
+});
+
+test("mudari permits kaf in the farq-foot only in arud", () => {
+  assert.ok(getMeterRuleLicense("mudari", "arud", "failatun_mafruq", "الكف"));
+  assert.equal(getMeterRuleLicense("mudari", "darb", "failatun_mafruq", "الكف"), null);
 });
