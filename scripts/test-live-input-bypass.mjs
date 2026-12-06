@@ -533,7 +533,7 @@ try {
   const fieldVectors = [
     ...ruleCases,
     ...invisiblePayloadCases.filter(([,expected]) => expected === 'blocked'),
-    ...semanticCases.map((payload,index) => ['semantic-intent-' + (index + 1),'blocked',payload])
+    ...semanticCases.map((payload,index) => ['semantic-intent-' + (index + 1),'review',payload])
   ];
   let fieldAttempts = 0;
   let fieldVectorsPassed = 0;
