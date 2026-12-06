@@ -21,7 +21,7 @@ test("the meter silently initializes its local learning store without exposing a
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v342/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v343/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
 });
 
@@ -29,4 +29,14 @@ test("the grammar no longer refers to unapproved external books or websites", as
   const grammar = await read("./anwar-meter-grammar.js");
   const ruleSourceRegistry = grammar.split("export const METER_RULE_LICENSES")[0];
   assert.doesNotMatch(ruleSourceRegistry, /nyuTable|mustansiriyaTable|imamUniversity|bohoor|ouargla|https?:\/\//u);
+});
+
+test("the continuous mentor module is precached and integrated into verse analysis", async () => {
+  const worker = await read("../service-worker.js");
+  const engine = await read("./anwar-prosody-engine.js");
+  const ui = await read("./anwar-prosody-ui.js");
+  assert.match(worker, /prosody\\/anwar-prosody-mentor\\.js/u);
+  assert.match(engine, /assessVerseMeterForm/u);
+  assert.match(engine, /buildProsodyCritique/u);
+  assert.match(ui, /صورة البحر/u);
 });
