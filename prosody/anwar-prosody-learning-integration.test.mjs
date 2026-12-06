@@ -70,7 +70,7 @@ test("verified Lamp knowledge reaches analysis only on an exact meter, foot, pos
   });
   assert.equal(result.learning.applicableRuleCount, 1);
   assert.equal(result.reasoning.commonCandidates[0].learningEvidence[0].pageNumber, 42);
-  assert.match(result.learning.explanation, /استُخدمت قواعد معتمدة/u);
+  assert.match(result.learning.explanation, /طبّق الميزان قاعدة اعتمدها المصباح/u);
 });
 
 test("unmatched or unverified study material never changes runtime analysis", () => {
@@ -84,21 +84,21 @@ test("unmatched or unverified study material never changes runtime analysis", ()
 });
 
 test("verified learned meter rules can unlock a previously unlicensed foot variation in the live matcher", () => {
-  const pattern = "101110" + "10110" + "1010110" + "10110";
+  const pattern = "11010" + "101010" + "11010" + "1101010";
   const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
   const withoutLearning = identifyMeters(scan, { meter: "basit", role: "arud" });
   const withLearning = identifyMeters(scan, {
-    meter: "basit",
+    meter: "tawil",
     role: "arud",
     learnedRules: [{
-      meterKey: "basit",
-      footKey: "مستفعلن",
+      meterKey: "tawil",
+      footKey: "مفاعيلن",
       location: "hashw",
-      change: "العقل"
+      change: "الوقص"
     }]
   });
   assert.equal(withoutLearning.candidates.length, 0);
   assert.equal(withLearning.candidates.length, 1);
-  assert.equal(withLearning.candidates[0].parses[0].feet[0].rule, "العقل");
-  assert.equal(withLearning.candidates[0].parses[0].feet[0].license.status, "verified-learned-source");
+  assert.equal(withLearning.candidates[0].parses[0].feet[1].rule, "الوقص");
+  assert.equal(withLearning.candidates[0].parses[0].feet[1].license.status, "verified-learned-source");
 });
