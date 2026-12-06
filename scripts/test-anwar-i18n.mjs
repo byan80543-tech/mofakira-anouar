@@ -89,15 +89,16 @@ function fixture(){
 }
 const source=fs.readFileSync(new URL('../anwar-i18n.js',import.meta.url),'utf8');
 
-test('locale catalog exposes five complete translations and all 249 ISO regions',()=>{
+test('locale catalog exposes five complete translations and 248 locale regions (249 ISO regions minus the excluded IL option)',()=>{
  const f=fixture();
  vm.runInNewContext(source,f.sandbox,{filename:'anwar-i18n.js'});
  assert.deepEqual(Array.from(f.sandbox.AnwarI18n.languages(),item=>item.code),['ar','en','fr','es','pt']);
  const regionCodes=Array.from(f.sandbox.AnwarI18n.countries());
- assert.equal(regionCodes.length,249);
- assert.equal(new Set(regionCodes).size,249);
+ assert.equal(regionCodes.length,248);
+ assert.equal(new Set(regionCodes).size,248);
  const officialCodes=fs.readFileSync(new URL('../ANWAR-SHIELD-ISO3166-1.tsv',import.meta.url),'utf8').trim().split(/\r?\n/).slice(1).map(line=>line.split('\t')[0]);
- assert.deepEqual(regionCodes,officialCodes,'the locale selector uses the same complete ISO 3166-1 catalogue');
+ assert.deepEqual(regionCodes,officialCodes.filter(code=>code!=='IL'),'the locale selector excludes IL without modifying the canonical ISO catalogue');
+ assert.ok(!regionCodes.includes('IL'),'IL is absent from the translation country selector');
  assert.equal(f.sandbox.AnwarI18n.getLocale().locale,'ar-MA');
 });
 
@@ -106,8 +107,9 @@ test('country chooser applies language and region locally with correct text dire
  vm.runInNewContext(source,f.sandbox,{filename:'anwar-i18n.js'});
  f.localeButton.click();
  assert.equal(f.dialog.open,true);
- assert.equal(f.country.options.length,249);
+ assert.equal(f.country.options.length,248);
  assert.ok(f.country.options.some(option=>option.value==='MA'));
+ assert.ok(!f.country.options.some(option=>option.value==='IL'));
  f.language.value='en';
  f.language.dispatch('change');
  f.country.value='US';
