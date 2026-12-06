@@ -57,24 +57,35 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   const trace = [];
   if (!clusters.length) return { bits, trace };
 
-  // Hamzat al-wasl is pronounced only at the beginning of connected speech.
+  // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
-  if (!isFirstWord && clusters[0]?.letter === "ا" && !clusters[0].marks.length) {
-    start = 1;
-  }
-
-  // In al- + solar consonant, the lam is assimilated; the solar letter must
-  // carry shadda in a fully vocalized input.
-  if (clusters[start]?.letter === "ا" && clusters[start + 1]?.letter === "ل") {
-    const next = clusters[start + 2];
+  const hasInitialAl = clusters[0]?.letter === "ا" && clusters[1]?.letter === "ل";
+  if (hasInitialAl) {
+    const next = clusters[2];
     if (next && SUN_LETTERS.has(next.letter)) {
       if (!next.marks.includes("\u0651")) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
-      start += 2;
+      // Keep the initial hamza only at the beginning of the hemistich.
+      start = isFirstWord ? 0 : 2;
+      if (isFirstWord) {
+        bits.push("1");
+        trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
+      }
     } else {
-      // Moon-letter article: alif is wasl after the first word; lam is pronounced.
-      if (!isFirstWord) start += 1;
+      // Moon-letter article: keep alif at the beginning; drop it in wasl.
+      start = isFirstWord ? 0 : 1;
+      if (isFirstWord) {
+        bits.push("1");
+        trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
+      }
+    }
+  } else if (clusters[0]?.letter === "ا" && !clusters[0].marks.length) {
+    if (isFirstWord) {
+      bits.push("1");
+      trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
+    } else {
+      start = 1;
     }
   }
 
@@ -157,7 +168,7 @@ export function scanHemistich(input, options = {}) {
 
   words.forEach((word, index) => {
     const result = scanWord(word, index, index === 0, {
-      pauseAtEnd: options.pauseAtEnd !== false
+      pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1
     }, issues);
     bits.push(...result.bits);
     trace.push(...result.trace);
