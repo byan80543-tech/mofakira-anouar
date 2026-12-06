@@ -641,9 +641,10 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     name: "الخفيف", sourceStatus: "source-attested",
     evidenceIds: ["ateeq-khafif-full-forms-p99-100", "ateeq-khafif-majzu-p102", "qistas-khafif-no-tayy-in-mustafeilun", "ahda-khafif-muaqaba-between-middle-and-final"],
     forms: Object.freeze([
-      cadenceForm("تام", [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
-        [cadence("صحيح", "فاعلاتن"), cadence("محذوف", "فاعلن", "الحذف")],
-        ["التشعيث في الضرب، وفي عروض البيت المصرع فقط؛ الكف في فاعلاتن قبيح شاذ. لا طي ولا خبل في مستفع لن. تطبق المعاقبة على زوجي الأسباب المتجاورين الموثقين."]),
+      cadenceForm("تام",
+        [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن"), cadence("مشعثة في التصريع", "فالاتن", "التشعيث", "first-verse-only")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("محذوف", "فاعلن", "الحذف"), cadence("مشعث", "فالاتن", "التشعيث")],
+        ["التشعيث في الضرب، وفي العروض عند التصريع فقط؛ الكف في فاعلاتن قبيح شاذ. لا طي ولا خبل في مستفع لن. تطبق المعاقبة على زوجي الأسباب المتجاورين الموثقين."]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مستفع لن"), cadence("مخبونة", "متفع لن", "الخبن")],
         [cadence("صحيح", "مستفع لن"), cadence("مخبون مقصور", "متفع لْ", "الخبن والقصر"), cadence("مخبون", "متفع لن", "الخبن")])
     ])
