@@ -7,7 +7,8 @@
  * until it has an explicit, traceable verification record.
  */
 
-export const PROSODY_LEARNING_VERSION = "1.0.0";
+export const PROSODY_LEARNING_VERSION = "1.1.0";
+export const PROSODY_CORPUS_PACKAGE_SCHEMA = 1;
 export const PROSODY_LEARNING_DB_NAME = "anwar-prosody-learning-v1";
 
 export const PROSODY_LEARNING_BOOKS = Object.freeze([
@@ -104,6 +105,69 @@ function normalizePageText(value) {
     .trim();
 }
 
+function inspectCorpusPage(page) {
+  if (page.isBlank) return [];
+  const text = normalizePageText(page.text || "");
+  const findings = [];
+  if (text.length < 10) findings.push("page-text-too-short");
+  if (!/\p{Script=Arabic}/u.test(text)) findings.push("no-arabic-text");
+  const replacementCount = (text.match(/[\uFFFD�□]/gu) || []).length;
+  if (replacementCount > 0) findings.push("ocr-replacement-glyphs");
+  const suspiciousCount = (text.match(/[�□]/gu) || []).length;
+  if (text.length > 0 && suspiciousCount / text.length > 0.01) findings.push("high-ocr-noise");
+  return [...new Set(findings)];
+}
+
+export function parseProsodyBookPackage(input) {
+  let source = input;
+  if (typeof input === "string") {
+    try { source = JSON.parse(input); }
+    catch { throw new TypeError("ملف حزمة الكتاب ليس JSON صالحًا."); }
+  }
+  if (!source || typeof source !== "object" || Array.isArray(source)) throw new TypeError("حزمة الكتاب يجب أن تكون كائنًا منظمًا.");
+  if (source.schemaVersion !== PROSODY_CORPUS_PACKAGE_SCHEMA) throw new TypeError("إصدار بنية حزمة الكتاب غير مدعوم.");
+  const book = assertKnownBook(source.bookId);
+  const edition = String(source.edition || "").trim();
+  if (edition.length < 2 || edition.length > 180) throw new TypeError("يلزم تحديد الطبعة أو النسخة التي يجري استيعابها.");
+  const expectedPageCount = source.expectedPageCount;
+  if (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
+  const sourceFingerprint = String(source.sourceFingerprint || "").trim();
+  if (!/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("يلزم إرفاق بصمة SHA-256 لملف النسخة الأصلي.");
+  if (!Array.isArray(source.pages) || source.pages.length === 0) throw new TypeError("حزمة الكتاب لا تحتوي على صفحات.");
+  const seen = new Set();
+  const pages = source.pages.map((page, index) => {
+    if (!page || typeof page !== "object" || Array.isArray(page)) throw new TypeError("سجل الصفحة رقم " + (index + 1) + " غير صالح.");
+    const pageNumber = page.pageNumber;
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > expectedPageCount) throw new TypeError("رقم صفحة خارج نطاق النسخة المتوقع.");
+    if (seen.has(pageNumber)) throw new TypeError("تكرر رقم الصفحة داخل حزمة الكتاب.");
+    seen.add(pageNumber);
+    const isBlank = page.isBlank === true;
+    const text = normalizePageText(page.text ?? "");
+    if (!isBlank && text.length < 10) throw new TypeError("صفحة غير فارغة بلا نص كافٍ؛ لا تُخفِ الصفحة باعتبارها فارغة.");
+    if (isBlank && text.length > 0) throw new TypeError("الصفحة الموسومة فارغة لا يجوز أن تحتوي نصًا.");
+    return { pageNumber, pageLabel: String(page.pageLabel ?? pageNumber).trim().slice(0, 40), section: String(page.section || "").trim().slice(0, 180), text, isBlank };
+  }).sort((a, b) => a.pageNumber - b.pageNumber);
+  return { schemaVersion: PROSODY_CORPUS_PACKAGE_SCHEMA, bookId: book.id, bookTitle: book.title, author: book.author, edition, publisher: String(source.publisher || "").trim().slice(0, 180), publicationYear: String(source.publicationYear || "").trim().slice(0, 40), sourceFingerprint: String(source.sourceFingerprint || "").trim().slice(0, 128), expectedPageCount, pages };
+}
+
+export function auditProsodyBookPackage(input) {
+  const pack = parseProsodyBookPackage(input);
+  const present = new Set(pack.pages.map(page => page.pageNumber));
+  const missingPageNumbers = [];
+  for (let number = 1; number <= pack.expectedPageCount; number++) if (!present.has(number)) missingPageNumbers.push(number);
+  const pageFindings = pack.pages.map(page => ({ pageNumber: page.pageNumber, findings: inspectCorpusPage(page) })).filter(item => item.findings.length > 0);
+  const nonBlankPages = pack.pages.filter(page => !page.isBlank);
+  const pagesWithoutArabic = pageFindings.filter(item => item.findings.includes("no-arabic-text")).map(item => item.pageNumber);
+  const duplicateTextPages = [];
+  const seenText = new Map();
+  for (const page of nonBlankPages) {
+    const normalized = normalizePageText(page.text).replace(/\s+/gu, " ");
+    if (seenText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenText.get(normalized) });
+    else seenText.set(normalized, page.pageNumber);
+  }
+  const complete = missingPageNumbers.length === 0 && pageFindings.length === 0 && duplicateTextPages.length === 0 && nonBlankPages.length > 0;
+  return { bookId: pack.bookId, edition: pack.edition, expectedPageCount: pack.expectedPageCount, suppliedPageCount: pack.pages.length, missingPageNumbers, pageFindings, pagesWithoutArabic, duplicateTextPages, complete, status: complete ? "complete-page-coverage-clean-text" : "incomplete-or-needs-extraction-review", note: "اكتمال الصفحات وفحص النص لا يثبتان صحة OCR أو صحة الفهم العلمي؛ يلزم تدقيق النص مقابل صور الصفحات ومراجعة المعرفة المستخلصة." };
+}
 function splitPassages(text) {
   const blocks = text.split(/\n\s*\n/gu).map(part => part.trim()).filter(Boolean);
   const sourceBlocks = blocks.length
@@ -140,6 +204,16 @@ async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
     throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
   }
   const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function fingerprintProsodySource(sourceBytes, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle) throw new Error("يتطلب توثيق ملف المصدر دعم SHA-256.");
+  let bytes;
+  if (sourceBytes instanceof ArrayBuffer) bytes = new Uint8Array(sourceBytes);
+  else if (ArrayBuffer.isView(sourceBytes)) bytes = new Uint8Array(sourceBytes.buffer, sourceBytes.byteOffset, sourceBytes.byteLength);
+  else throw new TypeError("مرر بايتات ملف المصدر أو ArrayBuffer لحساب بصمته.");
+  const digest = await cryptoProvider.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -208,16 +282,22 @@ export async function prepareProsodyBookIngestion(bookId, pages, options = {}) {
     if (seenPages.has(pageNumber)) throw new TypeError("لا يجوز تكرار رقم الصفحة في الدفعة نفسها.");
     seenPages.add(pageNumber);
 
-    const text = normalizePageText(inputPage.text);
-    if (text.length < 10) throw new TypeError("إحدى الصفحات فارغة أو قصيرة أكثر من اللازم.");
+    const isBlank = inputPage.isBlank === true;
+    const text = normalizePageText(inputPage.text ?? "");
+    if (!isBlank && text.length < 10) throw new TypeError("إحدى الصفحات فارغة أو قصيرة أكثر من اللازم؛ يجب التصريح بالصفحة البيضاء صراحة.");
+    if (isBlank && text.length > 0) throw new TypeError("الصفحة البيضاء المصرح بها لا يجوز أن تحتوي نصًا.");
     const contentHash = await sha256Hex(text, options.crypto);
     const page = {
       id: bookId + ":" + pageNumber,
       bookId,
       bookTitle: book.title,
       author: book.author,
+      edition: String(options.edition || "").trim().slice(0, 180),
       pageNumber,
+      pageLabel: String(inputPage.pageLabel ?? pageNumber).trim().slice(0, 40),
       section: String(inputPage.section || "").trim().slice(0, 180),
+      isBlank,
+      extractionFindings: inspectCorpusPage({ isBlank, text }),
       text,
       contentHash,
       characterCount: [...text].length,
@@ -432,34 +512,74 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
 
   return Object.freeze({
     async ingestBookPages(bookId, pages, options = {}) {
-      const bundle = await prepareProsodyBookIngestion(bookId, pages, options);
+      assertKnownBook(bookId);
+      const prior = (await store.listProgress()).find(item => item.bookId === bookId);
+      const edition = String(options.edition ?? prior?.edition ?? "").trim().slice(0, 180);
+      const expectedPageCount = options.expectedPageCount ?? prior?.expectedPageCount ?? null;
+      const sourceFingerprint = String(options.sourceFingerprint ?? prior?.sourceFingerprint ?? "").trim().slice(0, 128);
+      if (expectedPageCount !== null && (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000)) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
+      if (Number.isSafeInteger(expectedPageCount) && edition.length < 2) throw new TypeError("لا يمكن إعلان اكتمال نسخة بلا تعريف واضح لطبعتها.");
+      if (Number.isSafeInteger(expectedPageCount) && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("يلزم تثبيت بصمة SHA-256 لملف النسخة قبل استيعابها كاملة.");
+      if (sourceFingerprint && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("بصمة ملف المصدر يجب أن تكون SHA-256 بصيغة سداسية.");
+      if (Number.isSafeInteger(expectedPageCount) && pages.some(page => page.pageNumber > expectedPageCount)) throw new TypeError("إحدى الصفحات تتجاوز العدد المعلن لصفحات النسخة.");
+      if (prior?.edition && edition && prior.edition !== edition) throw new Error("لا يجوز خلط طبعتين من الكتاب في فهرس واحد؛ ابدأ مجموعة استيعاب مستقلة للطبعة الجديدة.");
+      if (prior?.expectedPageCount && expectedPageCount && prior.expectedPageCount !== expectedPageCount) throw new Error("عدد صفحات النسخة لا يطابق بيان الاستيعاب السابق.");
+      if (prior?.sourceFingerprint && sourceFingerprint && prior.sourceFingerprint !== sourceFingerprint) throw new Error("بصمة ملف المصدر تغيرت؛ لا تخلط صفحات من ملفين مختلفين.");
+      const bundle = await prepareProsodyBookIngestion(bookId, pages, { ...options, edition });
       await store.commitIngestion(bundle);
-
-      // Progress is cumulative across multiple page batches and replaces for
-      // a page only when that page is re-imported with a new content hash.
-      const [allPages, allCandidates] = await Promise.all([
-        store.listPages(bookId),
-        store.listCandidates(bookId)
-      ]);
+      const [allPages, allCandidates] = await Promise.all([store.listPages(bookId), store.listCandidates(bookId)]);
+      const missingPageNumbers = Number.isSafeInteger(expectedPageCount)
+        ? Array.from({ length: expectedPageCount }, (_, index) => index + 1).filter(number => !allPages.some(page => page.pageNumber === number))
+        : [];
+      const extractionFindings = allPages.filter(page => (page.extractionFindings || []).length > 0)
+        .map(page => ({ pageNumber: page.pageNumber, findings: page.extractionFindings }));
+      const seenPageText = new Map();
+      const duplicateTextPages = [];
+      for (const page of allPages.filter(item => !item.isBlank)) {
+        const normalized = normalizePageText(page.text).replace(/\s+/gu, " ");
+        if (seenPageText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenPageText.get(normalized) });
+        else seenPageText.set(normalized, page.pageNumber);
+      }
+      const complete = Number.isSafeInteger(expectedPageCount) && allPages.length === expectedPageCount && missingPageNumbers.length === 0
+        && extractionFindings.length === 0 && duplicateTextPages.length === 0 && allPages.some(page => !page.isBlank);
       const cumulativeProgress = {
-        bookId,
-        bookTitle: bundle.bookTitle,
-        pageCount: allPages.length,
+        bookId, bookTitle: bundle.bookTitle, edition: edition || null, expectedPageCount,
+        sourceFingerprint: sourceFingerprint || null, pageCount: allPages.length,
         totalCharacters: allPages.reduce((sum, page) => sum + page.characterCount, 0),
-        candidateCount: allCandidates.length,
-        lastIndexedVersion: PROSODY_LEARNING_VERSION,
-        status: "indexed-needs-knowledge-review"
+        candidateCount: allCandidates.length, missingPageNumbers, extractionFindings, duplicateTextPages,
+        completionPercent: Number.isSafeInteger(expectedPageCount)
+          ? Math.round((allPages.length / expectedPageCount) * 1000) / 10 : null,
+        corpusStatus: complete ? "complete-pending-knowledge-review"
+          : Number.isSafeInteger(expectedPageCount) ? "partial-or-needs-text-review" : "extent-not-verified",
+        lastIndexedVersion: PROSODY_LEARNING_VERSION, status: "indexed-needs-knowledge-review"
       };
       await store.updateProgress(cumulativeProgress);
       return {
-        bookId,
-        bookTitle: bundle.bookTitle,
-        pagesRead: cumulativeProgress.pageCount,
-        pagesAddedOrReplaced: bundle.pages.length,
-        charactersIndexed: cumulativeProgress.totalCharacters,
-        knowledgeCandidates: cumulativeProgress.candidateCount,
-        status: cumulativeProgress.status
+        bookId, bookTitle: bundle.bookTitle, pagesRead: cumulativeProgress.pageCount,
+        pagesAddedOrReplaced: bundle.pages.length, expectedPageCount, missingPageNumbers,
+        completionPercent: cumulativeProgress.completionPercent, corpusStatus: cumulativeProgress.corpusStatus,
+        extractionFindings, duplicateTextPages, charactersIndexed: cumulativeProgress.totalCharacters,
+        knowledgeCandidates: cumulativeProgress.candidateCount, status: cumulativeProgress.status
       };
+    },
+
+    async ingestBookPackage(input) {
+      const pack = parseProsodyBookPackage(input);
+      const audit = auditProsodyBookPackage(pack);
+      const result = await this.ingestBookPages(pack.bookId, pack.pages, {
+        edition: pack.edition, expectedPageCount: pack.expectedPageCount, sourceFingerprint: pack.sourceFingerprint
+      });
+      return { ...result, packageAudit: audit };
+    },
+
+    async finalizeBookImport(bookId) {
+      assertKnownBook(bookId);
+      const progress = await this.getProgress();
+      const book = progress.books.find(item => item.bookId === bookId);
+      return { bookId, complete: book.corpusStatus === "complete-pending-knowledge-review",
+        corpusStatus: book.corpusStatus, pagesRead: book.pagesRead, expectedPageCount: book.expectedPageCount,
+        missingPageNumbers: book.missingPageNumbers, extractionFindings: book.extractionFindings,
+        canStartKnowledgeReview: book.corpusStatus === "complete-pending-knowledge-review" };
     },
 
     async getProgress() {
@@ -474,6 +594,13 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
           pagesRead: progress?.pageCount ?? 0,
           charactersIndexed: progress?.totalCharacters ?? 0,
           knowledgeCandidates: progress?.candidateCount ?? 0,
+          edition: progress?.edition ?? null,
+          expectedPageCount: progress?.expectedPageCount ?? null,
+          missingPageNumbers: progress?.missingPageNumbers ?? [],
+          extractionFindings: progress?.extractionFindings ?? [],
+          duplicateTextPages: progress?.duplicateTextPages ?? [],
+          completionPercent: progress?.completionPercent ?? null,
+          corpusStatus: progress?.corpusStatus ?? "not-imported",
           status: progress?.status ?? "not-ingested"
         };
       });

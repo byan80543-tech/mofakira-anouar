@@ -8,9 +8,13 @@ import {
   extractProsodyLearningCandidates,
   prepareProsodyBookIngestion,
   createMemoryProsodyLearningStore,
-  createProsodyLearningEngine
+  createProsodyLearningEngine,
+  parseProsodyBookPackage,
+  auditProsodyBookPackage,
+  fingerprintProsodySource
 } from "./anwar-prosody-learning.js";
 
+const sourceHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في البحور والزحافات والعلل والقافية والتقطيع الشعري.";
 
 test("the learning corpus is restricted to exactly the seven approved books", () => {
@@ -193,4 +197,86 @@ test("topic taxonomy is finite and each candidate topic belongs to it", async ()
   for (const candidate of prepared.candidates) {
     for (const topicId of candidate.topicIds) assert.ok(known.has(topicId));
   }
+});
+
+test("binary source fingerprints are stable for ArrayBuffer and typed-array inputs", async () => {
+  const bytes = new TextEncoder().encode("anwar-prosody-source");
+  const fromView = await fingerprintProsodySource(bytes);
+  const fromBuffer = await fingerprintProsodySource(bytes.buffer);
+  assert.match(fromView, /^[a-f0-9]{64}$/u);
+  assert.equal(fromView, fromBuffer);
+});
+test("book packages preserve edition metadata and reject page-number gaps during audit", () => {
+  const pack = parseProsodyBookPackage({
+    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 3, sourceFingerprint: sourceHash,
+    pages: [
+      { pageNumber: 1, pageLabel: "أ", text: page },
+      { pageNumber: 3, pageLabel: "1", section: "البحور", text: page + " وتختلف صور البحور في مواضع العروض والضرب." }
+    ]
+  });
+  assert.equal(pack.pages[0].pageLabel, "أ");
+  const audit = auditProsodyBookPackage(pack);
+  assert.equal(audit.complete, false);
+  assert.deepEqual(audit.missingPageNumbers, [2]);
+  assert.equal(audit.status, "incomplete-or-needs-extraction-review");
+});
+
+test("book packages reject unapproved sources, duplicate pages and hidden empty pages", () => {
+  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "outside-book", edition: "طبعة", expectedPageCount: 1, pages: [{ pageNumber: 1, text: page }] }), /الكتب السبعة المحددة/u);
+  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, sourceFingerprint: sourceHash, pages: [{ pageNumber: 1, text: page }, { pageNumber: 1, text: page }] }), /تكرر رقم الصفحة/u);
+  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, sourceFingerprint: sourceHash, pages: [{ pageNumber: 1, text: "" }] }), /لا تُخفِ الصفحة/u);
+});
+
+test("declared blank pages are retained in page coverage without being indexed as text", async () => {
+  const prepared = await prepareProsodyBookIngestion("mizan-al-dhahab", [
+    { pageNumber: 1, text: page }, { pageNumber: 2, isBlank: true, text: "" }
+  ]);
+  assert.equal(prepared.pages[1].isBlank, true);
+  assert.equal(prepared.pages[1].characterCount, 0);
+  assert.deepEqual(prepared.pages[1].extractionFindings, []);
+});
+
+test("incremental book-package ingestion never calls a partial edition complete", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  const first = await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash });
+  assert.equal(first.corpusStatus, "partial-or-needs-text-review");
+  assert.deepEqual(first.missingPageNumbers, [2]);
+  const final = await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page + " ويتناول هذا الموضع القافية والروي والردف." }]);
+  assert.equal(final.corpusStatus, "complete-pending-knowledge-review");
+  assert.deepEqual(final.missingPageNumbers, []);
+  const finalized = await engine.finalizeBookImport("mizan-al-dhahab");
+  assert.equal(finalized.complete, true);
+  assert.equal(finalized.canStartKnowledgeReview, true);
+});
+
+test("a book index refuses to mix editions or source fingerprints", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "الطبعة الأولى", expectedPageCount: 2, sourceFingerprint: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" });
+  await assert.rejects(engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page }], { edition: "الطبعة الثانية" }), /خلط طبعتين/u);
+  await assert.rejects(engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page }], { sourceFingerprint: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }), /بصمة ملف المصدر تغيرت/u);
+});
+
+test("the JSON book-package entry point returns an audit and complete corpus status", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  const result = await engine.ingestBookPackage({
+    schemaVersion: 1, bookId: "ahda-sabil", edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash,
+    pages: [
+      { pageNumber: 1, text: page },
+      { pageNumber: 2, text: page + " وفي هذا الباب تفصيل التفعيلات والعلل والقوافي." }
+    ]
+  });
+  assert.equal(result.packageAudit.complete, true);
+  assert.equal(result.corpusStatus, "complete-pending-knowledge-review");
+  assert.equal(result.pagesRead, 2);
+});
+
+test("corpus audits detect repeated page text and reject malformed source fingerprints", () => {
+  const duplicate = {
+    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash,
+    pages: [{ pageNumber: 1, text: page }, { pageNumber: 2, text: page }]
+  };
+  const audit = auditProsodyBookPackage(duplicate);
+  assert.equal(audit.complete, false);
+  assert.deepEqual(audit.duplicateTextPages, [{ pageNumber: 2, duplicatesPageNumber: 1 }]);
+  assert.throws(() => parseProsodyBookPackage({ ...duplicate, sourceFingerprint: "not-a-hash" }), /SHA-256/u);
 });
