@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PROSODY_STUDY_BOOK_COVERAGE, PROSODY_STUDY_ENTRIES, getProsodyStudyEntries, getProsodyStudyCoverage } from "./anwar-prosody-study-ledger.js";
 import {
   getFreeProsodySources,
   getFreeProsodySource,
@@ -59,4 +60,45 @@ test("study notes preserve source location and cannot mutate active rules", () =
   assert.equal(note.status, "hypothesis-needs-review");
   assert.equal(note.canChangeRuntimeRules, false);
   assert.throws(() => createProsodyStudyNote({ bookId: "outside", pageNumber: 1, claim: "قاعدة عروضية طويلة بما يكفي" }), /الكتب السبعة/u);
+});
+
+test("the source-study ledger covers exactly the seven approved books", () => {
+  const coverage = getProsodyStudyCoverage();
+  assert.equal(coverage.length, 7);
+  assert.deepEqual(new Set(coverage.map(item => item.bookId)), new Set([
+    "mizan-al-dhahab", "ahda-sabil", "ilm-al-arud-wa-alqafiya",
+    "musiqat-al-shiir", "fann-al-taqti-al-shiri",
+    "al-kafi-fi-al-arud-wa-alqawafi", "al-qistas-fi-ilm-al-arud"
+  ]));
+  assert.equal(PROSODY_STUDY_BOOK_COVERAGE.length, 7);
+});
+
+test("all study claims retain book locators and remain excluded from runtime rules", () => {
+  assert.ok(PROSODY_STUDY_ENTRIES.length >= 12);
+  for (const entry of PROSODY_STUDY_ENTRIES) {
+    assert.ok(PROSODY_STUDY_BOOK_COVERAGE.some(book => book.bookId === entry.bookId));
+    assert.ok(entry.locator && entry.locator.type && (entry.locator.page || entry.locator.from || entry.locator.label));
+    assert.ok(entry.sourceUrls.length > 0);
+    assert.equal(entry.runtimeEligible, false);
+    assert.match(entry.reviewStatus, /review|reconciliation/u);
+  }
+});
+
+test("study ledger filters by approved book, meter and topic without mutating source records", () => {
+  const first = getProsodyStudyEntries({ meterKey: "tawil" });
+  assert.ok(first.length >= 2);
+  assert.ok(first.every(entry => entry.meterKey === "tawil"));
+  const byBook = getProsodyStudyEntries({ bookId: "ilm-al-arud-wa-alqafiya" });
+  assert.ok(byBook.length > 0 && byBook.every(entry => entry.bookId === "ilm-al-arud-wa-alqafiya"));
+  const copy = getProsodyStudyEntries({ meterKey: "tawil" });
+  copy[0].claim = "تعديل اختباري";
+  assert.notEqual(getProsodyStudyEntries({ meterKey: "tawil" })[0].claim, "تعديل اختباري");
+});
+
+test("source registry points to readable text for the books where verified text access exists", () => {
+  const ateeq = getFreeProsodySource("ilm-al-arud-wa-alqafiya");
+  const fann = getFreeProsodySource("fann-al-taqti-al-shiri");
+  assert.equal(ateeq.url, "https://turath.io/book/11298");
+  assert.equal(fann.pages, 160);
+  assert.match(fann.edition, /1962/u);
 });
