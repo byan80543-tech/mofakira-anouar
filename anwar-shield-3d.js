@@ -351,6 +351,7 @@
   const forms=normalizeForms(raw);
   let reviewMatch=null;
   for(const rule of RULES){
+   if(rule.htmlOnly&&!htmlContext)continue;
    for(const form of forms){
     rule.re.lastIndex=0;
     if(!rule.re.test(form))continue;
