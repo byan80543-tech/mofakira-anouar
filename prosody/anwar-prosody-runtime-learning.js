@@ -69,7 +69,7 @@ function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
   return { ...candidate, learningEvidence: evidence };
 }
 
-export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "ready") {
+export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "ready", progress = null) {
   const verifiedKnowledge = getRuntimeRules(snapshot);
   const candidates = result.reasoning?.commonCandidates ?? result.reasoning?.candidates ?? [];
   const enriched = candidates.map(candidate => attachKnowledgeToCandidate(candidate, verifiedKnowledge));
@@ -93,6 +93,9 @@ export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "
       status: availability,
       approvedSourceCount: snapshot?.approvedSourceIds?.length ?? PROSODY_LEARNING_BOOKS.length,
       verifiedKnowledgeCount: snapshot?.verifiedKnowledge?.length ?? 0,
+      booksRead: progress?.ingestedBookCount ?? 0,
+      pagesRead: progress?.totalPagesRead ?? 0,
+      pendingCandidates: progress?.pendingCandidates ?? 0,
       applicableRuleCount: evidenceCount,
       applicableEvidence: enriched.flatMap(candidate => candidate.learningEvidence.map(item => ({
         meter: candidate.name,
@@ -111,17 +114,20 @@ export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "
 async function loadLearningContext() {
   const initialized = await getLearningInitialization();
   if (!initialized.available || !initialized.engine) {
-    return { availability: "unavailable", snapshot: null, learnedRules: [] };
+    return { availability: "unavailable", snapshot: null, progress: null, learnedRules: [] };
   }
-  const snapshot = await initialized.engine.getVerifiedKnowledgeSnapshot();
-  return { availability: "ready", snapshot, learnedRules: getRuntimeRules(snapshot) };
+  const [snapshot, progress] = await Promise.all([
+    initialized.engine.getVerifiedKnowledgeSnapshot(),
+    initialized.engine.getProgress()
+  ]);
+  return { availability: "ready", snapshot, progress, learnedRules: getRuntimeRules(snapshot) };
 }
 
 async function runWithLearning(analyze) {
   try {
     const context = await loadLearningContext();
     const result = analyze(context.learnedRules);
-    return applyVerifiedProsodyKnowledge(result, context.snapshot, context.availability);
+    return applyVerifiedProsodyKnowledge(result, context.snapshot, context.availability, context.progress);
   } catch (error) {
     const result = analyze([]);
     const enriched = applyVerifiedProsodyKnowledge(result, null, "error");
@@ -145,7 +151,7 @@ export async function analyzePoemWithLearning(verses, options = {}) {
     if (report.status === "empty") return { ...report, learning: { status: "not-needed", applicableRuleCount: 0 } };
     const analyses = report.verses.map(item => ({
       ...item,
-      analysis: applyVerifiedProsodyKnowledge(item.analysis, context.snapshot, context.availability)
+      analysis: applyVerifiedProsodyKnowledge(item.analysis, context.snapshot, context.availability, context.progress)
     }));
     const applicableRuleCount = analyses.reduce((sum, item) => sum + (item.analysis.learning?.applicableRuleCount ?? 0), 0);
     const verifiedKnowledgeCount = context.snapshot?.verifiedKnowledge?.length ?? 0;
@@ -155,6 +161,9 @@ export async function analyzePoemWithLearning(verses, options = {}) {
       learning: {
         status: context.availability,
         verifiedKnowledgeCount,
+        booksRead: context.progress?.ingestedBookCount ?? 0,
+        pagesRead: context.progress?.totalPagesRead ?? 0,
+        pendingCandidates: context.progress?.pendingCandidates ?? 0,
         applicableRuleCount,
         mode: "verified-rules-in-meter-matcher",
         explanation: applicableRuleCount
