@@ -428,18 +428,21 @@ export function identifyMeters(scan, options = {}) {
   if (!candidates.length) {
     nearMatches = meters.map(meter => {
       let best = null;
-      for (const path of generateMeterPaths(meter)) {
-        const aligned = alignPatterns(scan.pattern, path.pattern);
-        if (!best || aligned.distance < best.distance) {
-          best = {
-            key: meter.key,
-            name: meter.name,
-            distance: aligned.distance,
-            score: Math.max(0, 1 - aligned.distance / Math.max(scan.pattern.length, path.pattern.length, 1)),
-            expectedPattern: path.pattern,
-            feet: path.feet,
-            differences: aligned.differences
-          };
+      for (const reading of readings) {
+        for (const path of generateMeterPaths(meter)) {
+          const aligned = alignPatterns(reading.pattern, path.pattern);
+          if (!best || aligned.distance < best.distance) {
+            best = {
+              key: meter.key,
+              name: meter.name,
+              distance: aligned.distance,
+              score: Math.max(0, 1 - aligned.distance / Math.max(reading.pattern.length, path.pattern.length, 1)),
+              expectedPattern: path.pattern,
+              endingMode: reading.mode,
+              feet: path.feet,
+              differences: aligned.differences
+            };
+          }
         }
       }
       return best;
