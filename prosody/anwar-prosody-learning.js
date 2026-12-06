@@ -270,16 +270,22 @@ export async function prepareProsodyBookIngestion(bookId, pages, options = {}) {
     if (seenPages.has(pageNumber)) throw new TypeError("لا يجوز تكرار رقم الصفحة في الدفعة نفسها.");
     seenPages.add(pageNumber);
 
-    const text = normalizePageText(inputPage.text);
-    if (text.length < 10) throw new TypeError("إحدى الصفحات فارغة أو قصيرة أكثر من اللازم.");
+    const isBlank = inputPage.isBlank === true;
+    const text = normalizePageText(inputPage.text ?? "");
+    if (!isBlank && text.length < 10) throw new TypeError("إحدى الصفحات فارغة أو قصيرة أكثر من اللازم؛ يجب التصريح بالصفحة البيضاء صراحة.");
+    if (isBlank && text.length > 0) throw new TypeError("الصفحة البيضاء المصرح بها لا يجوز أن تحتوي نصًا.");
     const contentHash = await sha256Hex(text, options.crypto);
     const page = {
       id: bookId + ":" + pageNumber,
       bookId,
       bookTitle: book.title,
       author: book.author,
+      edition: String(options.edition || "").trim().slice(0, 180),
       pageNumber,
+      pageLabel: String(inputPage.pageLabel ?? pageNumber).trim().slice(0, 40),
       section: String(inputPage.section || "").trim().slice(0, 180),
+      isBlank,
+      extractionFindings: inspectCorpusPage({ isBlank, text }),
       text,
       contentHash,
       characterCount: [...text].length,
