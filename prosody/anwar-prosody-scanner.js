@@ -205,16 +205,16 @@ export function scanHemistich(input, options = {}) {
 
 // The ten classical feet and their canonical binary patterns.
 export const FOOT_CATALOG = Object.freeze({
-  faulun: { name: "فعولن", pattern: "11010" },
-  failun: { name: "فاعلن", pattern: "10110" },
-  mafailun: { name: "مفاعيلن", pattern: "1101010" },
-  mustafilun: { name: "مستفعلن", pattern: "1010110" },
-  mutafailun: { name: "متفاعلن", pattern: "1110110" },
-  mafaalatun: { name: "مفاعلتن", pattern: "1101110" },
-  mafoolatu: { name: "مفعولاتُ", pattern: "1010101" },
-  failatun: { name: "فاعلاتن", pattern: "1011010" },
-  mustafeilun: { name: "مستفعِ لن", pattern: "1010110" },
-  failatun_mafruq: { name: "فاعِ لاتن", pattern: "1011010" }
+  faulun: { name: "فعولن", pattern: "11010", endingUnit: "sabab_khafif" },
+  failun: { name: "فاعلن", pattern: "10110", endingUnit: "watad_majmu" },
+  mafailun: { name: "مفاعيلن", pattern: "1101010", endingUnit: "sabab_khafif" },
+  mustafilun: { name: "مستفعلن", pattern: "1010110", endingUnit: "watad_majmu" },
+  mutafailun: { name: "متفاعلن", pattern: "1110110", endingUnit: "watad_majmu" },
+  mafaalatun: { name: "مفاعلتن", pattern: "1101110", endingUnit: "sabab_khafif" },
+  mafoolatu: { name: "مفعولاتُ", pattern: "1010101", endingUnit: "watad_mafruq" },
+  failatun: { name: "فاعلاتن", pattern: "1011010", endingUnit: "sabab_khafif" },
+  mustafeilun: { name: "مستفعِ لن", pattern: "1010110", endingUnit: "sabab_khafif" },
+  failatun_mafruq: { name: "فاعِ لاتن", pattern: "1011010", endingUnit: "sabab_khafif" }
 });
 
 // Canonical half-line forms. These are starting grammars, not an exhaustive
@@ -257,15 +257,32 @@ function footVariants(footKey, position, count) {
   if (["mustafilun", "mafoolatu"].includes(footKey)) addDelete(3, "الطي");
   if (["faulun", "mafailun"].includes(footKey)) addDelete(4, "القبض");
   if (["mafailun", "failatun", "mustafeilun"].includes(footKey)) addDelete(6, "الكف");
-  if (footKey === "mutafailun") addTaskeen(1, "الإضمار");
-  if (footKey === "mafaalatun") addTaskeen(4, "العصب");
+  if (footKey === "mutafailun") {
+    addTaskeen(1, "الإضمار");
+    addDelete(1, "الوقص");
+    const idmar = base.slice(0, 1) + "0" + base.slice(2);
+    if (idmar[3] === "0") variants.push({ pattern: idmar.slice(0, 3) + idmar.slice(4), rule: "الخزل" });
+  }
+  if (footKey === "mafaalatun") {
+    addTaskeen(4, "العصب");
+    addDelete(4, "العقل");
+  }
+  if (footKey === "mustafilun" || footKey === "mafoolatu") {
+    const afterKhabn = base[1] === "0" ? base.slice(0, 1) + base.slice(2) : base;
+    if (afterKhabn[3] === "0") variants.push({ pattern: afterKhabn.slice(0, 3) + afterKhabn.slice(4), rule: "الخبل" });
+  }
 
-  // Ending-only cadences. The exact licensing depends on meter and position;
-  // matches are therefore presented as candidates pending scholar-reviewed rules.
+  // Cadence changes are admitted only where the foot's final structural unit
+  // licenses them. Meter-position licensing is still checked in later grammar work.
   if (position === count - 1) {
-    if (base.endsWith("10")) variants.push({ pattern: base.slice(0, -2), rule: "الحذف (احتمال)" });
-    if (base.endsWith("110")) variants.push({ pattern: base.slice(0, -2) + "0", rule: "القطع (احتمال)" });
-    if (base.endsWith("10")) variants.push({ pattern: base.slice(0, -1), rule: "القصر (احتمال)" });
+    const endingUnit = FOOT_CATALOG[footKey].endingUnit;
+    if (endingUnit === "sabab_khafif" && base.endsWith("10")) {
+      variants.push({ pattern: base.slice(0, -2), rule: "الحذف (احتمال)" });
+      variants.push({ pattern: base.slice(0, -1), rule: "القصر (احتمال)" });
+    }
+    if (endingUnit === "watad_majmu" && base.endsWith("110")) {
+      variants.push({ pattern: base.slice(0, -2) + "0", rule: "القطع (احتمال)" });
+    }
     if (footKey === "mutafailun") variants.push({ pattern: base.slice(0, -3), rule: "الحذذ (احتمال)" });
     if (footKey === "mafaalatun") variants.push({ pattern: "11010", rule: "القطف (احتمال)" });
   }
