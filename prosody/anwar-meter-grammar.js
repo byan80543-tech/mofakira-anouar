@@ -8,13 +8,22 @@
  */
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
+import { PROSODY_FREE_SOURCES } from "./anwar-prosody-mentor.js";
+
+const FREE_SOURCE_BY_ID = new Map(PROSODY_FREE_SOURCES.map(source => [source.bookId, source]));
 
 export const PROSODY_RULE_SOURCES = Object.freeze(Object.fromEntries(
-  PROSODY_LEARNING_BOOKS.map(book => [book.id, Object.freeze({
-    title: book.title,
-    author: book.author,
-    scope: "مصدر التعلم المعتمد. لا تُنسب إليه قاعدة محددة حتى توثق إحالة الصفحة وتراجع علميًا."
-  })])
+  PROSODY_LEARNING_BOOKS.map(book => {
+    const source = FREE_SOURCE_BY_ID.get(book.id);
+    return [book.id, Object.freeze({
+      title: book.title,
+      author: book.author,
+      url: source?.textAccessUrl || source?.url || "",
+      catalogUrl: source?.url || "",
+      access: source?.access || "free-access-path-not-confirmed",
+      scope: "مصدر التعلم المعتمد. لا تُنسب إليه قاعدة محددة حتى توثق إحالة الصفحة وتراجع علميًا."
+    })];
+  })
 ));
 
 const license = (rule, location, note, meterKey, footKey) => {
