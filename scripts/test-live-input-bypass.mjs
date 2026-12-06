@@ -254,12 +254,12 @@ try {
       value: Object.freeze({
         version,
         bypassedByTest: true,
-        inspect: () => Object.freeze({blocked:false,status:'clean',id:null,version:'0.9.0'}),
+        inspect: () => Object.freeze({blocked:false,status:'clean',id:null,version}),
         normalize: value => String(value == null ? '' : value),
         getReviewLog: () => []
       })
     });
-  });
+  }, shieldVersion);
 
   const response = await page.goto(target, { waitUntil:'domcontentloaded', timeout:30000 });
   assert(response, 'Published page returned no response.');
