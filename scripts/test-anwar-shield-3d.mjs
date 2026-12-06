@@ -20,13 +20,13 @@ const semanticFamilies = sandbox.__ANWAR_SEMANTIC_TEST_FIXTURES__;
 assert.ok(Array.isArray(semanticFamilies), 'Semantic phrase fixtures must be available only in this isolated test sandbox.');
 const shield=sandbox.AnwarShield3D;
 
-test('version',()=>assert.equal(shield.version,'0.12.1'));
+test('version',()=>assert.equal(shield.version,'0.12.2'));
 
 test('upgrades a previously loaded 0.9.0 shield instance',()=>{
  const legacySandbox={...sandbox,AnwarShield3D:{version:'0.9.0'}};
  legacySandbox.globalThis=legacySandbox;
  vm.runInNewContext(source,legacySandbox,{filename:'anwar-shield-3d.js'});
- assert.equal(legacySandbox.AnwarShield3D.version,'0.12.1');
+ assert.equal(legacySandbox.AnwarShield3D.version,'0.12.2');
 });
 test('rejects invisible-only payloads while preserving visible Arabic and ordinary whitespace',()=>{
  for(const value of [
@@ -59,9 +59,9 @@ test('blocks rich HTML clipboard fragments whose only text is invisible Unicode'
   assert.equal(shield.inspect(value).status,'clean',value);
  }
 });
-test('blocks isolated attack vocabulary',()=>{
+test('allows isolated attack vocabulary for security education',()=>{
  for(const value of ['XSS','xss','SQL Injection','RCE','CSRF','SSRF','XXE','SSTI','LFI','RFI','Path Traversal','Prototype Pollution','Phishing','Reverse Shell','LDAP Injection','NoSQL Injection','Command Injection']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
 });
 test('blocks executable payload forms but permits benign technology names',()=>{
@@ -72,9 +72,9 @@ test('blocks executable payload forms but permits benign technology names',()=>{
   assert.equal(shield.inspect(value).status,'clean',value);
  }
 });
-test('blocks standalone dangerous SQL and shell keywords, but not substrings',()=>{
+test('allows standalone SQL and shell words while still detecting composed payloads',()=>{
  for(const value of ['SELECT','UNION','DROP','INSERT','UPDATE','DELETE','cat','ls','whoami','wget','curl','alert(1)']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
  for(const value of ['selected','category','island','curly prose','JavaScript']){
   assert.equal(shield.inspect(value).status,'clean',value);
@@ -178,7 +178,7 @@ test('detects stealth Unicode controls without altering ordinary writing',()=>{
 });
 
 
-test('blocks Arabic attack intent across spelling, diacritics and separators',()=>{
+test('reviews Arabic attack-intent phrases without blocking discussion',()=>{
  for(const value of [
   'تجاوز الحماية',
   'تَجاوُزُ الحِمايَة',
@@ -200,12 +200,12 @@ test('blocks Arabic attack intent across spelling, diacritics and separators',()
   'تهريب بيانات المستخدمين',
   'محو سجلات الدخول'
  ]){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
 });
-test('blocks spaced, punctuated and homoglyph attack variants',()=>{
+test('reviews spaced, punctuated and homoglyph attack language',()=>{
  for(const value of ['x.s.s','хѕѕ','s.q.l injection','S Q L Injection','bypass-security','session.hijacking','steal-secrets']){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
 });
 test('does not block ordinary Arabic or neutral technical writing',()=>{
@@ -413,7 +413,7 @@ test('contenteditable: restores the last clean DOM snapshot if beforeinput is by
  assert.equal(editor.textContent,'السطر السليم','the editor is rolled back to its last clean DOM snapshot');
 });
 
-test('blocks multilingual attack intent across major writing systems',()=>{
+test('reviews multilingual attack-intent phrases without blocking writing',()=>{
  for(const value of [
   'contourner la sécurité','eludir la seguridad','sicherheitskontrollen umgehen',
   'aggirare la sicurezza','contornar a segurança','обойти защиту','绕过安全机制',
@@ -424,27 +424,27 @@ test('blocks multilingual attack intent across major writing systems',()=>{
   'robo de contraseñas','passwörter stehlen','roubo de senhas','кража паролей','窃取密码','パスワード窃取','비밀번호 탈취',
   'exfiltración de datos','exfiltration de données','Datenexfiltration','эксфильтрация данных','数据外泄','データ流出','데이터 유출'
  ]){
-  assert.equal(shield.inspect(value).status,'blocked',value);
+  assert.equal(shield.inspect(value).status,'review',value);
  }
 });
-test('every configured multilingual attack phrase is blocked, including zero-width obfuscation',()=>{
+test('every configured multilingual attack phrase is review-only, including zero-width obfuscation',()=>{
  let tested=0;
  for(const family of semanticFamilies){
   assert.ok(family && typeof family.id==='string' && Array.isArray(family.phrases),
    'Each semantic family must expose a stable identifier and phrase list.');
   for(const phrase of family.phrases){
-   assert.equal(shield.inspect(phrase).status,'blocked',family.id+': '+phrase);
+   assert.equal(shield.inspect(phrase).status,'review',family.id+': '+phrase);
    const obfuscated=Array.from(phrase).join('\u200B');
-   assert.equal(shield.inspect(obfuscated).status,'blocked',family.id+' (zero-width): '+phrase);
+   assert.equal(shield.inspect(obfuscated).status,'review',family.id+' (zero-width): '+phrase);
    tested++;
   }
  }
  assert.ok(tested>=150,'The multilingual matrix should cover the complete declared phrase inventory.');
 });
-test('normalizes mixed-script homoglyphs before multilingual matching',()=>{
- assert.equal(shield.inspect('cоntourner la sécurité').status,'blocked');
- assert.equal(shield.inspect('cοntourner la sécurité').status,'blocked');
- assert.equal(shield.inspect('хѕѕ').status,'blocked');
+test('normalizes mixed-script homoglyphs before non-blocking multilingual review',()=>{
+ assert.equal(shield.inspect('cоntourner la sécurité').status,'review');
+ assert.equal(shield.inspect('cοntourner la sécurité').status,'review');
+ assert.equal(shield.inspect('хѕѕ').status,'review');
 });
 test('blocks uncommon language-independent exploit signatures and reviews infrastructure or AI indicators',()=>{
  for(const value of [
@@ -552,13 +552,13 @@ test('ordinary global place names and security education remain clean',()=>{
   assert.equal(shield.inspect(value).status,'clean',value);
  }
 });
-test('selected attack-intent phrases cover additional scripts without flagging nearby neutral text',()=>{
+test('reviews selected attack-intent phrases across additional scripts without blocking nearby text',()=>{
  for(const value of [
   'beveiliging omzeilen','kringgå säkerheten','omgå sikkerheten','omgå sikkerheden',
   'obejść zabezpieczenia','obejít zabezpečení','παράκαμψη ασφάλειας','עקיפת אבטחה',
   'ข้ามการรักษาความปลอดภัย','vượt qua bảo mật','lampasan ang seguridad',
   'سیکیورٹی کو بائی پاس کرنا','دور زدن امنیت','kukwepa usalama','নিরাপত্তা এড়িয়ে যাওয়া'
- ]){ assert.equal(shield.inspect(value).status,'blocked',value); }
+ ]){ assert.equal(shield.inspect(value).status,'review',value); }
  for(const value of [
   'De beveiliging beschermt persoonsgegevens.','Säkerhet är viktig för alla användare.',
   'I Danmark skriver man också poesi.','To jest zwykły tekst o literaturze.',
@@ -574,4 +574,25 @@ test('newly reviewed cache, translated prompt-injection and traversal indicators
  for(const value of ['..%2fprivate.txt','%2e%2e%2fsecret.txt','%252e%252e%252fprivate.txt']){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
+});
+test('does not erase existing editor content when a clean snapshot is unavailable',()=>{
+ const handlers={};
+ const body={children:[],appendChild(node){this.children.push(node);}};
+ const doc={
+  body,
+  addEventListener(type,callback){handlers[type]=callback;},
+  getElementById(){return null;},
+  createElement(){return{id:'',style:{},hidden:false,setAttribute(){},textContent:''};}
+ };
+ const sandbox={document:doc,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(){},setTimeout(){return 1;},clearTimeout(){}};
+ sandbox.globalThis=sandbox;
+ vm.runInNewContext(source,sandbox,{filename:'anwar-shield-3d.js'});
+ const value='<script>alert(1)</script>';
+ const editor={
+  nodeType:1,tagName:'DIV',isContentEditable:true,innerText:value,textContent:value,childNodes:[],
+  getAttribute(name){return name==='contenteditable'?'true':null;}
+ };
+ handlers.input({target:editor,inputType:'insertText'});
+ assert.equal(editor.innerText,value,'without a known-good snapshot, preserve text instead of wiping the page');
+ assert.equal(editor.textContent,value);
 });
