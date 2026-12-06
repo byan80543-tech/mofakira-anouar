@@ -123,3 +123,13 @@ test("near-match diagnostics show differences without declaring a broken meter",
   assert.equal(result.nearMatches[0].key, "kamil");
   assert.ok(result.nearMatches[0].differences.length > 0);
 });
+
+
+test("poem-level analysis identifies the dominant meter from a verified sample verse", () => {
+  const report = analyzePoem([[
+    "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
+    "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ"
+  ]]);
+  assert.equal(report.meterKey, "wafir");
+  assert.equal(report.supportingVerses, 1);
+});
