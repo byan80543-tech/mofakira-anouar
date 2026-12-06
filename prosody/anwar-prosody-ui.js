@@ -1,5 +1,5 @@
 import { analyzeHemistich, analyzeVerse, analyzePoem, PROSODY_RULE_SOURCES } from "./anwar-prosody-engine.js";
-import { PROSODY_WITNESSES } from "./anwar-meter-grammar.js";
+import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
 
   const sadrInput = document.querySelector("#sadr");
