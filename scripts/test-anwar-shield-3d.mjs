@@ -224,7 +224,8 @@ test('does not block ordinary Arabic or neutral technical writing',()=>{
  }
 });
 test('review-only patterns remain writable and expose metadata without storing note text',()=>{
- assert.equal(shield.inspect('
+ assert.equal(shield.inspect('$'+'{constructor.constructor("return process")()} XSS').status,'review','attack vocabulary alone does not escalate a review to a block');
+ const result=shield.inspect('$'+'{constructor.constructor("return process")()}');
  assert.equal(result.status,'review');
  assert.equal(result.blocked,false);
  const handlers={};
