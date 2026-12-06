@@ -44,17 +44,18 @@
  * v377 adds the local notebook language selector, 249-country region list and translated core editor controls.
  * v378 refreshes the finalized context-aware shield, localization controller and styles in the offline shell.
  * v379 includes the expanded translated editor controls, paper templates and export/import labels.
+ * v380 excludes IL from the translation country selector and makes documentation-only security patterns review-only.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v379';
+const CACHE_NAME='anwar-shell-2026-12-06-v380';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
- './anwar-i18n.js?v=20261206-1',
+ './anwar-i18n.js?v=20261206-2',
  './anwar-i18n.css?v=20261206-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
@@ -87,7 +88,7 @@ const SHELL_ASSETS=[
  './prayer-card-design.css',
  './local-speech-privacy.js',
  './protective-adhkar.js',
- './anwar-shield-3d.js',
+ './anwar-shield-3d.js?v=20261206-5',
  './anwar-behavior-sentinel.js',
  './editor-dom-sanitizer.js',
  './tasbih-controller.js',
