@@ -34,6 +34,7 @@ jobs:
         working-directory: prosody
         run: |
           node --check anwar-prosody-ui.js
+          node --check anwar-prosody-learning.js
           node --check anwar-tashkeel.js
           node --check anwar-meter-grammar.js
           node --check anwar-prosody-engine.js
