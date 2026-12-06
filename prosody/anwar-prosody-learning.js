@@ -132,7 +132,7 @@ export function parseProsodyBookPackage(input) {
   const expectedPageCount = source.expectedPageCount;
   if (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
   const sourceFingerprint = String(source.sourceFingerprint || "").trim();
-  if (sourceFingerprint && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("بصمة ملف المصدر يجب أن تكون SHA-256 بصيغة سداسية.");
+  if (!/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("يلزم إرفاق بصمة SHA-256 لملف النسخة الأصلي.");
   if (!Array.isArray(source.pages) || source.pages.length === 0) throw new TypeError("حزمة الكتاب لا تحتوي على صفحات.");
   const seen = new Set();
   const pages = source.pages.map((page, index) => {
@@ -204,6 +204,16 @@ async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
     throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
   }
   const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function fingerprintProsodySource(sourceBytes, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle) throw new Error("يتطلب توثيق ملف المصدر دعم SHA-256.");
+  let bytes;
+  if (sourceBytes instanceof ArrayBuffer) bytes = new Uint8Array(sourceBytes);
+  else if (ArrayBuffer.isView(sourceBytes)) bytes = new Uint8Array(sourceBytes.buffer, sourceBytes.byteOffset, sourceBytes.byteLength);
+  else throw new TypeError("مرر بايتات ملف المصدر أو ArrayBuffer لحساب بصمته.");
+  const digest = await cryptoProvider.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -509,6 +519,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
       const sourceFingerprint = String(options.sourceFingerprint ?? prior?.sourceFingerprint ?? "").trim().slice(0, 128);
       if (expectedPageCount !== null && (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000)) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
       if (Number.isSafeInteger(expectedPageCount) && edition.length < 2) throw new TypeError("لا يمكن إعلان اكتمال نسخة بلا تعريف واضح لطبعتها.");
+      if (Number.isSafeInteger(expectedPageCount) && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("يلزم تثبيت بصمة SHA-256 لملف النسخة قبل استيعابها كاملة.");
       if (sourceFingerprint && !/^[a-f0-9]{64}$/u.test(sourceFingerprint)) throw new TypeError("بصمة ملف المصدر يجب أن تكون SHA-256 بصيغة سداسية.");
       if (Number.isSafeInteger(expectedPageCount) && pages.some(page => page.pageNumber > expectedPageCount)) throw new TypeError("إحدى الصفحات تتجاوز العدد المعلن لصفحات النسخة.");
       if (prior?.edition && edition && prior.edition !== edition) throw new Error("لا يجوز خلط طبعتين من الكتاب في فهرس واحد؛ ابدأ مجموعة استيعاب مستقلة للطبعة الجديدة.");
