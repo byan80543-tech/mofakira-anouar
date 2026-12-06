@@ -15,7 +15,7 @@ import {
 } from "./anwar-prosody-learning.js";
 
 const sourceHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في البحور والزحافات والعلل والقافية والتقطيع الشعري.";
+const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في بحر الطويل وصورته التامة والمجزوءة، ويذكر القبض في الحشو، مع الزحافات والعلل والقافية والتقطيع الشعري.";
 
 test("the learning corpus is restricted to exactly the seven approved books", () => {
   assert.equal(PROSODY_LEARNING_BOOKS.length, 7);
