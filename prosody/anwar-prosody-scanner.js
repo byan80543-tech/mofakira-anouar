@@ -10,6 +10,8 @@
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
+  getMeterRuleReviewNote,
+  areMeterFootSequenceCompatible,
   METER_FOOT_VARIANT_POLICIES,
   METER_REQUIRED_FOOT_RULES
 } from "./anwar-meter-grammar.js";
@@ -280,8 +282,10 @@ export const METER_CATALOG = Object.freeze([
   { key: "mudari", name: "المضارع", feet: ["mafailun", "failatun_mafruq"] },
   { key: "muqtadib", name: "المقتضب", feet: ["mafoolatu", "mustafilun"] },
   { key: "mujtath", name: "المجتث", feet: ["mustafeilun", "failatun"] },
-  { key: "mutaqarib", name: "المتقارب", feet: ["faulun", "faulun", "faulun", "faulun"] },
-  { key: "mutadarik", name: "المتدارك", feet: ["failun", "failun", "failun", "failun"] }
+  { key: "mutaqarib", name: "المتقارب", form: "تام", feet: ["faulun", "faulun", "faulun", "faulun"] },
+  { key: "mutaqarib-majzu", name: "مجزوء المتقارب", form: "مجزوء", feet: ["faulun", "faulun", "faulun"] },
+  { key: "mutadarik", name: "المتدارك", form: "تام", feet: ["failun", "failun", "failun", "failun"] },
+  { key: "mutadarik-majzu", name: "مجزوء المتدارك", form: "مجزوء", feet: ["failun", "failun", "failun"] }
 ]);
 
 function removePatternBit(pattern, index) {
@@ -315,6 +319,8 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     // The default hazaj grammar is intentionally immutable: Lamp learning
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
+    const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
+    if (review?.status === "explicitly-prohibited-by-source") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
     // Learned permissions are form-specific: a rule verified for the full
     // meter must not silently authorize its majzu form, or the reverse.
@@ -347,6 +353,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (base[1] === "1") add(removePatternBit(base, 1), "الوقص");
   if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب");
   if (base[4] === "1") add(removePatternBit(base, 4), "العقل");
+
+  // Mutadarik distinguishes khabn (فَعِلُن) from tash'ith (فَعْلُن).
+  if ((meterKey === "mutadarik" || meterKey === "mutadarik-majzu") && footKey === "failun") {
+    add(removePatternBit(base, 2), "التشعيث");
+  }
 
   // Wafir's kharm family is restricted to the opening foot only.
   if ((meterKey === "wafir" || meterKey === "wafir-majzu")
@@ -392,14 +403,36 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(naqs, "النقص");
   }
 
+  // Mutaqarib: the full-form arud may be qabd or deleted; the darb has
+  // four forms, but qabd is not licensed there. Majzu has a deleted arud
+  // and only deleted or abtar darb.
+  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && footKey === "faulun") {
+    if (location === "arud" || location === "darb") add(base.slice(0, -2), "الحذف");
+    if (meterKey === "mutaqarib" && location === "darb") {
+      add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر");
+      add("10", "البتر");
+    }
+    if (meterKey === "mutaqarib-majzu" && location === "darb") add("10", "البتر");
+  }
+
   // The long meter permits deletion in its darb: مفاعيلن → مفاعي.
-  if (location === "darb" && base.endsWith("10")) {
+  if (location === "darb" && base.endsWith("10") && footKey !== "faulun") {
     add(base.slice(0, -2), "الحذف");
+  }
+
+  // The majzu mutadarik has three source-described darb forms:
+  // sound, mudhayyal, and makhbun-murafal (فعلاتن).
+  if (meterKey === "mutadarik-majzu" && footKey === "failun" && location === "darb") {
+    add(base + "0", "التذييل");
+    add(removePatternBit(base, 1) + "10", "الخبن والترفيل");
   }
 
   const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
   if (requiredRule) {
     return variants.filter(variant => variant.rule === requiredRule);
+  }
+  if (meterKey === "mutaqarib-majzu" && location === "darb") {
+    return variants.filter(variant => ["الحذف", "البتر"].includes(variant.rule));
   }
 
   const interaction = METER_FOOT_VARIANT_POLICIES[meterKey]?.[location]?.[footKey];
@@ -415,7 +448,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
   function visit(footIndex, cursor, feet) {
     if (paths.length >= 8) return;
     if (footIndex === meter.feet.length) {
-      if (cursor === pattern.length) paths.push(feet);
+      if (cursor === pattern.length && areMeterFootSequenceCompatible(meter.key, feet)) paths.push(feet);
       return;
     }
     const key = meter.feet[footIndex];
@@ -424,6 +457,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
         visit(footIndex + 1, cursor + variant.pattern.length, [
           ...feet,
           {
+            footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
             rule: variant.rule,
@@ -452,6 +486,7 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
         next.push({
           pattern: path.pattern + variant.pattern,
           feet: [...path.feet, {
+            footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
             rule: variant.rule,
@@ -465,7 +500,7 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
     }
     paths = next;
   }
-  return paths;
+  return paths.filter(path => areMeterFootSequenceCompatible(meter.key, path.feet));
 }
 
 function alignPatterns(actual, expected) {
