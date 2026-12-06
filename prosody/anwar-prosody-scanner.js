@@ -67,7 +67,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
       // Keep the initial hamza only at the beginning of the hemistich.
-      start = isFirstWord ? 2 : 2;
+      start = 2;
       if (isFirstWord) {
         bits.push("1");
         trace.push({ bit: "1", letter: "ا", reason: "hamzat-wasl-at-start", wordIndex });
