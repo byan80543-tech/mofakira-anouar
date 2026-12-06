@@ -262,7 +262,8 @@ export const METER_CATALOG = Object.freeze([
   { key: "tawil", name: "الطويل", feet: ["faulun", "mafailun", "faulun", "mafailun"] },
   { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
   { key: "basit", name: "البسيط", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
-  { key: "wafir", name: "الوافر", feet: ["mafaalatun", "mafaalatun", "faulun"] },
+  { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
+  { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "faulun"] },
   { key: "kamil", name: "الكامل", feet: ["mutafailun", "mutafailun", "mutafailun"] },
   { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
   { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
@@ -290,11 +291,15 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (!foot) return [];
   const base = foot.pattern;
   const location = getMeterRuleLocation(position, count, role);
+  const isWafirEnding = (meterKey === "wafir" || meterKey === "wafir-majzu")
+    && footKey === "faulun" && position === count - 1;
   const variants = [{
     pattern: base,
-    rule: "سالمة",
+    rule: isWafirEnding ? "القطف" : "سالمة",
     location,
-    license: { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
+    license: isWafirEnding
+      ? getMeterRuleLicense("wafir", location, "faulun", "القطف")
+      : { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
   }];
   const seen = new Set([base + "|سالمة"]);
 
@@ -329,6 +334,15 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (base[1] === "1") add(removePatternBit(base, 1), "الوقص");
   if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب");
   if (base[4] === "1") add(removePatternBit(base, 4), "العقل");
+
+  // Wafir's kharm family is restricted to the opening foot only.
+  if ((meterKey === "wafir" || meterKey === "wafir-majzu")
+      && footKey === "mafaalatun" && position === 0) {
+    add(removePatternBit(base, 0), "العضب");
+    add(removePatternBit(setPatternBit(base, 4, "0"), 0), "الأقصم");
+    add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
+    add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
+  }
 
   // Compound zihaf is built from its exact component positions, then licensed.
   if (base[1] === "0" && base[3] === "0") {
@@ -476,6 +490,7 @@ export function identifyMeters(scan, options = {}) {
       candidates.push({
         key: meter.key,
         name: meter.name,
+        ...(meter.form ? { form: meter.form } : {}),
         parses: parses.map(parse => ({
           feet: parse.feet,
           endingMode: parse.endingMode,
@@ -496,6 +511,7 @@ export function identifyMeters(scan, options = {}) {
             best = {
               key: meter.key,
               name: meter.name,
+              ...(meter.form ? { form: meter.form } : {}),
               distance: aligned.distance,
               score: Math.max(0, 1 - aligned.distance / Math.max(reading.pattern.length, path.pattern.length, 1)),
               expectedPattern: path.pattern,
