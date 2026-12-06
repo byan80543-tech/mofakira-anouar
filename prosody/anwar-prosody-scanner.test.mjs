@@ -145,6 +145,22 @@ test("khafif rejects mu'aqaba violations at both adjacent boundaries and ignores
   assert.equal(learned.candidates.length, 0);
 });
 
+
+test("learned rules cannot bypass contextual-only restrictions in the hazaj", () => {
+  const base = FOOT_CATALOG.mafailun.pattern;
+  const qabd = base.slice(0, -1);
+  const pattern = qabd + base;
+  const result = identifyMeters(
+    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+    {
+      meter: "hazaj",
+      role: "arud",
+      learnedRules: [{ meterKey: "hazaj", footKey: "mafailun", location: "hashw", change: "القبض" }]
+    }
+  );
+  assert.equal(result.candidates.length, 0);
+});
+
 test("mutadarik distinguishes khabn and tashith in its hashw", () => {
   const base = FOOT_CATALOG.failun.pattern;
   const khabn = base.slice(0, 1) + base.slice(2);
