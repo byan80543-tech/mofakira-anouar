@@ -44,13 +44,14 @@
  * v377 preserves international combining marks and standard UK subdivision flags while refreshing the global-writing shield.
  * v378 refreshes translated language choices and automatic text direction for titles and search fields.
  * v379 precaches the exact versioned global-writing shield script and follows the final shield source update.
+ * v380 rejects hidden-character obfuscation of known attack phrases while keeping plain technical discussion writable.
  * v339 adds the hidden seven-book prosody learning index to the versioned offline shell.
  * v342 rebuilds the shell after finalizing source-file fingerprints and complete-edition ingestion.
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v379';
+const CACHE_NAME='anwar-shell-2026-12-06-v380';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -84,7 +85,7 @@ const SHELL_ASSETS=[
  './prayer-card-design.css',
  './local-speech-privacy.js',
  './protective-adhkar.js',
- './anwar-shield-3d.js?v=20261206-5',
+ './anwar-shield-3d.js?v=20261206-6',
  './anwar-i18n.js?v=20261206-2',
  './anwar-behavior-sentinel.js',
  './editor-dom-sanitizer.js',
