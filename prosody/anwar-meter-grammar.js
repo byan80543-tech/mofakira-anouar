@@ -12,6 +12,11 @@ export const PROSODY_RULE_SOURCES = Object.freeze({
     url: "https://mc.dlib.nyu.edu/files/books/nyu_aco000259/nyu_aco000259_hi.pdf#page=50",
     scope: "جدول يربط الزحاف بالتفعيلة والبحور التي يدخلها، ويشرح مواضع الخبن والوقص والإضمار والقبض والعصب والعقل والطي والكف"
   },
+  nyuTawil: {
+    title: "بحر الطويل: العروض والضرب وصور القبض",
+    url: "https://mc.dlib.nyu.edu/files/books/columbia_aco002484/columbia_aco002484_lo.pdf#page=112",
+    scope: "مرجع يقرر عروض الطويل المقبوضة ويفصل صور الضرب الصحيح والمقبوض والمحذوف، ويذكر القبض في الحشو والعروض والضرب"
+  },
   imamUniversity: {
     title: "ما يدخل الأبحر الستة من الزحاف والعلل",
     url: "https://units.imamu.edu.sa/deanships/elearn/Documents/e-learning_1/hs3/%D8%A7%D9%84%D8%B9%D8%B1%D9%88%D8%B6-%D9%88%D8%A7%D9%84%D9%82%D8%A7%D9%81%D9%8A%D8%A9-%D8%AB%D8%A7%D9%84%D8%AB%D8%A9-%D8%AB%D8%A7%D9%86%D9%88%D9%8A-%D9%811-%D9%812.pdf#page=42",
@@ -66,7 +71,9 @@ export const METER_RULE_LICENSES = Object.freeze({
     hashw: {
       faulun: ["القبض"],
       mafailun: ["القبض", "الكف"]
-    }
+    },
+    arud: { mafailun: ["القبض"] },
+    darb: { mafailun: ["القبض"] }
   },
   madid: {
     hashw: {
