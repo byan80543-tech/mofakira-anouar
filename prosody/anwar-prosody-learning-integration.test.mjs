@@ -21,7 +21,7 @@ test("the meter silently initializes its local learning store without exposing a
 
 test("the versioned offline shell precaches the new internal learning module", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-06-v352/u);
+  assert.match(worker, /anwar-shell-2026-12-06-v353/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-learning\.js'/u);
   assert.match(worker, /'\.\/prosody\/anwar-prosody-study-ledger\.js'/u);
 });
