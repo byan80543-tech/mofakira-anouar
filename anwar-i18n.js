@@ -161,7 +161,7 @@
    const response=await root.fetch('./ANWAR-SHIELD-ISO3166-1.tsv',{cache:'force-cache'});
    if(!response.ok)throw new Error('country data unavailable');
    const lines=(await response.text()).trim().split(/\r?\n/);
-   countryRows=lines.slice(1).map(line=>{const fields=line.split('\t');return{code:fields[0],name:fields[3]};}).filter(row=>/^[A-Z]{2}$/.test(row.code));
+   countryRows=lines.slice(1).map(line=>{const fields=line.split('\t');return{code:fields[0],name:fields[3]};}).filter(row=>/^[A-Z]{2}$/.test(row.code)&&row.code!=='IL');
   }catch(_){countryRows=[{code:'MA',name:'Morocco'},{code:'US',name:'United States'},{code:'GB',name:'United Kingdom'},{code:'FR',name:'France'},{code:'ES',name:'Spain'},{code:'DE',name:'Germany'},{code:'JP',name:'Japan'},{code:'CN',name:'China'}];}
   const countrySelect=doc&&doc.getElementById('anwarCountrySelect');
   if(countrySelect)buildCountryOptions(countrySelect,locale,region);
