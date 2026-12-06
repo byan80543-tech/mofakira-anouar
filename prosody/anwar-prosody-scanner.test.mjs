@@ -158,3 +158,26 @@ test("does not silently accept an unvocalized attached prefix", () => {
   assert.equal(result.ready, false);
   assert.ok(result.issues.some(issue => issue.code === "MISSING_VOWEL"));
 });
+
+test("Tawil allows qabd in arud and deletion only in darb", () => {
+  const tawil = METER_CATALOG.find(item => item.key === "tawil");
+  const base = tawil.feet.map(key => FOOT_CATALOG[key].pattern);
+  const arudPattern = base.slice(0, -1).join("") + base.at(-1).slice(0, -1);
+  const darbPattern = base.slice(0, -1).join("") + base.at(-1).slice(0, -2);
+  const arud = identifyMeters(
+    { ready: true, pattern: arudPattern, readings: [{ mode: "given", pattern: arudPattern }] },
+    { meter: "tawil", role: "arud" }
+  );
+  const darb = identifyMeters(
+    { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
+    { meter: "tawil", role: "darb" }
+  );
+  assert.ok(arud.candidates.some(candidate => candidate.key === "tawil"));
+  assert.ok(darb.candidates.some(candidate => candidate.key === "tawil"));
+  assert.ok(darb.candidates.some(candidate => candidate.parses.some(parse => parse.feet.at(-1).rule === "الحذف")));
+  const wrongRole = identifyMeters(
+    { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
+    { meter: "tawil", role: "arud" }
+  );
+  assert.equal(wrongRole.candidates.length, 0, "a darb-only cadence is not licensed as arud");
+});
