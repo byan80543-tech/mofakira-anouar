@@ -86,8 +86,11 @@ test("cadence matrix preserves contextual restrictions and source disputes", () 
   assert.ok(mutaqarib);
   assert.equal(mutaqarib.darb.some(item => item.rule === "القبض"), false);
   const mutadarik = getMeterCadenceMatrixEntry("mutadarik", "تام")[0];
-  assert.ok(mutadarik.notes.some(note => note.includes("لا يفعّل القطع")));
-  assert.equal(mutadarik.arud[0].status, "needs-primary-scan");
+  assert.equal(mutadarik.arud[0].name, "صحيحة");
+  assert.equal(mutadarik.darb[0].name, "صحيح");
+  assert.ok(mutadarik.notes.some(note => note.includes("لا ينشئ عروضًا أو ضربًا إضافيًا")));
+  assert.equal(getMeterCadenceMatrixEntry("mutadarik", "مجزوء")[0].darb.length, 3);
+  assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
   assert.equal(getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء")[0].arud[0].rule, "الحذف");
   assert.equal(getMeterCadenceMatrixEntry("basit", "مجزوء").length, 2);
   assert.equal(getMeterCadenceMatrixEntry("kamil", "تام").length, 2);
