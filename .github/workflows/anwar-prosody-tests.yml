@@ -28,4 +28,4 @@ jobs:
         working-directory: prosody
         shell: bash
         run: |
-          sed -n '/<script type="module">/,/<\\/script>/p' index.html | sed '1d;$d' | node --input-type=module --check
+          sed -n '/<script type="module">/,/<\/script>/p' index.html | sed '1d;$d' | node --input-type=module --check
