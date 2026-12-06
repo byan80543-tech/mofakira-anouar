@@ -67,6 +67,13 @@ test("candidate extraction classifies topics but never marks extracted text as v
   assert.ok(ids.has("meters"));
   assert.ok(ids.has("zihafat"));
   assert.ok(prepared.candidates.every(candidate => candidate.verification === null));
+  const signals = prepared.candidates.find(candidate => candidate.topicIds.includes("meters"))?.studySignals;
+  assert.ok(signals);
+  assert.ok(signals.meters.includes("tawil"));
+  assert.ok(signals.forms.includes("tam"));
+  assert.ok(signals.forms.includes("majzu"));
+  assert.ok(signals.rules.includes("القبض"));
+  assert.equal(signals.extractionKind, "lexical-signals-not-semantic-understanding");
 });
 
 test("ingestion rejects empty, duplicate and invalid page records", async () => {
