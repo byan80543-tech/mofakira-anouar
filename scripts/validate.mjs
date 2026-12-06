@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 const root=process.cwd();
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const anwarShieldSource=fs.readFileSync(path.join(root,'anwar-shield-3d.js'),'utf8');
+const anwarI18n=fs.readFileSync(path.join(root,'anwar-i18n.js'),'utf8');
 const editorDomSanitizer=fs.readFileSync(path.join(root,'editor-dom-sanitizer.js'),'utf8');
 const htmlAudit=JSON.parse(execFileSync('python3',[path.join(root,'scripts/html_inspector.py'),path.join(root,'index.html')],{encoding:'utf8'}));
 const appCore=fs.readFileSync(path.join(root,'app-core.js'),'utf8');
@@ -43,18 +44,33 @@ try{
  const shieldSandbox={document:{addEventListener(){}}};
  vm.runInNewContext(anwarShieldSource,shieldSandbox,{timeout:3000});
  const shield=shieldSandbox.AnwarShield3D;
- ok(!!shield&&shield.version==='0.12.1','Anwar Shield loads the v0.12.1 Arabic-tashkeel-safe threat blocklist');
+ ok(!!shield&&shield.version==='0.12.2','Anwar Shield loads v0.12.2 global-writing-safe threat rules');
  const tashkeelSamples=['\u064E','\u064F','\u0650','\u0651','\u0652','\u0670','\u06D6','ب\u064E'];
- ok(tashkeelSamples.every(value=>shield.inspect(value).status==='clean') && shield.inspect('تَجاوُزُ الحِمايَة').status==='blocked','standalone Arabic diacritics remain writable while diacritic-obfuscated attack intent is still detected');
+ ok(tashkeelSamples.every(value=>shield.inspect(value).status==='clean') && shield.inspect('تَجاوُزُ الحِمايَة').status==='review','standalone Arabic diacritics remain writable and diacritic-obfuscated attack language remains review-only');
  const blockedSamples=[
   '<script>alert(1)</script>',
   "' OR 1=1 --",
+  'UNION SELECT id FROM users',
+  'javascript:alert(1)'
+ ];
+ const reviewSamples=[
   'تجاوز الحماية',
   'تـجـاوز الحماية',
   's q l i n j e c t i o n',
-  'سرقة كلمات المرور'
+  'سرقة كلمات المرور',
+  'SELECT',
+  'UPDATE',
+  'DELETE',
+  'cat',
+  'ls',
+  'whoami',
+  'wget',
+  'curl',
+  'XSS',
+  'SQL Injection'
  ];
- ok(blockedSamples.every(value=>shield.inspect(value).status==='blocked'),'optimized matcher still blocks executable payloads and Arabic, spaced and multilingual attack phrases');
+ ok(blockedSamples.every(value=>shield.inspect(value).status==='blocked'),'clear executable and injection payloads remain blocked');
+ ok(reviewSamples.every(value=>shield.inspect(value).status==='review'),'global vocabulary and attack descriptions remain writable and review-only');
  const safeSamples=[
   'أكتب قصيدة عن الربيع والحنين',
   'أحب قراءة الشعر والتأمل في الحكمة',
@@ -69,6 +85,10 @@ try{
  ok(longResult.status==='clean'&&elapsed<2000,'50k-character benign editor input is inspected without excessive synchronous delay ('+elapsed+' ms)');
 }catch(error){failures.push('Anwar Shield runtime/performance checks: '+error.message)}
 
+
+try{new vm.Script(anwarI18n,{filename:'anwar-i18n.js'});ok(true,'offline interface localization module JavaScript syntax is valid')}catch(error){failures.push('anwar-i18n.js: '+error.message)}
+ok(html.includes('id="localeBtn"') && html.includes('id="localeDialog"') && html.includes('anwar-i18n.js?v=20261206-1') && html.indexOf('anwar-i18n.js?v=20261206-1')<html.indexOf('<script src="./app-core.js') && serviceWorker.includes("'./anwar-i18n.js?v=20261206-1'") && serviceWorker.includes("'./ANWAR-SHIELD-ISO3166-1.tsv'"),'local language selector and ISO country catalogue are loaded before app initialization and precached for offline use');
+ok(anwarI18n.includes('localStorage') && anwarI18n.includes('anwar_ui_locale_v1') && anwarI18n.includes('MutationObserver') && anwarI18n.includes('contenteditable') && anwarI18n.includes('data-user-content'),'locale preference stays on-device and translation observer excludes user-authored content');
 ok(appCore.includes('function countUnicodeCharacters(value)') && appCore.includes('countUnicodeCharacters(htmlToPlainText(') && appCore.includes('oversizedLiveBody') && appCore.includes('getLiveBodyCharacterCount') && appCore.includes('installNotebookInputLimits') && appCore.includes("['t',200,'عنوان العمل']") && appCore.includes("['q',300,'البحث']"), 'notebook title, search and 50,000-character body limits use allocation-light counting and a cached live editor count');
 ok(html.includes('id="t" maxlength="200"') && html.includes('id="q" type="search" maxlength="300"') && html.includes('id="vaultPassword" type="password" required minlength="12" maxlength="128"') && html.includes('id="vaultPasswordConfirm" type="password" required minlength="12" maxlength="128"'), 'visible title, search and password fields advertise matching input ceilings');
 ok(vaultCrypto.includes('characters>128') && vaultCrypto.includes('bytes>512') && /const CACHE_NAME='anwar-shell-[0-9]{4}-[0-9]{2}-[0-9]{2}-v[0-9]+';/.test(serviceWorker), 'vault password policy is 128 Unicode characters / 512 UTF-8 bytes and offline shell cache is versioned');
