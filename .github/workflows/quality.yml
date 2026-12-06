@@ -72,6 +72,12 @@ jobs:
         run: node scripts/test-workflow-supply-chain.mjs
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
         run: node --test scripts/test-anwar-shield-3d.mjs
+      - name: Test notebook language catalog and global country selector data
+        run: node --test scripts/test-anwar-i18n.mjs
+      - name: Test multilingual writing acceptance and active attack payloads
+        run: node --test tests/anwar-shield-international-input.test.mjs
+      - name: Check notebook localization controller syntax
+        run: node --check anwar-i18n.js
       - name: Test metadata-only behavior sentinel thresholds and privacy
         run: node --test scripts/test-anwar-behavior-sentinel.mjs
       - name: Test deferred third-party font loading privacy behavior
@@ -202,6 +208,8 @@ jobs:
         run: node scripts/test-editor-dom-sanitizer.mjs
       - name: Test Anwar Tool Center editing, tools selection and tables
         run: node scripts/test-anwar-tool-center.mjs
+      - name: Test notebook language and country selector in Chromium
+        run: node scripts/test-anwar-i18n-browser.mjs
 
   live-xss-smoke:
     if: >-
@@ -210,7 +218,8 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository &&
        (github.event.pull_request.head.ref == 'security-review-2026-11-27' ||
         github.event.pull_request.head.ref == 'security/final-production-closeout-20261130' ||
-        github.event.pull_request.head.ref == 'fix/arabic-tashkeel-shield-20261206')) ||
+        github.event.pull_request.head.ref == 'fix/arabic-tashkeel-shield-20261206' ||
+        github.event.pull_request.head.ref == 'feat/global-language-and-safe-shield-20261206')) ||
       (github.repository == 'byan80543-tech/mofakira-anouar' &&
        github.event_name == 'workflow_dispatch' &&
        github.ref == 'refs/heads/main')

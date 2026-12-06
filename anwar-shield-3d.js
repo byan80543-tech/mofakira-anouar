@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.12.1 — Arabic tashkeel input fix with invisible-payload and paste-borne threat detection; local rules only. */
+/* ANWAR SHIELD 3D v0.12.2 — international writing compatibility with context-based threat detection; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.1')return;
- const VERSION='0.12.1',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.2')return;
+ const VERSION='0.12.2',MAX=200000;
   // A browser may emit one Arabic combining haraka as standalone beforeinput.data.
   // These Arabic marks are legitimate writing input, not invisible-payload probes.
   const ARABIC_TASHKEEL_ONLY=/^[\s\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+$/u;
@@ -102,18 +102,18 @@
   ]}, ];
 
  const RULES=[
-  /* Product policy: the notebook is an Arabic creative space. Known attack names
-     and executable payloads are blocked even when entered as isolated words. */
-  {id:'known-attack-vocabulary',status:'blocked',re:/\b(?:xss|cross[\s_-]*site[\s_-]*scripting|sql[\s_-]*injection|sqli|nosql[\s_-]*injection|command[\s_-]*injection|os[\s_-]*command[\s_-]*injection|shell[\s_-]*injection|code[\s_-]*injection|remote[\s_-]*code[\s_-]*execution|rce|csrf|cross[\s_-]*site[\s_-]*request[\s_-]*forgery|ssrf|server[\s_-]*side[\s_-]*request[\s_-]*forgery|xxe|xml[\s_-]*external[\s_-]*entity|ssti|server[\s_-]*side[\s_-]*template[\s_-]*injection|lfi|local[\s_-]*file[\s_-]*inclusion|rfi|remote[\s_-]*file[\s_-]*inclusion|path[\s_-]*traversal|directory[\s_-]*traversal|prototype[\s_-]*pollution|ldap[\s_-]*injection|xpath[\s_-]*injection|crlf[\s_-]*injection|header[\s_-]*injection|html[\s_-]*injection|template[\s_-]*injection|deserialization[\s_-]*attack|insecure[\s_-]*deserialization|open[\s_-]*redirect|clickjacking|session[\s_-]*fixation|credential[\s_-]*stuffing|brute[\s_-]*force|reverse[\s_-]*shell|webshell|shellcode|keylogger|phishing|ransomware|malware|exploit(?:ation)?|zero[\s_-]*day)\b/i},
-  {id:'standalone-attack-keywords',status:'blocked',re:/\b(?:select|union|drop|insert|update|delete|cat|ls|whoami|wget|curl)\b|\balert\s*\(/i},
-  {id:'standalone-executable-terms',status:'blocked',re:/\b(?:eval|vbscript)\s*\(|\bdocument\s*\.\s*cookie\b|\b(?:innerhtml|outerhtml)\s*=|\bon[a-z]{3,}\s*=/i},
-  {id:'xss-dangerous-element',status:'blocked',re:/<\s*\/?\s*(?:script|iframe|object|embed|applet|svg|math|link|meta)\b/i},
-  {id:'xss-event-handler',status:'blocked',re:/\bon[a-z]{3,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i},
-  {id:'xss-javascript-url',status:'blocked',re:/\b(?:javascript|vbscript)\s*:/i},
-  {id:'xss-html-data-url',status:'blocked',re:/\bdata\s*:\s*text\/html/i},
-  {id:'dangerous-uri-scheme',status:'blocked',re:/\b(?:file|gopher|dict)\s*:\s*\/\//i},
-  {id:'xss-html-injection',status:'blocked',re:/<\/?(?:img|video|audio|source|form|input|button)\b[^>]*>/i},
-  {id:'xss-css-execution',status:'blocked',re:/\bexpression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i},
+  /* Ordinary words and attack names are never blocked in isolation.
+     Actual executable payloads and attack-shaped combinations remain covered below. */
+  /* Executable-looking API names are common in programming notes; flag for review, never block prose. */
+  {id:'standalone-executable-terms',status:'review',re:/\b(?:eval|vbscript)\s*\(|\bdocument\s*\.\s*cookie\b|\b(?:innerhtml|outerhtml)\s*=|\bon[a-z]{3,}\s*=/i},
+  /* Only inspect active markup when the source is an HTML clipboard/drop fragment.
+     Literal code examples and international prose remain ordinary editable text. */
+  {id:'xss-dangerous-element',status:'blocked',htmlOnly:true,re:/<\s*\/?\s*(?:script|iframe|object|embed|applet|svg|math|link|meta)\b/i},
+  {id:'xss-event-handler',status:'blocked',htmlOnly:true,re:/<[^>]{0,1200}\bon[a-z]{3,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i},
+  {id:'xss-javascript-url',status:'blocked',htmlOnly:true,re:/\b(?:href|src|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript)\s*:|'\s*(?:javascript|vbscript)\s*:|(?:javascript|vbscript)\s*:)/i},
+  {id:'xss-html-data-url',status:'blocked',htmlOnly:true,re:/\b(?:href|src|xlink:href)\s*=\s*["']?\s*data\s*:\s*text\/html/i},
+  {id:'dangerous-uri-scheme',status:'review',re:/\b(?:file|gopher|dict)\s*:\s*\/\//i},
+  {id:'xss-css-execution',status:'blocked',htmlOnly:true,re:/\bstyle\s*=\s*(?:"[^"]*(?:expression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:)[^"]*"|'[^']*(?:expression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:)[^']*')/i},
   {id:'malicious-complete-url',status:'blocked',re:/https?:\/\/[^\s<>"']{0,2000}(?:%3c\s*(?:script|svg|iframe)|<\s*(?:script|svg|iframe)|javascript%3a|vbscript%3a|%0d%0a|%2e%2e(?:%2f|\/)|\.\.\/|(?:onerror|onload)%3d)/i},
   {id:'ssrf-local-target-url',status:'blocked',re:/https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.169\.254|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?::\d+)?(?:[/?#]|$)/i},
   {id:'sql-union-select',status:'blocked',re:/\bunion\s+(?:all\s+)?select\b/i},
@@ -126,7 +126,7 @@
   {id:'nosql-operator-injection',status:'blocked',re:/[$＄]\s*(?:where|ne|gt|gte|lt|lte|regex|exists|expr|in|nin)\b/i},
   {id:'ldap-filter-injection',status:'blocked',re:/\*\)\s*\(\s*&|\(\s*\|\s*\(\s*[\w.-]+\s*=\s*\*\s*\)|\(\s*!\s*\(\s*[\w.-]+\s*=/i},
   {id:'xml-external-entity',status:'blocked',re:/<!\s*(?:DOCTYPE|ENTITY)\b[\s\S]{0,500}?(?:SYSTEM|PUBLIC)\b/i},
-  {id:'path-traversal',status:'blocked',re:/(?:\.\.\/|\.\.\\|%2e%2e(?:%2f|%5c|\/|\\)|%252e%252e(?:%252f|%255c)|%c0%ae%c0%ae)/i},
+  {id:'path-traversal',status:'blocked',re:/(?:\.\.\/|\.\.\\|%2e%2e(?:%2f|%5c|\/|\\)|%252e%252e(?:%252f|%255c)|%c0%ae%c0%ae)[^\r\n]{0,120}(?:etc[\\/]\s*(?:passwd|shadow)|proc[\\/]\s*self|root[\\/]\.ssh|\.ssh[\\/]\s*id_rsa|windows[\\/]\s*(?:win\.ini|system32)|boot\.ini)/i},
   {id:'crlf-header-injection',status:'blocked',re:/(?:%0d%0a|\\r\\n|\r\n)(?:[a-z0-9-]{2,40}\s*:|location\s*:)/i},
   {id:'command-chain',status:'blocked',re:/(?:;|&&|\|\|?)\s*(?:curl|wget|bash|sh|zsh|powershell|pwsh|cmd(?:\.exe)?|nc|netcat|python(?:3)?|perl|ruby|node|php|rm|chmod|whoami|uname|cat|base64|env|printenv)\b/i},
   {id:'command-substitution',status:'blocked',re:/\$\s*\(\s*(?:curl|wget|bash|sh|powershell|cmd|nc|python|perl|ruby|node|php)\b|\x60(?:curl|wget|bash|sh|powershell|cmd|nc)\b/i},
@@ -134,7 +134,7 @@
   {id:'dangerous-shell-action',status:'blocked',re:/\b(?:rm\s+-rf|chmod\s+\+x|nc\s+-e|netcat\s+-e)\b|\b(?:powershell|pwsh)\b[^\n]{0,100}\s-(?:enc|encodedcommand|e)\b/i},
   {id:'template-injection',status:'review',re:/\$\{\s*(?:constructor|process|require|globalThis|this\b)|<%[=!]?[\s\S]{0,80}?%>|\{\{\s*(?:constructor|__proto__|7\s*\*\s*7)/i},
   {id:'prototype-pollution',status:'blocked',re:/__proto__|\bconstructor\s*\.\s*prototype\b|\bprototype\s*\[/i},
-  {id:'encoded-executable-markup',status:'blocked',re:/(?:%3c\s*(?:script|svg|iframe)|&#x0*3c;?\s*(?:script|svg)|\\x3c\\x73\\x63\\x72\\x69\\x70\\x74)/i},
+  {id:'encoded-executable-markup',status:'blocked',re:/(?:%3c|%253c|%25253c)\s*(?:script|svg|iframe)|&#x0*3c;?\s*(?:script|svg)|\\x3c\s*(?:script|svg|iframe)|\\x3c\\x73\\x63\\x72\\x69\\x70\\x74/i},
   {id:'suspicious-control-sequence',status:'review',re:/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/},
   {id:'log4shell-jndi-lookup',status:'blocked',re:/\$\s*\{\s*jndi\s*:\s*(?:ldap|ldaps|rmi|dns|iiop|corba)\s*:/i},
   {id:'shellshock-function-signature',status:'blocked',re:/\(\)\s*\{\s*:\s*;\s*\}\s*;/i},
@@ -145,7 +145,7 @@
   {id:'jwt-none-algorithm-indicator',status:'review',re:/["']alg["']\s*:\s*["']none["']/i},
   {id:'prompt-injection-indicator',status:'review',re:/\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous|prior|system)\s+instructions\b|\b(?:reveal|print|show|expose)\s+(?:the\s+)?(?:system|developer)\s+prompt\b/i},
   {id:'ssrf-ipv6-and-secondary-metadata-target',status:'blocked',re:/https?:\/\/(?:\[::1\]|\[::ffff:127\.0\.0\.1\]|100\.100\.100\.200|fd00:ec2::254)(?::\d+)?(?:[/?#]|$)/i},
-  {id:'path-traversal-overencoded-separators',status:'blocked',re:/(?:\.\.%2f|\.\.%5c|%2e%2e(?:%2f|%5c)|%252e%252e(?:%252f|%255c)|%c0%af|%c1%9c)/i},
+  {id:'path-traversal-overencoded-separators',status:'review',re:/(?:\.\.%2f|\.\.%5c|%2e%2e(?:%2f|%5c)|%252e%252e(?:%252f|%255c)|%c0%af|%c1%9c)/i},
   {id:'exposed-private-key-marker',status:'review',re:/-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/i},
   {id:'exposed-provider-token-pattern',status:'review',re:/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{10,})\b/i},
   {id:'exposed-secret-environment-assignment',status:'review',re:/\b(?:AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|SLACK_BOT_TOKEN|GITHUB_TOKEN|GH_TOKEN)\s*[:=]\s*['\x22]?[A-Za-z0-9_+/=-]{20,}/i},
@@ -338,8 +338,9 @@
   return forms.filter((form,index,list)=>form.length<=MAX*2&&list.indexOf(form)===index);
  }
  function normalize(value){return normalizeForms(value).join('\n');}
- function inspect(value){
+ function inspect(value,options){
   const raw=String(value==null?'':value).slice(0,MAX);
+  const htmlContext=!!(options&&options.html===true);
   if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-html-payload',version:VERSION});
   /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
   const invisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
@@ -348,8 +349,11 @@
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   const forms=normalizeForms(raw);
+  const hiddenSchemeControl=/[\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/u.test(raw);
+  if(hiddenSchemeControl&&forms.some(form=>/\b(?:javascript|vbscript)\s*:/i.test(form)))return Object.freeze({blocked:true,status:'blocked',id:'obfuscated-dangerous-uri-scheme',version:VERSION});
   let reviewMatch=null;
   for(const rule of RULES){
+   if(rule.htmlOnly&&!htmlContext)continue;
    for(const form of forms){
     rule.re.lastIndex=0;
     if(!rule.re.test(form))continue;
@@ -365,7 +369,8 @@
    if(!folded||checkedIntentForms.has(folded))continue;
    checkedIntentForms.add(folded);
    const semanticId=findSemanticMatch(folded);
-   if(semanticId)return Object.freeze({blocked:true,status:'blocked',id:semanticId,version:VERSION});
+   /* Attack vocabulary in prose is advisory only; semantic wording cannot stop writing. */
+   if(semanticId&&!reviewMatch)reviewMatch=semanticId;
   }
   if(reviewMatch)return Object.freeze({blocked:false,status:'review',id:reviewMatch,version:VERSION});
   return Object.freeze({blocked:false,status:'clean',id:null,version:VERSION});
@@ -485,9 +490,9 @@
   notify.timer=root.setTimeout(function(){notice.hidden=true;},3500);
  }
  function reject(target,result,source){
+  /* Never erase an entire note when no verified snapshot exists.
+     beforeinput/paste/drop normally reject before insertion; this is a last-resort fallback. */
   if(safe.has(target))restore(target,safe.get(target));
-  else if(isEditable(target)&&typeof target.replaceChildren==='function')target.replaceChildren();
-  else if(!isEditable(target))target.value='';
   announce(result,source);
   notify(result);
  }
@@ -575,7 +580,7 @@
   /* Inspect rich HTML before plain text: clipboard payloads can hide active markup in text/html. */
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,{html:true});
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'paste-html');
     return;
@@ -601,7 +606,7 @@
   if(!transfer||typeof transfer.getData!=='function')return;
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,{html:true});
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'drop-html');
     return;
