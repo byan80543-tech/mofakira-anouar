@@ -1,8 +1,11 @@
-/* ANWAR SHIELD 3D v0.12.0 — invisible-payload rejection and paste-borne threat blocklist; local rules only. */
+/* ANWAR SHIELD 3D v0.12.1 — Arabic tashkeel input fix with invisible-payload and paste-borne threat detection; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.0')return;
- const VERSION='0.12.0',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.1')return;
+ const VERSION='0.12.1',MAX=200000;
+  // A browser may emit one Arabic combining haraka as standalone beforeinput.data.
+  // These Arabic marks are legitimate writing input, not invisible-payload probes.
+  const ARABIC_TASHKEEL_ONLY=/^[\s\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+$/u;
  const SEMANTIC_BLOCK_FAMILIES=[
   {id:'semantic-xss-variants',phrases:['xss','cross site scripting','cross-site scripting','crosssitescripting']},
   {id:'semantic-sql-injection',phrases:['sql injection','s q l injection','sqli','sql command injection','nosql injection','حقن sql','حقن اس كيو ال','حقن قواعد البيانات']},
@@ -187,7 +190,7 @@
  function isInvisibleOnlyText(value){
   const text=String(value==null?'':value).slice(0,MAX);
   const invisible=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u;
-  if(!text.length||!invisible.test(text))return false;
+  if(!text.length||ARABIC_TASHKEEL_ONLY.test(text)||!invisible.test(text))return false;
   const visible=text.replace(/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu,'');
   return !visible.trim();
  }
@@ -219,7 +222,7 @@
   let text=String(value==null?'':value);
   try{text=text.normalize('NFKC');}catch(_){}
   text=text.toLowerCase()
-   .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0300-\u036F]/g,'')
+   .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0300-\u036F]/g,'')
    .replace(/\u0640/g,'')
    .replace(/[أإآٱ]/g,'ا')
    .replace(/[ىی]/g,'ي')
@@ -341,7 +344,7 @@
   /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
   const invisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
   const hasInvisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u.test(raw);
-  if(hasInvisibleFormat&&!raw.replace(invisibleFormat,'').trim())return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-payload',version:VERSION});
+  if(hasInvisibleFormat&&!ARABIC_TASHKEEL_ONLY.test(raw)&&!raw.replace(invisibleFormat,'').trim())return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-payload',version:VERSION});
   /* Microsoft documented ASCII-smuggling campaigns using invisible Unicode tag characters. */
   if(/[\u{E0000}-\u{E007F}]/u.test(raw))return Object.freeze({blocked:true,status:'blocked',id:'unicode-tag-ascii-smuggling',version:VERSION});
   const forms=normalizeForms(raw);
