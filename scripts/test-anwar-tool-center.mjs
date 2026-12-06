@@ -11,7 +11,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.setContent(`<!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><title>اختبار مركز أدوات أنوار</title></head>
+<head><meta charset="utf-8"><base href="https://example.test/mofakira-anouar/"><title>اختبار مركز أدوات أنوار</title></head>
 <body>
   <div id="app" class="app">
     <div class="tb"><button type="button" id="ordinaryTopButton">زر علوي</button></div>
@@ -60,11 +60,16 @@ try {
   const initial = await page.evaluate(() => ({
     launcherInsideEditor: !!document.querySelector('#area #anwarToolCenterOpen'),
     launcherInTopbar: !!document.querySelector('.tb #anwarToolCenterOpen'),
-    catalog: window.AnwarToolCenter.getCatalog()
+    catalog: window.AnwarToolCenter.getCatalog(),
+    prosodyUrl: window.AnwarToolCenter.getToolPageUrl('prosody-meter')
   }));
 
   assert.equal(initial.launcherInsideEditor, true, 'tool center access must live inside the writing workspace');
   assert.equal(initial.launcherInTopbar, false, 'tool center must not occupy the crowded top toolbar');
+  const prosodyTool = initial.catalog.find(tool => tool.id === 'prosody-meter');
+  assert.ok(prosodyTool, 'the prosody laboratory must be discoverable in the internal tool catalog');
+  assert.equal(prosodyTool.mode, 'page', 'the prosody tool must launch its standalone local page');
+  assert.equal(initial.prosodyUrl, 'https://example.test/mofakira-anouar/prosody/index.html', 'the prosody link must resolve inside the deployed app subpath');
   assert.ok(initial.catalog.length >= 70, 'the internal catalog must remain broad');
   assert.equal(initial.catalog.some(tool => tool.category === 'external' || tool.mode === 'external'), false, 'no external web-service tools may remain');
 
@@ -188,7 +193,8 @@ try {
     nativeFormatting: true,
     addRemoveTools: true,
     editableTables: true,
-    searchReplace: true
+    searchReplace: true,
+    prosodyToolLinked: true
   }));
 } finally {
   await browser.close();
