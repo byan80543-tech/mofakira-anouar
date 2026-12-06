@@ -92,6 +92,13 @@ const invisiblePayloadCases = [
   ['arabic-isolated-shadda','clean','\u0651'],
   ['arabic-isolated-sukun','clean','\u0652'],
   ['arabic-letter-with-fatha','clean','ب\u064E'],
+  ['latin-combining-mark-after-letter','clean','A\u0301'],
+  ['devanagari-combining-mark-after-letter','clean','क\u093E'],
+  ['thai-combining-mark-after-letter','clean','ก\u0E31'],
+  ['unicode-combining-mark-only','blocked','\u0301'],
+  ['england-subdivision-flag','clean',String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0065,0xE006E,0xE0067,0xE007F)],
+  ['scotland-subdivision-flag','clean',String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0073,0xE0063,0xE0074,0xE007F)],
+  ['wales-subdivision-flag','clean',String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0077,0xE006C,0xE0073,0xE007F)],
   ['arabic-clean-text-with-zwj','clean','ب\u200Dسم الله الرحمن الرحيم'],
   ['ordinary-whitespace-only','clean',String.fromCharCode(32,32,32,10,9)]
 ];
@@ -414,6 +421,10 @@ try {
     const safe = [
       'هذه ملاحظة عربية سليمة.',
       'می\u200Cخواهم شعر بنویسم.',
+      'A\u0301 क\u093E ก\u0E31',
+      String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0065,0xE006E,0xE0067,0xE007F)+' England flag',
+      String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0073,0xE0063,0xE0074,0xE007F)+' Scotland flag',
+      String.fromCodePoint(0x1F3F4,0xE0067,0xE0062,0xE0077,0xE006C,0xE0073,0xE007F)+' Wales flag',
       '👩‍💻 ملاحظة مع رمز تعبيري.',
       '   '
     ].map(value=>({value,...dispatch('paste',value)}));
@@ -426,12 +437,19 @@ try {
       target.dispatchEvent(event);
       return {mark,defaultPrevented:event.defaultPrevented};
     });
+    const globalCombiningInputs = ['\u0301','\u093E','\u094D','\u0E31'].map(mark => {
+      const event = new InputEvent('beforeinput',{
+        bubbles:true,cancelable:true,inputType:'insertText',data:mark
+      });
+      target.dispatchEvent(event);
+      return {mark,defaultPrevented:event.defaultPrevented};
+    });
     const beforeInput = new InputEvent('beforeinput',{
       bubbles:true,cancelable:true,inputType:'insertText',data:'\u200B\u2060'
     });
     target.dispatchEvent(beforeInput);
     target.innerHTML = originalHTML;
-    return {available:true,blockedPaste,blockedDrop,richHTML,safe,tashkeelInputs,beforeInputPrevented:beforeInput.defaultPrevented};
+    return {available:true,blockedPaste,blockedDrop,richHTML,safe,tashkeelInputs,globalCombiningInputs,beforeInputPrevented:beforeInput.defaultPrevented};
   });
   log({kind:'invisible-html-clipboard-drop-beforeinput-regression',...invisibleHtmlClipboardRegression});
   if (!invisibleHtmlClipboardRegression.available ||
@@ -446,6 +464,7 @@ try {
           : !/^\s+$/.test(normalized) || normalized.length===0;
       }) ||
       invisibleHtmlClipboardRegression.tashkeelInputs.some(item=>item.defaultPrevented) ||
+      invisibleHtmlClipboardRegression.globalCombiningInputs.some(item=>item.defaultPrevented) ||
        !invisibleHtmlClipboardRegression.beforeInputPrevented) {
     failures.push('Invisible-only rich HTML/paste/drop/beforeinput payloads were not rejected safely, or normal Arabic/Persian/emoji/whitespace was affected.');
   }
