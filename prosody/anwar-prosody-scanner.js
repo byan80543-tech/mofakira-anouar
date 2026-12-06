@@ -306,6 +306,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   const seen = new Set([base + "|" + variants[0].rule]);
 
   const add = (pattern, rule) => {
+    // The default hazaj grammar is intentionally immutable: Lamp learning
+    // cannot introduce movement changes into this meter's fixed pattern.
+    if (meterKey === "hazaj") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
     const canonicalMeterKey = meterKey === "wafir-majzu" ? "wafir" : meterKey;
     const learned = learnedRules.some(item =>
