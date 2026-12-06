@@ -29,8 +29,8 @@ const html2canvasIntegrity='sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtg
 const qrcodeIntegrity='sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==';
 const html2canvasHash="'"+html2canvasIntegrity+"'";
 const qrcodeHash="'"+qrcodeIntegrity+"'";
-const scriptSources=requireDirective('script-src',"'self'",html2canvasHash,qrcodeHash);
-assert.deepEqual([...scriptSources].sort(),["'self'",html2canvasHash,qrcodeHash].sort(),'only local scripts and the two exact pinned CDN artifacts are permitted');
+const scriptSources=requireDirective('script-src',"'self'",'blob:',"'wasm-unsafe-eval'",html2canvasHash,qrcodeHash);
+assert.deepEqual([...scriptSources].sort(),["'self'",'blob:',"'wasm-unsafe-eval'",html2canvasHash,qrcodeHash].sort(),'only local scripts, the blob-loaded pinned WASM runtime, the WASM compiler permission and two exact pinned CDN artifacts are permitted');
 assert.match(core,/script\.integrity=integrity;script\.crossOrigin='anonymous';script\.referrerPolicy='no-referrer'/,
  'dynamically loaded third-party scripts set SRI before insertion');
 assert.match(core,/loadScriptOnce\('https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js','sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu\+Wgds8Gp\/gU33kqBtgNS4tSPHuGibyoeqMV\/TJlSKda6FXzoEyYGjTe\+vXA=='\)/,
@@ -67,9 +67,9 @@ if(gatewayBase){
  assert.equal(gatewayUrl.hash,'','the API gateway origin must not include a fragment');
  gatewaySources.push(gatewayUrl.origin);
 }
-const expectedConnectSources=["'self'",'https://www.mp3quran.net',...gatewaySources];
+const expectedConnectSources=["'self'",'https://www.mp3quran.net','https://cdn.jsdelivr.net','https://huggingface.co','https://*.huggingface.co','https://*.hf.co',...gatewaySources];
 const pageConnectSources=requireDirective('connect-src',...expectedConnectSources);
-assert.deepEqual([...pageConnectSources].sort(),[...expectedConnectSources].sort(),'connect-src permits only the same origin, the Quran catalogue API, and an explicitly configured exact gateway origin');
+assert.deepEqual([...pageConnectSources].sort(),[...expectedConnectSources].sort(),'connect-src permits only the same origin, inventoried APIs, the pinned ONNX/runtime asset hosts, and an explicitly configured exact gateway origin');
 const mediaSources=requireDirective('media-src',"'self'",'blob:','https://mp3quran.net','https://*.mp3quran.net','https://media.way2quran.com','https://archive.org','https://*.archive.org','https://d1.islamhouse.com','https://al-badr.net','https://*.al-badr.net','https://sabil-alrashad.com','https://asmaki.ma:8000');
 assert.ok(!mediaSources.includes('https:'),'media-src must not allow every HTTPS host');
 assert.deepEqual([...mediaSources].sort(),["'self'",'blob:','https://mp3quran.net','https://*.mp3quran.net','https://media.way2quran.com','https://archive.org','https://*.archive.org','https://d1.islamhouse.com','https://al-badr.net','https://*.al-badr.net','https://sabil-alrashad.com','https://asmaki.ma:8000'].sort(),'media-src is limited to inventoried audio providers');
