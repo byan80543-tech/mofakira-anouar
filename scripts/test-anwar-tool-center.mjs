@@ -9,7 +9,7 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.setContent(\`<!doctype html>
+  await page.setContent(`<!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><title>اختبار مركز أدوات أنوار</title></head>
 <body>
@@ -43,7 +43,7 @@ try {
     </div>
     <section id="anwarToolView" hidden></section>
   </section>
-</body></html>\`);
+</body></html>`);
 
   await page.evaluate(() => {
     const state = { toolCenter: [] };
