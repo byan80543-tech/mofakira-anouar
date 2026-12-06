@@ -162,7 +162,7 @@ test("does not silently accept an unvocalized attached prefix", () => {
 test("Tawil allows qabd in arud and deletion only in darb", () => {
   const tawil = METER_CATALOG.find(item => item.key === "tawil");
   const base = tawil.feet.map(key => FOOT_CATALOG[key].pattern);
-  const arudPattern = base.slice(0, -1).join("") + base.at(-1).slice(0, -1);
+  const arudPattern = base.slice(0, -1).join("") + base.at(-1).slice(0, 4) + base.at(-1).slice(5);
   const darbPattern = base.slice(0, -1).join("") + base.at(-1).slice(0, -2);
   const arud = identifyMeters(
     { ready: true, pattern: arudPattern, readings: [{ mode: "given", pattern: arudPattern }] },
