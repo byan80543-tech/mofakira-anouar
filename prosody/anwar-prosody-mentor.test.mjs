@@ -80,7 +80,7 @@ test("all study claims retain book locators and remain excluded from runtime rul
     assert.ok(entry.locator && entry.locator.type && (entry.locator.page || entry.locator.from || entry.locator.label));
     assert.ok(entry.sourceUrls.length > 0);
     assert.equal(entry.runtimeEligible, false);
-    assert.match(entry.reviewStatus, /review|reconciliation/u);
+    assert.match(entry.reviewStatus, /review|reconciliation|cross-check/u);
   }
 });
 
