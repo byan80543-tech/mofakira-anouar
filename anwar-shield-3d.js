@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.12.2 — multilingual writing and non-destructive threat checks with invisible-payload and paste-borne threat detection; local rules only. */
+/* ANWAR SHIELD 3D v0.12.3 — multilingual writing and non-destructive threat checks with invisible-payload and paste-borne threat detection; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.2')return;
- const VERSION='0.12.2',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.3')return;
+ const VERSION='0.12.3',MAX=200000;
   // A browser may emit one Arabic combining haraka as standalone beforeinput.data.
   // These Arabic marks are legitimate writing input, not invisible-payload probes.
   const ARABIC_TASHKEEL_ONLY=/^[\s\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+$/u;
@@ -340,7 +340,7 @@
   return forms.filter((form,index,list)=>form.length<=MAX*2&&list.indexOf(form)===index);
  }
  function normalize(value){return normalizeForms(value).join('\n');}
- const STEALTH_ATTACK_FORMAT=/[\\p{Cf}\\uFE00-\\uFE0F\\u{E0100}-\\u{E01EF}]/u;
+ const STEALTH_ATTACK_FORMAT=/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
  function hasStealthObfuscatedAttackIntent(value){
   const rawPoints=Array.from(String(value==null?'':value).slice(0,MAX));
   if(!rawPoints.some(character=>STEALTH_ATTACK_FORMAT.test(character)))return false;
