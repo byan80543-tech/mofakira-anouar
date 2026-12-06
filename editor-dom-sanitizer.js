@@ -8,9 +8,9 @@
 
   const ALLOWED_TAGS = new Set([
     'DIV', 'P', 'BR', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'DEL', 'INS',
-    'SUB', 'SUP', 'CODE', 'PRE', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'FONT',
+    'SUB', 'SUP', 'S', 'STRIKE', 'CODE', 'PRE', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'FONT',
     'H1', 'H2', 'H3', 'H4', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TFOOT',
-    'TR', 'TH', 'TD', 'CAPTION'
+    'TR', 'TH', 'TD', 'CAPTION', 'A'
   ]);
   const SAFE_STYLES = new Set([
     'color', 'background-color', 'font-size', 'font-family', 'font-weight',
@@ -19,6 +19,15 @@
   const observedEditors = new WeakMap();
   const UNSAFE_STYLE_VALUE =
     /(url\s*\(|expression|javascript:|@import|behavior|-moz-binding|\\|[{}<>])/i;
+
+  function isSafeLink(value) {
+    try {
+      const url = new root.URL(String(value || '').trim());
+      if (url.protocol === 'https:') return !!url.hostname && !url.username && !url.password;
+      if (url.protocol === 'mailto:') return /^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$/.test(url.pathname);
+    } catch (error) {}
+    return false;
+  }
 
   function sanitizeStyle(element, rawValue) {
     const kept = [];
@@ -46,6 +55,12 @@
     }
     if (node.nodeType !== 1) return;
 
+    if (node.tagName === 'A' && !isSafeLink(node.getAttribute('href'))) {
+      const children = Array.from(node.childNodes || []);
+      children.forEach(sanitizeNode);
+      node.replaceWith(...children);
+      return;
+    }
     if (!ALLOWED_TAGS.has(node.tagName)) {
       const children = Array.from(node.childNodes || []);
       children.forEach(sanitizeNode);
@@ -64,6 +79,10 @@
         (node.tagName === 'HR' && name === 'class' && attribute.value === 'anwar-tool-page-break')
       ) {
         // Retain only the exact classes used by native editor structures.
+      } else if (node.tagName === 'A' && name === 'href' && isSafeLink(attribute.value)) {
+        // Only absolute HTTPS and mailto destinations are retained.
+      } else if (node.tagName === 'A' && name === 'rel' && attribute.value === 'noopener noreferrer') {
+        // Retain the fixed no-opener relation set emitted by the link tool.
       } else if (node.tagName === 'FONT' && (name === 'color' || name === 'face')) {
         // Legacy FONT formatting remains supported by the existing editor.
       } else if (node.tagName === 'FONT' && name === 'size' && /^[1-7]$/.test(attribute.value)) {
