@@ -500,34 +500,62 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
 
   return Object.freeze({
     async ingestBookPages(bookId, pages, options = {}) {
-      const bundle = await prepareProsodyBookIngestion(bookId, pages, options);
+      assertKnownBook(bookId);
+      const prior = (await store.listProgress()).find(item => item.bookId === bookId);
+      const edition = String(options.edition ?? prior?.edition ?? "").trim().slice(0, 180);
+      const expectedPageCount = options.expectedPageCount ?? prior?.expectedPageCount ?? null;
+      const sourceFingerprint = String(options.sourceFingerprint ?? prior?.sourceFingerprint ?? "").trim().slice(0, 128);
+      if (prior?.edition && edition && prior.edition !== edition) throw new Error("لا يجوز خلط طبعتين من الكتاب في فهرس واحد؛ ابدأ مجموعة استيعاب مستقلة للطبعة الجديدة.");
+      if (prior?.expectedPageCount && expectedPageCount && prior.expectedPageCount !== expectedPageCount) throw new Error("عدد صفحات النسخة لا يطابق بيان الاستيعاب السابق.");
+      if (prior?.sourceFingerprint && sourceFingerprint && prior.sourceFingerprint !== sourceFingerprint) throw new Error("بصمة ملف المصدر تغيرت؛ لا تخلط صفحات من ملفين مختلفين.");
+      const bundle = await prepareProsodyBookIngestion(bookId, pages, { ...options, edition });
       await store.commitIngestion(bundle);
-
-      // Progress is cumulative across multiple page batches and replaces for
-      // a page only when that page is re-imported with a new content hash.
-      const [allPages, allCandidates] = await Promise.all([
-        store.listPages(bookId),
-        store.listCandidates(bookId)
-      ]);
+      const [allPages, allCandidates] = await Promise.all([store.listPages(bookId), store.listCandidates(bookId)]);
+      const missingPageNumbers = Number.isSafeInteger(expectedPageCount)
+        ? Array.from({ length: expectedPageCount }, (_, index) => index + 1).filter(number => !allPages.some(page => page.pageNumber === number))
+        : [];
+      const extractionFindings = allPages.filter(page => (page.extractionFindings || []).length > 0)
+        .map(page => ({ pageNumber: page.pageNumber, findings: page.extractionFindings }));
+      const complete = Number.isSafeInteger(expectedPageCount) && missingPageNumbers.length === 0
+        && extractionFindings.length === 0 && allPages.some(page => !page.isBlank);
       const cumulativeProgress = {
-        bookId,
-        bookTitle: bundle.bookTitle,
-        pageCount: allPages.length,
+        bookId, bookTitle: bundle.bookTitle, edition: edition || null, expectedPageCount,
+        sourceFingerprint: sourceFingerprint || null, pageCount: allPages.length,
         totalCharacters: allPages.reduce((sum, page) => sum + page.characterCount, 0),
-        candidateCount: allCandidates.length,
-        lastIndexedVersion: PROSODY_LEARNING_VERSION,
-        status: "indexed-needs-knowledge-review"
+        candidateCount: allCandidates.length, missingPageNumbers, extractionFindings,
+        completionPercent: Number.isSafeInteger(expectedPageCount)
+          ? Math.round((allPages.length / expectedPageCount) * 1000) / 10 : null,
+        corpusStatus: complete ? "complete-pending-knowledge-review"
+          : Number.isSafeInteger(expectedPageCount) ? "partial-or-needs-text-review" : "extent-not-verified",
+        lastIndexedVersion: PROSODY_LEARNING_VERSION, status: "indexed-needs-knowledge-review"
       };
       await store.updateProgress(cumulativeProgress);
       return {
-        bookId,
-        bookTitle: bundle.bookTitle,
-        pagesRead: cumulativeProgress.pageCount,
-        pagesAddedOrReplaced: bundle.pages.length,
-        charactersIndexed: cumulativeProgress.totalCharacters,
-        knowledgeCandidates: cumulativeProgress.candidateCount,
-        status: cumulativeProgress.status
+        bookId, bookTitle: bundle.bookTitle, pagesRead: cumulativeProgress.pageCount,
+        pagesAddedOrReplaced: bundle.pages.length, expectedPageCount, missingPageNumbers,
+        completionPercent: cumulativeProgress.completionPercent, corpusStatus: cumulativeProgress.corpusStatus,
+        extractionFindings, charactersIndexed: cumulativeProgress.totalCharacters,
+        knowledgeCandidates: cumulativeProgress.candidateCount, status: cumulativeProgress.status
       };
+    },
+
+    async ingestBookPackage(input) {
+      const pack = parseProsodyBookPackage(input);
+      const audit = auditProsodyBookPackage(pack);
+      const result = await this.ingestBookPages(pack.bookId, pack.pages, {
+        edition: pack.edition, expectedPageCount: pack.expectedPageCount, sourceFingerprint: pack.sourceFingerprint
+      });
+      return { ...result, packageAudit: audit };
+    },
+
+    async finalizeBookImport(bookId) {
+      assertKnownBook(bookId);
+      const progress = await this.getProgress();
+      const book = progress.books.find(item => item.bookId === bookId);
+      return { bookId, complete: book.corpusStatus === "complete-pending-knowledge-review",
+        corpusStatus: book.corpusStatus, pagesRead: book.pagesRead, expectedPageCount: book.expectedPageCount,
+        missingPageNumbers: book.missingPageNumbers, extractionFindings: book.extractionFindings,
+        canStartKnowledgeReview: book.corpusStatus === "complete-pending-knowledge-review" };
     },
 
     async getProgress() {
@@ -542,6 +570,12 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
           pagesRead: progress?.pageCount ?? 0,
           charactersIndexed: progress?.totalCharacters ?? 0,
           knowledgeCandidates: progress?.candidateCount ?? 0,
+          edition: progress?.edition ?? null,
+          expectedPageCount: progress?.expectedPageCount ?? null,
+          missingPageNumbers: progress?.missingPageNumbers ?? [],
+          extractionFindings: progress?.extractionFindings ?? [],
+          completionPercent: progress?.completionPercent ?? null,
+          corpusStatus: progress?.corpusStatus ?? "not-imported",
           status: progress?.status ?? "not-ingested"
         };
       });
