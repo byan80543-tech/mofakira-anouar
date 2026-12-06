@@ -136,3 +136,18 @@ test("Kafi and Qistas expose exact-book OCR text tied to authoritative scans", (
   assert.equal(qistas.textPages, 144);
   assert.equal(qistas.alternateTextPages, 118);
 });
+
+test("Qistas chapter evidence covers structural rules while remaining pending scan review", () => {
+  const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
+  assert.ok(entries.length >= 14);
+  assert.ok(entries.every(entry => entry.runtimeEligible === false));
+  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  assert.ok(entries.some(entry => entry.meterKey === "khafif" && entry.scope.prohibited.includes("الطي")));
+  assert.ok(entries.some(entry => entry.meterKey === "mujtath" && entry.scope.form === "مجزوء"));
+  assert.ok(entries.some(entry => entry.meterKey === "rajaz" && entry.scope.forms.includes("منهوك")));
+});
+test("Qistas catalog keeps the chapter-level full-text cross-check separate from page-numbered OCR", () => {
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(qistas.fullTextCrossCheckUrl, "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض");
+  assert.match(qistas.fullTextCrossCheckProvenance, /locator not established/u);
+});
