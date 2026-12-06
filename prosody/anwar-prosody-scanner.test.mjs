@@ -104,6 +104,5 @@ test("a classical Wafir example is found as a possible shared meter", () => {
     "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومِ",
     "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ"
   );
-  console.log("WAFIR_DEBUG", result.sadr.pattern, result.ajuz.pattern, result.sadr.issues, result.ajuz.issues, result.sadr.identification.candidates.map(item => item.key), result.ajuz.identification.candidates.map(item => item.key));
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir"));
 });
