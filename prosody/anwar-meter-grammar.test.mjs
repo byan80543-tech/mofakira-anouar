@@ -16,7 +16,9 @@ import {
   METER_FOOT_VARIANT_POLICIES,
   METER_REQUIRED_FOOT_RULES,
   METER_ADJACENT_FOOT_POLICIES,
-  areMeterFootSequenceCompatible
+  areMeterFootSequenceCompatible,
+  METER_CADENCE_MATRIX,
+  getMeterCadenceMatrixEntry
 } from "./anwar-meter-grammar.js";
 
 test("meter-specific grammar has entries for all sixteen meters", () => {
@@ -35,6 +37,34 @@ test("segmentation policy classifies all sixteen meters without conflating shatr
   assert.equal(METER_FORM_POLICIES.munsarih.tajzia, "prohibited");
 });
 
+
+
+test("cadence matrix covers all sixteen meter families and every listed form has arud and darb", () => {
+  assert.deepEqual(Object.keys(METER_CADENCE_MATRIX).sort(), Object.keys(METER_FORM_POLICIES).sort());
+  assert.equal(Object.keys(METER_CADENCE_MATRIX).length, 16);
+  for (const [meterKey, meter] of Object.entries(METER_CADENCE_MATRIX)) {
+    assert.ok(meter.name, meterKey + " name");
+    assert.ok(meter.evidenceIds.length > 0, meterKey + " evidence");
+    assert.ok(meter.forms.length > 0, meterKey + " forms");
+    for (const form of meter.forms) {
+      assert.ok(form.arud.length > 0, meterKey + " " + form.form + " arud");
+      assert.ok(form.darb.length > 0, meterKey + " " + form.form + " darb");
+      for (const cadence of [...form.arud, ...form.darb]) {
+        assert.ok(cadence.name && cadence.output, meterKey + " cadence label/output");
+      }
+    }
+  }
+});
+
+test("cadence matrix preserves contextual restrictions and source disputes", () => {
+  const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام");
+  assert.ok(mutaqarib);
+  assert.equal(mutaqarib.darb.some(item => item.rule === "القبض"), false);
+  const mutadarik = getMeterCadenceMatrixEntry("mutadarik", "تام");
+  assert.ok(mutadarik.notes.some(note => note.includes("لا يفعّل القطع")));
+  assert.equal(mutadarik.arud[0].status, "needs-primary-scan");
+  assert.equal(getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء").arud[0].rule, "الحذف");
+});
 
 test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", () => {
   assert.equal(METER_ADJACENT_FOOT_POLICIES.khafif.length, 2);
