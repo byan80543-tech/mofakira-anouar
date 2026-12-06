@@ -1,26 +1,43 @@
 /**
  * Runtime bridge between the local Lamp learner and the prosody analyzer.
- *
- * Only explicitly verified knowledge from the seven approved books is read.
- * A rule is attached to an analysis only when meter, foot, position and change
- * all match exactly. This layer never promotes unreviewed OCR into grammar.
+ * Only explicitly verified knowledge from the seven approved books is passed
+ * to the meter matcher. Every learned license retains its source provenance.
  */
 import { analyzeHemistich, analyzeVerse, analyzePoem } from "./anwar-prosody-engine.js";
 import { initializeProsodyLearningEngine, PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 
 let learningInitialization;
-
 function getLearningInitialization() {
   learningInitialization ??= initializeProsodyLearningEngine();
   return learningInitialization;
 }
 
 const BOOKS_BY_ID = new Map(PROSODY_LEARNING_BOOKS.map(book => [book.id, book]));
+
+function getRuntimeRules(snapshot) {
+  const approved = new Set(snapshot?.approvedSourceIds ?? []);
+  return (snapshot?.verifiedKnowledge ?? [])
+    .filter(record => approved.has(record.source) && record.knowledge?.kind === "meter-rule")
+    .map(record => ({
+      meterKey: record.knowledge.meterKey,
+      footKey: record.knowledge.footKey,
+      location: record.knowledge.location,
+      change: record.knowledge.change,
+      statement: record.knowledge.statement,
+      sourceId: record.source,
+      sourceTitle: BOOKS_BY_ID.get(record.source)?.title ?? record.source,
+      pageNumber: record.pageNumber,
+      section: record.section,
+      reviewer: record.reviewer,
+      rationale: record.rationale
+    }));
+}
+
 function matchesVerifiedRule(knowledge, candidateKey, foot) {
-  if (knowledge.kind !== "meter-rule" || knowledge.meterKey !== candidateKey) return false;
-  if (knowledge.footKey !== foot.base && knowledge.footKey !== foot.actual) return false;
-  if (knowledge.location !== foot.positionKind) return false;
-  return knowledge.change === foot.rule;
+  return knowledge.meterKey === candidateKey
+    && (knowledge.footKey === foot.base || knowledge.footKey === foot.actual)
+    && knowledge.location === foot.positionKind
+    && knowledge.change === foot.rule;
 }
 
 function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
@@ -31,20 +48,19 @@ function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
     for (const parse of parses) {
       for (const foot of parse.feet ?? []) {
         for (const record of verifiedKnowledge) {
-          if (!matchesVerifiedRule(record.knowledge, candidate.key, foot)) continue;
-          const book = BOOKS_BY_ID.get(record.source);
+          if (!matchesVerifiedRule(record, candidate.key, foot)) continue;
           evidence.push({
             side,
             position: foot.position,
             foot: foot.actual,
             change: foot.rule,
-            sourceId: record.source,
-            sourceTitle: book?.title ?? record.source,
+            sourceId: record.sourceId,
+            sourceTitle: record.sourceTitle,
             pageNumber: record.pageNumber,
             section: record.section,
             reviewer: record.reviewer,
             rationale: record.rationale,
-            statement: record.knowledge.statement
+            statement: record.statement
           });
         }
       }
@@ -54,7 +70,7 @@ function attachKnowledgeToCandidate(candidate, verifiedKnowledge) {
 }
 
 export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "ready") {
-  const verifiedKnowledge = snapshot?.verifiedKnowledge ?? [];
+  const verifiedKnowledge = getRuntimeRules(snapshot);
   const candidates = result.reasoning?.commonCandidates ?? result.reasoning?.candidates ?? [];
   const enriched = candidates.map(candidate => attachKnowledgeToCandidate(candidate, verifiedKnowledge));
   const evidenceCount = enriched.reduce((sum, candidate) => sum + candidate.learningEvidence.length, 0);
@@ -76,67 +92,88 @@ export function applyVerifiedProsodyKnowledge(result, snapshot, availability = "
     learning: {
       status: availability,
       approvedSourceCount: snapshot?.approvedSourceIds?.length ?? PROSODY_LEARNING_BOOKS.length,
-      verifiedKnowledgeCount: verifiedKnowledge.length,
+      verifiedKnowledgeCount: snapshot?.verifiedKnowledge?.length ?? 0,
       applicableRuleCount: evidenceCount,
       applicableEvidence: enriched.flatMap(candidate => candidate.learningEvidence.map(item => ({
         meter: candidate.name,
         ...item
       }))),
-      mode: "verified-source-evidence",
+      mode: "verified-rules-in-meter-matcher",
       explanation: evidenceCount
-        ? "استُخدمت قواعد معتمدة من المصباح لأنها تطابق البحر والتفعيلة والموضع والتغيير في هذا التحليل."
+        ? "طبّق الميزان قاعدة اعتمدها المصباح من الكتب المحددة، فدخلت في مطابقة الوزن وظهرت إحالتها هنا."
         : verifiedKnowledge.length
-          ? "المصباح لديه معرفة معتمدة، لكن لا توجد قاعدة تنطبق بدقة على مواضع هذا البيت؛ لذلك لم تُغيّر نتيجة الوزن."
-          : "لم تُعتمد بعد قواعد قابلة للتطبيق من الكتب المدخلة؛ النتيجة الحالية صادرة عن قواعد الميزان الأساسية."
+          ? "توجد معرفة معتمدة، لكن لا تنطبق قاعدة منها على هذا البيت؛ لذلك لم تُضف تغييرًا إلى الوزن."
+          : "لم تُعتمد بعد قاعدة تشغيلية من الكتب المدخلة؛ النتيجة الحالية صادرة عن قواعد الميزان الأساسية."
     }
   };
 }
 
-async function withLearning(result) {
+async function loadLearningContext() {
+  const initialized = await getLearningInitialization();
+  if (!initialized.available || !initialized.engine) {
+    return { availability: "unavailable", snapshot: null, learnedRules: [] };
+  }
+  const snapshot = await initialized.engine.getVerifiedKnowledgeSnapshot();
+  return { availability: "ready", snapshot, learnedRules: getRuntimeRules(snapshot) };
+}
+
+async function runWithLearning(analyze) {
   try {
-    const initialized = await getLearningInitialization();
-    if (!initialized.available || !initialized.engine) {
-      return applyVerifiedProsodyKnowledge(result, null, "unavailable");
-    }
-    const snapshot = await initialized.engine.getVerifiedKnowledgeSnapshot();
-    return applyVerifiedProsodyKnowledge(result, snapshot, "ready");
+    const context = await loadLearningContext();
+    const result = analyze(context.learnedRules);
+    return applyVerifiedProsodyKnowledge(result, context.snapshot, context.availability);
   } catch (error) {
+    const result = analyze([]);
     const enriched = applyVerifiedProsodyKnowledge(result, null, "error");
     enriched.learning.error = error?.message || "تعذر قراءة معرفة المصباح المحلية.";
     return enriched;
   }
 }
 
-export async function analyzeHemistichWithLearning(input, options = {}) {
-  return withLearning(analyzeHemistich(input, options));
+export function analyzeHemistichWithLearning(input, options = {}) {
+  return runWithLearning(learnedRules => analyzeHemistich(input, { ...options, learnedRules }));
 }
 
-export async function analyzeVerseWithLearning(sadr, ajuz, options = {}) {
-  return withLearning(analyzeVerse(sadr, ajuz, options));
+export function analyzeVerseWithLearning(sadr, ajuz, options = {}) {
+  return runWithLearning(learnedRules => analyzeVerse(sadr, ajuz, { ...options, learnedRules }));
 }
 
 export async function analyzePoemWithLearning(verses, options = {}) {
-  const report = analyzePoem(verses, options);
-  if (report.status === "empty") return { ...report, learning: { status: "not-needed", applicableRuleCount: 0 } };
-  const analyses = await Promise.all(report.verses.map(async item => ({
-    ...item,
-    analysis: await withLearning(item.analysis)
-  })));
-  const applicableRuleCount = analyses.reduce((sum, item) => sum + (item.analysis.learning?.applicableRuleCount ?? 0), 0);
-  const verifiedKnowledgeCount = Math.max(0, ...analyses.map(item => item.analysis.learning?.verifiedKnowledgeCount ?? 0));
-  return {
-    ...report,
-    verses: analyses,
-    learning: {
-      status: analyses.every(item => item.analysis.learning?.status === "ready") ? "ready" : "partial",
-      verifiedKnowledgeCount,
-      applicableRuleCount,
-      mode: "verified-source-evidence",
-      explanation: applicableRuleCount
-        ? "أثرت قواعد المصباح الموثقة في توثيق مواضع التفعيلات المطابقة داخل أبيات القصيدة."
-        : "لم تنطبق بعد قاعدة موثقة على أبيات القصيدة؛ لم تُغيّر توقعات الوزن."
-    }
-  };
+  try {
+    const context = await loadLearningContext();
+    const report = analyzePoem(verses, { ...options, learnedRules: context.learnedRules });
+    if (report.status === "empty") return { ...report, learning: { status: "not-needed", applicableRuleCount: 0 } };
+    const analyses = report.verses.map(item => ({
+      ...item,
+      analysis: applyVerifiedProsodyKnowledge(item.analysis, context.snapshot, context.availability)
+    }));
+    const applicableRuleCount = analyses.reduce((sum, item) => sum + (item.analysis.learning?.applicableRuleCount ?? 0), 0);
+    const verifiedKnowledgeCount = context.snapshot?.verifiedKnowledge?.length ?? 0;
+    return {
+      ...report,
+      verses: analyses,
+      learning: {
+        status: context.availability,
+        verifiedKnowledgeCount,
+        applicableRuleCount,
+        mode: "verified-rules-in-meter-matcher",
+        explanation: applicableRuleCount
+          ? "طبّق الميزان قواعد المصباح الموثقة داخل مطابقة الأوزان، وأظهر مواضع انطباقها في الأبيات."
+          : "لم تنطبق قاعدة موثقة على أبيات القصيدة؛ لم تُضف تغييرات جديدة إلى أوزانها."
+      }
+    };
+  } catch (error) {
+    const report = analyzePoem(verses, options);
+    return {
+      ...report,
+      learning: {
+        status: "error",
+        verifiedKnowledgeCount: 0,
+        applicableRuleCount: 0,
+        explanation: error?.message || "تعذر قراءة معرفة المصباح؛ عُرض التحليل الأساسي دون معرفة متعلمة."
+      }
+    };
+  }
 }
 
 export async function getProsodyLearningRuntimeStatus() {
@@ -153,7 +190,8 @@ export async function getProsodyLearningRuntimeStatus() {
       status: "ready",
       ...progress,
       verifiedKnowledgeCount: snapshot.verifiedKnowledge.length,
-      runtimeActivation: "verified-rules-match-analysis-evidence"
+      runtimeRuleCount: getRuntimeRules(snapshot).length,
+      runtimeActivation: "verified-rules-in-meter-matcher"
     };
   } catch (error) {
     return { status: "error", message: error?.message || "تعذر قراءة تقدم المصباح." };
