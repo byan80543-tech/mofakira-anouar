@@ -357,7 +357,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     bookId: "al-qistas-fi-ilm-al-arud",
     locator: {"type":"chapter","label":"البحر السريع"},
     topicIds: ["meters","positions","zihafat","ilal"],
-    meterKey: "sari",
+    meterKey: "saree",
     claim: "يعرض المصدر السريع مسدسًا ومشطورًا، ويفصل صور الطي والكشف والوقف والخبن بحسب موضع العروض والضرب، وينص في هذا الباب على منع الخبن في فاعلن وفاعلان.",
     scope: {"forms":["مسدس","مشطور"],"position":"hashw-and-endings","prohibited":{"foot":["فاعلن","فاعلان"],"change":"الخبن"},"changes":["الطي","الكشف","الوقف"]},
     sourceUrls: [qistas],

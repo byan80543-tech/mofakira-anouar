@@ -87,3 +87,4 @@ test("unvocalized poem verses are reported for review, not classified as broken"
   assert.equal(report.unmatchedVerses, 0);
   assert.match(report.message, /لم تتوفر مطابقة كافية/);
 });
+
