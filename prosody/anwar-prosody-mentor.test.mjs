@@ -123,3 +123,14 @@ test("Ahdā Sabil Kamil evidence is linked to its printed page and remains unact
   assert.equal(entry.runtimeEligible, false);
   assert.equal(entry.sourceUrls[0], "https://turath.io/book/10860?page=64");
 });
+
+test("Kafi and Qistas expose exact-book OCR text tied to authoritative scans", () => {
+  const kafi = getFreeProsodySource("al-kafi-fi-al-arud-wa-alqawafi");
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(kafi.textAccessUrl, "https://turath.io/book/1008464");
+  assert.equal(kafi.textPages, 252);
+  assert.match(kafi.textProvenance, /scan-is-authoritative/u);
+  assert.equal(qistas.textAccessUrl, "https://turath.io/book/1008454");
+  assert.equal(qistas.textPages, 144);
+  assert.equal(qistas.alternateTextPages, 118);
+});
