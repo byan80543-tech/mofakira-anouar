@@ -34,14 +34,15 @@
  * v331 rebuilds the offline shell after the final HTML entity decoder hardening.
  * v332 moves the tool-center entry into the writing workspace, removes external links, and adds native document structures.
  * v333 rebuilds the release shell after aligning live and fallback sanitizer support for safe HTTPS/mailto links and strike formatting.
+ * v334 refreshes the editor tool bundle after fixing custom-tool launch from the compact selected-tools strip.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v333';
+const CACHE_NAME='anwar-shell-2026-12-06-v334';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './anwar-tool-center.js?v=20261206-1',
+ './anwar-tool-center.js?v=20261206-2',
  './anwar-tool-center.css?v=20261206-1',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
