@@ -2,7 +2,6 @@ import { PROSODY_RULE_SOURCES } from "./anwar-prosody-engine.js";
 import { analyzeHemistichWithLearning, analyzeVerseWithLearning, analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
-import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
 import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
 
 const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
