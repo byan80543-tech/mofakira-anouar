@@ -351,7 +351,7 @@ test('contenteditable: allows attack vocabulary as text while rejecting active m
 
  const globalEditor=makeEditor('A');
  handlers.focusin(event(globalEditor));
- const globalMarks=['\\u0301','\\u093E','\\u094D','\\u0E31'];
+ const globalMarks=[String.fromCodePoint(0x0301),String.fromCodePoint(0x093E),String.fromCodePoint(0x094D),String.fromCodePoint(0x0E31)];
  for(const mark of globalMarks){
   const markInput=event(globalEditor,{data:mark,inputType:'insertText'});
   handlers.beforeinput(markInput);
@@ -363,7 +363,7 @@ test('contenteditable: allows attack vocabulary as text while rejecting active m
 
  const isolatedMarkEditor=makeEditor('');
  handlers.focusin(event(isolatedMarkEditor));
- const isolatedMark=event(isolatedMarkEditor,{data:'\\u0301',inputType:'insertText'});
+ const isolatedMark=event(isolatedMarkEditor,{data:String.fromCodePoint(0x0301),inputType:'insertText'});
  handlers.beforeinput(isolatedMark);
  assert.equal(isolatedMark.defaultPrevented,true,'combining marks without any visible text remain rejected as invisible-only payloads');
 });
