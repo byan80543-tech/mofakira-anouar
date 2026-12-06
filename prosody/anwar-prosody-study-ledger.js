@@ -1,13 +1,12 @@
 /**
  * Source-attested prosody study ledger.
  *
- * Entries are concise, page-located paraphrases from the seven approved
- * books only. They are study evidence, not runtime licenses. Every entry
- * remains ineligible for active grammar until cross-book comparison and
- * specialist review are recorded.
+ * Entries are concise, page- or chapter-located paraphrases from the seven
+ * approved books only. Transcription cross-checks are explicitly separated
+ * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.0.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.1.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
@@ -16,7 +15,7 @@ export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
-  { bookId: "al-qistas-fi-ilm-al-arud", status: "partially-studied", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الرجز", "الرمل", "السريع", "الخفيف", "المجتث", "المتقارب", "الركض"], pending: ["مقابلة كل موضع بنسخة تراث المصورة، واستكمال الشواهد والتدريبات والقافية، ومراجعة الخلافات المنقولة"] }
+  { bookId: "al-qistas-fi-ilm-al-arud", status: "transcription-cross-checked-scan-pending", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الهزج", "الرجز", "الرمل", "السريع", "المنسرح", "الخفيف", "المضارع", "المقتضب", "المجتث", "المتقارب", "الركض"], pending: ["مقابلة مواضع التفريغ النصي بالنسخة المصورة صفحةً صفحة، وتثبيت أرقام الصفحات المطبوعة", "مراجعة جميع أبيات الشواهد والتدريبات والقافية على الصور", "تسوية الخلافات المنقولة بعد قراءة سياقها الكامل"] }
 ]);
 
 const clone = value => typeof structuredClone === "function"
@@ -25,6 +24,14 @@ const clone = value => typeof structuredClone === "function"
 const ateeq = "https://turath.io/book/11298";
 const mizan = "https://mizanalarab.com";
 const qistas = "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض";
+const qistasTranscriptionEvidence = (startLine, endLine) => Object.freeze({
+  sourceUrl: qistas,
+  sourceKind: "independent-full-text-transcription",
+  locator: { type: "web-line-range", startLine, endLine },
+  printedPageLocatorEstablished: false,
+  scanVerified: false,
+  note: "مقابلة مع تفريغ نصي مستقل فقط؛ رقم الصفحة المطبوعة غير مثبت، والنسخة المصورة تظل المرجع النهائي."
+});
 const ahda = "https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل";
 
 export const PROSODY_STUDY_ENTRIES = Object.freeze([
@@ -218,7 +225,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يبني المصدر التفعيلات على الأسباب الخفيفة والثقيلة والأوتاد المجموعة والمفروقة، ويفرق بينها بحسب ترتيب المتحركات والسواكن، لا بمجرد أسماء التفعيلات.",
     scope: {"concepts":["سبب خفيف","سبب ثقيل","وتد مجموع","وتد مفروق","فاصلة صغرى","فاصلة كبرى"]},
     sourceUrls: [qistas],
-    evidence: "فصل أساس الشعر وتعريف مكونات التفعيلة.",
+    evidence: "فصل أساس الشعر وتعريف مكونات التفعيلة.",    transcriptionEvidence: qistasTranscriptionEvidence(58, 66),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -231,7 +238,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يعرض المصدر طرائق تركيب البحور من الأجزاء: تكرار الجزء الواحد أو إقران الأجزاء، وينبه ضمن أمثلته إلى بحور مستعملة وأخرى مهملة؛ فلا يكفي توليد تركيب وزني للحكم بأنه بحر مستعمل.",
     scope: {"concepts":["تركيب البحور","البحور المستعملة","البحور المهملة"]},
     sourceUrls: [qistas],
-    evidence: "فصل تركيب بحور الشعر.",
+    evidence: "فصل تركيب بحور الشعر.",    transcriptionEvidence: qistasTranscriptionEvidence(89, 96),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -244,7 +251,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يوجب المصدر اتباع اللفظ المنطوق لا اصطلاح الرسم؛ فيثبت ما ينطق من التنوين والإدغام وحروف الإطلاق، ويسقط ما لا ينطق به في الوصل.",
     scope: {"rule":"phonetic-not-orthographic","include":["التنوين","الإدغام","واو الإطلاق","ألف الإطلاق","ياء الإطلاق"],"omit":["ألف الوصل في الدرج","ما لا يلفظ"]},
     sourceUrls: [qistas],
-    evidence: "فصل كيفية تقطيع الأبيات.",
+    evidence: "فصل كيفية تقطيع الأبيات.",    transcriptionEvidence: qistasTranscriptionEvidence(98, 100),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -255,9 +262,9 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["poetic-forms","positions"],
     
     claim: "يميز المصدر بين التام والوافي والمجزوء والمنهوك والمشطور بحسب مقدار ما يستوفيه المصراع من أجزائه وما يسقط من الجزء الأخير أو من أجزاء المصراع.",
-    scope: {"forms":["تام","وافٍ","مجزوء","منهوك","مشطور","مصرع","مقفى","مدور"]},
+    scope: {"forms":["تام","وافٍ","مجزوء","منهوك","مشطور","مخلع"],"relatedTerms":["المراقبة","المعاقبة"]},
     sourceUrls: [qistas],
-    evidence: "تعريف ألقاب الأبيات قبل شواهد البحور.",
+    evidence: "تعريف ألقاب الأبيات قبل شواهد البحور.",    transcriptionEvidence: qistasTranscriptionEvidence(112, 123),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -267,10 +274,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الطويل"},
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "tawil",
-    claim: "يقرر المصدر للطويل عروضًا واحدة مقبوضة وثلاثة أضرب: سالمًا ومقبوضًا ومحذوفًا. ويقيد الحذف في سائر الأجزاء بحالة التصريع حيث يقع في العروض.",
-    scope: {"position":"arud-and-darb","arud":"مقبوضة","darb":["سالم","مقبوض","محذوف"],"restriction":"الحذف في غير موضعه لا يثبت إلا مع التصريع بحسب النص"},
+    claim: "يقرر المصدر للطويل عروضًا واحدة مقبوضة وثلاثة أضرب: سالمًا ومقبوضًا ومحذوفًا، وينبه إلى أن فعولن الواقعة قبل الضرب المحذوف قلما تأتي إلا مقبوضة. والأصل عنده منع الحذف في سائر الأجزاء إلا في عروض التصريع، لكنه ينقل رواية للمفضل في وقوعه بعروض بيت غير مصرع؛ لذلك لا يصح تحويل العبارة إلى منع مطلق بلا تسجيل الاستثناء المنقول.",
+    scope: {"position":"arud-and-darb","arud":"مقبوضة","darb":["سالم","مقبوض","محذوف"],"precedingFootBeforeDeletedDarb":"غالبًا مقبوضة","restriction":"الأصل المنع خارج عروض التصريع مع استثناء منقول عن المفضل يحتاج إلى مراجعة الرواية"},
     sourceUrls: [qistas],
-    evidence: "باب الطويل وشواهده.",
+    evidence: "باب الطويل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(126, 129),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -283,7 +290,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يفصل المصدر بين بناء المديد المربع والمسدس، ويعرض في المسدس صورًا متعددة للعروض والضرب تشمل الحذف والقصر والبتر والخبن.",
     scope: {"forms":["مربع","مسدس"],"changes":["الحذف","القصر","البتر","الخبن"]},
     sourceUrls: [qistas],
-    evidence: "باب المديد وشواهده.",
+    evidence: "باب المديد وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(132, 133),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -293,10 +300,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر البسيط"},
     topicIds: ["meters","poetic-forms","zihafat"],
     meterKey: "basit",
-    claim: "يعرض المصدر للبسيط بناءً مسدسًا ومربعًا، ويذكر صورًا مزاحفة في المسدس، منها الخبن والكف، مع شواهد لكل صورة؛ ولا يجوز تعميم صورة شاهد واحد على جميع مواضع البحر.",
-    scope: {"forms":["مسدس","مربع"],"changes":["الخبن","الكف"]},
+    claim: "يصرح التفريغ في تفصيل باب البسيط ببنائه المثمن والمسدس، ويصف المسدس بأنه المخلّع، ثم يسوق صورًا للخبن والطي والخبل وصور العروض والضرب. ويظهر قبل هذا التفصيل مقطع بعنوان المربع، لكن اتصال ذلك المقطع بالبسيط يحتاج إلى مقابلة صورة الطبعة، فلا يثبت هنا بوصفه صورة ثالثة للبحر.",
+    scope: {"forms":["مثمن","مسدس"],"changes":["الخبن","الطي","الخبل","القطع","الإذالة"],"unresolvedHeading":"موضع فقرة المربع في التفريغ قبل تفصيل البسيط يحتاج إلى مقابلة الصورة"},
     sourceUrls: [qistas],
-    evidence: "باب البسيط وشواهده.",
+    evidence: "باب البسيط وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(134, 144),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -306,10 +313,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الوافر"},
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "wafir",
-    claim: "يعرض المصدر الوافر مسدسًا ومربعًا؛ وفي المسدس السالم تكون العروض والضرب مقطوفين، ويفصل في زحافات الحشو مثل العصب والعقل والنقص، مع تمييز صورها وشواهدها.",
-    scope: {"forms":["مسدس","مربع"],"position":"hashw-and-endings","ending":"العروض والضرب مقطوفان في الصورة السالمة المذكورة","changes":["العصب","العقل","النقص"]},
+    claim: "يعرض المصدر الوافر مسدسًا ومربعًا؛ وفي المسدس السالم تكون العروض والضرب مقطوفين، وينص على أن فعولن في هذا الموضع لا يدخلها زحاف، ثم يفصل صور الحشو المزاحفة ومنها العصب والعقل والنقص والأعضب والأقصم والأجم والأعقص.",
+    scope: {"forms":["مسدس","مربع"],"position":"hashw-and-endings","ending":"العروض والضرب مقطوفان في الصورة السالمة المذكورة","prohibition":"لا زحاف في فعولن في الموضع الذي يصفه المصدر","changes":["العصب","العقل","النقص","الأعضب","الأقصم","الأجم","الأعقص"]},
     sourceUrls: [qistas],
-    evidence: "باب الوافر وشواهده.",
+    evidence: "باب الوافر وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -319,10 +326,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الكامل"},
     topicIds: ["meters","poetic-forms","positions"],
     meterKey: "kamil",
-    claim: "يعرض المصدر الكامل في بناء مسدس ومربع، ويفصل صور العروض والضرب في المسدس السالم والمزاحف، ومنها الصحيح والمقطوع والأحذ المضمر.",
-    scope: {"forms":["مسدس","مربع"],"changes":["الإضمار","القطع","الحذذ"]},
+    claim: "يعرض المصدر الكامل في بناء مسدس ومربع، ويفصل صور العروض والضرب في المسدس السالم والمزاحف، ومنها الصحيح والمقطوع والأحذ المضمر. وينص على عدم جواز الإذالة والترفيل في المسدس، ثم يورد شواهد استثنائية منقولة ويصف بعضها بالشذوذ؛ فلا تُحوّل تلك الشواهد إلى أوجه مطردة.",
+    scope: {"forms":["مسدس","مربع"],"changes":["الإضمار","القطع","الحذذ","الوقص","الخزل"],"prohibitedInMusaddas":["الإذالة","الترفيل"],"exceptionalWitnesses":"وردت شواهد وصفها المصدر بالشذوذ"},
     sourceUrls: [qistas],
-    evidence: "باب الكامل وشواهده.",
+    evidence: "باب الكامل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(151, 159),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -332,10 +339,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"بحر الرجز"},
     topicIds: ["meters","poetic-forms","zihafat"],
     meterKey: "rajaz",
-    claim: "يذكر المصدر للرجز أربعة أبنية: المسدس والمربع والمشطور والمنهوك، ويعرض صور الخبن والطي والخبل وغيرها في كل بناء على حدة.",
-    scope: {"forms":["مسدس","مربع","مشطور","منهوك"],"changes":["الخبن","الطي","الخبل"]},
+    claim: "يذكر المصدر للرجز أربعة أبنية: المسدس والمربع والمشطور والمنهوك، ويفصل صور كل بناء. وينبه إلى أن المشطور السالم لا يعده الخليل شعرًا، مع عرض صور مزاحفة له؛ فيجب إظهار هذا الحكم منسوبًا إلى قائله لا كإجماع.",
+    scope: {"forms":["مسدس","مربع","مشطور","منهوك"],"changes":["الخبن","الطي","الخبل","القطع","الكبل"],"dispute":"المشطور السالم ليس شعرًا عند الخليل بحسب نقل المصدر"},
     sourceUrls: [qistas],
-    evidence: "باب الرجز وشواهده.",
+    evidence: "باب الرجز وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(166, 171),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -348,7 +355,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يعرض المصدر الرمل في بناء مسدس ومربع، ويفصل صور العروض والضرب، ومنها الحذف والقصر والتسبيغ، ويذكر الخبن والكف والشكل في الصور المزاحفة.",
     scope: {"forms":["مسدس","مربع"],"changes":["الحذف","القصر","التسبيغ","الخبن","الكف","الشكل"]},
     sourceUrls: [qistas],
-    evidence: "باب الرمل وشواهده.",
+    evidence: "باب الرمل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(174, 180),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -361,7 +368,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يعرض المصدر السريع مسدسًا ومشطورًا، ويفصل صور الطي والكشف والوقف والخبن بحسب موضع العروض والضرب، وينص في هذا الباب على منع الخبن في فاعلن وفاعلان.",
     scope: {"forms":["مسدس","مشطور"],"position":"hashw-and-endings","prohibited":{"foot":["فاعلن","فاعلان"],"change":"الخبن"},"changes":["الطي","الكشف","الوقف"]},
     sourceUrls: [qistas],
-    evidence: "باب السريع وشواهده.",
+    evidence: "باب السريع وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(181, 189),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -371,10 +378,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الخفيف"},
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "khafif",
-    claim: "يقرر المصدر في الخفيف المعاقبة بين نون فاعلاتن وسين مستفع لن، وينص على عدم جواز الطي أو الخبل في مستفع لن، ويقصر التشعيث على الضرب أو عروض البيت المصرع.",
-    scope: {"position":"hashw-and-endings","relation":"المعاقبة بين نون فاعلاتن وسين مستفع لن","foot":"مستفع لن","prohibited":["الطي","الخبل"],"allowed":"التشعيث في الضرب أو عروض المصرع فقط"},
+    claim: "يقرر المصدر في الخفيف المعاقبة بين نون فاعلاتن وسين مستفع لن، وينص على عدم جواز الطي أو الخبل في مستفع لن، ويجعل التشعيث في الضرب أو عروض البيت المصرع. كما يمنع كف فاعلاتن الواقعة قبل ضرب هو فعولن؛ وهي قيود موضعية لا يجوز تعميمها على سائر المواضع.",
+    scope: {"position":"hashw-and-endings","relation":"المعاقبة بين نون فاعلاتن وسين مستفع لن","foot":"مستفع لن","prohibited":["الطي","الخبل"],"allowed":"التشعيث في الضرب أو عروض المصرع فقط","additionalProhibition":"كف فاعلاتن الواقعة قبل الضرب الذي هو فعولن"},
     sourceUrls: [qistas],
-    evidence: "باب الخفيف وشواهده.",
+    evidence: "باب الخفيف وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(196, 201),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -387,7 +394,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يصف المصدر المجتث بأنه مجزوء في بنائه، ويعرض الصحيح والمزاحف، ويذكر الخبن والكف والشكل، والمعاقبة بين سابع مستفع لن وثاني فاعلاتن، مع نقل خلاف في بعض صور الكف.",
     scope: {"form":"مجزوء","changes":["الخبن","الكف","الشكل"],"relation":"المعاقبة بين سابع مستفع لن وثاني فاعلاتن","dispute":"خلاف في كف فاعلاتن عند سلامة مستفع لن"},
     sourceUrls: [qistas],
-    evidence: "باب المجتث وشواهده.",
+    evidence: "باب المجتث وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(210, 214),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -400,7 +407,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يعرض المصدر للمتقارب المثمن والمسدس، ويذكر الحذف والقصر، وينقل منع الخليل قبض الجزء الواقع قبل الضرب المحذوف أو الأبتر، مع إثبات أن غيره يجيزه.",
     scope: {"forms":["مثمن","مسدس"],"changes":["الحذف","القصر","القبض"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
     sourceUrls: [qistas],
-    evidence: "باب المتقارب وشواهده.",
+    evidence: "باب المتقارب وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -413,7 +420,64 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     claim: "يسمي المصدر الركض بالمحدث أيضًا، ويصف بناءه بالمثمن، ويذكر وروده مخبونًا أو مقطوعًا.",
     scope: {"alias":["الركض","المحدث"],"form":"مثمن","changes":["الخبن","القطع"]},
     sourceUrls: [qistas],
-    evidence: "باب الركض في ختام شواهد البحور.",
+    evidence: "باب الركض في ختام شواهد البحور.",    transcriptionEvidence: qistasTranscriptionEvidence(221, 225),
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+
+  {
+    id: "qistas-hazaj-majzu-and-qabd-position",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "chapter", label: "الهزج" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
+    meterKey: "hazaj",
+    claim: "ينص المصدر على أن الهزج لا يستعمل إلا مجزوءًا، وأن القبض يجوز في الصدر والابتداء دون العروض والضرب، ثم ينقل عن الزجاج أنه إذا ورد لم يستنكر؛ لذلك تسجل الرواية بوصفها خلافًا لا ترخيصًا مطلقًا.",
+    scope: { form: "مجزوء", change: "القبض", allowedPositions: ["الصدر", "الابتداء"], excludedPositions: ["العروض", "الضرب"], dispute: "الزجاج لا يستنكر وروده" },
+    sourceUrls: [qistas],
+    evidence: "باب الهزج وشواهده؛ يحدد موضع القبض ثم ينقل قول الزجاج.",
+    transcriptionEvidence: qistasTranscriptionEvidence(160, 165),
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-munsarih-buildings-and-khabl-position",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "chapter", label: "المنسرح" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
+    meterKey: "munsarih",
+    claim: "يعرض المصدر المنسرح في بناء مسدس ومثنى، ويذكر الخبن والطي والخبل في الشواهد، ثم يقيد الخبل بألا يقع في العروض أو الضرب؛ فلا يكفي رصد صورة مخبولة لإجازتها في التفعيلة الختامية.",
+    scope: { forms: ["مسدس", "مثنى"], changes: ["الخبن", "الطي", "الخبل"], prohibitedPositions: ["العروض", "الضرب"] },
+    sourceUrls: [qistas],
+    evidence: "باب المنسرح وشواهده، مع التصريح بأن الخبل لا يجوز في العروض والضرب.",
+    transcriptionEvidence: qistasTranscriptionEvidence(190, 195),
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-mudari-majzu-muraqaba-and-kaf",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "chapter", label: "المضارع" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
+    meterKey: "mudari",
+    claim: "يذكر المصدر أن المضارع لم يأت في البناء إلا مجزوءًا، وعلى المراقبة بين ياء مفاعيلن ونونها، ويقيد الكف في فاع لاتن بالعروض وحدها.",
+    scope: { form: "مجزوء", relation: "مراقبة بين ياء مفاعيلن ونونها", change: "الكف", allowedPosition: "العروض فقط في فاع لاتن" },
+    sourceUrls: [qistas],
+    evidence: "باب المضارع وشواهده، وفيه قيد موضع الكف.",
+    transcriptionEvidence: qistasTranscriptionEvidence(202, 206),
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-muqtadib-majzu-and-muraqaba",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "chapter", label: "المقتضب" },
+    topicIds: ["meters", "poetic-forms", "positions"],
+    meterKey: "muqtadib",
+    claim: "يقرر المصدر أن المقتضب لم يأت في البناء إلا مجزوءًا، وعلى المراقبة بين فاء مفعولات وواوها، ويعرض أمثلة لصور الطي والخبن في الصدر والابتداء والعروض والضرب.",
+    scope: { form: "مجزوء", relation: "مراقبة بين فاء مفعولات وواوها", positionsShown: ["الصدر", "الابتداء", "العروض", "الضرب"] },
+    sourceUrls: [qistas],
+    evidence: "باب المقتضب وشواهده.",
+    transcriptionEvidence: qistasTranscriptionEvidence(207, 209),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
