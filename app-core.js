@@ -129,16 +129,20 @@ function san(h){
  const liveSanitizer=globalThis.AnwarEditorDomSanitizer;
  if(liveSanitizer&&typeof liveSanitizer.sanitizeHtml==='function')return liveSanitizer.sanitizeHtml(h);
  const t=document.createElement('template');t.innerHTML=String(h||'');
- const allowed=new Set(['DIV','P','BR','SPAN','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','FONT','H1','H2','H3','H4','HR']);
+ const allowed=new Set(['DIV','P','BR','SPAN','B','STRONG','I','EM','U','S','STRIKE','DEL','INS','SUB','SUP','CODE','PRE','A','UL','OL','LI','BLOCKQUOTE','FONT','H1','H2','H3','H4','HR','TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','CAPTION']);
  const safeStyle=new Set(['color','background-color','font-size','font-family','font-weight','font-style','text-decoration','text-align','line-height']);
- [...t.content.querySelectorAll('*')].forEach(el=>{
+ const safeEditorLink=value=>{try{const u=new URL(String(value||'').trim());if(u.protocol==='https:')return !!u.hostname&&!u.username&&!u.password;if(u.protocol==='mailto:'){const address=u.pathname,at=address.indexOf('@'),domain=address.slice(at+1);return at>0&&at===address.lastIndexOf('@')&&!/\s/.test(address)&&domain.includes('.')&&!domain.startsWith('.')&&!domain.endsWith('.')}}catch(e){}return false};
+  [...t.content.querySelectorAll('*')].forEach(el=>{
+  if(el.tagName==='A'&&!safeEditorLink(el.getAttribute('href'))){el.replaceWith(...el.childNodes);return}
   if(!allowed.has(el.tagName)){el.replaceWith(...el.childNodes);return}
   [...el.attributes].forEach(a=>{
-   if(a.name==='class'&&el.tagName==='DIV'&&a.value==='v')return;
+   if(a.name==='class'&&((el.tagName==='DIV'&&a.value==='v')||(el.tagName==='TABLE'&&a.value==='anwar-tool-table')||(el.tagName==='UL'&&a.value==='anwar-tool-checklist')||(el.tagName==='HR'&&a.value==='anwar-tool-page-break')))return;
    if(a.name==='style'){
     const kept=[];a.value.split(';').forEach(rule=>{const i=rule.indexOf(':');if(i<1)return;const k=rule.slice(0,i).trim().toLowerCase(),v=rule.slice(i+1).trim();if(safeStyle.has(k)&&!/(url\s*\(|expression|javascript:|@import)/i.test(v))kept.push(k+':'+v)});
     if(kept.length)el.setAttribute('style',kept.join(';'));else el.removeAttribute('style');
-   }else if(a.name==='color'&&el.tagName==='FONT')return;
+   }else if(a.name==='href'&&el.tagName==='A'&&safeEditorLink(a.value))return;
+   else if(a.name==='rel'&&el.tagName==='A'&&a.value==='noopener noreferrer')return;
+   else if(a.name==='color'&&el.tagName==='FONT')return;
    else if(a.name==='face'&&el.tagName==='FONT')return;
    else if(a.name==='size'&&el.tagName==='FONT'&&/^[1-7]$/.test(a.value))return;
    else if(a.name==='class'&&el.tagName==='DIV'&&a.value==='v')return;
@@ -1363,7 +1367,7 @@ function htmlToPlainText(value){
  const blockTags=new Set([
   'address','article','aside','blockquote','br','dd','div','dl','dt','fieldset',
   'figcaption','figure','footer','form','h1','h2','h3','h4','header','hr','li',
-  'main','nav','ol','p','pre','section','table','tr','ul'
+  'main','nav','ol','p','pre','section','table','tr','td','th','ul'
  ]);
  const output=[];
  let index=0,rawTag='';

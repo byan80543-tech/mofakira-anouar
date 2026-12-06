@@ -22,16 +22,18 @@ try {
       '<script>window.__anwarSanitizerCanary++</script>' +
       '<iframe srcdoc="<script>parent.__anwarSanitizerCanary++</script>"></iframe>' +
       '<a href="javascript:window.__anwarSanitizerCanary++">رابط غير آمن</a>' +
-      '<div class="v" onclick="window.__anwarSanitizerCanary++"><span>صدر البيت</span><span>عجز البيت</span></div>';
+      '<a href="https://example.com" rel="noopener noreferrer">رابط آمن</a><strike>نص مشطوب</strike>' +
+      '<div class="v" onclick="window.__anwarSanitizerCanary++"><span>صدر البيت</span><span>عجز البيت</span></div>' +
+      '<table class="anwar-tool-table" onclick="window.__anwarSanitizerCanary++"><thead><tr><th>عنوان العمود</th></tr></thead><tbody><tr><td>خلية محفوظة</td></tr></tbody></table>';
 
     const immediatelyAfterInnerHTML = {
-      activeNodes: editor.querySelectorAll('img,svg,script,iframe,object,embed,math,a,[onerror],[onload],[onclick],[srcdoc]').length,
+      activeNodes: editor.querySelectorAll('img,svg,script,iframe,object,embed,math,a[href^="javascript:" i],a:not([href]),[onerror],[onload],[onclick],[srcdoc]').length,
       canary: window.__anwarSanitizerCanary
     };
     editor.insertAdjacentHTML('beforeend',
       '<img src="broken:" onerror="window.__anwarSanitizerCanary++"><a href="javascript:window.__anwarSanitizerCanary++">رابط آخر</a>');
     const immediatelyAfterAdjacentHTML = {
-      activeNodes: editor.querySelectorAll('img,a,[onerror],[href^="javascript:" i]').length,
+      activeNodes: editor.querySelectorAll('img,a[href^="javascript:" i],a:not([href]),[onerror],[href^="javascript:" i]').length,
       canary: window.__anwarSanitizerCanary
     };
 
@@ -43,7 +45,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 0));
 
     const activeNodes = editor.querySelectorAll(
-      'img,svg,script,iframe,object,embed,math,a,[onerror],[onload],[onclick],[onmouseover],[srcdoc],[href^="javascript:" i]'
+      'img,svg,script,iframe,object,embed,math,a[href^="javascript:" i],a:not([href]),[onerror],[onload],[onclick],[onmouseover],[srcdoc]'
     ).length;
     const unsafeAttributes = Array.from(editor.querySelectorAll('*'))
       .flatMap(element => Array.from(element.attributes || []))
@@ -61,6 +63,11 @@ try {
         editor.textContent.includes('صدر البيت') &&
         editor.textContent.includes('عجز البيت'),
       verseClassPreserved: !!verse && verse.className === 'v',
+      tablePreserved: !!editor.querySelector('table.anwar-tool-table thead th') &&
+        !!editor.querySelector('table.anwar-tool-table tbody td') &&
+        editor.querySelector('table.anwar-tool-table tbody td').textContent === 'خلية محفوظة',
+      safeLinkPreserved: !!editor.querySelector('a[href="https://example.com"][rel="noopener noreferrer"]'),
+      strikePreserved: !!editor.querySelector('strike') && editor.querySelector('strike').textContent === 'نص مشطوب',
       safeColorPreserved: !!style && style.includes('color:blue'),
       unsafeStyleRemoved: !style || !/url\s*\(/i.test(style)
     };
@@ -77,6 +84,9 @@ try {
   assert.equal(result.canary, 0, 'no XSS canary may execute');
   assert.equal(result.textPreserved, true, 'ordinary text must remain readable');
   assert.equal(result.verseClassPreserved, true, 'poetry verse-row class must remain available');
+  assert.equal(result.tablePreserved, true, 'native editable table structure must survive sanitization');
+  assert.equal(result.safeLinkPreserved, true, 'safe HTTPS links must survive sanitization');
+  assert.equal(result.strikePreserved, true, 'semantic strike formatting must survive sanitization');
   assert.equal(result.safeColorPreserved, true, 'safe formatting must remain available');
   assert.equal(result.unsafeStyleRemoved, true, 'unsafe CSS declarations must be removed');
 

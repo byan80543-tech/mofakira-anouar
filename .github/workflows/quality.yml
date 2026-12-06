@@ -200,6 +200,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify live editor DOM sanitization
         run: node scripts/test-editor-dom-sanitizer.mjs
+      - name: Test Anwar Tool Center editing, tools selection and tables
+        run: node scripts/test-anwar-tool-center.mjs
 
   live-xss-smoke:
     if: >-

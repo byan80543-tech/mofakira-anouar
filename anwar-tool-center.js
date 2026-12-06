@@ -1,4 +1,4 @@
-/* Anwar Tool Center — expandable, local-first tool encyclopedia for WEB-PWA. */
+/* Anwar Tool Center — internal-only, Word-style editor tools for WEB-PWA. */
 (function installAnwarToolCenter(root){
  'use strict';
  const doc=root.document;
@@ -6,6 +6,7 @@
  const CATEGORIES=[
   {id:'all',label:'كل الأدوات'},
   {id:'writing',label:'الكتابة والتحرير'},
+  {id:'documents',label:'المستندات والصفحات'},
   {id:'arabic',label:'العربية واللغة'},
   {id:'poetry',label:'الأدب والشعر'},
   {id:'planning',label:'التنظيم والتخطيط'},
@@ -15,28 +16,20 @@
   {id:'developer',label:'البرمجة والويب'},
   {id:'privacy',label:'الأمن والخصوصية'},
   {id:'files',label:'الملفات والمستندات'},
-  {id:'external',label:'خدمات عالمية'}
  ];
  const TOOLS=[
   {id:'date',name:'إدراج التاريخ',category:'writing',icon:'calendar',description:'أدخل تاريخ اليوم بصيغة عربية.',mode:'insert'},
   {id:'time',name:'إدراج الوقت',category:'writing',icon:'clock',description:'أدخل الوقت المحلي الحالي.',mode:'insert'},
   {id:'divider',name:'فاصل نصي',category:'writing',icon:'separator',description:'أضف فاصلًا مرتبًا بين المقاطع.',mode:'insert'},
   {id:'quote',name:'كتلة اقتباس',category:'writing',icon:'quote',description:'أنشئ مساحة مستقلة للاقتباس.',mode:'insert'},
-  {id:'heading',name:'عنوان فرعي',category:'writing',icon:'heading',description:'أدرج عنوانًا فرعيًا منسقًا.',mode:'insert'},
+  {id:'heading',name:'عنوان فرعي',category:'writing',icon:'heading',description:'حوّل الفقرة الحالية إلى عنوان منسق داخل المستند.',mode:'command',command:'formatBlock',value:'H2'},
   {id:'checklist',name:'قائمة تحقق',category:'planning',icon:'checklist',description:'أضف بنودًا قابلة للمراجعة.',mode:'insert'},
-  {id:'bullets',name:'قائمة نقطية',category:'writing',icon:'list',description:'أنشئ قائمة نقطية قابلة للتحرير.',mode:'insert'},
-  {id:'numbered',name:'قائمة مرقمة',category:'writing',icon:'numbered',description:'أنشئ قائمة مرتبة تلقائيًا.',mode:'insert'},
-  {id:'table',name:'جدول قابل للتحرير',category:'writing',icon:'table',description:'أدرج جدولًا حقيقيًا داخل المستند.',mode:'insert'},
+  {id:'bullets',name:'قائمة نقطية',category:'writing',icon:'list',description:'حوّل الفقرة أو التحديد إلى قائمة نقطية أصلية قابلة للتحرير.',mode:'command',command:'insertUnorderedList'},
+  {id:'numbered',name:'قائمة مرقمة',category:'writing',icon:'numbered',description:'حوّل الفقرة أو التحديد إلى قائمة مرقمة تلقائيًا.',mode:'command',command:'insertOrderedList'},
+  {id:'table',name:'جدول قابل للتحرير',category:'documents',icon:'table',description:'أنشئ جدولًا بعدد صفوف وأعمدة تختاره، ثم حرر خلاياه داخل الورقة.',mode:'custom'},
   {id:'footnote',name:'ملاحظة هامشية',category:'writing',icon:'note',description:'أضف موضعًا لمصدر أو تعليق هامشي.',mode:'insert'},
   {id:'pagebreak',name:'فاصل صفحة',category:'writing',icon:'page',description:'افصل بين أجزاء العمل.',mode:'insert'},
-  {id:'poem-template',name:'قالب قصيدة',category:'poetry',icon:'book',description:'جهّز مواضع للعنوان والمطلع والأبيات.',mode:'insert'},
   {id:'poem-couplet',name:'بيت شعري',category:'poetry',icon:'columns',description:'أدرج قالب صدر وعجز قابلًا للكتابة.',mode:'insert'},
-  {id:'outline',name:'مخطط موضوع',category:'planning',icon:'outline',description:'أنشئ هيكلًا أوليًا للأفكار والمحاور.',mode:'insert'},
-  {id:'meeting-notes',name:'محضر اجتماع',category:'planning',icon:'clipboard',description:'قالب للموضوع والقرارات والمهام.',mode:'insert'},
-  {id:'daily-plan',name:'خطة يومية',category:'planning',icon:'calendar-check',description:'نظّم اليوم إلى أولويات ومواعيد.',mode:'insert'},
-  {id:'study-plan',name:'خطة دراسة',category:'planning',icon:'graduation',description:'قالب جلسات ومراجعة وأهداف.',mode:'insert'},
-  {id:'project-plan',name:'خطة مشروع',category:'planning',icon:'project',description:'قسّم المشروع إلى مراحل ومخرجات.',mode:'insert'},
-  {id:'research-note',name:'بطاقة بحث',category:'writing',icon:'research',description:'نظّم السؤال والمصدر والملاحظات.',mode:'insert'},
 
   {id:'clean-spacing',name:'تنظيف المسافات',category:'arabic',icon:'text',description:'أزل الفراغات الزائدة مع حفظ فواصل الأسطر.',mode:'text'},
   {id:'punctuation',name:'ضبط علامات الترقيم',category:'arabic',icon:'punctuation',description:'حوّل العلامات الشائعة إلى نظائرها العربية.',mode:'text'},
@@ -83,26 +76,28 @@
   {id:'draw',name:'لوحة رسم',category:'design',icon:'image',description:'ارسم باللمس أو الفأرة واحفظ PNG.',mode:'custom'},
   {id:'export-text',name:'تصدير النص TXT',category:'files',icon:'download',description:'نزّل نص العمل الحالي في ملف مستقل.',mode:'custom'},
 
-  {id:'photopea',name:'Photopea — تحرير الصور',category:'external',icon:'image',description:'محرر صور عبر الويب؛ يفتح موقعًا خارجيًا.',mode:'external',url:'https://www.photopea.com/'},
-  {id:'canva',name:'Canva — التصميم والنشر',category:'external',icon:'palette',description:'تصميم منشورات وعروض ومواد مرئية؛ خدمة خارجية.',mode:'external',url:'https://www.canva.com/'},
-  {id:'squoosh',name:'Squoosh — ضغط الصور',category:'external',icon:'image',description:'ضغط وتحويل الصور في المتصفح؛ تحقق من سلوك الموقع قبل رفع ملفات خاصة.',mode:'external',url:'https://squoosh.app/'},
-  {id:'excalidraw',name:'Excalidraw — الرسم التوضيحي',category:'external',icon:'draw',description:'لوحة رسم ومخططات يدوية عبر الويب.',mode:'external',url:'https://excalidraw.com/'},
-  {id:'diagrams',name:'diagrams.net — المخططات',category:'external',icon:'project',description:'إنشاء مخططات تدفق وشبكات ورسوم تنظيمية.',mode:'external',url:'https://app.diagrams.net/'},
-  {id:'figma',name:'Figma — تصميم الواجهات',category:'external',icon:'design',description:'تصميم واجهات وتجارب المستخدم والعمل التعاوني.',mode:'external',url:'https://www.figma.com/'},
-  {id:'deepl',name:'DeepL — الترجمة',category:'external',icon:'language',description:'خدمة ترجمة خارجية؛ لا تلصق نصوصًا خاصة دون مراجعة الخصوصية.',mode:'external',url:'https://www.deepl.com/translator'},
-  {id:'google-translate',name:'Google Translate — الترجمة',category:'external',icon:'language',description:'ترجمة النصوص والصفحات عبر خدمة خارجية.',mode:'external',url:'https://translate.google.com/'},
-  {id:'languagetool',name:'LanguageTool — التدقيق اللغوي',category:'external',icon:'type',description:'مراجعة لغوية ونحوية عبر خدمة خارجية.',mode:'external',url:'https://languagetool.org/'},
-  {id:'geogebra',name:'GeoGebra — الرياضيات',category:'external',icon:'chart',description:'أدوات الهندسة والجبر والرسوم الرياضية.',mode:'external',url:'https://www.geogebra.org/'},
-  {id:'desmos',name:'Desmos — الرسوم البيانية',category:'external',icon:'chart',description:'آلة حاسبة ورسوم بيانية تفاعلية.',mode:'external',url:'https://www.desmos.com/calculator'},
-  {id:'wolfram',name:'WolframAlpha — المعرفة الحسابية',category:'external',icon:'calculator',description:'محرك حساب ومعرفة للرياضيات والعلوم.',mode:'external',url:'https://www.wolframalpha.com/'},
-  {id:'pdf24',name:'PDF24 — أدوات PDF',category:'external',icon:'file',description:'مجموعة أدوات للمستندات وملفات PDF.',mode:'external',url:'https://tools.pdf24.org/'},
-  {id:'ilovepdf',name:'iLovePDF — معالجة PDF',category:'external',icon:'file',description:'دمج وتقسيم وتحويل ملفات PDF عبر الويب.',mode:'external',url:'https://www.ilovepdf.com/'},
-  {id:'cloudconvert',name:'CloudConvert — تحويل الملفات',category:'external',icon:'convert',description:'تحويل صيغ ملفات متعددة؛ راجع سياسة رفع الملفات.',mode:'external',url:'https://cloudconvert.com/'},
-  {id:'replit',name:'Replit — بيئة برمجة',category:'external',icon:'code',description:'كتابة وتشغيل المشاريع البرمجية عبر الويب.',mode:'external',url:'https://replit.com/'},
-  {id:'codepen',name:'CodePen — تجارب الويب',category:'external',icon:'code',description:'تجربة HTML وCSS وJavaScript ومشاركة النماذج.',mode:'external',url:'https://codepen.io/'},
-  {id:'github',name:'GitHub — مستودعات البرمجة',category:'external',icon:'code',description:'استضافة الشيفرات ومراجعة المشاريع وإدارة الإصدارات.',mode:'external',url:'https://github.com/'},
-  {id:'mdn',name:'MDN — مرجع تقنيات الويب',category:'external',icon:'book',description:'توثيق HTML وCSS وJavaScript وواجهات الويب.',mode:'external',url:'https://developer.mozilla.org/'},
-  {id:'adobe-podcast',name:'Adobe Podcast — تحسين الصوت',category:'external',icon:'audio',description:'أدوات صوتية عبر الإنترنت؛ قد تتطلب رفع التسجيل.',mode:'external',url:'https://podcast.adobe.com/'}
+  {id:'normal-paragraph',name:'نص عادي',category:'writing',icon:'text',description:'أعد الفقرة إلى نمط النص الأساسي.',mode:'command',command:'formatBlock',value:'P'},
+  {id:'heading-one',name:'عنوان رئيسي',category:'documents',icon:'heading',description:'طبّق مستوى العنوان الرئيسي على الفقرة المحددة.',mode:'command',command:'formatBlock',value:'H1'},
+  {id:'heading-three',name:'عنوان فرعي صغير',category:'documents',icon:'heading',description:'طبّق مستوى عنوان ثالث على الفقرة المحددة.',mode:'command',command:'formatBlock',value:'H3'},
+  {id:'bold-text',name:'تغليظ النص',category:'writing',icon:'text',description:'طبّق الخط العريض على التحديد الحالي.',mode:'command',command:'bold'},
+  {id:'italic-text',name:'إمالة النص',category:'writing',icon:'text',description:'طبّق الخط المائل على التحديد الحالي.',mode:'command',command:'italic'},
+  {id:'underline-text',name:'تسطير النص',category:'writing',icon:'text',description:'ضع خطًا تحت النص المحدد.',mode:'command',command:'underline'},
+  {id:'strike-text',name:'يتوسطه خط',category:'writing',icon:'text',description:'ضع خطًا في وسط النص المحدد.',mode:'command',command:'strikeThrough'},
+  {id:'align-right',name:'محاذاة لليمين',category:'documents',icon:'text',description:'اضبط محاذاة الفقرة إلى اليمين.',mode:'command',command:'justifyRight'},
+  {id:'align-center',name:'توسيط الفقرة',category:'documents',icon:'text',description:'وسّط الفقرة داخل الصفحة.',mode:'command',command:'justifyCenter'},
+  {id:'align-left',name:'محاذاة لليسار',category:'documents',icon:'text',description:'اضبط محاذاة الفقرة إلى اليسار.',mode:'command',command:'justifyLeft'},
+  {id:'align-justify',name:'ضبط جانبي الفقرة',category:'documents',icon:'text',description:'اضبط النص على جانبي الفقرة.',mode:'command',command:'justifyFull'},
+  {id:'indent-text',name:'زيادة المسافة البادئة',category:'documents',icon:'indent',description:'أزح الفقرة إلى الداخل مع الحفاظ على نصها.',mode:'command',command:'indent'},
+  {id:'outdent-text',name:'تقليل المسافة البادئة',category:'documents',icon:'indent',description:'أعد الفقرة إلى موضعها السابق.',mode:'command',command:'outdent'},
+  {id:'superscript-text',name:'نص مرتفع',category:'writing',icon:'text',description:'حوّل النص المحدد إلى كتابة مرتفعة مثل الحواشي.',mode:'command',command:'superscript'},
+  {id:'subscript-text',name:'نص منخفض',category:'writing',icon:'text',description:'حوّل النص المحدد إلى كتابة منخفضة.',mode:'command',command:'subscript'},
+  {id:'clear-formatting',name:'إزالة تنسيق التحديد',category:'writing',icon:'text',description:'أزل تنسيقات التحديد مع الإبقاء على الكلمات.',mode:'command',command:'removeFormat'},
+  {id:'format-panel',name:'لوحة تنسيق المستند',category:'documents',icon:'design',description:'اضبط العناوين والمحاذاة وتباعد الأسطر وألوان النص.',mode:'custom'},
+  {id:'table-add-row',name:'إضافة صف للجدول',category:'documents',icon:'table',description:'أضف صفًا جديدًا إلى الجدول الذي يقف داخله المؤشر.',mode:'custom'},
+  {id:'table-add-column',name:'إضافة عمود للجدول',category:'documents',icon:'table',description:'أضف عمودًا إلى جميع صفوف الجدول المحدد.',mode:'custom'},
+  {id:'table-delete',name:'حذف الجدول المحدد',category:'documents',icon:'table',description:'احذف الجدول الذي يقف داخله المؤشر فقط.',mode:'custom'},
+  {id:'search-replace',name:'بحث واستبدال داخل المستند',category:'writing',icon:'research',description:'ابحث عن عبارة واستبدلها مع إبقاء تنسيقات الفقرات.',mode:'custom'},
+  {id:'document-statistics',name:'إحصاءات المستند',category:'documents',icon:'chart',description:'اعرض الكلمات والأحرف والفقرات والأسطر ومدة القراءة.',mode:'custom'}
  ];
  const ICON_PATHS={
   calendar:['M5 4h14v16H5z','M8 2.8v3.5M16 2.8v3.5M5 8h14','M8 12h3M13 12h3M8 16h3'],
@@ -161,8 +156,10 @@
  if(!center||!grid||!editor||!openButton)return;
  const prefs=root.AnwarPrivatePreferences;
  function readSelected(){
-  const value=prefs?.get?.().toolCenter;
-  return Array.isArray(value)?[...new Set(value.filter(id=>TOOLS.some(tool=>tool.id===id)))]:[];
+  const raw=prefs?.get?.().toolCenter,value=Array.isArray(raw)?raw:[];
+  const clean=[...new Set(value.filter(id=>TOOLS.some(tool=>tool.id===id&&tool.mode!=='external')))];
+  if(clean.length!==value.length&&prefs&&typeof prefs.set==='function')prefs.set('toolCenter',clean);
+  return clean;
  }
  function saveSelected(next){
   selected=[...new Set(next)].filter(id=>TOOLS.some(tool=>tool.id===id)).slice(0,500);
@@ -246,7 +243,7 @@
    const icon=doc.createElement('span');icon.className='anwar-tool-card-icon';icon.appendChild(svgIcon(tool.icon));
    const name=doc.createElement('strong');name.textContent=tool.name;
    const description=doc.createElement('small');description.textContent=tool.description;
-   const kind=doc.createElement('span');kind.className='anwar-tool-kind';kind.textContent=tool.mode==='external'?'خدمة خارجية':'أداة داخلية';
+   const kind=doc.createElement('span');kind.className='anwar-tool-kind';kind.textContent='أداة محلية';
    const button=doc.createElement('button');button.type='button';
    const active=selected.includes(tool.id);
    button.textContent=active?'إزالة من أدواتي':'إضافة إلى أدواتي';
@@ -255,7 +252,7 @@
    card.append(icon,name,description,kind,button);grid.appendChild(card);
   });
   const count=$('anwarToolCatalogCount');
-  if(count)count.textContent='يعرض '+matches.length+' من '+TOOLS.length+' أداة وخدمة';
+  if(count)count.textContent='يعرض '+matches.length+' من '+TOOLS.length+' أداة داخلية';
   if(!matches.length){const empty=doc.createElement('p');empty.className='anwar-tool-center-note';empty.textContent='لا توجد نتائج مطابقة. جرّب كلمة أخرى أو اختر تصنيفًا مختلفًا.';grid.appendChild(empty)}
  }
  function ensureMyToolsPanel(){
@@ -276,7 +273,7 @@
   list.replaceChildren();panel.hidden=selected.length===0;
   selected.map(id=>TOOLS.find(tool=>tool.id===id)).filter(Boolean).forEach(tool=>{
    const button=doc.createElement('button');button.type='button';button.className='anwar-my-tool';
-   button.appendChild(svgIcon(tool.icon));
+   const icon=svgIcon(tool.icon);icon.setAttribute('width','14');icon.setAttribute('height','14');icon.classList.add('anwar-my-tool-icon');button.appendChild(icon);
    const label=doc.createElement('span');label.textContent=tool.name;button.appendChild(label);
    if(tool.mode==='external')button.setAttribute('aria-label','فتح الخدمة الخارجية: '+tool.name);
    else button.setAttribute('aria-label','تشغيل الأداة: '+tool.name);
@@ -285,6 +282,98 @@
    button.addEventListener('click',()=>runTool(tool.id));list.appendChild(button);
   });
  }
+
+ function restoreEditorSelection(){
+  editor.focus({preventScroll:true});
+  const selection=root.getSelection?.();if(!selection)return null;
+  if(savedRange&&editor.contains(savedRange.commonAncestorContainer)){selection.removeAllRanges();selection.addRange(savedRange.cloneRange())}
+  else if(selection.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer)){savedRange=selection.getRangeAt(0).cloneRange()}
+  else{const range=doc.createRange();range.selectNodeContents(editor);range.collapse(false);selection.removeAllRanges();selection.addRange(range);savedRange=range.cloneRange()}
+  return selection;
+ }
+ function applyEditorCommand(command,value){
+  const selection=restoreEditorSelection();if(!selection)return false;let applied=false;
+  try{applied=doc.execCommand(command,false,value==null?null:String(value))!==false}catch(error){applied=false}
+  editor.dispatchEvent(new root.Event('input',{bubbles:true}));captureSelection();return applied;
+ }
+ function selectedBlock(){
+  const selection=restoreEditorSelection();let node=selection&&selection.rangeCount?selection.getRangeAt(0).startContainer:null;
+  if(node&&node.nodeType===3)node=node.parentElement;
+  while(node&&node!==editor){if(/^(P|DIV|H1|H2|H3|H4|BLOCKQUOTE|LI)$/.test(node.tagName))return node;node=node.parentElement}
+  return null;
+ }
+ function applyLineSpacing(value){
+  applyEditorCommand('formatBlock','P');const block=selectedBlock();if(!block)return false;
+  block.style.lineHeight=value;editor.dispatchEvent(new root.Event('input',{bubbles:true}));captureSelection();return true;
+ }
+ function showFormatPanel(){
+  const wrap=doc.createElement('div');wrap.className='anwar-tool-form';
+  const help=doc.createElement('p');help.className='anwar-tool-help';help.textContent='تُطبق الأوامر على الفقرة أو النص المحدد داخل الورقة، وتبقى قابلة للتحرير بعد إغلاق المركز.';
+  const headingLabel=doc.createElement('label');headingLabel.textContent='بنية الفقرة';const heading=doc.createElement('select');
+  [['P','نص عادي'],['H1','عنوان رئيسي'],['H2','عنوان متوسط'],['H3','عنوان فرعي'],['BLOCKQUOTE','اقتباس']].forEach(([v,l])=>{const o=doc.createElement('option');o.value=v;o.textContent=l;heading.appendChild(o)});headingLabel.appendChild(heading);
+  const alignLabel=doc.createElement('label');alignLabel.textContent='محاذاة النص';const align=doc.createElement('select');
+  [['justifyRight','يمين'],['justifyCenter','توسيط'],['justifyLeft','يسار'],['justifyFull','ضبط جانبي']].forEach(([v,l])=>{const o=doc.createElement('option');o.value=v;o.textContent=l;align.appendChild(o)});alignLabel.appendChild(align);
+  const spacingLabel=doc.createElement('label');spacingLabel.textContent='تباعد الأسطر';const spacing=doc.createElement('select');
+  [['1.4','متقارب'],['1.7','مريح'],['1.9','واسع'],['2.2','واسع جدًا']].forEach(([v,l])=>{const o=doc.createElement('option');o.value=v;o.textContent=l;spacing.appendChild(o)});spacingLabel.appendChild(spacing);
+  const colorLabel=doc.createElement('label');colorLabel.textContent='لون النص';const color=doc.createElement('input');color.type='color';color.value='#243746';colorLabel.appendChild(color);
+  const hiLabel=doc.createElement('label');hiLabel.textContent='لون التمييز';const hi=doc.createElement('input');hi.type='color';hi.value='#fff1a8';hiLabel.appendChild(hi);
+  const status=doc.createElement('p');status.className='anwar-tool-status';status.setAttribute('role','status');const actions=makeActions();
+  actions.append(
+   makeButton('تطبيق بنية الفقرة',()=>{applyEditorCommand('formatBlock',heading.value);status.textContent='تم تطبيق بنية الفقرة.'},true),
+   makeButton('تطبيق المحاذاة',()=>{applyEditorCommand(align.value);status.textContent='تم ضبط المحاذاة.'}),
+   makeButton('تطبيق تباعد الأسطر',()=>{applyLineSpacing(spacing.value);status.textContent='تم ضبط تباعد الأسطر.'}),
+   makeButton('تطبيق لون النص',()=>{applyEditorCommand('foreColor',color.value);status.textContent='تم تطبيق لون النص.'}),
+   makeButton('تمييز النص',()=>{const ok=applyEditorCommand('hiliteColor',hi.value);if(!ok)applyEditorCommand('backColor',hi.value);status.textContent='تم تطبيق التمييز.'})
+  );
+  wrap.append(help,headingLabel,alignLabel,spacingLabel,colorLabel,hiLabel,status,actions);showView('لوحة تنسيق المستند',wrap);
+ }
+ function createTable(rows,columns){
+  const table=doc.createElement('table');table.className='anwar-tool-table';
+  const thead=doc.createElement('thead'),header=doc.createElement('tr');
+  for(let i=0;i<columns;i++){const cell=doc.createElement('th');cell.appendChild(doc.createElement('br'));header.appendChild(cell)}
+  thead.appendChild(header);table.appendChild(thead);const body=doc.createElement('tbody');
+  for(let r=1;r<rows;r++){const row=doc.createElement('tr');for(let c=0;c<columns;c++){const cell=doc.createElement('td');cell.appendChild(doc.createElement('br'));row.appendChild(cell)}body.appendChild(row)}
+  table.appendChild(body);return table;
+ }
+ function showTableBuilder(){
+  const wrap=doc.createElement('div');wrap.className='anwar-tool-form';const help=doc.createElement('p');help.className='anwar-tool-help';help.textContent='أنشئ جدولًا حقيقيًا بخلايا مستقلة. اكتب داخله ثم أضف صفوفًا أو أعمدة من أدوات الجدول.';
+  const rl=doc.createElement('label');rl.textContent='عدد الصفوف';const rows=doc.createElement('input');rows.type='number';rows.min='2';rows.max='20';rows.value='3';rl.appendChild(rows);
+  const cl=doc.createElement('label');cl.textContent='عدد الأعمدة';const cols=doc.createElement('input');cols.type='number';cols.min='2';cols.max='10';cols.value='3';cl.appendChild(cols);
+  const status=doc.createElement('p');status.className='anwar-tool-status';status.setAttribute('role','status');const actions=makeActions();
+  actions.append(makeButton('إدراج الجدول في الورقة',()=>{const r=Number(rows.value),c=Number(cols.value);if(!Number.isInteger(r)||r<2||r>20||!Number.isInteger(c)||c<2||c>10){status.textContent='اختر من صفين إلى 20 صفًا ومن عمودين إلى 10 أعمدة.';return}insertNodes([createTable(r,c),emptyParagraph()]);closeCenter()},true));
+  wrap.append(help,rl,cl,status,actions);showView('إنشاء جدول',wrap);
+ }
+ function tableAtSelection(){
+  const selection=restoreEditorSelection();if(!selection||!selection.rangeCount)return null;
+  let node=selection.getRangeAt(0).startContainer;if(node.nodeType===3)node=node.parentElement;
+  const table=node&&node.closest?node.closest('table'):null;return table&&editor.contains(table)?table:null;
+ }
+ function manageSelectedTable(action){
+  const table=tableAtSelection();
+  if(!table){const notice=doc.createElement('div');notice.className='anwar-tool-form';const message=doc.createElement('p');message.className='anwar-tool-status';message.textContent='ضع المؤشر داخل خلية الجدول أولًا، ثم أعد اختيار الأداة.';const actions=makeActions();actions.append(makeButton('إنشاء جدول جديد',showTableBuilder,true));notice.append(message,actions);showView('أدوات الجدول',notice);return}
+  if(action==='table-delete'){table.remove();editor.dispatchEvent(new root.Event('input',{bubbles:true}));closeCenter();return}
+  if(action==='table-add-row'){const body=table.tBodies[0]||table.createTBody(),count=table.rows[0]?table.rows[0].cells.length:2,row=doc.createElement('tr');for(let i=0;i<count;i++){const cell=doc.createElement('td');cell.appendChild(doc.createElement('br'));row.appendChild(cell)}body.appendChild(row)}
+  else if(action==='table-add-column'){Array.from(table.rows).forEach(row=>{const cell=doc.createElement(row.parentElement&&row.parentElement.tagName==='THEAD'?'th':'td');cell.appendChild(doc.createElement('br'));row.appendChild(cell)})}
+  editor.dispatchEvent(new root.Event('input',{bubbles:true}));captureSelection();closeCenter();
+ }
+ function showSearchReplace(){
+  const wrap=doc.createElement('div');wrap.className='anwar-tool-form';
+  const fl=doc.createElement('label');fl.textContent='النص المطلوب البحث عنه';const find=doc.createElement('input');find.type='text';find.maxLength=200;fl.appendChild(find);
+  const rl=doc.createElement('label');rl.textContent='النص البديل';const replacement=doc.createElement('input');replacement.type='text';replacement.maxLength=500;rl.appendChild(replacement);
+  const status=doc.createElement('p');status.className='anwar-tool-status';status.setAttribute('role','status');const actions=makeActions();
+  actions.append(makeButton('معاينة عدد المطابقات',()=>{if(!find.value){status.textContent='اكتب العبارة التي تريد البحث عنها.';return}const walker=doc.createTreeWalker(editor,root.NodeFilter.SHOW_TEXT);let count=0,node;while((node=walker.nextNode()))if(node.nodeValue)count+=(node.nodeValue.split(find.value).length-1);status.textContent='عدد المطابقات: '+count}),
+   makeButton('استبدال جميع المطابقات',()=>{if(!find.value){status.textContent='اكتب العبارة التي تريد البحث عنها.';return}const walker=doc.createTreeWalker(editor,root.NodeFilter.SHOW_TEXT),nodes=[];let node;while((node=walker.nextNode()))nodes.push(node);let count=0;nodes.forEach(item=>{const old=item.nodeValue,next=old.split(find.value).join(replacement.value);if(next!==old){count+=(old.split(find.value).length-1);item.nodeValue=next}});editor.dispatchEvent(new root.Event('input',{bubbles:true}));status.textContent='تم استبدال '+count+' موضعًا مع الإبقاء على تنسيقات العناصر.'},true));
+  wrap.append(fl,rl,status,actions);showView('بحث واستبدال',wrap);
+ }
+ function showDocumentStatistics(){
+  const value=editor.innerText||'',words=value.trim()?value.trim().split(/\s+/u).length:0,characters=Array.from(value).length;
+  const withoutSpaces=Array.from(value.replace(/\s/gu,'')).length,paragraphs=value.split(/\n+/u).filter(x=>x.trim()).length;
+  const lines=value?value.split(/\n/u).length:0,minutes=Math.max(1,Math.ceil(words/200));
+  const wrap=doc.createElement('div');wrap.className='anwar-tool-form';const metrics=doc.createElement('div');metrics.className='anwar-tool-stat-grid';
+  [[words,'كلمة'],[characters,'حرف مع المسافات'],[withoutSpaces,'حرف دون المسافات'],[paragraphs,'فقرة'],[lines,'سطر'],[minutes+' د','قراءة مقدرة']].forEach(([n,l])=>{const item=doc.createElement('div');item.className='anwar-tool-stat';const v=doc.createElement('strong');v.textContent=String(n);const t=doc.createElement('small');t.textContent=l;item.append(v,t);metrics.appendChild(item)});
+  const help=doc.createElement('p');help.className='anwar-tool-help';help.textContent='تظهر الإحصاءات عند فتح الأداة فقط ولا تشغل مساحة فوق الورقة.';wrap.append(metrics,help);showView('إحصاءات المستند',wrap);
+ }
+
  function showView(title,content){
   $('anwarToolCenterLibrary').hidden=true;view.hidden=false;view.replaceChildren();
   const head=doc.createElement('div');head.className='anwar-tool-view-head';
@@ -591,60 +680,42 @@
   root.requestAnimationFrame(resize);
  }
  function insertTemplate(id){
-  const today=new Intl.DateTimeFormat('ar-MA',{dateStyle:'long'}).format(new Date());
-  const time=new Intl.DateTimeFormat('ar-MA',{timeStyle:'short'}).format(new Date());
-  const templates={
-   date:today,time:time,divider:'\nــــــــــــــــــــــــــــــــــــــــ\n',
-   quote:'\nاقتباس:\n«اكتب النص هنا»\n',
-   heading:'\nعنوان فرعي\n',
-   checklist:'\n□ المهمة الأولى\n□ المهمة الثانية\n□ المهمة الثالثة\n',
-   bullets:'\n• العنصر الأول\n• العنصر الثاني\n• العنصر الثالث\n',
-   numbered:'\n1. العنصر الأول\n2. العنصر الثاني\n3. العنصر الثالث\n',
-   footnote:'\nملاحظة أو مصدر: \n',
-   pagebreak:'\n\nــــــــــــــــ فاصل صفحة ــــــــــــــــ\n\n',
-   'poem-template':'\nعنوان القصيدة:\n\nالمطلع:\n\nالأبيات:\n\nالخاتمة:\n',
-   'poem-couplet':'\nالصدر: ____________________\nالعجز: ____________________\n',
-   outline:'\nالموضوع:\n\nالفكرة الرئيسة:\n\nالمحور الأول:\n- \n\nالمحور الثاني:\n- \n\nالخلاصة:\n',
-   'meeting-notes':'\nمحضر اجتماع\nالتاريخ: '+today+'\nالموضوع:\nالحاضرون:\nالقرارات:\nالمهام والمسؤوليات:\nالموعد القادم:\n',
-   'daily-plan':'\nخطة اليوم — '+today+'\nأهم ثلاث أولويات:\n1. \n2. \n3. \nالمواعيد:\nملاحظات:\n',
-   'study-plan':'\nخطة دراسة\nالمادة:\nالهدف:\nجلسة أولى:\nاستراحة:\nجلسة ثانية:\nمراجعة واختبار ذاتي:\n',
-   'project-plan':'\nخطة مشروع\nاسم المشروع:\nالهدف النهائي:\nالمرحلة الأولى:\nالمرحلة الثانية:\nالموارد المطلوبة:\nالمخاطر:\nموعد التسليم:\n',
-   'research-note':'\nبطاقة بحث\nالسؤال:\nالمصدر:\nالفكرة المستخلصة:\nالاقتباس:\nالصفحة أو الرابط:\nتعليقي:\n'
-  };
-  if(id==='table'){
-   const table=doc.createElement('table');table.className='anwar-tool-insert-table';
-   const body=doc.createElement('tbody');
-   for(let r=0;r<3;r++){const row=doc.createElement('tr');for(let c=0;c<3;c++){const cell=doc.createElement('td');cell.textContent=r===0?'عنوان العمود':' ';row.appendChild(cell)}body.appendChild(row)}
-   table.appendChild(body);insertNodes([table,emptyParagraph()]);closeCenter();return;
-  }
-  if(id==='quote'){const quote=doc.createElement('blockquote');quote.textContent='اكتب الاقتباس هنا…';insertNodes([quote,emptyParagraph()]);closeCenter();return}
-  if(id==='checklist'){const list=doc.createElement('ul');['المهمة الأولى','المهمة الثانية','المهمة الثالثة'].forEach(text=>{const item=doc.createElement('li');item.textContent='□ '+text;list.appendChild(item)});insertNodes([list,emptyParagraph()]);closeCenter();return}
-  if(id==='bullets'||id==='numbered'){const list=doc.createElement(id==='bullets'?'ul':'ol');['العنصر الأول','العنصر الثاني','العنصر الثالث'].forEach(text=>{const item=doc.createElement('li');item.textContent=text;list.appendChild(item)});insertNodes([list,emptyParagraph()]);closeCenter();return}
-  if(Object.prototype.hasOwnProperty.call(templates,id)){insertText(templates[id]);closeCenter()}
+  const today=new Intl.DateTimeFormat('ar-MA',{dateStyle:'long'}).format(new Date()),time=new Intl.DateTimeFormat('ar-MA',{timeStyle:'short'}).format(new Date());
+  if(id==='date'){insertText(today);closeCenter();return}
+  if(id==='time'){insertText(time);closeCenter();return}
+  if(id==='divider'||id==='pagebreak'){const hr=doc.createElement('hr');if(id==='pagebreak')hr.className='anwar-tool-page-break';insertNodes([hr,emptyParagraph()]);closeCenter();return}
+  if(id==='heading'){const h=doc.createElement('h2');h.appendChild(doc.createElement('br'));insertNodes([h,emptyParagraph()]);closeCenter();return}
+  if(id==='quote'){const q=doc.createElement('blockquote'),p=doc.createElement('p');p.appendChild(doc.createElement('br'));q.appendChild(p);insertNodes([q,emptyParagraph()]);closeCenter();return}
+  if(id==='footnote'){const sup=doc.createElement('sup');sup.textContent='1';insertNodes([sup]);closeCenter();return}
+  if(id==='checklist'||id==='bullets'||id==='numbered'){const list=doc.createElement(id==='numbered'?'ol':'ul');if(id==='checklist')list.className='anwar-tool-checklist';for(let n=0;n<3;n++){const li=doc.createElement('li');li.appendChild(doc.createElement('br'));list.appendChild(li)}insertNodes([list,emptyParagraph()]);closeCenter();return}
+  if(id==='poem-couplet'){const verse=doc.createElement('div');verse.className='v';const first=doc.createElement('span'),second=doc.createElement('span');first.appendChild(doc.createElement('br'));second.appendChild(doc.createElement('br'));verse.append(first,second);insertNodes([verse,emptyParagraph()]);closeCenter()}
  }
  function saveTextFile(){
   const blob=new Blob([editor.innerText||''],{type:'text/plain;charset=utf-8'});
   const url=URL.createObjectURL(blob);const link=doc.createElement('a');
   link.href=url;link.download='نص-من-مفكرة-أنوار.txt';link.click();root.setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- function openExternal(tool){
-  if(!tool.url)return;
-  const parsed=new URL(tool.url);
-  if(parsed.protocol!=='https:')return;
-  const opened=root.open(parsed.href,'_blank','noopener,noreferrer');
-  if(opened)try{opened.opener=null}catch(error){}
- }
  function runTool(id){
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
-  if(tool.mode==='external'){openExternal(tool);return}
   if(tool.mode==='extension'){
+   if(center.hidden)openCenter();
    try{tool.run({editor,insertText,insertNodes,close:closeCenter,document:doc})}
    catch(error){const status=doc.createElement('p');status.className='anwar-tool-status';status.textContent='تعذّر تشغيل الإضافة: '+(error&&error.message?error.message:'خطأ غير معروف');showView(tool.name,status)}
    return;
   }
+  if(tool.mode==='command'){applyEditorCommand(tool.command,tool.value);closeCenter();return}
   if(tool.mode==='insert'){insertTemplate(id);return}
-  if(tool.mode==='text'){showTextTool(tool);return}
+  if(tool.mode==='text'){if(center.hidden)openCenter();showTextTool(tool);return}
+  if(id==='export-text'){saveTextFile();return}
+  if(tool.mode==='custom'&&center.hidden)openCenter();
   switch(id){
+   case 'format-panel':showFormatPanel();break;
+   case 'table':showTableBuilder();break;
+   case 'table-add-row':manageSelectedTable(id);break;
+   case 'table-add-column':manageSelectedTable(id);break;
+   case 'table-delete':manageSelectedTable(id);break;
+   case 'search-replace':showSearchReplace();break;
+   case 'document-statistics':showDocumentStatistics();break;
    case 'symbols':showSymbols();break;
    case 'link':showLinkTool();break;
    case 'calculator':showCalculator();break;
