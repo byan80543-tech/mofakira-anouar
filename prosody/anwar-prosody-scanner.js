@@ -263,7 +263,7 @@ export const METER_CATALOG = Object.freeze([
   { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
   { key: "basit", name: "البسيط", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
   { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
-  { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "faulun"] },
+  { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
   { key: "kamil", name: "الكامل", feet: ["mutafailun", "mutafailun", "mutafailun"] },
   { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
   { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
@@ -291,7 +291,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (!foot) return [];
   const base = foot.pattern;
   const location = getMeterRuleLocation(position, count, role);
-  const isWafirEnding = (meterKey === "wafir" || meterKey === "wafir-majzu")
+  const isWafirEnding = meterKey === "wafir"
     && footKey === "faulun" && position === count - 1;
   const variants = [{
     pattern: base,
@@ -342,6 +342,13 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(removePatternBit(setPatternBit(base, 4, "0"), 0), "الأقصم");
     add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
     add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
+  }
+
+  // In the square (majzu) wafir, qatif is a darb form, not a general ending.
+  if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
+      && position === count - 1 && role === "darb") {
+    const asab = setPatternBit(base, 4, "0");
+    add(asab.slice(0, -2), "القطف");
   }
 
   // Compound zihaf is built from its exact component positions, then licensed.
