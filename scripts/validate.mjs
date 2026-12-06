@@ -359,7 +359,7 @@ ok(!['✧','❖','✦','۞','✪','✯','✰'].some(mark=>toolCenterSource.inclu
 const toolCenterMarkupStart=html.indexOf('<section id="anwarToolCenter"');
 const toolCenterMarkup=toolCenterMarkupStart>=0?html.slice(toolCenterMarkupStart,toolCenterMarkupStart+1800):'';
 ok(toolCenterMarkup.includes('id="anwarToolCatalogCount"') && toolCenterMarkup.includes('الأدوات هنا داخلية') && !toolCenterMarkup.includes('الخدمات الخارجية') && !toolCenterMarkup.includes('✧'),'tool center markup reports its catalog count, explains local-only processing and avoids external services or star-shaped decoration');
-ok(html.includes('app-core.js?v=20261206-48') && html.includes('editor-dom-sanitizer.js?v=20261206-1') && html.includes('anwar-tool-center.js?v=20261206-1') && html.includes('anwar-tool-center.css?v=20261206-1'),'tool center, sanitizer and app-core references use refreshed cache keys');
+ok(html.includes('app-core.js?v=20261206-48') && html.includes('editor-dom-sanitizer.js?v=20261206-1') && html.includes('anwar-tool-center.js?v=20261206-2') && html.includes('anwar-tool-center.css?v=20261206-1'),'tool center, sanitizer and app-core references use refreshed cache keys');
 ok(serviceWorker.includes("const CACHE_NAME='anwar-shell-2026-12-06-v334';") && serviceWorker.includes("'./editor-dom-sanitizer.js'") && serviceWorker.includes("'./anwar-tool-center.js?v=20261206-2'") && serviceWorker.includes("'./anwar-tool-center.css?v=20261206-1'"),'offline shell cache, sanitizer and tool center assets share the new release versions');
 ok(/toolCenter:Array\.isArray\(source\.toolCenter\)[\s\S]{0,200}\.slice\(0,500\)/.test(appCore),'encrypted private preferences allow a large expandable set of selected tools');
 const toolCenterLauncher=html.indexOf('id="anwarToolCenterOpen"');
