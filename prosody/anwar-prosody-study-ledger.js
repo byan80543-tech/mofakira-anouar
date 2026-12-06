@@ -16,7 +16,7 @@ export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
-  { bookId: "al-qistas-fi-ilm-al-arud", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 144 صفحة من النص المستخرج آليًا ومقابلتها بالنسخة المصورة، ومراجعة اختلاف ترقيم النص البديل ذي 118 صفحة"] }
+  { bookId: "al-qistas-fi-ilm-al-arud", status: "partially-studied", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الرجز", "الرمل", "السريع", "الخفيف", "المجتث", "المتقارب", "الركض"], pending: ["مقابلة كل موضع بنسخة تراث المصورة، واستكمال الشواهد والتدريبات والقافية، ومراجعة الخلافات المنقولة"] }
 ]);
 
 const clone = value => typeof structuredClone === "function"
@@ -24,6 +24,7 @@ const clone = value => typeof structuredClone === "function"
   : JSON.parse(JSON.stringify(value));
 const ateeq = "https://turath.io/book/11298";
 const mizan = "https://mizanalarab.com";
+const qistas = "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض";
 
 export const PROSODY_STUDY_ENTRIES = Object.freeze([
   {
@@ -192,6 +193,214 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: ["https://turath.io/book/10860?page=64"],
     evidence: "باب البحر الكامل، ص 40، وفيه أصل التفعيلات وصور الاستعمال وعدد الأعاريض والأضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-foundations-causes-and-pegs",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"فصل أساس الشعر"},
+    topicIds: ["foundations","feet"],
+    
+    claim: "يبني المصدر التفعيلات على الأسباب الخفيفة والثقيلة والأوتاد المجموعة والمفروقة، ويفرق بينها بحسب ترتيب المتحركات والسواكن، لا بمجرد أسماء التفعيلات.",
+    scope: {"concepts":["سبب خفيف","سبب ثقيل","وتد مجموع","وتد مفروق","فاصلة صغرى","فاصلة كبرى"]},
+    sourceUrls: [qistas],
+    evidence: "فصل أساس الشعر وتعريف مكونات التفعيلة.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-meter-composition",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"فصل تركيب بحور الشعر"},
+    topicIds: ["foundations","meters","poetic-forms"],
+    
+    claim: "يعرض المصدر طرائق تركيب البحور من الأجزاء: تكرار الجزء الواحد أو إقران الأجزاء، وينبه ضمن أمثلته إلى بحور مستعملة وأخرى مهملة؛ فلا يكفي توليد تركيب وزني للحكم بأنه بحر مستعمل.",
+    scope: {"concepts":["تركيب البحور","البحور المستعملة","البحور المهملة"]},
+    sourceUrls: [qistas],
+    evidence: "فصل تركيب بحور الشعر.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-scan-by-pronunciation",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"فصل كيفية تقطيع الأبيات"},
+    topicIds: ["foundations","scansion"],
+    
+    claim: "يوجب المصدر اتباع اللفظ المنطوق لا اصطلاح الرسم؛ فيثبت ما ينطق من التنوين والإدغام وحروف الإطلاق، ويسقط ما لا ينطق به في الوصل.",
+    scope: {"rule":"phonetic-not-orthographic","include":["التنوين","الإدغام","واو الإطلاق","ألف الإطلاق","ياء الإطلاق"],"omit":["ألف الوصل في الدرج","ما لا يلفظ"]},
+    sourceUrls: [qistas],
+    evidence: "فصل كيفية تقطيع الأبيات.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-verse-forms",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"ألقاب الأبيات وأجزائها"},
+    topicIds: ["poetic-forms","positions"],
+    
+    claim: "يميز المصدر بين التام والوافي والمجزوء والمنهوك والمشطور بحسب مقدار ما يستوفيه المصراع من أجزائه وما يسقط من الجزء الأخير أو من أجزاء المصراع.",
+    scope: {"forms":["تام","وافٍ","مجزوء","منهوك","مشطور","مصرع","مقفى","مدور"]},
+    sourceUrls: [qistas],
+    evidence: "تعريف ألقاب الأبيات قبل شواهد البحور.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-tawil-arud-and-darb",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر الطويل"},
+    topicIds: ["meters","positions","zihafat","ilal"],
+    meterKey: "tawil",
+    claim: "يقرر المصدر للطويل عروضًا واحدة مقبوضة وثلاثة أضرب: سالمًا ومقبوضًا ومحذوفًا. ويقيد الحذف في سائر الأجزاء بحالة التصريع حيث يقع في العروض.",
+    scope: {"position":"arud-and-darb","arud":"مقبوضة","darb":["سالم","مقبوض","محذوف"],"restriction":"الحذف في غير موضعه لا يثبت إلا مع التصريع بحسب النص"},
+    sourceUrls: [qistas],
+    evidence: "باب الطويل وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-madid-structures",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر المديد"},
+    topicIds: ["meters","poetic-forms","positions"],
+    meterKey: "madid",
+    claim: "يفصل المصدر بين بناء المديد المربع والمسدس، ويعرض في المسدس صورًا متعددة للعروض والضرب تشمل الحذف والقصر والبتر والخبن.",
+    scope: {"forms":["مربع","مسدس"],"changes":["الحذف","القصر","البتر","الخبن"]},
+    sourceUrls: [qistas],
+    evidence: "باب المديد وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-basit-forms",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر البسيط"},
+    topicIds: ["meters","poetic-forms","zihafat"],
+    meterKey: "basit",
+    claim: "يعرض المصدر للبسيط بناءً مسدسًا ومربعًا، ويذكر صورًا مزاحفة في المسدس، منها الخبن والكف، مع شواهد لكل صورة؛ ولا يجوز تعميم صورة شاهد واحد على جميع مواضع البحر.",
+    scope: {"forms":["مسدس","مربع"],"changes":["الخبن","الكف"]},
+    sourceUrls: [qistas],
+    evidence: "باب البسيط وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-wafir-hashw-and-endings",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر الوافر"},
+    topicIds: ["meters","positions","zihafat","ilal"],
+    meterKey: "wafir",
+    claim: "يعرض المصدر الوافر مسدسًا ومربعًا؛ وفي المسدس السالم تكون العروض والضرب مقطوفين، ويفصل في زحافات الحشو مثل العصب والعقل والنقص، مع تمييز صورها وشواهدها.",
+    scope: {"forms":["مسدس","مربع"],"position":"hashw-and-endings","ending":"العروض والضرب مقطوفان في الصورة السالمة المذكورة","changes":["العصب","العقل","النقص"]},
+    sourceUrls: [qistas],
+    evidence: "باب الوافر وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-kamil-structures",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر الكامل"},
+    topicIds: ["meters","poetic-forms","positions"],
+    meterKey: "kamil",
+    claim: "يعرض المصدر الكامل في بناء مسدس ومربع، ويفصل صور العروض والضرب في المسدس السالم والمزاحف، ومنها الصحيح والمقطوع والأحذ المضمر.",
+    scope: {"forms":["مسدس","مربع"],"changes":["الإضمار","القطع","الحذذ"]},
+    sourceUrls: [qistas],
+    evidence: "باب الكامل وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-rajaz-four-forms",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"بحر الرجز"},
+    topicIds: ["meters","poetic-forms","zihafat"],
+    meterKey: "rajaz",
+    claim: "يذكر المصدر للرجز أربعة أبنية: المسدس والمربع والمشطور والمنهوك، ويعرض صور الخبن والطي والخبل وغيرها في كل بناء على حدة.",
+    scope: {"forms":["مسدس","مربع","مشطور","منهوك"],"changes":["الخبن","الطي","الخبل"]},
+    sourceUrls: [qistas],
+    evidence: "باب الرجز وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-ramal-structures",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر الرمل"},
+    topicIds: ["meters","poetic-forms","positions","zihafat"],
+    meterKey: "ramal",
+    claim: "يعرض المصدر الرمل في بناء مسدس ومربع، ويفصل صور العروض والضرب، ومنها الحذف والقصر والتسبيغ، ويذكر الخبن والكف والشكل في الصور المزاحفة.",
+    scope: {"forms":["مسدس","مربع"],"changes":["الحذف","القصر","التسبيغ","الخبن","الكف","الشكل"]},
+    sourceUrls: [qistas],
+    evidence: "باب الرمل وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-sari-position-restrictions",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر السريع"},
+    topicIds: ["meters","positions","zihafat","ilal"],
+    meterKey: "sari",
+    claim: "يعرض المصدر السريع مسدسًا ومشطورًا، ويفصل صور الطي والكشف والوقف والخبن بحسب موضع العروض والضرب، وينص في هذا الباب على منع الخبن في فاعلن وفاعلان.",
+    scope: {"forms":["مسدس","مشطور"],"position":"hashw-and-endings","prohibited":{"foot":["فاعلن","فاعلان"],"change":"الخبن"},"changes":["الطي","الكشف","الوقف"]},
+    sourceUrls: [qistas],
+    evidence: "باب السريع وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-khafif-no-tayy-in-mustafeilun",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر الخفيف"},
+    topicIds: ["meters","positions","zihafat","ilal"],
+    meterKey: "khafif",
+    claim: "يقرر المصدر في الخفيف المعاقبة بين نون فاعلاتن وسين مستفع لن، وينص على عدم جواز الطي أو الخبل في مستفع لن، ويقصر التشعيث على الضرب أو عروض البيت المصرع.",
+    scope: {"position":"hashw-and-endings","relation":"المعاقبة بين نون فاعلاتن وسين مستفع لن","foot":"مستفع لن","prohibited":["الطي","الخبل"],"allowed":"التشعيث في الضرب أو عروض المصرع فقط"},
+    sourceUrls: [qistas],
+    evidence: "باب الخفيف وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-mujtath-majzu-and-allowed-changes",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر المجتث"},
+    topicIds: ["meters","poetic-forms","positions","zihafat"],
+    meterKey: "mujtath",
+    claim: "يصف المصدر المجتث بأنه مجزوء في بنائه، ويعرض الصحيح والمزاحف، ويذكر الخبن والكف والشكل، والمعاقبة بين سابع مستفع لن وثاني فاعلاتن، مع نقل خلاف في بعض صور الكف.",
+    scope: {"form":"مجزوء","changes":["الخبن","الكف","الشكل"],"relation":"المعاقبة بين سابع مستفع لن وثاني فاعلاتن","dispute":"خلاف في كف فاعلاتن عند سلامة مستفع لن"},
+    sourceUrls: [qistas],
+    evidence: "باب المجتث وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-mutaqarib-qabd-dispute",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"البحر المتقارب"},
+    topicIds: ["meters","positions","zihafat","ilal"],
+    meterKey: "mutaqarib",
+    claim: "يعرض المصدر للمتقارب المثمن والمسدس، ويذكر الحذف والقصر، وينقل منع الخليل قبض الجزء الواقع قبل الضرب المحذوف أو الأبتر، مع إثبات أن غيره يجيزه.",
+    scope: {"forms":["مثمن","مسدس"],"changes":["الحذف","القصر","القبض"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
+    sourceUrls: [qistas],
+    evidence: "باب المتقارب وشواهده.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-rakd-mutadarik-alias",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: {"type":"chapter","label":"الركض"},
+    topicIds: ["meters","poetic-forms","zihafat"],
+    meterKey: "mutadarik",
+    claim: "يسمي المصدر الركض بالمحدث أيضًا، ويصف بناءه بالمثمن، ويذكر وروده مخبونًا أو مقطوعًا.",
+    scope: {"alias":["الركض","المحدث"],"form":"مثمن","changes":["الخبن","القطع"]},
+    sourceUrls: [qistas],
+    evidence: "باب الركض في ختام شواهد البحور.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
   {
