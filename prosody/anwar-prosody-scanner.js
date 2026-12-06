@@ -60,7 +60,44 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
   const hasInitialAl = clusters[0]?.letter === "ا" && clusters[1]?.letter === "ل";
-  if (hasInitialAl) {
+  const hasPrefixedWasl = ["و", "ف", "ب", "ك"].includes(clusters[0]?.letter)
+    && clusters[1]?.letter === "ا"
+    && clusters[1]?.marks.length === 0;
+
+  // A prefixed conjunction/preposition is pronounced, while the following
+  // hamzat al-wasl is dropped in connected speech (e.g. وَالشَّمْس، بِالْقَمَر،
+  // وَاسْتَغْفَرَ). The article's lām is also dropped before a solar letter.
+  if (hasPrefixedWasl) {
+    const prefix = clusters[0];
+    const prefixShadda = prefix.marks.includes("\u0651");
+    const prefixVowel = prefix.marks.find(mark => SHORT_VOWELS.has(mark));
+    const prefixTanween = prefix.marks.find(mark => TANWEEN.has(mark));
+    if (prefixShadda) {
+      bits.push("0");
+      trace.push({ bit: "0", letter: prefix.letter, reason: "shadda-first", wordIndex });
+    }
+    if (prefixTanween) {
+      bits.push("1", "0");
+      trace.push({ bit: "1", letter: prefix.letter, reason: "tanween-vowel", wordIndex });
+      trace.push({ bit: "0", letter: "ن", reason: "tanween-nun", wordIndex });
+    } else if (prefixVowel) {
+      bits.push("1");
+      trace.push({ bit: "1", letter: prefix.letter, reason: "short-vowel", wordIndex });
+    } else if (prefix.marks.includes("\u0652")) {
+      bits.push("0");
+      trace.push({ bit: "0", letter: prefix.letter, reason: "sukun", wordIndex });
+    } else {
+      issues.push({ code: "MISSING_VOWEL", wordIndex, letter: prefix.letter, message: "حركة حرف الوصل الملحق غير مضبوطة؛ يلزم تشكيل الواو أو الفاء أو الباء أو الكاف." });
+    }
+
+    start = 2;
+    if (clusters[2]?.letter === "ل" && clusters[3] && SUN_LETTERS.has(clusters[3].letter)) {
+      if (!clusters[3].marks.includes("\u0651")) {
+        issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
+      }
+      start = 3;
+    }
+  } else if (hasInitialAl) {
     const next = clusters[2];
     if (next && SUN_LETTERS.has(next.letter)) {
       if (!next.marks.includes("\u0651")) {

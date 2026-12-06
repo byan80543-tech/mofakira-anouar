@@ -36,9 +36,10 @@
  * v333 rebuilds the release shell after aligning live and fallback sanitizer support for safe HTTPS/mailto links and strike formatting.
  * v334 refreshes the editor tool bundle after fixing custom-tool launch from the compact selected-tools strip.
  * v335 adds the local prosody laboratory to the tool catalog and offline app shell.
+ * v336 refreshes the offline prosody modules after the reasoning and analysis updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v335';
+const CACHE_NAME='anwar-shell-2026-12-06-v336';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
