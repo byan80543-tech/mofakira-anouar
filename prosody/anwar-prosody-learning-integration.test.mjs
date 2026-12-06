@@ -41,3 +41,12 @@ test("the continuous mentor module is precached and integrated into verse analys
   assert.match(engine, /buildProsodyCritique/u);
   assert.match(ui, /صورة البحر/u);
 });
+
+test("prosody UI renders page-level evidence links and contextual review notes", () => {
+  const ui = readFileSync(new URL("./anwar-prosody-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /PROSODY_STUDY_ENTRIES/u);
+  assert.match(ui, /foot\.evidenceIds/u);
+  assert.match(ui, /foot\.reviewNote/u);
+  assert.match(ui, /evidence\.sourceUrls/u);
+  assert.match(ui, /rule-license-status/u);
+});
