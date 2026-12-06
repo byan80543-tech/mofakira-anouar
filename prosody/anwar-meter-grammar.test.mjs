@@ -72,5 +72,5 @@ test("witness records are explicitly attributed and linked to source pages", () 
 
 test("coverage does not claim full coverage of every cadence and tradition", () => {
   assert.equal(RULE_COVERAGE.status, "provisional-pending-seven-book-verification");
-  assert.match(RULE_COVERAGE.note, /لم تُستكمل بعد/u);
+  assert.match(RULE_COVERAGE.note, /لم يُطابق بعد/u);
 });
