@@ -698,13 +698,16 @@
  function runTool(id){
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
   if(tool.mode==='extension'){
+   if(center.hidden)openCenter();
    try{tool.run({editor,insertText,insertNodes,close:closeCenter,document:doc})}
    catch(error){const status=doc.createElement('p');status.className='anwar-tool-status';status.textContent='تعذّر تشغيل الإضافة: '+(error&&error.message?error.message:'خطأ غير معروف');showView(tool.name,status)}
    return;
   }
   if(tool.mode==='command'){applyEditorCommand(tool.command,tool.value);closeCenter();return}
   if(tool.mode==='insert'){insertTemplate(id);return}
-  if(tool.mode==='text'){showTextTool(tool);return}
+  if(tool.mode==='text'){if(center.hidden)openCenter();showTextTool(tool);return}
+  if(id==='export-text'){saveTextFile();return}
+  if(tool.mode==='custom'&&center.hidden)openCenter();
   switch(id){
    case 'format-panel':showFormatPanel();break;
    case 'table':showTableBuilder();break;
