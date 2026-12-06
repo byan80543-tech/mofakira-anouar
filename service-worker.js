@@ -32,15 +32,16 @@
  * v329 refreshes the offline shell after the safe DOM-only tool insertion update.
  * v330 refreshed the expanded Anwar Tool Center catalog, SVG icon set and privacy labels.
  * v331 rebuilds the offline shell after the final HTML entity decoder hardening.
+ * v332 moves the tool-center entry into the writing workspace, removes external links, and adds native document structures.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-05-v331';
+const CACHE_NAME='anwar-shell-2026-12-06-v332';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './anwar-tool-center.js?v=20261205-3',
- './anwar-tool-center.css?v=20261205-2',
+ './anwar-tool-center.js?v=20261206-1',
+ './anwar-tool-center.css?v=20261206-1',
  './assets/tasbih-tulip-garden.avif',
  './manifest.webmanifest',
  './icon-192.png',
