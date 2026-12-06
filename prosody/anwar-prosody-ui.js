@@ -1,4 +1,5 @@
-import { analyzeHemistich, analyzeVerse, analyzePoem, PROSODY_RULE_SOURCES } from "./anwar-prosody-engine.js";
+import { PROSODY_RULE_SOURCES } from "./anwar-prosody-engine.js";
+import { analyzeHemistichWithLearning, analyzeVerseWithLearning, analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
 import { initializeProsodyLearningEngine } from "./anwar-prosody-learning.js";
@@ -19,6 +20,27 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  function renderLearningImpact(learning) {
+    const panel = element("section", "panel learning-impact");
+    panel.append(element("h2", "result-title", "أثر تعلم المصباح"));
+    if (!learning || learning.status === "unavailable" || learning.status === "error") {
+      panel.append(element("p", "status-note", learning?.error || "التخزين المحلي للتعلم غير متاح في هذا المتصفح."));
+      return panel;
+    }
+    panel.append(element("p", "muted",
+      "المعرفة المعتمدة: " + (learning.verifiedKnowledgeCount ?? 0)
+      + " · القواعد التي انطبقت على هذا التحليل: " + (learning.applicableRuleCount ?? 0)
+    ));
+    panel.append(element("p", "status-note", learning.explanation || "لا توجد قاعدة موثقة انطبقت على هذا التحليل."));
+    for (const item of (learning.applicableEvidence || []).slice(0, 8)) {
+      panel.append(element("p", "feet",
+        item.meter + " — " + item.side + "، التفعيلة " + item.position + " (" + item.foot + ")"
+        + "، " + item.change + " — " + item.sourceTitle + "، ص " + item.pageNumber
+      ));
+    }
+    return panel;
   }
 
   function renderHalf(title, analysis) {
@@ -113,7 +135,7 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     }
     return panel;
   }
-  analyzeButton.addEventListener("click", () => {
+  analyzeButton.addEventListener("click", async () => {
     const sadr = sadrInput.value.trim();
     const ajuz = ajuzInput.value.trim();
     results.replaceChildren();
@@ -124,7 +146,7 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     }
 
     if (sadr && ajuz) {
-      const verse = analyzeVerse(sadr, ajuz);
+      const verse = await analyzeVerseWithLearning(sadr, ajuz);
       const summary = element("section", "panel");
       summary.append(element("h2", "result-title", "نتيجة البيت"));
       summary.append(element("p", "muted", verse.message));
@@ -141,15 +163,17 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
         }
       }
       results.append(summary);
+      results.append(renderLearningImpact(verse.learning));
       results.append(renderHalf("تحليل الصدر", verse.sadr));
       results.append(renderHalf("تحليل العجز", verse.ajuz));
     } else {
-      const half = analyzeHemistich(sadr || ajuz);
+      const half = await analyzeHemistichWithLearning(sadr || ajuz);
+      results.append(renderLearningImpact(half.learning));
       results.append(renderHalf(sadr ? "تحليل الصدر" : "تحليل العجز", half));
     }
   });
 
-  analyzePoemButton.addEventListener("click", () => {
+  analyzePoemButton.addEventListener("click", async () => {
     results.replaceChildren();
     const verses = poemInput.value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map(line => {
       const parts = line.split(/\s*\*\*\*\s*/u);
@@ -160,7 +184,7 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
       return;
     }
 
-    const report = analyzePoem(verses);
+    const report = await analyzePoemWithLearning(verses);
     const summary = element("section", "panel");
     summary.append(element("h2", "result-title", "نتيجة تحليل القصيدة"));
     summary.append(element("p", "muted", report.message));
@@ -187,11 +211,15 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     }
     summary.append(element("p", "muted", report.caution || "التوافق الإحصائي قرينة مساعدة وليس حكمًا نهائيًا."));
     results.append(summary);
+    results.append(renderLearningImpact(report.learning));
 
     report.verses.forEach(item => {
       const versePanel = element("section", "panel");
       versePanel.append(element("h2", "result-title", "البيت " + (item.index + 1)));
       versePanel.append(element("p", "muted", item.analysis.message));
+      if (item.analysis.learning?.applicableRuleCount) {
+        versePanel.append(element("p", "status-note", "أثر معرفة المصباح: " + item.analysis.learning.applicableRuleCount + " قاعدة موثقة انطبقت على هذا البيت."));
+      }
       const names = (item.analysis.candidates || []).map(candidate => candidate.name);
       if (names.length) {
         versePanel.append(element("p", "feet",
@@ -288,5 +316,4 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
   renderWitnesses();
   setupTashkeelButtons();
 
-  // Hidden, local-only learning store. No UI, telemetry, or runtime-rule mutation.
-  void initializeProsodyLearningEngine().catch(() => {});
+
