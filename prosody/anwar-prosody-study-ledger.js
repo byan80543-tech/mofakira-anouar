@@ -12,7 +12,7 @@ export const PROSODY_STUDY_LEDGER_VERSION = "1.0.0";
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -25,6 +25,7 @@ const clone = value => typeof structuredClone === "function"
 const ateeq = "https://turath.io/book/11298";
 const mizan = "https://mizanalarab.com";
 const qistas = "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض";
+const ahda = "https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل";
 
 export const PROSODY_STUDY_ENTRIES = Object.freeze([
   {
@@ -180,6 +181,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
     reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-wafir-qutuf-and-majzu-forms-p37",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-page", page: 37, section: "البحر الوافر" },
+    topicIds: ["meters", "poetic-forms", "positions", "ilal"],
+    meterKey: "wafir",
+    claim: "يقرر المصدر أن أصل الوافر ثلاث مفاعلتن في كل شطر، لكنه لا يستعمل صحيحًا؛ بل يلزم قطف عروضه فتصير فعولن. ويذكر عروضًا مقطوفة لها ضرب مثلها، وعروضًا ثانية مجزوءة صحيحة لها ضربان.",
+    scope: { forms: ["تام", "مجزوء"], arud: ["مقطوفة", "مجزوءة صحيحة"], fullArudAfterQatf: "فعولن", changes: ["القطف"] },
+    sourceUrls: [ahda],
+    evidence: "باب الوافر، الصفحة المطبوعة 37، وشرح أصل التفعيلات والعروضين والأضرب.",
+    reviewStatus: "source-attested-pending-cross-book-review",
     runtimeEligible: false
   },
   {
