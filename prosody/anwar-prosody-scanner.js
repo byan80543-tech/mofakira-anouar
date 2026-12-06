@@ -293,15 +293,17 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   const location = getMeterRuleLocation(position, count, role);
   const isWafirEnding = meterKey === "wafir"
     && footKey === "faulun" && position === count - 1;
+  const wafirEndingLicense = isWafirEnding
+    ? getMeterRuleLicense("wafir", location, "faulun", "القطف")
+    : null;
   const variants = [{
     pattern: base,
-    rule: isWafirEnding ? "القطف" : "سالمة",
+    rule: wafirEndingLicense ? "القطف" : "سالمة",
     location,
-    license: isWafirEnding
-      ? getMeterRuleLicense("wafir", location, "faulun", "القطف")
-      : { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
+    license: wafirEndingLicense
+      || { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
   }];
-  const seen = new Set([base + "|سالمة"]);
+  const seen = new Set([base + "|" + variants[0].rule]);
 
   const add = (pattern, rule) => {
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
