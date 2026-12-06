@@ -110,8 +110,8 @@ function inspectCorpusPage(page) {
   const text = normalizePageText(page.text || "");
   const findings = [];
   if (text.length < 10) findings.push("page-text-too-short");
-  if (!/\\p{Script=Arabic}/u.test(text)) findings.push("no-arabic-text");
-  const replacementCount = (text.match(/[\\uFFFD�□]/gu) || []).length;
+  if (!/\p{Script=Arabic}/u.test(text)) findings.push("no-arabic-text");
+  const replacementCount = (text.match(/[\uFFFD�□]/gu) || []).length;
   if (replacementCount > 0) findings.push("ocr-replacement-glyphs");
   const suspiciousCount = (text.match(/[�□]/gu) || []).length;
   if (text.length > 0 && suspiciousCount / text.length > 0.01) findings.push("high-ocr-noise");
@@ -161,7 +161,7 @@ export function auditProsodyBookPackage(input) {
   const duplicateTextPages = [];
   const seenText = new Map();
   for (const page of nonBlankPages) {
-    const normalized = normalizePageText(page.text).replace(/\\s+/gu, " ");
+    const normalized = normalizePageText(page.text).replace(/\s+/gu, " ");
     if (seenText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenText.get(normalized) });
     else seenText.set(normalized, page.pageNumber);
   }
@@ -521,7 +521,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
       const seenPageText = new Map();
       const duplicateTextPages = [];
       for (const page of allPages.filter(item => !item.isBlank)) {
-        const normalized = normalizePageText(page.text).replace(/\\s+/gu, " ");
+        const normalized = normalizePageText(page.text).replace(/\s+/gu, " ");
         if (seenPageText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenPageText.get(normalized) });
         else seenPageText.set(normalized, page.pageNumber);
       }
