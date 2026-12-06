@@ -67,6 +67,20 @@ test("every cadence matrix evidence ID resolves to an approved study-ledger entr
   assert.equal(METER_CADENCE_MATRIX.mutadarik.sourceStatus, "source-disputed");
 });
 
+
+test("cadence matrix form labels agree with the independent tajzia policy", () => {
+  for (const [meterKey, policy] of Object.entries(METER_FORM_POLICIES)) {
+    const forms = new Set(METER_CADENCE_MATRIX[meterKey].forms.map(item => item.form));
+    if (policy.tajzia === "obligatory") assert.ok(forms.has("مجزوء"), meterKey + " obligatory majzu");
+    if (policy.tajzia === "prohibited") assert.ok(forms.has("تام"), meterKey + " full form");
+    if (policy.tajzia === "permissible") {
+      assert.ok(forms.has("تام"), meterKey + " full form");
+      assert.ok(forms.has("مجزوء"), meterKey + " majzu form");
+    }
+  }
+  assert.ok(METER_CADENCE_MATRIX.madid.forms[0].notes.some(note => note.includes("يسمي عتيق")));
+});
+
 test("cadence matrix preserves contextual restrictions and source disputes", () => {
   const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام")[0];
   assert.ok(mutaqarib);
