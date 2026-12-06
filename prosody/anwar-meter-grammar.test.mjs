@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
+import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
 import {
   METER_RULE_LICENSES,
   PROSODY_RULE_SOURCES,
@@ -112,4 +113,33 @@ test("explicit source prohibitions remain outside the licensed variant table", (
   assert.equal(getMeterRuleReviewNote("khafif", "hashw", "mustafeilun", "الطي").status, "explicitly-prohibited-by-source");
   assert.ok(METER_RULE_REVIEW_QUEUE.length >= 5);
   assert.ok(Object.keys(METER_RULE_EVIDENCE).length >= 10);
+});
+
+test("every rule evidence reference resolves to one of the seven books and a ledger entry", () => {
+  const approvedBooks = new Set(Object.keys(PROSODY_RULE_SOURCES));
+  const ledgerIds = new Set(PROSODY_STUDY_ENTRIES.map(entry => entry.id));
+  const visit = value => {
+    if (Array.isArray(value)) {
+      for (const id of value) assert.ok(ledgerIds.has(id), "unknown evidence id: " + id);
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const child of Object.values(value)) visit(child);
+    }
+  };
+  visit(METER_RULE_EVIDENCE);
+  for (const item of METER_RULE_REVIEW_QUEUE) {
+    for (const bookId of item.sourceIds) assert.ok(approvedBooks.has(bookId));
+    for (const evidenceId of item.evidenceIds) assert.ok(ledgerIds.has(evidenceId));
+  }
+  for (const [meterKey, locations] of Object.entries(METER_RULE_LICENSES)) {
+    for (const [location, feet] of Object.entries(locations)) {
+      for (const [footKey, rules] of Object.entries(feet)) {
+        for (const rule of rules) {
+          const license = getMeterRuleLicense(meterKey, location, footKey, rule);
+          for (const bookId of license.sourceIds) assert.ok(approvedBooks.has(bookId));
+        }
+      }
+    }
+  }
 });
