@@ -7,7 +7,8 @@
  * until it has an explicit, traceable verification record.
  */
 
-export const PROSODY_LEARNING_VERSION = "1.0.0";
+export const PROSODY_LEARNING_VERSION = "1.1.0";
+export const PROSODY_CORPUS_PACKAGE_SCHEMA = 1;
 export const PROSODY_LEARNING_DB_NAME = "anwar-prosody-learning-v1";
 
 export const PROSODY_LEARNING_BOOKS = Object.freeze([
@@ -104,6 +105,67 @@ function normalizePageText(value) {
     .trim();
 }
 
+function inspectCorpusPage(page) {
+  if (page.isBlank) return [];
+  const text = normalizePageText(page.text || "");
+  const findings = [];
+  if (text.length < 10) findings.push("page-text-too-short");
+  if (!/\\p{Script=Arabic}/u.test(text)) findings.push("no-arabic-text");
+  const replacementCount = (text.match(/[\\uFFFD�□]/gu) || []).length;
+  if (replacementCount > 0) findings.push("ocr-replacement-glyphs");
+  const suspiciousCount = (text.match(/[�□]/gu) || []).length;
+  if (text.length > 0 && suspiciousCount / text.length > 0.01) findings.push("high-ocr-noise");
+  return [...new Set(findings)];
+}
+
+export function parseProsodyBookPackage(input) {
+  let source = input;
+  if (typeof input === "string") {
+    try { source = JSON.parse(input); }
+    catch { throw new TypeError("ملف حزمة الكتاب ليس JSON صالحًا."); }
+  }
+  if (!source || typeof source !== "object" || Array.isArray(source)) throw new TypeError("حزمة الكتاب يجب أن تكون كائنًا منظمًا.");
+  if (source.schemaVersion !== PROSODY_CORPUS_PACKAGE_SCHEMA) throw new TypeError("إصدار بنية حزمة الكتاب غير مدعوم.");
+  const book = assertKnownBook(source.bookId);
+  const edition = String(source.edition || "").trim();
+  if (edition.length < 2 || edition.length > 180) throw new TypeError("يلزم تحديد الطبعة أو النسخة التي يجري استيعابها.");
+  const expectedPageCount = source.expectedPageCount;
+  if (!Number.isSafeInteger(expectedPageCount) || expectedPageCount < 1 || expectedPageCount > 10000) throw new TypeError("عدد صفحات النسخة المتوقع غير صالح.");
+  if (!Array.isArray(source.pages) || source.pages.length === 0) throw new TypeError("حزمة الكتاب لا تحتوي على صفحات.");
+  const seen = new Set();
+  const pages = source.pages.map((page, index) => {
+    if (!page || typeof page !== "object" || Array.isArray(page)) throw new TypeError("سجل الصفحة رقم " + (index + 1) + " غير صالح.");
+    const pageNumber = page.pageNumber;
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > expectedPageCount) throw new TypeError("رقم صفحة خارج نطاق النسخة المتوقع.");
+    if (seen.has(pageNumber)) throw new TypeError("تكرر رقم الصفحة داخل حزمة الكتاب.");
+    seen.add(pageNumber);
+    const isBlank = page.isBlank === true;
+    const text = normalizePageText(page.text ?? "");
+    if (!isBlank && text.length < 10) throw new TypeError("صفحة غير فارغة بلا نص كافٍ؛ لا تُخفِ الصفحة باعتبارها فارغة.");
+    if (isBlank && text.length > 0) throw new TypeError("الصفحة الموسومة فارغة لا يجوز أن تحتوي نصًا.");
+    return { pageNumber, pageLabel: String(page.pageLabel ?? pageNumber).trim().slice(0, 40), section: String(page.section || "").trim().slice(0, 180), text, isBlank };
+  }).sort((a, b) => a.pageNumber - b.pageNumber);
+  return { schemaVersion: PROSODY_CORPUS_PACKAGE_SCHEMA, bookId: book.id, bookTitle: book.title, author: book.author, edition, publisher: String(source.publisher || "").trim().slice(0, 180), publicationYear: String(source.publicationYear || "").trim().slice(0, 40), sourceFingerprint: String(source.sourceFingerprint || "").trim().slice(0, 128), expectedPageCount, pages };
+}
+
+export function auditProsodyBookPackage(input) {
+  const pack = parseProsodyBookPackage(input);
+  const present = new Set(pack.pages.map(page => page.pageNumber));
+  const missingPageNumbers = [];
+  for (let number = 1; number <= pack.expectedPageCount; number++) if (!present.has(number)) missingPageNumbers.push(number);
+  const pageFindings = pack.pages.map(page => ({ pageNumber: page.pageNumber, findings: inspectCorpusPage(page) })).filter(item => item.findings.length > 0);
+  const nonBlankPages = pack.pages.filter(page => !page.isBlank);
+  const pagesWithoutArabic = pageFindings.filter(item => item.findings.includes("no-arabic-text")).map(item => item.pageNumber);
+  const duplicateTextPages = [];
+  const seenText = new Map();
+  for (const page of nonBlankPages) {
+    const normalized = normalizePageText(page.text).replace(/\\s+/gu, " ");
+    if (seenText.has(normalized)) duplicateTextPages.push({ pageNumber: page.pageNumber, duplicatesPageNumber: seenText.get(normalized) });
+    else seenText.set(normalized, page.pageNumber);
+  }
+  const complete = missingPageNumbers.length === 0 && pageFindings.length === 0 && nonBlankPages.length > 0;
+  return { bookId: pack.bookId, edition: pack.edition, expectedPageCount: pack.expectedPageCount, suppliedPageCount: pack.pages.length, missingPageNumbers, pageFindings, pagesWithoutArabic, duplicateTextPages, complete, status: complete ? "complete-page-coverage-clean-text" : "incomplete-or-needs-extraction-review", note: "اكتمال الصفحات وفحص النص لا يثبتان صحة OCR أو صحة الفهم العلمي؛ يلزم تدقيق النص مقابل صور الصفحات ومراجعة المعرفة المستخلصة." };
+}
 function splitPassages(text) {
   const blocks = text.split(/\n\s*\n/gu).map(part => part.trim()).filter(Boolean);
   const sourceBlocks = blocks.length
