@@ -1,8 +1,8 @@
-/* ANWAR SHIELD 3D v0.12.1 — Arabic tashkeel input fix with invisible-payload and paste-borne threat detection; local rules only. */
+/* ANWAR SHIELD 3D v0.12.2 — international writing compatibility with context-based threat detection; local rules only. */
 (function(root){
  'use strict';
- if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.1')return;
- const VERSION='0.12.1',MAX=200000;
+ if(root.AnwarShield3D&&root.AnwarShield3D.version==='0.12.2')return;
+ const VERSION='0.12.2',MAX=200000;
   // A browser may emit one Arabic combining haraka as standalone beforeinput.data.
   // These Arabic marks are legitimate writing input, not invisible-payload probes.
   const ARABIC_TASHKEEL_ONLY=/^[\s\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+$/u;
@@ -102,10 +102,8 @@
   ]}, ];
 
  const RULES=[
-  /* Product policy: the notebook is an Arabic creative space. Known attack names
-     and executable payloads are blocked even when entered as isolated words. */
-  {id:'known-attack-vocabulary',status:'blocked',re:/\b(?:xss|cross[\s_-]*site[\s_-]*scripting|sql[\s_-]*injection|sqli|nosql[\s_-]*injection|command[\s_-]*injection|os[\s_-]*command[\s_-]*injection|shell[\s_-]*injection|code[\s_-]*injection|remote[\s_-]*code[\s_-]*execution|rce|csrf|cross[\s_-]*site[\s_-]*request[\s_-]*forgery|ssrf|server[\s_-]*side[\s_-]*request[\s_-]*forgery|xxe|xml[\s_-]*external[\s_-]*entity|ssti|server[\s_-]*side[\s_-]*template[\s_-]*injection|lfi|local[\s_-]*file[\s_-]*inclusion|rfi|remote[\s_-]*file[\s_-]*inclusion|path[\s_-]*traversal|directory[\s_-]*traversal|prototype[\s_-]*pollution|ldap[\s_-]*injection|xpath[\s_-]*injection|crlf[\s_-]*injection|header[\s_-]*injection|html[\s_-]*injection|template[\s_-]*injection|deserialization[\s_-]*attack|insecure[\s_-]*deserialization|open[\s_-]*redirect|clickjacking|session[\s_-]*fixation|credential[\s_-]*stuffing|brute[\s_-]*force|reverse[\s_-]*shell|webshell|shellcode|keylogger|phishing|ransomware|malware|exploit(?:ation)?|zero[\s_-]*day)\b/i},
-  {id:'standalone-attack-keywords',status:'blocked',re:/\b(?:select|union|drop|insert|update|delete|cat|ls|whoami|wget|curl)\b|\balert\s*\(/i},
+  /* Ordinary words and attack names are never blocked in isolation.
+     Actual executable payloads and attack-shaped combinations remain covered below. */
   {id:'standalone-executable-terms',status:'blocked',re:/\b(?:eval|vbscript)\s*\(|\bdocument\s*\.\s*cookie\b|\b(?:innerhtml|outerhtml)\s*=|\bon[a-z]{3,}\s*=/i},
   {id:'xss-dangerous-element',status:'blocked',re:/<\s*\/?\s*(?:script|iframe|object|embed|applet|svg|math|link|meta)\b/i},
   {id:'xss-event-handler',status:'blocked',re:/\bon[a-z]{3,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i},
@@ -365,7 +363,8 @@
    if(!folded||checkedIntentForms.has(folded))continue;
    checkedIntentForms.add(folded);
    const semanticId=findSemanticMatch(folded);
-   if(semanticId)return Object.freeze({blocked:true,status:'blocked',id:semanticId,version:VERSION});
+   /* Attack vocabulary in prose is advisory only; semantic wording cannot stop writing. */
+   if(semanticId&&!reviewMatch)reviewMatch=semanticId;
   }
   if(reviewMatch)return Object.freeze({blocked:false,status:'review',id:reviewMatch,version:VERSION});
   return Object.freeze({blocked:false,status:'clean',id:null,version:VERSION});
