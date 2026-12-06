@@ -104,14 +104,16 @@
  const RULES=[
   /* Ordinary words and attack names are never blocked in isolation.
      Actual executable payloads and attack-shaped combinations remain covered below. */
-  {id:'standalone-executable-terms',status:'blocked',re:/\b(?:eval|vbscript)\s*\(|\bdocument\s*\.\s*cookie\b|\b(?:innerhtml|outerhtml)\s*=|\bon[a-z]{3,}\s*=/i},
-  {id:'xss-dangerous-element',status:'blocked',re:/<\s*\/?\s*(?:script|iframe|object|embed|applet|svg|math|link|meta)\b/i},
-  {id:'xss-event-handler',status:'blocked',re:/\bon[a-z]{3,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i},
-  {id:'xss-javascript-url',status:'blocked',re:/\b(?:javascript|vbscript)\s*:/i},
-  {id:'xss-html-data-url',status:'blocked',re:/\bdata\s*:\s*text\/html/i},
-  {id:'dangerous-uri-scheme',status:'blocked',re:/\b(?:file|gopher|dict)\s*:\s*\/\//i},
-  {id:'xss-html-injection',status:'blocked',re:/<\/?(?:img|video|audio|source|form|input|button)\b[^>]*>/i},
-  {id:'xss-css-execution',status:'blocked',re:/\bexpression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i},
+  /* Executable-looking API names are common in programming notes; flag for review, never block prose. */
+  {id:'standalone-executable-terms',status:'review',re:/\b(?:eval|vbscript)\s*\(|\bdocument\s*\.\s*cookie\b|\b(?:innerhtml|outerhtml)\s*=|\bon[a-z]{3,}\s*=/i},
+  /* Only inspect active markup when the source is an HTML clipboard/drop fragment.
+     Literal code examples and international prose remain ordinary editable text. */
+  {id:'xss-dangerous-element',status:'blocked',htmlOnly:true,re:/<\s*\/?\s*(?:script|iframe|object|embed|applet|svg|math|link|meta)\b/i},
+  {id:'xss-event-handler',status:'blocked',htmlOnly:true,re:/<[^>]{0,1200}\bon[a-z]{3,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i},
+  {id:'xss-javascript-url',status:'blocked',htmlOnly:true,re:/\b(?:href|src|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript)\s*:|'\s*(?:javascript|vbscript)\s*:|(?:javascript|vbscript)\s*:)/i},
+  {id:'xss-html-data-url',status:'blocked',htmlOnly:true,re:/\b(?:href|src|xlink:href)\s*=\s*["']?\s*data\s*:\s*text\/html/i},
+  {id:'dangerous-uri-scheme',status:'review',re:/\b(?:file|gopher|dict)\s*:\s*\/\//i},
+  {id:'xss-css-execution',status:'blocked',htmlOnly:true,re:/\bstyle\s*=\s*(?:"[^"]*(?:expression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:)[^"]*"|'[^']*(?:expression\s*\(|url\s*\(\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:)[^']*')/i},
   {id:'malicious-complete-url',status:'blocked',re:/https?:\/\/[^\s<>"']{0,2000}(?:%3c\s*(?:script|svg|iframe)|<\s*(?:script|svg|iframe)|javascript%3a|vbscript%3a|%0d%0a|%2e%2e(?:%2f|\/)|\.\.\/|(?:onerror|onload)%3d)/i},
   {id:'ssrf-local-target-url',status:'blocked',re:/https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.169\.254|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?::\d+)?(?:[/?#]|$)/i},
   {id:'sql-union-select',status:'blocked',re:/\bunion\s+(?:all\s+)?select\b/i},
@@ -336,8 +338,9 @@
   return forms.filter((form,index,list)=>form.length<=MAX*2&&list.indexOf(form)===index);
  }
  function normalize(value){return normalizeForms(value).join('\n');}
- function inspect(value){
+ function inspect(value,options){
   const raw=String(value==null?'':value).slice(0,MAX);
+  const htmlContext=!!(options&&options.html===true);
   if(isInvisibleOnlyHTML(raw))return Object.freeze({blocked:true,status:'blocked',id:'invisible-only-html-payload',version:VERSION});
   /* Reject invisible-only clipboard payloads, but preserve invisible joiners/formatting inside visible Arabic, emoji, and ordinary text. */
   const invisibleFormat=/[\p{Cf}\p{M}\u2800\u034F\u115F\u1160\u17B4\u17B5\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
@@ -484,9 +487,9 @@
   notify.timer=root.setTimeout(function(){notice.hidden=true;},3500);
  }
  function reject(target,result,source){
+  /* Never erase an entire note when no verified snapshot exists.
+     beforeinput/paste/drop normally reject before insertion; this is a last-resort fallback. */
   if(safe.has(target))restore(target,safe.get(target));
-  else if(isEditable(target)&&typeof target.replaceChildren==='function')target.replaceChildren();
-  else if(!isEditable(target))target.value='';
   announce(result,source);
   notify(result);
  }
@@ -574,7 +577,7 @@
   /* Inspect rich HTML before plain text: clipboard payloads can hide active markup in text/html. */
   const html=transfer.getData('text/html')||'';
   if(html){
-   const htmlResult=inspect(html);
+   const htmlResult=inspect(html,{html:true});
    if(htmlResult.status==='blocked'){
     rejectEvent(event,htmlResult,'paste-html');
     return;
