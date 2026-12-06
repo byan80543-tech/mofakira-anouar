@@ -3305,6 +3305,18 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 
+
+<style id="anwar-locale-dialog-style">
+.locale-dialog{width:min(92vw,420px);padding:18px;border-radius:14px}
+.locale-dialog-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px}
+.locale-dialog-head strong{font-size:17px}
+.locale-dialog label{display:block;margin:12px 0 6px;font-weight:700;color:var(--tx)}
+.locale-dialog select{display:block;width:100%;min-height:42px;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.locale-dialog-note,.locale-dialog-availability{font-size:12px;line-height:1.7;color:var(--mu);margin:12px 0}
+.locale-dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.locale-dialog-actions button{border:1px solid var(--bd);border-radius:8px;padding:8px 14px;background:var(--bg);color:var(--tx)}
+.locale-dialog-actions #anwarLocaleApply{background:var(--ac);border-color:var(--ac);color:#fff}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -3318,9 +3330,44 @@ dialog[open]>.float-head{display:none!important}
  <button type="button" id="rb" class="radio-toolbar-toggle" title="تشغيل أو إيقاف إذاعة القرآن" aria-label="تشغيل إذاعة القرآن" aria-pressed="false"><svg class="radio-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"/><path d="m6 6.5 11-3M5.5 13h6v5h-6z"/><circle cx="17" cy="15.5" r="2.5"/><path d="M8 7.2h.01"/></svg></button>
 <button id="th" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع الليلي والنهاري"><svg class="toolbar-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="theme-sun" cx="12" cy="12" r="4"/><path class="theme-sun" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/><path class="theme-moon" d="M20.3 15.4A8.5 8.5 0 0 1 8.6 3.7 8.5 8.5 0 1 0 20.3 15.4Z"/></svg></button>
  <button id="paletteBtn" type="button" aria-label="تغيير ألوان المفكرة" title="تغيير ألوان المفكرة"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.3a1.9 1.9 0 0 0 1.3-3.3 1.8 1.8 0 0 1 1.3-3h1.3a3.7 3.7 0 0 0 3.7-3.7c0-4.2-4-7.6-8.9-7.6Z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10" cy="7.4" r="1"/><circle cx="14.3" cy="7.4" r="1"/><circle cx="17.2" cy="10.2" r="1"/></svg></button>
+ <button id="localeBtn" type="button" aria-label="لغة المفكرة" title="اللغة والمنطقة"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.5 5.5 3.5 9S14.4 18.5 12 21c-2.4-2.5-3.5-5.5-3.5-9S9.6 5.5 12 3Z"/></svg></button>
 
  
 </div>
+
+<dialog id="localeDialog" class="locale-dialog" aria-labelledby="localeDialogTitle">
+ <header class="locale-dialog-head"><strong id="localeDialogTitle">اللغة والمنطقة</strong></header>
+ <label for="anwarLocaleLanguage">لغة الواجهة</label>
+ <select id="anwarLocaleLanguage">
+  <option value="ar">العربية</option>
+  <option value="en">English</option>
+  <option value="fr">Français</option>
+  <option value="es">Español</option>
+  <option value="pt">Português</option>
+  <option value="de" disabled>Deutsch — قريبًا</option>
+  <option value="tr" disabled>Türkçe — قريبًا</option>
+  <option value="ur" disabled>اردو — قريبًا</option>
+  <option value="fa" disabled>فارسی — قريبًا</option>
+  <option value="zh" disabled>中文 — قريبًا</option>
+  <option value="ja" disabled>日本語 — قريبًا</option>
+  <option value="hi" disabled>हिन्दी — قريبًا</option>
+  <option value="id" disabled>Bahasa Indonesia — قريبًا</option>
+  <option value="ko" disabled>한국어 — قريبًا</option>
+  <option value="ru" disabled>Русский — قريبًا</option>
+  <option value="nl" disabled>Nederlands — قريبًا</option>
+  <option value="it" disabled>Italiano — قريبًا</option>
+  <option value="bn" disabled>বাংলা — قريبًا</option>
+  <option value="sw" disabled>Kiswahili — قريبًا</option>
+ </select>
+ <label for="anwarLocaleCountry">البلد أو المنطقة</label>
+ <select id="anwarLocaleCountry" aria-label="البلد أو المنطقة"><option value="MA">المغرب (MA)</option></select>
+ <p class="locale-dialog-note">التغييرات تحفظ على هذا الجهاز فقط. لا تُترجم ملاحظاتك ولا تُرسل إلى أي خدمة.</p>
+ <p class="locale-dialog-availability">الترجمات المتاحة الآن: العربية والإنجليزية والفرنسية والإسبانية والبرتغالية. ستضاف لغات أخرى لاحقًا.</p>
+ <footer class="locale-dialog-actions">
+  <button type="button" id="anwarLocaleCancel">إلغاء</button>
+  <button type="button" id="anwarLocaleApply">حفظ الاختيار</button>
+ </footer>
+</dialog>
 
 <div id="palettePanel" role="dialog" aria-label="اختيار ألوان المفكرة">
  <div class="palette-title">تخصيص ألوان المفكرة</div>
@@ -3473,7 +3520,7 @@ dialog[open]>.float-head{display:none!important}
  </details>
  </div>
 </div><button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="فتح مركز أدوات أنوار" title="مركز أدوات أنوار"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4"/></svg><span>مركز الأدوات</span></button>
-<div id="pg" contenteditable="true" data-ph="ابدأ الكتابة هنا… استخدم زر «بيت» لكتابة الصدر والعجز"></div><div class="empty" id="em" style="display:none">اختر عملًا أو أنشئ عملًا جديدًا</div></section>
+<div id="pg" contenteditable="true" dir="auto" data-ph="ابدأ الكتابة هنا… استخدم زر «بيت» لكتابة الصدر والعجز"></div><div class="empty" id="em" style="display:none">اختر عملًا أو أنشئ عملًا جديدًا</div></section>
 </main>
 <div class="st"><span>تكبير <input type="range" id="zm" min="60" max="150" value="100"></span></div>
 
@@ -3923,9 +3970,10 @@ dialog[open]>.float-head{display:none!important}
 <script src="./vault-device-unlock.js?v=20261126-2"></script>
 <script src="./local-speech-privacy.js?v=20261126-1"></script>
 <script src="./protective-adhkar.js?v=20261121-1" defer></script>
-<script src="./anwar-shield-3d.js?v=20261206-3" defer></script>
+<script src="./anwar-shield-3d.js?v=20261206-4" defer></script>
 <script src="./anwar-behavior-sentinel.js?v=20261130-1" defer></script>
 <script src="./editor-dom-sanitizer.js?v=20261206-1" defer></script>
+<script src="./anwar-i18n.js?v=20261206-1" defer></script>
 <script src="./app-core.js?v=20261206-48" defer></script>
  <script src="./anwar-tool-center.js?v=20261206-3" defer></script>
 <script src="./adhkar-page-theme.js?v=20261126-1" defer></script>
