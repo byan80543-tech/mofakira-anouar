@@ -106,3 +106,9 @@ test("a classical Wafir example is found as a possible shared meter", () => {
   );
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir"));
 });
+
+
+test("offers pause, connected, and isba readings when a final short vowel allows them", () => {
+  const result = scanHemistich("مَرُومِ");
+  assert.deepEqual(result.readings.map(reading => reading.mode), ["pause", "connected", "ishba"]);
+});
