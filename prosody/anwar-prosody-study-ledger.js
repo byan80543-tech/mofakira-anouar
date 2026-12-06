@@ -139,6 +139,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
+    id: "ateeq-khafif-full-forms-p99-100",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-pages", from: 99, to: 100, section: "البحر الخفيف التام" },
+    topicIds: ["meters", "positions", "zihafat", "ilal"],
+    meterKey: "khafif",
+    claim: "يعرض المصدر الخفيف التام على فاعلاتن مستفع لن فاعلاتن، ويجيز الخبن في فاعلاتن ومستفع لن في الحشو والعروض والضرب، ويذكر التشعيث في فاعلاتن بالضرب ويقل في الحشو والعروض، ويذكر الكف في فاعلاتن مع وصفه بالقبح والشذوذ، وينص على امتناع الطي في مستفع لن.",
+    scope: { form: "تام", hashw: { failatun: ["الخبن", "الكف"], mustafeilun: ["الخبن"] }, arud: { failatun: ["الخبن"], tashith: "في عروض البيت المصرع فقط" }, darb: { failatun: ["الخبن", "التشعيث"] }, prohibited: { mustafeilun: ["الطي"] }, rare: ["الكف في فاعلاتن"] },
+    sourceUrls: [ateeq],
+    evidence: "باب الخفيف التام، شرح الزحافات والأعاريض والأضرب.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
     id: "ateeq-khafif-majzu-p102",
     bookId: "ilm-al-arud-wa-alqafiya",
     locator: { type: "printed-page", page: 102, section: "مجزوء الخفيف" },
@@ -183,8 +196,8 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 130, section: "وزن المتدارك وزحافه" },
     topicIds: ["meters", "feet", "zihafat", "poetic-forms"],
     meterKey: "mutadarik",
-    claim: "أصل المتدارك ثماني تفعيلات من فاعلن. ويذكر المصدر الخبن والتشعيث، ويشير إلى شيوع الصور المزاحفة في الحشو.",
-    scope: { position: "hashw", foot: "failun", changes: ["الخبن", "التشعيث"] },
+    claim: "أصل المتدارك ثماني تفعيلات من فاعلن. ويذكر المصدر الخبن والتشعيث في الحشو، ويفصل في المجزوء ثلاثة أضرب: الصحيح والمذيل والمخبون المرفل. لا يخلط المحرك بين التشعيث والقطع، ويحتفظ بذكر القطع في القسطاس في سجل المراجعة إلى حين مقابلة صورة النص.",
+    scope: { forms: ["تام", "مجزوء"], hashw: { foot: "failun", changes: ["الخبن", "التشعيث"] }, majzuDarb: ["صحيح", "مذيل", "مخبون مرفل"], unresolved: ["القطع المنقول في القسطاس يحتاج مقابلة النسخة"] },
     sourceUrls: [ateeq],
     evidence: "باب المتدارك وتدريباته.",
     reviewStatus: "source-attested-pending-specialist-review",
@@ -373,6 +386,19 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
+    id: "ahda-khafif-muaqaba-between-middle-and-final",
+    bookId: "ahda-sabil",
+    locator: { type: "chapter", label: "البحر الخفيف — المعاقبة" },
+    topicIds: ["meters", "positions", "zihafat"],
+    meterKey: "khafif",
+    claim: "يقرر المصدر معاقبة نون مستفع لن في التفعيلة الوسطى مع ألف فاعلاتن في التفعيلة الأخيرة؛ إذا حذفت إحداهما وجب بقاء الأخرى، وهو مثال للمعاقبة بين تفعيلتين متجاورتين.",
+    scope: { form: "تام", relation: "نون مستفع لن في الموضع الثاني مع ألف فاعلاتن في الموضع الثالث", mode: "at-most-one-deletion", changes: ["الكف", "الخبن"] },
+    sourceUrls: [ahda],
+    evidence: "باب الخفيف، فقرة المعاقبة بين جزأين متجاورين.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
     id: "qistas-khafif-no-tayy-in-mustafeilun",
     bookId: "al-qistas-fi-ilm-al-arud",
     locator: {"type":"chapter","label":"البحر الخفيف"},
@@ -404,8 +430,8 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر المتقارب"},
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "mutaqarib",
-    claim: "يعرض المصدر للمتقارب المثمن والمسدس، ويذكر الحذف والقصر، وينقل منع الخليل قبض الجزء الواقع قبل الضرب المحذوف أو الأبتر، مع إثبات أن غيره يجيزه.",
-    scope: {"forms":["مثمن","مسدس"],"changes":["الحذف","القصر","القبض"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
+    claim: "يعرض المصدر المتقارب التام والمجزوء، ويحدد للتام عروضًا صحيحة تقبل القبض أو الحذف وأربعة أضرب: الصحيح والمحذوف والمقصور والأبتر، وللمجزوء عروضًا محذوفة وضربين: المحذوف والأبتر. وينقل خلاف القبض في التفعيلة السابقة للضرب المحذوف أو الأبتر؛ يعتمد المحرك منع الخليل افتراضيًا.",
+    scope: {"forms":["تام","مجزوء"],"fullArud":["صحيح","مقبوض","محذوف"],"fullDarb":["صحيح","محذوف","مقصور","أبتر"],"majzuArud":"محذوف","majzuDarb":["محذوف","أبتر"],"changes":["القبض","الحذف","القصر","البتر"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
     sourceUrls: [qistas],
     evidence: "باب المتقارب وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
     reviewStatus: "source-attested-pending-scan-cross-check",
