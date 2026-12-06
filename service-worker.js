@@ -33,9 +33,10 @@
  * v330 refreshed the expanded Anwar Tool Center catalog, SVG icon set and privacy labels.
  * v331 rebuilds the offline shell after the final HTML entity decoder hardening.
  * v332 moves the tool-center entry into the writing workspace, removes external links, and adds native document structures.
+ * v333 rebuilds the release shell after aligning live and fallback sanitizer support for safe HTTPS/mailto links and strike formatting.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-06-v332';
+const CACHE_NAME='anwar-shell-2026-12-06-v333';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
