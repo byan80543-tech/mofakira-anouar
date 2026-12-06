@@ -56,6 +56,17 @@ test("cadence matrix covers all sixteen meter families and every listed form has
   }
 });
 
+
+test("every cadence matrix evidence ID resolves to an approved study-ledger entry", () => {
+  const ids = new Set(PROSODY_STUDY_ENTRIES.map(entry => entry.id));
+  for (const [meterKey, meter] of Object.entries(METER_CADENCE_MATRIX)) {
+    for (const evidenceId of meter.evidenceIds) {
+      assert.ok(ids.has(evidenceId), meterKey + " missing evidence " + evidenceId);
+    }
+  }
+  assert.equal(METER_CADENCE_MATRIX.mutadarik.sourceStatus, "source-disputed");
+});
+
 test("cadence matrix preserves contextual restrictions and source disputes", () => {
   const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام")[0];
   assert.ok(mutaqarib);
