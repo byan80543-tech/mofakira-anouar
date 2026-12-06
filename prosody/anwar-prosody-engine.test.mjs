@@ -92,14 +92,19 @@ test("unvocalized poem verses are reported for review, not classified as broken"
 
 test("wafir majzu is identified as a distinct two-foot form, with qatif ending", async () => {
   const { identifyMeters } = await import("./anwar-prosody-scanner.js");
-  const pattern = "1101110" + "11010";
+  const pattern = "1101110" + "1101110";
   const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
   const result = identifyMeters(scan, { meter: "wafir-majzu", role: "arud" });
   assert.equal(result.candidates.length, 1);
   assert.equal(result.candidates[0].name, "مجزوء الوافر");
   assert.equal(result.candidates[0].form, "مجزوء");
   assert.equal(result.candidates[0].parses[0].feet.length, 2);
-  assert.equal(result.candidates[0].parses[0].feet[1].rule, "القطف");
+  assert.equal(result.candidates[0].parses[0].feet[1].rule, "سالمة");
+  const qatif = "1101110" + "11010";
+  const qatifResult = identifyMeters({ ready: true, pattern: qatif, readings: [{ mode: "given", pattern: qatif }] }, { meter: "wafir-majzu", role: "darb" });
+  assert.equal(qatifResult.candidates[0].parses[0].feet[1].rule, "القطف");
+  const wrongSide = identifyMeters({ ready: true, pattern: qatif, readings: [{ mode: "given", pattern: qatif }] }, { meter: "wafir-majzu", role: "arud" });
+  assert.equal(wrongSide.candidates.length, 0);
 });
 
 test("wafir majzu licenses the documented opening-foot zihaf and kharm family only", async () => {
@@ -114,7 +119,7 @@ test("wafir majzu licenses the documented opening-foot zihaf and kharm family on
     ["الأعقص", "10101"]
   ];
   for (const [rule, first] of patterns) {
-    const pattern = first + "11010";
+    const pattern = first + "1101110";
     const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "wafir-majzu", role: "arud" });
     assert.ok(result.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0].rule === rule)), rule);
   }
