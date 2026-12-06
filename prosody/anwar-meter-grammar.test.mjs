@@ -143,3 +143,10 @@ test("every rule evidence reference resolves to one of the seven books and a led
     }
   }
 });
+
+test("all meter keys in source evidence use the exact engine catalog identifiers", () => {
+  const meterKeys = new Set(Object.keys(METER_RULE_LICENSES));
+  for (const entry of PROSODY_STUDY_ENTRIES) {
+    if (entry.meterKey) assert.ok(meterKeys.has(entry.meterKey), "unknown meter key: " + entry.meterKey);
+  }
+});
