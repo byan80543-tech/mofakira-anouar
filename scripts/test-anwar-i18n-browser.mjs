@@ -14,7 +14,7 @@ try{
   window.__countryFetchCount=0;
   window.fetch=async()=>{window.__countryFetchCount++;return new Response(data,{status:200,headers:{'content-type':'text/tab-separated-values; charset=utf-8'}});};
  },countries);
- await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><body>
+ const html=`<!doctype html><html lang="ar" dir="rtl"><body>
   <header class="tb"><button id="th" type="button">theme</button></header>
   <input id="t" placeholder="عنوان الملاحظة"><input id="q" placeholder="ابحث">
   <button id="new">+ عمل جديد</button><button id="listMore">عرض المزيد</button>
@@ -26,7 +26,9 @@ try{
   <div id="rib" aria-label="أدوات"><div class="rib-trigger"><small>إدراج</small></div><div class="rib-trigger"><small>تنسيق</small></div><div class="rib-trigger"><small>فقرة</small></div><div class="rib-trigger"><small>أدواتي</small></div><div class="rib-trigger"><small>الملف</small></div></div>
   <button id="archiveBtn">archive</button><button id="prn">print</button><button id="pdf">pdf</button><button id="word">word</button>
   <div id="em">اختر عملا</div><div id="pg" contenteditable="true" data-ph="اكتب هنا"></div>
- </body></html>`);
+ </body></html>`;
+ await page.route('http://anwar.test/**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
+ await page.goto('http://anwar.test/');
  await page.addScriptTag({path:path.join(root,'anwar-i18n.js')});
  await page.waitForFunction(()=>document.querySelectorAll('#anwarCountrySelect option').length===249);
  assert.equal(await page.locator('#anwarLanguageSelect').inputValue(),'fr');
