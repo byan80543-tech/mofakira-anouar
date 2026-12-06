@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  scanHemistich,
+  analyzeHemistich,
+  METER_CATALOG,
+  FOOT_CATALOG
+} from "./anwar-prosody-scanner.js";
+
+test("catalog contains all sixteen classical meters", () => {
+  assert.equal(METER_CATALOG.length, 16);
+});
+
+test("catalog exposes the canonical binary pattern for mutafa'ilun", () => {
+  assert.equal(FOOT_CATALOG.mutafailun.pattern, "1110110");
+});
+
+test("fully vocalized foot is scanned to its expected binary pattern", () => {
+  const result = scanHemistich("مُتَفَاعِلُنْ", { pauseAtEnd: false });
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, "1110110");
+});
+
+test("shadda is represented as a still consonant followed by the moved consonant", () => {
+  const result = scanHemistich("مُدَرِّسٌ", { pauseAtEnd: false });
+  assert.equal(result.ready, true);
+  assert.ok(result.trace.some(unit => unit.reason === "shadda-first" && unit.bit === "0"));
+  assert.ok(result.trace.some(unit => unit.reason === "tanween-nun" && unit.bit === "0"));
+});
+
+test("unvocalized consonants prevent a conclusive scan", () => {
+  const result = scanHemistich("ولقد ذكرتك");
+  assert.equal(result.ready, false);
+  assert.ok(result.issues.some(issue => issue.code === "MISSING_VOWEL"));
+});
+
+test("pause is applied only to the final word, not every word", () => {
+  const connected = scanHemistich("كَتَبَ كِتَابٌ");
+  const noPause = scanHemistich("كَتَبَ كِتَابٌ", { pauseAtEnd: false });
+  assert.equal(connected.pattern.slice(0, 3), "111");
+  assert.equal(noPause.pattern.slice(0, 3), "111");
+});
+
+test("the scanner can identify a canonical full Kamil hemistich as a candidate", () => {
+  const result = analyzeHemistich("مُتَفَاعِلُنْ مُتَفَاعِلُنْ مُتَفَاعِلُنْ", { pauseAtEnd: false });
+  assert.ok(result.identification.candidates.some(candidate => candidate.key === "kamil"));
+});
+
+test("ambiguous or unsupported cases are not reported as confirmed broken poetry", () => {
+  const result = analyzeHemistich("مُتَفَاعِلُنْ");
+  assert.notEqual(result.identification.status, "confirmed-broken");
+});
