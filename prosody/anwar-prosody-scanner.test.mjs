@@ -12,10 +12,10 @@ import {
 
 test("catalog covers sixteen classical meters and exposes distinct majzu wafir and Kamil forms", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
-    item.key === "wafir-majzu" || item.key === "kamil-majzu" ? item.key.replace("-majzu", "") : item.key
+    item.key.endsWith("-majzu") ? item.key.replace("-majzu", "") : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 18);
+  assert.equal(METER_CATALOG.length, 20);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
 });
@@ -97,6 +97,104 @@ test("majzu Kamil darb-only cadences are rejected in arud and in full Kamil", ()
     const fullPattern = base + base + ending;
     const fullKamil = identifyMeters({ ready: true, pattern: fullPattern, readings: [{ mode: "given", pattern: fullPattern }] }, { meter: "kamil", role: "darb" });
     assert.equal(fullKamil.candidates.length, 0);
+  }
+});
+
+
+test("khafif rejects simultaneous mu'aqaba deletions across adjacent feet", () => {
+  const baseA = FOOT_CATALOG.failatun.pattern;
+  const baseB = FOOT_CATALOG.mustafeilun.pattern;
+  const kaffA = baseA.slice(0, -1);
+  const khabnB = baseB.slice(0, 1) + baseB.slice(2);
+  const illegal = kaffA + khabnB + baseA;
+  const result = identifyMeters(
+    { ready: true, pattern: illegal, readings: [{ mode: "given", pattern: illegal }] },
+    { meter: "khafif", role: "arud" }
+  );
+  assert.equal(result.candidates.length, 0);
+});
+
+test("mutadarik distinguishes khabn and tashith in its hashw", () => {
+  const base = FOOT_CATALOG.failun.pattern;
+  const khabn = base.slice(0, 1) + base.slice(2);
+  const tashith = base.slice(0, 2) + base.slice(3);
+  for (const [changed, rule] of [[khabn, "الخبن"], [tashith, "التشعيث"]]) {
+    const pattern = changed + base + base + base;
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "mutadarik", role: "arud" }
+    );
+    assert.ok(result.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0].rule === rule)), rule);
+  }
+});
+
+test("majzu mutadarik supports its three source-listed darb forms only", () => {
+  const base = FOOT_CATALOG.failun.pattern;
+  const khabn = base.slice(0, 1) + base.slice(2);
+  const endings = [
+    [base, "سالمة"],
+    [base + "0", "التذييل"],
+    [khabn + "10", "الخبن والترفيل"]
+  ];
+  for (const [ending, rule] of endings) {
+    const pattern = base + base + ending;
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "mutadarik-majzu", role: "darb" }
+    );
+    assert.ok(result.candidates.some(candidate => candidate.parses.some(parse => parse.feet.at(-1).rule === rule)), rule);
+  }
+});
+
+test("mutaqarib darb rejects qabd and supports its four cadence families", () => {
+  const base = FOOT_CATALOG.faulun.pattern;
+  const qabd = base.slice(0, -1);
+  const endings = [
+    [base, "سالمة"],
+    [base.slice(0, -2), "الحذف"],
+    ["1100", "القصر"],
+    ["10", "البتر"]
+  ];
+  for (const [ending, rule] of endings) {
+    const pattern = base + base + base + ending;
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "mutaqarib", role: "darb" }
+    );
+    if (rule === "سالمة") assert.ok(result.candidates.some(candidate => candidate.key === "mutaqarib"));
+    else assert.ok(result.candidates.some(candidate => candidate.parses.some(parse => parse.feet.at(-1).rule === rule)), rule);
+  }
+  const invalid = base + base + base + qabd;
+  const rejected = identifyMeters(
+    { ready: true, pattern: invalid, readings: [{ mode: "given", pattern: invalid }] },
+    { meter: "mutaqarib", role: "darb" }
+  );
+  assert.equal(rejected.candidates.length, 0);
+});
+
+test("mutaqarib keeps the foot before deleted or abtar darb salim by default", () => {
+  const base = FOOT_CATALOG.faulun.pattern;
+  const qabd = base.slice(0, -1);
+  for (const ending of [base.slice(0, -2), "10"]) {
+    const pattern = base + base + qabd + ending;
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "mutaqarib", role: "darb" }
+    );
+    assert.equal(result.candidates.length, 0);
+  }
+});
+
+test("majzu mutaqarib requires deleted arud and permits deleted or abtar darb", () => {
+  const base = FOOT_CATALOG.faulun.pattern;
+  const mahzuf = base.slice(0, -2);
+  for (const ending of [mahzuf, "10"]) {
+    const pattern = base + base + mahzuf + ending;
+    const result = identifyMeters(
+      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
+      { meter: "mutaqarib-majzu", role: "darb" }
+    );
+    assert.ok(result.candidates.some(candidate => candidate.key === "mutaqarib-majzu"));
   }
 });
 
