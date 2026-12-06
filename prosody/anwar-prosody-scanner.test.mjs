@@ -133,3 +133,28 @@ test("poem-level analysis identifies the dominant meter from a verified sample v
   assert.equal(report.meterKey, "wafir");
   assert.equal(report.supportingVerses, 1);
 });
+
+
+test("drops prefixed hamzat al-wasl and handles solar assimilation in attached articles", () => {
+  const result = scanHemistich("وَالشَّمْسُ", { pauseAtEnd: false });
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.pattern, "10101");
+});
+
+test("keeps the pronounced lam in an attached moon-letter article", () => {
+  const result = scanHemistich("وَالْقَمَرُ", { pauseAtEnd: false });
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.pattern, "10111");
+});
+
+test("drops prefixed hamzat al-wasl in a verb without confusing it with hamza qat", () => {
+  const result = scanHemistich("وَاسْتَخْرَجَ", { pauseAtEnd: false });
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.pattern, "101111");
+});
+
+test("does not silently accept an unvocalized attached prefix", () => {
+  const result = scanHemistich("والشَّمْسُ", { pauseAtEnd: false });
+  assert.equal(result.ready, false);
+  assert.ok(result.issues.some(issue => issue.code === "MISSING_VOWEL"));
+});
