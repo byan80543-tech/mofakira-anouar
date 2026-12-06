@@ -157,21 +157,18 @@ test('normalizes invisible characters and mixed encodings',()=>{
  assert.equal(shield.inspect('%252e%252e%252fetc%252fpasswd').status,'blocked');
 });
 
-test('blocks obfuscated executable schemes and reviews hidden attack wording',()=>{
+test('blocks hidden-character obfuscation of attack intent but reviews plain homoglyph discussion',()=>{
  const cp=String.fromCodePoint;
  for(const value of [
   'java'+cp(0x00AD)+'script:alert(1)',
-  'java'+cp(0x2066)+'script'+cp(0x2069)+':alert(1)'
+  'java'+cp(0x2066)+'script'+cp(0x2069)+':alert(1)',
+  'bypa'+cp(0x061C)+'ss security',
+  's'+cp(0x2061)+'q'+cp(0x2064)+'l injection',
+  'bypass'+cp(0xE0100)+' security'
  ]){
   assert.equal(shield.inspect(value).status,'blocked',value);
  }
- for(const value of [
-  'bypa'+cp(0x061C)+'ss security',
-  's'+cp(0x2061)+'q'+cp(0x2064)+'l injection',
-  'bypass'+cp(0xE0100)+' security',
-  'cօmmand injection',
-  'ϐypass security'
- ]){
+ for(const value of ['cօmmand injection','ϐypass security']){
   assert.equal(shield.inspect(value).status,'review',value);
  }
  for(const value of [
