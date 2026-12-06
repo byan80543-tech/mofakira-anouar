@@ -208,6 +208,8 @@ jobs:
         run: node scripts/test-editor-dom-sanitizer.mjs
       - name: Test Anwar Tool Center editing, tools selection and tables
         run: node scripts/test-anwar-tool-center.mjs
+      - name: Test notebook language and country selector in Chromium
+        run: node scripts/test-anwar-i18n-browser.mjs
 
   live-xss-smoke:
     if: >-
