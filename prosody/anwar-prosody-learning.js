@@ -238,7 +238,7 @@ function extractStudySignals(text) {
   };
 }
 
-function sha256Hex(text, cryptoProvider = globalThis.crypto) {
+async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle || typeof TextEncoder === "undefined") {
     throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
   }
