@@ -80,7 +80,7 @@ test("all study claims retain book locators and remain excluded from runtime rul
     assert.ok(entry.locator && entry.locator.type && (entry.locator.page || entry.locator.from || entry.locator.label));
     assert.ok(entry.sourceUrls.length > 0);
     assert.equal(entry.runtimeEligible, false);
-    assert.match(entry.reviewStatus, /review|reconciliation/u);
+    assert.match(entry.reviewStatus, /review|reconciliation|cross-check/u);
   }
 });
 
@@ -101,4 +101,62 @@ test("source registry points to readable text for the books where verified text 
   assert.equal(ateeq.url, "https://turath.io/book/11298");
   assert.equal(fann.pages, 160);
   assert.match(fann.edition, /1962/u);
+});
+
+test("the free source catalog exposes the readable Qistas text without claiming redistribution rights", () => {
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(qistas.textAccessUrl, "https://turath.io/book/1008454");
+  assert.equal(qistas.textPages, 144);
+  assert.equal(qistas.alternateTextAccessUrl, "https://qurangallery.com/maktabah/book/658");
+  assert.equal(qistas.alternateTextPages, 118);
+  assert.match(qistas.rights, /text-redistribution-not-assumed/u);
+});
+
+test("the Mizan source keeps the alternate full-text edition and chapter count explicit", () => {
+  const mizan = getFreeProsodySource("mizan-al-dhahab");
+  assert.equal(mizan.textAccessUrl, "https://mizanalarab.com/kitab/mizan");
+  assert.equal(mizan.textChapters, 72);
+});
+
+test("Ahdā Sabil Kamil evidence is linked to its printed page and remains unactivated", () => {
+  const entry = getProsodyStudyEntries({ bookId: "ahda-sabil", meterKey: "kamil" })[0];
+  assert.equal(entry.locator.page, 40);
+  assert.match(entry.claim, /ثلاث أعاريض وتسعة أضرب/u);
+  assert.equal(entry.runtimeEligible, false);
+  assert.equal(entry.sourceUrls[0], "https://turath.io/book/10860?page=64");
+});
+
+test("Kafi and Qistas expose exact-book OCR text tied to authoritative scans", () => {
+  const kafi = getFreeProsodySource("al-kafi-fi-al-arud-wa-alqawafi");
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(kafi.textAccessUrl, "https://turath.io/book/1008464");
+  assert.equal(kafi.textPages, 252);
+  assert.match(kafi.textProvenance, /scan-is-authoritative/u);
+  assert.equal(qistas.textAccessUrl, "https://turath.io/book/1008454");
+  assert.equal(qistas.textPages, 144);
+  assert.equal(qistas.alternateTextPages, 118);
+});
+
+test("Qistas chapter evidence covers structural rules while remaining pending scan review", () => {
+  const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
+  assert.ok(entries.length >= 14);
+  assert.ok(entries.every(entry => entry.runtimeEligible === false));
+  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  assert.ok(entries.some(entry => entry.meterKey === "khafif" && entry.scope.prohibited.includes("الطي")));
+  assert.ok(entries.some(entry => entry.meterKey === "mujtath" && entry.scope.form === "مجزوء"));
+  assert.ok(entries.some(entry => entry.meterKey === "rajaz" && entry.scope.forms.includes("منهوك")));
+});
+test("Qistas catalog keeps the chapter-level full-text cross-check separate from page-numbered OCR", () => {
+  const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");
+  assert.equal(qistas.fullTextCrossCheckUrl, "https://www.arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض");
+  assert.match(qistas.fullTextCrossCheckProvenance, /locator not established/u);
+});
+
+test("Wafir is compared across the approved Mizan, Ahdā Sabil and Qistas sources", () => {
+  const entries = getProsodyStudyEntries({ meterKey: "wafir" });
+  const books = new Set(entries.map(entry => entry.bookId));
+  assert.ok(books.has("mizan-al-dhahab"));
+  assert.ok(books.has("ahda-sabil"));
+  assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
+  assert.ok(entries.every(entry => entry.runtimeEligible === false));
 });
