@@ -259,17 +259,20 @@ function footVariants(footKey, position, count) {
   if (["mafailun", "failatun", "mustafeilun"].includes(footKey)) addDelete(6, "الكف");
   if (footKey === "mutafailun") {
     addTaskeen(1, "الإضمار");
-    addDelete(1, "الوقص");
+    if (base[1] === "1") variants.push({ pattern: base.slice(0, 1) + base.slice(2), rule: "الوقص" });
     const idmar = base.slice(0, 1) + "0" + base.slice(2);
     if (idmar[3] === "0") variants.push({ pattern: idmar.slice(0, 3) + idmar.slice(4), rule: "الخزل" });
   }
   if (footKey === "mafaalatun") {
     addTaskeen(4, "العصب");
-    addDelete(4, "العقل");
+    if (base[4] === "1") variants.push({ pattern: base.slice(0, 4) + base.slice(5), rule: "العقل" });
   }
   if (footKey === "mustafilun" || footKey === "mafoolatu") {
-    const afterKhabn = base[1] === "0" ? base.slice(0, 1) + base.slice(2) : base;
-    if (afterKhabn[3] === "0") variants.push({ pattern: afterKhabn.slice(0, 3) + afterKhabn.slice(4), rule: "الخبل" });
+    if (base[1] === "0" && base[3] === "0") {
+      const afterTay = base.slice(0, 3) + base.slice(4);
+      const khabal = afterTay.slice(0, 1) + afterTay.slice(2);
+      variants.push({ pattern: khabal, rule: "الخبل" });
+    }
   }
 
   // Cadence changes are admitted only where the foot's final structural unit
