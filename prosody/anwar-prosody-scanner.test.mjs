@@ -88,3 +88,12 @@ test("each canonical meter template recognizes its own concatenated base feet", 
     );
   }
 });
+
+
+test("a classical Tawil example is found as a possible shared meter", () => {
+  const result = analyzeVerse(
+    "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ",
+    "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"
+  );
+  assert.ok(result.candidates.some(candidate => candidate.key === "tawil"));
+});
