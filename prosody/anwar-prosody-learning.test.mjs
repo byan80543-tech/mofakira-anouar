@@ -10,9 +10,11 @@ import {
   createMemoryProsodyLearningStore,
   createProsodyLearningEngine,
   parseProsodyBookPackage,
-  auditProsodyBookPackage
+  auditProsodyBookPackage,
+  fingerprintProsodySource
 } from "./anwar-prosody-learning.js";
 
+const sourceHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في البحور والزحافات والعلل والقافية والتقطيع الشعري.";
 
 test("the learning corpus is restricted to exactly the seven approved books", () => {
@@ -197,9 +199,16 @@ test("topic taxonomy is finite and each candidate topic belongs to it", async ()
   }
 });
 
+test("binary source fingerprints are stable for ArrayBuffer and typed-array inputs", async () => {
+  const bytes = new TextEncoder().encode("anwar-prosody-source");
+  const fromView = await fingerprintProsodySource(bytes);
+  const fromBuffer = await fingerprintProsodySource(bytes.buffer);
+  assert.match(fromView, /^[a-f0-9]{64}$/u);
+  assert.equal(fromView, fromBuffer);
+});
 test("book packages preserve edition metadata and reject page-number gaps during audit", () => {
   const pack = parseProsodyBookPackage({
-    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 3,
+    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 3, sourceFingerprint: sourceHash,
     pages: [
       { pageNumber: 1, pageLabel: "أ", text: page },
       { pageNumber: 3, pageLabel: "1", section: "البحور", text: page + " وتختلف صور البحور في مواضع العروض والضرب." }
@@ -214,8 +223,8 @@ test("book packages preserve edition metadata and reject page-number gaps during
 
 test("book packages reject unapproved sources, duplicate pages and hidden empty pages", () => {
   assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "outside-book", edition: "طبعة", expectedPageCount: 1, pages: [{ pageNumber: 1, text: page }] }), /الكتب السبعة المحددة/u);
-  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, pages: [{ pageNumber: 1, text: page }, { pageNumber: 1, text: page }] }), /تكرر رقم الصفحة/u);
-  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, pages: [{ pageNumber: 1, text: "" }] }), /لا تُخفِ الصفحة/u);
+  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, sourceFingerprint: sourceHash, pages: [{ pageNumber: 1, text: page }, { pageNumber: 1, text: page }] }), /تكرر رقم الصفحة/u);
+  assert.throws(() => parseProsodyBookPackage({ schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة", expectedPageCount: 1, sourceFingerprint: sourceHash, pages: [{ pageNumber: 1, text: "" }] }), /لا تُخفِ الصفحة/u);
 });
 
 test("declared blank pages are retained in page coverage without being indexed as text", async () => {
@@ -229,7 +238,7 @@ test("declared blank pages are retained in page coverage without being indexed a
 
 test("incremental book-package ingestion never calls a partial edition complete", async () => {
   const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
-  const first = await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "طبعة الاختبار", expectedPageCount: 2 });
+  const first = await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 1, text: page }], { edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash });
   assert.equal(first.corpusStatus, "partial-or-needs-text-review");
   assert.deepEqual(first.missingPageNumbers, [2]);
   const final = await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 2, text: page + " ويتناول هذا الموضع القافية والروي والردف." }]);
@@ -250,7 +259,7 @@ test("a book index refuses to mix editions or source fingerprints", async () => 
 test("the JSON book-package entry point returns an audit and complete corpus status", async () => {
   const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
   const result = await engine.ingestBookPackage({
-    schemaVersion: 1, bookId: "ahda-sabil", edition: "طبعة الاختبار", expectedPageCount: 2,
+    schemaVersion: 1, bookId: "ahda-sabil", edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash,
     pages: [
       { pageNumber: 1, text: page },
       { pageNumber: 2, text: page + " وفي هذا الباب تفصيل التفعيلات والعلل والقوافي." }
@@ -263,7 +272,7 @@ test("the JSON book-package entry point returns an audit and complete corpus sta
 
 test("corpus audits detect repeated page text and reject malformed source fingerprints", () => {
   const duplicate = {
-    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 2,
+    schemaVersion: 1, bookId: "mizan-al-dhahab", edition: "طبعة الاختبار", expectedPageCount: 2, sourceFingerprint: sourceHash,
     pages: [{ pageNumber: 1, text: page }, { pageNumber: 2, text: page }]
   };
   const audit = auditProsodyBookPackage(duplicate);
