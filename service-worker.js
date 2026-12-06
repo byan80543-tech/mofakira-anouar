@@ -43,7 +43,7 @@ const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './inline-ribbon-panels.js?v=20261202-1',
- './anwar-tool-center.js?v=20261206-2',
+ './anwar-tool-center.js?v=20261206-3',
  './prosody/index.html',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
