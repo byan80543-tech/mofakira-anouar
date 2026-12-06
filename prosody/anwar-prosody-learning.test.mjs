@@ -15,7 +15,7 @@ import {
 } from "./anwar-prosody-learning.js";
 
 const sourceHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في البحور والزحافات والعلل والقافية والتقطيع الشعري.";
+const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في بحر الطويل وصورته التامة والمجزوءة، ويذكر القبض في الحشو، مع الزحافات والعلل والقافية والتقطيع الشعري.";
 
 test("the learning corpus is restricted to exactly the seven approved books", () => {
   assert.equal(PROSODY_LEARNING_BOOKS.length, 7);
@@ -67,6 +67,13 @@ test("candidate extraction classifies topics but never marks extracted text as v
   assert.ok(ids.has("meters"));
   assert.ok(ids.has("zihafat"));
   assert.ok(prepared.candidates.every(candidate => candidate.verification === null));
+  const signals = prepared.candidates.find(candidate => candidate.topicIds.includes("meters"))?.studySignals;
+  assert.ok(signals);
+  assert.ok(signals.meters.includes("tawil"));
+  assert.ok(signals.forms.includes("tam"));
+  assert.ok(signals.forms.includes("majzu"));
+  assert.ok(signals.rules.includes("القبض"));
+  assert.equal(signals.extractionKind, "lexical-signals-not-semantic-understanding");
 });
 
 test("ingestion rejects empty, duplicate and invalid page records", async () => {

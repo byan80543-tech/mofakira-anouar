@@ -199,6 +199,45 @@ function classifyPassage(text) {
     .map(topic => topic.id);
 }
 
+const STUDY_SIGNAL_TERMS = Object.freeze({
+  meters: [
+    ["tawil", "الطويل"], ["madid", "المديد"], ["basit", "البسيط"],
+    ["wafir", "الوافر"], ["kamil", "الكامل"], ["hazaj", "الهزج"],
+    ["rajaz", "الرجز"], ["ramal", "الرمل"], ["saree", "السريع"],
+    ["munsarih", "المنسرح"], ["khafif", "الخفيف"], ["mudari", "المضارع"],
+    ["muqtadib", "المقتضب"], ["mujtath", "المجتث"],
+    ["mutaqarib", "المتقارب"], ["mutadarik", "المتدارك"], ["mutadarik", "الخبب"]
+  ],
+  forms: [
+    ["tam", "التام"], ["majzu", "المجزوء"], ["majzu", "مجزوء"],
+    ["mashtur", "المشطور"], ["mashtur", "مشطور"],
+    ["manhuk", "المنهوك"], ["manhuk", "منهوك"],
+    ["mukhalla", "المخلع"], ["mukhalla", "مخلع"]
+  ],
+  rules: [
+    ["الخبن", "الخبن"], ["الطي", "الطي"], ["القبض", "القبض"],
+    ["الكف", "الكف"], ["الإضمار", "الإضمار"], ["الوقص", "الوقص"],
+    ["العصب", "العصب"], ["العقل", "العقل"], ["الخبل", "الخبل"],
+    ["الحذف", "الحذف"], ["القطع", "القطع"], ["القصر", "القصر"],
+    ["التذييل", "التذييل"], ["التسبيغ", "التسبيغ"], ["القطف", "القطف"]
+  ],
+  positions: [["hashw", "الحشو"], ["arud", "العروض"], ["darb", "الضرب"]],
+  feet: ["فعولن", "مفاعيلن", "مفاعلتن", "فاعلاتن", "فاعلن", "مستفعلن", "متفاعلن", "مفعولات"]
+});
+
+function extractStudySignals(text) {
+  const collect = entries => [...new Set(entries.filter(([, term]) => text.includes(term)).map(([key]) => key))];
+  return {
+    meters: collect(STUDY_SIGNAL_TERMS.meters),
+    forms: collect(STUDY_SIGNAL_TERMS.forms),
+    rules: collect(STUDY_SIGNAL_TERMS.rules),
+    positions: collect(STUDY_SIGNAL_TERMS.positions),
+    feet: STUDY_SIGNAL_TERMS.feet.filter(foot => text.includes(foot)),
+    extractionKind: "lexical-signals-not-semantic-understanding",
+    requiresContextReview: true
+  };
+}
+
 async function sha256Hex(text, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle || typeof TextEncoder === "undefined") {
     throw new Error("يتطلب فهرسة الكتب دعم SHA-256 في المتصفح أو بيئة التشغيل.");
@@ -253,6 +292,7 @@ export function extractProsodyLearningCandidates({ bookId, pageNumber, section =
       section: String(section || "").trim().slice(0, 180),
       passageIndex: index,
       topicIds,
+      studySignals: extractStudySignals(passage),
       excerpt: passage,
       contentHash,
       status: "pending",
