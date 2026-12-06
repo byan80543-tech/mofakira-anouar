@@ -16,6 +16,7 @@ import {
   METER_CATALOG
 } from "./anwar-prosody-scanner.js";
 import { PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
+import { assessVerseMeterForm, buildProsodyCritique } from "./anwar-prosody-mentor.js";
 
 export {
   normalizeProsodyInput as normalizeArabicText,
@@ -240,12 +241,18 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
   const verse = scanAnalyzeVerse(sadrText, ajuzText, options);
   const sadr = enrichHemistich(verse.sadr);
   const ajuz = enrichHemistich(verse.ajuz);
-  const commonCandidates = (verse.candidates ?? []).map(candidate => ({
-    key: candidate.key,
-    name: candidate.name,
-    sadr: explainCandidate(sadr.identification.candidates.find(item => item.key === candidate.key)),
-    ajuz: explainCandidate(ajuz.identification.candidates.find(item => item.key === candidate.key))
-  }));
+  const commonCandidates = (verse.candidates ?? []).map(candidate => {
+    const sadrCandidate = explainCandidate(sadr.identification.candidates.find(item => item.key === candidate.key));
+    const ajuzCandidate = explainCandidate(ajuz.identification.candidates.find(item => item.key === candidate.key));
+    return {
+      key: candidate.key,
+      name: candidate.name,
+      sadr: sadrCandidate,
+      ajuz: ajuzCandidate,
+      formAssessment: assessVerseMeterForm({ key: candidate.key, sadr: sadrCandidate, ajuz: ajuzCandidate }, METER_CATALOG)
+    };
+  });
+  const criticalReview = buildProsodyCritique(sadr, ajuz);
 
   const reasoningStatus = verse.status === "single-candidate"
     ? "shared-single-candidate"
@@ -266,6 +273,7 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
       ajuzCandidateCount: ajuz.identification.candidates.length,
       sharedCandidateCount: commonCandidates.length,
       commonCandidates,
+      criticalReview,
       caution: "اشتراك الصدر والعجز في قالب لا يثبت وحده سلامة الوزن؛ يلزم التحقق من النطق والرواية وأحكام البحر."
     }
   };
