@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import {
   METER_RULE_LICENSES,
   PROSODY_RULE_SOURCES,
@@ -34,15 +35,26 @@ test("final positions are not called hashw and unknown end-role is not guessed",
   assert.equal(getMeterRuleLocation(2, 3, "unknown"), "ending-unknown");
 });
 
-test("every licensed rule points to a source id that exists", () => {
+test("rule source registry contains exactly the seven approved books", () => {
+  assert.deepEqual(
+    Object.keys(PROSODY_RULE_SOURCES).sort(),
+    PROSODY_LEARNING_BOOKS.map(book => book.id).sort()
+  );
+  for (const book of PROSODY_LEARNING_BOOKS) {
+    assert.equal(PROSODY_RULE_SOURCES[book.id].title, book.title);
+    assert.equal(PROSODY_RULE_SOURCES[book.id].author, book.author);
+  }
+});
+
+test("legacy rule table never claims book verification without page-level evidence", () => {
   for (const [meterKey, locations] of Object.entries(METER_RULE_LICENSES)) {
     for (const [location, feet] of Object.entries(locations)) {
       for (const [footKey, rules] of Object.entries(feet)) {
         for (const rule of rules) {
           const record = getMeterRuleLicense(meterKey, location, footKey, rule);
           assert.ok(record, meterKey + "/" + location + "/" + footKey + "/" + rule);
-          assert.ok(record.sourceIds.length > 0, "licensed rule has a source id");
-          for (const sourceId of record.sourceIds) assert.ok(PROSODY_RULE_SOURCES[sourceId]);
+          assert.equal(record.status, "provisional-pending-seven-book-verification");
+          assert.deepEqual(record.sourceIds, []);
         }
       }
     }
@@ -59,6 +71,6 @@ test("witness records are explicitly attributed and linked to source pages", () 
 });
 
 test("coverage does not claim full coverage of every cadence and tradition", () => {
-  assert.equal(RULE_COVERAGE.status, "conservative-source-backed-subset");
+  assert.equal(RULE_COVERAGE.status, "provisional-pending-seven-book-verification");
   assert.match(RULE_COVERAGE.note, /لم تُستكمل بعد/u);
 });
