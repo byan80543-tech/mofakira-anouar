@@ -256,6 +256,7 @@ try {
     window.__ANWAR_BYPASS_CANARY__ = null;
     Object.defineProperty(window, 'AnwarShield3D', {
       configurable: true,
+      writable: true,
       value: Object.freeze({
         version: '0.9.0',
         bypassedByTest: true,
