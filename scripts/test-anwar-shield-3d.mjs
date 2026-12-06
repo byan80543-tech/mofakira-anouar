@@ -423,7 +423,7 @@ test('contenteditable: restores the last clean DOM snapshot if beforeinput is by
  Object.defineProperty(editor,'innerText',{get(){return this.textContent;}});
  editor.textContent='السطر السليم';
  handlers.focusin({target:editor});
- editor.textContent='<script>alert(1)</script>';
+ editor.textContent='السطر السليم ../../etc/passwd';
  handlers.input({target:editor,inputType:'insertText'});
  assert.equal(editor.textContent,'السطر السليم','the editor is rolled back to its last clean DOM snapshot');
 });
@@ -602,7 +602,7 @@ test('input fallback never clears a note when no verified snapshot exists',()=>{
  const makeText=value=>({nodeType:3,textContent:value,parentElement:editor,cloneNode(){return makeText(this.textContent);}});
  Object.defineProperty(editor,'textContent',{get(){return this.childNodes.map(node=>node.textContent||'').join('');},set(value){this.replaceChildren(makeText(String(value)));}});
  Object.defineProperty(editor,'innerText',{get(){return this.textContent;}});
- editor.textContent='محتوى المستخدم الذي يجب ألا يُمحى';
+ editor.textContent='محتوى المستخدم الذي يجب ألا يُمحى ../../etc/passwd';
  handlers.input({target:editor,inputType:'insertText'});
- assert.equal(editor.textContent,'محتوى المستخدم الذي يجب ألا يُمحى','a missing snapshot must never cause the whole note to be cleared');
+ assert.equal(editor.textContent,'محتوى المستخدم الذي يجب ألا يُمحى ../../etc/passwd','a missing snapshot must never cause the whole note to be cleared');
 });
