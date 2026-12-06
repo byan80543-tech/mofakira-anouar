@@ -94,6 +94,8 @@ try {
   });
 
   for(const payload of blockedTextVectors){
+    await editor.evaluate(node=>node.replaceChildren());
+    await focusEditor();
     const paste=await page.evaluate(value=>{
       const node=document.querySelector('#pg');
       node.replaceChildren();
@@ -120,6 +122,8 @@ try {
   }
 
   for(const payload of htmlVectors){
+    await editor.evaluate(node=>node.replaceChildren());
+    await focusEditor();
     const result=await page.evaluate(value=>{
       const node=document.querySelector('#pg');
       node.replaceChildren();
@@ -137,6 +141,8 @@ try {
   }
 
   for(const payload of writableVocabulary){
+    await editor.evaluate(node=>node.replaceChildren());
+    await focusEditor();
     const paste=await page.evaluate(value=>{
       const node=document.querySelector('#pg');
       node.replaceChildren();
