@@ -57,13 +57,15 @@ test("cadence matrix covers all sixteen meter families and every listed form has
 });
 
 test("cadence matrix preserves contextual restrictions and source disputes", () => {
-  const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام");
+  const mutaqarib = getMeterCadenceMatrixEntry("mutaqarib", "تام")[0];
   assert.ok(mutaqarib);
   assert.equal(mutaqarib.darb.some(item => item.rule === "القبض"), false);
-  const mutadarik = getMeterCadenceMatrixEntry("mutadarik", "تام");
+  const mutadarik = getMeterCadenceMatrixEntry("mutadarik", "تام")[0];
   assert.ok(mutadarik.notes.some(note => note.includes("لا يفعّل القطع")));
   assert.equal(mutadarik.arud[0].status, "needs-primary-scan");
-  assert.equal(getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء").arud[0].rule, "الحذف");
+  assert.equal(getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء")[0].arud[0].rule, "الحذف");
+  assert.equal(getMeterCadenceMatrixEntry("basit", "مجزوء").length, 2);
+  assert.equal(getMeterCadenceMatrixEntry("kamil", "تام").length, 2);
 });
 
 test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", () => {
