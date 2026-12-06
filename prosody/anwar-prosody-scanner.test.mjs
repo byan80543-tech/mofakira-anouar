@@ -64,3 +64,14 @@ test("poem analysis handles an empty poem without inventing a meter", () => {
   assert.equal(result.status, "empty");
   assert.equal(result.meter, null);
 });
+
+
+test("scans a vocalized classical Tawil hemistich without missing-mark warnings", () => {
+  const result = scanHemistich("قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ");
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+});
+
+test("scans a vocalized classical Mutaqarib hemistich without missing-mark warnings", () => {
+  const result = scanHemistich("أَخِي جَاوَزَ الظَّالِمُونَ الْمَدَى");
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+});
