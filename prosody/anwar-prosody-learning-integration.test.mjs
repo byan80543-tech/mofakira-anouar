@@ -6,8 +6,8 @@ const read = name => readFile(new URL(name, import.meta.url), "utf8");
 
 test("the learning mark is discreet and the level indicator is the only visible progress cue", async () => {
   const html = await read("./index.html");
-  assert.match(html, /<span class="lamp" aria-hidden="true">💡<\\/span>/u);
-  assert.match(html, /class="level-row" aria-label="مستواك"/u);
+  assert.ok(html.includes('<span class="lamp" aria-hidden="true">💡</span>'));
+  assert.ok(html.includes('class="level-row" aria-label="مستواك"'));
   assert.doesNotMatch(html, /أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
   assert.doesNotMatch(html, /<button[^>]*class="lamp"/u);
 });
@@ -15,43 +15,43 @@ test("the learning mark is discreet and the level indicator is the only visible 
 test("the poem page uses the existing analysis bridge without showing its internal details", async () => {
   const ui = await read("./anwar-prosody-ui.js");
   const html = await read("./index.html");
-  assert.match(ui, /analyzePoemWithLearning/u);
-  assert.match(ui, /getProsodyLearningRuntimeStatus/u);
+  assert.ok(ui.includes("analyzePoemWithLearning"));
+  assert.ok(ui.includes("getProsodyLearningRuntimeStatus"));
   assert.doesNotMatch(ui, /renderLearningImpact|أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
-  assert.match(html, /id="results"/u);
+  assert.ok(html.includes('id="results"'));
 });
 
 test("the versioned offline shell precaches the prosody page and its existing learning modules", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-2026-12-07-v392/u);
+  assert.ok(worker.includes("anwar-shell-2026-12-07-v392"));
   assert.ok(worker.includes("./prosody/index.html"));
   assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
-  assert.match(worker, /'\\.\\/prosody\\/anwar-prosody-learning\\.js'/u);
-  assert.match(worker, /'\\.\\/prosody\\/anwar-prosody-study-ledger\\.js'/u);
+  assert.ok(worker.includes("./prosody/anwar-prosody-learning.js"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-study-ledger.js"));
 });
 
 test("the grammar no longer refers to unapproved external books or websites", async () => {
   const grammar = await read("./anwar-meter-grammar.js");
   const ruleSourceRegistry = grammar.split("export const METER_RULE_LICENSES")[0];
-  assert.doesNotMatch(ruleSourceRegistry, /nyuTable|mustansiriyaTable|imamUniversity|bohoor|ouargla|https?:\\/\\//u);
+  assert.doesNotMatch(ruleSourceRegistry, /nyuTable|mustansiriyaTable|imamUniversity|bohoor|ouargla|https?:\/\//u);
 });
 
 test("the continuous mentor module remains in the engine and offline shell", async () => {
   const worker = await read("../service-worker.js");
   const engine = await read("./anwar-prosody-engine.js");
   const ui = await read("./anwar-prosody-ui.js");
-  assert.match(worker, /prosody\\/anwar-prosody-mentor\\.js/u);
-  assert.match(engine, /assessVerseMeterForm/u);
-  assert.match(engine, /buildProsodyCritique/u);
-  assert.match(ui, /criticalReview/u);
+  assert.ok(worker.includes("prosody/anwar-prosody-mentor.js"));
+  assert.ok(engine.includes("assessVerseMeterForm"));
+  assert.ok(engine.includes("buildProsodyCritique"));
+  assert.ok(ui.includes("criticalReview"));
 });
 
 test("prosody UI shows one sourced classical witness and concise diagnostic feedback", async () => {
   const ui = await read("./anwar-prosody-ui.js");
-  assert.match(ui, /PROSODY_WITNESSES/u);
-  assert.match(ui, /witness\\.sourceUrl/u);
-  assert.match(ui, /criticalReview/u);
-  assert.doesNotMatch(ui, /PROSODY_STUDY_ENTRIES|foot\\.evidenceIds|rule-license-status/u);
+  assert.ok(ui.includes("PROSODY_WITNESSES"));
+  assert.ok(ui.includes("witness.sourceUrl"));
+  assert.ok(ui.includes("criticalReview"));
+  assert.doesNotMatch(ui, /PROSODY_STUDY_ENTRIES|foot\.evidenceIds|rule-license-status/u);
 });
 
 import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
