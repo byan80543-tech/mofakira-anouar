@@ -45,12 +45,12 @@ function syncPoemInput() {
 }
 
 function adoptSuggestedVocalization(index, suggestion) {
-  const left = sadrInput.value.split(/\\r?\\n/u);
-  const right = ajuzInput.value.split(/\\r?\\n/u);
+  const left = sadrInput.value.split(/\r?\n/u);
+  const right = ajuzInput.value.split(/\r?\n/u);
   left[index] = suggestion.suggestedSadr;
   right[index] = suggestion.suggestedAjuz;
-  sadrInput.value = left.join("\\n");
-  ajuzInput.value = right.join("\\n");
+  sadrInput.value = left.join("\n");
+  ajuzInput.value = right.join("\n");
   syncPoemInput();
   analyzePoem();
 }
@@ -101,7 +101,8 @@ function renderVerse(item) {
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
-  const autoVocalized = Boolean(item.vocalization?.changed);\n  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+  const autoVocalized = Boolean(item.vocalization?.changed);
+  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
 
