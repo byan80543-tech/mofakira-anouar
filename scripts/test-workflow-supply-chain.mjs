@@ -117,6 +117,12 @@ assert.match(androidRelease, /sourceCommit: process\.env\.SOURCE_COMMIT/,
   'Android update metadata must identify the exact source commit');
 assert.match(androidRelease, /Android update not published/,
   'missing Android signing secrets must be reported explicitly');
+assert.match(androidRelease, /verify-android-signing:[\\s\\S]*?Check release signing setup before provisioning Android tools/,
+  'Android signing prerequisites must be checked in a lightweight preflight job');
+assert.match(androidRelease, /publish-android-release:[\\s\\S]*?verify-android-signing:[\\s\\S]*?outputs\\.ready == 'true'/,
+  'the privileged APK build job must run only after signing preflight succeeds');
+assert.doesNotMatch(androidRelease, /Check one-time release signing setup/,
+  'the privileged release job must not repeat a late signing check after provisioning tools');
 assert.match(androidRelease, /publish-android-release:[\s\S]*?permissions:\n      contents: write/,
   'Android signing/release write permission must remain scoped to the release job');
 
