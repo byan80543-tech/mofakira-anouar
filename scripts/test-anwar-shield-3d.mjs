@@ -163,6 +163,18 @@ test('reviews prototype-pollution code examples and template injection without b
  assert.equal(shield.inspect('constructor.prototype.polluted = true').status,'review');
  assert.equal(shield.inspect('$'+'{constructor.constructor("return process")()}').status,'review');
 });
+test('Arabic literary and security-related vocabulary is never hard-blocked in ordinary prose',()=>{
+ for(const value of [
+  'أكتب عن تجاوز الخوف وكسر القيود في قصيدة عن الحرية.',
+  'في جلسة أدبية ناقشنا الخصوصية والحماية ومعنى سرقة الجلسات في سياق توعوي.',
+  'تتناول الرواية كلمات المرور وتجاوز تسجيل الدخول بوصفهما موضوعين في قصة خيالية.',
+  'تأمل الشاعر في محو سجلات الذاكرة لا سجلات الأنظمة.',
+  'أحب الكتابة عن الأمان الرقمي وحماية الحسابات والبيانات.'
+ ]){
+  assert.notEqual(shield.inspect(value).status,'blocked',value);
+ }
+});
+
 test('keeps ordinary Arabic creative text and remembrance clean',()=>{
  for(const value of ['السلام عليكم ورحمة الله وبركاته','كتبت اليوم قصيدة عن المطر والحنين.','أستغفر الله العظيم وأتوب إليه','اللهم صل وسلم على نبينا محمد','يا ليل الصب متى غده']){
   assert.equal(shield.inspect(value).status,'clean',value);
