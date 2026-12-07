@@ -72,6 +72,8 @@ jobs:
         run: node scripts/test-workflow-supply-chain.mjs
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
         run: node --test scripts/test-anwar-shield-3d.mjs
+      - name: Verify only official editor tools are shipped
+        run: node --test scripts/test-official-editor-tools-only.mjs
       - name: Test notebook language catalog and global country selector data
         run: node --test scripts/test-anwar-i18n.mjs
       - name: Test multilingual writing acceptance and active attack payloads
