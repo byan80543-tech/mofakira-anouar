@@ -101,7 +101,7 @@ assert.match(androidRelease, /workflow_run\.workflow_id == 422675085/,
   'signed Android release must trust only the reviewed Pages verification workflow');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
-assert.match(androidRelease, /needs:\\s*(?:detect-release-changes|\\n\\s*-\\s*detect-release-changes)/,
+assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
@@ -117,9 +117,9 @@ assert.match(androidRelease, /sourceCommit: process\.env\.SOURCE_COMMIT/,
   'Android update metadata must identify the exact source commit');
 assert.match(androidRelease, /Android update not published/,
   'missing Android signing secrets must be reported explicitly');
-assert.match(androidRelease, /verify-android-signing:[\\s\\S]*?Check release signing setup before provisioning Android tools/,
+assert.match(androidRelease, /verify-android-signing:[\s\S]*?Check release signing setup before provisioning Android tools/,
   'Android signing prerequisites must be checked in a lightweight preflight job');
-assert.match(androidRelease, /publish-android-release:[\\s\\S]*?verify-android-signing:[\\s\\S]*?outputs\\.ready == 'true'/,
+assert.match(androidRelease, /publish-android-release:[\s\S]*?verify-android-signing:[\s\S]*?outputs\.ready == 'true'/,
   'the privileged APK build job must run only after signing preflight succeeds');
 assert.doesNotMatch(androidRelease, /Check one-time release signing setup/,
   'the privileged release job must not repeat a late signing check after provisioning tools');
