@@ -9,8 +9,9 @@ assert.match(activity,/KeyGenParameterSpec\.Builder\([\s\S]*?VAULT_UNLOCK_KEY_AL
 assert.match(activity,/setUserAuthenticationRequired\(true\)/,'the wrapped password key requires device authentication');
 assert.match(activity,/AES\/GCM\/NoPadding/,'the password wrapper uses authenticated encryption');
 assert.match(activity,/VAULT_UNLOCK_AAD/,'the wrapper authenticates a fixed application-specific context');
-assert.match(activity,/BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/,'Android device credentials including pattern and PIN are allowed');
-assert.match(activity,/completeVaultDeviceAuthentication\(true\)/,'successful system authentication unlocks the bridge operation');
+assert.match(activity,/KeyProperties\.AUTH_DEVICE_CREDENTIAL/,'the Keystore key is bound specifically to Android device credentials');
+assert.match(activity,/createConfirmDeviceCredentialIntent\([\s\S]*?نمط أو PIN أو كلمة مرور قفل الجهاز/,'the Android system credential screen requests the device pattern/PIN/password');
+assert.match(activity,/completeVaultDeviceAuthentication\(resultCode == Activity\.RESULT_OK\)/,'only a successful Android credential result unlocks the bridge operation');
 assert.doesNotMatch(activity,/putString\(VAULT_UNLOCK_RECORD,\s*secret/,'the master password is never stored as a plaintext preference');
 assert.match(web,/nativeProtectPassword/,'web setup can bind the master password to the Android bridge');
 assert.match(web,/nativeUnlockPassword/,'web unlock can request the wrapped password from Android');
