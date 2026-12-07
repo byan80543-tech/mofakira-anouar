@@ -51,7 +51,9 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
     };
   }
 
-  const suggestions = await Promise.all(originals.map(async item => {
+  // Keep inference sequential on mobile devices; do not fan out ONNX sessions.
+  const suggestions = [];
+  for (const item of originals) {
     const result = {
       status: "suggested",
       originalSadr: item.sadr,
@@ -78,8 +80,8 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
     }
     if (!result.changed && result.status === "suggested") result.status = "unchanged";
-    return result;
-  }));
+    suggestions.push(result);
+  }
 
   return {
     verses: suggestions.map(item => [item.suggestedSadr, item.suggestedAjuz]),
