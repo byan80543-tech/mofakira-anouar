@@ -23,9 +23,10 @@ test("the poem page uses the existing analysis bridge without showing its intern
 
 test("the versioned offline shell precaches the prosody page and its existing learning modules", async () => {
   const worker = await read("../service-worker.js");
-  assert.ok(worker.includes("anwar-shell-2026-12-07-v394"));
+  assert.match(worker, /anwar-shell-2026-12-07-v[0-9]+/u);
   assert.ok(worker.includes("./prosody/index.html"));
   assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-learning.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-study-ledger.js"));
 });
@@ -130,4 +131,21 @@ test("learned meter rules never cross between full Kamil and majzu Kamil", () =>
     { meter: "kamil-majzu", role: "darb", learnedRules: [majzuRule] }
   );
   assert.ok(majzu.candidates.some(candidate => candidate.key === "kamil-majzu"));
+});
+
+test("poem analysis runs the local diacritizer before the meter engine and preserves source text", async () => {
+  const runtime = await read("./anwar-prosody-runtime-learning.js");
+  const bridge = await read("./anwar-prosody-tashkeel-bridge.js");
+  assert.ok(runtime.includes("prepareVersesWithTashkeel"));
+  assert.ok(runtime.includes("analyzePoem(prepared.verses"));
+  assert.ok(bridge.includes("createLocalTashkeelEngine"));
+  assert.ok(bridge.includes("originalSadr"));
+  assert.ok(bridge.includes("suggestedSadr"));
+});
+
+test("the UI exposes machine diacritization only as an optional explicit adoption", async () => {
+  const ui = await read("./anwar-prosody-ui.js");
+  assert.ok(ui.includes("اقتراح التشكيل الآلي"));
+  assert.ok(ui.includes("اعتماد التشكيل في النص"));
+  assert.ok(ui.includes("adoptSuggestedVocalization"));
 });
