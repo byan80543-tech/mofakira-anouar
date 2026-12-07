@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v384 refreshes the Android vault bridge, platform-specific setup copy and app-core cache-busting revision.
+ * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
@@ -52,7 +52,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v384';
+const CACHE_NAME='anwar-shell-2026-12-07-v385';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
