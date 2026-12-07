@@ -165,9 +165,10 @@ export async function analyzePoemWithLearning(verses, options = {}) {
       verses: analyses,
       tashkeel: {
         model: "Ichkil v0.3.0",
-        status: prepared.suggestions.some(item => item.status === "suggested" || item.status === "partial")
+        status: prepared.suggestions.some(item => item.usedForAnalysis && item.changed)
           ? "proposal-used"
-          : prepared.suggestions.some(item => item.status === "unavailable") ? "unavailable" : "not-needed",
+          : prepared.suggestions.some(item => item.status === "partial") ? "proposal-incomplete"
+            : prepared.suggestions.some(item => item.status === "unavailable") ? "unavailable" : "not-needed",
         explanation: "التشكيل الآلي اقتراح محلي مساعد؛ لا يغيّر النص الأصلي ولا يضيف قاعدة عروضية، وتظل سلامة الوزن خاضعة لقواعد الميزان ومراجعة الشاعر."
       },
       learning: {
