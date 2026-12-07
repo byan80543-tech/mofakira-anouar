@@ -27,6 +27,7 @@ import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.JavaScriptReplyProxy
+import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
@@ -52,7 +53,7 @@ import org.json.JSONObject
  * are migrated one by one. Do not remove it until feature parity and migration
  * of user data have been verified.
  */
-class LegacyWebActivity : Activity() {
+class LegacyWebActivity : FragmentActivity() {
     private lateinit var webView: WebView
     private var appUpdateManager: AppUpdateManager? = null
     private var unsupportedVoiceToastShown = false
@@ -332,7 +333,7 @@ class LegacyWebActivity : Activity() {
                     val secret = password ?: throw IllegalStateException("كلمة المرور غير متاحة.")
                     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                     cipher.init(Cipher.ENCRYPT_MODE, getVaultUnlockKey())
-                    cipher.updateAAD(VAULT_UNLOCK_AAD)
+                    cipher.updateAAD(VAULT_UNLOCK_AAD.toByteArray(Charsets.UTF_8))
                     val encrypted = cipher.doFinal(secret.toByteArray(Charsets.UTF_8))
                     val iv = cipher.iv
                     require(iv.size == 12)
@@ -361,7 +362,7 @@ class LegacyWebActivity : Activity() {
                         getVaultUnlockKey(),
                         GCMParameterSpec(128, iv)
                     )
-                    cipher.updateAAD(VAULT_UNLOCK_AAD)
+                    cipher.updateAAD(VAULT_UNLOCK_AAD.toByteArray(Charsets.UTF_8))
                     val plain = cipher.doFinal(ciphertext).toString(Charsets.UTF_8)
                     require(plain.length in 12..512)
                     replyVault(reply, id, true, password = plain)
