@@ -49,9 +49,7 @@
     .witness small{display:block;color:#8a7040;margin-top:3px}
     .witness a{color:#765d2d;font-size:.85rem}
     .status-note{color:#68758b;line-height:1.8}
-    #analyze{display:none}
     #poem{display:none}
-    #witnesses{display:none}
     footer{margin-top:20px;text-align:center;color:#a0a8b6;font-size:.82rem}
     @media(max-width:640px){
       main{padding:12px 10px 28px}
@@ -72,9 +70,9 @@
 <body>
 <main>
   <header class="topbar">
-    <button class="top-icon" type="button" aria-label="الصفحة الرئيسية" title="الرئيسية">⌂</button>
+    <span class="top-icon" aria-hidden="true">⌂</span>
     <h1>الميزان العروضي</h1>
-    <button class="top-icon" type="button" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+    <span class="top-icon" aria-hidden="true">⚙</span>
   </header>
 
   <div class="level-row" aria-label="مستواك">
@@ -100,12 +98,10 @@
     <div class="paper-tools">
       <span class="quiet-note">كل سطر يقابل البيت الذي بجانبه</span>
       <button id="analyze-poem" class="primary" type="button">تحليل الأبيات</button>
-      <button id="analyze" type="button">تحليل البيت</button>
     </div>
   </section>
 
   <section id="results" aria-live="polite" aria-atomic="false"></section>
-  <section id="witnesses" aria-label="الشواهد"></section>
   <footer>مساحة كتابة هادئة للقصيدة العربية</footer>
 </main>
 <script type="module" src="./anwar-prosody-ui.js"></script>
