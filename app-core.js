@@ -313,7 +313,7 @@ function showVaultGate(mode,message){
  fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
  passwordFields.hidden=deviceConfigured&&deviceSupported;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);
- deviceManage.textContent=deviceConfigured
+ deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured
   ?deviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'
   :trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف';
  if(disableEncryption)disableEncryption.hidden=true;
@@ -784,7 +784,7 @@ function openVaultDeviceSetupDialog(){
  // Permit re-binding without first deleting the old wrapper. A failed new
  // registration leaves the existing device-unlock record and vault untouched.
  $('vaultDeviceSetupForm').hidden=!supported;
- $('vaultDeviceDisableBtn').hidden=!configured;
+ $('vaultDeviceDisableBtn').hidden=!(nativeMode||configured);
  $('vaultDeviceSetupSubmit').textContent=configured?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف';
  const sharedOrigin=AnwarDeviceUnlock.isSharedGitHubPagesOrigin();
  const trustedOrigin=AnwarDeviceUnlock.isTrustedOrigin();
