@@ -14,17 +14,17 @@ function section(source,startMarker,endMarker){
 }
 
 const gate=section(core,'function showVaultGate(mode,message){','async function continueVaultAfterRecovery(){');
-assert.match(gate,/const deviceSupported=mode==='unlock'&&\(nativeDeviceBridge\|\|trustedDeviceOrigin\)/,
+assert.match(gate,/const deviceEntryAvailable=mode==='unlock'&&\(nativeDeviceBridge\|\|trustedDeviceOrigin\)/,
  'the canonical web origin keeps its device-unlock entry visible even when the browser lacks WebAuthn PRF');
 assert.match(gate,/قفل الهاتف غير مدعوم/,
  'the entry explains when the trusted origin is open in a browser without the required device-authenticator support');
-assert.match(gate,/deviceUnlock\.hidden=!deviceSupported/,
+assert.match(gate,/deviceUnlock\.hidden=!deviceEntryAvailable/,
  'a missing device wrapper does not hide the setup action on a supported trusted origin');
-assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه':deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
- 'the gate labels the action as unlock or setup according to the saved wrapper');
-assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceSupported/,
+assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه':deviceConfigured&&webDeviceSupported\?'فتح بقفل الهاتف':webDeviceSupported\?'إعداد قفل الهاتف':'قفل الهاتف غير مدعوم'/,
+ 'the gate distinguishes native unlock, configured web unlock, setup, and unsupported browser states');
+assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceEntryAvailable/,
  'the master-password fallback stays visible when no valid device wrapper is found');
-assert.match(gate,/fallbackToggle\.hidden=!\(deviceConfigured&&deviceSupported\)/,
+assert.match(gate,/fallbackToggle\.hidden=!\(deviceConfigured&&deviceEntryAvailable\)/,
  'the password fallback toggle only appears when device unlock is actually configured');
 
 const unlock=section(core,'async function unlockVaultWithDevice(){','function openVaultDeviceSetupDialog(){');
