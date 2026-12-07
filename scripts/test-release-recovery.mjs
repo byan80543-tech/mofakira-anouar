@@ -20,7 +20,7 @@ assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/)
 assert.match(android, /MessageDigest|sha256sum/);
 assert.match(android, /versionCode/);
 assert.match(identity, /بيانات نسخة الويب تُحفظ/);
-assert.match(identity, /بيانات تطبيق Android الأصلي تُحفظ/);
+assert.match(identity, /بيانات تطبيق Android الأصلية تُحفظ/);
 assert.match(recovery, /لا تستخدم force-push/);
 assert.match(recovery, /لا يمكن تثبيت APK أقدم/);
 assert.match(recovery, /لا يغيّر إصدار Android المنشور/);
