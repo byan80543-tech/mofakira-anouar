@@ -38,6 +38,9 @@ def check_local_url(value: str, owner: str) -> None:
     if not path:
         return
     candidate = (ROOT / path.lstrip("/")).resolve()
+    # A directory URL is valid when the static host serves its index document.
+    if candidate.is_dir():
+        candidate = candidate / "index.html"
     if not candidate.is_file():
         fail(f"{owner}: local resource is missing: {value}")
 

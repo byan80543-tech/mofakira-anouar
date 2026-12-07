@@ -53,6 +53,7 @@ const productionProbePaths = [
   APP_BASE + "manifest.webmanifest",
   APP_BASE + "service-worker.js",
   APP_BASE + "prosody/index.html",
+  APP_BASE + "prosody/",
   APP_BASE + "prosody/anwar-prosody-ui.js",
   APP_BASE + "prosody/anwar-prosody-engine.js",
   APP_BASE + "prosody/anwar-prosody-scanner.js",
@@ -71,9 +72,11 @@ if (changedFiles.length > 24) {
 const files = [...new Set([...productionProbePaths, ...changedFiles])];
 
 const localHashes = new Map(files.map(outputPath => {
-  const repoPath = outputPath.startsWith(APP_BASE)
-    ? outputPath.slice(APP_BASE.length)
-    : outputPath.slice(1);
+  const repoPath = outputPath === APP_BASE + "prosody/"
+    ? "prosody/index.html"
+    : outputPath.startsWith(APP_BASE)
+      ? outputPath.slice(APP_BASE.length)
+      : outputPath.slice(1);
   const content = readFileSync(repoPath);
   return [outputPath, createHash("sha256").update(content).digest("hex")];
 }));
@@ -118,6 +121,16 @@ async function checkFile(outputPath, expectedHash) {
       }
       if (!response.ok) {
         return { path: outputPath, status: response.status, matched: false, finalPath: currentUrl.pathname };
+      }
+      const canonicalProsodyRoute = outputPath === APP_BASE + "prosody/";
+      if (canonicalProsodyRoute && currentUrl.pathname !== initialUrl.pathname) {
+        return {
+          path: outputPath,
+          status: response.status,
+          matched: false,
+          error: "canonical-prosody-route-redirected",
+          finalPath: currentUrl.pathname
+        };
       }
       const bytes = new Uint8Array(await response.arrayBuffer());
       const actualHash = createHash("sha256").update(bytes).digest("hex");

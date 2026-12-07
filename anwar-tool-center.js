@@ -30,7 +30,7 @@
   {id:'footnote',name:'ملاحظة هامشية',category:'writing',icon:'note',description:'أضف موضعًا لمصدر أو تعليق هامشي.',mode:'insert'},
   {id:'pagebreak',name:'فاصل صفحة',category:'writing',icon:'page',description:'افصل بين أجزاء العمل.',mode:'insert'},
   {id:'poem-couplet',name:'بيت شعري',category:'poetry',icon:'columns',description:'أدرج قالب صدر وعجز قابلًا للكتابة.',mode:'insert'},
-  {id:'prosody-meter',name:'الميزان العروضي',category:'poetry',icon:'scale',description:'افحص الشطر والبيت والقصيدة في مختبر أنوار المحلي؛ لا تُرسل الأبيات إلى خادم.',mode:'page',href:'./prosody/index.html'},
+  {id:'prosody-meter',name:'الميزان العروضي',category:'poetry',icon:'scale',description:'افحص الشطر والبيت والقصيدة في مختبر أنوار المحلي؛ لا تُرسل الأبيات إلى خادم.',mode:'page',href:'./prosody/'},
 
   {id:'clean-spacing',name:'تنظيف المسافات',category:'arabic',icon:'text',description:'أزل الفراغات الزائدة مع حفظ فواصل الأسطر.',mode:'text'},
   {id:'punctuation',name:'ضبط علامات الترقيم',category:'arabic',icon:'punctuation',description:'حوّل العلامات الشائعة إلى نظائرها العربية.',mode:'text'},
