@@ -301,18 +301,19 @@ function showVaultGate(mode,message){
  passwordInput.placeholder=mode==='unlock'?'عبارة المرور التي اخترتها':'12 محرفًا على الأقل';
  submit.textContent=mode==='unlock'?'فتح الخزنة':'تشفير المفكرة وفتحها';
  const deviceApi=globalThis.AnwarDeviceUnlock;
+ const nativeDeviceBridge=!!(deviceApi&&deviceApi.nativeBridgeAvailable());
  const trustedDeviceOrigin=!!(deviceApi&&deviceApi.isTrustedOrigin());
- const deviceConfigured=mode==='unlock'&&!!(deviceApi&&deviceApi.isConfigured());
- const deviceSupported=mode==='unlock'&&!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported());
+ const deviceConfigured=mode==='unlock'&&!nativeDeviceBridge&&!!(deviceApi&&deviceApi.isConfigured());
+ const deviceSupported=mode==='unlock'&&(nativeDeviceBridge||!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported()));
  // Keep a direct recovery action visible when this trusted app context has lost
  // its local device wrapper. Rebinding verifies the master password first.
  deviceUnlock.hidden=!deviceSupported;
- deviceUnlock.textContent=deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
- deviceUnlock.setAttribute('aria-label',deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعادة إعداد فتح الخزنة بقفل الهاتف');
+ deviceUnlock.textContent=nativeDeviceBridge||deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
+ deviceUnlock.setAttribute('aria-label',nativeDeviceBridge||deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعداد فتح الخزنة بقفل الهاتف');
  fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
  passwordFields.hidden=deviceConfigured&&deviceSupported;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);
- deviceManage.textContent=deviceConfigured
+ deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured
   ?deviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'
   :trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف';
  if(disableEncryption)disableEncryption.hidden=true;
@@ -734,6 +735,21 @@ async function cancelVaultSetup(){
 async function unlockVaultWithDevice(){
  const button=$('vaultDeviceUnlock');
  const deviceApi=globalThis.AnwarDeviceUnlock;
+ if(deviceApi&&deviceApi.nativeBridgeAvailable()){
+  button.disabled=true;
+  $('vaultError').textContent='تحقق من نمط أو رمز قفل الجهاز في نافذة Android…';
+  let password='';
+  try{
+   password=await deviceApi.nativeUnlockPassword();
+   await submitVaultForm({preventDefault(){}},password);
+  }catch(error){
+   if(error&&error.code==='needs_setup'){
+    openVaultDeviceSetupDialog();
+    $('vaultDeviceSetupStatus').textContent='اربط قفل الجهاز أولًا بإدخال كلمة المرور الأساسية الحالية ثم تحقق من النمط أو الرمز.';
+   }else $('vaultError').textContent=error&&error.message?error.message:'تعذّر فتح الخزنة بقفل Android. استخدم كلمة المرور الأساسية.';
+  }finally{password='';button.disabled=false}
+  return;
+ }
  if(!deviceApi){
   $('vaultError').textContent='تعذّر تحميل وحدة فتح الهاتف. استخدم كلمة المرور الأساسية.';
   return;
@@ -761,27 +777,31 @@ async function unlockVaultWithDevice(){
 }
 function openVaultDeviceSetupDialog(){
  const dialog=$('vaultDeviceSetupDialog');
- const configured=AnwarDeviceUnlock.isConfigured();
- const supported=AnwarDeviceUnlock.supported();
+ const nativeMode=AnwarDeviceUnlock.nativeBridgeAvailable();
+ const configured=!nativeMode&&AnwarDeviceUnlock.isConfigured();
+ const supported=nativeMode||AnwarDeviceUnlock.supported();
  $('vaultDeviceSetupPassword').value='';
+ $('vaultDeviceSetupExplanation').textContent=nativeMode?'سيطلب Android تأكيد قفل الشاشة. أدخل النمط أو PIN أو كلمة مرور الجهاز؛ لن نقرأ رسم النمط أو نخزنه.':'سيطلب المتصفح تحقق الهاتف الآمن، مثل قفل الشاشة أو البصمة بحسب إعداد جهازك. لا يقرأ الموقع رسم القفل ولا يخزنه.';
  // Permit re-binding without first deleting the old wrapper. A failed new
  // registration leaves the existing device-unlock record and vault untouched.
  $('vaultDeviceSetupForm').hidden=!supported;
- $('vaultDeviceDisableBtn').hidden=!configured;
- $('vaultDeviceSetupSubmit').textContent=configured?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف';
+ $('vaultDeviceDisableBtn').hidden=!(nativeMode||configured);
+ $('vaultDeviceSetupSubmit').textContent=nativeMode?'ربط قفل الهاتف':configured?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف';
  const sharedOrigin=AnwarDeviceUnlock.isSharedGitHubPagesOrigin();
  const trustedOrigin=AnwarDeviceUnlock.isTrustedOrigin();
- $('vaultDeviceSetupStatus').textContent=configured
-  ?supported
-   ?'الفتح بقفل الهاتف مفعّل. لإصلاحه أو ربطه مجددًا، أدخل عبارة المرور الأساسية الحالية. لن تتغير الخزنة أو الملاحظات؛ سيُستبدل سجل فتح الهاتف فقط بعد نجاح التحقق.'
-   :'يوجد إعداد سابق لفتح الهاتف، لكن هذه البيئة لا تتيح اعتماد الجهاز حاليًا. استخدم عبارة المرور الأساسية.'
-  :sharedOrigin
-   ?'حمايةً لخصوصيتك، عُطّل الفتح بقفل الهاتف على GitHub Pages المشترك. استخدم عبارة المرور الأساسية؛ أعمالك المشفرة لم تُحذف.'
-   :!trustedOrigin
-    ?'حمايةً للخزنة، لا يُتاح فتحها بالبصمة أو قفل الجهاز إلا على نطاق مفكرة أنوار المستقل المعتمد. افتح https://mofakira-anouar.pages.dev/؛ ستبقى كلمة المرور الأساسية متاحة.'
-    :supported
-     ?'أعد ربط قفل الهاتف بإدخال عبارة المرور الأساسية الحالية. لن تتغير الخزنة أو الملاحظات؛ يُحفظ اعتماد الجهاز بعد نجاح التحقق فقط.'
-     :'هذا المتصفح أو الجهاز لا يدعم ميزة الاعتماد الآمن المطلوبة. يمكنك متابعة استخدام كلمة المرور الأساسية.';
+ $('vaultDeviceSetupStatus').textContent=nativeMode
+  ?'سيُحفظ اعتماد فتح الخزنة مشفرًا بمفتاح Android Keystore محمي بقفل الشاشة. أدخل كلمة المرور الأساسية الحالية، ثم أكمل تحقق النمط أو PIN أو كلمة مرور الجهاز. لن تتغير الخزنة أو نسختها الاحتياطية.'
+  :configured
+   ?supported
+    ?'الفتح بقفل الهاتف مفعّل. لإصلاحه أو ربطه مجددًا، أدخل عبارة المرور الأساسية الحالية. لن تتغير الخزنة أو الملاحظات؛ سيُستبدل سجل فتح الهاتف فقط بعد نجاح التحقق.'
+    :'يوجد إعداد سابق لفتح الهاتف، لكن هذه البيئة لا تتيح اعتماد الجهاز حاليًا. استخدم عبارة المرور الأساسية.'
+   :sharedOrigin
+    ?'حمايةً لخصوصيتك، عُطّل الفتح بقفل الهاتف على GitHub Pages المشترك. استخدم عبارة المرور الأساسية؛ أعمالك المشفرة لم تُحذف.'
+    :!trustedOrigin
+     ?'حمايةً للخزنة، لا يُتاح فتحها بالبصمة أو قفل الجهاز إلا على نطاق مفكرة أنوار المستقل المعتمد. افتح https://mofakira-anouar.pages.dev/؛ ستبقى كلمة المرور الأساسية متاحة.'
+     :supported
+      ?'أعد ربط قفل الهاتف بإدخال عبارة المرور الأساسية الحالية. لن تتغير الخزنة أو الملاحظات؛ يُحفظ اعتماد الجهاز بعد نجاح التحقق فقط.'
+      :'هذا المتصفح أو الجهاز لا يدعم ميزة الاعتماد الآمن المطلوبة. يمكنك متابعة استخدام كلمة المرور الأساسية.';
  if(dialog&&!dialog.open)dialog.showModal();
 }
 async function submitVaultDeviceSetup(event){
@@ -820,7 +840,8 @@ async function submitVaultDeviceSetup(event){
    }
    if(!verified)throw new Error(candidates.length?'لم تطابق كلمة المرور الخزنة أو نسختها الاحتياطية.':'لم يُعثر على خزنة مشفرة يمكن التحقق منها.');
   }
-  await AnwarDeviceUnlock.protectPassword(password);
+  if(AnwarDeviceUnlock.nativeBridgeAvailable())await AnwarDeviceUnlock.nativeProtectPassword(password);
+  else await AnwarDeviceUnlock.protectPassword(password);
   input.value='';
   $('vaultDeviceSetupStatus').textContent='تم تفعيل الفتح بقفل الهاتف. ستظل كلمة المرور الأساسية لازمة للاسترداد.';
   $('vaultDeviceSetupForm').hidden=true;
@@ -836,9 +857,19 @@ async function submitVaultDeviceSetup(event){
  }
 }
 function disableVaultDeviceUnlock(){
- if(!AnwarDeviceUnlock.isConfigured()){$('vaultDeviceSetupStatus').textContent='لا يوجد فتح سريع مفعّل.';return}
- if(!confirm('سيُعطّل فتح المفكرة بقفل الهاتف على هذا المتصفح. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟'))return;
+ const nativeMode=AnwarDeviceUnlock.nativeBridgeAvailable();
+ if(!nativeMode&&!AnwarDeviceUnlock.isConfigured()){$('vaultDeviceSetupStatus').textContent='لا يوجد فتح سريع مفعّل.';return}
+ if(!confirm(nativeMode?'سيُعطّل فتح الخزنة بقفل Android على هذا الجهاز فقط. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟':'سيُعطّل فتح المفكرة بقفل الهاتف على هذا المتصفح. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟'))return;
  try{
+  if(AnwarDeviceUnlock.nativeBridgeAvailable()){
+   AnwarDeviceUnlock.nativeDisable().then(()=>{
+    $('vaultDeviceDisableBtn').hidden=true;
+    $('vaultDeviceSetupStatus').textContent='تم تعطيل فتح الخزنة بقفل Android. بقيت الخزنة وكلمة المرور الأساسية دون تغيير.';
+    $('vaultDeviceSetupDialog').close();
+    if(!vaultUnlocked)showVaultGate('unlock','استخدم كلمة المرور الأساسية لفتح الخزنة.');
+   }).catch(error=>{$('vaultDeviceSetupStatus').textContent=error.message||'تعذّر تعطيل فتح Android.'});
+   return;
+  }
   AnwarDeviceUnlock.disable();
   $('vaultDeviceDisableBtn').hidden=true;
   $('vaultDeviceSetupForm').hidden=!AnwarDeviceUnlock.supported();
@@ -2932,7 +2963,10 @@ document.addEventListener('click',e=>{
  else if(id==='restoreRescueBtn'){openRescueRestorePicker()}
  else if(id==='rescueReminderBtn'){toggleRescueReminder()}
  else if(id==='vaultShieldActivate'){
-  if(vaultGateMode==='unlock'&&$('vaultPasswordFields').hidden&&globalThis.AnwarDeviceUnlock&&AnwarDeviceUnlock.isConfigured()){
+  const deviceApi=globalThis.AnwarDeviceUnlock;
+  if(vaultGateMode==='unlock'&&deviceApi&&(
+   deviceApi.nativeBridgeAvailable()||($('vaultPasswordFields').hidden&&deviceApi.isConfigured())
+  )){
    unlockVaultWithDevice();
   }else{
    const form=$('vaultForm');

@@ -21,8 +21,8 @@ const service = read('android/app/src/main/java/com/anwar/mofakira/playback/Nati
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
 
-assert.match(gradle, /versionCode = 19/);
-assert.match(gradle, /versionName = "0.10.0"/);
+assert.match(gradle, /versionCode = 20/);
+assert.match(gradle, /versionName = "0.10.1"/);
 assert.match(gradle, /androidx\.media3:media3-exoplayer:1\.11\.1/);
 assert.match(gradle, /androidx\.media3:media3-session:1\.11\.1/);
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);

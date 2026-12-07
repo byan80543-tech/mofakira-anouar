@@ -44,8 +44,8 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
 assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
-assert.match(gradle, /versionCode = 19/);
-assert.match(gradle, /versionName = "0.10.0"/);
+assert.match(gradle, /versionCode = 20/);
+assert.match(gradle, /versionName = "0.10.1"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview\.v19"/);
 assert.match(workflow, /node scripts\/test-native-gateway\.mjs/);
 
