@@ -231,7 +231,7 @@
    const timer=root.setTimeout(()=>{
     nativePending.delete(id);
     reject(new Error('انتهت مهلة استجابة قفل Android. استخدم كلمة المرور الأساسية.'));
-   },20000);
+   },120000);
    nativePending.set(id,{
     resolve:value=>{root.clearTimeout(timer);resolve(value)},
     reject:error=>{root.clearTimeout(timer);reject(error)}
