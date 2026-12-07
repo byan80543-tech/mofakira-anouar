@@ -856,8 +856,9 @@ async function submitVaultDeviceSetup(event){
  }
 }
 function disableVaultDeviceUnlock(){
- if(!AnwarDeviceUnlock.isConfigured()){$('vaultDeviceSetupStatus').textContent='لا يوجد فتح سريع مفعّل.';return}
- if(!confirm('سيُعطّل فتح المفكرة بقفل الهاتف على هذا المتصفح. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟'))return;
+ const nativeMode=AnwarDeviceUnlock.nativeBridgeAvailable();
+ if(!nativeMode&&!AnwarDeviceUnlock.isConfigured()){$('vaultDeviceSetupStatus').textContent='لا يوجد فتح سريع مفعّل.';return}
+ if(!confirm(nativeMode?'سيُعطّل فتح الخزنة بقفل Android على هذا الجهاز فقط. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟':'سيُعطّل فتح المفكرة بقفل الهاتف على هذا المتصفح. لن تتأثر الخزنة أو كلمة المرور الأساسية. هل تتابع؟'))return;
  try{
   if(AnwarDeviceUnlock.nativeBridgeAvailable()){
    AnwarDeviceUnlock.nativeDisable().then(()=>{
