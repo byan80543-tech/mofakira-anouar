@@ -304,13 +304,16 @@ function showVaultGate(mode,message){
  const nativeDeviceBridge=!!(deviceApi&&deviceApi.nativeBridgeAvailable());
  const trustedDeviceOrigin=!!(deviceApi&&deviceApi.isTrustedOrigin());
  const deviceConfigured=mode==='unlock'&&!nativeDeviceBridge&&!!(deviceApi&&deviceApi.isConfigured());
- const deviceSupported=mode==='unlock'&&(nativeDeviceBridge||!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported()));
+ // Keep the web device-unlock entry visible on the canonical origin even when this browser
+ // cannot complete WebAuthn PRF. The action then explains the limitation instead of
+ // silently routing the shield to password entry.
+ const deviceSupported=mode==='unlock'&&(nativeDeviceBridge||trustedDeviceOrigin);
  // Keep a direct recovery action visible when this trusted app context has lost
  // its local device wrapper. Rebinding verifies the master password first.
  deviceUnlock.hidden=!deviceSupported;
- deviceUnlock.textContent=nativeDeviceBridge?'فتح بنمط الهاتف أو رمزه':deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
- deviceUnlock.setAttribute('aria-label',nativeDeviceBridge?'فتح الخزنة بنمط الهاتف أو رمزه':deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعداد فتح الخزنة بقفل الهاتف');
- deviceUnlock.title=nativeDeviceBridge?'استخدم نمط الهاتف أو رمز PIN أو كلمة مرور قفل الجهاز لفتح الخزنة المشفرة.':'استخدم وسيلة قفل الجهاز المعتمدة لفتح الخزنة المشفرة.';
+ deviceUnlock.textContent=nativeDeviceBridge?'فتح بنمط الهاتف أو رمزه':deviceConfigured?'فتح بقفل الهاتف':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'إعداد قفل الهاتف':'قفل الهاتف غير مدعوم';
+ deviceUnlock.setAttribute('aria-label',nativeDeviceBridge?'فتح الخزنة بنمط الهاتف أو رمزه':deviceConfigured?'فتح الخزنة بقفل الهاتف':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'إعداد فتح الخزنة بقفل الهاتف':'التحقق بقفل الهاتف غير مدعوم في هذا المتصفح');
+ deviceUnlock.title=nativeDeviceBridge?'استخدم نمط الهاتف أو رمز PIN أو كلمة مرور قفل الجهاز لفتح الخزنة المشفرة.':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'استخدم اعتماد الجهاز الآمن لفتح الخزنة أو إعداده بعد التحقق بكلمة المرور الأساسية.':'هذا النطاق معتمد، لكن المتصفح لا يوفّر WebAuthn PRF اللازم لحماية مفتاح الخزنة. استخدم كلمة المرور الأساسية أو متصفحًا متوافقًا.';
  fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
  passwordFields.hidden=deviceConfigured&&deviceSupported;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);
@@ -756,8 +759,9 @@ async function unlockVaultWithDevice(){
   return;
  }
  if(!deviceApi.isConfigured()){
-  if(deviceApi.isTrustedOrigin()&&deviceApi.supported()){
-   openVaultDeviceSetupDialog();
+  if(deviceApi.isTrustedOrigin()){
+   if(deviceApi.supported())openVaultDeviceSetupDialog();
+   else $('vaultError').textContent='هذا هو نطاق مفكرة أنوار المعتمد، لكن المتصفح الحالي لا يدعم WebAuthn PRF اللازم لفتح الخزنة بقفل الجهاز. استخدم كلمة المرور الأساسية، أو افتح الموقع بمتصفح يدعم مصادقة الجهاز الآمنة.';
    return;
   }
   $('vaultError').textContent='لا يوجد اعتماد صالح لفتح الهاتف في هذه البيئة. استخدم كلمة المرور الأساسية ثم راجع إعداد فتح الهاتف.';
@@ -2967,7 +2971,7 @@ document.addEventListener('click',e=>{
   const deviceApi=globalThis.AnwarDeviceUnlock;
   const trustedDeviceUnlock=!!(deviceApi&&deviceApi.isTrustedOrigin()&&deviceApi.supported());
   if(vaultGateMode==='unlock'&&deviceApi&&(
-   deviceApi.nativeBridgeAvailable()||trustedDeviceUnlock
+   deviceApi.nativeBridgeAvailable()||!!(deviceApi&&deviceApi.isTrustedOrigin())
   )){
    unlockVaultWithDevice();
   }else{
