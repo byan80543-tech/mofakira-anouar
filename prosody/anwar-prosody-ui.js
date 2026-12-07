@@ -1,4 +1,4 @@
-import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
+import { analyzePoemWithLearning, getProsodyLearningRuntimeStatus } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 
 const sadrInput = document.querySelector("#sadr");
@@ -6,6 +6,25 @@ const ajuzInput = document.querySelector("#ajuz");
 const poemInput = document.querySelector("#poem");
 const results = document.querySelector("#results");
 const analyzeButton = document.querySelector("#analyze-poem");
+const levelFill = document.querySelector(".level-fill");
+const levelTrack = document.querySelector(".level-track");
+
+async function refreshLevelIndicator() {
+  try {
+    const status = await getProsodyLearningRuntimeStatus();
+    const books = status.books || [];
+    const progress = books.reduce((sum, book) => {
+      if (!Number.isFinite(book.expectedPageCount) || book.expectedPageCount <= 0) return sum;
+      return sum + Math.min(1, Math.max(0, book.pagesRead / book.expectedPageCount));
+    }, 0);
+    const percent = Math.round((progress / 7) * 100);
+    levelFill.style.width = percent + "%";
+    levelTrack.setAttribute("aria-valuenow", String(percent));
+  } catch {
+    levelFill.style.width = "0%";
+  }
+}
+
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -152,3 +171,5 @@ function scheduleAnalysis() {
 sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);
+
+refreshLevelIndicator();
