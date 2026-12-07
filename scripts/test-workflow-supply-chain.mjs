@@ -107,6 +107,28 @@ assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no package or shared assets changed');
+const androidGradle = read('android/app/build.gradle.kts');
+const sharedAssetMappings = [
+  ['include("index.html")', "'*.html'"],
+  ['include("*.js")', "'*.js'"],
+  ['include("*.css")', "'*.css'"],
+  ['include("*.webmanifest")', "'*.webmanifest'"],
+  ['include("*.json")', "'*.json'"],
+  ['include("*.png")', "'*.png'"],
+  ['include("*.jpg")', "'*.jpg'"],
+  ['include("*.jpeg")', "'*.jpeg'"],
+  ['include("*.svg")', "'*.svg'"],
+  ['include("*.webp")', "'*.webp'"],
+  ['include("_headers")', "'_headers'"],
+  ['include("assets/**")', "'assets/**'"],
+  ['include("vendor/**")', "'vendor/**'"],
+  ['include("workers/**")', "'workers/**'"],
+  ['include("functions/**")', "'functions/**'"]
+];
+for (const [gradleInput, releaseScope] of sharedAssetMappings) {
+  assert.ok(androidGradle.includes(gradleInput), `Android must bundle shared asset input: ${gradleInput}`);
+  assert.ok(androidRelease.includes(releaseScope), `Android release change detection must watch bundled asset input: ${releaseScope}`);
+}
 assert.match(androidRelease, /startswith\("android-v"\)/,
   'Android release comparison must ignore unrelated application releases');
 assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
