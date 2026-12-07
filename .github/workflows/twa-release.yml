@@ -280,6 +280,12 @@ jobs:
               with env_path.open("a", encoding="utf-8") as handle:
                   handle.write(f"{name}<<{delimiter}\n{value}\n{delimiter}\n")
 
+          # GitHub only masks values registered as repository secrets. These
+          # normalized values may differ from the original secret text, so
+          # explicitly register them before later steps expose their env.
+          print(f"::add-mask::{store_password}")
+          print(f"::add-mask::{key_password}")
+
           append_secret("ANWAR_TWA_STORE_PASSWORD_NORMALIZED", store_password)
           append_secret("ANWAR_TWA_KEY_PASSWORD_NORMALIZED", key_password)
           mode = "labelled credential file" if labelled else "single-line password"
