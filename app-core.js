@@ -308,8 +308,9 @@ function showVaultGate(mode,message){
  // Keep a direct recovery action visible when this trusted app context has lost
  // its local device wrapper. Rebinding verifies the master password first.
  deviceUnlock.hidden=!deviceSupported;
- deviceUnlock.textContent=nativeDeviceBridge||deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
- deviceUnlock.setAttribute('aria-label',nativeDeviceBridge||deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعداد فتح الخزنة بقفل الهاتف');
+ deviceUnlock.textContent=nativeDeviceBridge?'فتح بنمط الهاتف أو رمزه':deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
+ deviceUnlock.setAttribute('aria-label',nativeDeviceBridge?'فتح الخزنة بنمط الهاتف أو رمزه':deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعداد فتح الخزنة بقفل الهاتف');
+ deviceUnlock.title=nativeDeviceBridge?'استخدم نمط الهاتف أو رمز PIN أو كلمة مرور قفل الجهاز لفتح الخزنة المشفرة.':'استخدم وسيلة قفل الجهاز المعتمدة لفتح الخزنة المشفرة.';
  fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
  passwordFields.hidden=deviceConfigured&&deviceSupported;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);

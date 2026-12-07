@@ -66,7 +66,7 @@ await installEvent.promise;
 assert.equal(skipWaitingCalled,false,'install waits for user approval instead of calling skipWaiting');
 assert.equal(store.get(absolute('./index.html'))?.body,'cached:./index.html','install precaches the local HTML shell');
 assert.equal(store.get(absolute('./manifest.webmanifest'))?.body,'cached:./manifest.webmanifest','install precaches the web manifest');
-assert.equal(store.get(absolute('./app-core.js'))?.body,'cached:./app-core.js','install precaches the deferred main application bundle for offline startup');
+assert.equal(store.get(absolute('./app-core.js?v=20261207-52'))?.body,'cached:./app-core.js?v=20261207-52','install precaches the current deferred main application bundle for offline startup');
 assert.equal(store.get(absolute('./twa-native-bridge.js'))?.body,'cached:./twa-native-bridge.js','install precaches the verified TWA native bridge for offline permission and schedule sync');
 assert.equal(store.has(absolute('./poetry-dictation.js')),false,'install does not precache the inactive writing dictation controller');
 assert.equal(store.get(absolute('./tasbih-controller.js'))?.body,'cached:./tasbih-controller.js','install precaches the standalone tasbih controller for offline use');
@@ -78,7 +78,7 @@ assert.equal(store.get(absolute('./toolbar-back-navigation.js'))?.body,'cached:.
 assert.equal(store.get(absolute('./api-gateway-config.js'))?.body,'cached:./api-gateway-config.js','install precaches the API gateway endpoint configuration for offline use');
 assert.equal(store.get(absolute('./click-guard.js'))?.body,'cached:./click-guard.js','install precaches the click-burst guard for offline use');
 assert.equal(store.get(absolute('./anwar-shield-3d.js?v=20261207-1'))?.body,'cached:./anwar-shield-3d.js?v=20261207-1','install precaches the notebook input threat gate for offline use');
-assert.equal(store.get(absolute('./anwar-i18n.js?v=20261206-2'))?.body,'cached:./anwar-i18n.js?v=20261206-2','install precaches the same locale controller revision as the HTML shell');
+assert.equal(store.get(absolute('./anwar-i18n.js?v=20261207-1'))?.body,'cached:./anwar-i18n.js?v=20261207-1','install precaches the same locale controller revision as the HTML shell');
 assert.equal(store.get(absolute('./anwar-behavior-sentinel.js'))?.body,'cached:./anwar-behavior-sentinel.js','install precaches the metadata-only behavior sentinel for offline use');
 assert.equal(store.get(absolute('./floating-panels.js'))?.body,'cached:./floating-panels.js','install precaches the floating tool panel controller for offline use');
 assert.equal(store.get(absolute('./floating-panels.css'))?.body,'cached:./floating-panels.css','install precaches the floating tool panel stylesheet for offline use');

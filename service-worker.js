@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v386 opens the prosody lab at its canonical trailing-slash route without an index.html redirect.
+ * v389 synchronizes the refreshed app-core URL and entry-gate localization across the offline shell.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
@@ -53,12 +53,12 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v386';
+const CACHE_NAME='anwar-shell-2026-12-07-v389';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
- './anwar-i18n.js?v=20261206-2',
- './anwar-i18n.css?v=20261206-1',
+ './anwar-i18n.js?v=20261207-1',
+ './anwar-i18n.css?v=20261207-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
  './anwar-tool-center.js?v=20261207-4',
@@ -79,7 +79,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js',
+ './app-core.js?v=20261207-52',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',

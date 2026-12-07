@@ -136,7 +136,11 @@
   const circle=doc.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx','12');circle.setAttribute('cy','12');circle.setAttribute('r','9');
   const path=doc.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18M4.9 6.5h14.2M4.9 17.5h14.2');
   svg.append(circle,path);button.appendChild(svg);
-  const theme=doc.getElementById('th');if(theme&&theme.parentNode)theme.parentNode.insertBefore(button,theme.nextSibling);
+  // Keep the language control inside the entry gate, directly above the password/device-authentication area.
+  // This removes the duplicate toolbar control and makes translation available before the visitor unlocks the notebook.
+  const gateCard=doc.querySelector('#vaultGate .vault-card');
+  const deviceUnlock=doc.getElementById('vaultDeviceUnlock');
+  if(gateCard)gateCard.insertBefore(button,deviceUnlock||doc.getElementById('vaultForm')||gateCard.firstChild);
   const dialog=doc.createElement('dialog');dialog.id='anwarLanguageDialog';dialog.className='anwar-language-dialog';dialog.setAttribute('aria-labelledby','anwarLanguageTitle');
   const title=doc.createElement('h2');title.id='anwarLanguageTitle';
   const languageLabel=doc.createElement('label');languageLabel.htmlFor='anwarLanguageSelect';

@@ -16,6 +16,10 @@ try{
  },countries);
  const html=`<!doctype html><html lang="ar" dir="rtl"><body>
   <header class="tb"><button id="th" type="button">theme</button></header>
+  <div id="vaultGate"><section class="vault-card"><h1 id="vaultTitle">خزنة مفكرة أنوار</h1><p id="vaultDescription">تحقق للمتابعة</p>
+   <button id="vaultDeviceUnlock" type="button" hidden>فتح بقفل الهاتف</button>
+   <form id="vaultForm"><div id="vaultPasswordFields"><label for="vaultPassword">عبارة المرور</label><input id="vaultPassword" type="password"></div></form>
+  </section></div>
   <input id="t" placeholder="عنوان الملاحظة"><input id="q" placeholder="ابحث">
   <button id="new">+ عمل جديد</button><button id="listMore">عرض المزيد</button>
   <dialog id="archiveDialog"><h2 id="archiveTitle">أرشيف أنوار</h2><div class="archive-heading"><p>أعمالك المحفوظة في مكان واحد</p></div>
@@ -56,6 +60,8 @@ try{
  assert.equal(await page.locator('#anwarLanguageSelect').inputValue(),'fr');
  assert.equal(await page.locator('#anwarCountrySelect').inputValue(),'FR');
  assert.equal(await page.locator('#t').getAttribute('placeholder'),'Titre de la note');
+ assert.equal(await page.locator('#vaultGate .vault-card #anwarLanguageButton').count(),1,'language selector is placed inside the vault entry card');
+ assert.equal(await page.locator('header #anwarLanguageButton').count(),0,'language selector is removed from the main toolbar');
  await page.locator('#anwarLanguageButton').click();
  await page.locator('#anwarLanguageSelect').selectOption('ja');
  await page.locator('#anwarCountrySelect').selectOption('JP');

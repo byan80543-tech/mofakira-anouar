@@ -74,4 +74,19 @@ assert.doesNotMatch(rescue,/localStorage\.setItem\('anwar_v1'/,'legacy recovery 
 const freshStart=core.slice(core.indexOf('async function startFreshNotebook(){'),rescueEnd);
 assert.doesNotMatch(freshStart,/localStorage\.setItem\('anwar_v1'/,'fresh notebook setup does not store plaintext starter data');
 
+
+assert.match(html,/<button id="vaultDeviceUnlock"[^>]*hidden>/,
+  'the existing device-authentication action remains available for the unlock state');
+const languageModule=fs.readFileSync(new URL('anwar-i18n.js',root),'utf8');
+assert.match(languageModule,/gateCard\.insertBefore\(button,deviceUnlock\|\|doc\.getElementById\('vaultForm'\)/,
+  'the language selector is mounted inside the entry gate before device/password authentication');
+assert.doesNotMatch(languageModule,/insertBefore\(button,theme\.nextSibling\)/,
+  'the language selector is no longer duplicated beside the main toolbar theme control');
+assert.match(fs.readFileSync(new URL('anwar-i18n.css',root),'utf8'),/#vaultGate \.language-toolbar-button/,
+  'the language icon has compact entry-gate styling');
+assert.match(core,/nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه'/,
+  'the packaged Android device-authentication action clearly identifies pattern/PIN unlock');
+assert.match(core,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock/,
+  'pattern/device authentication remains routed through the existing trusted Android/TWA bridge');
+
 console.log('Vault shield control tests passed.');
