@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import corpus from "./fixtures/mizan-al-dhahab-reference-corpus.json" with { type: "json" };
+import { readFile } from "node:fs/promises";
+
+const corpus = JSON.parse(await readFile(new URL("./fixtures/mizan-al-dhahab-reference-corpus.json", import.meta.url), "utf8"));
 import { FOOT_CATALOG, identifyMeters } from "./anwar-prosody-scanner.js";
 
 function expectedFootPattern(name) {
