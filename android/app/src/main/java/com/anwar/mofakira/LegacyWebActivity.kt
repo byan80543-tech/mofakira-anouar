@@ -26,6 +26,19 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
+import androidx.core.content.ContextCompat
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import java.security.KeyStore
+import java.security.SecureRandom
+import android.util.Base64
 import com.anwar.mofakira.alarm.PrayerAlarmScheduler
 import com.anwar.mofakira.alarm.PrayerRefreshWorker
 import com.anwar.mofakira.playback.AdhanPlaybackService
@@ -43,6 +56,9 @@ class LegacyWebActivity : Activity() {
     private var appUpdateManager: AppUpdateManager? = null
     private var unsupportedVoiceToastShown = false
     private var pendingWebMicrophoneRequest: PermissionRequest? = null
+    private var pendingVaultReply: JavaScriptReplyProxy? = null
+    private var pendingVaultAction: String? = null
+    private var pendingVaultPassword: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -147,6 +163,15 @@ class LegacyWebActivity : Activity() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(
                 webView,
+                "AnwarVaultBridge",
+                setOf(SITE_ORIGIN)
+            ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+                if (isMainFrame && sourceOrigin.toString().trimEnd('/') == SITE_ORIGIN) {
+                    message.data?.let { handleVaultBridgeMessage(it, replyProxy) }
+                }
+            }
+            WebViewCompat.addWebMessageListener(
+                webView,
                 "AnwarAdhanBridge",
                 setOf(SITE_ORIGIN)
             ) { _, message, sourceOrigin, isMainFrame, _ ->
@@ -163,6 +188,238 @@ class LegacyWebActivity : Activity() {
         }
 
         webView.loadUrl(SITE_URL)
+    }
+
+    private fun handleVaultBridgeMessage(payload: String, reply: JavaScriptReplyProxy) {
+        if (isFinishing || isDestroyed || payload.length > 20_000) {
+            replyVault(reply, "", false, "invalid_request", "تعذّر قبول طلب فتح الخزنة.")
+            return
+        }
+        val request = runCatching { org.json.JSONObject(payload) }.getOrNull()
+        if (request == null) {
+            replyVault(reply, "", false, "invalid_request", "طلب فتح الخزنة غير صالح.")
+            return
+        }
+        val id = request.optString("id").take(100)
+        val action = request.optString("action")
+        val body = request.optJSONObject("payload") ?: org.json.JSONObject()
+        if (id.isBlank() || id.any { it.isISOControl() }) {
+            replyVault(reply, id, false, "invalid_request", "معرّف الطلب غير صالح.")
+            return
+        }
+        when (action) {
+            "setup" -> {
+                val password = body.optString("password")
+                if (password.length !in 12..512) {
+                    replyVault(reply, id, false, "invalid_password", "كلمة المرور الأساسية غير صالحة.")
+                    return
+                }
+                beginVaultDeviceAuthentication("setup", password, reply, id)
+            }
+            "unlock" -> {
+                val prefs = getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE)
+                if (!prefs.contains(VAULT_UNLOCK_RECORD)) {
+                    replyVault(reply, id, false, "needs_setup", "اربط قفل الجهاز أولًا.")
+                    return
+                }
+                beginVaultDeviceAuthentication("unlock", null, reply, id)
+            }
+            "disable" -> {
+                getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE).edit()
+                    .remove(VAULT_UNLOCK_RECORD).commit()
+                runCatching {
+                    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                    if (store.containsAlias(VAULT_UNLOCK_KEY_ALIAS)) store.deleteEntry(VAULT_UNLOCK_KEY_ALIAS)
+                }
+                replyVault(reply, id, true)
+            }
+            else -> replyVault(reply, id, false, "invalid_action", "طلب فتح الخزنة غير معروف.")
+        }
+    }
+
+    private fun beginVaultDeviceAuthentication(
+        action: String,
+        password: String?,
+        reply: JavaScriptReplyProxy,
+        requestId: String
+    ) {
+        if (pendingVaultReply != null) {
+            replyVault(reply, requestId, false, "busy", "يوجد تحقق آخر قيد التنفيذ.")
+            return
+        }
+        val keyguard = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!keyguard.isDeviceSecure) {
+            replyVault(reply, requestId, false, "device_lock_missing", "فعّل نمطًا أو PIN أو كلمة مرور لقفل الهاتف أولًا.")
+            return
+        }
+        if (action == "setup") {
+            try { ensureVaultUnlockKey() } catch (_: Exception) {
+                replyVault(reply, requestId, false, "keystore_unavailable", "تعذّر تجهيز مفتاح Android Keystore. لم تتغير الخزنة.")
+                return
+            }
+        } else {
+            val store = runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }.getOrNull()
+            if (store == null || !store.containsAlias(VAULT_UNLOCK_KEY_ALIAS)) {
+                replyVault(reply, requestId, false, "key_unavailable", "مفتاح فتح الخزنة غير متاح. استخدم كلمة المرور الأساسية وأعد الربط.")
+                return
+            }
+        }
+        pendingVaultReply = reply
+        pendingVaultAction = action
+        pendingVaultPassword = password
+        pendingVaultRequestId = requestId
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            val prompt = BiometricPrompt(
+                this,
+                ContextCompat.getMainExecutor(this),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        super.onAuthenticationSucceeded(result)
+                        completeVaultDeviceAuthentication(true)
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        super.onAuthenticationError(errorCode, errString)
+                        completeVaultDeviceAuthentication(false, errString.toString())
+                    }
+                }
+            )
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(if (action == "setup") "ربط قفل الخزنة" else "فتح خزنة مفكرة أنوار")
+                .setSubtitle("تحقق بالبصمة أو استخدم نمط أو PIN أو كلمة مرور قفل الجهاز")
+                .setAllowedAuthenticators(authenticators)
+                .build()
+            prompt.authenticate(info)
+        } else {
+            val intent = keyguard.createConfirmDeviceCredentialIntent(
+                if (action == "setup") "ربط قفل الخزنة" else "فتح خزنة مفكرة أنوار",
+                "أدخل نمط أو PIN أو كلمة مرور قفل الجهاز للمتابعة"
+            )
+            if (intent == null) {
+                completeVaultDeviceAuthentication(false, "تعذّر استدعاء شاشة قفل الجهاز.")
+            } else {
+                startActivityForResult(intent, REQUEST_VAULT_DEVICE_AUTH)
+            }
+        }
+    }
+
+    private var pendingVaultRequestId: String = ""
+
+    private fun completeVaultDeviceAuthentication(success: Boolean, errorMessage: String = "") {
+        val reply = pendingVaultReply ?: return
+        val id = pendingVaultRequestId
+        val action = pendingVaultAction
+        val password = pendingVaultPassword
+        pendingVaultReply = null
+        pendingVaultAction = null
+        pendingVaultPassword = null
+        pendingVaultRequestId = ""
+        if (!success || action == null) {
+            replyVault(reply, id, false, "authentication_cancelled",
+                errorMessage.ifBlank { "لم يكتمل التحقق من قفل الجهاز." })
+            return
+        }
+        try {
+            when (action) {
+                "setup" -> {
+                    val secret = password ?: throw IllegalStateException("كلمة المرور غير متاحة.")
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.ENCRYPT_MODE, getVaultUnlockKey())
+                    cipher.updateAAD(VAULT_UNLOCK_AAD)
+                    val encrypted = cipher.doFinal(secret.toByteArray(Charsets.UTF_8))
+                    val iv = cipher.iv
+                    require(iv.size == 12)
+                    val record = JSONObject()
+                        .put("v", 1)
+                        .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                        .put("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                    val saved = getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE)
+                        .edit().putString(VAULT_UNLOCK_RECORD, record.toString()).commit()
+                    if (!saved) throw IllegalStateException("تعذّر حفظ اعتماد قفل الجهاز.")
+                    replyVault(reply, id, true)
+                }
+                "unlock" -> {
+                    val record = JSONObject(
+                        getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE)
+                            .getString(VAULT_UNLOCK_RECORD, null)
+                            ?: throw IllegalStateException("اعتماد قفل الجهاز غير موجود.")
+                    )
+                    require(record.optInt("v") == 1)
+                    val iv = Base64.decode(record.getString("iv"), Base64.NO_WRAP)
+                    val ciphertext = Base64.decode(record.getString("ciphertext"), Base64.NO_WRAP)
+                    require(iv.size == 12 && ciphertext.size in 16..4096)
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(
+                        Cipher.DECRYPT_MODE,
+                        getVaultUnlockKey(),
+                        GCMParameterSpec(128, iv)
+                    )
+                    cipher.updateAAD(VAULT_UNLOCK_AAD)
+                    val plain = cipher.doFinal(ciphertext).toString(Charsets.UTF_8)
+                    require(plain.length in 12..512)
+                    replyVault(reply, id, true, password = plain)
+                }
+            }
+        } catch (_: Exception) {
+            replyVault(reply, id, false, "vault_unlock_failed",
+                "تعذّر فتح الخزنة بقفل الجهاز. استخدم كلمة المرور الأساسية لإعادة الربط.")
+        }
+    }
+
+    private fun replyVault(
+        reply: JavaScriptReplyProxy,
+        id: String,
+        ok: Boolean,
+        code: String = "",
+        message: String = "",
+        password: String? = null
+    ) {
+        val response = JSONObject().put("id", id).put("ok", ok)
+        if (code.isNotBlank()) response.put("code", code)
+        if (message.isNotBlank()) response.put("message", message)
+        if (password != null) response.put("password", password)
+        runCatching { reply.postMessage(response.toString()) }
+    }
+
+    private fun ensureVaultUnlockKey() {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (store.containsAlias(VAULT_UNLOCK_KEY_ALIAS)) return
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val spec = KeyGenParameterSpec.Builder(
+            VAULT_UNLOCK_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setKeySize(256)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .setUserAuthenticationRequired(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            spec.setUserAuthenticationParameters(
+                VAULT_UNLOCK_AUTH_SECONDS,
+                KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            spec.setUserAuthenticationValidityDurationSeconds(VAULT_UNLOCK_AUTH_SECONDS)
+        }
+        generator.init(spec.build())
+        generator.generateKey()
+    }
+
+    private fun getVaultUnlockKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return store.getKey(VAULT_UNLOCK_KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException("مفتاح قفل الخزنة غير موجود.")
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VAULT_DEVICE_AUTH) {
+            completeVaultDeviceAuthentication(resultCode == Activity.RESULT_OK)
+        }
     }
 
     /**
@@ -475,5 +732,11 @@ class LegacyWebActivity : Activity() {
         private const val SITE_URL = "$SITE_ORIGIN/assets/www/index.html"
         private const val REQUEST_NOTIFICATIONS = 721
         private const val REQUEST_RECORD_AUDIO = 722
+        private const val REQUEST_VAULT_DEVICE_AUTH = 723
+        private const val VAULT_UNLOCK_PREFS = "anwar_web_vault_device_unlock_v1"
+        private const val VAULT_UNLOCK_RECORD = "wrapped_master_password"
+        private const val VAULT_UNLOCK_KEY_ALIAS = "anwar_web_vault_unlock_aes_gcm_v1"
+        private const val VAULT_UNLOCK_AUTH_SECONDS = 300
+        private const val VAULT_UNLOCK_AAD = "mofakira-anouar/web-vault-password/v1"
     }
 }
