@@ -45,11 +45,30 @@ function outputPathFor(repoPath) {
   return APP_BASE + repoPath;
 }
 
-const files = [...new Set(changed.map(outputPathFor).filter(Boolean))];
-if (!files.length) files.push(APP_BASE + "origin-manifest.json");
-if (files.length > 24) {
-  throw new Error("Too many changed production assets to verify safely in one release: " + files.length);
+// Always probe the entry page and the complete local prosody module graph.
+// These are user-facing routes and must remain reachable even when their files
+// were not part of the latest commit's diff.
+const productionProbePaths = [
+  APP_BASE + "index.html",
+  APP_BASE + "manifest.webmanifest",
+  APP_BASE + "service-worker.js",
+  APP_BASE + "prosody/index.html",
+  APP_BASE + "prosody/anwar-prosody-ui.js",
+  APP_BASE + "prosody/anwar-prosody-engine.js",
+  APP_BASE + "prosody/anwar-prosody-scanner.js",
+  APP_BASE + "prosody/anwar-meter-grammar.js",
+  APP_BASE + "prosody/anwar-prosody-runtime-learning.js",
+  APP_BASE + "prosody/anwar-prosody-learning.js",
+  APP_BASE + "prosody/anwar-prosody-mentor.js",
+  APP_BASE + "prosody/anwar-prosody-study-ledger.js",
+  APP_BASE + "prosody/anwar-prosody-evidence.js",
+  APP_BASE + "prosody/anwar-tashkeel.js"
+];
+const changedFiles = [...new Set(changed.map(outputPathFor).filter(Boolean))];
+if (changedFiles.length > 24) {
+  throw new Error("Too many changed production assets to verify safely in one release: " + changedFiles.length);
 }
+const files = [...new Set([...productionProbePaths, ...changedFiles])];
 
 const localHashes = new Map(files.map(outputPath => {
   const repoPath = outputPath.startsWith(APP_BASE)
