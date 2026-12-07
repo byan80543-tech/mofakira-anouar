@@ -107,7 +107,7 @@ assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no package or shared assets changed');
-const androidGradle = read('android/app/build.gradle.kts');
+const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
 const sharedAssetMappings = [
   ['include("index.html")', "'*.html'"],
   ['include("*.js")', "'*.js'"],
