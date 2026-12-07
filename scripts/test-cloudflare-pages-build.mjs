@@ -61,16 +61,37 @@ try {
     assert.equal(exists(path.join(dist, directory)), false, "development-only content must not be published: " + directory);
   }
 
-  for (const file of [
+  const prosodyReleaseFiles = [
     "prosody/index.html",
+    "prosody/anwar-prosody-ui.js",
     "prosody/anwar-prosody-engine.js",
     "prosody/anwar-prosody-scanner.js",
     "prosody/anwar-meter-grammar.js",
-    "prosody/anwar-prosody-ui.js",
-    "prosody/anwar-tashkeel.js",
-    "prosody/anwar-prosody-evidence.js"
-  ]) {
+    "prosody/anwar-prosody-runtime-learning.js",
+    "prosody/anwar-prosody-learning.js",
+    "prosody/anwar-prosody-mentor.js",
+    "prosody/anwar-prosody-study-ledger.js",
+    "prosody/anwar-prosody-evidence.js",
+    "prosody/anwar-tashkeel.js"
+  ];
+  for (const file of prosodyReleaseFiles) {
     assert.ok(exists(path.join(app, file)), "missing prosody release asset: " + file);
+  }
+
+  // Verify every same-directory ES module imported by the browser entry point
+  // is present in the sanitized Pages artifact, not merely in the source tree.
+  const prosodyUiPath = path.join(root, "prosody", "anwar-prosody-ui.js");
+  const prosodyUi = readFileSync(prosodyUiPath, "utf8");
+  const localImports = [...prosodyUi.matchAll(/\\bfrom\\s*["'](\\.\\/[^"']+)["']/gu)]
+    .map(match => match[1]);
+  assert.ok(localImports.length > 0, "prosody browser entry point must declare local modules");
+  for (const specifier of localImports) {
+    const sourceModule = path.resolve(path.dirname(prosodyUiPath), specifier);
+    const relativeModule = path.relative(root, sourceModule);
+    assert.ok(!relativeModule.startsWith("..") && !path.isAbsolute(relativeModule),
+      "prosody import must remain inside the repository: " + specifier);
+    assert.ok(exists(path.join(app, relativeModule)),
+      "missing imported prosody module in Pages artifact: " + specifier);
   }
 
   const manifest = JSON.parse(readFileSync(path.join(app, "manifest.webmanifest"), "utf8"));
