@@ -82,7 +82,7 @@ try {
   // is present in the sanitized Pages artifact, not merely in the source tree.
   const prosodyUiPath = path.join(root, "prosody", "anwar-prosody-ui.js");
   const prosodyUi = readFileSync(prosodyUiPath, "utf8");
-  const localImports = [...prosodyUi.matchAll(/\\bfrom\\s*["'](\\.\\/[^"']+)["']/gu)]
+  const localImports = [...prosodyUi.matchAll(/\bfrom\s*["'](\.\/[^"']+)["']/gu)]
     .map(match => match[1]);
   assert.ok(localImports.length > 0, "prosody browser entry point must declare local modules");
   for (const specifier of localImports) {
