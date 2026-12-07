@@ -21,16 +21,20 @@ const releaseWorkflow = read('.github/workflows/twa-release.yml');
 
 assert.doesNotThrow(() => new vm.Script(bridge, { filename: 'twa-native-bridge.js' }));
 assert.doesNotThrow(() => new vm.Script(prayer, { filename: 'prayer-times.js' }));
-assert.ok(releaseWorkflow.includes(`  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/twa-release.yml"`),
-  'a main-branch change to the TWA release workflow can start a signed package build');
-assert.ok(
-  releaseWorkflow.includes("github.event_name == 'push'") &&
-  releaseWorkflow.includes("github.ref == 'refs/heads/main'"),
-  'the release job explicitly authorizes its main-branch push trigger'
-);
+assert.ok(releaseWorkflow.includes('  workflow_dispatch:'),
+  'an explicit manual dispatch remains available for a controlled TWA release');
+assert.ok(releaseWorkflow.includes('  workflow_run:'),
+  'TWA production signing still follows the verified Pages deployment');
+assert.ok(!releaseWorkflow.includes('  push:\n    branches: [main]'),
+  'workflow-only edits cannot automatically start a signing job before credential rotation');
+assert.ok(!releaseWorkflow.includes("github.event_name == 'push'"),
+  'the release job does not authorize an automatic push-triggered signing path');
+const maskStore = releaseWorkflow.indexOf('print(f"::add-mask::{store_password}")');
+const maskKey = releaseWorkflow.indexOf('print(f"::add-mask::{key_password}")');
+const appendStore = releaseWorkflow.indexOf('append_secret("ANWAR_TWA_STORE_PASSWORD_NORMALIZED", store_password)');
+const appendKey = releaseWorkflow.indexOf('append_secret("ANWAR_TWA_KEY_PASSWORD_NORMALIZED", key_password)');
+assert.ok(maskStore >= 0 && maskKey > maskStore && appendStore > maskKey && appendKey > appendStore,
+  'both normalized signing passwords are masked before being exported to later build steps');
 const diffStart = releaseWorkflow.indexOf('if git diff --quiet');
 const releaseDiffDetector = releaseWorkflow.slice(diffStart, releaseWorkflow.indexOf('env:', diffStart));
 assert.ok(!releaseDiffDetector.includes("'.github/workflows/twa-release.yml'"),
