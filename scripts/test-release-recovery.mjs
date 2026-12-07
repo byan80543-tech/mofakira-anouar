@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const pages = read('.github/workflows/deploy-cloudflare-pages.yml');
+const android = read('.github/workflows/android-release.yml');
+const quality = read('.github/workflows/quality.yml');
+const identity = read('PROJECT-IDENTITY.md');
+const recovery = read('RELEASE-RECOVERY.md');
+
+assert.match(pages, /workflow_run\.head_sha/);
+assert.match(pages, /github\.event\.workflow_run\.conclusion == 'success'/);
+assert.match(pages, /github\.event\.workflow_run\.head_branch == 'main'/);
+assert.match(android, /workflow_run\.name == 'Verify Anwar Notebook Cloudflare Pages deployment'/);
+assert.match(android, /workflow_run\.head_sha \|\| github\.sha/);
+assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/);
+assert.match(android, /MessageDigest|sha256sum/);
+assert.match(android, /versionCode/);
+assert.match(identity, /بيانات نسخة الويب تُحفظ/);
+assert.match(identity, /بيانات تطبيق Android الأصلي تُحفظ/);
+assert.match(recovery, /لا تستخدم force-push/);
+assert.match(recovery, /لا يمكن تثبيت APK أقدم/);
+assert.match(recovery, /لا يغيّر إصدار Android المنشور/);
+assert.match(recovery, /لا يتراجع عن نشر الويب/);
+assert.match(quality, /node scripts\/test-release-recovery\.mjs/);
+
+console.log('Independent release recovery safeguards passed: exact-source Pages gate, Android signing gate, package integrity, isolated rollback procedures and independent data stores.');
