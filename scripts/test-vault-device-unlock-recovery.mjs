@@ -67,7 +67,7 @@ assert.match(html,/vault-device-unlock\.js\?v=20261207-1/,
  'the PRF credential format remains unchanged while the helper cache key is refreshed');
 assert.match(worker,/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/, 
  'the service-worker shell cache uses a versioned release identifier');
-assert.match(worker,/'\.\/app-core\.js'/,
+assert.match(worker,/'\.\/app-core\.js\?v=20261207-52'/,
  'the offline shell still precaches the main application bundle');
 
 console.log('PWA device-unlock recovery and safe re-bind tests passed.');
