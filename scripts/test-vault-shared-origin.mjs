@@ -86,11 +86,12 @@ for (const [host,options] of [
   assert.equal(blocked.values.has('anwar_vault_device_unlock_v1'),true,host);
 }
 
-assert.ok(appCore.includes("const deviceSupported=mode==='unlock'&&(nativeDeviceBridge||!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported()));"),
- 'device unlock is allowed only through the injected native Android bridge or the exact trusted WebAuthn origin');
+assert.ok(appCore.includes("const deviceEntryAvailable=mode==='unlock'&&(nativeDeviceBridge||trustedDeviceOrigin);") &&
+ appCore.includes("const webDeviceSupported=!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported());"),
+ 'the entry remains visible only on the exact trusted origin while actual WebAuthn use still requires browser support');
 assert.ok(appCore.includes("const nativeDeviceBridge=!!(deviceApi&&deviceApi.nativeBridgeAvailable());"),
  'the native bridge is detected explicitly rather than weakening browser-origin trust checks');
-assert.ok(appCore.includes("deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured")&&appCore.includes("trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف'"),
- 'device management distinguishes the app-native path from browser origin restrictions');
+assert.ok(appCore.includes("deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured")&&appCore.includes("webDeviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'")&&appCore.includes("trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف'"),
+ 'device management distinguishes native unlock, supported web authentication and unsupported browsers');
 assert.ok(appCore.includes("const trustedOrigin=AnwarDeviceUnlock.isTrustedOrigin();"));
 console.log('Dedicated-origin device unlock tests passed.');

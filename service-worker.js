@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v389 synchronizes the refreshed app-core URL and entry-gate localization across the offline shell.
+ * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
@@ -53,7 +53,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v389';
+const CACHE_NAME='anwar-shell-2026-12-07-v391';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -79,7 +79,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261207-52',
+ './app-core.js?v=20261207-53',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',

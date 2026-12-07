@@ -14,15 +14,17 @@ function section(source,startMarker,endMarker){
 }
 
 const gate=section(core,'function showVaultGate(mode,message){','async function continueVaultAfterRecovery(){');
-assert.match(gate,/const deviceSupported=mode==='unlock'&&\(nativeDeviceBridge\|\|!!\(deviceApi&&trustedDeviceOrigin&&deviceApi\.supported\(\)\)\)/,
- 'device unlock and rebind actions are limited to the approved origin and supported WebAuthn contexts');
-assert.match(gate,/deviceUnlock\.hidden=!deviceSupported/,
+assert.match(gate,/const deviceEntryAvailable=mode==='unlock'&&\(nativeDeviceBridge\|\|trustedDeviceOrigin\)/,
+ 'the canonical web origin keeps its device-unlock entry visible even when the browser lacks WebAuthn PRF');
+assert.match(gate,/قفل الهاتف غير مدعوم/,
+ 'the entry explains when the trusted origin is open in a browser without the required device-authenticator support');
+assert.match(gate,/deviceUnlock\.hidden=!deviceEntryAvailable/,
  'a missing device wrapper does not hide the setup action on a supported trusted origin');
-assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه':deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
- 'the gate labels the action as unlock or setup according to the saved wrapper');
-assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceSupported/,
+assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه':deviceConfigured&&webDeviceSupported\?'فتح بقفل الهاتف':webDeviceSupported\?'إعداد قفل الهاتف':'قفل الهاتف غير مدعوم'/,
+ 'the gate distinguishes native unlock, configured web unlock, setup, and unsupported browser states');
+assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceEntryAvailable/,
  'the master-password fallback stays visible when no valid device wrapper is found');
-assert.match(gate,/fallbackToggle\.hidden=!\(deviceConfigured&&deviceSupported\)/,
+assert.match(gate,/fallbackToggle\.hidden=!\(deviceConfigured&&deviceEntryAvailable\)/,
  'the password fallback toggle only appears when device unlock is actually configured');
 
 const unlock=section(core,'async function unlockVaultWithDevice(){','function openVaultDeviceSetupDialog(){');
@@ -30,8 +32,8 @@ assert.match(unlock,/nativeBridgeAvailable\(\)[\s\S]*?nativeUnlockPassword\(\)[\
  'the device button opens safe re-enrollment when the local wrapper is missing');
 assert.match(unlock,/deviceApi\.unlockPassword\(\)/,
  'a configured wrapper still uses the existing WebAuthn PRF unlock');
-assert.match(unlock,/if\(!deviceApi\.isConfigured\(\)\)[\s\S]*?deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)[\s\S]*?openVaultDeviceSetupDialog\(\)/,
- 'the trusted TWA opens safe re-binding when its local PRF wrapper is missing');
+assert.match(unlock,/if\(!deviceApi\.isConfigured\(\)\)[\s\S]*?deviceApi\.isTrustedOrigin\(\)[\s\S]*?deviceApi\.supported\(\)[\s\S]*?openVaultDeviceSetupDialog\(\)[\s\S]*?WebAuthn PRF/,
+ 'the canonical web origin offers safe re-binding when supported and a clear fallback when WebAuthn PRF is unavailable');
 
 const setup=section(core,'function openVaultDeviceSetupDialog(){','async function submitVaultDeviceSetup(event){');
 assert.match(setup,/\$\('vaultDeviceSetupForm'\)\.hidden=!supported/,
@@ -67,7 +69,7 @@ assert.match(html,/vault-device-unlock\.js\?v=20261207-1/,
  'the PRF credential format remains unchanged while the helper cache key is refreshed');
 assert.match(worker,/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/, 
  'the service-worker shell cache uses a versioned release identifier');
-assert.match(worker,/'\.\/app-core\.js\?v=20261207-52'/,
+assert.match(worker,/'\.\/app-core\.js\?v=20261207-53'/,
  'the offline shell still precaches the main application bundle');
 
 console.log('PWA device-unlock recovery and safe re-bind tests passed.');

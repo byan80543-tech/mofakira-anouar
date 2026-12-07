@@ -18,10 +18,8 @@ const actionStart=core.indexOf("else if(id==='vaultShieldActivate'){");
 const actionEnd=core.indexOf("else if(id==='vaultLockBtn')",actionStart);
 assert.ok(actionStart>=0&&actionEnd>actionStart,'the click handler for the shield exists');
 const action=core.slice(actionStart,actionEnd);
-assert.match(action,/const trustedDeviceUnlock=!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)\)/,
-  'the shield recognizes supported device authentication on the exact trusted TWA origin');
-assert.match(action,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock[\s\S]*?unlockVaultWithDevice\(\)/,
-  'the shield routes supported TWA and packaged Android sessions into device unlock or safe re-binding');
+assert.match(action,/deviceApi\.nativeBridgeAvailable\(\)\|\|!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)\)[\s\S]*?unlockVaultWithDevice\(\)/,
+  'the shield always routes the canonical web origin into the device-unlock flow, which handles unsupported browsers explicitly');
 assert.match(action,/form\.requestSubmit\(\)/,
   'the shield submits the existing validated vault form');
 assert.match(action,/submitVaultForm\(null\)/,
@@ -86,7 +84,7 @@ assert.match(fs.readFileSync(new URL('anwar-i18n.css',root),'utf8'),/#vaultGate 
   'the language icon has compact entry-gate styling');
 assert.match(core,/nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه'/,
   'the packaged Android device-authentication action clearly identifies pattern/PIN unlock');
-assert.match(core,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock/,
-  'pattern/device authentication remains routed through the existing trusted Android/TWA bridge');
+assert.match(core,/deviceApi\.nativeBridgeAvailable\(\)\|\|!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)\)/,
+  'pattern/device authentication remains routed through the native Android bridge or canonical web-origin WebAuthn flow');
 
 console.log('Vault shield control tests passed.');
