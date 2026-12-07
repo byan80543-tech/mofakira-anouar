@@ -3,114 +3,107 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f5ef">
+  <meta name="theme-color" content="#ffffff">
   <title>الميزان العروضي – أنوار</title>
   <style>
-    :root { color-scheme: light; font-family: system-ui, -apple-system, "Noto Naskh Arabic", sans-serif; background: #f7f5ef; color: #24231f; }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 24px 16px 48px; }
-    main { width: min(900px, 100%); margin: 0 auto; }
-    header { margin-bottom: 22px; }
-    .header-title-row { display:flex; align-items:center; gap:10px; }
-    .header-title-row h1 { margin:0; }
-    .learning-lamp { display:inline-flex; align-items:center; justify-content:center; font-size:1.2rem; line-height:1; user-select:none; pointer-events:none; cursor:default; }
-    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.1rem); }
-    p { line-height: 1.8; }
-    .intro { color: #5f5b52; margin: 0; }
-    .notice { background: #fff8e8; border: 1px solid #ead9aa; border-radius: 12px; padding: 12px 14px; margin: 18px 0; line-height: 1.8; }
-    .panel { background: #fff; border: 1px solid #e5e1d8; border-radius: 16px; padding: 18px; margin: 14px 0; }
-    label { display: block; font-weight: 650; margin: 0 0 8px; }
-    textarea { width: 100%; min-height: 100px; resize: vertical; border: 1px solid #d8d3c8; border-radius: 10px; padding: 12px; font: inherit; font-size: 1.1rem; line-height: 1.9; background: #fffefa; }
-    textarea:focus { outline: 2px solid #8a7855; outline-offset: 2px; }
-    .field-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-    .field-label-row label { margin:0; }
-    .tashkeel-button { display:inline-flex; align-items:center; justify-content:center; min-width:38px; height:34px; padding:4px 9px; border:1px solid #d8d3c8; border-radius:9px; background:#fbfaf6; color:#3d4a3b; font:inherit; font-weight:700; }
-    .tashkeel-button span[aria-hidden="true"] { font-size:1.15rem; line-height:1; }
-    .tashkeel-button:disabled { opacity:.55; cursor:wait; }
-    .tashkeel-preview { margin-top:9px; padding:11px; border:1px solid #e1ddd3; border-radius:10px; background:#fbfaf6; }
-    .tashkeel-preview[hidden] { display:none; }
-    .tashkeel-preview-heading { margin:0 0 8px; font-weight:700; }
-    .tashkeel-suggestion { margin:0; padding:10px; border-radius:8px; background:#fff; font-size:1.12rem; line-height:2; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .tashkeel-apply { margin-top:10px; padding:8px 13px; background:#4c5a49; }
-    .rule-position { margin:4px 0; color:#5f5b52; font-size:.88rem; }
-    .rule-license-status { margin:4px 0; color:#526548; font-size:.88rem; font-weight:600; }
-    .rule-review-note { margin:4px 0; color:#805d37; font-size:.88rem; line-height:1.65; }
-    .rule-source-link { display:block; margin-top:5px; color:#526548; font-size:.88rem; text-decoration:underline; overflow-wrap:anywhere; }
-    .witness-card { border-top:1px solid #ebe7df; padding:12px 0; }
-    .witness-card:first-of-type { border-top:0; }
-    .witness-verse { margin:8px 0; line-height:2.1; font-size:1.04rem; }
-    .field + .field { margin-top: 16px; }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
-    button { border: 0; border-radius: 10px; background: #3d4a3b; color: white; padding: 11px 20px; font: inherit; font-weight: 650; cursor: pointer; }
-    button:focus-visible { outline: 3px solid #b79b5a; outline-offset: 2px; }
-    .hint { color: #706b61; font-size: .92rem; }
-    .result-title { font-size: 1.15rem; margin: 0 0 12px; }
-    .pattern { direction: ltr; text-align: left; overflow-wrap: anywhere; font: 700 1.15rem ui-monospace, monospace; letter-spacing: .12em; background: #f4f2ed; padding: 12px; border-radius: 10px; }
-    .candidate { border-top: 1px solid #ebe7df; padding: 12px 0; }
-    .candidate:first-child { border-top: 0; }
-    .candidate strong { font-size: 1.05rem; }
-    .feet { margin-top: 8px; color: #555148; line-height: 1.9; }
-    .issue { color: #8b3d2d; margin: 6px 0; line-height: 1.7; }
-    .muted { color: #777166; }
-    .reasoning { border-inline-start: 3px solid #8a7855; padding: 10px 12px; margin: 12px 0; background: #faf8f3; border-radius: 8px; line-height: 1.8; }
-    .foot-detail { border-top: 1px solid #ebe7df; padding: 9px 0; }
-    .foot-detail:first-child { border-top: 0; }
-    .rule-note { margin: 4px 0 0; color: #5f5b52; font-size: .92rem; line-height: 1.75; }
-    .rule-caution { margin: 4px 0 0; color: #80633e; font-size: .88rem; line-height: 1.7; }
-    .trace-details { margin-top: 12px; border-top: 1px solid #ebe7df; padding-top: 10px; }
-    .trace-details summary { cursor: pointer; font-weight: 650; }
-    .trace-list { max-height: 260px; overflow: auto; margin-top: 8px; }
-    .trace-item { direction: rtl; font-size: .9rem; margin: 4px 0; color: #5f5b52; }
-    .report-stats { line-height: 1.9; color: #5f5b52; }
-    .status-note { color: #80633e; font-size: .92rem; line-height: 1.8; }
-    footer { margin-top: 20px; color: #777166; font-size: .88rem; line-height: 1.8; }
-    @media (max-width: 560px) { body { padding: 16px 12px 32px; } .panel { padding: 14px; } }
+    :root{color-scheme:light;font-family:system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;background:#fff;color:#17233d}
+    *{box-sizing:border-box}
+    body{margin:0;background:#fff;min-height:100vh}
+    main{width:min(1120px,100%);margin:0 auto;padding:18px 20px 40px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 2px 18px;border-bottom:1px solid #e8edf5}
+    .topbar h1{font-size:clamp(1.35rem,3.5vw,2rem);margin:0;font-weight:750;letter-spacing:-.03em}
+    .top-icon{width:42px;height:42px;border:1px solid #e6ebf4;border-radius:13px;background:#f8faff;color:#1d3d78;font-size:1.25rem;display:grid;place-items:center}
+    .level-row{display:flex;align-items:center;gap:14px;max-width:520px;margin:18px auto 22px;padding:10px 15px;border:1px solid #e7ebf2;border-radius:999px;background:#fbfcff}
+    .level-label{font-weight:700;color:#31415f;white-space:nowrap}.lamp{font-size:1.25rem;filter:drop-shadow(0 2px 5px rgba(211,157,42,.28))}
+    .level-track{height:9px;flex:1;border-radius:99px;background:#e9edf4;overflow:hidden}
+    .level-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#9acb83,#3d9c62)}
+    .paper{background:#fff;border:1px solid #dfe5ee;border-radius:18px;box-shadow:0 8px 28px rgba(27,48,82,.055);overflow:hidden}
+    .paper-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #edf0f5;color:#73809a;font-size:.92rem}
+    .poem-grid{display:grid;grid-template-columns:1fr 1fr;min-height:230px}
+    .poem-column{padding:16px 22px 22px;min-width:0}
+    .poem-column+ .poem-column{border-inline-start:1px solid #e5eaf2}
+    .column-label{display:block;color:#75819a;font-size:.9rem;font-weight:650;margin-bottom:10px}
+    textarea{display:block;width:100%;min-height:190px;resize:vertical;border:0;outline:0;background:transparent;color:#17233d;font:500 clamp(1.1rem,2.6vw,1.55rem)/2.25 "Noto Naskh Arabic",system-ui,sans-serif;padding:2px 0;text-align:right}
+    textarea::placeholder{color:#b0b8c7}
+    textarea:focus{outline:0}
+    .paper-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #edf0f5;background:#fcfdff}
+    .quiet-note{font-size:.84rem;color:#8a94a6}
+    button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:10px 18px;font-weight:700}
+    .primary{background:#1f3f78;color:#fff;box-shadow:0 4px 10px rgba(31,63,120,.15)}
+    .secondary{background:#f0f3f8;color:#34435f}
+    button:focus-visible{outline:3px solid #d5b65f;outline-offset:2px}
+    #results{margin-top:18px;display:grid;gap:12px}
+    .verse-result{border:1px solid #e2e8f0;border-radius:15px;padding:15px 17px;background:#fff}
+    .verse-result.good{border-color:#b7dfc3;background:linear-gradient(180deg,#fbfffc,#fff)}
+    .verse-result.review{border-color:#f0c8c8;background:linear-gradient(180deg,#fffafa,#fff)}
+    .verse-result h2{margin:0 0 10px;font-size:1.02rem}
+    .status{display:inline-flex;align-items:center;gap:7px;font-weight:750}
+    .good .status{color:#21834b}.review .status{color:#a83b3b}
+    .verse-meta{margin:7px 0;color:#64718a;font-size:.91rem;line-height:1.8}
+    .scansion{direction:ltr;text-align:left;display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 6px;font:700 1.13rem/1.8 ui-monospace,monospace}
+    .scan-unit{min-width:19px;text-align:center;padding:1px 3px;border-radius:5px;color:#44536c;background:#f0f3f8}
+    .scan-unit.good{color:#14763d;background:#e8f7ed}
+    .scan-unit.error{color:#b42323;background:#ffe8e8;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+    .diagnostic{margin:9px 0 0;padding:10px 12px;border-radius:10px;background:#fff5f5;color:#8d3030;line-height:1.8}
+    .witness{margin-top:12px;padding:11px 13px;border-inline-start:3px solid #d7b35c;background:#fffaf0;border-radius:9px;line-height:1.9}
+    .witness small{display:block;color:#8a7040;margin-top:3px}
+    .witness a{color:#765d2d;font-size:.85rem}
+    .status-note{color:#68758b;line-height:1.8}
+    #poem{display:none}
+    footer{margin-top:20px;text-align:center;color:#a0a8b6;font-size:.82rem}
+    @media(max-width:640px){
+      main{padding:12px 10px 28px}
+      .topbar{padding-bottom:12px}
+      .level-row{margin:13px 4px 16px}
+      .paper{border-radius:14px}
+      .paper-heading{padding:11px 13px}
+      .poem-grid{min-height:260px}
+      .poem-column{padding:13px 11px 17px}
+      textarea{min-height:220px;font-size:1.12rem;line-height:2.1}
+      .paper-tools{padding:10px;align-items:stretch}
+      .paper-tools .primary{padding:10px 13px}
+      .quiet-note{font-size:.75rem}
+    }
+    @media(max-width:380px){.poem-column{padding-inline:8px}.column-label{font-size:.8rem}}
   </style>
 </head>
 <body>
 <main>
-  <header>
-    <div class="header-title-row">
-      <h1>الميزان العروضي – أنوار</h1>
-      <span class="learning-lamp" aria-hidden="true">💡</span>
-    </div>
-    <p class="intro">مختبر محلي لتقطيع الشعر العربي وفحص توافقه مع أوزان البحور.</p>
+  <header class="topbar">
+    <span class="top-icon" aria-hidden="true">⌂</span>
+    <h1>الميزان العروضي</h1>
+    <span class="top-icon" aria-hidden="true">⚙</span>
   </header>
 
-  <div class="notice">
-    مختبر محلي لتحليل النطق والتفعيلات وقرائن البحر. يشرح أسباب المطابقة ويعرض الاحتمالات المتعارضة، ولا يحوّل غياب التطابق إلى حكم بالكسر. لا تُرسل الأبيات إلى خادم.
+  <div class="level-row" aria-label="مستواك">
+    <span class="lamp" aria-hidden="true">💡</span><span class="level-label">مستواك</span>
+    <div class="level-track" role="progressbar" aria-label="مستواك" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="level-fill"></div>
+    </div>
   </div>
 
-  <section class="panel" aria-label="إدخال البيت">
-    <div class="field">
-      <div class="field-label-row"><label for="sadr">الصدر</label><button class="tashkeel-button" type="button" data-tashkeel-target="sadr" aria-label="تشكيل الصدر تلقائيًا" title="تشكيل الصدر محليًا"><span aria-hidden="true">تَ</span></button></div>
-      <textarea id="sadr" placeholder="اكتب الصدر مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
-      <div id="tashkeel-preview-sadr" class="tashkeel-preview" hidden></div>
+  <section class="paper" aria-label="صفحة كتابة القصيدة">
+    <div class="paper-heading"><span>مساحة القصيدة</span><span>اكتب أبياتك كما تكتب على الورق</span></div>
+    <div class="poem-grid">
+      <div class="poem-column">
+        <label class="column-label" for="sadr">الصدر</label>
+        <textarea id="sadr" placeholder="اكتب الشطر الأول هنا..." spellcheck="false" autocapitalize="off"></textarea>
+      </div>
+      <div class="poem-column">
+        <label class="column-label" for="ajuz">العجز</label>
+        <textarea id="ajuz" placeholder="اكتب الشطر الثاني هنا..." spellcheck="false" autocapitalize="off"></textarea>
+      </div>
     </div>
-    <div class="field">
-      <div class="field-label-row"><label for="ajuz">العجز</label><button class="tashkeel-button" type="button" data-tashkeel-target="ajuz" aria-label="تشكيل العجز تلقائيًا" title="تشكيل العجز محليًا"><span aria-hidden="true">تَ</span></button></div>
-      <textarea id="ajuz" placeholder="اكتب العجز مشكولًا قدر الإمكان..." spellcheck="false"></textarea>
-      <div id="tashkeel-preview-ajuz" class="tashkeel-preview" hidden></div>
-    </div>
-    <div class="field">
-      <label for="poem">القصيدة كاملة (اختياري)</label>
-      <textarea id="poem" placeholder="ضع كل بيت في سطر، وافصل الصدر عن العجز بالرمز ***" spellcheck="false"></textarea>
-    </div>
-    <div class="actions">
-      <button id="analyze" type="button">حلّل البيت</button>
-      <button id="analyze-poem" type="button">حلّل القصيدة</button>
-      <span class="hint">يمكن فحص شطر واحد بترك الحقل الآخر فارغًا.</span>
+    <textarea id="poem" aria-hidden="true" tabindex="-1"></textarea>
+    <div class="paper-tools">
+      <span class="quiet-note">كل سطر يقابل البيت الذي بجانبه</span>
+      <button id="analyze-poem" class="primary" type="button">تحليل الأبيات</button>
     </div>
   </section>
 
   <section id="results" aria-live="polite" aria-atomic="false"></section>
-  <section id="witnesses" class="panel" aria-label="شواهد شعرية موثقة"></section>
-
-  <footer>
-    يعمل التحليل والتشكيل داخل المتصفح. التشكيل اقتراح محلي لا يُدرج في البيت إلا باعتمادك. تغطي القواعد صورًا موثقة من البحور، ولا تحسم كل الروايات والعلل والضرورات؛ غياب التطابق لا يثبت الكسر.
-  </footer>
+  <footer>مساحة كتابة هادئة للقصيدة العربية</footer>
 </main>
-
 <script type="module" src="./anwar-prosody-ui.js"></script>
 </body>
 </html>

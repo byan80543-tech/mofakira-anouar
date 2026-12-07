@@ -138,8 +138,14 @@ const workerTimestamp = lastModifiedTimestamp('service-worker.js');
 const assetPattern = /['"](\.\/[^'"]+)['"]/g;
 for (const match of shellBlock[1].matchAll(assetPattern)) {
   const relativePath = path.normalize(match[1].split(/[?#]/, 1)[0].replace(/^\.\//, ''));
-  const modifiedDate = lastModifiedDate(relativePath);
-  const modifiedTimestamp = lastModifiedTimestamp(relativePath);
+  // A cached directory route (for example ./prosody/) is served by its
+  // index document. Do not treat unrelated test-file changes elsewhere in
+  // that directory as changes to the cached navigation response.
+  const routePath = fs.statSync(path.join(root, relativePath)).isDirectory()
+    ? path.join(relativePath, 'index.html')
+    : relativePath;
+  const modifiedDate = lastModifiedDate(routePath);
+  const modifiedTimestamp = lastModifiedTimestamp(routePath);
   if (cacheDate < modifiedDate) {
     staleShellAssets.push(relativePath + ' (changed ' + modifiedDate + '; shell ' + cacheDate + ')');
   }
