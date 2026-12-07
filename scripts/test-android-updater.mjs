@@ -54,7 +54,7 @@ assert.match(releaseWorkflow, /sha256sum/,
   'every published update must include its APK digest');
 assert.match(releaseWorkflow, /Decode the private release keystore/);
 assert.match(releaseWorkflow, /KEYSTORE_BASE64/);
-assert.match(releaseWorkflow, /test -s "\\$KEYSTORE_PATH"/,
+assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the private signing key must be decoded and verified before building');
 assert.ok(
   releaseWorkflow.indexOf('Decode the private release keystore')
