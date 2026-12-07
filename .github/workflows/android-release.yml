@@ -201,6 +201,7 @@ jobs:
             versionCode: Number(process.env.VERSION_CODE),
             apkAssetName: process.env.APK_NAME,
             sha256: process.env.SHA256,
+            sourceCommit: process.env.GITHUB_SHA,
             releaseNotes: 'تحديث مفكرة أنوار ' + process.env.VERSION_NAME + ' — تحسينات وإصلاحات معتمدة.'
           };
           fs.writeFileSync(
@@ -217,9 +218,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.package.outputs.tag }}
+          VERSION_CODE: ${{ steps.package.outputs.version_code }}
         run: |
+          set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Android version $TAG already exists. Increment versionCode in android/app/build.gradle.kts before publishing another installable update."
+            exit 1
+          fi
+
+          PUBLISHED_MAX_VERSION_CODE="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("android-v")) | .tagName | capture("-b(?<code>[0-9]+)$").code | tonumber] | max // 0')"
+          if [[ ! "$PUBLISHED_MAX_VERSION_CODE" =~ ^[0-9]+$ || ! "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not reliably compare the Android versionCode with prior releases."
+            exit 1
+          fi
+          if (( 10#$VERSION_CODE <= 10#$PUBLISHED_MAX_VERSION_CODE )); then
+            echo "::error::Android versionCode $VERSION_CODE must be greater than the highest published versionCode $PUBLISHED_MAX_VERSION_CODE."
             exit 1
           fi
 
