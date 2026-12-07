@@ -5,6 +5,7 @@
  */
 import { analyzeHemistich, analyzeVerse, analyzePoem } from "./anwar-prosody-engine.js";
 import { initializeProsodyLearningEngine, PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
+import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
 
 let learningInitialization;
 function getLearningInitialization() {
@@ -148,17 +149,27 @@ export function analyzeVerseWithLearning(sadr, ajuz, options = {}) {
 export async function analyzePoemWithLearning(verses, options = {}) {
   try {
     const context = await loadLearningContext();
-    const report = analyzePoem(verses, { ...options, learnedRules: context.learnedRules });
+    // Run local diacritization before scansion. The original text remains untouched.
+    const prepared = await prepareVersesWithTashkeel(verses);
+    const report = analyzePoem(prepared.verses, { ...options, learnedRules: context.learnedRules });
     if (report.status === "empty") return { ...report, learning: { status: "not-needed", applicableRuleCount: 0 } };
     const analyses = report.verses.map(item => ({
       ...item,
-      analysis: applyVerifiedProsodyKnowledge(item.analysis, context.snapshot, context.availability, context.progress)
+      analysis: applyVerifiedProsodyKnowledge(item.analysis, context.snapshot, context.availability, context.progress),
+      vocalization: prepared.suggestions[item.index] ?? null
     }));
     const applicableRuleCount = analyses.reduce((sum, item) => sum + (item.analysis.learning?.applicableRuleCount ?? 0), 0);
     const verifiedKnowledgeCount = context.snapshot?.verifiedKnowledge?.length ?? 0;
     return {
       ...report,
       verses: analyses,
+      tashkeel: {
+        model: "Ichkil v0.3.0",
+        status: prepared.suggestions.some(item => item.status === "suggested" || item.status === "partial")
+          ? "proposal-used"
+          : prepared.suggestions.some(item => item.status === "unavailable") ? "unavailable" : "not-needed",
+        explanation: "التشكيل الآلي اقتراح محلي مساعد؛ لا يغيّر النص الأصلي ولا يضيف قاعدة عروضية، وتظل سلامة الوزن خاضعة لقواعد الميزان ومراجعة الشاعر."
+      },
       learning: {
         status: context.availability,
         verifiedKnowledgeCount,
