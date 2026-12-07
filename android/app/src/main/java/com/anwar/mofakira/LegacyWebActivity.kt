@@ -204,7 +204,7 @@ class LegacyWebActivity : Activity() {
         val id = request.optString("id").take(100)
         val action = request.optString("action")
         val body = request.optJSONObject("payload") ?: org.json.JSONObject()
-        if (id.isBlank() || id.any { it.isISOControl() }) {
+        if (id.isBlank() || id.any { Character.isISOControl(it) }) {
             replyVault(reply, id, false, "invalid_request", "معرّف الطلب غير صالح.")
             return
         }
