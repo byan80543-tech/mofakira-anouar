@@ -101,7 +101,7 @@ assert.match(androidRelease, /workflow_run\.workflow_id == 422675085/,
   'signed Android release must trust only the reviewed Pages verification workflow');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
-assert.match(androidRelease, /needs: detect-release-changes/,
+assert.match(androidRelease, /needs:\\s*(?:detect-release-changes|\\n\\s*-\\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
