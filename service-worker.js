@@ -55,7 +55,7 @@ const CACHE_NAME='anwar-shell-2026-12-07-v382';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
- './anwar-i18n.js?v=20261206-1',
+ './anwar-i18n.js?v=20261206-2',
  './anwar-i18n.css?v=20261206-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
