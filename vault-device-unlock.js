@@ -200,8 +200,66 @@
   try{root.localStorage.removeItem(STORAGE_KEY);return true}
   catch(error){throw new Error('تعذّر إيقاف فتح الهاتف في التخزين المحلي.')}
  }
+
+ function nativeBridgeAvailable(){
+  const bridge=root.AnwarVaultBridge;
+  return !!(bridge&&typeof bridge.postMessage==='function');
+ }
+ const nativePending=new Map();
+ let nativeListenerInstalled=false;
+ function nativeRequest(action,payload={}){
+  if(!nativeBridgeAvailable())return Promise.reject(new Error('جسر قفل Android غير متاح في هذا الإصدار.'));
+  const bridge=root.AnwarVaultBridge;
+  if(!nativeListenerInstalled){
+   bridge.onmessage=event=>{
+    let response;
+    try{response=JSON.parse(String(event&&event.data||''))}catch(_error){return}
+    const pending=nativePending.get(String(response.id||''));
+    if(!pending)return;
+    nativePending.delete(String(response.id));
+    if(response.ok)pending.resolve(response);
+    else{
+     const error=new Error(String(response.message||'تعذّر التحقق بقفل Android.'));
+     error.code=String(response.code||'native_unlock_failed');
+     pending.reject(error);
+    }
+   };
+   nativeListenerInstalled=true;
+  }
+  const id='anwar-vault-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+  return new Promise((resolve,reject)=>{
+   const timer=root.setTimeout(()=>{
+    nativePending.delete(id);
+    reject(new Error('انتهت مهلة استجابة قفل Android. استخدم كلمة المرور الأساسية.'));
+   },20000);
+   nativePending.set(id,{
+    resolve:value=>{root.clearTimeout(timer);resolve(value)},
+    reject:error=>{root.clearTimeout(timer);reject(error)}
+   });
+   try{bridge.postMessage(JSON.stringify({id,action,payload}))}
+   catch(error){root.clearTimeout(timer);nativePending.delete(id);reject(new Error('تعذّر الاتصال بقفل Android.'))}
+  });
+ }
+ async function nativeProtectPassword(password){
+  if(typeof password!=='string'||Array.from(password).length<12||Array.from(password).length>128)throw new Error('عبارة المرور غير صالحة لربط قفل Android.');
+  await nativeRequest('setup',{password});
+  return true;
+ }
+ async function nativeUnlockPassword(){
+  const response=await nativeRequest('unlock');
+  if(typeof response.password!=='string'||Array.from(response.password).length<12)throw new Error('استجابة قفل Android غير صالحة.');
+  return response.password;
+ }
+ async function nativeDisable(){
+  await nativeRequest('disable');
+  return true;
+ }
  root.AnwarDeviceUnlock=Object.freeze({
   storageKey:STORAGE_KEY,
+  nativeBridgeAvailable,
+  nativeProtectPassword,
+  nativeUnlockPassword,
+  nativeDisable,
   isSharedGitHubPagesOrigin,
   isTrustedOrigin,
   supported,
