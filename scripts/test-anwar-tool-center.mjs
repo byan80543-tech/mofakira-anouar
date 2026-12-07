@@ -69,7 +69,7 @@ try {
   const prosodyTool = initial.catalog.find(tool => tool.id === 'prosody-meter');
   assert.ok(prosodyTool, 'the prosody laboratory must be discoverable in the internal tool catalog');
   assert.equal(prosodyTool.mode, 'page', 'the prosody tool must launch its standalone local page');
-  assert.equal(initial.prosodyUrl, 'https://example.test/mofakira-anouar/prosody/index.html', 'the prosody link must resolve inside the deployed app subpath');
+  assert.equal(initial.prosodyUrl, 'https://example.test/mofakira-anouar/prosody/', 'the prosody link must resolve inside the deployed app subpath');
   assert.ok(initial.catalog.length >= 70, 'the internal catalog must remain broad');
   assert.equal(initial.catalog.some(tool => tool.category === 'external' || tool.mode === 'external'), false, 'no external web-service tools may remain');
 
