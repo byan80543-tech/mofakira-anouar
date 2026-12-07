@@ -321,7 +321,7 @@ class NativeNotebookActivity : FragmentActivity() {
         pendingImportJson = null
         pendingSpeechEditor = null
         setContentView(TextView(this).apply {
-            text = "مفكرة أنوار\\nالمفكرة مقفلة. تحقق بالنمط أو رمز الجهاز للمتابعة."
+            text = "مفكرة أنوار\nالمفكرة مقفلة. تحقق بالنمط أو رمز الجهاز للمتابعة."
             textSize = 16f
             setTextColor(navy)
             gravity = Gravity.CENTER
