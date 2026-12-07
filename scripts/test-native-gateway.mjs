@@ -46,7 +46,7 @@ assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
 assert.match(gradle, /versionCode = 21/);
 assert.match(gradle, /versionName = "0.10.2"/);
-assert.match(gradle, /applicationIdSuffix = "\.preview\.v19"/);
+assert.match(gradle, /applicationIdSuffix = "\.preview\.v20"/);
 assert.match(workflow, /node scripts\/test-native-gateway\.mjs/);
 
 console.log('Native notebook landing, original service labels, native navigation and retired audio WebView registration are valid.');
