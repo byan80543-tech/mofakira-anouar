@@ -84,7 +84,7 @@ assert.doesNotMatch(languageModule,/insertBefore\(button,theme\.nextSibling\)/,
   'the language selector is no longer duplicated beside the main toolbar theme control');
 assert.match(fs.readFileSync(new URL('anwar-i18n.css',root),'utf8'),/#vaultGate \.language-toolbar-button/,
   'the language icon has compact entry-gate styling');
-assert.match(core,/nativeBridge\?'فتح بنمط الهاتف أو رمزه'/,
+assert.match(core,/nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه'/,
   'the packaged Android device-authentication action clearly identifies pattern/PIN unlock');
 assert.match(core,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock/,
   'pattern/device authentication remains routed through the existing trusted Android/TWA bridge');
