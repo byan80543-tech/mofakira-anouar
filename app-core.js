@@ -2969,7 +2969,6 @@ document.addEventListener('click',e=>{
  else if(id==='rescueReminderBtn'){toggleRescueReminder()}
  else if(id==='vaultShieldActivate'){
   const deviceApi=globalThis.AnwarDeviceUnlock;
-  const trustedDeviceUnlock=!!(deviceApi&&deviceApi.isTrustedOrigin()&&deviceApi.supported());
   if(vaultGateMode==='unlock'&&deviceApi&&(
    deviceApi.nativeBridgeAvailable()||!!(deviceApi&&deviceApi.isTrustedOrigin())
   )){
