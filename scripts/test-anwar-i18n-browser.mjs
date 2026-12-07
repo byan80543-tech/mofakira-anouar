@@ -85,5 +85,5 @@ try{
  const preference=await page.evaluate(()=>JSON.parse(localStorage.getItem('anwar.notebook.locale.v1')));
  assert.deepEqual(preference,{language:'ur',region:'PK'});
  assert.equal(await page.evaluate(()=>window.__countryFetchCount),1);
- console.log('Notebook localization browser tests passed: 16 languages, 249 country/territory choices, RTL/LTR and local persistence.');
+ console.log('Notebook localization browser tests passed: 16 languages, 248 country/territory choices (IL excluded from picker), RTL/LTR and local persistence.');
 }finally{await browser.close();}
