@@ -122,6 +122,16 @@ async function checkFile(outputPath, expectedHash) {
       if (!response.ok) {
         return { path: outputPath, status: response.status, matched: false, finalPath: currentUrl.pathname };
       }
+      const canonicalProsodyRoute = outputPath === APP_BASE + "prosody/";
+      if (canonicalProsodyRoute && currentUrl.pathname !== initialUrl.pathname) {
+        return {
+          path: outputPath,
+          status: response.status,
+          matched: false,
+          error: "canonical-prosody-route-redirected",
+          finalPath: currentUrl.pathname
+        };
+      }
       const bytes = new Uint8Array(await response.arrayBuffer());
       const actualHash = createHash("sha256").update(bytes).digest("hex");
       return {
