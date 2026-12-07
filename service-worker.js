@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v395 connects local Ichkil proposals to prosody analysis without changing source text.
+ * v396 refreshes the offline shell after the final Ichkil bridge, meter UI and reference-corpus validation updates.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * Bump CACHE_NAME for each published release so the approved worker precaches
@@ -54,7 +54,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v395';
+const CACHE_NAME='anwar-shell-2026-12-07-v396';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
