@@ -14,11 +14,11 @@ function section(source,startMarker,endMarker){
 }
 
 const gate=section(core,'function showVaultGate(mode,message){','async function continueVaultAfterRecovery(){');
-assert.match(gate,/const deviceSupported=mode==='unlock'&&!!\(deviceApi&&trustedDeviceOrigin&&deviceApi\.supported\(\)\)/,
+assert.match(gate,/const deviceSupported=mode==='unlock'&&\(nativeDeviceBridge\|\|!!\(deviceApi&&trustedDeviceOrigin&&deviceApi\.supported\(\)\)\)/,
  'device unlock and rebind actions are limited to the approved origin and supported WebAuthn contexts');
 assert.match(gate,/deviceUnlock\.hidden=!deviceSupported/,
  'a missing device wrapper does not hide the setup action on a supported trusted origin');
-assert.match(gate,/deviceUnlock\.textContent=deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
+assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\|\|deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
  'the gate labels the action as unlock or setup according to the saved wrapper');
 assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceSupported/,
  'the master-password fallback stays visible when no valid device wrapper is found');
@@ -26,7 +26,7 @@ assert.match(gate,/fallbackToggle\.hidden=!\(deviceConfigured&&deviceSupported\)
  'the password fallback toggle only appears when device unlock is actually configured');
 
 const unlock=section(core,'async function unlockVaultWithDevice(){','function openVaultDeviceSetupDialog(){');
-assert.match(unlock,/if\(!deviceApi\.isConfigured\(\)\)[\s\S]*?deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)[\s\S]*?openVaultDeviceSetupDialog\(\)/,
+assert.match(unlock,/nativeBridgeAvailable\(\)[\s\S]*?nativeUnlockPassword\(\)[\s\S]*?error\.code==='needs_setup'[\s\S]*?openVaultDeviceSetupDialog\(\)/,
  'the device button opens safe re-enrollment when the local wrapper is missing');
 assert.match(unlock,/deviceApi\.unlockPassword\(\)/,
  'a configured wrapper still uses the existing WebAuthn PRF unlock');
@@ -34,7 +34,7 @@ assert.match(unlock,/deviceApi\.unlockPassword\(\)/,
 const setup=section(core,'function openVaultDeviceSetupDialog(){','async function submitVaultDeviceSetup(event){');
 assert.match(setup,/\$\('vaultDeviceSetupForm'\)\.hidden=!supported/,
  'the setup form remains available for re-binding an existing configured device');
-assert.match(setup,/configured\?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف'/,
+assert.match(setup,/nativeMode\?'ربط قفل الهاتف':configured\?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف'/,
  'the dialog distinguishes initial setup from re-binding');
 assert.match(setup,/لن تتغير الخزنة أو الملاحظات/,
  'the user is told the vault and notes remain unchanged');
@@ -46,7 +46,9 @@ assert.ok(submit.indexOf('AnwarVaultCrypto.decryptEnvelope(password,vaultTemplat
  'an already-open vault still verifies the master password before re-binding');
 assert.ok(submit.indexOf('AnwarVaultCrypto.decryptEnvelope(password,JSON.parse(raw))')>=0,
  'a locked vault verifies the password against the existing encrypted primary or backup');
-assert.ok(submit.indexOf('await AnwarDeviceUnlock.protectPassword(password)')>
+assert.ok(submit.indexOf('await AnwarDeviceUnlock.nativeProtectPassword(password)')>=0 && submit.indexOf('await AnwarDeviceUnlock.protectPassword(password)')>=0,
+ 'Android uses the native Keystore wrapper while trusted browsers retain the existing PRF wrapper');
+assert.ok(submit.indexOf('AnwarDeviceUnlock.nativeProtectPassword(password)')>
  Math.max(submit.indexOf('AnwarVaultCrypto.decryptEnvelope(password,vaultTemplate)'),
           submit.indexOf('AnwarVaultCrypto.decryptEnvelope(password,JSON.parse(raw))')),
  'a new device wrapper is created only after the current password has decrypted the vault');
@@ -59,8 +61,8 @@ const appCorePreload=html.match(/<link rel="preload" href="([^"]*app-core[.]js[?
 const appCoreScript=html.match(/<script src="([^"]*app-core[.]js[?]v=[^"]+)" defer><\/script>/);
 assert.ok(appCorePreload&&appCoreScript&&appCorePreload[1]===appCoreScript[1],'the PWA shell preloads and executes the same cache-busted application bundle');
 // Keep this in sync with the separately versioned WebAuthn helper loaded by index.html.
-assert.match(html,/vault-device-unlock\.js\?v=20261126-2/,
- 'the existing PRF device helper and credential format remain unchanged');
+assert.match(html,/vault-device-unlock\.js\?v=20261207-1/,
+ 'the PRF credential format remains unchanged while the helper cache key is refreshed');
 assert.match(worker,/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/, 
  'the service-worker shell cache uses a versioned release identifier');
 assert.match(worker,/'\.\/app-core\.js'/,
