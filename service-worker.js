@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v393 refreshes the final paired-hemistich prosody page markup in the shared offline shell.
+ * v394 rebuilds the prosody shell after the final UI and regression-test updates.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * Bump CACHE_NAME for each published release so the approved worker precaches
@@ -54,7 +54,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v393';
+const CACHE_NAME='anwar-shell-2026-12-07-v394';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
