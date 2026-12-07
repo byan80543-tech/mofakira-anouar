@@ -345,14 +345,12 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(7), dp(7), dp(7), dp(7))
             background = rounded(intArrayOf(Color.rgb(8, 38, 76), Color.rgb(23, 77, 118)), 0)
         }
-        toolbar.addView(toolbarIconButton("🛡️", "قفل المفكرة وإعادة التحقق بالنمط") {
-            AlertDialog.Builder(this)
-                .setTitle("قفل المفكرة")
-                .setMessage("سيُقفل محتوى المفكرة الآن، ثم يطلب Android نمط الشاشة أو PIN أو كلمة المرور قبل عرضه مجددًا.")
-                .setNegativeButton("إلغاء", null)
-                .setPositiveButton("قفل وطلب النمط") { _, _ -> lockNotebookAndAuthenticate() }
-                .show()
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
+        toolbar.addView(
+            toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط") {
+                lockNotebookAndAuthenticate()
+            },
+            LinearLayout.LayoutParams(dp(39), dp(42))
+        )
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
