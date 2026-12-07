@@ -226,8 +226,12 @@ class LegacyWebActivity : Activity() {
                 beginVaultDeviceAuthentication("unlock", null, reply, id)
             }
             "disable" -> {
-                getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE).edit()
+                val cleared = getSharedPreferences(VAULT_UNLOCK_PREFS, MODE_PRIVATE).edit()
                     .remove(VAULT_UNLOCK_RECORD).commit()
+                if (!cleared) {
+                    replyVault(reply, id, false, "storage_unavailable", "تعذّر تعطيل اعتماد الهاتف. لم نحذف مفتاح الحماية.")
+                    return
+                }
                 runCatching {
                     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                     if (store.containsAlias(VAULT_UNLOCK_KEY_ALIAS)) store.deleteEntry(VAULT_UNLOCK_KEY_ALIAS)
