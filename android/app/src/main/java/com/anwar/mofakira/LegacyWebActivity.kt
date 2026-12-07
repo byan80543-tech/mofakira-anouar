@@ -43,6 +43,7 @@ import com.anwar.mofakira.alarm.PrayerAlarmScheduler
 import com.anwar.mofakira.alarm.PrayerRefreshWorker
 import com.anwar.mofakira.playback.AdhanPlaybackService
 import com.anwar.mofakira.playback.VoiceCatalog
+import org.json.JSONObject
 
 /**
  * Compatibility surface for the complete existing notebook.
@@ -716,6 +717,9 @@ class LegacyWebActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pendingVaultReply = null
+        pendingVaultPassword = null
+        pendingVaultAction = null
         appUpdateManager?.destroy()
         appUpdateManager = null
         if (::webView.isInitialized) {
