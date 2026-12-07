@@ -60,3 +60,14 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: node scripts/verify-cloudflare-pages-release.mjs
+
+      - name: Install pinned Playwright and Chromium for a real homepage smoke test
+        run: |
+          npm init -y
+          npm install --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+
+      - name: Diagnose original notebook runtime with and without Service Worker
+        env:
+          ANWAR_TARGET_URL: https://mofakira-anouar.pages.dev/mofakira-anouar/
+        run: node scripts/test-live-homepage-runtime.mjs
