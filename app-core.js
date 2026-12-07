@@ -308,8 +308,8 @@ function showVaultGate(mode,message){
  // Keep a direct recovery action visible when this trusted app context has lost
  // its local device wrapper. Rebinding verifies the master password first.
  deviceUnlock.hidden=!deviceSupported;
- deviceUnlock.textContent=deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
- deviceUnlock.setAttribute('aria-label',deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعادة إعداد فتح الخزنة بقفل الهاتف');
+ deviceUnlock.textContent=nativeDeviceBridge||deviceConfigured?'فتح بقفل الهاتف':'إعداد قفل الهاتف';
+ deviceUnlock.setAttribute('aria-label',nativeDeviceBridge||deviceConfigured?'فتح الخزنة بقفل الهاتف':'إعداد فتح الخزنة بقفل الهاتف');
  fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
  passwordFields.hidden=deviceConfigured&&deviceSupported;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);
@@ -785,7 +785,7 @@ function openVaultDeviceSetupDialog(){
  // registration leaves the existing device-unlock record and vault untouched.
  $('vaultDeviceSetupForm').hidden=!supported;
  $('vaultDeviceDisableBtn').hidden=!(nativeMode||configured);
- $('vaultDeviceSetupSubmit').textContent=configured?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف';
+ $('vaultDeviceSetupSubmit').textContent=nativeMode?'ربط قفل الهاتف':configured?'إعادة ربط قفل الهاتف':'تفعيل قفل الهاتف';
  const sharedOrigin=AnwarDeviceUnlock.isSharedGitHubPagesOrigin();
  const trustedOrigin=AnwarDeviceUnlock.isTrustedOrigin();
  $('vaultDeviceSetupStatus').textContent=nativeMode
