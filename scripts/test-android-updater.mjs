@@ -52,7 +52,16 @@ assert.match(releaseWorkflow, /gh release create/);
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);
 assert.match(releaseWorkflow, /sha256sum/,
   'every published update must include its APK digest');
-assert.match(releaseWorkflow, /if: steps\.signing\.outputs\.ready == 'true'/,
-  'no release is published before the owner configures the permanent signing key');
+assert.match(releaseWorkflow, /Decode the private release keystore/);
+assert.match(releaseWorkflow, /KEYSTORE_BASE64/);
+assert.match(releaseWorkflow, /test -s "\\$KEYSTORE_PATH"/,
+  'the private signing key must be decoded and verified before building');
+assert.ok(
+  releaseWorkflow.indexOf('Decode the private release keystore')
+    < releaseWorkflow.indexOf('Build the signed production APK')
+    && releaseWorkflow.indexOf('Build the signed production APK')
+      < releaseWorkflow.indexOf('Publish the update release'),
+  'the release key must be verified before the signed APK is built and published'
+);
 
 console.log('Android in-app update, package identity, SHA-256 verification, installer permission and signed release workflow checks passed.');
