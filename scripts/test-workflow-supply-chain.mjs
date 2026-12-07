@@ -107,6 +107,8 @@ assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no package or shared assets changed');
+assert.match(androidRelease, /startswith\("android-v"\)/,
+  'Android release comparison must ignore unrelated application releases');
 assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
   'Android release must reject reuse of a published version tag');
 assert.match(androidRelease, /Android update not published/,
