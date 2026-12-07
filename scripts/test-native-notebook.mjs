@@ -35,6 +35,10 @@ assert.match(activity, /createConfirmDeviceCredentialIntent/,
   'older Android versions use the system device-credential confirmation screen');
 assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
+assert.match(activity, /toolbarIconButton\\("🛡️", "قفل المفكرة وإعادة التحقق بالنمط"\\)[\\s\\S]*?lockNotebookAndAuthenticate\\(\\)/,
+  'the notebook shield explicitly locks the session and starts device re-authentication');
+assert.match(activity, /private fun lockNotebookAndAuthenticate\\(\\)[\\s\\S]*?notes\\.clear\\(\\)[\\s\\S]*?authenticateBeforeOpening\\(\\)/,
+  'manual shield locking clears in-memory notes before requesting the Android device credential');
 assert.doesNotMatch(activity, /WebView|https?:\/\//,
   'the native notebook has no remote or WebView dependency');
 
@@ -163,12 +167,12 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
 assert.match(legacy, /WebView/);
-assert.match(gradle, /versionCode = 20/);
-assert.ok(gradle.includes('versionName = "0.10.1"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.v19"/,
+assert.match(gradle, /versionCode = 21/);
+assert.ok(gradle.includes('versionName = "0.10.2"'));
+assert.match(gradle, /applicationIdSuffix = "\.preview.v20"/,
   'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 18<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 19<\/string>/);
 assert.match(releaseStrings, /<string name="app_name">مفكرة أنوار<\/string>/);
 assert.doesNotMatch(debugStrings, /التجريبية/);
 assert.match(workflow, /node scripts\/test-native-notebook\.mjs/);
