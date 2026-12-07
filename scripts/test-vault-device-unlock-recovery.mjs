@@ -30,6 +30,8 @@ assert.match(unlock,/nativeBridgeAvailable\(\)[\s\S]*?nativeUnlockPassword\(\)[\
  'the device button opens safe re-enrollment when the local wrapper is missing');
 assert.match(unlock,/deviceApi\.unlockPassword\(\)/,
  'a configured wrapper still uses the existing WebAuthn PRF unlock');
+assert.match(unlock,/if\(!deviceApi\.isConfigured\(\)\)[\s\S]*?deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)[\s\S]*?openVaultDeviceSetupDialog\(\)/,
+ 'the trusted TWA opens safe re-binding when its local PRF wrapper is missing');
 
 const setup=section(core,'function openVaultDeviceSetupDialog(){','async function submitVaultDeviceSetup(event){');
 assert.match(setup,/\$\('vaultDeviceSetupForm'\)\.hidden=!supported/,

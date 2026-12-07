@@ -18,8 +18,10 @@ const actionStart=core.indexOf("else if(id==='vaultShieldActivate'){");
 const actionEnd=core.indexOf("else if(id==='vaultLockBtn')",actionStart);
 assert.ok(actionStart>=0&&actionEnd>actionStart,'the click handler for the shield exists');
 const action=core.slice(actionStart,actionEnd);
-assert.match(action,/vaultPasswordFields'\)\.hidden[\s\S]*?unlockVaultWithDevice\(\)/,
-  'the shield uses the existing phone-unlock route when that route is displayed');
+assert.match(action,/const trustedDeviceUnlock=!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)\)/,
+  'the shield recognizes supported device authentication on the exact trusted TWA origin');
+assert.match(action,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock[\s\S]*?unlockVaultWithDevice\(\)/,
+  'the shield routes supported TWA and packaged Android sessions into device unlock or safe re-binding');
 assert.match(action,/form\.requestSubmit\(\)/,
   'the shield submits the existing validated vault form');
 assert.match(action,/submitVaultForm\(null\)/,
