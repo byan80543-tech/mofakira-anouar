@@ -89,9 +89,16 @@ jobs:
             '*.html' \
             '*.json' \
             '*.webmanifest' \
+            '*.png' \
+            '*.jpg' \
+            '*.jpeg' \
+            '*.svg' \
+            '*.webp' \
+            '_headers' \
             'assets/**' \
             'vendor/**' \
-            'workers/**'; then
+            'workers/**' \
+            'functions/**'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           else
