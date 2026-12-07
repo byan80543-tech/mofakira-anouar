@@ -111,6 +111,10 @@ assert.match(androidRelease, /startswith\("android-v"\)/,
   'Android release comparison must ignore unrelated application releases');
 assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
   'Android release must reject reuse of a published version tag');
+assert.match(androidRelease, /PUBLISHED_MAX_VERSION_CODE/,
+  'Android release must enforce a strictly increasing versionCode');
+assert.match(androidRelease, /sourceCommit: process\.env\.GITHUB_SHA/,
+  'Android update metadata must identify the exact source commit');
 assert.match(androidRelease, /Android update not published/,
   'missing Android signing secrets must be reported explicitly');
 assert.match(androidRelease, /publish-android-release:[\s\S]*?permissions:\n      contents: write/,
