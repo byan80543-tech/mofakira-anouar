@@ -18,7 +18,7 @@ assert.match(gate,/const deviceSupported=mode==='unlock'&&\(nativeDeviceBridge\|
  'device unlock and rebind actions are limited to the approved origin and supported WebAuthn contexts');
 assert.match(gate,/deviceUnlock\.hidden=!deviceSupported/,
  'a missing device wrapper does not hide the setup action on a supported trusted origin');
-assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\|\|deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
+assert.match(gate,/deviceUnlock\.textContent=nativeDeviceBridge\?'فتح بنمط الهاتف أو رمزه':deviceConfigured\?'فتح بقفل الهاتف':'إعداد قفل الهاتف'/,
  'the gate labels the action as unlock or setup according to the saved wrapper');
 assert.match(gate,/passwordFields\.hidden=deviceConfigured&&deviceSupported/,
  'the master-password fallback stays visible when no valid device wrapper is found');
