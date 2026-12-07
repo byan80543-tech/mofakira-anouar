@@ -88,9 +88,31 @@ assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use th
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const androidRelease = read('android-release.yml');
-assert.doesNotMatch(androidRelease, /\.github\/workflows\/android-release\.yml/, 'editing the release workflow alone must not publish a new APK');
-assert.match(androidRelease, /publish-android-release:\n    if: github\.repository == 'byan80543-tech\/mofakira-anouar' && github\.ref == 'refs\/heads\/main'\n    permissions:\n      contents: write/,
-  'Android signing/release permission must be scoped to main and its release job');
+assert.match(androidRelease, /workflow_run:[\\s\\S]*?Verify Anwar Notebook Cloudflare Pages deployment/,
+  'signed Android release must wait for the verified Cloudflare Pages deployment');
+assert.match(androidRelease, /workflow_run\\.conclusion == 'success'/,
+  'signed Android release must reject failed Pages verification');
+assert.match(androidRelease, /workflow_run\\.head_branch == 'main'/,
+  'signed Android release must be restricted to the main-branch deployment');
+assert.match(androidRelease, /workflow_run\\.repository\\.full_name == github\\.repository/);
+assert.match(androidRelease, /workflow_run\\.head_repository\\.full_name == github\\.repository/);
+assert.match(androidRelease, /workflow_run\\.path == '\\.github\\/workflows\\/deploy-cloudflare-pages\\.yml'/);
+assert.match(androidRelease, /workflow_run\\.workflow_id == 422675085/,
+  'signed Android release must trust only the reviewed Pages verification workflow');
+assert.doesNotMatch(androidRelease, /^  push:/m,
+  'signed Android release must not publish directly from an unverified push');
+assert.match(androidRelease, /needs: detect-release-changes/,
+  'signed Android release must depend on exact source-change detection');
+assert.match(androidRelease, /workflow_run\\.head_sha \\|\\| github\\.sha/,
+  'Android release must build the exact commit whose Pages deployment was verified');
+assert.match(androidRelease, /gh release list[\\s\\S]*?git diff --quiet/,
+  'Android release must avoid duplicate releases when no package or shared assets changed');
+assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
+  'Android release must reject reuse of a published version tag');
+assert.match(androidRelease, /Android update not published/,
+  'missing Android signing secrets must be reported explicitly');
+assert.match(androidRelease, /publish-android-release:[\\s\\S]*?permissions:\n      contents: write/,
+  'Android signing/release write permission must remain scoped to the release job');
 
 const twaRelease = read('twa-release.yml');
 assert.match(twaRelease, /workflow_run:[\s\S]*?Verify Anwar Notebook Cloudflare Pages deployment/,
