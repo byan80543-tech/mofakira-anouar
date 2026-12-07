@@ -174,6 +174,57 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     }
   });
 
+  function syncPoemInput() {
+    const left = sadrInput.value.split(/\r?\n/u);
+    const right = ajuzInput.value.split(/\r?\n/u);
+    const count = Math.max(left.length, right.length);
+    poemInput.value = Array.from({ length: count }, (_, index) => {
+      const sadr = (left[index] || "").trim();
+      const ajuz = (right[index] || "").trim();
+      return sadr || ajuz ? sadr + " *** " + ajuz : "";
+    }).filter(Boolean).join("\n");
+  }
+
+  sadrInput.addEventListener("input", syncPoemInput);
+  ajuzInput.addEventListener("input", syncPoemInput);
+
+  function renderScansion(container, analysis, matched) {
+    if (!analysis?.pattern) return;
+    const line = element("div", "scansion");
+    const pattern = [...analysis.pattern];
+    const differences = (analysis.identification?.nearMatches || [])
+      .slice(0, 1).flatMap(match => match.differences || []);
+    const errorIndexes = new Set(differences
+      .filter(diff => Number.isInteger(diff.actualIndex) && diff.type !== "missing-bit")
+      .map(diff => diff.actualIndex));
+    pattern.forEach((symbol, index) => {
+      const unit = element("span", "scan-unit" + (matched ? " good" : errorIndexes.has(index) ? " error" : ""), symbol);
+      line.append(unit);
+    });
+    container.append(line);
+  }
+
+  function renderCompactWitness(container, analysis) {
+    const candidate = analysis.candidates?.[0]
+      || analysis.sadr?.identification?.candidates?.[0]
+      || analysis.ajuz?.identification?.candidates?.[0];
+    if (!candidate) return;
+    const witness = PROSODY_WITNESSES.find(item => item.meterKey === candidate.key);
+    if (!witness) return;
+    const card = element("div", "witness");
+    card.append(element("strong", "", "شاهد من " + witness.poet + " — " + witness.meterName));
+    card.append(element("div", "", witness.sadr));
+    card.append(element("div", "", witness.ajuz));
+    const source = document.createElement("a");
+    source.href = witness.sourceUrl;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.textContent = "مصدر الشاهد";
+    card.append(element("small", "", witness.poemTitle));
+    card.append(source);
+    container.append(card);
+  }
+
   analyzePoemButton.addEventListener("click", async () => {
     results.replaceChildren();
     const verses = poemInput.value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map(line => {
@@ -212,29 +263,43 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
     }
     summary.append(element("p", "muted", report.caution || "التوافق الإحصائي قرينة مساعدة وليس حكمًا نهائيًا."));
     results.append(summary);
-    results.append(renderLearningImpact(report.learning));
 
     report.verses.forEach(item => {
-      const versePanel = element("section", "panel");
-      versePanel.append(element("h2", "result-title", "البيت " + (item.index + 1)));
-      versePanel.append(element("p", "muted", item.analysis.message));
-      if (item.analysis.learning?.applicableRuleCount) {
-        versePanel.append(element("p", "status-note", "أثر معرفة المصباح: " + item.analysis.learning.applicableRuleCount + " قاعدة موثقة انطبقت على هذا البيت."));
-      }
-      const names = (item.analysis.candidates || []).map(candidate => candidate.name);
-      if (names.length) {
-        versePanel.append(element("p", "feet",
-          (names.length === 1 ? "البحر المشترك: " : "البحور المحتملة: ") + names.join("، ")
-        ));
-      } else if (item.analysis.sadr.ready && item.analysis.ajuz.ready) {
-        versePanel.append(element("p", "status-note", "لم يظهر قالب مشترك في القاعدة الحالية؛ لا يثبت ذلك أن البيت مكسور."));
+      const analysis = item.analysis;
+      const matched = (analysis.candidates || []).length > 0;
+      const ready = analysis.sadr?.ready && analysis.ajuz?.ready;
+      const versePanel = element("article", "verse-result " + (matched ? "good" : "review"));
+      const heading = element("h2", "");
+      heading.append(element("span", "status", matched ? "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+      heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
+      versePanel.append(heading);
+
+      if (matched) {
+        const names = analysis.candidates.map(candidate => candidate.name);
+        versePanel.append(element("p", "verse-meta", "الوزن الموافق: " + names.join("، ")
+          + " — المطابقة ضمن القوالب الحالية، مع بقاء مراجعة النطق والرواية."));
+      } else if (ready) {
+        versePanel.append(element("p", "verse-meta", "لم يظهر بحر مشترك في القوالب المغطاة. العلامات الحمراء مواضع اختلاف صوتي تستحق المراجعة، وليست حكمًا قطعيًا بالكسر."));
       } else {
-        versePanel.append(element("p", "status-note", "يحتاج هذا البيت إلى استكمال التشكيل أو مراجعة النطق."));
+        versePanel.append(element("p", "verse-meta", "يلزم استكمال التشكيل أو مراجعة النطق قبل إصدار نتيجة."));
       }
-      if (item.analysis.sadr?.pattern) {
-        versePanel.append(element("p", "pattern", "الصدر: " + item.analysis.sadr.pattern));
-        versePanel.append(element("p", "pattern", "العجز: " + item.analysis.ajuz.pattern));
+
+      const sides = element("div", "");
+      sides.append(element("strong", "muted", "تقطيع الصدر"));
+      renderScansion(sides, analysis.sadr, matched);
+      sides.append(element("strong", "muted", "تقطيع العجز"));
+      renderScansion(sides, analysis.ajuz, matched);
+      versePanel.append(sides);
+
+      if (!matched && analysis.reasoning?.criticalReview?.findings?.length) {
+        const findings = analysis.reasoning.criticalReview.findings.slice(0, 4)
+          .map(finding => finding.side + "، الموضع " + finding.position + ": " + finding.description);
+        versePanel.append(element("div", "diagnostic", "مواضع تحتاج إلى فحص: " + findings.join("؛ ")));
+      } else if (matched) {
+        versePanel.append(element("p", "verse-meta", "لا تظهر مخالفة في المطابقة المشتركة الحالية."));
       }
+
+      renderCompactWitness(versePanel, analysis);
       results.append(versePanel);
     });
   });
