@@ -4,7 +4,18 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      # Android packages the shared web shell into the APK. Rebuild when any
+      # packaged web asset changes, not only when Kotlin sources change.
       - "android/**"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "*.webmanifest"
+      - "assets/**"
+      - "vendor/**"
+      - "workers/**"
+      - "functions/**"
       - "prayer-times.js"
       - "official-adhkar.js"
       - "scripts/generate-native-adhkar-catalog.mjs"
@@ -24,7 +35,18 @@ on:
   push:
     branches: [main]
     paths:
+      # Keep the downloadable debug APK aligned with the shared web shell.
       - "android/**"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "*.webmanifest"
+      - "assets/**"
+      - "vendor/**"
+      - "workers/**"
+      - "functions/**"
+      - ".github/workflows/build-anwar-android.yml"
       - "prayer-times.js"
       - "official-adhkar.js"
       - "scripts/generate-native-adhkar-catalog.mjs"
