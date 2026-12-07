@@ -44,6 +44,17 @@ function syncPoemInput() {
   }).filter(Boolean).join("\n");
 }
 
+function adoptSuggestedVocalization(index, suggestion) {
+  const left = sadrInput.value.split(/\\r?\\n/u);
+  const right = ajuzInput.value.split(/\\r?\\n/u);
+  left[index] = suggestion.suggestedSadr;
+  right[index] = suggestion.suggestedAjuz;
+  sadrInput.value = left.join("\\n");
+  ajuzInput.value = right.join("\\n");
+  syncPoemInput();
+  analyzePoem();
+}
+
 function renderScansion(container, analysis, matched) {
   if (!analysis?.pattern) return;
   const line = element("div", "scansion");
@@ -90,7 +101,7 @@ function renderVerse(item) {
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
-  heading.append(element("span", "status", matched ? "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+  const autoVocalized = Boolean(item.vocalization?.changed);\n  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
 
@@ -102,6 +113,21 @@ function renderVerse(item) {
     card.append(element("p", "verse-meta", "لم يظهر بحر مشترك في القوالب المغطاة. العلامات الحمراء مواضع اختلاف صوتي تستحق الفحص، ولا تعني وحدها ثبوت الكسر."));
   } else {
     card.append(element("p", "verse-meta", "يلزم استكمال التشكيل أو مراجعة النطق قبل إصدار نتيجة."));
+  }
+
+  if (item.vocalization?.changed) {
+    const suggestion = element("div", "tashkeel-suggestion");
+    suggestion.append(element("strong", "", "اقتراح التشكيل الآلي — لم يُغيّر نصك"));
+    suggestion.append(element("p", "", "الصدر: " + item.vocalization.suggestedSadr));
+    suggestion.append(element("p", "", "العجز: " + item.vocalization.suggestedAjuz));
+    suggestion.append(element("p", "verse-meta", "استُخدم هذا الاقتراح داخليًا للمساعدة في فحص الوزن. قد يخطئ النموذج في السياق الشعري؛ راجع الحركات قبل اعتمادها."));
+    const accept = element("button", "secondary", "اعتماد التشكيل في النص");
+    accept.type = "button";
+    accept.addEventListener("click", () => adoptSuggestedVocalization(item.index, item.vocalization));
+    suggestion.append(accept);
+    card.append(suggestion);
+  } else if (item.vocalization?.status === "unavailable" || item.vocalization?.status === "partial") {
+    card.append(element("p", "verse-meta", "تعذر استكمال التشكيل الآلي لهذا البيت؛ بقي نصك كما كتبته ولم يُصدر المحرك حكمًا قطعيًا."));
   }
 
   const sadrLabel = element("strong", "muted", "تقطيع الصدر");
@@ -146,7 +172,7 @@ async function analyzePoem() {
   }
 
   analyzeButton.disabled = true;
-  results.replaceChildren(element("p", "status-note", "جارٍ فحص الأبيات…"));
+  results.replaceChildren(element("p", "status-note", "جارٍ فحص الأبيات والتشكيل محليًا عند الحاجة… قد يستغرق التحميل الأول للنموذج وقتًا إضافيًا."));
   try {
     const report = await analyzePoemWithLearning(verses);
     if (sequence !== analysisSequence) return;
