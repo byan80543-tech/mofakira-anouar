@@ -180,11 +180,12 @@ jobs:
         run: node scripts/test-admin-session-revocation.mjs
       - name: Check live API gateway smoke probe syntax
         run: node --check scripts/test-live-api-gateway.mjs
-      - name: Check Cloudflare Pages build and release verifier syntax
+      - name: Check Cloudflare Pages build, release verifier and live homepage diagnostic syntax
         run: |
           bash -n scripts/build-cloudflare-pages.sh
           node --check scripts/verify-cloudflare-pages-release.mjs
           node --check scripts/test-cloudflare-pages-build.mjs
+          node --check scripts/test-live-homepage-runtime.mjs
       - name: Test sanitized Cloudflare Pages production artifact
         run: node scripts/test-cloudflare-pages-build.mjs
 
