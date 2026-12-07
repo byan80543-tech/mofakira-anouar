@@ -2962,7 +2962,10 @@ document.addEventListener('click',e=>{
  else if(id==='restoreRescueBtn'){openRescueRestorePicker()}
  else if(id==='rescueReminderBtn'){toggleRescueReminder()}
  else if(id==='vaultShieldActivate'){
-  if(vaultGateMode==='unlock'&&$('vaultPasswordFields').hidden&&globalThis.AnwarDeviceUnlock&&AnwarDeviceUnlock.isConfigured()){
+  const deviceApi=globalThis.AnwarDeviceUnlock;
+  if(vaultGateMode==='unlock'&&deviceApi&&(
+   deviceApi.nativeBridgeAvailable()||($('vaultPasswordFields').hidden&&deviceApi.isConfigured())
+  )){
    unlockVaultWithDevice();
   }else{
    const form=$('vaultForm');
