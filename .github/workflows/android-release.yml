@@ -89,9 +89,16 @@ jobs:
             '*.html' \
             '*.json' \
             '*.webmanifest' \
+            '*.png' \
+            '*.jpg' \
+            '*.jpeg' \
+            '*.svg' \
+            '*.webp' \
+            '_headers' \
             'assets/**' \
             'vendor/**' \
-            'workers/**'; then
+            'workers/**' \
+            'functions/**'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           else
@@ -99,9 +106,42 @@ jobs:
             echo "Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  publish-android-release:
+  verify-android-signing:
     needs: detect-release-changes
     if: needs.detect-release-changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.signing.outputs.ready }}
+    steps:
+      - name: Check release signing setup before provisioning Android tools
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANWAR_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The signed Android update was not published because one or more ANWAR_RELEASE_* secrets are not configured."
+            {
+              echo "### Android update not published"
+              echo "The verified source passed the release gate, but the signed APK was not created."
+              echo "Configure the four ANWAR_RELEASE_* Actions secrets described in android/README.md before expecting an installable native Android update."
+              echo "The web deployment and TWA release are separate deliverables and are not rolled back by this missing signing setup."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish-android-release:
+    needs:
+      - detect-release-changes
+      - verify-android-signing
+    if: >-
+      needs.detect-release-changes.outputs.build == 'true' &&
+      needs.verify-android-signing.outputs.ready == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -131,30 +171,7 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Check one-time release signing setup
-        id: signing
-        shell: bash
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANWAR_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_KEY_PASSWORD }}
-        run: |
-          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::The signed Android update was not published because one or more ANWAR_RELEASE_* secrets are not configured."
-            {
-              echo "### Android update not published"
-              echo "The verified source passed the release gate, but the signed APK was not created."
-              echo "Configure the four ANWAR_RELEASE_* Actions secrets described in android/README.md before expecting an installable native Android update."
-              echo "The web deployment and TWA release are separate deliverables and are not rolled back by this missing signing setup."
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Decode the private release keystore
-        if: steps.signing.outputs.ready == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANWAR_RELEASE_KEYSTORE_BASE64 }}
         run: |
@@ -166,7 +183,6 @@ jobs:
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build the signed production APK
-        if: steps.signing.outputs.ready == 'true'
         env:
           ANWAR_RELEASE_STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
           ANWAR_RELEASE_KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
@@ -174,7 +190,6 @@ jobs:
         run: gradle -p android assembleRelease
 
       - name: Prepare APK and verified update metadata
-        if: steps.signing.outputs.ready == 'true'
         id: package
         shell: bash
         env:
@@ -216,7 +231,6 @@ jobs:
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Refuse to overwrite an existing Android version
-        if: steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.package.outputs.tag }}
@@ -239,7 +253,6 @@ jobs:
           fi
 
       - name: Publish the update release
-        if: steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

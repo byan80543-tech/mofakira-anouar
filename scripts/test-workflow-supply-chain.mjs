@@ -101,12 +101,34 @@ assert.match(androidRelease, /workflow_run\.workflow_id == 422675085/,
   'signed Android release must trust only the reviewed Pages verification workflow');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
-assert.match(androidRelease, /needs: detect-release-changes/,
+assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose Pages deployment was verified');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no package or shared assets changed');
+const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
+const sharedAssetMappings = [
+  ['include("index.html")', "'*.html'"],
+  ['include("*.js")', "'*.js'"],
+  ['include("*.css")', "'*.css'"],
+  ['include("*.webmanifest")', "'*.webmanifest'"],
+  ['include("*.json")', "'*.json'"],
+  ['include("*.png")', "'*.png'"],
+  ['include("*.jpg")', "'*.jpg'"],
+  ['include("*.jpeg")', "'*.jpeg'"],
+  ['include("*.svg")', "'*.svg'"],
+  ['include("*.webp")', "'*.webp'"],
+  ['include("_headers")', "'_headers'"],
+  ['include("assets/**")', "'assets/**'"],
+  ['include("vendor/**")', "'vendor/**'"],
+  ['include("workers/**")', "'workers/**'"],
+  ['include("functions/**")', "'functions/**'"]
+];
+for (const [gradleInput, releaseScope] of sharedAssetMappings) {
+  assert.ok(androidGradle.includes(gradleInput), `Android must bundle shared asset input: ${gradleInput}`);
+  assert.ok(androidRelease.includes(releaseScope), `Android release change detection must watch bundled asset input: ${releaseScope}`);
+}
 assert.match(androidRelease, /startswith\("android-v"\)/,
   'Android release comparison must ignore unrelated application releases');
 assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
@@ -117,6 +139,12 @@ assert.match(androidRelease, /sourceCommit: process\.env\.SOURCE_COMMIT/,
   'Android update metadata must identify the exact source commit');
 assert.match(androidRelease, /Android update not published/,
   'missing Android signing secrets must be reported explicitly');
+assert.match(androidRelease, /verify-android-signing:[\s\S]*?Check release signing setup before provisioning Android tools/,
+  'Android signing prerequisites must be checked in a lightweight preflight job');
+assert.match(androidRelease, /publish-android-release:[\s\S]*?needs:[\s\S]*?- verify-android-signing[\s\S]*?needs\.verify-android-signing\.outputs\.ready == 'true'/,
+  'the privileged APK build job must run only after signing preflight succeeds');
+assert.doesNotMatch(androidRelease, /Check one-time release signing setup/,
+  'the privileged release job must not repeat a late signing check after provisioning tools');
 assert.match(androidRelease, /publish-android-release:[\s\S]*?permissions:\n      contents: write/,
   'Android signing/release write permission must remain scoped to the release job');
 
