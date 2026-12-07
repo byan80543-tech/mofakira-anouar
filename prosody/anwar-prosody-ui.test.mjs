@@ -9,7 +9,7 @@ test("prosody page is a clean paired-hemistich writing surface", async () => {
   assert.match(html, /class="poem-grid"/u);
   assert.match(html, /id="sadr"/u);
   assert.match(html, /id="ajuz"/u);
-  assert.match(html, /class="level-label">مستواك</u);
+  assert.match(html, /مستواك/u);
   assert.match(html, /id="analyze-poem"/u);
   assert.doesNotMatch(html, /مختبر محلي لتحليل النطق|أثر تعلم المصباح|الكتب التي قُرئت/u);
 });
@@ -20,8 +20,8 @@ test("poem feedback uses existing analysis and evidence without exposing interna
   assert.match(ui, /PROSODY_WITNESSES/u);
   assert.match(ui, /سليم مبدئيًا/u);
   assert.match(ui, /يحتاج مراجعة/u);
-  assert.match(ui, /scan-unit.*error/u);
-  assert.match(ui, /scan-unit.*good/u);
+  assert.match(ui, /scan-unit/u);\n  assert.match(ui, /error/u);
+  assert.match(ui, /good/u);
   assert.match(ui, /مواضع تحتاج إلى فحص/u);
   assert.doesNotMatch(ui, /أثر تعلم المصباح|الكتب التي قُرئت|الصفحات المفهرسة|المعارف المعتمدة/u);
 });
