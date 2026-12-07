@@ -781,6 +781,7 @@ function openVaultDeviceSetupDialog(){
  const configured=!nativeMode&&AnwarDeviceUnlock.isConfigured();
  const supported=nativeMode||AnwarDeviceUnlock.supported();
  $('vaultDeviceSetupPassword').value='';
+ $('vaultDeviceSetupExplanation').textContent=nativeMode?'سيطلب Android تأكيد قفل الشاشة. أدخل النمط أو PIN أو كلمة مرور الجهاز؛ لن نقرأ رسم النمط أو نخزنه.':'سيطلب المتصفح تحقق الهاتف الآمن، مثل قفل الشاشة أو البصمة بحسب إعداد جهازك. لا يقرأ الموقع رسم القفل ولا يخزنه.';
  // Permit re-binding without first deleting the old wrapper. A failed new
  // registration leaves the existing device-unlock record and vault untouched.
  $('vaultDeviceSetupForm').hidden=!supported;
@@ -789,7 +790,7 @@ function openVaultDeviceSetupDialog(){
  const sharedOrigin=AnwarDeviceUnlock.isSharedGitHubPagesOrigin();
  const trustedOrigin=AnwarDeviceUnlock.isTrustedOrigin();
  $('vaultDeviceSetupStatus').textContent=nativeMode
-  ?'سيُحفظ اعتماد فتح الخزنة مشفرًا بمفتاح Android Keystore محمي بقفل الشاشة. أدخل كلمة المرور الأساسية الحالية، ثم أكمل تحقق النمط أو PIN أو البصمة. لن تتغير الخزنة أو نسختها الاحتياطية.'
+  ?'سيُحفظ اعتماد فتح الخزنة مشفرًا بمفتاح Android Keystore محمي بقفل الشاشة. أدخل كلمة المرور الأساسية الحالية، ثم أكمل تحقق النمط أو PIN أو كلمة مرور الجهاز. لن تتغير الخزنة أو نسختها الاحتياطية.'
   :configured
    ?supported
     ?'الفتح بقفل الهاتف مفعّل. لإصلاحه أو ربطه مجددًا، أدخل عبارة المرور الأساسية الحالية. لن تتغير الخزنة أو الملاحظات؛ سيُستبدل سجل فتح الهاتف فقط بعد نجاح التحقق.'
