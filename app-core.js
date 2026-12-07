@@ -319,7 +319,7 @@ function showVaultGate(mode,message){
  passwordFields.hidden=deviceConfigured&&deviceEntryAvailable;
  deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceEntryAvailable&&!deviceConfigured);
  deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured
-  ?deviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'
+  ?webDeviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'
   :trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف';
  if(disableEncryption)disableEncryption.hidden=true;
  if(cancelSetup)cancelSetup.hidden=true;
