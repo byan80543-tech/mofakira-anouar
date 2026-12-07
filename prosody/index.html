@@ -14,7 +14,7 @@
     .topbar h1{font-size:clamp(1.35rem,3.5vw,2rem);margin:0;font-weight:750;letter-spacing:-.03em}
     .top-icon{width:42px;height:42px;border:1px solid #e6ebf4;border-radius:13px;background:#f8faff;color:#1d3d78;font-size:1.25rem;display:grid;place-items:center}
     .level-row{display:flex;align-items:center;gap:14px;max-width:520px;margin:18px auto 22px;padding:10px 15px;border:1px solid #e7ebf2;border-radius:999px;background:#fbfcff}
-    .level-label{font-weight:700;color:#31415f;white-space:nowrap}
+    .level-label{font-weight:700;color:#31415f;white-space:nowrap}.lamp{font-size:1.25rem;filter:drop-shadow(0 2px 5px rgba(211,157,42,.28))}
     .level-track{height:9px;flex:1;border-radius:99px;background:#e9edf4;overflow:hidden}
     .level-fill{height:100%;width:56%;border-radius:99px;background:linear-gradient(90deg,#9acb83,#3d9c62)}
     .paper{background:#fff;border:1px solid #dfe5ee;border-radius:18px;box-shadow:0 8px 28px rgba(27,48,82,.055);overflow:hidden}
@@ -78,7 +78,7 @@
   </header>
 
   <div class="level-row" aria-label="مستواك">
-    <span class="level-label">مستواك</span>
+    <span class="lamp" aria-hidden="true">💡</span><span class="level-label">مستواك</span>
     <div class="level-track" role="progressbar" aria-label="مستواك" aria-valuemin="0" aria-valuemax="100">
       <div class="level-fill"></div>
     </div>
