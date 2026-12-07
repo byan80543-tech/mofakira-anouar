@@ -18,6 +18,7 @@ test("the hidden bridge diacritizes unvocalized hemistichs before meter analysis
   assert.deepEqual(result.verses, [["كَتَبَ الشَّاعِرُ", "ثُمَّ أَتَمَّ الْبَيْتَ"]]);
   assert.equal(result.suggestions[0].status, "suggested");
   assert.equal(result.suggestions[0].changed, true);
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
 });
 
 test("the bridge leaves already-vocalized text untouched and does not load the model", async () => {
@@ -30,6 +31,7 @@ test("the bridge leaves already-vocalized text untouched and does not load the m
   assert.equal(loaded, false);
   assert.deepEqual(result.verses, source);
   assert.equal(result.suggestions[0].status, "already-vocalized");
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
 });
 
 test("model failure preserves the poet's original text for cautious review", async () => {
@@ -40,4 +42,49 @@ test("model failure preserves the poet's original text for cautious review", asy
   assert.deepEqual(result.verses, source);
   assert.equal(result.suggestions[0].status, "unavailable");
   assert.equal(result.suggestions[0].originalSadr, source[0][0]);
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+});
+
+test("an incomplete non-empty model output is not passed to the meter scanner", async () => {
+  const source = [["كتب الشاعر", "ثم أتم البيت"]];
+  const result = await prepareVersesWithTashkeel(source, async () => ({
+    revision: "test-model",
+    async diacritize(text) {
+      return text === "كتب الشاعر" ? "كَتَبَ الشاعر" : "ثُمَّ أَتَمَّ الْبَيْتَ";
+    }
+  }));
+
+  assert.equal(result.suggestions[0].status, "partial");
+  assert.equal(result.suggestions[0].changed, true);
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+  assert.deepEqual(result.verses, source);
+  assert.equal(result.suggestions[0].suggestedSadr, "كَتَبَ الشاعر");
+  assert.match(result.suggestions[0].message, /لم يُستخدم/u);
+});
+
+test("a complete proposal is rejected atomically if the other hemistich remains incomplete", async () => {
+  const source = [["مُتَفَاعِلُنْ", "كتب الشاعر"]];
+  const result = await prepareVersesWithTashkeel(source, async () => ({
+    revision: "test-model",
+    async diacritize() {
+      return "كَتَبَ الشاعر";
+    }
+  }));
+
+  assert.equal(result.suggestions[0].status, "partial");
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+  assert.deepEqual(result.verses, source);
+});
+
+test("an empty model output cannot silently become a successful unchanged proposal", async () => {
+  const source = [["كتب الشاعر", "ثم أتم البيت"]];
+  const result = await prepareVersesWithTashkeel(source, async () => ({
+    async diacritize() {
+      return "";
+    }
+  }));
+
+  assert.equal(result.suggestions[0].status, "partial");
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+  assert.deepEqual(result.verses, source);
 });

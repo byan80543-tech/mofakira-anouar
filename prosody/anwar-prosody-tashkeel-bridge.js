@@ -16,6 +16,10 @@ function splitVerse(verse) {
   return { sadr: "", ajuz: "" };
 }
 
+function isCompleteProposal(original, proposed) {
+  return !needsDiacritization(original) || inspectVocalization(proposed).ready;
+}
+
 export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine) {
   const originals = verses.map(splitVerse);
   const required = originals.some(item => needsDiacritization(item.sadr) || needsDiacritization(item.ajuz));
@@ -28,7 +32,8 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         originalAjuz: item.ajuz,
         suggestedSadr: item.sadr,
         suggestedAjuz: item.ajuz,
-        changed: false
+        changed: false,
+        usedForAnalysis: true
       }))
     };
   }
@@ -46,6 +51,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         suggestedSadr: item.sadr,
         suggestedAjuz: item.ajuz,
         changed: false,
+        usedForAnalysis: false,
         message: error?.message || "تعذر تشغيل محرك التشكيل المحلي."
       }))
     };
@@ -61,30 +67,48 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       suggestedSadr: item.sadr,
       suggestedAjuz: item.ajuz,
       changed: false,
+      usedForAnalysis: false,
       model: engine.revision || "local-tashkeel"
     };
+
     for (const side of ["sadr", "ajuz"]) {
       const original = item[side];
       if (!needsDiacritization(original)) continue;
       try {
-        const suggested = await engine.diacritize(original);
-        if (typeof suggested === "string" && suggested.trim()) {
-          result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = suggested;
-          result.changed ||= suggested !== original;
+        const proposed = await engine.diacritize(original);
+        if (typeof proposed === "string" && proposed.trim()) {
+          result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
+          result.changed ||= proposed !== original;
         } else {
           result.status = "partial";
+          result.message = "لم يُنتج النموذج تشكيلًا صالحًا لهذا الشطر.";
         }
       } catch (error) {
         result.status = "partial";
         result.message = error?.message || "تعذر تشكيل أحد الشطرين.";
       }
     }
-    if (!result.changed && result.status === "suggested") result.status = "unchanged";
+
+    const sadrComplete = isCompleteProposal(item.sadr, result.suggestedSadr);
+    const ajuzComplete = isCompleteProposal(item.ajuz, result.suggestedAjuz);
+    result.usedForAnalysis = sadrComplete && ajuzComplete;
+
+    if (!result.usedForAnalysis) {
+      // Never mix a complete proposal with an incomplete one in the same verse.
+      // Keep the entire original verse for scansion and show proposals separately.
+      result.status = "partial";
+      result.message ||= "التشكيل المقترح غير مكتمل؛ لم يُستخدم في فحص الوزن.";
+    } else if (!result.changed) {
+      result.status = "unchanged";
+    }
+
     suggestions.push(result);
   }
 
   return {
-    verses: suggestions.map(item => [item.suggestedSadr, item.suggestedAjuz]),
+    verses: suggestions.map((item, index) => item.usedForAnalysis
+      ? [item.suggestedSadr, item.suggestedAjuz]
+      : [originals[index].sadr, originals[index].ajuz]),
     suggestions
   };
 }

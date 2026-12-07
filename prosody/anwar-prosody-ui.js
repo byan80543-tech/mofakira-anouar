@@ -45,6 +45,7 @@ function syncPoemInput() {
 }
 
 function adoptSuggestedVocalization(index, suggestion) {
+  if (!suggestion?.usedForAnalysis) return;
   const left = sadrInput.value.split(/\r?\n/u);
   const right = ajuzInput.value.split(/\r?\n/u);
   left[index] = suggestion.suggestedSadr;
@@ -101,7 +102,7 @@ function renderVerse(item) {
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
-  const autoVocalized = Boolean(item.vocalization?.changed);
+  const autoVocalized = Boolean(item.vocalization?.usedForAnalysis && item.vocalization?.changed);
   heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
@@ -118,14 +119,21 @@ function renderVerse(item) {
 
   if (item.vocalization?.changed) {
     const suggestion = element("div", "tashkeel-suggestion");
-    suggestion.append(element("strong", "", "اقتراح التشكيل الآلي — لم يُغيّر نصك"));
+    const safeForAnalysis = item.vocalization.usedForAnalysis === true;
+    suggestion.append(element("strong", "", safeForAnalysis
+      ? "اقتراح التشكيل الآلي — استُخدم داخليًا دون تغيير نصك"
+      : "اقتراح تشكيل غير مكتمل — لم يُستخدم في فحص الوزن"));
     suggestion.append(element("p", "", "الصدر: " + item.vocalization.suggestedSadr));
     suggestion.append(element("p", "", "العجز: " + item.vocalization.suggestedAjuz));
-    suggestion.append(element("p", "verse-meta", "استُخدم هذا الاقتراح داخليًا للمساعدة في فحص الوزن. قد يخطئ النموذج في السياق الشعري؛ راجع الحركات قبل اعتمادها."));
-    const accept = element("button", "secondary", "اعتماد التشكيل في النص");
-    accept.type = "button";
-    accept.addEventListener("click", () => adoptSuggestedVocalization(item.index, item.vocalization));
-    suggestion.append(accept);
+    suggestion.append(element("p", "verse-meta", safeForAnalysis
+      ? "اجتاز الاقتراح فحص اكتمال الحركات وفق قواعد الماسح الحالية. يظل احتمال الخطأ السياقي قائمًا؛ راجع الحركات قبل اعتمادها."
+      : "لم يجتز الاقتراح فحص اكتمال الحركات؛ استُخدم نصك الأصلي في التحليل ولم يصدر حكم وزن اعتمادًا على هذا الاقتراح."));
+    if (safeForAnalysis) {
+      const accept = element("button", "secondary", "اعتماد التشكيل في النص");
+      accept.type = "button";
+      accept.addEventListener("click", () => adoptSuggestedVocalization(item.index, item.vocalization));
+      suggestion.append(accept);
+    }
     card.append(suggestion);
   } else if (item.vocalization?.status === "unavailable" || item.vocalization?.status === "partial") {
     card.append(element("p", "verse-meta", "تعذر استكمال التشكيل الآلي لهذا البيت؛ بقي نصك كما كتبته ولم يُصدر المحرك حكمًا قطعيًا."));

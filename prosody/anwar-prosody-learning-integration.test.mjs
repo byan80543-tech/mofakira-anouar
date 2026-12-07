@@ -143,9 +143,16 @@ test("poem analysis runs the local diacritizer before the meter engine and prese
   assert.ok(bridge.includes("suggestedSadr"));
 });
 
-test("the UI exposes machine diacritization only as an optional explicit adoption", async () => {
+test("the UI exposes only complete machine diacritization for explicit adoption", async () => {
   const ui = await read("./anwar-prosody-ui.js");
+  const bridge = await read("./anwar-prosody-tashkeel-bridge.js");
+  const runtime = await read("./anwar-prosody-runtime-learning.js");
   assert.ok(ui.includes("اقتراح التشكيل الآلي"));
   assert.ok(ui.includes("اعتماد التشكيل في النص"));
+  assert.ok(ui.includes("suggestion?.usedForAnalysis"));
+  assert.ok(ui.includes("اقتراح تشكيل غير مكتمل — لم يُستخدم في فحص الوزن"));
+  assert.ok(bridge.includes("inspectVocalization(proposed).ready"));
+  assert.ok(bridge.includes("result.usedForAnalysis = sadrComplete && ajuzComplete"));
+  assert.ok(runtime.includes('"proposal-incomplete"'));
   assert.ok(ui.includes("adoptSuggestedVocalization"));
 });
