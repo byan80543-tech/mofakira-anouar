@@ -27,10 +27,6 @@ import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.JavaScriptReplyProxy
-import androidx.fragment.app.FragmentActivity
-import androidx.biometric.BiometricPrompt
-import androidx.biometric.BiometricManager
-import androidx.core.content.ContextCompat
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import javax.crypto.Cipher
@@ -53,7 +49,7 @@ import org.json.JSONObject
  * are migrated one by one. Do not remove it until feature parity and migration
  * of user data have been verified.
  */
-class LegacyWebActivity : FragmentActivity() {
+class LegacyWebActivity : Activity() {
     private lateinit var webView: WebView
     private var appUpdateManager: AppUpdateManager? = null
     private var unsupportedVoiceToastShown = false
@@ -275,39 +271,14 @@ class LegacyWebActivity : FragmentActivity() {
         pendingVaultPassword = password
         pendingVaultRequestId = requestId
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            val prompt = BiometricPrompt(
-                this,
-                ContextCompat.getMainExecutor(this),
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-                        completeVaultDeviceAuthentication(true)
-                    }
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        super.onAuthenticationError(errorCode, errString)
-                        completeVaultDeviceAuthentication(false, errString.toString())
-                    }
-                }
-            )
-            val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(if (action == "setup") "ربط قفل الخزنة" else "فتح خزنة مفكرة أنوار")
-                .setSubtitle("تحقق بالبصمة أو استخدم نمط أو PIN أو كلمة مرور قفل الجهاز")
-                .setAllowedAuthenticators(authenticators)
-                .build()
-            prompt.authenticate(info)
+        val intent = keyguard.createConfirmDeviceCredentialIntent(
+            if (action == "setup") "ربط قفل الخزنة" else "فتح خزنة مفكرة أنوار",
+            "أدخل نمط أو PIN أو كلمة مرور قفل الجهاز للمتابعة"
+        )
+        if (intent == null) {
+            completeVaultDeviceAuthentication(false, "تعذّر استدعاء شاشة قفل الجهاز.")
         } else {
-            val intent = keyguard.createConfirmDeviceCredentialIntent(
-                if (action == "setup") "ربط قفل الخزنة" else "فتح خزنة مفكرة أنوار",
-                "أدخل نمط أو PIN أو كلمة مرور قفل الجهاز للمتابعة"
-            )
-            if (intent == null) {
-                completeVaultDeviceAuthentication(false, "تعذّر استدعاء شاشة قفل الجهاز.")
-            } else {
-                startActivityForResult(intent, REQUEST_VAULT_DEVICE_AUTH)
-            }
+            startActivityForResult(intent, REQUEST_VAULT_DEVICE_AUTH)
         }
     }
 
@@ -405,7 +376,7 @@ class LegacyWebActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             spec.setUserAuthenticationParameters(
                 VAULT_UNLOCK_AUTH_SECONDS,
-                KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+                KeyProperties.AUTH_DEVICE_CREDENTIAL
             )
         } else {
             @Suppress("DEPRECATION")
