@@ -305,6 +305,32 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * Immediately clears the in-memory notebook view and asks Android to
+     * authenticate again. The existing encrypted records are not rewritten.
+     * If the user cancels authentication, the activity remains closed.
+     */
+    private fun lockNotebookAndAuthenticate() {
+        if (isFinishing || isDestroyed || !notebookOpened || !authenticated) return
+        authenticated = false
+        notebookOpened = false
+        authenticationRequiredOnResume = false
+        externalActivityPending = false
+        notes.clear()
+        pendingExportJson = null
+        pendingImportJson = null
+        pendingSpeechEditor = null
+        setContentView(TextView(this).apply {
+            text = "مفكرة أنوار\\nالمفكرة مقفلة. تحقق بالنمط أو رمز الجهاز للمتابعة."
+            textSize = 16f
+            setTextColor(navy)
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(Color.rgb(247, 243, 234))
+        })
+        authenticateBeforeOpening()
+    }
+
     private fun buildScreen(): View {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -319,12 +345,12 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(7), dp(7), dp(7), dp(7))
             background = rounded(intArrayOf(Color.rgb(8, 38, 76), Color.rgb(23, 77, 118)), 0)
         }
-        toolbar.addView(toolbarIconButton("🔒", "قفل المفكرة المشفرة") {
+        toolbar.addView(toolbarIconButton("🛡️", "قفل المفكرة وإعادة التحقق بالنمط") {
             AlertDialog.Builder(this)
-                .setTitle("قفل المفكرة المشفرة")
-                .setMessage("تُحفظ أعمالك محليًا مشفرة على هذا الجهاز. إغلاق المفكرة يخفي محتواها من الشاشة.")
+                .setTitle("قفل المفكرة")
+                .setMessage("سيُقفل محتوى المفكرة الآن، ثم يطلب Android نمط الشاشة أو PIN أو كلمة المرور قبل عرضه مجددًا.")
                 .setNegativeButton("إلغاء", null)
-                .setPositiveButton("إغلاق المفكرة") { _, _ -> finish() }
+                .setPositiveButton("قفل وطلب النمط") { _, _ -> lockNotebookAndAuthenticate() }
                 .show()
         }, LinearLayout.LayoutParams(dp(39), dp(42)))
 
