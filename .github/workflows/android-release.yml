@@ -177,6 +177,8 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         id: package
         shell: bash
+        env:
+          SOURCE_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
@@ -201,7 +203,7 @@ jobs:
             versionCode: Number(process.env.VERSION_CODE),
             apkAssetName: process.env.APK_NAME,
             sha256: process.env.SHA256,
-            sourceCommit: process.env.GITHUB_SHA,
+            sourceCommit: process.env.SOURCE_COMMIT,
             releaseNotes: 'تحديث مفكرة أنوار ' + process.env.VERSION_NAME + ' — تحسينات وإصلاحات معتمدة.'
           };
           fs.writeFileSync(
