@@ -307,16 +307,17 @@ function showVaultGate(mode,message){
  // Keep the web device-unlock entry visible on the canonical origin even when this browser
  // cannot complete WebAuthn PRF. The action then explains the limitation instead of
  // silently routing the shield to password entry.
- const deviceSupported=mode==='unlock'&&(nativeDeviceBridge||trustedDeviceOrigin);
+ const deviceEntryAvailable=mode==='unlock'&&(nativeDeviceBridge||trustedDeviceOrigin);
+ const webDeviceSupported=!!(deviceApi&&trustedDeviceOrigin&&deviceApi.supported());
  // Keep a direct recovery action visible when this trusted app context has lost
  // its local device wrapper. Rebinding verifies the master password first.
- deviceUnlock.hidden=!deviceSupported;
- deviceUnlock.textContent=nativeDeviceBridge?'فتح بنمط الهاتف أو رمزه':deviceConfigured?'فتح بقفل الهاتف':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'إعداد قفل الهاتف':'قفل الهاتف غير مدعوم';
- deviceUnlock.setAttribute('aria-label',nativeDeviceBridge?'فتح الخزنة بنمط الهاتف أو رمزه':deviceConfigured?'فتح الخزنة بقفل الهاتف':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'إعداد فتح الخزنة بقفل الهاتف':'التحقق بقفل الهاتف غير مدعوم في هذا المتصفح');
- deviceUnlock.title=nativeDeviceBridge?'استخدم نمط الهاتف أو رمز PIN أو كلمة مرور قفل الجهاز لفتح الخزنة المشفرة.':deviceApi&&trustedDeviceOrigin&&deviceApi.supported()?'استخدم اعتماد الجهاز الآمن لفتح الخزنة أو إعداده بعد التحقق بكلمة المرور الأساسية.':'هذا النطاق معتمد، لكن المتصفح لا يوفّر WebAuthn PRF اللازم لحماية مفتاح الخزنة. استخدم كلمة المرور الأساسية أو متصفحًا متوافقًا.';
- fallbackToggle.hidden=!(deviceConfigured&&deviceSupported);
- passwordFields.hidden=deviceConfigured&&deviceSupported;
- deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceSupported&&!deviceConfigured);
+ deviceUnlock.hidden=!deviceEntryAvailable;
+ deviceUnlock.textContent=nativeDeviceBridge?'فتح بنمط الهاتف أو رمزه':deviceConfigured&&webDeviceSupported?'فتح بقفل الهاتف':webDeviceSupported?'إعداد قفل الهاتف':'قفل الهاتف غير مدعوم';
+ deviceUnlock.setAttribute('aria-label',nativeDeviceBridge?'فتح الخزنة بنمط الهاتف أو رمزه':deviceConfigured&&webDeviceSupported?'فتح الخزنة بقفل الهاتف':webDeviceSupported?'إعداد فتح الخزنة بقفل الهاتف':'التحقق بقفل الهاتف غير مدعوم في هذا المتصفح');
+ deviceUnlock.title=nativeDeviceBridge?'استخدم نمط الهاتف أو رمز PIN أو كلمة مرور قفل الجهاز لفتح الخزنة المشفرة.':webDeviceSupported?'استخدم اعتماد الجهاز الآمن لفتح الخزنة أو إعداده بعد التحقق بكلمة المرور الأساسية.':'هذا النطاق معتمد، لكن المتصفح لا يوفّر WebAuthn PRF اللازم لحماية مفتاح الخزنة. استخدم كلمة المرور الأساسية أو متصفحًا متوافقًا.';
+ fallbackToggle.hidden=!(deviceConfigured&&deviceEntryAvailable);
+ passwordFields.hidden=deviceConfigured&&deviceEntryAvailable;
+ deviceManage.hidden=mode!=='unlock'||!deviceApi||(deviceEntryAvailable&&!deviceConfigured);
  deviceManage.textContent=nativeDeviceBridge?'إدارة فتح الهاتف':deviceConfigured
   ?deviceSupported?'إدارة فتح الهاتف':'سبب تعذر فتح الهاتف'
   :trustedDeviceOrigin?'إعداد فتح الهاتف':'سبب تعطيل فتح الهاتف';
