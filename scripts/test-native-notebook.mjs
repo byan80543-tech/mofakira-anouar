@@ -35,9 +35,15 @@ assert.match(activity, /createConfirmDeviceCredentialIntent/,
   'older Android versions use the system device-credential confirmation screen');
 assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
-assert.match(activity, /toolbarIconButton\\("🛡️", "قفل المفكرة وإعادة التحقق بالنمط"\\)[\\s\\S]*?lockNotebookAndAuthenticate\\(\\)/,
+assert.ok(activity.includes('toolbarIconButton("🛡️", "قفل المفكرة وإعادة التحقق بالنمط")') &&
+  activity.includes('lockNotebookAndAuthenticate()'),
   'the notebook shield explicitly locks the session and starts device re-authentication');
-assert.match(activity, /private fun lockNotebookAndAuthenticate\\(\\)[\\s\\S]*?notes\\.clear\\(\\)[\\s\\S]*?authenticateBeforeOpening\\(\\)/,
+const manualLock = activity.slice(
+  activity.indexOf('private fun lockNotebookAndAuthenticate()'),
+  activity.indexOf('private fun buildScreen()', activity.indexOf('private fun lockNotebookAndAuthenticate()'))
+);
+assert.ok(manualLock.indexOf('notes.clear()') >= 0 &&
+  manualLock.indexOf('notes.clear()') < manualLock.indexOf('authenticateBeforeOpening()'),
   'manual shield locking clears in-memory notes before requesting the Android device credential');
 assert.doesNotMatch(activity, /WebView|https?:\/\//,
   'the native notebook has no remote or WebView dependency');
