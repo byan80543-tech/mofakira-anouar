@@ -35,7 +35,7 @@ assert.match(activity, /createConfirmDeviceCredentialIntent/,
   'older Android versions use the system device-credential confirmation screen');
 assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
-assert.ok(activity.includes('toolbarIconButton("🛡️", "قفل المفكرة وإعادة التحقق بالنمط")') &&
+assert.ok(activity.includes('toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط")') &&
   activity.includes('lockNotebookAndAuthenticate()'),
   'the notebook shield explicitly locks the session and starts device re-authentication');
 const manualLock = activity.slice(
