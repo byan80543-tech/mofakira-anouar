@@ -52,7 +52,7 @@ test("critique distinguishes missing shared templates from a proven metrical bre
   const result = buildProsodyCritique(analysis, analysis);
   assert.equal(result.status, "unmatched-needs-review");
   assert.match(result.verdict, /ليست إثباتًا للكسر/u);
-  assert.equal(result.findings[0].description, "نقص صوتي محتمل");
+  assert.equal(result.findings[0].description, "نقص صوتي يحتاج إلى مراجعة");
 });
 
 test("study notes preserve source location and cannot mutate active rules", () => {

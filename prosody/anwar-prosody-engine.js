@@ -98,8 +98,8 @@ export const PROSODY_RULE_GUIDE = Object.freeze({
     explanation: "اجتماع العصب والكف في التفعيلة.",
     note: "يتطلب التحقق من التفعيلة وموضعها."
   },
-  "الحذف (احتمال)": {
-    family: "علة محتملة",
+  "الحذف (قيد التوثيق)": {
+    family: "علة قيد التوثيق",
     explanation: "إسقاط السبب الخفيف من آخر التفعيلة.",
     note: "لا تُعتمد إلا بعد فحص العروض أو الضرب وأحكام البحر."
   },
@@ -108,23 +108,23 @@ export const PROSODY_RULE_GUIDE = Object.freeze({
     explanation: "إسقاط السبب الخفيف من آخر التفعيلة في الموضع الذي يجيزه البحر.",
     note: "في الطويل يجيء في الضرب بعد عروض مقبوضة؛ لا يُعمم على بقية البحور."
   },
-  "القصر (احتمال)": {
-    family: "علة محتملة",
+  "القصر (قيد التوثيق)": {
+    family: "علة قيد التوثيق",
     explanation: "حذف ساكن السبب الخفيف الأخير وإسكان ما قبله.",
     note: "تحتاج إلى مراجعة موضع العروض أو الضرب."
   },
-  "القطع (احتمال)": {
-    family: "علة محتملة",
+  "القطع (قيد التوثيق)": {
+    family: "علة قيد التوثيق",
     explanation: "حذف ساكن الوتد المجموع وإسكان ما قبله.",
     note: "لا تكفي المطابقة الثنائية وحدها لإثبات جوازها."
   },
-  "الحذذ (احتمال)": {
-    family: "علة محتملة",
+  "الحذذ (قيد التوثيق)": {
+    family: "علة قيد التوثيق",
     explanation: "حذف الوتد المجموع من آخر التفعيلة.",
     note: "يجب التحقق من البحر وصورة الضرب."
   },
-  "القطف (احتمال)": {
-    family: "علة محتملة",
+  "القطف (قيد التوثيق)": {
+    family: "علة قيد التوثيق",
     explanation: "اجتماع العصب والحذف في التفعيلة.",
     note: "يُراجع في مواضعه المعروفة، ولا يُعمّم."
   }
@@ -197,7 +197,7 @@ function buildHemistichReasoning(analysis) {
   if (!analysis.ready) {
     return {
       status: "needs-review",
-      summary: "لم يكتمل ضبط الحروف والحركات وفق قواعد المحرك؛ أُوقف ترجيح البحر لتجنب التخمين.",
+      summary: "لم يكتمل ضبط الحروف والحركات وفق قواعد المحرك؛ أُوقف تعيين البحر حتى يستكمل الضبط.",
       issueCodes: [...new Set(analysis.issues.map(issue => issue.code))]
     };
   }
@@ -214,7 +214,7 @@ function buildHemistichReasoning(analysis) {
   if (candidates.length > 1) {
     return {
       status: "ambiguous",
-      summary: "تطابق النمط مع أكثر من بحر؛ يعرض المحرك الاحتمالات بدل اختيار بحر بالتخمين.",
+      summary: "تطابق النمط مع أكثر من قالب؛ يؤجل تعيين البحر إلى مقارنة الصدر والعجز ومجموع القصيدة.",
       candidates,
       nearMatchNote: null
     };
@@ -223,7 +223,7 @@ function buildHemistichReasoning(analysis) {
     status: "no-covered-template",
     summary: "لم يطابق النمط القوالب الحالية. أقرب الأنماط أدوات تشخيصية فقط، ولا تثبت وجود كسر.",
     candidates: [],
-    nearMatchNote: "نسبة التقارب الشكلي ليست احتمالًا لصحة البحر ولا حكمًا على البيت."
+    nearMatchNote: "مؤشر التقارب الشكلي لا يثبت صحة البحر ولا سلامة البيت."
   };
 }
 
@@ -294,6 +294,131 @@ function getVerseParts(verse) {
   return { sadr: "", ajuz: "" };
 }
 
+const HAZAJ_WAFIR_MAJZU_KEYS = new Set(["hazaj", "wafir-majzu"]);
+
+function hasOriginalMafaalatun(candidate) {
+  return (candidate?.parses || []).some(parse =>
+    (parse.feet || []).some(foot =>
+      foot.base === FOOT_CATALOG.mafaalatun.name
+      && foot.actual === FOOT_CATALOG.mafaalatun.pattern
+      && foot.rule === "سالمة"
+    )
+  );
+}
+
+function hasWafirSpecificForm(candidate) {
+  return (candidate?.parses || []).some(parse =>
+    (parse.feet || []).some(foot => foot.rule !== "العصب")
+  );
+}
+
+/**
+ * Resolve the classical overlap between hazaj and majzu wafir at poem level.
+ *
+ * The identical pattern مفاعيلن may be the original hazaj foot or asabified
+ * مفاعلتن in majzu wafir. Following Ahda Sabil: when the poem contains an
+ * original مفاعلتن (or another wafir-only licensed form), it is majzu wafir;
+ * when every overlapping line is only the shared asab pattern, the original
+ * hazaj form takes precedence. No pair of competing meter names is exposed.
+ */
+export function resolveHazajWafirOverlap(analyses) {
+  const readyItems = analyses.filter(item =>
+    item.analysis.sadr?.ready && item.analysis.ajuz?.ready
+  );
+  const pairItems = readyItems.filter(item =>
+    (item.analysis.candidates || []).some(candidate =>
+      HAZAJ_WAFIR_MAJZU_KEYS.has(candidate.key)
+    )
+  );
+  if (!pairItems.length) return null;
+
+  const hasForeignCandidate = readyItems.some(item =>
+    (item.analysis.candidates || []).some(candidate =>
+      !HAZAJ_WAFIR_MAJZU_KEYS.has(candidate.key)
+    )
+  );
+  if (hasForeignCandidate) return null;
+
+  const wafirEvidence = pairItems.find(item => {
+    const candidates = item.analysis.candidates || [];
+    const wafir = candidates.find(candidate => candidate.key === "wafir-majzu");
+    if (!wafir) return false;
+    const hasHazaj = candidates.some(candidate => candidate.key === "hazaj");
+    return !hasHazaj || hasWafirSpecificForm(wafir);
+  });
+
+  if (wafirEvidence) {
+    const wafir = wafirEvidence.analysis.candidates.find(candidate => candidate.key === "wafir-majzu");
+    return {
+      key: "wafir-majzu",
+      basis: hasOriginalMafaalatun(wafir) ? "original-mafaalatun" : "wafir-specific-form",
+      verseIndex: wafirEvidence.index + 1
+    };
+  }
+
+  const hazajCoversAll = pairItems.every(item =>
+    (item.analysis.candidates || []).some(candidate => candidate.key === "hazaj")
+  );
+  if (!hazajCoversAll) return null;
+
+  return { key: "hazaj", basis: "original-hazaj-pattern", verseIndex: null };
+}
+
+function restrictHemistichToMeter(hemistich, meterKey, summary) {
+  if (!hemistich) return hemistich;
+  const identification = hemistich.identification;
+  const reasoning = hemistich.reasoning;
+  return {
+    ...hemistich,
+    identification: identification ? {
+      ...identification,
+      status: "single-candidate",
+      message: summary,
+      candidates: (identification.candidates || []).filter(candidate => candidate.key === meterKey)
+    } : identification,
+    reasoning: reasoning ? {
+      ...reasoning,
+      status: "single-template-candidate",
+      summary,
+      candidates: (reasoning.candidates || []).filter(candidate => candidate.key === meterKey)
+    } : reasoning
+  };
+}
+
+function applyPoemMeterResolution(item, resolution) {
+  const analysis = item.analysis;
+  const selected = (analysis.candidates || []).find(candidate => candidate.key === resolution.key);
+  if (!selected) return item;
+
+  const summary = resolution.key === "hazaj"
+    ? "حُسم البحر على مستوى القصيدة: الهزج؛ جاءت الصورة على مفاعيلن الأصلية ولم تظهر مفاعلتن السالمة التي تميز مجزوء الوافر."
+    : "حُسم البحر على مستوى القصيدة: مجزوء الوافر؛ ظهرت صورة خاصة بالوافر لا يطابقها قالب الهزج الثابت.";
+
+  const commonCandidates = (analysis.reasoning?.commonCandidates || [])
+    .filter(candidate => candidate.key === resolution.key);
+
+  return {
+    ...item,
+    analysis: {
+      ...analysis,
+      status: "single-candidate",
+      message: summary,
+      candidates: [selected],
+      sadr: restrictHemistichToMeter(analysis.sadr, resolution.key, summary),
+      ajuz: restrictHemistichToMeter(analysis.ajuz, resolution.key, summary),
+      reasoning: {
+        ...analysis.reasoning,
+        status: "shared-single-candidate",
+        summary,
+        sadrCandidateCount: analysis.sadr?.identification?.candidates?.filter(candidate => candidate.key === resolution.key).length ?? 0,
+        ajuzCandidateCount: analysis.ajuz?.identification?.candidates?.filter(candidate => candidate.key === resolution.key).length ?? 0,
+        sharedCandidateCount: 1,
+        commonCandidates
+      }
+    }
+  };
+}
+
 export function analyzePoem(verses, options = {}) {
   if (!Array.isArray(verses) || verses.length === 0) {
     return {
@@ -356,9 +481,19 @@ export function analyzePoem(verses, options = {}) {
     }
   }
 
+  const overlapResolution = resolveHazajWafirOverlap(analyses);
   const strictRanking = [...strictCounts.entries()].sort((a, b) => b[1] - a[1]);
   const strictTie = strictRanking.length > 1 && strictRanking[0][1] === strictRanking[1][1];
-  const leader = strictRanking.length && !strictTie ? strictRanking[0] : null;
+  const rankedLeader = strictRanking.length && !strictTie ? strictRanking[0] : null;
+  const overlapSupport = overlapResolution
+    ? analyses.filter(item => item.analysis.candidates.some(candidate => candidate.key === overlapResolution.key)).length
+    : 0;
+  const leader = overlapResolution
+    ? [overlapResolution.key, overlapSupport]
+    : rankedLeader;
+  const resolvedAnalyses = overlapResolution
+    ? analyses.map(item => applyPoemMeterResolution(item, overlapResolution))
+    : analyses;
   const meterDefinition = leader
     ? METER_CATALOG.find(item => item.key === leader[0])
     : null;
@@ -373,28 +508,43 @@ export function analyzePoem(verses, options = {}) {
       .map(item => item.index + 1)
     : [];
 
-  const possibleMeters = [...possibleCounts.entries()]
-    .map(([key, possibleSupport]) => ({
-      key,
-      name: METER_CATALOG.find(item => item.key === key)?.name ?? key,
-      strictSupport: strictCounts.get(key) ?? 0,
-      possibleSupport
-    }))
-    .sort((a, b) => b.strictSupport - a.strictSupport || b.possibleSupport - a.possibleSupport);
+  const possibleMeters = overlapResolution
+    ? [{
+        key: overlapResolution.key,
+        name: METER_CATALOG.find(item => item.key === overlapResolution.key)?.name ?? overlapResolution.key,
+        strictSupport: strictCounts.get(overlapResolution.key) ?? 0,
+        possibleSupport: compatibleVerses
+      }]
+    : [...possibleCounts.entries()]
+      .map(([key, possibleSupport]) => ({
+        key,
+        name: METER_CATALOG.find(item => item.key === key)?.name ?? key,
+        strictSupport: strictCounts.get(key) ?? 0,
+        possibleSupport
+      }))
+      .sort((a, b) => b.strictSupport - a.strictSupport || b.possibleSupport - a.possibleSupport);
 
   let status = "insufficient-evidence";
-  let message = "لم تتوفر مطابقة كافية ضمن القوالب الحالية. راجع التشكيل أو احتمال وجود صورة غير ممثلة في المحرك.";
-  if (meterKey) {
+  let message = "لم تتوفر مطابقة كافية ضمن القوالب الحالية. راجع التشكيل أو وجود صورة غير ممثلة في المحرك.";
+  if (overlapResolution?.key === "hazaj") {
     status = "provisional-consensus";
-    message = "البحر الأكثر ثباتًا بين الأبيات ذات الترجيح المنفرد هو " + meter
+    message = "الحكم: بحر الهزج. جاءت التفعيلات على مفاعيلن في صورتها الأصلية، ولم تظهر مفاعلتن على أصلها في مجموع القصيدة؛ لذلك تُحمل الصورة المشتركة على الهزج لا على مجزوء الوافر.";
+  } else if (overlapResolution?.key === "wafir-majzu") {
+    status = "provisional-consensus";
+    message = overlapResolution.basis === "original-mafaalatun"
+      ? "الحكم: مجزوء الوافر. ظهرت مفاعلتن على أصلها في البيت " + overlapResolution.verseIndex + "؛ وهذه الصورة تميز الوافر عن قالب الهزج الثابت."
+      : "الحكم: مجزوء الوافر. ظهرت في البيت " + overlapResolution.verseIndex + " صورة عروضية مرخصة خاصة بالوافر لا يطابقها قالب الهزج.";
+  } else if (meterKey) {
+    status = "provisional-consensus";
+    message = "البحر الذي اتفقت عليه الأبيات ذات المطابقة المنفردة هو " + meter
       + "؛ يدعمه " + leader[1] + " من الأبيات، ويتوافق معه " + compatibleVerses
-      + " بيتًا عند احتساب الاحتمالات. الأبيات الأخرى تحتاج مراجعة، ولا تُعد مكسورة لمجرد اختلافها عن هذا الترجيح.";
+      + " بيتًا. الأبيات الأخرى تحتاج مراجعة، ولا تُعد مكسورة لمجرد اختلافها عن هذا الترجيح.";
   } else if (strictTie) {
     status = "ambiguous-consensus";
-    message = "تساوت قرائن أكثر من بحر في الأبيات ذات الترجيح المنفرد؛ لم يختر المحرك بحرًا غالبًا حتى لا يرجّح بالتخمين.";
+    message = "لم تتفق الأبيات ذات المطابقة المنفردة على بحر واحد؛ أُوقف الحكم حتى تراجع الشواهد وصورة البحر.";
   } else if (possibleMeters.length) {
     status = "ambiguous-consensus";
-    message = "ظهرت بحور محتملة، لكن الأبيات لا تمنح ترجيحًا منفردًا كافيًا. يلزم توسيع الضبط ومراجعة الشواهد.";
+    message = "تطابقت بعض الأبيات مع أكثر من قالب، ولم تكف بقية الأبيات لحسم البحر. أضف بقية القصيدة أو راجع الضبط والشواهد.";
   }
 
   return {
@@ -405,12 +555,12 @@ export function analyzePoem(verses, options = {}) {
     compatibleVerses,
     totalVerses: verses.length,
     analyzedVerses,
-    ambiguousVerses,
+    ambiguousVerses: overlapResolution ? 0 : ambiguousVerses,
     unmatchedVerses,
     needsReviewVerses,
     possibleMeters,
     outlierIndices,
-    verses: analyses,
+    verses: resolvedAnalyses,
     message,
     caution: "التوافق العددي قرينة تنظيمية لا نسبة ثقة علمية. عدم المطابقة لا يثبت الكسر."
   };

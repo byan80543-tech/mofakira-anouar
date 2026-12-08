@@ -263,7 +263,7 @@ export function scanHemistich(input, options = {}) {
       trace: [],
       issues: [{
         code: "TOO_MANY_ANA_READINGS",
-        message: "تكرر ضمير «أنا» في مواضع كثيرة؛ قُيّد التحليل لتجنب توليد احتمالات صوتية مفرطة."
+        message: "تكرر ضمير «أنا» في مواضع كثيرة؛ قُيّد التحليل لتجنب توليد قراءات صوتية كثيرة."
       }],
       ready: false
     };
@@ -710,9 +710,9 @@ export function identifyMeters(scan, options = {}) {
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-exact-match",
     message: candidates.length === 1
-      ? "توافق وزني محتمل؛ يلزم التحقق من مواضع الزحافات والعلل."
+      ? "انطبق الوزن على قالب مسجل؛ يلزم التحقق من مواضع الزحافات والعلل."
       : candidates.length > 1
-        ? "ظهر أكثر من احتمال وزني؛ لا يمكن ترجيح بحر واحد بهذه المرحلة."
+        ? "انطبق النمط على أكثر من قالب؛ يؤجل تعيين البحر إلى مقارنة الصدر والعجز وسائر أبيات القصيدة."
         : "لا يوجد تطابق حرفي مع القوالب الحالية. أقرب الأوزان مجرد مؤشرات للمراجعة، ولا تثبت وجود كسر.",
     candidates,
     nearMatches,
@@ -747,7 +747,7 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
     ajuz,
     candidates,
     message: candidates.length
-      ? "توافق محتمل بين الصدر والعجز؛ راجع التفعيلات والزحافات المعروضة."
+      ? "اتسق الصدر والعجز مع قوالب مسجلة؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
       : "لم يظهر بحر مشترك ضمن القوالب الحالية؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }

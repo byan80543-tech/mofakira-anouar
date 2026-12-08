@@ -31,11 +31,24 @@ test("dashboard is connected to the real prosody engine and its evidence", async
   assert.doesNotMatch(ui, /High|100% Balanced|Math\.random/u);
 });
 
+test("the dashboard shows one resolved meter and never lists competing meter probabilities", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const candidateLibrary = ui.slice(
+    ui.indexOf("function updateCandidateLibrary"),
+    ui.indexOf("function updateDiagnostic")
+  );
+  assert.ok(candidateLibrary.includes("if (!report.meter || !report.meterKey) return"));
+  assert.ok(candidateLibrary.includes("متوافق في "));
+  assert.doesNotMatch(candidateLibrary, /احتمال|ترجيح منفرد/u);
+  assert.ok(ui.includes('title.textContent = report.meter'));
+});
+
 test("dashboard describes unsupported rhyme and musical analysis honestly", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
   assert.match(html, /غير مقاس آليا/u);
   assert.match(html, /التوافق مع قالب مسجل قرينة عروضية أولية/u);
+  assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
 });
 
 test("the single poem field is parsed and the automatic scan toggle controls input analysis", async () => {

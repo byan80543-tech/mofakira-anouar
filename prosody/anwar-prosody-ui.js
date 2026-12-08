@@ -60,9 +60,7 @@ function renderScansion(container, analysis, matched) {
 }
 
 function renderWitness(container, analysis) {
-  const candidate = analysis.candidates?.[0]
-    || analysis.sadr?.identification?.candidates?.[0]
-    || analysis.ajuz?.identification?.candidates?.[0];
+  const candidate = analysis.candidates?.length === 1 ? analysis.candidates[0] : null;
   const nearestName = analysis.sadr?.identification?.nearMatches?.[0]?.name
     || analysis.ajuz?.identification?.nearMatches?.[0]?.name;
   const witness = candidate
@@ -86,18 +84,18 @@ function renderWitness(container, analysis) {
 
 function renderVerse(item) {
   const analysis = item.analysis;
-  const matched = (analysis.candidates || []).length > 0;
+  const matched = (analysis.candidates || []).length === 1;
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
   const autoVocalized = Boolean(item.vocalization?.usedForAnalysis && item.vocalization?.changed);
-  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ مطابق للقالب" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
 
   if (matched) {
-    const names = analysis.candidates.map(candidate => candidate.name);
-    card.append(element("p", "verse-meta", "الوزن الموافق: " + names.join("، ")
+    const candidate = analysis.candidates[0];
+    card.append(element("p", "verse-meta", "الوزن الموافق: " + candidate.name
       + ". المطابقة الحالية لا تلغي مراجعة النطق والرواية."));
     const phoneticLabels = [...new Set(analysis.candidates.flatMap(candidate =>
       (candidate.parses ?? []).flatMap(parse =>
@@ -106,8 +104,10 @@ function renderVerse(item) {
     ))];
     if (phoneticLabels.length) {
       card.append(element("p", "verse-meta", "القراءة الصوتية الموافقة: " + phoneticLabels.join("، ")
-        + ". أبقى النص المكتوب كما هو؛ هذا وصف للنطق العروضي المحتمل.")); 
+        + ". أبقى النص المكتوب كما هو؛ هذا وصف للنطق العروضي المقترح.")); 
     }
+  } else if (ready && (analysis.candidates || []).length > 1) {
+    card.append(element("p", "verse-meta", "يُرجع تعيين البحر إلى مقارنة الصدر والعجز وسائر أبيات القصيدة؛ لا يعرض هذا البيت وحده أكثر من حكم."));
   } else if (ready) {
     card.append(element("p", "verse-meta", "لم يظهر بحر مشترك في القوالب المغطاة. العلامات الحمراء مواضع اختلاف صوتي تستحق الفحص، ولا تعني وحدها ثبوت الكسر."));
   } else {
@@ -123,7 +123,7 @@ function renderVerse(item) {
     suggestion.append(element("p", "", "الصدر: " + item.vocalization.suggestedSadr));
     suggestion.append(element("p", "", "العجز: " + item.vocalization.suggestedAjuz));
     suggestion.append(element("p", "verse-meta", safeForAnalysis
-      ? "اجتاز الاقتراح فحص اكتمال الحركات وفق قواعد الماسح الحالية. يظل احتمال الخطأ السياقي قائمًا؛ راجع الحركات قبل اعتمادها."
+      ? "اجتاز الاقتراح فحص اكتمال الحركات وفق قواعد الماسح الحالية. قد يقع خطأ سياقي؛ راجع الحركات قبل اعتمادها."
       : "لم يجتز الاقتراح فحص اكتمال الحركات؛ استُخدم نصك الأصلي في التحليل ولم يصدر حكم وزن اعتمادًا على هذا الاقتراح."));
     if (safeForAnalysis) {
       const accept = element("button", "secondary", "اعتماد التشكيل في النص");
@@ -139,7 +139,7 @@ function renderVerse(item) {
   if (item.vocalization?.meterGuidedAlternatives?.length) {
     const alternatives = element("div", "tashkeel-alternatives");
     alternatives.append(element("strong", "", "قراءات بديلة يساندها الوزن"));
-    alternatives.append(element("p", "verse-meta", "هذه احتمالات من النموذج تتوافق مع قالب عروضي مغطى؛ ليست إثباتًا لصحة النطق. اختر تجربة القراءة إذا وافقت قصدك."));
+    alternatives.append(element("p", "verse-meta", "هذه قراءات مقترحة من النموذج توافق قالبًا عروضيًا مسجلًا؛ وليست إثباتًا لصحة النطق. اختر تجربة القراءة إذا وافقت قصدك."));
     for (const alternative of item.vocalization.meterGuidedAlternatives) {
       const option = element("div", "tashkeel-alternative");
       option.append(element("p", "", "الصدر: " + alternative.suggestedSadr));
@@ -197,7 +197,7 @@ function renderMeterLibrary() {
 function resetDashboard() {
   document.querySelector("#meter-summary").className = "card status-banner neutral";
   document.querySelector("#meter-summary-title").textContent = "أدخل بيتا لبدء التحليل";
-  document.querySelector("#meter-summary-text").textContent = "سيظهر هنا البحر المرشح وحالة التوافق بين الصدر والعجز بعد الفحص.";
+  document.querySelector("#meter-summary-text").textContent = "سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الأبيات.";
   document.querySelector("#meter-summary-count").textContent = "—";
   document.querySelector("#meter-name").textContent = "لم يتحدد بعد";
   document.querySelector("#meter-form").textContent = "الصورة العروضية: غير محسومة";
@@ -231,12 +231,13 @@ function renderFeet(container, parse) {
 function updateCandidateLibrary(report) {
   const host = document.querySelector("#meter-candidates");
   host.replaceChildren();
-  for (const candidate of (report.possibleMeters || []).slice(0, 5)) {
-    const chip = element("div", "candidate-chip");
-    chip.append(element("strong", "", candidate.name));
-    chip.append(element("span", "", "احتمالات: " + candidate.possibleSupport + " · ترجيح منفرد: " + candidate.strictSupport));
-    host.append(chip);
-  }
+  if (!report.meter || !report.meterKey) return;
+  const candidate = (report.possibleMeters || []).find(item => item.key === report.meterKey);
+  if (!candidate) return;
+  const chip = element("div", "candidate-chip");
+  chip.append(element("strong", "", candidate.name));
+  chip.append(element("span", "", "متوافق في " + candidate.possibleSupport + " من " + report.totalVerses + " بيتًا"));
+  host.append(chip);
 }
 
 function updateDiagnostic(report) {
@@ -283,8 +284,8 @@ function updateDashboard(report) {
   const text = document.querySelector("#meter-summary-text");
   banner.className = "card status-banner " + (report.meter ? "" : report.status === "insufficient-evidence" ? "warning" : "neutral");
   title.textContent = report.meter
-    ? "البحر المرشح: " + report.meter
-    : report.possibleMeters?.length ? "ظهرت بحور محتملة دون ترجيح منفرد" : "لم يتحدد بحر من القوالب الحالية";
+    ? "البحر: " + report.meter
+    : "لم يتحدد البحر من النص الحالي";
   text.textContent = report.message + " " + (report.caution || "");
   document.querySelector("#meter-summary-count").textContent =
     compatible === null ? "—" : compatible + "/" + total;
@@ -302,8 +303,11 @@ function updateDashboard(report) {
   readinessNode.textContent = readiness;
   readinessNode.className = "indicator-value" + (report.needsReviewVerses > 0 ? " warn" : "");
 
-  const primaryItem = report.verses.find(item => item.analysis.reasoning?.commonCandidates?.length);
-  const firstCandidate = primaryItem?.analysis.reasoning.commonCandidates[0];
+  const primaryItem = report.meterKey
+    ? report.verses.find(item => item.analysis.candidates?.some(candidate => candidate.key === report.meterKey))
+    : null;
+  const firstCandidate = primaryItem?.analysis.reasoning.commonCandidates
+    ?.find(candidate => candidate.key === report.meterKey);
   const meterName = document.querySelector("#meter-name");
   const meterForm = document.querySelector("#meter-form");
   const feetHost = document.querySelector("#meter-feet");
@@ -312,12 +316,9 @@ function updateDashboard(report) {
   if (report.meter) {
     meterName.textContent = report.meter;
     meterForm.textContent = firstCandidate?.formAssessment?.label || "الصورة العروضية: تحتاج إلى مراجعة المصدر";
-  } else if (report.possibleMeters?.length) {
-    meterName.textContent = "احتمالات: " + report.possibleMeters.slice(0, 3).map(item => item.name).join("، ");
-    meterForm.textContent = "لم يُحسم بحر واحد؛ تعرض الأسماء بوصفها احتمالات لا أحكاما.";
   } else {
     meterName.textContent = "لم يتحدد بعد";
-    meterForm.textContent = "لم يظهر قالب مشترك ضمن القوالب المغطاة.";
+    meterForm.textContent = "تحتاج النتيجة إلى استكمال التشكيل أو مراجعة أبيات أخرى.";
   }
 
   if (firstCandidate) {
