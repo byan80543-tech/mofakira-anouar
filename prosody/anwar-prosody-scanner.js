@@ -31,6 +31,9 @@ const LONG_VOWELS = new Set(["ا", "ى", "و", "ي"]);
 const DAGGER_ALIF = "\u0670";
 // The conventional spelling إلهي omits the dagger alif that represents its long ā.
 const IMPLICIT_DAGGER_ALIF_WORDS = new Set(["إلهي"]);
+// The final alif in أنا is normally a pause marker: retain it at hemistich end,
+// but omit its sound when the pronoun is connected to a following word.
+const ANA_WAQF_ALIF_WORDS = new Set(["أنا", "وأنا", "فأنا"]);
 
 export function normalizeProsodyInput(input) {
   if (typeof input !== "string") throw new TypeError("يجب إدخال نص عربي.");
@@ -70,6 +73,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   if (!clusters.length) return { bits, trace };
   const compactWord = clusters.map(cluster => cluster.letter).join("");
   const inferDaggerAlif = IMPLICIT_DAGGER_ALIF_WORDS.has(compactWord);
+  const hasAnaWaqfAlif = ANA_WAQF_ALIF_WORDS.has(compactWord);
 
   // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
@@ -146,6 +150,19 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     const next = clusters[i + 1];
     const previous = clusters[i - 1];
     const { letter, marks } = unit;
+
+    // In أنا and its attached wāw/fā’ forms, the written final alif marks
+    // pause. When another word follows in the same hemistich, its sound drops.
+    if (hasAnaWaqfAlif && !options.isFinalWord
+        && i === clusters.length - 1 && letter === "ا") {
+      trace.push({
+        bit: null,
+        letter,
+        reason: "ana-alif-dropped-in-wasl",
+        wordIndex
+      });
+      continue;
+    }
 
     if (isLongCarrier(clusters, i)) {
       bits.push("0");
@@ -230,7 +247,8 @@ export function scanHemistich(input, options = {}) {
 
   words.forEach((word, index) => {
     const result = scanWord(word, index, index === 0, {
-      pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1
+      pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
+      isFinalWord: index === words.length - 1
     }, issues);
     bits.push(...result.bits);
     trace.push(...result.trace);
