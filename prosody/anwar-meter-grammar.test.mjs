@@ -139,7 +139,7 @@ test("Basit aesthetic cautions never convert a licensed pattern into a broken-me
   const middleTayy = getMeterAestheticNote({
     meterKey: "basit", footKey: "mustafilun", rule: "الطي", role: "arud", footPosition: 3
   });
-  assert.match(middleTayy, /صحيح عروضيًا/u);
+  assert.match(middleTayy, /صحيح وزنًا/u);
   assert.match(middleTayy, /مستثقل/u);
   assert.match(middleTayy, /لا يُعد كسرًا/u);
   assert.equal(getMeterAestheticNote({
