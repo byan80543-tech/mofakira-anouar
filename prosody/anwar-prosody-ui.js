@@ -139,6 +139,24 @@ function renderVerse(item) {
     card.append(element("p", "verse-meta", "تعذر استكمال التشكيل الآلي لهذا البيت؛ بقي نصك كما كتبته ولم يُصدر المحرك حكمًا قطعيًا."));
   }
 
+  if (item.vocalization?.meterGuidedAlternatives?.length) {
+    const alternatives = element("div", "tashkeel-alternatives");
+    alternatives.append(element("strong", "", "قراءات بديلة يساندها الوزن"));
+    alternatives.append(element("p", "verse-meta", "هذه احتمالات من النموذج تتوافق مع قالب عروضي مغطى؛ ليست إثباتًا لصحة النطق. اختر تجربة القراءة إذا وافقت قصدك."));
+    for (const alternative of item.vocalization.meterGuidedAlternatives) {
+      const option = element("div", "tashkeel-alternative");
+      option.append(element("p", "", "الصدر: " + alternative.suggestedSadr));
+      option.append(element("p", "", "العجز: " + alternative.suggestedAjuz));
+      option.append(element("small", "verse-meta", "القوالب الموافقة: " + alternative.meterNames.join("، ")));
+      const tryReading = element("button", "secondary", "جرّب هذه القراءة");
+      tryReading.type = "button";
+      tryReading.addEventListener("click", () => adoptSuggestedVocalization(item.index, alternative));
+      option.append(tryReading);
+      alternatives.append(option);
+    }
+    card.append(alternatives);
+  }
+
   const sadrLabel = element("strong", "muted", "تقطيع الصدر");
   card.append(sadrLabel);
   renderScansion(card, analysis.sadr, matched);
