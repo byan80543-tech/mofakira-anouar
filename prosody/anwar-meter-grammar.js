@@ -356,7 +356,7 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     darb: {
       mutafailun: {
         "الإضمار": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
-        "القطع": ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+        "القطع": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الإضمار والقطع": ["ateeq-kamil-majzu-cadences-p61"],
         "التذييل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الترفيل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
