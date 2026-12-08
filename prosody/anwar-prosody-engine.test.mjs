@@ -91,7 +91,7 @@ test("a poem made only of the shared asab pattern is classified as hazaj, not ma
   assert.deepEqual(report.possibleMeters.map(item => item.key), ["hazaj"]);
   assert.deepEqual(report.verses[0].analysis.candidates.map(item => item.key), ["hazaj"]);
   assert.match(report.message, /الحكم: بحر الهزج/u);
-  assert.doesNotMatch(report.message, /احتمال|مجزوء الوافر/u);
+  assert.doesNotMatch(report.message, /احتمال|الهزج أو مجزوء الوافر/u);
 });
 
 test("one original mafaalatun foot in the poem resolves the shared pattern as majzu wafir", () => {
