@@ -5,41 +5,50 @@ import { pairHemistichLines } from "./anwar-poem-input.js";
 
 const root = new URL("./", import.meta.url);
 
-test("prosody page is a clean paired-hemistich writing surface", async () => {
+test("prosody page uses the Arabic analysis dashboard layout", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.match(html, /class="poem-grid"/u);
-  assert.match(html, /id="sadr"/u);
-  assert.match(html, /id="ajuz"/u);
-  assert.match(html, /مستواك/u);
-  assert.match(html, /id="analyze-poem"/u);
-  assert.doesNotMatch(html, /مختبر محلي لتحليل النطق|أثر تعلم المصباح|الكتب التي قُرئت/u);
+  assert.match(html, /class="site-nav"/u);
+  assert.match(html, /class="hero"/u);
+  assert.match(html, /id="poem-text"/u);
+  assert.match(html, /id="meter-summary"/u);
+  assert.match(html, /id="meter-library"/u);
+  assert.match(html, /id="broken-detector"/u);
+  assert.match(html, /id="auto-detect"/u);
+  assert.doesNotMatch(html, /id="sadr"|id="ajuz"/u);
 });
 
-test("poem feedback uses existing analysis and evidence without exposing internal learning details", async () => {
+test("dashboard is connected to the real prosody engine and its evidence", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   assert.match(ui, /analyzePoemWithLearning/u);
   assert.match(ui, /PROSODY_WITNESSES/u);
-  assert.match(ui, /سليم مبدئيًا/u);
-  assert.match(ui, /يحتاج مراجعة/u);
-  assert.match(ui, /scan-unit/u);
-  assert.match(ui, /error/u);
-  assert.match(ui, /good/u);
-  assert.match(ui, /مواضع تحتاج إلى فحص/u);
-  assert.match(ui, /القراءة الصوتية الموافقة/u);
-  assert.match(ui, /phoneticChanges/u);
-  assert.doesNotMatch(ui, /أثر تعلم المصباح|الكتب التي قُرئت|الصفحات المفهرسة|المعارف المعتمدة/u);
-});
-
-
-test("the editor exposes meter-guided alternate readings as explicit user choices", async () => {
-  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.match(ui, /METER_CATALOG/u);
+  assert.match(ui, /FOOT_CATALOG/u);
+  assert.match(ui, /report\.possibleMeters/u);
+  assert.match(ui, /report\.compatibleVerses/u);
+  assert.match(ui, /criticalReview/u);
   assert.match(ui, /meterGuidedAlternatives/u);
-  assert.match(ui, /قراءات بديلة يساندها الوزن/u);
   assert.match(ui, /جرّب هذه القراءة/u);
-  assert.match(ui, /adoptSuggestedVocalization\(item\.index, alternative\)/u);
+  assert.doesNotMatch(ui, /High|100% Balanced|Math\.random/u);
 });
 
-test("an unmatched extra line in one column continues the last paired hemistich", () => {
+test("dashboard describes unsupported rhyme and musical analysis honestly", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
+  assert.match(html, /غير مقاس آليا/u);
+  assert.match(html, /التوافق مع قالب مسجل قرينة عروضية أولية/u);
+});
+
+test("the single poem field is parsed and the automatic scan toggle controls input analysis", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.match(ui, /parsePoemText\(poemText\.value\)/u);
+  assert.match(ui, /autoDetection\.checked/u);
+  assert.match(ui, /scheduleAnalysis/u);
+  assert.match(ui, /analyzeButton\.addEventListener/u);
+  assert.match(ui, /scanButton\.addEventListener/u);
+  assert.match(ui, /meterButton\.addEventListener/u);
+});
+
+test("legacy paired-column input helper still joins an extra continuation without loss", () => {
   const paired = pairHemistichLines(
     "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
     "وَأُحِبُّ أَهْلَ الشِّعْرِ\nوَالْأَدَبِ"
@@ -51,33 +60,11 @@ test("an unmatched extra line in one column continues the last paired hemistich"
   assert.deepEqual(paired.continuations, [{ side: "ajuz", count: 1 }]);
 });
 
-test("matching line counts remain separate verses", () => {
+test("matching legacy line counts remain separate verses", () => {
   const paired = pairHemistichLines("صدر 1\nصدر 2", "عجز 1\nعجز 2");
   assert.deepEqual(paired.verses, [
     { sadr: "صدر 1", ajuz: "عجز 1" },
     { sadr: "صدر 2", ajuz: "عجز 2" }
   ]);
   assert.deepEqual(paired.continuations, []);
-});
-
-test("an orphan hemistich is blocked rather than analyzed as an incomplete verse", async () => {
-  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.ok(ui.includes("if (verses.some(verse => !verse || !verse[0] || !verse[1]))"));
-});
-
-test("both hemistich fields preserve whole words and share the height of the longer side", async () => {
-  const html = await readFile(new URL("index.html", root), "utf8");
-  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.ok(html.includes("#sadr,#ajuz{height:auto;resize:none;overflow-x:auto;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:normal;word-break:normal;hyphens:none}"));
-  assert.ok(!html.includes("overflow-wrap:break-word"));
-  assert.ok(html.includes('id="sadr" placeholder="اكتب الشطر الأول هنا..." spellcheck="false" autocapitalize="off" wrap="soft"'));
-  assert.ok(html.includes('id="ajuz" placeholder="اكتب الشطر الثاني هنا..." spellcheck="false" autocapitalize="off" wrap="soft"'));
-  assert.ok(ui.includes("function resizePoemFields()"));
-  assert.ok(ui.includes("const sharedHeight = fields.reduce("));
-  assert.ok(ui.includes("getPoemFieldHeight(field.scrollHeight)"));
-  assert.ok(ui.includes('field.style.overflowY = "hidden"'));
-  assert.ok(ui.includes('window.addEventListener("resize", resizePoemFields'));
-  assert.ok(ui.includes("new ResizeObserver(resizePoemFieldsWhenWidthChanges)"));
-  assert.ok(ui.includes("resizePoemFields();\nif (document.fonts?.ready)"));
-  assert.ok(ui.includes("await refreshLevelIndicator();"));
 });

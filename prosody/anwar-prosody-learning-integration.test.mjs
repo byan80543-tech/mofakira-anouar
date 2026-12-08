@@ -4,26 +4,27 @@ import { readFile } from "node:fs/promises";
 
 const read = name => readFile(new URL(name, import.meta.url), "utf8");
 
-test("the learning mark is discreet and the level indicator is the only visible progress cue", async () => {
+test("the new dashboard displays only real analysis indicators instead of a decorative learning score", async () => {
   const html = await read("./index.html");
-  assert.ok(html.includes('<span class="lamp" aria-hidden="true">💡</span>'));
-  assert.ok(html.includes('class="level-row" aria-label="مستواك"'));
+  assert.ok(html.includes('id="indicator-compatible"'));
+  assert.ok(html.includes('id="indicator-readiness"'));
+  assert.ok(html.includes('id="meter-summary"'));
+  assert.ok(html.includes('id="meter-library"'));
+  assert.doesNotMatch(html, /class="lamp"|class="level-row"|100% Balanced/u);
   assert.doesNotMatch(html, /أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
-  assert.doesNotMatch(html, /<button[^>]*class="lamp"/u);
 });
 
-test("the poem page uses the existing analysis bridge without showing its internal details", async () => {
+test("the redesigned poem page retains the local learning and vocalization bridge without exposing its internals", async () => {
   const ui = await read("./anwar-prosody-ui.js");
   const html = await read("./index.html");
   assert.ok(ui.includes("analyzePoemWithLearning"));
-  assert.ok(ui.includes("getProsodyLearningRuntimeStatus"));
-  assert.ok(ui.includes('window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator)'));
-  assert.ok(ui.includes("await refreshLevelIndicator();"));
+  assert.ok(ui.includes("parsePoemText"));
+  assert.ok(html.includes('id="poem-text"'));
+  assert.ok(html.includes('id="analysis-results"'));
   const learner = await read("./anwar-prosody-learning.js");
   assert.ok(learner.includes('"anwar:prosody-learning-progress"'));
   assert.ok(learner.includes("completionPercent: cumulativeProgress.completionPercent"));
-  assert.doesNotMatch(ui, /renderLearningImpact|أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
-  assert.ok(html.includes('id="results"'));
+  assert.doesNotMatch(ui, /getProsodyLearningRuntimeStatus|refreshLevelIndicator|renderLearningImpact|أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
 });
 
 test("the versioned offline shell precaches the prosody page and its existing learning modules", async () => {

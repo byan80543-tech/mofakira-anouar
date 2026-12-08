@@ -1,32 +1,16 @@
-import { analyzePoemWithLearning, getProsodyLearningRuntimeStatus } from "./anwar-prosody-runtime-learning.js";
+import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
-import { pairHemistichLines } from "./anwar-poem-input.js";
-import { getPoemFieldHeight } from "./anwar-poem-layout.js";
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { parsePoemText } from "./anwar-poem-text.js";
 
-const sadrInput = document.querySelector("#sadr");
-const ajuzInput = document.querySelector("#ajuz");
-const poemInput = document.querySelector("#poem");
-const results = document.querySelector("#results");
+const poemText = document.querySelector("#poem-text");
+const results = document.querySelector("#analysis-results");
 const analyzeButton = document.querySelector("#analyze-poem");
-const levelFill = document.querySelector(".level-fill");
-const levelTrack = document.querySelector(".level-track");
-
-async function refreshLevelIndicator() {
-  try {
-    const status = await getProsodyLearningRuntimeStatus();
-    const books = status.books || [];
-    const progress = books.reduce((sum, book) => {
-      if (!Number.isFinite(book.expectedPageCount) || book.expectedPageCount <= 0) return sum;
-      return sum + Math.min(1, Math.max(0, book.pagesRead / book.expectedPageCount));
-    }, 0);
-    const percent = Math.round((progress / 7) * 100);
-    levelFill.style.width = percent + "%";
-    levelTrack.setAttribute("aria-valuenow", String(percent));
-  } catch {
-    levelFill.style.width = "0%";
-  }
-}
-
+const scanButton = document.querySelector("#scan-poem");
+const meterButton = document.querySelector("#meter-hint");
+const autoDetection = document.querySelector("#auto-detect");
+let analysisTimer = 0;
+let analysisSequence = 0;
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -35,55 +19,28 @@ function element(tag, className = "", text) {
   return node;
 }
 
-function resizePoemFields() {
-  const fields = [sadrInput, ajuzInput].filter(Boolean);
-  if (!fields.length) return;
-
-  // Measure both fields after clearing the old inline height. The shared
-  // height keeps the two hemistich columns aligned as either side grows.
-  fields.forEach(field => {
-    field.style.height = "0px";
-    field.style.overflowY = "hidden";
-  });
-  const sharedHeight = fields.reduce(
-    (height, field) => Math.max(height, getPoemFieldHeight(field.scrollHeight)),
-    0
-  );
-  fields.forEach(field => {
-    field.style.height = sharedHeight + "px";
-  });
-}
-
-let observedPoemFieldWidth = 0;
-function resizePoemFieldsWhenWidthChanges() {
-  const width = sadrInput?.getBoundingClientRect().width ?? 0;
-  if (!width || Math.abs(width - observedPoemFieldWidth) < 0.5) return;
-  observedPoemFieldWidth = width;
-  resizePoemFields();
-}
-
 function syncPoemInput() {
-  const paired = pairHemistichLines(sadrInput.value, ajuzInput.value);
-  linePairingNotice = paired.continuations.map(item =>
-    item.side === "sadr"
-      ? "تم وصل السطر الزائد في الصدر بالشطر السابق لأنه لا يقابله سطر في العجز."
-      : "تم وصل السطر الزائد في العجز بالشطر السابق لأنه لا يقابله سطر في الصدر."
-  ).join(" ");
-  poemInput.value = paired.verses
-    .map(verse => verse.sadr || verse.ajuz ? verse.sadr + " *** " + verse.ajuz : "")
-    .filter(Boolean)
-    .join("\n");
+  const parsed = parsePoemText(poemText.value);
+  return parsed;
 }
+
+function resizePoemInput() {
+  poemText.style.height = "auto";
+  poemText.style.height = Math.max(146, poemText.scrollHeight) + "px";
+}
+
 function adoptSuggestedVocalization(index, suggestion) {
   if (!suggestion?.usedForAnalysis) return;
-  const left = sadrInput.value.split(/\r?\n/u);
-  const right = ajuzInput.value.split(/\r?\n/u);
-  left[index] = suggestion.suggestedSadr;
-  right[index] = suggestion.suggestedAjuz;
-  sadrInput.value = left.join("\n");
-  ajuzInput.value = right.join("\n");
-  resizePoemFields();
-  syncPoemInput();
+  const parsed = parsePoemText(poemText.value);
+  if (parsed.issue || !parsed.verses[index]) return;
+  parsed.verses[index] = {
+    sadr: suggestion.suggestedSadr,
+    ajuz: suggestion.suggestedAjuz
+  };
+  poemText.value = parsed.verses
+    .map(verse => verse.sadr + " … " + verse.ajuz)
+    .join("\n");
+  resizePoemInput();
   analyzePoem();
 }
 
@@ -215,69 +172,280 @@ function renderVerse(item) {
   return card;
 }
 
-let linePairingNotice = "";
-let analysisTimer = 0;
-let analysisSequence = 0;
 
-async function analyzePoem() {
-  syncPoemInput();
-  const verses = poemInput.value.split(/\r?\n/u)
-    .map(line => line.trim())
-    .filter(Boolean)
-    .map(line => {
-      const parts = line.split(/\s*\*\*\*\s*/u);
-      return parts.length === 2 ? [parts[0], parts[1]] : null;
-    });
+function renderMeterLibrary() {
+  const grid = document.querySelector("#meter-library-grid");
+  const search = document.querySelector("#meter-search");
+  grid.replaceChildren();
+  for (const meter of METER_CATALOG) {
+    const tile = element("div", "meter-tile");
+    const footNames = meter.feet.map(key => FOOT_CATALOG[key]?.name || key);
+    const form = meter.form || (meter.key.endsWith("-majzu") ? "مجزوء" : "القالب الأساس");
+    tile.dataset.search = [meter.name, form, ...footNames].join(" ").toLocaleLowerCase("ar");
+    tile.append(element("strong", "", meter.name));
+    tile.append(element("span", "", form + " · " + footNames.join(" / ")));
+    grid.append(tile);
+  }
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLocaleLowerCase("ar");
+    for (const tile of grid.children) {
+      tile.hidden = query.length > 0 && !tile.dataset.search.includes(query);
+    }
+  });
+}
 
+function resetDashboard() {
+  document.querySelector("#meter-summary").className = "card status-banner neutral";
+  document.querySelector("#meter-summary-title").textContent = "أدخل بيتا لبدء التحليل";
+  document.querySelector("#meter-summary-text").textContent = "سيظهر هنا البحر المرشح وحالة التوافق بين الصدر والعجز بعد الفحص.";
+  document.querySelector("#meter-summary-count").textContent = "—";
+  document.querySelector("#meter-name").textContent = "لم يتحدد بعد";
+  document.querySelector("#meter-form").textContent = "الصورة العروضية: غير محسومة";
+  document.querySelector("#meter-feet").replaceChildren();
+  document.querySelector("#scansion-intro").textContent = "سيظهر تقطيع الصدر والعجز بعد التحليل.";
+  document.querySelector("#scansion-preview").replaceChildren();
+  document.querySelector("#variation-note").textContent = "تظهر التغييرات المرخصة فقط عندما يطابق البيت قالبا مسجلا.";
+  document.querySelector("#indicator-verses").textContent = "0";
+  document.querySelector("#indicator-compatible").textContent = "—";
+  document.querySelector("#indicator-compatible-fill").style.width = "0%";
+  document.querySelector("#indicator-readiness").textContent = "بانتظار النص";
+  document.querySelector("#indicator-readiness").className = "indicator-value muted";
+  document.querySelector("#meter-candidates").replaceChildren();
+  document.querySelector("#broken-summary").textContent = "لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.";
+  document.querySelector("#broken-summary").className = "diagnostic-empty";
+  document.querySelector("#broken-details").replaceChildren();
+}
+
+function renderFeet(container, parse) {
+  if (!parse?.feet?.length) return;
+  for (const foot of parse.feet) {
+    const chip = element("span", "foot-chip" + (foot.rule && foot.rule !== "سالمة" ? " changed" : ""));
+    chip.append(element("strong", "", foot.base || "تفعيلة"));
+    if (foot.rule && foot.rule !== "سالمة") {
+      chip.append(element("small", "", foot.rule + (foot.position ? " · " + foot.position : "")));
+    }
+    container.append(chip);
+  }
+}
+
+function updateCandidateLibrary(report) {
+  const host = document.querySelector("#meter-candidates");
+  host.replaceChildren();
+  for (const candidate of (report.possibleMeters || []).slice(0, 5)) {
+    const chip = element("div", "candidate-chip");
+    chip.append(element("strong", "", candidate.name));
+    chip.append(element("span", "", "احتمالات: " + candidate.possibleSupport + " · ترجيح منفرد: " + candidate.strictSupport));
+    host.append(chip);
+  }
+}
+
+function updateDiagnostic(report) {
+  const summary = document.querySelector("#broken-summary");
+  const details = document.querySelector("#broken-details");
+  details.replaceChildren();
+  const findings = [];
+  (report.verses || []).forEach(item => {
+    const analysis = item.analysis;
+    const critical = analysis.reasoning?.criticalReview;
+    if (critical?.findings?.length) {
+      critical.findings.slice(0, 8).forEach(finding => {
+        findings.push({
+          verse: item.index + 1,
+          side: finding.side,
+          position: finding.position,
+          description: finding.description
+        });
+      });
+    } else if (!analysis.candidates?.length && analysis.sadr?.ready && analysis.ajuz?.ready) {
+      findings.push({ verse: item.index + 1, side: "البيت", position: null,
+        description: "لم يظهر بحر مشترك في القوالب المغطاة؛ عدم المطابقة لا يثبت الكسر." });
+    }
+  });
+  if (!findings.length) {
+    summary.textContent = "لم تظهر مواضع اختلاف في القوالب المشتركة الحالية. تبقى مراجعة الرواية وأحكام البحر ضرورية.";
+    summary.className = "diagnostic-empty";
+    return;
+  }
+  summary.textContent = "وجدت " + findings.length + " إشارة تستحق المراجعة. هذه مؤشرات اختلاف وليست حكما قطعيا بالكسر.";
+  summary.className = "diagnostic-empty";
+  findings.slice(0, 16).forEach(finding => {
+    const position = finding.position ? " · الوحدة " + finding.position : "";
+    details.append(element("div", "diagnostic-item",
+      "البيت " + finding.verse + " · " + finding.side + position + ": " + finding.description));
+  });
+}
+
+function updateDashboard(report) {
+  const total = report.totalVerses || report.verses.length;
+  const compatible = report.meter ? report.compatibleVerses : null;
+  const banner = document.querySelector("#meter-summary");
+  const title = document.querySelector("#meter-summary-title");
+  const text = document.querySelector("#meter-summary-text");
+  banner.className = "card status-banner " + (report.meter ? "" : report.status === "insufficient-evidence" ? "warning" : "neutral");
+  title.textContent = report.meter
+    ? "البحر المرشح: " + report.meter
+    : report.possibleMeters?.length ? "ظهرت بحور محتملة دون ترجيح منفرد" : "لم يتحدد بحر من القوالب الحالية";
+  text.textContent = report.message + " " + (report.caution || "");
+  document.querySelector("#meter-summary-count").textContent =
+    compatible === null ? "—" : compatible + "/" + total;
+
+  document.querySelector("#indicator-verses").textContent = String(total);
+  document.querySelector("#indicator-compatible").textContent =
+    compatible === null ? "غير محسوم" : compatible + " / " + total;
+  document.querySelector("#indicator-compatible-fill").style.width =
+    compatible === null || !total ? "0%" : (Math.min(1, compatible / total) * 100) + "%";
+
+  const readiness = report.needsReviewVerses > 0
+    ? "تحتاج إلى استكمال الضبط"
+    : report.unmatchedVerses > 0 ? "اكتمل الضبط وتبقى المطابقة" : "اكتمل فحص القوالب";
+  const readinessNode = document.querySelector("#indicator-readiness");
+  readinessNode.textContent = readiness;
+  readinessNode.className = "indicator-value" + (report.needsReviewVerses > 0 ? " warn" : "");
+
+  const primaryItem = report.verses.find(item => item.analysis.reasoning?.commonCandidates?.length);
+  const firstCandidate = primaryItem?.analysis.reasoning.commonCandidates[0];
+  const meterName = document.querySelector("#meter-name");
+  const meterForm = document.querySelector("#meter-form");
+  const feetHost = document.querySelector("#meter-feet");
+  feetHost.replaceChildren();
+
+  if (report.meter) {
+    meterName.textContent = report.meter;
+    meterForm.textContent = firstCandidate?.formAssessment?.label || "الصورة العروضية: تحتاج إلى مراجعة المصدر";
+  } else if (report.possibleMeters?.length) {
+    meterName.textContent = "احتمالات: " + report.possibleMeters.slice(0, 3).map(item => item.name).join("، ");
+    meterForm.textContent = "لم يُحسم بحر واحد؛ تعرض الأسماء بوصفها احتمالات لا أحكاما.";
+  } else {
+    meterName.textContent = "لم يتحدد بعد";
+    meterForm.textContent = "لم يظهر قالب مشترك ضمن القوالب المغطاة.";
+  }
+
+  if (firstCandidate) {
+    const sadrParse = firstCandidate.sadr?.parses?.[0];
+    const ajuzParse = firstCandidate.ajuz?.parses?.[0];
+    feetHost.append(element("small", "subtle", "الصدر"));
+    renderFeet(feetHost, sadrParse);
+    feetHost.append(element("small", "subtle", "العجز"));
+    renderFeet(feetHost, ajuzParse);
+  }
+
+  const scansionHost = document.querySelector("#scansion-preview");
+  scansionHost.replaceChildren();
+  const firstVerse = report.verses[0]?.analysis;
+  if (firstVerse) {
+    document.querySelector("#scansion-intro").textContent =
+      "البيت الأول — 1 متحرك، 0 ساكن. العلامات الحمراء تشخيصية عند عدم المطابقة.";
+    const sadrTitle = element("strong", "subtle", "الصدر");
+    scansionHost.append(sadrTitle);
+    renderScansion(scansionHost, firstVerse.sadr, firstVerse.candidates?.length > 0);
+    const ajuzTitle = element("strong", "subtle", "العجز");
+    scansionHost.append(ajuzTitle);
+    renderScansion(scansionHost, firstVerse.ajuz, firstVerse.candidates?.length > 0);
+  }
+
+  const variations = [];
+  for (const item of report.verses) {
+    for (const candidate of item.analysis.reasoning?.commonCandidates || []) {
+      for (const side of ["sadr", "ajuz"]) {
+        for (const parse of candidate[side]?.parses || []) {
+          for (const foot of parse.feet || []) {
+            if (foot.rule && foot.rule !== "سالمة") {
+              variations.push(foot.rule + " في " + foot.base);
+            }
+          }
+        }
+      }
+    }
+  }
+  const uniqueVariations = [...new Set(variations)];
+  document.querySelector("#variation-note").textContent = uniqueVariations.length
+    ? uniqueVariations.join("، ")
+    : "لا توجد تغييرات مرخصة ظاهرة في المطابقات الحالية؛ لا يعني ذلك نفي بقية الصور غير المغطاة.";
+
+  updateCandidateLibrary(report);
+  updateDiagnostic(report);
+}
+
+function clearForInputIssue(message) {
+  resetDashboard();
+  document.querySelector("#meter-summary-title").textContent = "أكمل إدخال الشطرين";
+  document.querySelector("#meter-summary-text").textContent = message;
+  document.querySelector("#meter-summary").className = "card status-banner warning";
+  results.replaceChildren(element("div", "card empty-state", message));
+}
+
+
+async function analyzePoem(scrollTarget) {
+  window.clearTimeout(analysisTimer);
+  const parsed = syncPoemInput();
   const sequence = ++analysisSequence;
-  if (!verses.length) {
-    results.replaceChildren();
+  if (!poemText.value.trim()) {
+    clearForInputIssue("أدخل بيتا أو قصيدة قبل بدء التحليل.");
     return;
   }
-  if (verses.some(verse => !verse || !verse[0] || !verse[1])) {
-    results.replaceChildren(element("p", "status-note", "يوجد بيت ينقصه الصدر أو العجز؛ اكتب الشطرين المتقابلين قبل التحليل."));
+  if (parsed.issue || !parsed.verses.length) {
+    clearForInputIssue(parsed.issue || "تعذر تقسيم النص إلى صدر وعجز.");
     return;
   }
+
   analyzeButton.disabled = true;
-  results.replaceChildren(element("p", "status-note", "جارٍ فحص الأبيات والتشكيل محليًا عند الحاجة… قد يستغرق التحميل الأول للنموذج وقتًا إضافيًا."));
+  scanButton.disabled = true;
+  meterButton.disabled = true;
+  results.replaceChildren(element("div", "card empty-state", "جارٍ فحص الأبيات والتشكيل محليا…"));
   try {
+    const verses = parsed.verses.map(verse => [verse.sadr, verse.ajuz]);
     const report = await analyzePoemWithLearning(verses);
     if (sequence !== analysisSequence) return;
+    updateDashboard(report);
     const fragment = document.createDocumentFragment();
     report.verses.forEach(item => fragment.append(renderVerse(item)));
     results.replaceChildren(fragment);
+    if (scrollTarget) {
+      const target = document.querySelector(scrollTarget);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } catch {
     if (sequence === analysisSequence) {
-      results.replaceChildren(element("p", "status-note", "تعذر إكمال الفحص الآن. أبقِ نص القصيدة محفوظًا ثم أعد المحاولة."));
+      clearForInputIssue("تعذر إكمال الفحص الآن. أبقِ نص القصيدة محفوظا ثم أعد المحاولة.");
     }
   } finally {
     if (sequence === analysisSequence) {
       analyzeButton.disabled = false;
-      // Refresh from persisted book-page ingestion; poem analysis itself does
-      // not fabricate reading progress or increment the learning bar.
-      await refreshLevelIndicator();
+      scanButton.disabled = false;
+      meterButton.disabled = false;
     }
   }
 }
 
 function scheduleAnalysis() {
-  resizePoemFields();
-  syncPoemInput();
+  resizePoemInput();
   window.clearTimeout(analysisTimer);
-  analysisTimer = window.setTimeout(analyzePoem, 850);
+  analysisSequence += 1;
+  analyzeButton.disabled = false;
+  scanButton.disabled = false;
+  meterButton.disabled = false;
+  resetDashboard();
+  if (!autoDetection.checked) {
+    document.querySelector("#meter-summary-title").textContent = "النص تغيّر؛ أعد الفحص";
+    document.querySelector("#meter-summary-text").textContent = "الفحص التلقائي متوقف. اضغط زر فحص الميزان لعرض نتيجة النص الحالي.";
+    results.replaceChildren(element("div", "card empty-state", "النص تغيّر؛ أعد التحليل لتحديث التقطيع والنتيجة."));
+    return;
+  }
+  document.querySelector("#meter-summary-title").textContent = "جارٍ تحديث التحليل";
+  document.querySelector("#meter-summary-text").textContent = "سيُعاد فحص النص بعد توقف الكتابة.";
+  results.replaceChildren(element("div", "card empty-state", "جارٍ إعادة تحليل النص الحالي…"));
+  analysisTimer = window.setTimeout(() => analyzePoem(), 900);
 }
 
-window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator);
-window.addEventListener("resize", resizePoemFields, { passive: true });
-if (typeof ResizeObserver !== "undefined") {
-  const poemFieldResizeObserver = new ResizeObserver(resizePoemFieldsWhenWidthChanges);
-  poemFieldResizeObserver.observe(sadrInput);
-  poemFieldResizeObserver.observe(ajuzInput);
-}
-sadrInput.addEventListener("input", scheduleAnalysis);
-ajuzInput.addEventListener("input", scheduleAnalysis);
-analyzeButton.addEventListener("click", analyzePoem);
+analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
+scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
+meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
+poemText.addEventListener("input", scheduleAnalysis);
+autoDetection.addEventListener("change", () => {
+  window.clearTimeout(analysisTimer);
+  if (autoDetection.checked && poemText.value.trim()) scheduleAnalysis();
+});
 
-resizePoemFields();
-if (document.fonts?.ready) document.fonts.ready.then(resizePoemFields).catch(() => {});
-refreshLevelIndicator();
+renderMeterLibrary();
+resizePoemInput();
+resetDashboard();

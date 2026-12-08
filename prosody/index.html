@@ -3,115 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>الميزان العروضي – أنوار</title>
+  <meta name="theme-color" content="#0c5747">
+  <meta name="description" content="ميزان أنوار لتحليل أوزان الشعر العربي وتقطيعه العروضي ومراجعة مواضع الاختلاف الصوتي.">
+  <title>ميزان أنوار — العروض والقافية</title>
   <style>
-    :root{color-scheme:light;font-family:system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;background:#fff;color:#17233d}
-    *{box-sizing:border-box}
-    body{margin:0;background:#fff;min-height:100vh}
-    main{width:min(1120px,100%);margin:0 auto;padding:18px 20px 40px}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 2px 18px;border-bottom:1px solid #e8edf5}
-    .topbar h1{font-size:clamp(1.35rem,3.5vw,2rem);margin:0;font-weight:750;letter-spacing:-.03em}
-    .top-icon{width:42px;height:42px;border:1px solid #e6ebf4;border-radius:13px;background:#f8faff;color:#1d3d78;font-size:1.25rem;display:grid;place-items:center}
-    .level-row{display:flex;align-items:center;gap:14px;max-width:520px;margin:18px auto 22px;padding:10px 15px;border:1px solid #e7ebf2;border-radius:999px;background:#fbfcff}
-    .level-label{font-weight:700;color:#31415f;white-space:nowrap}.lamp{font-size:1.25rem;filter:drop-shadow(0 2px 5px rgba(211,157,42,.28))}
-    .level-track{height:9px;flex:1;border-radius:99px;background:#e9edf4;overflow:hidden}
-    .level-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#9acb83,#3d9c62)}
-    .paper{background:#fff;border:1px solid #dfe5ee;border-radius:18px;box-shadow:0 8px 28px rgba(27,48,82,.055);overflow:hidden}
-    .paper-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #edf0f5;color:#73809a;font-size:.92rem}
-    .poem-grid{display:grid;grid-template-columns:1fr 1fr;min-height:230px}
-    .poem-column{padding:16px 22px 22px;min-width:0}
-    .poem-column+ .poem-column{border-inline-start:1px solid #e5eaf2}
-    .column-label{display:block;color:#75819a;font-size:.9rem;font-weight:650;margin-bottom:10px}
-    textarea{display:block;width:100%;min-height:190px;resize:vertical;border:0;outline:0;background:transparent;color:#17233d;font:500 clamp(1.1rem,2.6vw,1.55rem)/2.25 "Noto Naskh Arabic",system-ui,sans-serif;padding:2px 0;text-align:right}
-    #sadr,#ajuz{height:auto;resize:none;overflow-x:auto;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:normal;word-break:normal;hyphens:none}
-    textarea::placeholder{color:#b0b8c7}
-    textarea:focus{outline:0}
-    .paper-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #edf0f5;background:#fcfdff}
-    .quiet-note{font-size:.84rem;color:#8a94a6}
-    button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:10px 18px;font-weight:700}
-    .primary{background:#1f3f78;color:#fff;box-shadow:0 4px 10px rgba(31,63,120,.15)}
-    .secondary{background:#f0f3f8;color:#34435f}
-    button:focus-visible{outline:3px solid #d5b65f;outline-offset:2px}
-    #results{margin-top:18px;display:grid;gap:12px}
-    .verse-result{border:1px solid #e2e8f0;border-radius:15px;padding:15px 17px;background:#fff}
-    .verse-result.good{border-color:#b7dfc3;background:linear-gradient(180deg,#fbfffc,#fff)}
-    .verse-result.review{border-color:#f0c8c8;background:linear-gradient(180deg,#fffafa,#fff)}
-    .verse-result h2{margin:0 0 10px;font-size:1.02rem}
-    .status{display:inline-flex;align-items:center;gap:7px;font-weight:750}
-    .good .status{color:#21834b}.review .status{color:#a83b3b}
-    .verse-meta{margin:7px 0;color:#64718a;font-size:.91rem;line-height:1.8}
-    .scansion{direction:ltr;text-align:left;display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 6px;font:700 1.13rem/1.8 ui-monospace,monospace}
-    .scan-unit{min-width:19px;text-align:center;padding:1px 3px;border-radius:5px;color:#44536c;background:#f0f3f8}
-    .scan-unit.good{color:#14763d;background:#e8f7ed}
-    .scan-unit.error{color:#b42323;background:#ffe8e8;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
-    .diagnostic{margin:9px 0 0;padding:10px 12px;border-radius:10px;background:#fff5f5;color:#8d3030;line-height:1.8}
-    .tashkeel-suggestion{margin:12px 0;padding:12px;border:1px solid #e8dfc7;border-radius:12px;background:#fffdf7;line-height:1.9}
-    .tashkeel-suggestion p{margin:6px 0;overflow-wrap:anywhere}
-    .tashkeel-suggestion button{margin-top:6px}
-    .tashkeel-alternatives{margin:10px 0;padding:12px;border:1px solid #d9e3f1;border-radius:12px;background:#f8fbff;line-height:1.9}
-    .tashkeel-alternative{margin-top:9px;padding-top:9px;border-top:1px solid #e2eaf4}
-    .tashkeel-alternative p{margin:5px 0;overflow-wrap:anywhere}
-    .tashkeel-alternative button{margin-top:6px}
-    .witness{margin-top:12px;padding:11px 13px;border-inline-start:3px solid #d7b35c;background:#fffaf0;border-radius:9px;line-height:1.9}
-    .witness small{display:block;color:#8a7040;margin-top:3px}
-    .witness a{color:#765d2d;font-size:.85rem}
-    .status-note{color:#68758b;line-height:1.8}
-    #poem{display:none}
-    footer{margin-top:20px;text-align:center;color:#a0a8b6;font-size:.82rem}
-    @media(max-width:640px){
-      main{padding:12px 10px 28px}
-      .topbar{padding-bottom:12px}
-      .level-row{margin:13px 4px 16px}
-      .paper{border-radius:14px}
-      .paper-heading{padding:11px 13px}
-      .poem-grid{min-height:260px}
-      .poem-column{padding:13px 11px 17px}
-      textarea{min-height:220px;font-size:1.12rem;line-height:2.1}
-      .paper-tools{padding:10px;align-items:stretch}
-      .paper-tools .primary{padding:10px 13px}
-      .quiet-note{font-size:.75rem}
-    }
-    @media(max-width:380px){.poem-column{padding-inline:8px}.column-label{font-size:.8rem}}
+    :root{color-scheme:light;--green-950:#073e34;--green-900:#0b4c40;--green-800:#0f5b4a;--green-700:#16745d;--green-100:#e4f2ed;--green-50:#f1f8f5;--gold:#d5ae45;--red:#ad4545;--ink:#18332d;--muted:#72847e;--line:#e1eae5;--paper:#fff;--page:#edf5f2;font-family:system-ui,-apple-system,"Noto Naskh Arabic","Tahoma",sans-serif;background:var(--page);color:var(--ink)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:linear-gradient(180deg,#eaf4f0 0%,#f5f8f5 100%)}a{color:inherit;text-decoration:none}button,input,textarea{font:inherit}button{cursor:pointer}
+    .site-nav{position:relative;z-index:2;background:rgba(255,255,255,.97);border-bottom:1px solid #e5ece8;box-shadow:0 2px 14px rgba(13,62,49,.05)}.nav-inner{width:min(1440px,100%);min-height:68px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:20px}.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;color:var(--green-900);font-weight:850;font-size:1.05rem}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--green-50);color:var(--gold);border:1px solid #e4eadf}.brand-mark svg{width:27px;height:27px}.nav-links{display:flex;align-items:center;gap:clamp(10px,1.6vw,24px);flex:1;justify-content:center;white-space:nowrap}.nav-links a{font-size:.88rem;color:#445b53;padding:8px 2px;border-bottom:2px solid transparent}.nav-links a:hover,.nav-links a:focus-visible{color:var(--green-800);border-color:var(--gold);outline:0}.nav-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}.nav-action{border:1px solid #dce7e1;border-radius:10px;padding:8px 13px;background:#fff;color:#52645d;font-size:.84rem;font-weight:700}.nav-action.primary{background:var(--gold);border-color:var(--gold);color:#3d3216}
+    .hero{position:relative;overflow:hidden;background:linear-gradient(112deg,#0a493d,#126a55 58%,#0c5747);color:#fff;min-height:158px;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px 20px}.hero:before,.hero:after{content:"";position:absolute;width:250px;height:250px;border:1px solid rgba(230,211,151,.15);border-radius:38%;transform:rotate(35deg);background:repeating-radial-gradient(ellipse at center,transparent 0 15px,rgba(226,211,157,.08) 16px 17px,transparent 18px 29px)}.hero:before{inset-inline-start:-95px;top:-115px}.hero:after{inset-inline-end:-95px;bottom:-145px}.hero-content{position:relative;z-index:1}.hero h1{margin:0;font-size:clamp(1.35rem,3vw,2.05rem);font-weight:850;letter-spacing:-.025em}.hero p{margin:8px 0 0;color:#dceee7;font-size:clamp(.88rem,1.6vw,1.05rem)}
+    .workspace{width:min(1440px,100%);margin:26px auto 52px;padding:0 22px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(285px,.88fr);gap:20px;align-items:start}.main-column,.side-column{display:grid;gap:18px;min-width:0}.card{background:var(--paper);border:1px solid #e1eae5;border-radius:18px;box-shadow:0 5px 18px rgba(21,67,52,.065);min-width:0}.card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px 12px}.card-heading h2,.card-heading h3{margin:0;font-size:1.04rem;font-weight:820;color:#263f37}.heading-icon{display:inline-grid;place-items:center;width:29px;height:29px;border-radius:9px;background:var(--green-50);color:var(--green-800);margin-inline-start:7px;font-size:1rem;vertical-align:middle}.subtle{color:var(--muted);font-size:.83rem}
+    .input-card{padding-bottom:15px}.input-body{padding:0 19px}.poem-input{display:block;width:100%;min-height:146px;resize:vertical;border:1px solid #d9e4de;border-radius:13px;background:#fdfefd;color:var(--ink);padding:17px 18px;outline:none;line-height:2.05;font-size:clamp(1.1rem,2vw,1.42rem);text-align:right;white-space:pre-wrap;overflow-wrap:normal;word-break:normal;hyphens:none;box-shadow:inset 0 1px 3px rgba(16,64,49,.035)}.poem-input:focus{border-color:#5ca48b;box-shadow:0 0 0 3px rgba(45,133,104,.12)}.poem-input::placeholder{color:#a6b2ac;font-size:1rem}.input-hint{margin:8px 2px 0;color:#819189;font-size:.78rem;line-height:1.7}.input-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 19px 0}.action-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid #dce6e0;background:#fff;color:#485d54;padding:9px 14px;font-size:.86rem;font-weight:750;min-height:40px}.action-button:hover{background:#f5f9f6;border-color:#a7c5b7}.action-button.main{background:var(--green-800);border-color:var(--green-800);color:#fff;box-shadow:0 3px 10px rgba(14,92,72,.15)}.action-button.main:hover{background:var(--green-900)}.action-button:disabled{opacity:.55;cursor:wait}.input-divider{border:0;border-top:1px solid #edf1ee;margin:13px 19px 0}.auto-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 0;color:#62746b;font-size:.84rem}.switch{position:relative;width:42px;height:24px;flex:0 0 auto}.switch input{position:absolute;opacity:0;width:1px;height:1px}.switch-track{position:absolute;inset:0;border-radius:99px;background:#c6d1ca;transition:background .2s;cursor:pointer}.switch-track:after{content:"";position:absolute;width:18px;height:18px;top:3px;right:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .2s}.switch input:checked+.switch-track{background:#25916d}.switch input:checked+.switch-track:after{transform:translateX(-18px)}.switch input:focus-visible+.switch-track{outline:3px solid rgba(40,135,103,.25);outline-offset:2px}
+    .status-banner{background:linear-gradient(110deg,#0b4b3d,#126b54);color:#fff;border:1px solid rgba(57,149,116,.8);box-shadow:0 7px 20px rgba(8,70,53,.16);padding:17px 20px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;min-height:124px}.status-banner.warning{background:linear-gradient(110deg,#603c2d,#89543c);border-color:#a87455}.status-banner.neutral{background:linear-gradient(110deg,#244e48,#456e63);border-color:#6f9887}.status-kicker{font-size:.81rem;color:#d0e8dd;margin-bottom:6px}.status-title{font-size:1.25rem;font-weight:850;margin:0 0 5px}.status-description{font-size:.84rem;line-height:1.8;color:#e1f0e9;margin:0}.status-count{text-align:center;min-width:105px;border-inline-start:1px solid rgba(255,255,255,.2);padding-inline-start:16px}.status-count strong{display:block;font-size:1.5rem;line-height:1.3;color:#f4dfa1}.status-count span{font-size:.72rem;color:#d3e8df}.section-label{margin:3px 4px 0;font-size:1.13rem;font-weight:850;color:#274239}
+    .analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.analysis-card{padding:16px 17px;min-width:0}.analysis-card h3{font-size:.98rem;margin:0 0 13px;color:#29483e}.analysis-card p{margin:5px 0;color:#65776e;font-size:.88rem;line-height:1.85}.meter-name{font-size:1.18rem!important;color:var(--green-800)!important;font-weight:850}.formula{direction:rtl;display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.foot-chip{padding:7px 9px;border-radius:9px;background:#eff6f1;border:1px solid #dcebe2;color:#2f5b49;font-weight:750;font-size:.85rem}.foot-chip.changed{background:#fff4e1;border-color:#f0dfb9;color:#7c5a1f}.result-list{display:grid;gap:12px}.verse-result{padding:16px 18px}.verse-result.good{border-color:#c9e6d7}.verse-result.review{border-color:#efcdca}.verse-result h2{margin:0 0 10px;font-size:1rem}.status{display:inline-flex;align-items:center;gap:7px;font-weight:820}.good .status{color:#218055}.review .status{color:#a64040}.verse-meta{margin:7px 0;color:#66796f;font-size:.87rem;line-height:1.85}.scansion{direction:rtl;display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 7px;font:700 1.05rem/1.8 ui-monospace,monospace}.scan-unit{min-width:22px;text-align:center;padding:2px 4px;border-radius:6px;color:#465b50;background:#eff3ef}.scan-unit.good{color:#19754e;background:#e6f5eb}.scan-unit.error{color:#b42323;background:#ffe6e4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.diagnostic{margin:10px 0 0;padding:11px 13px;border-radius:10px;background:#fff2f0;color:#8f3737;line-height:1.85;font-size:.87rem}.tashkeel-suggestion,.tashkeel-alternatives{margin:12px 0;padding:12px;border:1px solid #eadfbd;border-radius:12px;background:#fffdf7;line-height:1.9}.tashkeel-suggestion p,.tashkeel-alternative p{margin:6px 0;overflow-wrap:anywhere}.tashkeel-alternative{margin-top:9px;padding-top:9px;border-top:1px solid #eee5cf}.tashkeel-suggestion button,.tashkeel-alternative button{margin-top:6px}.witness{margin-top:12px;padding:11px 13px;border-inline-start:3px solid var(--gold);background:#fffaf0;border-radius:9px;line-height:1.9}.witness p{margin:4px 0}.witness small{display:block;color:#8a7040;margin-top:3px}.witness a{color:#765d2d;font-size:.85rem;text-decoration:underline}.status-note{padding:14px;color:#75867e;line-height:1.9}
+    .diagnostic-summary{padding:16px 18px}.diagnostic-summary h3{margin:0 0 10px;font-size:1rem;color:#8f3939}.diagnostic-empty{background:var(--green-50);border:1px solid #dcebe2;border-radius:11px;padding:12px;color:#416a54;font-size:.87rem;line-height:1.8}.diagnostic-item{border:1px solid #efd9d5;background:#fff7f5;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:.86rem;line-height:1.8;color:#8c4141}
+    .side-column .card{padding-bottom:15px}.indicator-list{padding:0 17px;display:grid}.indicator-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #edf1ee}.indicator-row:last-child{border-bottom:0}.indicator-label{font-size:.86rem;color:#52665c;font-weight:750}.indicator-value{font-size:.83rem;color:var(--green-800);font-weight:850;text-align:left}.indicator-value.warn{color:#a66b28}.indicator-value.muted{color:#84938c}.indicator-track{grid-column:1/-1;height:7px;border-radius:20px;background:#edf1ed;overflow:hidden}.indicator-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#9fcdb5,#25845f);transition:width .3s}.candidate-list{display:flex;flex-wrap:wrap;gap:7px;padding:4px 17px 0}.candidate-chip{border:1px solid #d9e7de;background:#f3f8f4;color:#3e654f;border-radius:9px;padding:7px 9px;font-size:.77rem}.candidate-chip strong{display:block;font-size:.82rem}.candidate-chip span{display:block;color:#7a8b81;margin-top:3px}
+    .library-tools{padding:0 16px}.library-search{width:100%;border:1px solid #dce7e0;border-radius:10px;padding:10px 12px;background:#fcfefd;outline:none;font-size:.83rem}.library-search:focus{border-color:#69a78d;box-shadow:0 0 0 3px rgba(45,133,104,.1)}.library-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:13px 16px 0}.meter-tile{border:1px solid #e0e9e3;background:#fbfdfb;border-radius:10px;padding:10px;min-width:0}.meter-tile strong{display:block;font-size:.85rem;color:#344f43}.meter-tile span{display:block;margin-top:5px;font-size:.72rem;color:#809087;line-height:1.55}.meter-tile[hidden]{display:none}.tool-links{display:grid;gap:8px;padding:0 16px}.tool-link{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #e0e9e3;border-radius:10px;padding:10px 12px;background:#fbfdfb;color:#53695f;font-size:.84rem;font-weight:700}.tool-link:hover{border-color:#a9c7b8;background:#f1f8f4}.caution-note{margin:12px 16px 0;border-radius:10px;padding:10px 12px;background:#f7f8f5;color:#74827b;font-size:.76rem;line-height:1.75}.empty-state{padding:23px;text-align:center;color:#85938b;font-size:.9rem;line-height:1.9}.footer{padding:0 20px 32px;text-align:center;color:#8a9a91;font-size:.78rem}
+    @media(max-width:980px){.nav-inner{gap:12px;padding-inline:15px}.nav-links{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.nav-links::-webkit-scrollbar{display:none}.workspace{grid-template-columns:minmax(0,1.45fr) minmax(260px,.85fr);padding-inline:15px}}
+    @media(max-width:760px){.nav-inner{flex-wrap:wrap;gap:8px}.brand{flex:1}.nav-actions{margin-inline-start:auto}.nav-links{order:3;width:100%;justify-content:flex-start;padding-bottom:3px}.nav-links a{font-size:.8rem}.hero{min-height:135px}.workspace{grid-template-columns:1fr;margin-top:16px;gap:15px}.main-column{grid-row:1}.side-column{grid-row:2}.analysis-grid{grid-template-columns:1fr 1fr}.library-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:480px){.nav-inner{padding:8px 10px}.brand{font-size:.95rem}.brand-mark{width:33px;height:33px}.nav-action{padding:7px 9px;font-size:.75rem}.hero{min-height:126px;padding:24px 15px}.workspace{padding-inline:10px}.card{border-radius:14px}.card-heading{padding:14px 14px 10px}.input-body{padding-inline:12px}.poem-input{min-height:135px;padding:12px;font-size:1.1rem}.input-actions{padding:12px 12px 0;gap:7px}.action-button{flex:1 1 auto;font-size:.78rem;padding:8px 9px}.auto-row{padding:10px 13px 0;font-size:.78rem}.status-banner{grid-template-columns:1fr auto;padding:15px 13px;gap:10px}.status-title{font-size:1.05rem}.status-description{font-size:.77rem}.status-count{min-width:78px;padding-inline-start:10px}.status-count strong{font-size:1.2rem}.analysis-grid{grid-template-columns:1fr}.analysis-card{padding:14px}.verse-result{padding:13px}.library-grid{grid-template-columns:1fr 1fr;padding-inline:12px}.tool-links{padding-inline:12px}.indicator-list{padding-inline:13px}.candidate-list{padding-inline:13px}}
   </style>
 </head>
 <body>
-<main>
-  <header class="topbar">
-    <span class="top-icon" aria-hidden="true">⌂</span>
-    <h1>الميزان العروضي</h1>
-    <span class="top-icon" aria-hidden="true">⚙</span>
-  </header>
-
-  <div class="level-row" aria-label="مستواك">
-    <span class="lamp" aria-hidden="true">💡</span><span class="level-label">مستواك</span>
-    <div class="level-track" role="progressbar" aria-label="مستواك" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="level-fill"></div>
-    </div>
-  </div>
-
-  <section class="paper" aria-label="صفحة كتابة القصيدة">
-    <div class="paper-heading"><span>مساحة القصيدة</span><span>اكتب أبياتك كما تكتب على الورق</span></div>
-    <div class="poem-grid">
-      <div class="poem-column">
-        <label class="column-label" for="sadr">الصدر</label>
-        <textarea id="sadr" placeholder="اكتب الشطر الأول هنا..." spellcheck="false" autocapitalize="off" wrap="soft"></textarea>
+  <header class="site-nav" id="top"><div class="nav-inner">
+    <a class="brand" href="../index.html" aria-label="العودة إلى مفكرة أنوار"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M9 27h14M7 8h18M16 4l-2 3h4l-2-3Z"/><path d="m8 9-5 9h10L8 9Zm16 0-5 9h10l-5-9ZM3 18c1 3 9 3 10 0M19 18c1 3 9 3 10 0"/><path d="M16 8h-9m9 0h9"/></svg></span><span>ميزان أنوار للعروض</span></a>
+    <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الرئيسية</a><a href="#analysis-results">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a><a href="#broken-detector">كاشف الكسر والخلل</a><a href="#meter-library">مكتبة العروض</a></nav>
+    <div class="nav-actions"><a class="nav-action" href="../index.html">الرئيسية</a><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
+  </div></header>
+  <section class="hero"><div class="hero-content"><h1>ميزان أنوار: كشف البيت المكسور من السليم</h1><p>أداة لتحليل أوزان الشعر العربي وتقطيعه العروضي ومراجعة مواضع الاختلاف الإيقاعي</p></div></section>
+  <main class="workspace">
+    <section class="main-column" aria-label="تحليل القصيدة">
+      <section class="card input-card" id="poem-entry">
+        <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⚖</span>أدخل بيت الشعر أو القصيدة للمعاينة</h2><span class="subtle">تحليل محلي</span></div>
+        <div class="input-body">
+          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="مثال: أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ … وَأُحِبُّ أَهْلَ الشِّعْرِ وَالْأَدَبِ"></textarea>
+          <p class="input-hint">افصل الصدر عن العجز بعلامة «…» أو «***» أو «|»، أو اكتب الشطرين في سطرين متتاليين. اترك كل بيت في سطره عند إدخال قصيدة متعددة الأبيات.</p>
+        </div>
+        <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
+        <hr class="input-divider">
+        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
+      </section>
+      <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر المرشح وحالة التوافق بين الصدر والعجز بعد الفحص.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
+      <h2 class="section-label">العروض والتفاعيل</h2>
+      <div class="analysis-grid">
+        <section class="card analysis-card" id="meter-detail"><h3>البحر الشعري</h3><p id="meter-name" class="meter-name">لم يتحدد بعد</p><p id="meter-form">الصورة العروضية: غير محسومة</p><div id="meter-feet" class="formula" aria-label="تفعيلات البحر"></div></section>
+        <section class="card analysis-card" id="scansion-summary"><h3>التقطيع العروضي</h3><p id="scansion-intro">سيظهر تقطيع الصدر والعجز بعد التحليل.</p><div id="scansion-preview"></div></section>
+        <section class="card analysis-card"><h3>الروي والقافية</h3><p id="rhyme-note">لم يُجر تحليل مستقل للقافية في هذه المرحلة؛ لن يُعرض حرف روي بالتخمين.</p></section>
+        <section class="card analysis-card"><h3>الزحافات والعلل</h3><p id="variation-note">تظهر التغييرات المرخصة فقط عندما يطابق البيت قالبا مسجلا.</p></section>
       </div>
-      <div class="poem-column">
-        <label class="column-label" for="ajuz">العجز</label>
-        <textarea id="ajuz" placeholder="اكتب الشطر الثاني هنا..." spellcheck="false" autocapitalize="off" wrap="soft"></textarea>
-      </div>
-    </div>
-    <textarea id="poem" aria-hidden="true" tabindex="-1"></textarea>
-    <div class="paper-tools">
-      <span class="quiet-note">كل سطر يقابل البيت الذي بجانبه</span>
-      <button id="analyze-poem" class="primary" type="button">تحليل الأبيات</button>
-    </div>
-  </section>
-
-  <section id="results" aria-live="polite" aria-atomic="false"></section>
-  <footer>مساحة كتابة هادئة للقصيدة العربية</footer>
-</main>
-<script type="module" src="./anwar-prosody-ui.js"></script>
+      <section class="card diagnostic-summary" id="broken-detector"><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
+      <section id="analysis-results" class="result-list" aria-live="polite" aria-atomic="false"><div class="card empty-state">أدخل بيتا أو قصيدة ثم اختر «فحص الميزان والكسر» لعرض التقطيع والتحليل والشواهد.</div></section>
+    </section>
+    <aside class="side-column" aria-label="المؤشرات ومكتبة العروض">
+      <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">◈</span>مؤشرات الإيقاع والوزن</h2></div>
+        <div class="indicator-list">
+          <div class="indicator-row"><span class="indicator-label">الأبيات المدخلة</span><strong id="indicator-verses" class="indicator-value muted">0</strong></div>
+          <div class="indicator-row"><span class="indicator-label">الأبيات المتوافقة مع مرشح</span><strong id="indicator-compatible" class="indicator-value muted">—</strong><div class="indicator-track"><div id="indicator-compatible-fill" class="indicator-fill"></div></div></div>
+          <div class="indicator-row"><span class="indicator-label">حالة التشكيل والتحليل</span><strong id="indicator-readiness" class="indicator-value muted">بانتظار النص</strong></div>
+          <div class="indicator-row"><span class="indicator-label">الجرس الموسيقي</span><strong id="indicator-music" class="indicator-value muted">غير مقاس آليا</strong></div>
+        </div>
+        <div id="meter-candidates" class="candidate-list"></div><p class="caution-note">التوافق مع قالب مسجل قرينة عروضية أولية، وليس نسبة احتمالية أو شهادة نهائية بصحة البيت.</p>
+      </section>
+      <section class="card" id="meter-library"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>موسوعة البحور والميزان</h2></div><div class="library-tools"><input id="meter-search" class="library-search" type="search" placeholder="ابحث عن بحر أو تفعيلة..." aria-label="البحث في البحور والتفاعيل"></div><div id="meter-library-grid" class="library-grid"></div><p class="caution-note">تعرض الموسوعة القوالب المسجلة في المحرك حاليا؛ غياب صورة لا يعني امتناعها في الشعر.</p></section>
+      <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⌘</span>أدوات التحليل</h2></div><div class="tool-links"><a class="tool-link" href="#meter-library"><span>موسوعة البحور والتفاعيل</span><span>←</span></a><a class="tool-link" href="#broken-detector"><span>مراجعة مواضع الاختلاف</span><span>←</span></a><a class="tool-link" href="#scansion-summary"><span>التقطيع العروضي</span><span>←</span></a></div></section>
+    </aside>
+  </main>
+  <footer class="footer">ميزان أنوار — التحليل الصوتي محلي، والحكم النهائي يراعي الرواية والسياق وأحكام البحر.</footer>
+  <script type="module" src="./anwar-prosody-ui.js"></script>
 </body>
 </html>
