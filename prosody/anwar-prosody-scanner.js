@@ -377,8 +377,9 @@ export const METER_CATALOG = Object.freeze([
   { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
   { key: "kamil-majzu", name: "مجزوء الكامل", form: "مجزوء", feet: ["mutafailun", "mutafailun"] },
   { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
-  { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
+  { key: "rajaz", name: "الرجز", form: "تام", feet: ["mustafilun", "mustafilun", "mustafilun"] },
   { key: "rajaz-majzu", name: "مجزوء الرجز", form: "مجزوء", feet: ["mustafilun", "mustafilun"] },
+  { key: "rajaz-manhuk", name: "منهوك الرجز", form: "منهوك", feet: ["mustafilun"] },
   { key: "ramal", name: "الرمل", feet: ["failatun", "failatun", "failatun"] },
   { key: "saree", name: "السريع", feet: ["mustafilun", "mustafilun", "mafoolatu"] },
   { key: "munsarih", name: "المنسرح", feet: ["mustafilun", "mafoolatu", "mustafilun"] },
@@ -482,6 +483,14 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       && position === count - 1 && role === "darb") {
     const asab = setPatternBit(base, 4, "0");
     add(asab.slice(0, -2), "القطف");
+  }
+
+  // Full Rajaz has a separate maqtu darb: مستفعلن → مستفعلْ.
+  // It is a cadence, not a generic zihaf, and is not enabled for arud,
+  // majzu Rajaz, or the one-foot-per-half manhuk structure.
+  if (meterKey === "rajaz" && footKey === "mustafilun"
+      && position === count - 1 && role === "darb") {
+    add(base.slice(0, -2) + "0", "القطع");
   }
 
   // Majzu Kamil: its four darb families are sound, maqtu, mudhayyal
