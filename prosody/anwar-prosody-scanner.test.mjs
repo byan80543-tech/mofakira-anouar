@@ -12,14 +12,52 @@ import {
 
 test("catalog covers sixteen classical meters and exposes distinct majzu Wafir, Kamil and Rajaz forms", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
-    item.key.endsWith("-majzu") ? item.key.replace("-majzu", "") : item.key
+    item.key.endsWith("-majzu") ? item.key.replace("-majzu", "")
+      : item.key.endsWith("-manhuk") ? item.key.replace("-manhuk", "")
+      : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 21);
+  assert.equal(METER_CATALOG.length, 22);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.form, "مجزوء");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.feet, ["mustafilun", "mustafilun"]);
+  assert.equal(METER_CATALOG.find(item => item.key === "rajaz-manhuk")?.form, "منهوك");
+  assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-manhuk")?.feet, ["mustafilun"]);
+});
+
+test("Rajaz full form accepts its three zihafs in the ending positions and reserves qat' for the darb", () => {
+  const base = FOOT_CATALOG.mustafilun.pattern;
+  const khabn = base.slice(0, 1) + base.slice(2);
+  const tayy = base.slice(0, 3) + base.slice(4);
+  const khabl = base.slice(0, 1) + base.slice(2, 3) + base.slice(4);
+  const cut = base.slice(0, -2) + "0";
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  for (const [name, variant] of [["الخبن", khabn], ["الطي", tayy], ["الخبل", khabl]]) {
+    for (const role of ["arud", "darb"]) {
+      const result = identifyMeters(scan(base + base + variant), { meter: "rajaz", role });
+      assert.ok(result.candidates.some(candidate =>
+        candidate.parses.some(parse => parse.feet.at(-1).rule === name)
+      ), `${role}: ${name}`);
+    }
+  }
+  const cutResult = identifyMeters(scan(base + base + cut), { meter: "rajaz", role: "darb" });
+  assert.ok(cutResult.candidates.some(candidate =>
+    candidate.parses.some(parse => parse.feet.at(-1).rule === "القطع")
+  ));
+  const wrongArud = identifyMeters(scan(base + base + cut), { meter: "rajaz", role: "arud" });
+  assert.equal(wrongArud.candidates.length, 0, "qat' remains darb-only");
+  const majzuCut = identifyMeters(scan(base + cut), { meter: "rajaz-majzu", role: "darb" });
+  assert.equal(majzuCut.candidates.length, 0, "the full-form maqtu darb does not leak into majzu Rajaz");
+});
+
+test("Rajaz manhuk is a distinct one-foot-per-half-line template", () => {
+  const pattern = FOOT_CATALOG.mustafilun.pattern;
+  const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
+  const verse = analyzeVerse("مُسْتَفْعِلُنْ", "مُسْتَفْعِلُنْ");
+  assert.ok(verse.candidates.some(candidate => candidate.key === "rajaz-manhuk"));
+  assert.ok(identifyMeters(scan, { meter: "rajaz-manhuk", role: "arud" }).candidates
+    .some(candidate => candidate.key === "rajaz-manhuk"));
 });
 
 test("catalog exposes the canonical binary pattern for mutafa'ilun", () => {
