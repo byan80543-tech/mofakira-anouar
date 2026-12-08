@@ -105,6 +105,22 @@ test("verified learned meter rules can unlock a previously unlicensed foot varia
 });
 
 
+test("verified Wafir knowledge never crosses from full form into majzu Wafir evidence", async () => {
+  const { applyVerifiedProsodyKnowledge } = await import("./anwar-prosody-runtime-learning.js");
+  const foot = { position: 2, base: "مفاعلتن", actual: "مفاعلْتن", rule: "العصب", positionKind: "darb" };
+  const candidate = { key: "wafir-majzu", name: "مجزوء الوافر", sadr: { parses: [] }, ajuz: { parses: [{ feet: [foot] }] } };
+  const fullFormRule = {
+    source: "ahda-sabil", pageNumber: 37, reviewer: "مراجع عروض",
+    rationale: "قاعدة موثقة لصورة الوافر التام فقط بعد مقابلة موضعها.",
+    knowledge: { kind: "meter-rule", meterKey: "wafir", footKey: "مفاعلتن", location: "darb", change: "العصب", statement: "قاعدة خاصة بالوافر التام." }
+  };
+  const result = applyVerifiedProsodyKnowledge({ reasoning: { commonCandidates: [candidate] } }, {
+    approvedSourceIds: ["ahda-sabil"], verifiedKnowledge: [fullFormRule]
+  });
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence.length, 0);
+  assert.equal(result.learning.applicableRuleCount, 0);
+});
+
 test("learned meter rules never cross between full Kamil and majzu Kamil", () => {
   const base = FOOT_CATALOG.mutafailun.pattern;
   const shortened = base.slice(0, -2);
