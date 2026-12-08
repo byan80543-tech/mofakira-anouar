@@ -57,6 +57,27 @@ test("recognizes the supplied إلهي verse as majzu wafir after internal phone
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir-majzu"));
 });
 
+test("drops the pause alif of أنا when connected to a following word", () => {
+  const result = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, "111011");
+  assert.ok(result.trace.some(unit => unit.reason === "ana-alif-dropped-in-wasl" && unit.bit === null));
+});
+
+test("retains the written alif of أنا when it ends the hemistich", () => {
+  const result = scanHemistich("أَنَا");
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, "110");
+  assert.ok(result.trace.some(unit => unit.reason === "long-vowel" && unit.letter === "ا" && unit.bit === "0"));
+});
+
+test("drops the pause alif in attached وأنا and فأنا when another word follows", () => {
+  const wa = scanHemistich("وَأَنَا أَفْضَلُ", { pauseAtEnd: false });
+  const fa = scanHemistich("فَأَنَا أَفْضَلُ", { pauseAtEnd: false });
+  assert.equal(wa.pattern, "1111011");
+  assert.equal(fa.pattern, "1111011");
+});
+
 test("unvocalized consonants prevent a conclusive scan", () => {
   const result = scanHemistich("ولقد ذكرتك");
   assert.equal(result.ready, false);
