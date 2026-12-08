@@ -35,16 +35,31 @@ function element(tag, className = "", text) {
   return node;
 }
 
-function resizePoemField(field) {
-  if (!field) return;
-  // Reset first so deleting text also lets the field shrink to its content.
-  field.style.height = "auto";
-  field.style.height = getPoemFieldHeight(field.scrollHeight) + "px";
+function resizePoemFields() {
+  const fields = [sadrInput, ajuzInput].filter(Boolean);
+  if (!fields.length) return;
+
+  // Measure both fields after clearing the old inline height. The shared
+  // height keeps the two hemistich columns aligned as either side grows.
+  fields.forEach(field => {
+    field.style.height = "0px";
+    field.style.overflowY = "hidden";
+  });
+  const sharedHeight = fields.reduce(
+    (height, field) => Math.max(height, getPoemFieldHeight(field.scrollHeight)),
+    0
+  );
+  fields.forEach(field => {
+    field.style.height = sharedHeight + "px";
+  });
 }
 
-function resizePoemFields() {
-  resizePoemField(sadrInput);
-  resizePoemField(ajuzInput);
+let observedPoemFieldWidth = 0;
+function resizePoemFieldsWhenWidthChanges() {
+  const width = sadrInput?.getBoundingClientRect().width ?? 0;
+  if (!width || Math.abs(width - observedPoemFieldWidth) < 0.5) return;
+  observedPoemFieldWidth = width;
+  resizePoemFields();
 }
 
 function syncPoemInput() {
@@ -254,6 +269,11 @@ function scheduleAnalysis() {
 
 window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator);
 window.addEventListener("resize", resizePoemFields, { passive: true });
+if (typeof ResizeObserver !== "undefined") {
+  const poemFieldResizeObserver = new ResizeObserver(resizePoemFieldsWhenWidthChanges);
+  poemFieldResizeObserver.observe(sadrInput);
+  poemFieldResizeObserver.observe(ajuzInput);
+}
 sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);
