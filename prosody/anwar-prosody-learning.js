@@ -639,7 +639,7 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
       // Publish only persisted corpus-page progress; analyzing poems is not reading a book.
       if (typeof globalThis.dispatchEvent === "function" && typeof globalThis.CustomEvent === "function") {
         globalThis.dispatchEvent(new globalThis.CustomEvent("anwar:prosody-learning-progress", {
-          detail: { bookId, pagesRead: cumulativeProgress.pageCount, expectedPageCount, completionPercent: cumulativeProgress.completionPercent }
+          detail: { bookId, pagesRead: cumulativeProgress.pageCount, expectedPageCount: cumulativeProgress.expectedPageCount, completionPercent: cumulativeProgress.completionPercent }
         }));
       }
       return {
