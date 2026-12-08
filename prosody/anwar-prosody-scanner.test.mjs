@@ -37,6 +37,26 @@ test("shadda is represented as a still consonant followed by the moved consonant
   assert.ok(result.trace.some(unit => unit.reason === "tanween-nun" && unit.bit === "0"));
 });
 
+test("restores explicit and implicit dagger alif in the fully vocalized word إلهي", () => {
+  const implicit = scanHemistich("إِلَهِي", { pauseAtEnd: false });
+  const explicit = scanHemistich("إِلَٰهِي", { pauseAtEnd: false });
+  assert.equal(implicit.ready, true);
+  assert.equal(implicit.pattern, "11010");
+  assert.equal(implicit.pattern, explicit.pattern);
+  assert.ok(implicit.trace.some(unit => unit.reason === "inferred-dagger-alif" && unit.bit === "0"));
+  assert.ok(explicit.trace.some(unit => unit.reason === "dagger-alif" && unit.bit === "0"));
+});
+
+test("recognizes the supplied إلهي verse as majzu wafir after internal phonetic restoration", () => {
+  const sadr = "إِلَهِي أَنْتَ لِي سَنَدِي";
+  const ajuz = "وَأَنْتَ الْوَاحِدُ الصَّمَدُ";
+  const result = analyzeVerse(sadr, ajuz);
+  const expected = "11010101101110";
+  assert.equal(result.sadr.pattern, expected);
+  assert.ok(result.ajuz.readings.some(reading => reading.mode === "ishba" && reading.pattern === expected));
+  assert.ok(result.candidates.some(candidate => candidate.key === "wafir-majzu"));
+});
+
 test("unvocalized consonants prevent a conclusive scan", () => {
   const result = scanHemistich("ولقد ذكرتك");
   assert.equal(result.ready, false);
