@@ -1,4 +1,4 @@
-/* v425 narrows Kamil-majzu permissions to the seven-book evidence by exact ending and position.
+/* v426 refreshes the offline shell after the final Kamil-majzu position-specific license and evidence updates.
  * Fast local app-shell delivery with version-coherent navigation.
  * v424 rebuilds the service-worker shell after the final prosody status and mentor wording cleanup.
  * v410 restores the implicit dagger alif in lexical Arabic scansion and refreshes prosody assets.
@@ -64,7 +64,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v425';
+const CACHE_NAME='anwar-shell-2026-12-08-v426';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
