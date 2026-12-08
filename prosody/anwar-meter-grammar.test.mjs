@@ -226,6 +226,40 @@ test("coverage does not claim full coverage of every cadence and tradition", () 
   assert.match(RULE_COVERAGE.note, /لم يُطابق بعد/u);
 });
 
+test("Rajaz distinguishes the full and majzu cadence families and records the manhuk form", () => {
+  const rajaz = METER_CADENCE_MATRIX.rajaz;
+  assert.ok(rajaz.forms.some(item => item.form === "تام"));
+  assert.ok(rajaz.forms.some(item => item.form === "مجزوء"));
+  assert.ok(rajaz.forms.some(item => item.form === "منهوك"));
+  const full = getMeterCadenceMatrixEntry("rajaz", "تام")[0];
+  assert.ok(full.arud.some(item => item.output === "مستفعلن"));
+  assert.ok(full.darb.some(item => item.output === "مستفعلن"));
+  assert.ok(full.darb.some(item => item.rule === "القطع" && item.output === "مستفعلْ"));
+  const majzu = getMeterCadenceMatrixEntry("rajaz-majzu", "مجزوء")[0];
+  assert.equal(majzu.arud[0].output, "مستفعلن");
+  assert.equal(majzu.darb[0].output, "مستفعلن");
+  assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.feetPerBayt, 3);
+  assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.runtimeEnabled, false);
+  assert.match(METER_CADENCE_MATRIX.rajaz.sourceNotes[0], /الخبل/u);
+});
+
+test("Rajaz rule licenses are position- and form-specific, and evidence is book-linked", () => {
+  for (const rule of ["الخبن", "الطي", "الخبل"]) {
+    assert.ok(getMeterRuleLicense("rajaz", "hashw", "mustafilun", rule), "full hashw " + rule);
+    assert.ok(getMeterRuleLicense("rajaz", "arud", "mustafilun", rule), "full arud " + rule);
+    assert.ok(getMeterRuleLicense("rajaz", "darb", "mustafilun", rule), "full sound darb " + rule);
+    assert.ok(getMeterRuleLicense("rajaz-majzu", "arud", "mustafilun", rule), "majzu arud " + rule);
+    assert.ok(getMeterRuleLicense("rajaz-majzu", "darb", "mustafilun", rule), "majzu darb " + rule);
+  }
+  assert.ok(getMeterRuleLicense("rajaz", "darb", "mustafilun", "القطع"));
+  assert.equal(getMeterRuleLicense("rajaz", "arud", "mustafilun", "القطع"), null);
+  assert.equal(getMeterRuleLicense("rajaz-majzu", "darb", "mustafilun", "القطع"), null);
+  assert.equal(getMeterRuleLicense("kamil", "hashw", "mustafilun", "الخبن"), null);
+  const cut = getMeterRuleLicense("rajaz", "darb", "mustafilun", "القطع");
+  assert.ok(cut.evidenceIds.includes("mizan-rajaz-full-and-majzu-cadences"));
+  assert.ok(cut.evidenceIds.includes("ateeq-rajaz-zihafat-and-forms-p72-73"));
+});
+
 test("page-level source evidence is attached to exact rule tuples without claiming final approval", () => {
   const tawil = getMeterRuleLicense("tawil", "arud", "mafailun", "القبض");
   assert.equal(tawil.status, "source-attested-pending-specialist-review");
