@@ -235,10 +235,23 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 40, section: "البحر الكامل" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
     meterKey: "kamil",
-    claim: "أصل الكامل متفاعلن متفاعلن متفاعلن في كل شطر، ويستعمل تامًا ومجزوءًا، وله في صورته التامة ثلاث أعاريض وتسعة أضرب. وفي مجزوئه تبقى تفعيلتان في كل شطر؛ عروضه صحيحة، وضربه أربعة أوجه: صحيح ومقطوع ومذيل ومرفل. ويذكر ميزان الذهب الإضمار والوقص والخزل في الكامل، ويبين المصدر المقارن دخولها في العروض والضرب الصحيحين والمذيل والمرفل، مع اقتصار الضرب المقطوع على الإضمار المصاحب للقطع. ولا تُنقل أوجه المربع إلى المسدس بلا نص.",
-    scope: { forms: ["تام", "مجزوء"], majzu: { feetPerHemistich: 2, arud: "صحيحة من حيث الأصل", darb: ["صحيح", "مقطوع", "مذيل", "مرفل"], hashwChanges: ["الإضمار", "الوقص", "الخزل"], arudChanges: ["الإضمار", "الوقص", "الخزل"], soundDarbChanges: ["الإضمار", "الوقص", "الخزل"], mudhayyalAndMurafalChanges: ["الإضمار", "الوقص", "الخزل"], maqtuDarbChanges: ["الإضمار مع القطع"], arudCount: 1, darbCount: 4 }, position: "hashw-arud-darb", changes: ["الإضمار", "الوقص", "الخزل", "القطع", "التذييل", "الترفيل"] },
+    claim: "أصل الكامل متفاعلن متفاعلن متفاعلن في كل شطر، ويستعمل تامًا ومجزوءًا. وفي مجزوئه تبقى تفعيلتان في كل شطر؛ عروضه صحيحة، وضربه أربعة أوجه: صحيح ومقطوع ومذيل ومرفل. يذكر المؤلف زحافات الكامل الثلاثة: الإضمار الحسن والوقص الصالح والخزل القبيح، ويصرح بأن الضرب المذيل والمرفل يقبل ما يقبله الحشو من هذه الزحافات. أما الضرب المقطوع فلا يقبل إلا الإضمار مع القطع، ولا ننقل الوقص والخزل إلى العروض أو الضرب الصحيح دون شاهد موضعي صريح.",
+    scope: { forms: ["تام", "مجزوء"], majzu: { feetPerHemistich: 2, arud: "صحيحة، والإضمار موثق فيها من عتيق", darb: ["صحيح", "مقطوع", "مذيل", "مرفل"], hashwChanges: ["الإضمار", "الوقص", "الخزل"], arudChanges: ["الإضمار"], soundDarbChanges: ["الإضمار"], mudhayyalAndMurafalChanges: ["الإضمار", "الوقص", "الخزل"], maqtuDarbChanges: ["الإضمار مع القطع"], arudCount: 1, darbCount: 4 }, position: "hashw-arud-darb", changes: ["الإضمار", "الوقص", "الخزل", "القطع", "التذييل", "الترفيل"] },
     sourceUrls: ["https://turath.io/book/10860?page=64"],
     evidence: "باب البحر الكامل، ص 40، وفيه أصل التفعيلات وصور الاستعمال وعدد الأعاريض والأضرب.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-kamil-majzu-cadences-p61",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 61, section: "مجزوء الكامل" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "kamil",
+    claim: "يحدد عتيق لمجزوء الكامل عروضًا واحدة صحيحة وأربعة أضرب: الصحيح والمقطوع والمذيل والمرفل. وينص على جواز الإضمار في العروض والضرب الصحيحين، كما يذكر الإضمار مع القطع في الضرب المقطوع.",
+    scope: { form: "مجزوء", feetPerHemistich: 2, arud: ["صحيحة", "صحيحة مضمرة"], darb: ["صحيح", "صحيح مضمر", "مقطوع", "مقطوع مضمر", "مذيل", "مرفل"], idmarPositions: ["arud", "sound-darb", "maqtu-darb"] },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=74"],
+    evidence: "باب مجزوء الكامل، الصفحة المطبوعة 61؛ جدول العروض والضرب والملاحظة الخاصة بالإضمار في العروض والضرب الصحيح والضرب المقطوع.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
@@ -344,19 +357,6 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: [qistas],
     evidence: "باب الوافر وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
     reviewStatus: "source-attested-pending-scan-cross-check",
-    runtimeEligible: false
-  },
-  {
-    id: "mizan-kamil-zihafat",
-    bookId: "mizan-al-dhahab",
-    locator: { type: "chapter", label: "باب البحر الكامل — زحافاته وعلله" },
-    topicIds: ["meters", "zihafat", "positions", "ilal"],
-    meterKey: "kamil",
-    claim: "يذكر ميزان الذهب أن الإضمار والوقص يدخلان الكامل، وأن الخزل من زحافاته؛ ويورد التفصيل المقارن أن الإضمار والوقص والخزل تجوز في الحشو، وفي العروض والضرب إذا كانت التفعيلة صحيحة، وكذلك في الضرب المذيل والمرفل، بينما لا يجوز في الضرب المقطوع إلا الإضمار مع القطع.",
-    scope: { forms: ["تام", "مجزوء"], changes: ["الإضمار", "الوقص", "الخزل"], positions: ["hashw", "arud", "darb"], endingExceptions: { maqtu: ["الإضمار مع القطع"], mudhayyal: ["الإضمار", "الوقص", "الخزل"], murafal: ["الإضمار", "الوقص", "الخزل"] } },
-    sourceUrls: ["https://www.safahat.org/books/50259706/1.1/", "https://www.cia.gov/library/abbottabad-compound/FC/FC0C1C0D8DDC81D116C85DA92FF6F460_%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D9%88%D8%B6_%D9%88%D8%A7%D9%84%D9%82%D8%A7%D9%81%D9%8A%D8%A9.pdf#page=83"],
-    evidence: "ميزان الذهب: فصل الزحافات المفردة؛ والموسوعة المقارنة: ملخص زحافات الكامل، مع تقييد الضرب المقطوع بالإضمار فقط.",
-    reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {
