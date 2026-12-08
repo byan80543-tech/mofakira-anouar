@@ -710,7 +710,7 @@ export function identifyMeters(scan, options = {}) {
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-exact-match",
     message: candidates.length === 1
-      ? "توافق وزني محتمل؛ يلزم التحقق من مواضع الزحافات والعلل."
+      ? "انطبق الوزن على قالب مسجل؛ يلزم التحقق من مواضع الزحافات والعلل."
       : candidates.length > 1
         ? "انطبق النمط على أكثر من قالب؛ يؤجل تعيين البحر إلى مقارنة الصدر والعجز وسائر أبيات القصيدة."
         : "لا يوجد تطابق حرفي مع القوالب الحالية. أقرب الأوزان مجرد مؤشرات للمراجعة، ولا تثبت وجود كسر.",
