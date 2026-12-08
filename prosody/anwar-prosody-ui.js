@@ -123,7 +123,7 @@ function renderVerse(item) {
     suggestion.append(element("p", "", "الصدر: " + item.vocalization.suggestedSadr));
     suggestion.append(element("p", "", "العجز: " + item.vocalization.suggestedAjuz));
     suggestion.append(element("p", "verse-meta", safeForAnalysis
-      ? "اجتاز الاقتراح فحص اكتمال الحركات وفق قواعد الماسح الحالية. يظل احتمال الخطأ السياقي قائمًا؛ راجع الحركات قبل اعتمادها."
+      ? "اجتاز الاقتراح فحص اكتمال الحركات وفق قواعد الماسح الحالية. قد يقع خطأ سياقي؛ راجع الحركات قبل اعتمادها."
       : "لم يجتز الاقتراح فحص اكتمال الحركات؛ استُخدم نصك الأصلي في التحليل ولم يصدر حكم وزن اعتمادًا على هذا الاقتراح."));
     if (safeForAnalysis) {
       const accept = element("button", "secondary", "اعتماد التشكيل في النص");
