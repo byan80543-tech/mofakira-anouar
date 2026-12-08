@@ -91,8 +91,8 @@ test("an empty model output cannot silently become a successful unchanged propos
 
 
 test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
-  const referenceSadr = "غِنَى النَّفْسِ مَا يَكْفِيكَ مِنْ سَدِّ خَلَّةٍ";
-  const referenceAjuz = "فَإِنْ زَادَ شَيْئًا عَادَ ذَاكَ الْغِنَى فَقْرَا";
+  const referenceSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ";
+  const referenceAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ";
   const result = await prepareVersesWithTashkeel(
     [["صدر غير مشكول", "عجز غير مشكول"]],
     async () => ({
@@ -133,5 +133,5 @@ test("the bridge remains compatible with a single-reading local model", async ()
     })
   );
   assert.equal(result.suggestions[0].usedForAnalysis, true);
-  assert.deepEqual(result.suggestions[0].meterGuidedAlternatives, undefined);
+  assert.deepEqual(result.suggestions[0].meterGuidedAlternatives, []);
 });
