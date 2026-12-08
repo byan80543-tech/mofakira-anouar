@@ -5,12 +5,12 @@
  * - One verse per line, with the two halves separated by …, ..., *** or |.
  * - Two consecutive lines per verse: first sadr, then ajuz.
  */
-const HALF_LINE_SEPARATOR = /\\s*(?:\\*{3}|…|\\.{3,}|\\|)\\s*/u;
+const HALF_LINE_SEPARATOR = /\s*(?:\*{3}|…|\.{3,}|\|)\s*/u;
 
 export function parsePoemText(input) {
   const lines = String(input ?? "")
-    .replace(/\\r\\n?/gu, "\\n")
-    .split("\\n")
+    .replace(/\r\n?/gu, "\n")
+    .split("\n")
     .map(line => line.trim())
     .filter(Boolean);
 
