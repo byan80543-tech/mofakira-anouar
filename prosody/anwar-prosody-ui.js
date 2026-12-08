@@ -226,6 +226,7 @@ function scheduleAnalysis() {
   analysisTimer = window.setTimeout(analyzePoem, 850);
 }
 
+window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator);
 sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);
