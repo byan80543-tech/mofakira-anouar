@@ -78,6 +78,6 @@ test("both hemistich fields preserve whole words and share the height of the lon
   assert.ok(ui.includes('field.style.overflowY = "hidden"'));
   assert.ok(ui.includes('window.addEventListener("resize", resizePoemFields'));
   assert.ok(ui.includes("new ResizeObserver(resizePoemFieldsWhenWidthChanges)"));
-  assert.ok(ui.includes("resizePoemFields();\\nif (document.fonts?.ready)"));
+  assert.ok(ui.includes("resizePoemFields();\nif (document.fonts?.ready)"));
   assert.ok(ui.includes("await refreshLevelIndicator();"));
 });
