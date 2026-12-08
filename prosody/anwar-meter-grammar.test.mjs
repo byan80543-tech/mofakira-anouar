@@ -240,6 +240,7 @@ test("Rajaz distinguishes the full and majzu cadence families and records the ma
   assert.equal(majzu.darb[0].output, "مستفعلن");
   assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.feetPerBayt, 3);
   assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.runtimeEnabled, false);
+  assert.equal(getMeterCadenceMatrixEntry("rajaz-manhuk", "منهوك").length, 1);
   assert.match(METER_CADENCE_MATRIX.rajaz.sourceNotes[0], /الخبل/u);
 });
 
