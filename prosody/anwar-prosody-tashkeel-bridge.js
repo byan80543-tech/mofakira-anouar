@@ -3,7 +3,7 @@
  * The poet's source text is never overwritten. Model output is a proposal,
  * and the existing prosody grammar remains the sole authority for meter rules.
  */
-import { inspectVocalization } from "./anwar-prosody-engine.js";
+import { analyzeVerse, inspectVocalization } from "./anwar-prosody-engine.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
 
 function needsDiacritization(text) {
@@ -20,7 +20,7 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
-export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine) {
+export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine, options = {}) {
   const originals = verses.map(splitVerse);
   const required = originals.some(item => needsDiacritization(item.sadr) || needsDiacritization(item.ajuz));
   if (!required) {
@@ -71,12 +71,22 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       model: engine.revision || "local-tashkeel"
     };
 
+    const candidateSets = { sadr: [], ajuz: [] };
     for (const side of ["sadr", "ajuz"]) {
       const original = item[side];
-      if (!needsDiacritization(original)) continue;
+      if (!needsDiacritization(original)) {
+        candidateSets[side] = [{ text: original, score: 0 }];
+        continue;
+      }
       try {
-        const proposed = await engine.diacritize(original);
-        if (typeof proposed === "string" && proposed.trim()) {
+        const candidates = typeof engine.diacritizeCandidates === "function"
+          ? await engine.diacritizeCandidates(original, { limit: 4 })
+          : [{ text: await engine.diacritize(original), score: 0 }];
+        candidateSets[side] = (Array.isArray(candidates) ? candidates : [])
+          .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
+          .slice(0, 4);
+        const proposed = candidateSets[side][0]?.text;
+        if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
           result.changed ||= proposed !== original;
         } else {
@@ -92,6 +102,38 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
     const sadrComplete = isCompleteProposal(item.sadr, result.suggestedSadr);
     const ajuzComplete = isCompleteProposal(item.ajuz, result.suggestedAjuz);
     result.usedForAnalysis = sadrComplete && ajuzComplete;
+
+    // Keep the model's highest-probability reading as the primary proposal.
+    // Meter-compatible alternatives are surfaced separately, never silently
+    // substituted for the model's first reading.
+    if (candidateSets.sadr.length && candidateSets.ajuz.length) {
+      const alternatives = [];
+      for (const sadrCandidate of candidateSets.sadr) {
+        for (const ajuzCandidate of candidateSets.ajuz) {
+          if (sadrCandidate.text === result.suggestedSadr
+            && ajuzCandidate.text === result.suggestedAjuz) continue;
+          if (!isCompleteProposal(item.sadr, sadrCandidate.text)
+            || !isCompleteProposal(item.ajuz, ajuzCandidate.text)) continue;
+          const analysis = analyzeVerse(sadrCandidate.text, ajuzCandidate.text, { learnedRules: options.learnedRules ?? [] });
+          const common = analysis.candidates ?? analysis.reasoning?.commonCandidates ?? [];
+          if (!common.length) continue;
+          alternatives.push({
+            suggestedSadr: sadrCandidate.text,
+            suggestedAjuz: ajuzCandidate.text,
+            meterNames: [...new Set(common.map(candidate => candidate.name))],
+            score: (Number(sadrCandidate.score) + Number(ajuzCandidate.score)) / 2,
+            usedForAnalysis: true,
+            selectionBasis: "meter-guided-alternative"
+          });
+        }
+      }
+      const uniqueAlternatives = new Map();
+      for (const alternative of alternatives.sort((a, b) => b.score - a.score)) {
+        const key = alternative.suggestedSadr + "\\u0000" + alternative.suggestedAjuz;
+        if (!uniqueAlternatives.has(key)) uniqueAlternatives.set(key, alternative);
+      }
+      result.meterGuidedAlternatives = [...uniqueAlternatives.values()].slice(0, 3);
+    }
 
     if (!result.usedForAnalysis) {
       // Never mix a complete proposal with an incomplete one in the same verse.

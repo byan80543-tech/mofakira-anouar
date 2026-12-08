@@ -89,6 +89,70 @@ export function decodeTashkeelLabels(text, labels, existingMarks = []) {
   }).join("");
 }
 
+/**
+ * Build a bounded n-best list from per-character model logits.
+ * Scores are mean log-probabilities and poet-entered marks are preserved.
+ */
+export function buildTashkeelCandidates(prepared, logits, options = {}) {
+  const limit = Math.max(1, Math.min(8, Number(options.limit) || 5));
+  const beamWidth = Math.max(limit, Math.min(64, Number(options.beamWidth) || 12));
+  const characters = prepared?.characters ?? [];
+  const existingMarks = prepared?.existingMarks ?? [];
+  if (!Array.isArray(characters) || logits?.length !== characters.length * 16) {
+    throw new RangeError("بيانات احتمالات التشكيل لا تطابق عدد المحارف.");
+  }
+
+  let beam = [{ labels: [], score: 0 }];
+  let scoredPositions = 0;
+  for (let index = 0; index < characters.length; index += 1) {
+    const char = characters[index];
+    const offset = index * 16;
+    let choices = [0];
+    if (ARABIC_LETTER_RE.test(char) && !existingMarks[index]) {
+      let maxLogit = Number.NEGATIVE_INFINITY;
+      for (let label = 0; label < 16; label += 1) {
+        const value = Number(logits[offset + label]);
+        if (!Number.isFinite(value)) throw new TypeError("خرج نموذج التشكيل يحتوي قيمة غير صالحة.");
+        maxLogit = Math.max(maxLogit, value);
+      }
+      let expSum = 0;
+      for (let label = 0; label < 16; label += 1) {
+        expSum += Math.exp(Number(logits[offset + label]) - maxLogit);
+      }
+      const logNormalizer = maxLogit + Math.log(expSum);
+      choices = Array.from({ length: 16 }, (_, label) => ({
+        label,
+        logProbability: Number(logits[offset + label]) - logNormalizer
+      })).sort((a, b) => b.logProbability - a.logProbability).slice(0, 3);
+      scoredPositions += 1;
+    }
+
+    const next = [];
+    for (const path of beam) {
+      for (const choice of choices) {
+        next.push({
+          labels: [...path.labels, typeof choice === "number" ? choice : choice.label],
+          score: path.score + (typeof choice === "number" ? 0 : choice.logProbability)
+        });
+      }
+    }
+    next.sort((a, b) => b.score - a.score);
+    beam = next.slice(0, beamWidth);
+  }
+
+  const unique = new Map();
+  for (const path of beam) {
+    const text = decodeTashkeelLabels(prepared.text, path.labels, existingMarks);
+    if (!unique.has(text)) {
+      unique.set(text, {
+        text,
+        score: scoredPositions ? path.score / scoredPositions : 0
+      });
+    }
+  }
+  return [...unique.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
 function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) {
@@ -232,37 +296,31 @@ export async function createLocalTashkeelEngine(onProgress) {
         graphOptimizationLevel: "all"
       });
       const unknownId = config.sym2id["<unk>"] ?? 1;
+      async function inferCandidates(input, limit = 5) {
+        const prepared = prepareTashkeelInput(input);
+        if (!prepared.text) return [];
+        const length = prepared.characters.length;
+        if (length > TASHKEEL_CONFIG.maxCharacters) {
+          throw new RangeError("قسّم النص إلى مقاطع أقصر من 1024 محرفًا لتشكيلها بدقة.");
+        }
+        const ids = encodeTashkeelInput(prepared.text, config.sym2id, unknownId);
+        const tensorData = BigInt64Array.from(ids, value => BigInt(value));
+        const tensor = new ort.Tensor("int64", tensorData, [1, ids.length]);
+        const outputs = await session.run({ input_ids: tensor });
+        const logits = outputs.logits?.data;
+        if (!logits || logits.length !== ids.length * 16) {
+          throw new Error("أعاد نموذج التشكيل خرجًا غير متوقع.");
+        }
+        return buildTashkeelCandidates(prepared, logits, { limit });
+      }
+
       return {
         async diacritize(input) {
-          const prepared = prepareTashkeelInput(input);
-          if (!prepared.text) return "";
-          const length = prepared.characters.length;
-          if (length > TASHKEEL_CONFIG.maxCharacters) {
-            throw new RangeError("قسّم النص إلى مقاطع أقصر من 1024 محرفًا لتشكيلها بدقة.");
-          }
-          const ids = encodeTashkeelInput(prepared.text, config.sym2id, unknownId);
-          const tensorData = BigInt64Array.from(ids, value => BigInt(value));
-          const tensor = new ort.Tensor("int64", tensorData, [1, ids.length]);
-          const outputs = await session.run({ input_ids: tensor });
-          const logits = outputs.logits?.data;
-          if (!logits || logits.length !== ids.length * 16) {
-            throw new Error("أعاد نموذج التشكيل خرجًا غير متوقع.");
-          }
-          const labels = new Array(ids.length);
-          for (let index = 0; index < ids.length; index += 1) {
-            const offset = index * 16;
-            let best = 0;
-            let bestValue = Number.NEGATIVE_INFINITY;
-            for (let label = 0; label < 16; label += 1) {
-              const value = logits[offset + label];
-              if (value > bestValue) {
-                bestValue = value;
-                best = label;
-              }
-            }
-            labels[index] = best;
-          }
-          return decodeTashkeelLabels(prepared.text, labels, prepared.existingMarks);
+          const candidates = await inferCandidates(input, 1);
+          return candidates[0]?.text ?? "";
+        },
+        async diacritizeCandidates(input, options = {}) {
+          return inferCandidates(input, options.limit ?? 5);
         },
         revision: TASHKEEL_CONFIG.modelRevision,
         runtimeVersion: TASHKEEL_CONFIG.runtimeVersion
