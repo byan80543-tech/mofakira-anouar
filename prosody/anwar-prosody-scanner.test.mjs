@@ -57,6 +57,21 @@ test("recognizes the supplied إلهي verse as majzu wafir after internal phone
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir-majzu"));
 });
 
+test("the supplied Kamil example keeps both valid readings of أنا in the sadr", () => {
+  const scan = scanHemistich("أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ");
+  assert.equal(scan.pattern, "110101101110110110");
+  const shortened = scan.readings.find(reading =>
+    reading.phoneticChanges?.some(change => change.type === "shortened-ana-alif")
+  );
+  assert.ok(shortened);
+  assert.equal(shortened.pattern, "11101101110110110");
+});
+
+test("the complete ajuz is scanned after joining its visual continuation line", () => {
+  const scan = scanHemistich("وَأُحِبُّ أَهْلَ الشِّعْرِ وَالْأَدَبِ");
+  assert.equal(scan.pattern, "11101101010110110");
+});
+
 test("the pronoun أنا keeps both long and shortened connected readings", () => {
   const scan = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
   assert.equal(scan.ready, true);

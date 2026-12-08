@@ -1,5 +1,6 @@
 import { analyzePoemWithLearning, getProsodyLearningRuntimeStatus } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
+import { pairHemistichLines } from "./anwar-poem-input.js";
 
 const sadrInput = document.querySelector("#sadr");
 const ajuzInput = document.querySelector("#ajuz");
@@ -34,16 +35,17 @@ function element(tag, className = "", text) {
 }
 
 function syncPoemInput() {
-  const left = sadrInput.value.split(/\r?\n/u);
-  const right = ajuzInput.value.split(/\r?\n/u);
-  const count = Math.max(left.length, right.length);
-  poemInput.value = Array.from({ length: count }, (_, index) => {
-    const sadr = (left[index] || "").trim();
-    const ajuz = (right[index] || "").trim();
-    return sadr || ajuz ? sadr + " *** " + ajuz : "";
-  }).filter(Boolean).join("\n");
+  const paired = pairHemistichLines(sadrInput.value, ajuzInput.value);
+  linePairingNotice = paired.continuations.map(item =>
+    item.side === "sadr"
+      ? "تم وصل السطر الزائد في الصدر بالشطر السابق لأنه لا يقابله سطر في العجز."
+      : "تم وصل السطر الزائد في العجز بالشطر السابق لأنه لا يقابله سطر في الصدر."
+  ).join(" ");
+  poemInput.value = paired.verses
+    .map(verse => verse.sadr || verse.ajuz ? verse.sadr + " *** " + verse.ajuz : "")
+    .filter(Boolean)
+    .join("\n");
 }
-
 function adoptSuggestedVocalization(index, suggestion) {
   if (!suggestion?.usedForAnalysis) return;
   const left = sadrInput.value.split(/\r?\n/u);
@@ -184,6 +186,7 @@ function renderVerse(item) {
   return card;
 }
 
+let linePairingNotice = "";
 let analysisTimer = 0;
 let analysisSequence = 0;
 
@@ -202,11 +205,10 @@ async function analyzePoem() {
     results.replaceChildren();
     return;
   }
-  if (verses.some(verse => !verse || (!verse[0] && !verse[1]))) {
-    results.replaceChildren(element("p", "status-note", "تأكد من كتابة شطري كل بيت في السطرين المتقابلين."));
+  if (verses.some(verse => !verse || !verse[0] || !verse[1])) {
+    results.replaceChildren(element("p", "status-note", "يوجد بيت ينقصه الصدر أو العجز؛ اكتب الشطرين المتقابلين قبل التحليل."));
     return;
   }
-
   analyzeButton.disabled = true;
   results.replaceChildren(element("p", "status-note", "جارٍ فحص الأبيات والتشكيل محليًا عند الحاجة… قد يستغرق التحميل الأول للنموذج وقتًا إضافيًا."));
   try {

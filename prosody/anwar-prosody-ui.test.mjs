@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { pairHemistichLines } from "./anwar-poem-input.js";
 
 const root = new URL("./", import.meta.url);
 
@@ -36,4 +37,30 @@ test("the editor exposes meter-guided alternate readings as explicit user choice
   assert.match(ui, /قراءات بديلة يساندها الوزن/u);
   assert.match(ui, /جرّب هذه القراءة/u);
   assert.match(ui, /adoptSuggestedVocalization\(item\.index, alternative\)/u);
+});
+
+test("an unmatched extra line in one column continues the last paired hemistich", () => {
+  const paired = pairHemistichLines(
+    "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
+    "وَأُحِبُّ أَهْلَ الشِّعْرِ\nوَالْأَدَبِ"
+  );
+  assert.deepEqual(paired.verses, [{
+    sadr: "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
+    ajuz: "وَأُحِبُّ أَهْلَ الشِّعْرِ وَالْأَدَبِ"
+  }]);
+  assert.deepEqual(paired.continuations, [{ side: "ajuz", count: 1 }]);
+});
+
+test("matching line counts remain separate verses", () => {
+  const paired = pairHemistichLines("صدر 1\nصدر 2", "عجز 1\nعجز 2");
+  assert.deepEqual(paired.verses, [
+    { sadr: "صدر 1", ajuz: "عجز 1" },
+    { sadr: "صدر 2", ajuz: "عجز 2" }
+  ]);
+  assert.deepEqual(paired.continuations, []);
+});
+
+test("an orphan hemistich is blocked rather than analyzed as an incomplete verse", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.ok(ui.includes("if (verses.some(verse => !verse || !verse[0] || !verse[1]))"));
 });
