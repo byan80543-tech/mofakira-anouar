@@ -194,9 +194,11 @@ test("majzu Kamil permits idmar with extended darb endings, while waqs and khazl
     assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
   }
   for (const forbidden of [waqs, khazl]) {
-    const pattern = base + forbidden;
-    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
-    assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on darb without a source-specific witness");
+    for (const ending of ["", "0", "10"]) {
+      const pattern = base + forbidden + ending;
+      const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+      assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on any darb without a source-specific witness");
+    }
   }
 });
 
