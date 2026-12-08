@@ -41,7 +41,7 @@ test("fully vocalized input is passed to the experimental meter matcher", () => 
 test("rule guide explains meter changes and preserves a position-licensing warning", () => {
   assert.match(PROSODY_RULE_GUIDE["الخبن"].explanation, /الساكن الثاني/);
   assert.match(PROSODY_RULE_GUIDE["الإضمار"].explanation, /تسكين المتحرك الثاني/);
-  assert.match(PROSODY_RULE_GUIDE["الحذف (احتمال)"].note, /العروض أو الضرب/);
+  assert.match(PROSODY_RULE_GUIDE["الحذف (قيد التوثيق)"].note, /العروض أو الضرب/);
 });
 
 test("hemistich analysis explains a single template candidate without claiming certainty", () => {
@@ -78,6 +78,36 @@ test("poem report separates unique support from possible support", () => {
   assert.ok(report.possibleMeters.some(meter => meter.key === "wafir"));
   assert.equal(report.needsReviewVerses, 0);
   assert.match(report.caution, /لا يثبت الكسر/);
+});
+
+test("a poem made only of the shared asab pattern is classified as hazaj, not majzu wafir", () => {
+  const report = analyzePoem([[
+    "مُفَاعِلْتُنْ مُفَاعِلْتُنْ",
+    "مُفَاعِلْتُنْ مُفَاعِلْتُنْ"
+  ]]);
+
+  assert.equal(report.meterKey, "hazaj");
+  assert.equal(report.meter, "الهزج");
+  assert.deepEqual(report.possibleMeters.map(item => item.key), ["hazaj"]);
+  assert.deepEqual(report.verses[0].analysis.candidates.map(item => item.key), ["hazaj"]);
+  assert.match(report.message, /الحكم: بحر الهزج/u);
+  assert.doesNotMatch(report.message, /احتمال|مجزوء الوافر/u);
+});
+
+test("one original mafaalatun foot in the poem resolves the shared pattern as majzu wafir", () => {
+  const report = analyzePoem([[
+    "مُفَاعَلَتُنْ مُفَاعِلْتُنْ",
+    "مُفَاعِلْتُنْ مُفَاعِلْتُنْ"
+  ]]);
+
+  assert.equal(report.meterKey, "wafir-majzu");
+  assert.equal(report.meter, "مجزوء الوافر");
+  assert.deepEqual(report.possibleMeters.map(item => item.key), ["wafir-majzu"]);
+  assert.ok(report.verses.every(item =>
+    item.analysis.candidates.every(candidate => candidate.key === "wafir-majzu")
+  ));
+  assert.match(report.message, /ظهرت مفاعلتن على أصلها/u);
+  assert.doesNotMatch(report.message, /احتمال|الهزج أو مجزوء الوافر/u);
 });
 
 test("unvocalized poem verses are reported for review, not classified as broken", () => {
