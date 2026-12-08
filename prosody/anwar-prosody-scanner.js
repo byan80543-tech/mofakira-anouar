@@ -236,53 +236,6 @@ export function scanHemistich(input, options = {}) {
     return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
   }
   const words = normalized.split(" ");
-  const issues = [];
-  const trace = [];
-  const bits = [];
-
-  words.forEach((word, index) => {
-    const result = scanWord(word, index, index === 0, {
-      pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1
-    }, issues);
-    bits.push(...result.bits);
-    trace.push(...result.trace);
-  });
-
-  const pattern = bits.join("");
-  const readings = [{ mode: trace.at(-1)?.reason === "pause-sukun" ? "pause" : "connected", pattern }];
-  const finalUnit = trace.at(-1);
-  if (finalUnit?.reason === "pause-sukun") {
-    const connected = pattern.slice(0, -1) + "1";
-    readings.push({ mode: "connected", pattern: connected });
-    readings.push({ mode: "ishba", pattern: connected + "0" });
-  } else if (finalUnit?.reason === "short-vowel") {
-    readings.push({ mode: "pause", pattern: pattern.slice(0, -1) + "0" });
-    readings.push({ mode: "ishba", pattern: pattern + "0" });
-  }
-
-  const uniqueReadings = readings.filter((reading, index, all) =>
-    all.findIndex(item => item.pattern === reading.pattern) === index
-  );
-
-  return {
-    normalized,
-    words,
-    pattern,
-    readings: uniqueReadings,
-    trace,
-    issues,
-    ready: issues.length === 0 && bits.length > 0,
-    notation: "1 = متحرك، 0 = ساكن"
-  };
-}
-
-
-export function scanHemistich(input, options = {}) {
-  const normalized = normalizeProsodyInput(input);
-  if (!normalized) {
-    return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
-  }
-  const words = normalized.split(" ");
   const anaWordIndices = words
     .map((word, index) => ({ word, index }))
     .filter(({ word, index }) => index < words.length - 1
