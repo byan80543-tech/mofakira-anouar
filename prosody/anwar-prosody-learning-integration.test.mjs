@@ -156,3 +156,11 @@ test("the UI exposes only complete machine diacritization for explicit adoption"
   assert.ok(runtime.includes('"proposal-incomplete"'));
   assert.ok(ui.includes("adoptSuggestedVocalization"));
 });
+
+
+test("meter-guided tashkeel receives the verified rules from the local book learner", async () => {
+  const bridge = await read("./anwar-prosody-tashkeel-bridge.js");
+  const runtime = await read("./anwar-prosody-runtime-learning.js");
+  assert.match(bridge, /options\.learnedRules \?\? \[\]/u);
+  assert.match(runtime, /prepareVersesWithTashkeel\(verses, undefined, \{ learnedRules: context\.learnedRules \}\)/u);
+});
