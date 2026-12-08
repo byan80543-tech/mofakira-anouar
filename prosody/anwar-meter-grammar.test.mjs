@@ -230,7 +230,9 @@ test("Rajaz distinguishes the full and majzu cadence families and records the ma
   const rajaz = METER_CADENCE_MATRIX.rajaz;
   assert.ok(rajaz.forms.some(item => item.form === "تام"));
   assert.ok(rajaz.forms.some(item => item.form === "مجزوء"));
+  assert.ok(rajaz.forms.some(item => item.form === "مشطور"));
   assert.ok(rajaz.forms.some(item => item.form === "منهوك"));
+  assert.equal(rajaz.forms.length, 4);
   const full = getMeterCadenceMatrixEntry("rajaz", "تام")[0];
   assert.ok(full.arud.some(item => item.output === "مستفعلن"));
   assert.ok(full.darb.some(item => item.output === "مستفعلن"));
@@ -240,8 +242,22 @@ test("Rajaz distinguishes the full and majzu cadence families and records the ma
   assert.equal(majzu.darb[0].output, "مستفعلن");
   assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.feetPerBayt, 3);
   assert.equal(METER_CADENCE_MATRIX.rajaz.structureMetadata.mashṭur.runtimeEnabled, false);
+  const shatr = getMeterCadenceMatrixEntry("rajaz", "مشطور")[0];
+  assert.ok(shatr.arud.some(item => item.name === "مكبول" && item.rule === "الخبن والقطع"));
+  assert.ok(shatr.darb.some(item => item.output === "متفعلْ"));
+  const manhuk = getMeterCadenceMatrixEntry("rajaz-manhuk", "منهوك")[0];
+  assert.ok(manhuk.arud.some(item => item.rule === "الخبن"));
+  assert.ok(manhuk.arud.some(item => item.rule === "الطي"));
+  assert.equal(manhuk.arud.some(item => item.rule === "الخبل"), false);
   assert.equal(getMeterCadenceMatrixEntry("rajaz-manhuk", "منهوك").length, 1);
   assert.match(METER_CADENCE_MATRIX.rajaz.sourceNotes[0], /الخبل/u);
+  const qistas = PROSODY_STUDY_ENTRIES.find(item => item.id === "qistas-rajaz-four-forms");
+  assert.deepEqual(qistas.scope.mashṭur.cadences, ["سالم مختلف فيه", "مخبون", "مطوي", "مخبول", "مقطوع", "مكبول"]);
+  assert.deepEqual(qistas.scope.mashṭur.makbul.combination, ["الخبن", "القطع"]);
+  assert.equal(qistas.scope.manhuk.cadences.includes("مخبول"), false);
+  const mizan = PROSODY_STUDY_ENTRIES.find(item => item.id === "mizan-rajaz-full-and-majzu-cadences");
+  assert.equal(mizan.scope.arudCount, 4);
+  assert.equal(mizan.scope.darbCount, 5);
 });
 
 test("Rajaz rule licenses are position- and form-specific, and evidence is book-linked", () => {
@@ -255,6 +271,9 @@ test("Rajaz rule licenses are position- and form-specific, and evidence is book-
   assert.ok(getMeterRuleLicense("rajaz", "darb", "mustafilun", "القطع"));
   assert.equal(getMeterRuleLicense("rajaz", "arud", "mustafilun", "القطع"), null);
   assert.equal(getMeterRuleLicense("rajaz-majzu", "darb", "mustafilun", "القطع"), null);
+  assert.equal(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الخبل"), null);
+  assert.ok(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الخبن"));
+  assert.ok(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الطي"));
   assert.equal(getMeterRuleLicense("kamil", "hashw", "mustafilun", "الخبن"), null);
   const cut = getMeterRuleLicense("rajaz", "darb", "mustafilun", "القطع");
   assert.ok(cut.evidenceIds.includes("mizan-rajaz-full-and-majzu-cadences"));
