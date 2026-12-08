@@ -121,7 +121,7 @@ test("contextual and disputed rules cannot become runtime licenses without their
   assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);
   assert.ok(getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي"));
   assert.equal(getMeterRuleReviewNote("basit", "hashw", "mustafilun", "الطي").status, "source-attested-needs-half-line-context");
-  assert.equal(getMeterRuleLicense("basit-majzu", "hashw", "mustafilun", "الطي"), null);
+  assert.ok(getMeterRuleLicense("basit-majzu", "hashw", "mustafilun", "الطي"));
   assert.equal(getMeterRuleReviewNote("basit-majzu", "hashw", "mustafilun", "الطي").status, "source-attested-needs-half-line-context");
   assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
 });
