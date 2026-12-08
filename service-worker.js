@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v420 refreshes the service-worker shell after all prosody dashboard assets.
+ * v421 refreshes the service-worker shell after deterministic Hazaj and majzu Wafir classification.
  * v410 restores the implicit dagger alif in lexical Arabic scansion and refreshes prosody assets.
  * v401 refreshes the prosody UI, hidden tashkeel bridge and runtime after incomplete-proposal validation.
  * v402 adds n-best Ichkil readings and explicit meter-guided alternatives for Arabic hemistichs.
@@ -63,7 +63,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v420';
+const CACHE_NAME='anwar-shell-2026-12-08-v421';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
