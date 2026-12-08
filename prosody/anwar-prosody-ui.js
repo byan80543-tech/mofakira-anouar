@@ -4,7 +4,6 @@ import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { parsePoemText } from "./anwar-poem-text.js";
 
 const poemText = document.querySelector("#poem-text");
-const poemInput = document.querySelector("#poem");
 const results = document.querySelector("#analysis-results");
 const analyzeButton = document.querySelector("#analyze-poem");
 const scanButton = document.querySelector("#scan-poem");
@@ -12,7 +11,6 @@ const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
 let analysisTimer = 0;
 let analysisSequence = 0;
-let linePairingNotice = "";
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -23,10 +21,6 @@ function element(tag, className = "", text) {
 
 function syncPoemInput() {
   const parsed = parsePoemText(poemText.value);
-  linePairingNotice = parsed.issue || "";
-  poemInput.value = parsed.verses
-    .map(verse => verse.sadr + " *** " + verse.ajuz)
-    .join("\n");
   return parsed;
 }
 
