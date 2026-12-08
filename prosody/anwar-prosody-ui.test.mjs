@@ -64,3 +64,14 @@ test("an orphan hemistich is blocked rather than analyzed as an incomplete verse
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   assert.ok(ui.includes("if (verses.some(verse => !verse || !verse[0] || !verse[1]))"));
 });
+
+test("both hemistich fields use content-driven height and preserve soft wrapping", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.match(html, /#sadr,#ajuz\\{height:auto;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal\\}/u);
+  assert.match(html, /id="sadr"[^>]*wrap="soft"/u);
+  assert.match(html, /id="ajuz"[^>]*wrap="soft"/u);
+  assert.match(ui, /function resizePoemField\\(field\\)/u);
+  assert.match(ui, /getPoemFieldHeight\\(field\\.scrollHeight\\)/u);
+  assert.match(ui, /window\\.addEventListener\\("resize", resizePoemFields/u);
+});

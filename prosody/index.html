@@ -24,6 +24,7 @@
     .poem-column+ .poem-column{border-inline-start:1px solid #e5eaf2}
     .column-label{display:block;color:#75819a;font-size:.9rem;font-weight:650;margin-bottom:10px}
     textarea{display:block;width:100%;min-height:190px;resize:vertical;border:0;outline:0;background:transparent;color:#17233d;font:500 clamp(1.1rem,2.6vw,1.55rem)/2.25 "Noto Naskh Arabic",system-ui,sans-serif;padding:2px 0;text-align:right}
+    #sadr,#ajuz{height:auto;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
     textarea::placeholder{color:#b0b8c7}
     textarea:focus{outline:0}
     .paper-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #edf0f5;background:#fcfdff}
@@ -94,11 +95,11 @@
     <div class="poem-grid">
       <div class="poem-column">
         <label class="column-label" for="sadr">الصدر</label>
-        <textarea id="sadr" placeholder="اكتب الشطر الأول هنا..." spellcheck="false" autocapitalize="off"></textarea>
+        <textarea id="sadr" placeholder="اكتب الشطر الأول هنا..." spellcheck="false" autocapitalize="off" wrap="soft"></textarea>
       </div>
       <div class="poem-column">
         <label class="column-label" for="ajuz">العجز</label>
-        <textarea id="ajuz" placeholder="اكتب الشطر الثاني هنا..." spellcheck="false" autocapitalize="off"></textarea>
+        <textarea id="ajuz" placeholder="اكتب الشطر الثاني هنا..." spellcheck="false" autocapitalize="off" wrap="soft"></textarea>
       </div>
     </div>
     <textarea id="poem" aria-hidden="true" tabindex="-1"></textarea>

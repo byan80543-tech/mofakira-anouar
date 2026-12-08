@@ -1,6 +1,7 @@
 import { analyzePoemWithLearning, getProsodyLearningRuntimeStatus } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { pairHemistichLines } from "./anwar-poem-input.js";
+import { getPoemFieldHeight } from "./anwar-poem-layout.js";
 
 const sadrInput = document.querySelector("#sadr");
 const ajuzInput = document.querySelector("#ajuz");
@@ -34,6 +35,18 @@ function element(tag, className = "", text) {
   return node;
 }
 
+function resizePoemField(field) {
+  if (!field) return;
+  // Reset first so deleting text also lets the field shrink to its content.
+  field.style.height = "auto";
+  field.style.height = getPoemFieldHeight(field.scrollHeight) + "px";
+}
+
+function resizePoemFields() {
+  resizePoemField(sadrInput);
+  resizePoemField(ajuzInput);
+}
+
 function syncPoemInput() {
   const paired = pairHemistichLines(sadrInput.value, ajuzInput.value);
   linePairingNotice = paired.continuations.map(item =>
@@ -54,6 +67,7 @@ function adoptSuggestedVocalization(index, suggestion) {
   right[index] = suggestion.suggestedAjuz;
   sadrInput.value = left.join("\n");
   ajuzInput.value = right.join("\n");
+  resizePoemFields();
   syncPoemInput();
   analyzePoem();
 }
@@ -226,18 +240,21 @@ async function analyzePoem() {
       analyzeButton.disabled = false;
       // Refresh from persisted book-page ingestion; poem analysis itself does
       // not fabricate reading progress or increment the learning bar.
-      await refreshLevelIndicator();
+      await resizePoemFields();
+refreshLevelIndicator();
     }
   }
 }
 
 function scheduleAnalysis() {
+  resizePoemFields();
   syncPoemInput();
   window.clearTimeout(analysisTimer);
   analysisTimer = window.setTimeout(analyzePoem, 850);
 }
 
 window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator);
+window.addEventListener("resize", resizePoemFields, { passive: true });
 sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);
