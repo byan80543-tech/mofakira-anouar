@@ -15,7 +15,7 @@ import {
   FOOT_CATALOG,
   METER_CATALOG
 } from "./anwar-prosody-scanner.js";
-import { PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
+import { getMeterAestheticNote, PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
 import { assessVerseMeterForm, buildProsodyCritique } from "./anwar-prosody-mentor.js";
 
 export {
@@ -211,6 +211,14 @@ function describeFoot(foot, index) {
     explanation: "لم تُسجّل للمطابقة الحالية قاعدة تفسيرية موثقة لهذا التغيير.",
     note: "لا تعتمد النتيجة قبل المراجعة."
   };
+  const aestheticNote = getMeterAestheticNote({
+    meterKey: foot.meterKey,
+    footKey: foot.footKey,
+    rule: foot.rule,
+    role: foot.role,
+    footPosition: foot.footPosition
+  });
+  const baseNote = foot.license?.note || rule.note;
   return {
     position: index + 1,
     base: foot.base,
@@ -218,7 +226,8 @@ function describeFoot(foot, index) {
     rule: foot.rule,
     family: rule.family,
     explanation: rule.explanation,
-    note: foot.license?.note || rule.note,
+    note: aestheticNote ? baseNote + " " + aestheticNote : baseNote,
+    aestheticNote,
     changed: foot.rule !== "سالمة",
     licenseStatus: foot.rule === "سالمة" ? "الصورة الأصلية"
       : foot.license?.status === "source-attested-needs-half-line-context" ? "شاهد مصدري يحتاج إلى تحديد جهة الشطر"
