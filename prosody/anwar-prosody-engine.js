@@ -197,7 +197,7 @@ function buildHemistichReasoning(analysis) {
   if (!analysis.ready) {
     return {
       status: "needs-review",
-      summary: "لم يكتمل ضبط الحروف والحركات وفق قواعد المحرك؛ أُوقف ترجيح البحر لتجنب التخمين.",
+      summary: "لم يكتمل ضبط الحروف والحركات وفق قواعد المحرك؛ أُوقف تعيين البحر حتى يستكمل الضبط.",
       issueCodes: [...new Set(analysis.issues.map(issue => issue.code))]
     };
   }
@@ -536,15 +536,15 @@ export function analyzePoem(verses, options = {}) {
       : "الحكم: مجزوء الوافر. ظهرت في البيت " + overlapResolution.verseIndex + " صورة عروضية مرخصة خاصة بالوافر لا يطابقها قالب الهزج.";
   } else if (meterKey) {
     status = "provisional-consensus";
-    message = "البحر الأكثر ثباتًا بين الأبيات ذات الترجيح المنفرد هو " + meter
+    message = "البحر الذي اتفقت عليه الأبيات ذات المطابقة المنفردة هو " + meter
       + "؛ يدعمه " + leader[1] + " من الأبيات، ويتوافق معه " + compatibleVerses
       + " بيتًا. الأبيات الأخرى تحتاج مراجعة، ولا تُعد مكسورة لمجرد اختلافها عن هذا الترجيح.";
   } else if (strictTie) {
     status = "ambiguous-consensus";
-    message = "تساوت قرائن أكثر من بحر في الأبيات ذات الترجيح المنفرد؛ لم يختر المحرك بحرًا غالبًا حتى لا يرجّح بالتخمين.";
+    message = "لم تتفق الأبيات ذات المطابقة المنفردة على بحر واحد؛ أُوقف الحكم حتى تراجع الشواهد وصورة البحر.";
   } else if (possibleMeters.length) {
     status = "ambiguous-consensus";
-    message = "ظهرت بحور محتملة، لكن الأبيات لا تمنح ترجيحًا منفردًا كافيًا. يلزم توسيع الضبط ومراجعة الشواهد.";
+    message = "تطابقت بعض الأبيات مع أكثر من قالب، ولم تكف بقية الأبيات لحسم البحر. أضف بقية القصيدة أو راجع الضبط والشواهد.";
   }
 
   return {
