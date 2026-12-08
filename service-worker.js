@@ -1,4 +1,4 @@
-/* v433 adds the Qistas-attested waqs/khazl compounds with Kamil-majzu extended darb endings.
+/* v434 rebuilds the offline shell after finalizing compound Kamil-majzu forms and cache freshness.
  * Fast local app-shell delivery with version-coherent navigation.
  * v424 rebuilds the service-worker shell after the final prosody status and mentor wording cleanup.
  * v410 restores the implicit dagger alif in lexical Arabic scansion and refreshes prosody assets.
@@ -64,7 +64,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v433';
+const CACHE_NAME='anwar-shell-2026-12-08-v434';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
