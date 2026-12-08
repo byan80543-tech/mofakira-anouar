@@ -141,6 +141,9 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
     "الإضمار والتذييل", "الإضمار والترفيل"]) {
     assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), rule);
   }
+  for (const rule of ["الوقص والتذييل", "الخزل والتذييل", "الوقص والترفيل", "الخزل والترفيل"]) {
+    assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), null, rule);
+  }
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "التذييل"), null);
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
   assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "التذييل"), null);
