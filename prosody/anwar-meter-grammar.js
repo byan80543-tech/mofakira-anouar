@@ -171,8 +171,7 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mutafailun: [
         "الإضمار", "القطع", "الإضمار والقطع",
         "التذييل", "الترفيل",
-        "الإضمار والتذييل", "الوقص والتذييل", "الخزل والتذييل",
-        "الإضمار والترفيل", "الوقص والترفيل", "الخزل والترفيل"
+        "الإضمار والتذييل", "الإضمار والترفيل"
       ]
     }
   },
@@ -361,11 +360,7 @@ export const METER_RULE_EVIDENCE = Object.freeze({
         "التذييل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الترفيل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الإضمار والتذييل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الوقص والتذييل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الخزل والتذييل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الإضمار والترفيل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الوقص والترفيل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الخزل والترفيل": ["ahda-kamil-tam-and-majzu-p40"]
+        "الإضمار والترفيل": ["ahda-kamil-tam-and-majzu-p40"]
       }
     }
   },
