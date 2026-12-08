@@ -154,6 +154,54 @@ test("the scanner identifies the distinct two-foot majzu Kamil form", () => {
   assert.equal(result.candidates.find(candidate => candidate.key === "kamil-majzu").parses[0].feet.length, 2);
 });
 
+test("majzu Kamil permits the three zihafs in hashw, and idmar alone in arud and sound darb", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  const idmar = base[0] + "0" + base.slice(2);
+  const waqs = base.slice(0, 1) + base.slice(2);
+  const khazl = idmar.slice(0, 3) + idmar.slice(4);
+  for (const [name, variant] of [["الإضمار", idmar], ["الوقص", waqs], ["الخزل", khazl]]) {
+    const pattern = variant + base;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "arud" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), `hashw: ${name}`);
+  }
+  for (const role of ["arud", "darb"]) {
+    const pattern = base + idmar;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), `${role}: الإضمار`);
+  }
+  for (const variant of [waqs, khazl]) {
+    const pattern = base + variant;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on sound darb");
+  }
+});
+
+test("majzu Kamil permits idmar with extended darb endings, while waqs and khazl remain unlicensed there", () => {
+  const base = FOOT_CATALOG.mutafailun.pattern;
+  const idmar = base[0] + "0" + base.slice(2);
+  const waqs = base.slice(0, 1) + base.slice(2);
+  const khazl = idmar.slice(0, 3) + idmar.slice(4);
+  for (const [name, ending] of [["المذيل", "0"], ["المرفل", "10"]]) {
+    const pattern = base + idmar + ending;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
+  }
+  const maqtu = base.slice(0, -2) + "0";
+  const maqtuIdmar = idmar.slice(0, -2) + "0";
+  for (const [name, ending] of [["المقطوع", maqtu], ["المقطوع المضمر", maqtuIdmar]]) {
+    const pattern = base + ending;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
+  }
+  for (const forbidden of [waqs, khazl]) {
+    for (const ending of ["", "0", "10"]) {
+      const pattern = base + forbidden + ending;
+      const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+      assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on any darb without a source-specific witness");
+    }
+  }
+});
+
 test("majzu Kamil licenses idmar in its arud and sound darb", () => {
   const base = FOOT_CATALOG.mutafailun.pattern;
   const idmar = base[0] + "0" + base.slice(2);

@@ -6,11 +6,11 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.1.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.2.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
@@ -235,10 +235,23 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 40, section: "البحر الكامل" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat"],
     meterKey: "kamil",
-    claim: "أصل الكامل متفاعلن متفاعلن متفاعلن في كل شطر، ويستعمل تامًا ومجزوءًا، وله في صورته التامة ثلاث أعاريض وتسعة أضرب. وفي مجزوئه تبقى تفعيلتان في كل شطر؛ عروضه صحيحة، وضربه أربعة أوجه: صحيح ومقطوع ومذيل ومرفل، مع جواز الإضمار في الصحيح بحسب سياق المصدر. ولا تُنقل أوجه المربع إلى المسدس بلا نص.",
-    scope: { forms: ["تام", "مجزوء"], majzu: { feetPerHemistich: 2, arud: "صحيحة", darb: ["صحيح", "مقطوع", "مذيل", "مرفل"], idmarOnSoundCadence: true }, position: "arud-and-darb", changes: ["الإضمار", "القطع", "التذييل", "الترفيل"], arudCount: 1, darbCount: 4 },
+    claim: "أصل الكامل متفاعلن متفاعلن متفاعلن في كل شطر، ويستعمل تامًا ومجزوءًا، وله في صورته التامة ثلاث أعاريض وتسعة أضرب. وفي مجزوئه تبقى تفعيلتان في كل شطر؛ عروضه صحيحة، وضربه أربعة أوجه: صحيح ومقطوع ومذيل ومرفل. يذكر المؤلف زحافات الكامل الثلاثة: الإضمار الحسن والوقص الصالح والخزل القبيح، ويفصل صور الضرب المذيل والمرفل، ويثبت جواز الزيادة في مجزوء الكامل، مع إبقاء اجتماع زحافات الحشو مع هذين الضربين خارج التفعيل الآلي حتى يرد نص صريح في الكتب المعتمدة. ويؤكد عتيق جواز الإضمار في العروض والضرب الصحيحين، ووروده مع القطع في الضرب المقطوع؛ أما الوقص والخزل فلا ننقلهما إلى العروض أو الضرب الصحيح دون شاهد موضعي صريح.",
+    scope: { forms: ["تام", "مجزوء"], majzu: { feetPerHemistich: 2, arud: "صحيحة، والإضمار موثق فيها من عتيق", darb: ["صحيح", "مقطوع", "مذيل", "مرفل"], hashwChanges: ["الإضمار", "الوقص", "الخزل"], arudChanges: ["الإضمار"], soundDarbChanges: ["الإضمار"], mudhayyalAndMurafalChanges: ["الزيادة بالتذييل أو الترفيل", "الإضمار الموثق"], maqtuDarbChanges: ["الإضمار مع القطع"], arudCount: 1, darbCount: 4 }, position: "hashw-arud-darb", changes: ["الإضمار", "الوقص", "الخزل", "القطع", "التذييل", "الترفيل"] },
     sourceUrls: ["https://turath.io/book/10860?page=64"],
     evidence: "باب البحر الكامل، ص 40، وفيه أصل التفعيلات وصور الاستعمال وعدد الأعاريض والأضرب.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-kamil-majzu-cadences-p61",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 61, section: "مجزوء الكامل" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "kamil",
+    claim: "يحدد عتيق لمجزوء الكامل عروضًا واحدة صحيحة وأربعة أضرب: الصحيح والمقطوع والمذيل والمرفل. وينص على جواز الإضمار في العروض والضرب الصحيحين، كما يذكر الإضمار مع القطع في الضرب المقطوع.",
+    scope: { form: "مجزوء", feetPerHemistich: 2, arud: ["صحيحة", "صحيحة مضمرة"], darb: ["صحيح", "صحيح مضمر", "مقطوع", "مقطوع مضمر", "مذيل", "مرفل"], idmarPositions: ["arud", "sound-darb", "maqtu-darb"] },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=74"],
+    evidence: "باب مجزوء الكامل، الصفحة المطبوعة 61؛ جدول العروض والضرب والملاحظة الخاصة بالإضمار في العروض والضرب الصحيح والضرب المقطوع.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },

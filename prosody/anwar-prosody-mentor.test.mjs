@@ -128,6 +128,15 @@ test("Ahdā Sabil Kamil evidence is linked to its printed page and remains unact
   assert.equal(entry.sourceUrls[0], "https://turath.io/book/10860?page=64");
 });
 
+test("Ateeq Kamil evidence records the printed majzu page and four darb families", () => {
+  const entry = getProsodyStudyEntries({ bookId: "ilm-al-arud-wa-alqafiya", meterKey: "kamil" })
+    .find(item => item.id === "ateeq-kamil-majzu-cadences-p61");
+  assert.ok(entry);
+  assert.equal(entry.locator.page, 61);
+  assert.deepEqual(entry.scope.darb.slice(0, 4), ["صحيح", "صحيح مضمر", "مقطوع", "مقطوع مضمر"]);
+  assert.equal(entry.runtimeEligible, false);
+});
+
 test("Kafi and Qistas expose exact-book OCR text tied to authoritative scans", () => {
   const kafi = getFreeProsodySource("al-kafi-fi-al-arud-wa-alqawafi");
   const qistas = getFreeProsodySource("al-qistas-fi-ilm-al-arud");

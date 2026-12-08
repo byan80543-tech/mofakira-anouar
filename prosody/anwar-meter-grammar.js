@@ -163,8 +163,16 @@ export const METER_RULE_LICENSES = Object.freeze({
 // square-form cadence from leaking into the full six-foot Kamil.
 export const METER_FORM_RULE_LICENSES = Object.freeze({
   "kamil-majzu": {
+    hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
+    arud: { mutafailun: ["الإضمار"] },
     darb: {
-      mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
+      // Sound and maqtu darb: idmar only. Mudhayyal and murafal
+      // endings are licensed; unverified waqs/khazl combinations stay off.
+      mutafailun: [
+        "الإضمار", "القطع", "الإضمار والقطع",
+        "التذييل", "الترفيل",
+        "الإضمار والتذييل", "الإضمار والترفيل"
+      ]
     }
   },
   // Majzu Wafir has a distinct, conservative license set. Only asab is
@@ -332,12 +340,27 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
   },
   "kamil-majzu": {
+    hashw: {
+      mutafailun: {
+        "الإضمار": ["ahda-kamil-tam-and-majzu-p40"],
+        "الوقص": ["ahda-kamil-tam-and-majzu-p40"],
+        "الخزل": ["ahda-kamil-tam-and-majzu-p40"]
+      }
+    },
+    arud: {
+      mutafailun: {
+        "الإضمار": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"]
+      }
+    },
     darb: {
       mutafailun: {
-        "الإضمار": ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
-        "القطع": ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
-        "التذييل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الترفيل": ["ahda-kamil-tam-and-majzu-p40"]
+        "الإضمار": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
+        "القطع": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
+        "الإضمار والقطع": ["ateeq-kamil-majzu-cadences-p61"],
+        "التذييل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
+        "الترفيل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
+        "الإضمار والتذييل": ["ahda-kamil-tam-and-majzu-p40"],
+        "الإضمار والترفيل": ["ahda-kamil-tam-and-majzu-p40"]
       }
     }
   },
@@ -615,14 +638,22 @@ export const METER_CADENCE_MATRIX = Object.freeze({
   }),
   kamil: Object.freeze({
     name: "الكامل", sourceStatus: "source-attested",
-    evidenceIds: ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+    evidenceIds: ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61", "qistas-kamil-structures"],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("صحيحة", "متفاعلن")],
         [cadence("صحيح", "متفاعلن"), cadence("مقطوع", "متفاعلْ", "القطع"), cadence("أحذ مضمر", "متْفا", "الحذذ والإضمار")]),
       cadenceForm("تام", [cadence("حذاء", "متَفا", "الحذذ")],
         [cadence("أحذ", "متَفا", "الحذذ"), cadence("أحذ مضمر", "متْفا", "الحذذ والإضمار")]),
-      cadenceForm("مجزوء", [cadence("صحيحة", "متفاعلن")],
-        [cadence("صحيح", "متفاعلن"), cadence("مقطوع", "متفاعلْ", "القطع"), cadence("مذيل", "متفاعلان", "التذييل"), cadence("مرفل", "متفاعلاتن", "الترفيل")])
+      cadenceForm("مجزوء",
+        [cadence("صحيحة", "متفاعلن"), cadence("مضمرة", "متْفاعلن", "الإضمار")],
+        [
+          cadence("صحيح", "متفاعلن"), cadence("صحيح مضمر", "متْفاعلن", "الإضمار"),
+          cadence("مقطوع", "متفاعلْ", "القطع"), cadence("مقطوع مضمر", "متْفاعلْ", "الإضمار والقطع"),
+          cadence("مذيل", "متفاعلان", "التذييل"), cadence("مذيل مضمر", "متْفاعلان", "الإضمار والتذييل"),
+          cadence("مرفل", "متفاعلاتن", "الترفيل"), cadence("مرفل مضمر", "متْفاعلاتن", "الإضمار والترفيل")
+        ],
+        ["الإضمار ثابت في العروض والضرب الصحيح، ويجوز مع القطع في الضرب المقطوع. ويجوز التذييل والترفيل في مجزوء الكامل؛ أما جمع الوقص أو الخزل معهما فلا نفعّله دون نص من أحد الكتب السبعة."]
+      )
     ])
   }),
   hazaj: Object.freeze({

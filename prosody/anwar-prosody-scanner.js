@@ -472,14 +472,18 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Majzu Kamil has a sound arud and four attested darb families:
-  // sound (including idmar), maqtu, mudhayyal, and murafal.
-  // These extensions must never be offered by the full six-foot Kamil.
+  // Majzu Kamil: its four darb families are sound, maqtu, mudhayyal
+  // and murafal. Arud and sound darb admit idmar; maqtu admits idmar
+  // with qat', while extended endings keep only separately attested forms.
   if (meterKey === "kamil-majzu" && footKey === "mutafailun"
       && position === count - 1 && role === "darb") {
+    const idmar = setPatternBit(base, 1, "0");
     add(base.slice(0, -2) + "0", "القطع");
+    add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
     add(base + "0", "التذييل");
+    add(idmar + "0", "الإضمار والتذييل");
     add(base + "10", "الترفيل");
+    add(idmar + "10", "الإضمار والترفيل");
   }
 
   // Compound zihaf is built from its exact component positions, then licensed.

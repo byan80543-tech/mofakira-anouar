@@ -128,13 +128,26 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
   assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
+  for (const rule of ["الإضمار", "الوقص", "الخزل"]) {
+    assert.ok(getMeterRuleLicense("kamil-majzu", "hashw", "mutafailun", rule), `hashw: ${rule}`);
+  }
   assert.ok(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الإضمار"));
-  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "القطع"));
-  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "التذييل"));
-  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الترفيل"));
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الوقص"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الخزل"), null);
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الإضمار"));
+  assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الوقص"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الخزل"), null);
+  for (const rule of ["القطع", "الإضمار والقطع", "التذييل", "الترفيل",
+    "الإضمار والتذييل", "الإضمار والترفيل"]) {
+    assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), rule);
+  }
+  for (const rule of ["الوقص والتذييل", "الخزل والتذييل", "الوقص والترفيل", "الخزل والترفيل"]) {
+    assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), null, rule);
+  }
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "التذييل"), null);
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
   assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "التذييل"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الوقص والقطع"), null);
   assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "العصب"));
   assert.ok(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "العصب"));
   assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "العصب"));
