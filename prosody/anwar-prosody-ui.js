@@ -421,6 +421,9 @@ function scheduleAnalysis() {
   resizePoemInput();
   window.clearTimeout(analysisTimer);
   analysisSequence += 1;
+  analyzeButton.disabled = false;
+  scanButton.disabled = false;
+  meterButton.disabled = false;
   resetDashboard();
   if (!autoDetection.checked) {
     document.querySelector("#meter-summary-title").textContent = "النص تغيّر؛ أعد الفحص";
