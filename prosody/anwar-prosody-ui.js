@@ -240,8 +240,7 @@ async function analyzePoem() {
       analyzeButton.disabled = false;
       // Refresh from persisted book-page ingestion; poem analysis itself does
       // not fabricate reading progress or increment the learning bar.
-      await resizePoemFields();
-refreshLevelIndicator();
+      await refreshLevelIndicator();
     }
   }
 }
@@ -259,4 +258,6 @@ sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);
 
+resizePoemFields();
+if (document.fonts?.ready) document.fonts.ready.then(resizePoemFields).catch(() => {});
 refreshLevelIndicator();
