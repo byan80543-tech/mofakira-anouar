@@ -371,7 +371,8 @@ export const FOOT_CATALOG = Object.freeze({
 export const METER_CATALOG = Object.freeze([
   { key: "tawil", name: "الطويل", feet: ["faulun", "mafailun", "faulun", "mafailun"] },
   { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
-  { key: "basit", name: "البسيط", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
+  { key: "basit", name: "البسيط", form: "تام", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
+  { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
   { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
   { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
   { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
@@ -485,6 +486,21 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
+  // Full Basit has a cut darb: فاعلن → فاعلْ.
+  if (meterKey === "basit" && footKey === "failun"
+      && position === count - 1 && role === "darb") {
+    add(base.slice(0, -2) + "0", "القطع");
+  }
+
+  // Majzu Basit has two documented arud families. The cut مستفعلن is
+  // transferred to مفعولن; when the arud is cut, the darb must match it.
+  // With a sound arud, the darb may be sound, mudhayyal, or cut.
+  if (meterKey === "basit-majzu" && footKey === "mustafilun"
+      && position === count - 1) {
+    add(FOOT_CATALOG.faulun.pattern, "القطع");
+    if (role === "darb") add(base + "0", "التذييل");
+  }
+
   // Full Rajaz has a separate maqtu darb: مستفعلن → مستفعلْ.
   // It is a cadence, not a generic zihaf, and is not enabled for arud,
   // majzu Rajaz, or the one-foot-per-half manhuk structure.
@@ -592,6 +608,9 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
             actual: variant.pattern,
             rule: variant.rule,
             location: variant.location,
+            meterKey: meter.key,
+            role,
+            footPosition: footIndex + 1,
             license: variant.license,
             start: cursor,
             end: cursor + variant.pattern.length
@@ -621,6 +640,9 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
             actual: variant.pattern,
             rule: variant.rule,
             location: variant.location,
+            meterKey: meter.key,
+            role,
+            footPosition: index + 1,
             license: variant.license
           }]
         });
@@ -760,6 +782,14 @@ export function analyzeHemistich(input, options = {}) {
 }
 
 
+export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
+  const arudRule = arudParse?.feet?.at(-1)?.rule ?? "سالمة";
+  const darbRule = darbParse?.feet?.at(-1)?.rule ?? "سالمة";
+  if (arudRule === "القطع") return darbRule === "القطع";
+  if (arudRule === "سالمة") return ["سالمة", "القطع", "التذييل"].includes(darbRule);
+  return false;
+}
+
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
   const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
@@ -772,8 +802,17 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
       message: "يلزم ضبط الصدر والعجز قبل الحكم على توافق البيت."
     };
   }
-  const ajuzKeys = new Set(ajuz.identification.candidates.map(candidate => candidate.key));
-  const candidates = sadr.identification.candidates.filter(candidate => ajuzKeys.has(candidate.key));
+  const ajuzByKey = new Map(ajuz.identification.candidates.map(candidate => [candidate.key, candidate]));
+  const candidates = sadr.identification.candidates.filter(candidate => {
+    const darbCandidate = ajuzByKey.get(candidate.key);
+    if (!darbCandidate) return false;
+    if (candidate.key !== "basit-majzu") return true;
+    return candidate.parses.some(arudParse =>
+      darbCandidate.parses.some(darbParse =>
+        areBasitMajzuCadenceParsesCompatible(arudParse, darbParse)
+      )
+    );
+  });
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
     sadr,
