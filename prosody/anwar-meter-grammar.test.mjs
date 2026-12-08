@@ -327,3 +327,13 @@ test("mudari permits kaf in the farq-foot only in arud", () => {
   assert.ok(getMeterRuleLicense("mudari", "arud", "failatun_mafruq", "الكف"));
   assert.equal(getMeterRuleLicense("mudari", "darb", "failatun_mafruq", "الكف"), null);
 });
+
+test("majzu Kamil cadence matrix names all four source-attested compound endings", () => {
+  const majzu = METER_CADENCE_MATRIX.kamil.forms.find(item => item.form === "مجزوء");
+  assert.ok(majzu);
+  const outputByRule = new Map(majzu.darb.map(item => [item.rule, item.output]));
+  assert.equal(outputByRule.get("الوقص والتذييل"), "مفاعلان");
+  assert.equal(outputByRule.get("الخزل والتذييل"), "مفتعلان");
+  assert.equal(outputByRule.get("الوقص والترفيل"), "مفاعلاتن");
+  assert.equal(outputByRule.get("الخزل والترفيل"), "مفتعلاتن");
+});
