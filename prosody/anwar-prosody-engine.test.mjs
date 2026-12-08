@@ -123,6 +123,47 @@ test("one original mafaalatun foot in the poem resolves the shared pattern as ma
   assert.doesNotMatch(report.message, /احتمال|الهزج أو مجزوء الوافر/u);
 });
 
+test("the supplied fully vocalized line scans despite the silent plural alif and matches both majzu meters", () => {
+  const line = "لَا تَذْهَبُوا لَا تَذْهَبُوا";
+  const result = analyzeVerse(line, line);
+
+  assert.equal(result.sadr.ready, true);
+  assert.equal(result.ajuz.ready, true);
+  assert.equal(result.sadr.pattern, "10101101010110");
+  assert.equal(result.ajuz.pattern, "10101101010110");
+  assert.ok(result.candidates.some(candidate => candidate.key === "rajaz-majzu"));
+  assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"));
+});
+
+test("a poem containing only the shared mustafilun pattern prefers majzu Rajaz", () => {
+  const line = "لَا تَذْهَبُوا لَا تَذْهَبُوا";
+  const report = analyzePoem([[line, line]]);
+
+  assert.equal(report.meterKey, "rajaz-majzu");
+  assert.equal(report.meter, "مجزوء الرجز");
+  assert.deepEqual(report.possibleMeters.map(item => item.key), ["rajaz-majzu"]);
+  assert.deepEqual(report.verses[0].analysis.candidates.map(item => item.key), ["rajaz-majzu"]);
+  assert.match(report.message, /مجزوء الرجز/u);
+  assert.match(report.message, /لم تظهر متفاعلن/u);
+});
+
+test("an original mutafailun foot in a later verse reclassifies shared lines as majzu Kamil", () => {
+  const shared = "لَا تَذْهَبُوا لَا تَذْهَبُوا";
+  const distinctive = "مُتَفَاعِلُنْ مُسْتَفْعِلُنْ";
+  const report = analyzePoem([
+    [shared, shared],
+    [distinctive, distinctive]
+  ]);
+
+  assert.equal(report.meterKey, "kamil-majzu");
+  assert.equal(report.meter, "مجزوء الكامل");
+  assert.deepEqual(report.possibleMeters.map(item => item.key), ["kamil-majzu"]);
+  assert.ok(report.verses.every(item =>
+    item.analysis.candidates.every(candidate => candidate.key === "kamil-majzu")
+  ));
+  assert.match(report.message, /متفاعلن على أصلها/u);
+});
+
 test("unvocalized poem verses are reported for review, not classified as broken", () => {
   const report = analyzePoem([["ولقد ذكرتك", "وعدت إلى ذكراك"]]);
   assert.equal(report.meter, null);
