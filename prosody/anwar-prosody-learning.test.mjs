@@ -184,7 +184,7 @@ test("verified entries keep provenance and remain proposals, not live grammar mu
   assert.equal(snapshot.verifiedKnowledge.length, 1);
   assert.equal(snapshot.verifiedKnowledge[0].source, "ahda-sabil");
   assert.equal(snapshot.verifiedKnowledge[0].pageNumber, 33);
-  assert.equal(snapshot.activation, "not-applied-to-runtime-grammar");
+  assert.equal(snapshot.activation, "verified-meter-rules-applied-at-runtime; phonetic-and-qafiya-study-only");
 });
 
 test("candidate queues can be filtered by the approved book and topic taxonomy", async () => {
@@ -375,4 +375,42 @@ test("qafiya rules require a recognized qafiya topic and at least one explained 
     knowledge
   });
   assert.equal(verified.verification.knowledge.runtimePolicy, "study-only-until-dedicated-qafiya-engine");
+});
+
+
+test("runtime activation is limited to verified meter rules; phonetic and qafiya knowledge stays isolated", async () => {
+  const candidate = {
+    key: "tawil",
+    name: "الطويل",
+    sadr: { parses: [{ feet: [{ position: 2, base: "مفاعيلن", actual: "مفاعلن", rule: "القبض", positionKind: "hashw" }] }] },
+    ajuz: { parses: [] }
+  };
+  const common = {
+    approvedSourceIds: ["mizan-al-dhahab"],
+    verifiedKnowledge: [
+      {
+        source: "mizan-al-dhahab",
+        pageNumber: 42,
+        knowledge: { kind: "meter-rule", meterKey: "tawil", footKey: "مفاعيلن", location: "hashw", change: "القبض", statement: "قاعدة عروضية موثقة." }
+      },
+      {
+        source: "mizan-al-dhahab",
+        pageNumber: 43,
+        knowledge: { kind: "phonetic-rule", scope: "phonology", condition: "عند تحقق السياق الصوتي المحدد.", effect: "يتغير الوصل الصوتي.", statement: "قاعدة صوتية موثقة." }
+      },
+      {
+        source: "mizan-al-dhahab",
+        pageNumber: 44,
+        knowledge: { kind: "qafiya-rule", topic: "rawi", condition: "عند ثبات حرف الروي في القصيدة.", effect: "يثبت حكم الروي.", statement: "قاعدة قافية موثقة." }
+      }
+    ]
+  };
+  const result = applyVerifiedProsodyKnowledge(
+    { reasoning: { commonCandidates: [candidate] } },
+    common
+  );
+  assert.equal(result.learning.verifiedKnowledgeCount, 3);
+  assert.equal(result.learning.applicableRuleCount, 1);
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence.length, 1);
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence[0].pageNumber, 42);
 });
