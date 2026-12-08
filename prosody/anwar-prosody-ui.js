@@ -425,7 +425,13 @@ async function analyzePoem(scrollTarget) {
 function scheduleAnalysis() {
   resizePoemInput();
   window.clearTimeout(analysisTimer);
-  if (!autoDetection.checked) return;
+  if (!autoDetection.checked) {
+    document.querySelector("#meter-summary-title").textContent = "النص تغيّر؛ أعد الفحص";
+    document.querySelector("#meter-summary-text").textContent = "أوقف الفحص التلقائي. اضغط زر فحص الميزان لعرض نتيجة النص الحالي.";
+    return;
+  }
+  document.querySelector("#meter-summary-title").textContent = "جارٍ تحديث التحليل";
+  document.querySelector("#meter-summary-text").textContent = "سيُعاد فحص النص بعد توقف الكتابة.";
   analysisTimer = window.setTimeout(() => analyzePoem(), 900);
 }
 
