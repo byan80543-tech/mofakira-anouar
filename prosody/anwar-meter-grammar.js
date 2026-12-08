@@ -167,7 +167,7 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     arud: { mutafailun: ["الإضمار"] },
     darb: {
       // Sound and maqtu darb: idmar only. Mudhayyal and murafal
-      // may take the three Kamil zihafs in addition to their cadence.
+      // endings are licensed; unverified waqs/khazl combinations stay off.
       mutafailun: [
         "الإضمار", "القطع", "الإضمار والقطع",
         "التذييل", "الترفيل",
