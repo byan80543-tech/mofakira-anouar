@@ -636,6 +636,12 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
         lastIndexedVersion: PROSODY_LEARNING_VERSION, status: "indexed-needs-knowledge-review"
       };
       await store.updateProgress(cumulativeProgress);
+      // Publish only persisted corpus-page progress; analyzing poems is not reading a book.
+      if (typeof globalThis.dispatchEvent === "function" && typeof globalThis.CustomEvent === "function") {
+        globalThis.dispatchEvent(new globalThis.CustomEvent("anwar:prosody-learning-progress", {
+          detail: { bookId, pagesRead: cumulativeProgress.pageCount, expectedPageCount, completionPercent: cumulativeProgress.completionPercent }
+        }));
+      }
       return {
         bookId, bookTitle: bundle.bookTitle, pagesRead: cumulativeProgress.pageCount,
         pagesAddedOrReplaced: bundle.pages.length, expectedPageCount, missingPageNumbers,
