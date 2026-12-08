@@ -28,6 +28,9 @@ const ARABIC_LETTER = /^\p{Script=Arabic}$/u;
 const SUN_LETTERS = new Set([... "تثدذرزسشصضطظلن"]);
 const PUNCTUATION = /[،؛:,.!?؟()[\]{}«»“”"']/gu;
 const LONG_VOWELS = new Set(["ا", "ى", "و", "ي"]);
+const DAGGER_ALIF = "\u0670";
+// The conventional spelling إلهي omits the dagger alif that represents its long ā.
+const IMPLICIT_DAGGER_ALIF_WORDS = new Set(["إلهي"]);
 
 export function normalizeProsodyInput(input) {
   if (typeof input !== "string") throw new TypeError("يجب إدخال نص عربي.");
@@ -65,6 +68,8 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   const bits = [];
   const trace = [];
   if (!clusters.length) return { bits, trace };
+  const compactWord = clusters.map(cluster => cluster.letter).join("");
+  const inferDaggerAlif = IMPLICIT_DAGGER_ALIF_WORDS.has(compactWord);
 
   // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
@@ -152,6 +157,12 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     const vowel = marks.find(mark => SHORT_VOWELS.has(mark));
     const tanweenMark = marks.find(mark => TANWEEN.has(mark));
     const hasSukun = marks.includes("\u0652");
+    const explicitDaggerAlif = marks.includes(DAGGER_ALIF);
+    const implicitDaggerAlif = inferDaggerAlif && letter === "ل";
+    const hasDaggerAlif = explicitDaggerAlif || implicitDaggerAlif;
+    if (hasDaggerAlif && vowel !== "\u064E") {
+      issues.push({ code: "INVALID_DAGGER_ALIF", wordIndex, letter, message: "الألف الخنجرية تحتاج إلى فتحة على الحرف الذي تحمل صوته." });
+    }
 
     if (hasShadda) {
       bits.push("0");
@@ -168,6 +179,10 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     if (vowel) {
       bits.push("1");
       trace.push({ bit: "1", letter, reason: "short-vowel", wordIndex });
+      if (hasDaggerAlif && vowel === "\u064E") {
+        bits.push("0");
+        trace.push({ bit: "0", letter: "ا", reason: explicitDaggerAlif ? "dagger-alif" : "inferred-dagger-alif", wordIndex });
+      }
       continue;
     }
 
