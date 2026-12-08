@@ -195,3 +195,19 @@ test("Qistas study notes retain source disputes and position-sensitive restricti
   assert.equal(byId.get("qistas-basit-forms").scope.unresolvedHeading, "موضع فقرة المربع في التفريغ قبل تفصيل البسيط يحتاج إلى مقابلة الصورة");
   assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
 });
+
+test("the seven approved books retain the user's supplied reading and PDF entry points", () => {
+  const expected = {
+    "mizan-al-dhahab": ["https://ebook.univeyes.com/105252"],
+    "ahda-sabil": ["https://perpustakaanislamdigital.com/pdf/bhs_2019_107.pdf", "https://ebook.univeyes.com/109916"],
+    "ilm-al-arud-wa-alqafiya": ["https://www.noor-book.com/كتاب-علم-العروض-والقافية-pdf"],
+    "musiqat-al-shiir": ["https://www.alukah.net/personal_pages/7/154977/موسيقى-الشعر-بين-الاتّباع-والابتداع-pdf/"],
+    "fann-al-taqti-al-shiri": ["https://archive.org/download/taqtee3/445577.pdf", "https://ebook.univeyes.com/105851"],
+    "al-kafi-fi-al-arud-wa-alqawafi": ["https://waqfeya.net/books/الكافي-في-العروض-والقوافي-التبريزي-ط-الخانجي-00c03e5411c34fc2aaa432a0d273a88b"],
+    "al-qistas-fi-ilm-al-arud": ["https://shamela.ws/category/33"]
+  };
+  for (const [bookId, links] of Object.entries(expected)) {
+    const source = getFreeProsodySource(bookId);
+    assert.deepEqual(source.userSuppliedLinks, links);
+  }
+});

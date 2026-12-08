@@ -13,6 +13,7 @@ import {
   auditProsodyBookPackage,
   fingerprintProsodySource
 } from "./anwar-prosody-learning.js";
+import { applyVerifiedProsodyKnowledge } from "./anwar-prosody-runtime-learning.js";
 
 const sourceHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const page = "مقدمة في علم العروض\n\nيتألف الوزن الشعري من الأسباب والأوتاد والفواصل، وتتركب منها التفعيلات العشر. ويبحث هذا الفصل في بحر الطويل وصورته التامة والمجزوءة، ويذكر القبض في الحشو، مع الزحافات والعلل والقافية والتقطيع الشعري.";
@@ -319,4 +320,59 @@ test("verified meter knowledge accepts distinct full and majzu form identifiers"
     });
     assert.equal(verified.verification.knowledge.meterKey, meterKey);
   }
+});
+
+test("phonetic rules require scoped conditions and source-linked examples, and stay out of the meter runtime", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  await engine.ingestBookPages("mizan-al-dhahab", [{ pageNumber: 14, section: "التقطيع والنطق", text: page }]);
+  const [candidate] = await engine.getCandidateQueue({ bookId: "mizan-al-dhahab" });
+  const baseDecision = {
+    status: "verified",
+    reviewer: "مراجع عروض",
+    rationale: "قورنت القاعدة بنص الصفحة وسياق الشاهد، وحُفظت القراءة الأصلية للمقابلة.",
+    knowledge: {
+      kind: "phonetic-rule",
+      statement: "قاعدة صوتية موضعية للاختبار ولا تفعل آليًا.",
+      scope: "tashkeel",
+      condition: "عند ورود الكلمة في هذا السياق المحدد",
+      effect: "ترجيح قراءة التشكيل الموثقة",
+      examples: [{ input: "كتب الشاعر", expected: "كَتَبَ الشَّاعِرُ", explanation: "شاهد توضيحي مرتبط بموضع الصفحة وسياقها." }]
+    }
+  };
+  await assert.rejects(engine.assessCandidate(candidate.id, {
+    ...baseDecision, knowledge: { ...baseDecision.knowledge, examples: [] }
+  }), /تحتاج شاهدًا/u);
+  const verified = await engine.assessCandidate(candidate.id, baseDecision);
+  assert.equal(verified.status, "verified");
+  assert.equal(verified.verification.knowledge.runtimePolicy, "study-only-until-dedicated-phonetic-engine");
+  const snapshot = await engine.getVerifiedKnowledgeSnapshot();
+  assert.equal(snapshot.verifiedKnowledge[0].knowledge.kind, "phonetic-rule");
+  const result = applyVerifiedProsodyKnowledge({
+    reasoning: { commonCandidates: [{ key: "tawil", name: "الطويل", sadr: { parses: [] }, ajuz: { parses: [] } }] }
+  }, snapshot);
+  assert.equal(result.learning.applicableRuleCount, 0);
+  assert.deepEqual(result.reasoning.commonCandidates[0].learningEvidence, []);
+});
+
+test("qafiya rules require a recognized qafiya topic and at least one explained witness", async () => {
+  const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+  await engine.ingestBookPages("al-kafi-fi-al-arud-wa-alqawafi", [{ pageNumber: 20, section: "القافية", text: page }]);
+  const [candidate] = await engine.getCandidateQueue({ bookId: "al-kafi-fi-al-arud-wa-alqawafi" });
+  const knowledge = {
+    kind: "qafiya-rule",
+    statement: "قاعدة قافوية موضعية محفوظة للدراسة.",
+    topic: "rawi",
+    condition: "عند تحديد حرف الروي في البيت",
+    effect: "تعيين الحرف الذي تبنى عليه القافية",
+    examples: [{ input: "مثال شعري", expected: "حرف الروي", explanation: "تعليل تجريبي يوضح موضع الشاهد في الباب." }]
+  };
+  await assert.rejects(engine.assessCandidate(candidate.id, {
+    status: "verified", reviewer: "مراجع", rationale: "تمت مراجعة موضع القاعدة وسياقها في المصدر.",
+    knowledge: { ...knowledge, topic: "invented" }
+  }), /بابًا محددًا/u);
+  const verified = await engine.assessCandidate(candidate.id, {
+    status: "verified", reviewer: "مراجع", rationale: "تمت مراجعة موضع القاعدة وسياقها في المصدر.",
+    knowledge
+  });
+  assert.equal(verified.verification.knowledge.runtimePolicy, "study-only-until-dedicated-qafiya-engine");
 });

@@ -502,6 +502,27 @@ export function createIndexedDbProsodyLearningStore(indexedDBProvider = globalTh
   };
 }
 
+const PHONETIC_RULE_SCOPES = new Set(["tashkeel", "phonology", "morphology", "syntax", "prosodic-pronunciation"]);
+const QAFIYA_RULE_TOPICS = new Set(["rawi", "ridf", "taasis", "dakhil", "wasl", "khuruj", "majra", "nafadh", "tawjih", "sinad", "general"]);
+
+function normalizeKnowledgeExamples(value, kind) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 8) {
+    throw new TypeError("المعرفة الصوتية أو القافوية تحتاج شاهدًا واحدًا إلى ثمانية شواهد موثقة.");
+  }
+  return value.map((example, index) => {
+    if (!example || typeof example !== "object" || Array.isArray(example)) {
+      throw new TypeError("الشاهد رقم " + (index + 1) + " غير صالح.");
+    }
+    const input = String(example.input || "").trim();
+    const expected = String(example.expected || "").trim();
+    const explanation = String(example.explanation || "").trim();
+    if (input.length < 2 || expected.length < 2 || explanation.length < 10) {
+      throw new TypeError("كل شاهد يحتاج نصًا أصليًا وقراءة متوقعة وتعليلًا يوضح وجه الاستدلال.");
+    }
+    return { input: input.slice(0, 240), expected: expected.slice(0, 240), explanation: explanation.slice(0, 500) };
+  });
+}
+
 function validateKnowledgeRecord(candidate, decision) {
   if (!decision || !["verified", "rejected"].includes(decision.status)) {
     throw new TypeError("قرار المراجعة يجب أن يكون verified أو rejected.");
@@ -530,7 +551,12 @@ function validateKnowledgeRecord(candidate, decision) {
     meterKey: knowledge.meterKey || null,
     footKey: knowledge.footKey || null,
     location: knowledge.location || null,
-    change: knowledge.change || null
+    change: knowledge.change || null,
+    scope: knowledge.scope || null,
+    condition: knowledge.condition || null,
+    effect: knowledge.effect || null,
+    topic: knowledge.topic || null,
+    examples: null
   };
   if (knowledge.kind === "meter-rule") {
     if (!METER_KEYS.has(normalizedKnowledge.meterKey)
@@ -541,6 +567,22 @@ function validateKnowledgeRecord(candidate, decision) {
       || !normalizedKnowledge.change.trim()) {
       throw new TypeError("قاعدة البحر تحتاج بحرًا وتفعيلة وموضعًا وتغييرا محددة.");
     }
+  } else if (knowledge.kind === "phonetic-rule") {
+    if (!PHONETIC_RULE_SCOPES.has(normalizedKnowledge.scope)
+      || typeof normalizedKnowledge.condition !== "string" || normalizedKnowledge.condition.trim().length < 10
+      || typeof normalizedKnowledge.effect !== "string" || normalizedKnowledge.effect.trim().length < 8) {
+      throw new TypeError("القاعدة الصوتية تحتاج مجالًا محددًا وشرط تطبيق وأثرًا لغويًا واضحًا.");
+    }
+    normalizedKnowledge.examples = normalizeKnowledgeExamples(knowledge.examples, knowledge.kind);
+    normalizedKnowledge.runtimePolicy = "study-only-until-dedicated-phonetic-engine";
+  } else if (knowledge.kind === "qafiya-rule") {
+    if (!QAFIYA_RULE_TOPICS.has(normalizedKnowledge.topic)
+      || typeof normalizedKnowledge.condition !== "string" || normalizedKnowledge.condition.trim().length < 10
+      || typeof normalizedKnowledge.effect !== "string" || normalizedKnowledge.effect.trim().length < 8) {
+      throw new TypeError("قاعدة القافية تحتاج بابًا محددًا وشرطًا وأثرًا واضحين.");
+    }
+    normalizedKnowledge.examples = normalizeKnowledgeExamples(knowledge.examples, knowledge.kind);
+    normalizedKnowledge.runtimePolicy = "study-only-until-dedicated-qafiya-engine";
   }
   return { status: "verified", reviewer, rationale, knowledge: normalizedKnowledge };
 }
