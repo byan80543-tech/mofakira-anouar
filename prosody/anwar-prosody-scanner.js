@@ -31,9 +31,8 @@ const LONG_VOWELS = new Set(["ا", "ى", "و", "ي"]);
 const DAGGER_ALIF = "\u0670";
 // The conventional spelling إلهي omits the dagger alif that represents its long ā.
 const IMPLICIT_DAGGER_ALIF_WORDS = new Set(["إلهي"]);
-// The final alif in أنا is normally a pause marker: retain it at hemistich end,
-// but omit its sound when the pronoun is connected to a following word.
-const ANA_WAQF_ALIF_WORDS = new Set(["أنا", "وأنا", "فأنا"]);
+// Connected forms of the pronoun retain both the full and shortened readings.
+const ANA_CONNECTED_FORMS = new Set(["أنا", "وأنا", "فأنا"]);
 
 export function normalizeProsodyInput(input) {
   if (typeof input !== "string") throw new TypeError("يجب إدخال نص عربي.");
@@ -70,10 +69,11 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   const clusters = splitClusters(word);
   const bits = [];
   const trace = [];
-  if (!clusters.length) return { bits, trace };
+  const events = [];
+  if (!clusters.length) return { bits, trace, events };
   const compactWord = clusters.map(cluster => cluster.letter).join("");
   const inferDaggerAlif = IMPLICIT_DAGGER_ALIF_WORDS.has(compactWord);
-  const hasAnaWaqfAlif = ANA_WAQF_ALIF_WORDS.has(compactWord);
+  const shortenAna = options.shortenAna === true && ANA_CONNECTED_FORMS.has(compactWord);
 
   // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
@@ -151,20 +151,23 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     const previous = clusters[i - 1];
     const { letter, marks } = unit;
 
-    // In أنا and its attached wāw/fā’ forms, the written final alif marks
-    // pause. When another word follows in the same hemistich, its sound drops.
-    if (hasAnaWaqfAlif && !options.isFinalWord
-        && i === clusters.length - 1 && letter === "ا") {
-      trace.push({
-        bit: null,
-        letter,
-        reason: "ana-alif-dropped-in-wasl",
-        wordIndex
-      });
-      continue;
-    }
-
     if (isLongCarrier(clusters, i)) {
+      if (shortenAna && i === clusters.length - 1 && letter === "ا") {
+        events.push({
+          type: "shortened-ana-alif",
+          wordIndex,
+          written: compactWord,
+          pronounced: compactWord.slice(0, -1) + "َ",
+          label: "قصر ألف أنا في الوصل"
+        });
+        trace.push({
+          bit: null,
+          letter,
+          reason: "ana-alif-dropped-in-wasl",
+          wordIndex
+        });
+        continue;
+      }
       bits.push("0");
       trace.push({ bit: "0", letter, reason: "long-vowel", wordIndex });
       continue;
@@ -232,7 +235,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     }
   }
 
-  return { bits, trace };
+  return { bits, trace, events };
 }
 
 export function scanHemistich(input, options = {}) {
@@ -241,47 +244,103 @@ export function scanHemistich(input, options = {}) {
     return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
   }
   const words = normalized.split(" ");
-  const issues = [];
-  const trace = [];
-  const bits = [];
+  const anaWordIndices = words
+    .map((word, index) => ({ word, index }))
+    .filter(({ word, index }) => index < words.length - 1
+      && ANA_CONNECTED_FORMS.has(splitClusters(word).map(cluster => cluster.letter).join("")))
+    .map(item => item.index);
 
-  words.forEach((word, index) => {
-    const result = scanWord(word, index, index === 0, {
-      pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
-      isFinalWord: index === words.length - 1
-    }, issues);
-    bits.push(...result.bits);
-    trace.push(...result.trace);
-  });
-
-  const pattern = bits.join("");
-  const readings = [{ mode: trace.at(-1)?.reason === "pause-sukun" ? "pause" : "connected", pattern }];
-  const finalUnit = trace.at(-1);
-  if (finalUnit?.reason === "pause-sukun") {
-    const connected = pattern.slice(0, -1) + "1";
-    readings.push({ mode: "connected", pattern: connected });
-    readings.push({ mode: "ishba", pattern: connected + "0" });
-  } else if (finalUnit?.reason === "short-vowel") {
-    readings.push({ mode: "pause", pattern: pattern.slice(0, -1) + "0" });
-    readings.push({ mode: "ishba", pattern: pattern + "0" });
+  // Each connected "أنا" may retain its long alif (110) or use the
+  // attested shortened connected reading (11). Never shorten it at pause.
+  // Enumerate combinations so repeated occurrences can be read independently.
+  const maxVariants = 128;
+  if (2 ** anaWordIndices.length > maxVariants) {
+    return {
+      normalized,
+      words,
+      pattern: "",
+      readings: [],
+      trace: [],
+      issues: [{
+        code: "TOO_MANY_ANA_READINGS",
+        message: "تكرر ضمير «أنا» في مواضع كثيرة؛ قُيّد التحليل لتجنب توليد احتمالات صوتية مفرطة."
+      }],
+      ready: false
+    };
   }
 
-  const uniqueReadings = readings.filter((reading, index, all) =>
-    all.findIndex(item => item.pattern === reading.pattern) === index
+  const issues = [];
+  const variants = [];
+  const variantCount = 2 ** anaWordIndices.length;
+
+  for (let mask = 0; mask < variantCount; mask += 1) {
+    const shortenedIndices = new Set(
+      anaWordIndices.filter((_, bitIndex) => (mask & (1 << bitIndex)) !== 0)
+    );
+    const variantIssues = [];
+    const trace = [];
+    const bits = [];
+    const events = [];
+
+    words.forEach((word, index) => {
+      const result = scanWord(word, index, index === 0, {
+        pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
+        shortenAna: shortenedIndices.has(index)
+      }, variantIssues);
+      bits.push(...result.bits);
+      trace.push(...result.trace);
+      events.push(...(result.events ?? []));
+    });
+
+    if (mask === 0) issues.push(...variantIssues);
+    const pattern = bits.join("");
+    const finalUnit = trace.at(-1);
+    const endings = [{ mode: finalUnit?.reason === "pause-sukun" ? "pause" : "connected", pattern }];
+    if (finalUnit?.reason === "pause-sukun") {
+      const connected = pattern.slice(0, -1) + "1";
+      endings.push({ mode: "connected", pattern: connected });
+      endings.push({ mode: "ishba", pattern: connected + "0" });
+    } else if (finalUnit?.reason === "short-vowel") {
+      endings.push({ mode: "pause", pattern: pattern.slice(0, -1) + "0" });
+      endings.push({ mode: "ishba", pattern: pattern + "0" });
+    }
+
+    for (const ending of endings) {
+      variants.push({
+        ...ending,
+        ...(events.length ? {
+          phoneticChanges: events,
+          readingLabel: events.map(event => event.label).join("، "),
+          trace
+        } : {})
+      });
+    }
+
+    if (mask === 0) {
+      variants.basePattern = pattern;
+      variants.baseTrace = trace;
+    }
+  }
+
+  const uniqueReadings = variants.filter((reading, index, all) =>
+    all.findIndex(item =>
+      item.pattern === reading.pattern
+      && item.mode === reading.mode
+      && JSON.stringify(item.phoneticChanges ?? []) === JSON.stringify(reading.phoneticChanges ?? [])
+    ) === index
   );
 
   return {
     normalized,
     words,
-    pattern,
+    pattern: variants.basePattern ?? "",
     readings: uniqueReadings,
-    trace,
+    trace: variants.baseTrace ?? [],
     issues,
-    ready: issues.length === 0 && bits.length > 0,
+    ready: issues.length === 0 && Boolean(variants.basePattern),
     notation: "1 = متحرك، 0 = ساكن"
   };
 }
-
 // The ten classical feet and their canonical binary patterns.
 export const FOOT_CATALOG = Object.freeze({
   faulun: { name: "فعولن", pattern: "11010", endingUnit: "sabab_khafif" },
@@ -597,7 +656,12 @@ export function identifyMeters(scan, options = {}) {
   const candidates = [];
   for (const meter of meters) {
     const parses = readings.flatMap(reading =>
-      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules).map(feet => ({ feet, endingMode: reading.mode }))
+      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules).map(feet => ({
+        feet,
+        endingMode: reading.mode,
+        phoneticChanges: reading.phoneticChanges ?? [],
+        readingLabel: reading.readingLabel ?? null
+      }))
     );
     if (parses.length) {
       candidates.push({
@@ -607,6 +671,10 @@ export function identifyMeters(scan, options = {}) {
         parses: parses.map(parse => ({
           feet: parse.feet,
           endingMode: parse.endingMode,
+          ...(parse.phoneticChanges.length ? {
+            phoneticChanges: parse.phoneticChanges,
+            readingLabel: parse.readingLabel
+          } : {}),
           variations: parse.feet.filter(foot => foot.rule !== "سالمة").map(foot => foot.rule)
         }))
       });

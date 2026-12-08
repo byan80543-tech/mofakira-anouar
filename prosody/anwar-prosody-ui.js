@@ -111,6 +111,15 @@ function renderVerse(item) {
     const names = analysis.candidates.map(candidate => candidate.name);
     card.append(element("p", "verse-meta", "الوزن الموافق: " + names.join("، ")
       + ". المطابقة الحالية لا تلغي مراجعة النطق والرواية."));
+    const phoneticLabels = [...new Set(analysis.candidates.flatMap(candidate =>
+      (candidate.parses ?? []).flatMap(parse =>
+        (parse.phoneticChanges ?? []).map(change => change.label).filter(Boolean)
+      )
+    ))];
+    if (phoneticLabels.length) {
+      card.append(element("p", "verse-meta", "القراءة الصوتية الموافقة: " + phoneticLabels.join("، ")
+        + ". أبقى النص المكتوب كما هو؛ هذا وصف للنطق العروضي المحتمل.")); 
+    }
   } else if (ready) {
     card.append(element("p", "verse-meta", "لم يظهر بحر مشترك في القوالب المغطاة. العلامات الحمراء مواضع اختلاف صوتي تستحق الفحص، ولا تعني وحدها ثبوت الكسر."));
   } else {

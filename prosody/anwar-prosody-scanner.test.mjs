@@ -57,25 +57,61 @@ test("recognizes the supplied إلهي verse as majzu wafir after internal phone
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir-majzu"));
 });
 
-test("drops the pause alif of أنا when connected to a following word", () => {
-  const result = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
-  assert.equal(result.ready, true);
-  assert.equal(result.pattern, "111011");
-  assert.ok(result.trace.some(unit => unit.reason === "ana-alif-dropped-in-wasl" && unit.bit === null));
+test("the pronoun أنا keeps both long and shortened connected readings", () => {
+  const scan = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
+  assert.equal(scan.ready, true);
+  assert.equal(scan.pattern, "1101011");
+  const full = scan.readings.find(reading => reading.pattern === "1101011");
+  const shortened = scan.readings.find(reading => reading.pattern === "111011");
+  assert.ok(full);
+  assert.ok(shortened);
+  assert.equal(shortened.phoneticChanges[0].written, "أنا");
+  assert.equal(shortened.phoneticChanges[0].pronounced, "أنَ");
+  assert.equal(shortened.phoneticChanges[0].label, "قصر ألف أنا في الوصل");
 });
 
-test("retains the written alif of أنا when it ends the hemistich", () => {
-  const result = scanHemistich("أَنَا");
-  assert.equal(result.ready, true);
-  assert.equal(result.pattern, "110");
-  assert.ok(result.trace.some(unit => unit.reason === "long-vowel" && unit.letter === "ا" && unit.bit === "0"));
+test("the alif of أنا is not shortened automatically at the end of a hemistich", () => {
+  const scan = scanHemistich("أَنَا", { pauseAtEnd: false });
+  assert.equal(scan.pattern, "110");
+  assert.equal(scan.readings.some(reading => reading.pattern === "11"), false);
 });
 
-test("drops the pause alif in attached وأنا and فأنا when another word follows", () => {
-  const wa = scanHemistich("وَأَنَا أَفْضَلُ", { pauseAtEnd: false });
-  const fa = scanHemistich("فَأَنَا أَفْضَلُ", { pauseAtEnd: false });
-  assert.equal(wa.pattern, "1111011");
-  assert.equal(fa.pattern, "1111011");
+test("meter matching preserves the contextual phonetic change that enabled a parse", () => {
+  const pattern = FOOT_CATALOG.mutafailun.pattern.repeat(2);
+  const phoneticChanges = [{
+    type: "shortened-ana-alif",
+    wordIndex: 0,
+    written: "أنا",
+    pronounced: "أنَ",
+    label: "قصر ألف أنا في الوصل"
+  }];
+  const result = identifyMeters({
+    ready: true,
+    pattern: "110",
+    readings: [{ mode: "connected", pattern, phoneticChanges, readingLabel: "قصر ألف أنا في الوصل" }]
+  }, { meter: "kamil-majzu", role: "arud" });
+  const candidate = result.candidates.find(item => item.key === "kamil-majzu");
+  assert.ok(candidate);
+  assert.deepEqual(candidate.parses[0].phoneticChanges, phoneticChanges);
+  assert.equal(candidate.parses[0].readingLabel, "قصر ألف أنا في الوصل");
+});
+
+test("the connected reading of أنا records the pause-alif omission in its trace", () => {
+  const scan = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
+  const shortened = scan.readings.find(reading => reading.pattern === "111011");
+  assert.ok(shortened);
+  assert.ok(shortened.trace.some(unit => unit.reason === "ana-alif-dropped-in-wasl" && unit.bit === null));
+});
+
+test("attached وأنا and فأنا also retain a shortened connected alternative", () => {
+  for (const input of ["وَأَنَا أَفْضَلُ", "فَأَنَا أَفْضَلُ"]) {
+    const scan = scanHemistich(input, { pauseAtEnd: false });
+    const shortened = scan.readings.find(reading =>
+      reading.phoneticChanges?.some(change => change.type === "shortened-ana-alif")
+    );
+    assert.ok(shortened, input + " should expose the shortened connected reading");
+    assert.ok(["وأنا", "فأنا"].includes(shortened.phoneticChanges[0].written));
+  }
 });
 
 test("unvocalized consonants prevent a conclusive scan", () => {
