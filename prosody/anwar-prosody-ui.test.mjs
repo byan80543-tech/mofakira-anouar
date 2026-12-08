@@ -62,5 +62,5 @@ test("matching line counts remain separate verses", () => {
 
 test("an orphan hemistich is blocked rather than analyzed as an incomplete verse", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(ui, /verses\.some\\(verse => !verse \|\\| !verse\[0\] \\|\\| !verse\\[1\\]\\)/u);
+  assert.ok(ui.includes("if (verses.some(verse => !verse || !verse[0] || !verse[1]))"));
 });
