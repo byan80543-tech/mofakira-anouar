@@ -5,6 +5,7 @@
  * v404 refreshes the meter-guided candidate reader after matching against the verse's shared candidates.
  * v405 passes verified book-learning rules into meter-guided tashkeel alternatives.
  * v406 refreshes the seven-book source registry and validates study-only phonetic and qafiya knowledge.
+ * v407 rebuilds the offline shell after the verified learning-activation contract update.
  * v400 refreshes the offline shell after correcting the release-independent version assertion.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
@@ -60,7 +61,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v406';
+const CACHE_NAME='anwar-shell-2026-12-08-v407';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

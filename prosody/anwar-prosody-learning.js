@@ -741,8 +741,8 @@ export function createProsodyLearningEngine(store = createIndexedDbProsodyLearni
         version: PROSODY_LEARNING_VERSION,
         approvedSourceIds: getProsodyLearningBookIds(),
         verifiedKnowledge: verified,
-        activation: "not-applied-to-runtime-grammar",
-        safetyNote: "المعرفة المفهرسة لا تغيّر قواعد الميزان المنشورة تلقائيًا؛ يلزم تحويلها إلى اختبارات ثم مراجعة واعتماد إصدار جديد."
+        activation: "verified-meter-rules-applied-at-runtime; phonetic-and-qafiya-study-only",
+        safetyNote: "قواعد البحر الموثقة فقط تمر إلى المطابقة الحية مع إحالاتها؛ القواعد الصوتية والقافوية تبقى للدراسة حتى بناء محركين مستقلين واختبارهما واعتماد إصدارهما."
       };
     }
   });
