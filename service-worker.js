@@ -1,4 +1,4 @@
-/* v436 refreshes the Rajaz grammar, form catalog, source ledger, and poem example placeholder.
+/* v437 refreshes the offline shell after the final Rajaz rule-guide, cadence matrix, and form-assessor updates.
  * v435 rebuilds the offline shell after resolving the majzu Rajaz/Kamil overlap and silent plural alif.
  * Fast local app-shell delivery with version-coherent navigation.
  * v424 rebuilds the service-worker shell after the final prosody status and mentor wording cleanup.
@@ -65,7 +65,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v436';
+const CACHE_NAME='anwar-shell-2026-12-08-v437';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
