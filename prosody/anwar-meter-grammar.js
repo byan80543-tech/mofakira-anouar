@@ -171,7 +171,8 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
   // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
   // with the two darb forms listed by Ahda Sabil and remains under review.
   "wafir-majzu": {
-    hashw: { mafaalatun: ["العصب"] },
+    // Opening-foot variants are source-listed; endings remain narrower.
+    hashw: { mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"] },
     arud: { mafaalatun: ["العصب"] },
     darb: { mafaalatun: ["العصب"] }
   },
@@ -296,7 +297,15 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     }
   },
   "wafir-majzu": {
-    hashw: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
+    hashw: { mafaalatun: {
+      "العصب": ["qistas-wafir-hashw-and-endings"],
+      "العقل": ["qistas-wafir-hashw-and-endings"],
+      "النقص": ["qistas-wafir-hashw-and-endings"],
+      "العضب": ["qistas-wafir-hashw-and-endings"],
+      "الأقصم": ["qistas-wafir-hashw-and-endings"],
+      "الأجم": ["qistas-wafir-hashw-and-endings"],
+      "الأعقص": ["qistas-wafir-hashw-and-endings"]
+    } },
     arud: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
     darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
   },
