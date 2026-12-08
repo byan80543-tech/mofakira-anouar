@@ -167,6 +167,12 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
     }
   },
+  // In majzu Wafir the arud is sound; the darb is sound or ma'sub only.
+  // Qatf belongs to the full form and must not leak through the base table.
+  "wafir-majzu": {
+    arud: { mafaalatun: [] },
+    darb: { mafaalatun: ["العصب"] }
+  },
   "mutaqarib-majzu": {
     arud: { faulun: ["الحذف"] },
     darb: { faulun: ["الحذف", "البتر"] }
@@ -286,6 +292,18 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       mustafilun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"], "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"] },
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47"] }
     }
+  },
+  "wafir-majzu": {
+    hashw: { mafaalatun: {
+      "العصب": ["qistas-wafir-hashw-and-endings"],
+      "العقل": ["qistas-wafir-hashw-and-endings"],
+      "النقص": ["qistas-wafir-hashw-and-endings"],
+      "العضب": ["qistas-wafir-hashw-and-endings"],
+      "الأقصم": ["qistas-wafir-hashw-and-endings"],
+      "الأجم": ["qistas-wafir-hashw-and-endings"],
+      "الأعقص": ["qistas-wafir-hashw-and-endings"]
+    } },
+    darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
   },
   wafir: {
     hashw: { mafaalatun: {
