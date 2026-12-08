@@ -296,18 +296,6 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     }
   },
   "wafir-majzu": {
-    hashw: { mafaalatun: {
-      "العصب": ["qistas-wafir-hashw-and-endings"],
-      "العقل": ["qistas-wafir-hashw-and-endings"],
-      "النقص": ["qistas-wafir-hashw-and-endings"],
-      "العضب": ["qistas-wafir-hashw-and-endings"],
-      "الأقصم": ["qistas-wafir-hashw-and-endings"],
-      "الأجم": ["qistas-wafir-hashw-and-endings"],
-      "الأعقص": ["qistas-wafir-hashw-and-endings"]
-    } },
-    darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
-  },
-  "wafir-majzu": {
     hashw: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
     arud: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
     darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
