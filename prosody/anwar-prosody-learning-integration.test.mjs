@@ -23,7 +23,7 @@ test("the poem page uses the existing analysis bridge without showing its intern
 
 test("the versioned offline shell precaches the prosody page and its existing learning modules", async () => {
   const worker = await read("../service-worker.js");
-  assert.match(worker, /anwar-shell-\\d{4}-\\d{2}-\\d{2}-v[0-9]+/u);
+  assert.match(worker, /anwar-shell-\d{4}-\d{2}-\d{2}-v[0-9]+/u);
   assert.ok(worker.includes("./prosody/index.html"));
   assert.ok(worker.includes("./prosody/anwar-prosody-runtime-learning.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js"));
