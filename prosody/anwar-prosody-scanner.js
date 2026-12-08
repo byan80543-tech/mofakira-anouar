@@ -473,13 +473,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }
 
   // Majzu Kamil: its four darb families are sound, maqtu, mudhayyal
-  // and murafal. The three Kamil zihafs enter sound/mudhayyal/murafal
-  // endings; maqtu admits idmar only. Keep every ending exclusive to majzu.
+  // and murafal. Arud and sound darb admit idmar; maqtu admits idmar
+  // with qat', while extended endings keep only separately attested forms.
   if (meterKey === "kamil-majzu" && footKey === "mutafailun"
       && position === count - 1 && role === "darb") {
     const idmar = setPatternBit(base, 1, "0");
-    const waqs = removePatternBit(base, 1);
-    const khazl = removePatternBit(setPatternBit(base, 1, "0"), 3);
     add(base.slice(0, -2) + "0", "القطع");
     add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
     add(base + "0", "التذييل");
