@@ -88,3 +88,50 @@ test("an empty model output cannot silently become a successful unchanged propos
   assert.equal(result.suggestions[0].usedForAnalysis, false);
   assert.deepEqual(result.verses, source);
 });
+
+
+test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
+  const referenceSadr = "غِنَى النَّفْسِ مَا يَكْفِيكَ مِنْ سَدِّ خَلَّةٍ";
+  const referenceAjuz = "فَإِنْ زَادَ شَيْئًا عَادَ ذَاكَ الْغِنَى فَقْرَا";
+  const result = await prepareVersesWithTashkeel(
+    [["صدر غير مشكول", "عجز غير مشكول"]],
+    async () => ({
+      revision: "test-nbest",
+      async diacritize(text) {
+        return text === "صدر غير مشكول" ? "كَتَبَ الشَّاعِرُ" : "نَصٌّ مُخْتَلِفٌ";
+      },
+      async diacritizeCandidates(text) {
+        return text === "صدر غير مشكول"
+          ? [
+              { text: "كَتَبَ الشَّاعِرُ", score: -0.1 },
+              { text: referenceSadr, score: -0.2 }
+            ]
+          : [
+              { text: "نَصٌّ مُخْتَلِفٌ", score: -0.1 },
+              { text: referenceAjuz, score: -0.2 }
+            ];
+      }
+    })
+  );
+
+  assert.equal(result.verses[0][0], "كَتَبَ الشَّاعِرُ");
+  assert.equal(result.verses[0][1], "نَصٌّ مُخْتَلِفٌ");
+  assert.ok(result.suggestions[0].meterGuidedAlternatives.some(item =>
+    item.suggestedSadr === referenceSadr && item.suggestedAjuz === referenceAjuz
+  ));
+  assert.equal(result.suggestions[0].meterGuidedAlternatives[0].usedForAnalysis, true);
+  assert.equal(result.suggestions[0].meterGuidedAlternatives[0].selectionBasis, "meter-guided-alternative");
+});
+
+test("the bridge remains compatible with a single-reading local model", async () => {
+  const result = await prepareVersesWithTashkeel(
+    [["كتب الشاعر", "ثم أتم البيت"]],
+    async () => ({
+      async diacritize(text) {
+        return text === "كتب الشاعر" ? "كَتَبَ الشَّاعِرُ" : "ثُمَّ أَتَمَّ الْبَيْتَ";
+      }
+    })
+  );
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
+  assert.deepEqual(result.suggestions[0].meterGuidedAlternatives, undefined);
+});
