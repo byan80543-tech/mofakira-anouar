@@ -95,10 +95,16 @@ test("a poem made only of the shared asab pattern is classified as hazaj, not ma
 });
 
 test("one original mafaalatun foot in the poem resolves the shared pattern as majzu wafir", () => {
-  const report = analyzePoem([[
-    "مُفَاعَلَتُنْ مُفَاعِلْتُنْ",
-    "مُفَاعِلْتُنْ مُفَاعِلْتُنْ"
-  ]]);
+  const report = analyzePoem([
+    [
+      "مُفَاعَلَتُنْ مُفَاعِلْتُنْ",
+      "مُفَاعِلْتُنْ مُفَاعِلْتُنْ"
+    ],
+    [
+      "مُفَاعِلْتُنْ مُفَاعِلْتُنْ",
+      "مُفَاعِلْتُنْ مُفَاعِلْتُنْ"
+    ]
+  ]);
 
   assert.equal(report.meterKey, "wafir-majzu");
   assert.equal(report.meter, "مجزوء الوافر");
