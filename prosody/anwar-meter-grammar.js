@@ -167,10 +167,12 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
     }
   },
-  // In majzu Wafir the arud is sound; the darb is sound or ma'sub only.
-  // Qatf belongs to the full form and must not leak through the base table.
+  // Majzu Wafir has a distinct, conservative license set. Only asab is
+  // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
+  // with the two darb forms listed by Ahda Sabil and remains under review.
   "wafir-majzu": {
-    arud: { mafaalatun: [] },
+    hashw: { mafaalatun: ["العصب"] },
+    arud: { mafaalatun: ["العصب"] },
     darb: { mafaalatun: ["العصب"] }
   },
   "mutaqarib-majzu": {
@@ -305,6 +307,11 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     } },
     darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
   },
+  "wafir-majzu": {
+    hashw: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
+    arud: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
+    darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
+  },
   wafir: {
     hashw: { mafaalatun: {
       "العصب": ["qistas-wafir-hashw-and-endings"],
@@ -408,6 +415,13 @@ export const METER_RULE_EVIDENCE = Object.freeze({
 });
 
 export const METER_RULE_REVIEW_QUEUE = Object.freeze([
+  {
+    meterKey: "wafir-majzu", location: "darb", footKey: "mafaalatun", rule: "القطف",
+    status: "source-attested-contextual-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
+    evidenceIds: ["qistas-wafir-hashw-and-endings", "ahda-wafir-qutuf-and-majzu-forms-p37"],
+    note: "القسطاس يورد شاهدًا لقطف ضرب المربع، بينما يفصل أهدى سبيل ضرب مجزوء الوافر إلى صحيح ومعصوب. يبقى القطف مرشحًا موثقًا قيد الموازنة ولا يدخل المطابقة الآلية قبل حسم اختلاف المصدرين."
+  },
   {
     meterKey: "hazaj", location: "hashw", footKey: "mafailun", rule: "القبض",
     status: "source-attested-contextual-not-enabled",
@@ -598,7 +612,8 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعلْتن", "العصب")],
-        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")])
+        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")],
+        ["القطف في ضرب المربع ورد في القسطاس، لكنه يختلف عن حصر أهدى سبيل للضرب في الصحيح والمعصوب؛ لذلك يبقى قيد المراجعة ولا يفعّل آليًا."])
     ])
   }),
   kamil: Object.freeze({
