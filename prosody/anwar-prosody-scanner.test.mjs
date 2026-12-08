@@ -96,6 +96,24 @@ test("meter matching preserves the contextual phonetic change that enabled a par
   assert.equal(candidate.parses[0].readingLabel, "قصر ألف أنا في الوصل");
 });
 
+test("the connected reading of أنا records the pause-alif omission in its trace", () => {
+  const scan = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
+  const shortened = scan.readings.find(reading => reading.pattern === "111011");
+  assert.ok(shortened);
+  assert.ok(shortened.trace.some(unit => unit.reason === "ana-alif-dropped-in-wasl" && unit.bit === null));
+});
+
+test("attached وأنا and فأنا also retain a shortened connected alternative", () => {
+  for (const input of ["وَأَنَا أَفْضَلُ", "فَأَنَا أَفْضَلُ"]) {
+    const scan = scanHemistich(input, { pauseAtEnd: false });
+    const shortened = scan.readings.find(reading =>
+      reading.phoneticChanges?.some(change => change.type === "shortened-ana-alif")
+    );
+    assert.ok(shortened, input + " should expose the shortened connected reading");
+    assert.ok(["وأنا", "فأنا"].includes(shortened.phoneticChanges[0].written));
+  }
+});
+
 test("unvocalized consonants prevent a conclusive scan", () => {
   const result = scanHemistich("ولقد ذكرتك");
   assert.equal(result.ready, false);

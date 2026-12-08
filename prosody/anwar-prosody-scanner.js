@@ -31,6 +31,8 @@ const LONG_VOWELS = new Set(["ا", "ى", "و", "ي"]);
 const DAGGER_ALIF = "\u0670";
 // The conventional spelling إلهي omits the dagger alif that represents its long ā.
 const IMPLICIT_DAGGER_ALIF_WORDS = new Set(["إلهي"]);
+// Connected forms of the pronoun retain both the full and shortened readings.
+const ANA_CONNECTED_FORMS = new Set(["أنا", "وأنا", "فأنا"]);
 
 export function normalizeProsodyInput(input) {
   if (typeof input !== "string") throw new TypeError("يجب إدخال نص عربي.");
@@ -71,7 +73,7 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   if (!clusters.length) return { bits, trace, events };
   const compactWord = clusters.map(cluster => cluster.letter).join("");
   const inferDaggerAlif = IMPLICIT_DAGGER_ALIF_WORDS.has(compactWord);
-  const shortenAna = options.shortenAna === true && compactWord === "أنا";
+  const shortenAna = options.shortenAna === true && ANA_CONNECTED_FORMS.has(compactWord);
 
   // Handle the definite article and hamzat al-wasl at a word boundary.
   let start = 0;
@@ -154,9 +156,15 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
         events.push({
           type: "shortened-ana-alif",
           wordIndex,
-          written: "أنا",
-          pronounced: "أنَ",
+          written: compactWord,
+          pronounced: compactWord.slice(0, -1) + "َ",
           label: "قصر ألف أنا في الوصل"
+        });
+        trace.push({
+          bit: null,
+          letter,
+          reason: "ana-alif-dropped-in-wasl",
+          wordIndex
         });
         continue;
       }
