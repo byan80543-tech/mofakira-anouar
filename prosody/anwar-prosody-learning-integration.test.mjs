@@ -105,6 +105,19 @@ test("verified learned meter rules can unlock a previously unlicensed foot varia
 });
 
 
+test("majzu Wafir does not accept qatf even if it appears in learned candidates", () => {
+  const base = FOOT_CATALOG.mafaalatun.pattern;
+  const qatf = base.slice(0, 4) + "0" + base.slice(5);
+  const darbPattern = base + qatf.slice(0, -2);
+  const result = identifyMeters(
+    { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
+    { meter: "wafir-majzu", role: "darb", learnedRules: [{
+      meterKey: "wafir-majzu", footKey: "mafaalatun", location: "darb", change: "القطف"
+    }] }
+  );
+  assert.equal(result.candidates.length, 0);
+});
+
 test("verified Wafir knowledge never crosses from full form into majzu Wafir evidence", async () => {
   const { applyVerifiedProsodyKnowledge } = await import("./anwar-prosody-runtime-learning.js");
   const foot = { position: 2, base: "مفاعلتن", actual: "مفاعلْتن", rule: "العصب", positionKind: "darb" };
