@@ -166,12 +166,15 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
     arud: { mutafailun: ["الإضمار"] },
     darb: {
-      // Sound and maqtu darb: idmar only. Mudhayyal and murafal
-      // endings are licensed; unverified waqs/khazl combinations stay off.
+      // The square Kamil darb admits the source-attested waqs/khazl
+      // combinations with tadhyil and tarfil; these do not license arud,
+      // sound darb, maqtu darb, or the full six-foot Kamil.
       mutafailun: [
         "الإضمار", "القطع", "الإضمار والقطع",
         "التذييل", "الترفيل",
-        "الإضمار والتذييل", "الإضمار والترفيل"
+        "الإضمار والتذييل", "الإضمار والترفيل",
+        "الوقص والتذييل", "الخزل والتذييل",
+        "الوقص والترفيل", "الخزل والترفيل"
       ]
     }
   },
@@ -360,7 +363,11 @@ export const METER_RULE_EVIDENCE = Object.freeze({
         "التذييل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الترفيل": ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61"],
         "الإضمار والتذييل": ["ahda-kamil-tam-and-majzu-p40"],
-        "الإضمار والترفيل": ["ahda-kamil-tam-and-majzu-p40"]
+        "الإضمار والترفيل": ["ahda-kamil-tam-and-majzu-p40"],
+        "الوقص والتذييل": ["qistas-kamil-structures"],
+        "الخزل والتذييل": ["qistas-kamil-structures"],
+        "الوقص والترفيل": ["qistas-kamil-structures"],
+        "الخزل والترفيل": ["qistas-kamil-structures"]
       }
     }
   },
@@ -650,9 +657,13 @@ export const METER_CADENCE_MATRIX = Object.freeze({
           cadence("صحيح", "متفاعلن"), cadence("صحيح مضمر", "متْفاعلن", "الإضمار"),
           cadence("مقطوع", "متفاعلْ", "القطع"), cadence("مقطوع مضمر", "متْفاعلْ", "الإضمار والقطع"),
           cadence("مذيل", "متفاعلان", "التذييل"), cadence("مذيل مضمر", "متْفاعلان", "الإضمار والتذييل"),
-          cadence("مرفل", "متفاعلاتن", "الترفيل"), cadence("مرفل مضمر", "متْفاعلاتن", "الإضمار والترفيل")
+          cadence("مرفل", "متفاعلاتن", "الترفيل"), cadence("مرفل مضمر", "متْفاعلاتن", "الإضمار والترفيل"),
+          cadence("موقوص مذيل", "موقوص مذيل", "الوقص والتذييل"),
+          cadence("مخزول مذيل", "مخزول مذيل", "الخزل والتذييل"),
+          cadence("موقوص مرفل", "موقوص مرفل", "الوقص والترفيل"),
+          cadence("مخزول مرفل", "مخزول مرفل", "الخزل والترفيل")
         ],
-        ["الإضمار ثابت في العروض والضرب الصحيح، ويجوز مع القطع في الضرب المقطوع. ويجوز التذييل والترفيل في مجزوء الكامل؛ أما جمع الوقص أو الخزل معهما فلا نفعّله دون نص من أحد الكتب السبعة."]
+        ["الإضمار ثابت في العروض والضرب الصحيح، ويجوز مع القطع في الضرب المقطوع. وينص القسطاس على صور موقوص مذيل ومخزول مذيل وموقوص مرفل ومخزول مرفل في ضرب مجزوء الكامل المربع؛ ولا يُنقل هذا الترخيص إلى العروض أو الكامل التام المسدس."]
       )
     ])
   }),
