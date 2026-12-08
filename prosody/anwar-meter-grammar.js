@@ -76,7 +76,7 @@ export const METER_RULE_LICENSES = Object.freeze({
       failun: ["الخبن"]
     },
     arud: { failun: ["الخبن"] },
-    darb: { failun: ["الخبن"] }
+    darb: { failun: ["الخبن", "القطع"] }
   },
   wafir: {
     hashw: {
@@ -197,6 +197,16 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
         "الوقص والترفيل", "الخزل والترفيل"
       ]
     }
+  },
+  // Majzu Basit is a separate three-foot half-line template. Its last foot
+  // uses a constrained cadence matrix; a cut arud requires a cut darb.
+  "basit-majzu": {
+    hashw: {
+      mustafilun: ["الخبن", "الطي"],
+      failun: ["الخبن"]
+    },
+    arud: { mustafilun: ["القطع"] },
+    darb: { mustafilun: ["القطع", "التذييل"] }
   },
   // Majzu Wafir has a distinct, conservative license set. Only asab is
   // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
@@ -323,8 +333,29 @@ export const METER_RULE_EVIDENCE = Object.freeze({
   },
   basit: {
     hashw: {
-      mustafilun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"], "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"] },
+      mustafilun: {
+        "الخبن": ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"],
+        "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"],
+        "الخبل": ["ahda-basit-forms-and-zihaf", "qistas-basit-forms"]
+      },
+      failun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"] }
+    },
+    darb: { failun: { "القطع": ["ahda-basit-forms-and-zihaf"] } }
+  },
+  "basit-majzu": {
+    hashw: {
+      mustafilun: {
+        "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
+        "الطي": ["mizan-basit-tayy-position", "ateeq-basit-zihaf-p46-47"]
+      },
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47"] }
+    },
+    arud: { mustafilun: { "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"] } },
+    darb: {
+      mustafilun: {
+        "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
+        "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
+      }
     }
   },
   "wafir-majzu": {
@@ -546,7 +577,7 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     status: "source-attested-needs-half-line-context",
     sourceIds: ["mizan-al-dhahab", "ilm-al-arud-wa-alqafiya"],
     evidenceIds: ["mizan-basit-tayy-position", "ateeq-basit-zihaf-p46-47"],
-    note: "ميزان الذهب يقيد الطي بصدر البيت، بينما جدول الفحص الحالي لا يحمل جهة الشطر إلى كل موضع من الحشو؛ لذلك يبقى الحكم موثقًا لكنه غير محسوم آليًا."
+    note: "ميزان الذهب يقيد قبول الطي بصدر البيت؛ لذلك لا يفعّله المحرك في العجز. ويظل جوازه العروضي منفصلًا عن الاستحسان: الطي في التفعيلة الثالثة من صدر البسيط صحيح وزنًا، لكنه مستثقل ومهجور في الاستعمال المصقول بحسب توجيه المراجعة، فلا يُحكم معه بالكسر."
   },
   {
     meterKey: "mujtath", location: "hashw", footKey: "failatun", rule: "الكف",
@@ -590,10 +621,20 @@ function findRuleEvidence(meterKey, location, footKey, rule) {
 }
 
 export function getMeterRuleReviewNote(meterKey, location, footKey, rule) {
-  return METER_RULE_REVIEW_QUEUE.find(item =>
+  const exact = METER_RULE_REVIEW_QUEUE.find(item =>
     item.meterKey === meterKey && item.location === location
       && item.footKey === footKey && item.rule === rule
-  ) ?? null;
+  );
+  if (exact) return exact;
+  const canonicalMeterKey = meterKey.endsWith("-majzu")
+    ? meterKey.replace("-majzu", "")
+    : null;
+  return canonicalMeterKey
+    ? METER_RULE_REVIEW_QUEUE.find(item =>
+      item.meterKey === canonicalMeterKey && item.location === location
+        && item.footKey === footKey && item.rule === rule
+    ) ?? null
+    : null;
 }
 
 const LOCATION_LABELS = Object.freeze({
@@ -626,6 +667,17 @@ export function getMeterRuleLicense(meterKey, location, footKey, rule) {
 export function getMeterRuleLocation(position, count, role = "unknown") {
   if (position !== count - 1) return "hashw";
   return role === "arud" || role === "darb" ? role : "ending-unknown";
+}
+
+export function getMeterAestheticNote({ meterKey, footKey, rule, role, footPosition }) {
+  if (meterKey === "basit" && footKey === "mustafilun"
+      && rule === "الطي" && role === "arud" && footPosition === 3) {
+    return "تنبيه ذوقي: هذا الطي صحيح عروضيًا في صدر البسيط، لكنه مستثقل ومهجور في الاستعمال المصقول؛ الأفضل تركه، ولا يُعد كسرًا.";
+  }
+  if (meterKey === "basit" && footKey === "mustafilun" && rule === "الخبل") {
+    return "تنبيه ذوقي: الخبل صورة جائزة في هذا الموضع بحسب الترخيص المسجل، لكنها قبيحة ومستثقلة؛ الأفضل اجتنابها، ولا يُحكم على البيت بالكسر.";
+  }
+  return null;
 }
 
 export const PROSODY_WITNESSES = Object.freeze([
@@ -701,14 +753,19 @@ export const METER_CADENCE_MATRIX = Object.freeze({
   }),
   basit: Object.freeze({
     name: "البسيط", sourceStatus: "source-attested",
-    evidenceIds: ["ateeq-basit-zihaf-p46-47", "qistas-basit-forms"],
+    evidenceIds: ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf", "mizan-basit-majzu-cadence", "qistas-basit-forms"],
     forms: Object.freeze([
-      cadenceForm("تام", [cadence("مخبونة", "فعِلن", "الخبن")],
-        [cadence("مخبون", "فعِلن", "الخبن"), cadence("مقطوع", "فاعلْ", "القطع")]),
-      cadenceForm("مجزوء", [cadence("مقطوعة", "مستفعلْ", "القطع")], [cadence("صحيح", "مستفعلن")]),
+      cadenceForm("تام", [cadence("مخبونة", "فَعِلُن", "الخبن")],
+        [cadence("مخبون", "فَعِلُن", "الخبن"), cadence("مقطوع", "فاعِلْ", "القطع")]),
+      cadenceForm("مجزوء", [cadence("مقطوعة", "مفعولن", "القطع")],
+        [cadence("مقطوع", "مفعولن", "القطع")],
+        ["إذا جاءت عروض مجزوء البسيط على مفعولن لزم الضرب الصورة المقطوعة نفسها؛ ويذكر الهاشمي أن الخبن يحسن استعمال الطرفين على فعولن."]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
-        [cadence("صحيح", "مستفعلن"), cadence("مذيل", "مستفعلان", "التذييل"), cadence("مقطوع", "مستفعلْ", "القطع")]),
-      cadenceForm("مخلع", [cadence("مخلعة", "فعولن", "الخبن والقطع")], [cadence("مخلع", "فعولن", "الخبن والقطع")])
+        [cadence("صحيح", "مستفعلن"), cadence("مذيل", "مستفعلان", "التذييل"), cadence("مقطوع", "مفعولن", "القطع")],
+        ["إذا كانت العروض صحيحة مستفعلن جاز الضرب الصحيح أو المذيل أو المقطوع المنقول إلى مفعولن."]),
+      cadenceForm("مخلع", [cadence("مخلعة", "فعولن", "الخبن والقطع")],
+        [cadence("مخلع", "فعولن", "الخبن والقطع")],
+        ["تُحفظ صورة مخلع البسيط في مصفوفة النهايات؛ ولا تُسوّى آليًا بقالب مجزوء البسيط حتى يكتمل ضبط اختلاف الحشو بين الشطرين."])
     ])
   }),
   wafir: Object.freeze({
