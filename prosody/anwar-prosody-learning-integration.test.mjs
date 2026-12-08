@@ -17,6 +17,11 @@ test("the poem page uses the existing analysis bridge without showing its intern
   const html = await read("./index.html");
   assert.ok(ui.includes("analyzePoemWithLearning"));
   assert.ok(ui.includes("getProsodyLearningRuntimeStatus"));
+  assert.ok(ui.includes('window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator)'));
+  assert.ok(ui.includes("await refreshLevelIndicator();"));
+  const learner = await read("./anwar-prosody-learning.js");
+  assert.ok(learner.includes('"anwar:prosody-learning-progress"'));
+  assert.ok(learner.includes("completionPercent: cumulativeProgress.completionPercent"));
   assert.doesNotMatch(ui, /renderLearningImpact|أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
   assert.ok(html.includes('id="results"'));
 });
