@@ -95,7 +95,7 @@ export function decodeTashkeelLabels(text, labels, existingMarks = []) {
  */
 export function buildTashkeelCandidates(prepared, logits, options = {}) {
   const limit = Math.max(1, Math.min(8, Number(options.limit) || 5));
-  const beamWidth = Math.max(limit, Math.min(64, Number(options.beamWidth) || 32));
+  const beamWidth = Math.max(limit, Math.min(64, Number(options.beamWidth) || 12));
   const characters = prepared?.characters ?? [];
   const existingMarks = prepared?.existingMarks ?? [];
   if (!Array.isArray(characters) || logits?.length !== characters.length * 16) {
@@ -123,7 +123,7 @@ export function buildTashkeelCandidates(prepared, logits, options = {}) {
       choices = Array.from({ length: 16 }, (_, label) => ({
         label,
         logProbability: Number(logits[offset + label]) - logNormalizer
-      })).sort((a, b) => b.logProbability - a.logProbability).slice(0, 4);
+      })).sort((a, b) => b.logProbability - a.logProbability).slice(0, 3);
       scoredPositions += 1;
     }
 
