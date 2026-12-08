@@ -1,5 +1,6 @@
 /* Fast local app-shell delivery with version-coherent navigation.
  * v401 refreshes the prosody UI, hidden tashkeel bridge and runtime after incomplete-proposal validation.
+ * v402 adds n-best Ichkil readings and explicit meter-guided alternatives for Arabic hemistichs.
  * v400 refreshes the offline shell after correcting the release-independent version assertion.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
@@ -55,7 +56,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-07-v401';
+const CACHE_NAME='anwar-shell-2026-12-08-v402';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
