@@ -1,4 +1,4 @@
-/* v439 refreshes the offline shell after source-checked Basit full/majzu cadences and non-breaking aesthetic notes.
+/* v440 rebuilds the offline shell after the complete Basit and Mukhalla cadence review.
  * v435 rebuilds the offline shell after resolving the majzu Rajaz/Kamil overlap and silent plural alif.
  * Fast local app-shell delivery with version-coherent navigation.
  * v424 rebuilds the service-worker shell after the final prosody status and mentor wording cleanup.
@@ -65,7 +65,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v439';
+const CACHE_NAME='anwar-shell-2026-12-08-v440';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
