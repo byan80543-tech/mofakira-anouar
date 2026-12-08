@@ -196,7 +196,8 @@ const TRACE_EXPLANATIONS = Object.freeze({
   "tanween-vowel": "حركة التنوين المنطوقة.",
   "tanween-nun": "أُثبتت نون التنوين الساكنة في الكتابة العروضية.",
   "sukun": "حرف ساكن بعلامة السكون.",
-  "pause-sukun": "سُكّن آخر الشطر على قراءة الوقف."
+  "pause-sukun": "سُكّن آخر الشطر على قراءة الوقف.",
+  "silent-alif-al-fariqa": "ألف التفريق بعد واو الجماعة لا تُنطق."
 });
 
 function describeFoot(foot, index) {
@@ -414,6 +415,71 @@ export function resolveHazajWafirOverlap(analyses) {
   return { key: "hazaj", basis: "original-hazaj-pattern", verseIndex: null };
 }
 
+
+
+const KAMIL_RAJAZ_MAJZU_KEYS = new Set(["kamil-majzu", "rajaz-majzu"]);
+
+function hasOriginalMutafailun(candidate) {
+  return (candidate?.parses || []).some(parse =>
+    (parse.feet || []).some(foot =>
+      foot.base === FOOT_CATALOG.mutafailun.name
+      && foot.actual === FOOT_CATALOG.mutafailun.pattern
+      && foot.rule === "سالمة"
+    )
+  );
+}
+
+/**
+ * Resolve the classical overlap between majzu Rajaz and majzu Kamil.
+ *
+ * مستفعلن مستفعلن is the original Rajaz pattern and also the result of
+ * idmar in متفاعلن متفاعلن. Therefore a poem containing only the shared
+ * pattern is attributed preferentially to majzu Rajaz. If any verse contains
+ * original متفاعلن, the poem-level evidence identifies majzu Kamil and the
+ * previously shared verses are reinterpreted as its idmar form.
+ */
+export function resolveKamilRajazMajzuOverlap(analyses) {
+  const readyItems = analyses.filter(item =>
+    item.analysis.sadr?.ready && item.analysis.ajuz?.ready
+  );
+  const pairItems = readyItems.filter(item =>
+    (item.analysis.candidates || []).some(candidate =>
+      KAMIL_RAJAZ_MAJZU_KEYS.has(candidate.key)
+    )
+  );
+  if (!pairItems.length) return null;
+
+  const hasForeignCandidate = readyItems.some(item =>
+    (item.analysis.candidates || []).some(candidate =>
+      !KAMIL_RAJAZ_MAJZU_KEYS.has(candidate.key)
+    )
+  );
+  if (hasForeignCandidate) return null;
+
+  const kamilEvidence = pairItems.find(item => {
+    const candidates = item.analysis.candidates || [];
+    const kamil = candidates.find(candidate => candidate.key === "kamil-majzu");
+    const rajaz = candidates.find(candidate => candidate.key === "rajaz-majzu");
+    return Boolean(kamil && (!rajaz || hasOriginalMutafailun(kamil)));
+  });
+
+  if (kamilEvidence) {
+    const kamil = kamilEvidence.analysis.candidates.find(candidate => candidate.key === "kamil-majzu");
+    return {
+      key: "kamil-majzu",
+      basis: hasOriginalMutafailun(kamil) ? "original-mutafailun" : "kamil-specific-form",
+      verseIndex: kamilEvidence.index + 1
+    };
+  }
+
+  const rajazCoversAll = pairItems.every(item =>
+    (item.analysis.candidates || []).some(candidate => candidate.key === "rajaz-majzu")
+  );
+  if (!rajazCoversAll) return null;
+
+  return { key: "rajaz-majzu", basis: "shared-mustafilun-default", verseIndex: null };
+}
+
 function restrictHemistichToMeter(hemistich, meterKey, summary) {
   if (!hemistich) return hemistich;
   const identification = hemistich.identification;
@@ -442,7 +508,13 @@ function applyPoemMeterResolution(item, resolution) {
 
   const summary = resolution.key === "hazaj"
     ? "حُسم البحر على مستوى القصيدة: الهزج؛ جاءت الصورة على مفاعيلن الأصلية ولم تظهر مفاعلتن السالمة التي تميز مجزوء الوافر."
-    : "حُسم البحر على مستوى القصيدة: مجزوء الوافر؛ ظهرت صورة خاصة بالوافر لا يطابقها قالب الهزج الثابت.";
+    : resolution.key === "wafir-majzu"
+      ? "حُسم البحر على مستوى القصيدة: مجزوء الوافر؛ ظهرت صورة خاصة بالوافر لا يطابقها قالب الهزج الثابت."
+      : resolution.key === "rajaz-majzu"
+        ? "رُجّح مجزوء الرجز على مستوى القصيدة؛ جاءت التفعيلات على مستفعلن، وهي أصل الرجز، وتوافق الإضمار في الكامل، ولم تظهر متفاعلن على أصلها."
+        : resolution.basis === "original-mutafailun"
+          ? "حُسم البحر على مستوى القصيدة: مجزوء الكامل؛ ظهرت متفاعلن على أصلها في البيت " + resolution.verseIndex + "، فكانت قرينة على أن مستفعلن في الأبيات الأخرى صورة الإضمار."
+          : "حُسم البحر على مستوى القصيدة: مجزوء الكامل؛ ظهرت صورة مرخصة خاصة بالكامل لا يطابقها مجزوء الرجز.";
 
   const commonCandidates = (analysis.reasoning?.commonCandidates || [])
     .filter(candidate => candidate.key === resolution.key);
@@ -531,7 +603,8 @@ export function analyzePoem(verses, options = {}) {
     }
   }
 
-  const overlapResolution = resolveHazajWafirOverlap(analyses);
+  const overlapResolution = resolveHazajWafirOverlap(analyses)
+    ?? resolveKamilRajazMajzuOverlap(analyses);
   const strictRanking = [...strictCounts.entries()].sort((a, b) => b[1] - a[1]);
   const strictTie = strictRanking.length > 1 && strictRanking[0][1] === strictRanking[1][1];
   const rankedLeader = strictRanking.length && !strictTie ? strictRanking[0] : null;
@@ -584,6 +657,14 @@ export function analyzePoem(verses, options = {}) {
     message = overlapResolution.basis === "original-mafaalatun"
       ? "الحكم: مجزوء الوافر. ظهرت مفاعلتن على أصلها في البيت " + overlapResolution.verseIndex + "؛ وهذه الصورة تميز الوافر عن قالب الهزج الثابت."
       : "الحكم: مجزوء الوافر. ظهرت في البيت " + overlapResolution.verseIndex + " صورة عروضية مرخصة خاصة بالوافر لا يطابقها قالب الهزج.";
+  } else if (overlapResolution?.key === "rajaz-majzu") {
+    status = "provisional-consensus";
+    message = "الحكم الأرجح: مجزوء الرجز. جاءت الأبيات على مستفعلن مستفعلن، وهي صورة الرجز الأصلية وتوافق الإضمار في مجزوء الكامل؛ ولعدم ظهور متفاعلن على أصلها تُقدّم نسبة الرجز. إذا ظهرت متفاعلن في بيت آخر من القصيدة أعيد تصنيف الأبيات المشتركة على أنها من مجزوء الكامل المضمر.";
+  } else if (overlapResolution?.key === "kamil-majzu") {
+    status = "provisional-consensus";
+    message = overlapResolution.basis === "original-mutafailun"
+      ? "الحكم: مجزوء الكامل. ظهرت متفاعلن على أصلها في البيت " + overlapResolution.verseIndex + "؛ لذلك تُحمل مستفعلن في الأبيات الأخرى على الإضمار."
+      : "الحكم: مجزوء الكامل. ظهرت صورة خاصة بالكامل في البيت " + overlapResolution.verseIndex + " لا يطابقها مجزوء الرجز.";
   } else if (meterKey) {
     status = "provisional-consensus";
     message = "البحر الذي اتفقت عليه الأبيات ذات المطابقة المنفردة هو " + meter

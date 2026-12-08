@@ -151,6 +151,17 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     const previous = clusters[i - 1];
     const { letter, marks } = unit;
 
+    // Alif al-fariqa after waw al-jama'a is silent (e.g. تَذْهَبُوا).
+    // It must not be mistaken for an unresolved long alif during scansion.
+    const isSilentPluralAlif = letter === "ا"
+      && i === clusters.length - 1
+      && previous?.letter === "و"
+      && !previous.marks.some(mark => TANWEEN.has(mark));
+    if (isSilentPluralAlif) {
+      trace.push({ bit: null, letter, reason: "silent-alif-al-fariqa", wordIndex });
+      continue;
+    }
+
     if (isLongCarrier(clusters, i)) {
       if (shortenAna && i === clusters.length - 1 && letter === "ا") {
         events.push({
@@ -367,6 +378,7 @@ export const METER_CATALOG = Object.freeze([
   { key: "kamil-majzu", name: "مجزوء الكامل", form: "مجزوء", feet: ["mutafailun", "mutafailun"] },
   { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
   { key: "rajaz", name: "الرجز", feet: ["mustafilun", "mustafilun", "mustafilun"] },
+  { key: "rajaz-majzu", name: "مجزوء الرجز", form: "مجزوء", feet: ["mustafilun", "mustafilun"] },
   { key: "ramal", name: "الرمل", feet: ["failatun", "failatun", "failatun"] },
   { key: "saree", name: "السريع", feet: ["mustafilun", "mustafilun", "mafoolatu"] },
   { key: "munsarih", name: "المنسرح", feet: ["mustafilun", "mafoolatu", "mustafilun"] },

@@ -10,14 +10,16 @@ import {
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
 
-test("catalog covers sixteen classical meters and exposes distinct majzu wafir and Kamil forms", () => {
+test("catalog covers sixteen classical meters and exposes distinct majzu Wafir, Kamil and Rajaz forms", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
     item.key.endsWith("-majzu") ? item.key.replace("-majzu", "") : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 20);
+  assert.equal(METER_CATALOG.length, 21);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
+  assert.equal(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.form, "مجزوء");
+  assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.feet, ["mustafilun", "mustafilun"]);
 });
 
 test("catalog exposes the canonical binary pattern for mutafa'ilun", () => {
