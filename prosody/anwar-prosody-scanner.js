@@ -247,7 +247,7 @@ export function scanHemistich(input, options = {}) {
   const anaWordIndices = words
     .map((word, index) => ({ word, index }))
     .filter(({ word, index }) => index < words.length - 1
-      && splitClusters(word).map(cluster => cluster.letter).join("") === "أنا")
+      && ANA_CONNECTED_FORMS.has(splitClusters(word).map(cluster => cluster.letter).join("")))
     .map(item => item.index);
 
   // Each connected "أنا" may retain its long alif (110) or use the
@@ -310,7 +310,8 @@ export function scanHemistich(input, options = {}) {
         ...ending,
         ...(events.length ? {
           phoneticChanges: events,
-          readingLabel: events.map(event => event.label).join("، ")
+          readingLabel: events.map(event => event.label).join("، "),
+          trace
         } : {})
       });
     }
