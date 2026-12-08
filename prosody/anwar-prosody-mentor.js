@@ -57,14 +57,21 @@ export function assessVerseMeterForm(candidate, meterCatalog) {
   }
 
   if (sadrCount === baseCount && ajuzCount === baseCount) {
+    const declaredForm = meter.form || "تام";
+    const statusByForm = {
+      "تام": "tam-template",
+      "مجزوء": "majzu-template",
+      "منهوك": "manhuk-template",
+      "مشطور": "shatr-template"
+    };
     return {
-      status: "tam-template",
-      label: "تام بحسب قالب البحر الحالي",
-      candidates: ["تام"],
+      status: statusByForm[declaredForm] || "declared-form-template",
+      label: declaredForm + " بحسب قالب البحر الحالي",
+      candidates: [declaredForm],
       baseFootCountPerHemistich: baseCount,
       observedFootCounts: { sadr: sadrCount, ajuz: ajuzCount },
       verified: false,
-      note: "وصف بنيوي أولي؛ يلزم مطابقته مع باب صور البحر في الكتب السبعة."
+      note: "وصف بنيوي بحسب صورة القالب المسجلة؛ يلزم مراجعته مع باب صور البحر في الكتب المعتمدة."
     };
   }
 
