@@ -3,6 +3,7 @@
  * v402 adds n-best Ichkil readings and explicit meter-guided alternatives for Arabic hemistichs.
  * v403 refreshes the prosody page styles for explicit alternative-reading review.
  * v404 refreshes the meter-guided candidate reader after matching against the verse's shared candidates.
+ * v405 passes verified book-learning rules into meter-guided tashkeel alternatives.
  * v400 refreshes the offline shell after correcting the release-independent version assertion.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
@@ -58,7 +59,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v404';
+const CACHE_NAME='anwar-shell-2026-12-08-v405';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
