@@ -150,7 +150,7 @@ export async function analyzePoemWithLearning(verses, options = {}) {
   try {
     const context = await loadLearningContext();
     // Run local diacritization before scansion. The original text remains untouched.
-    const prepared = await prepareVersesWithTashkeel(verses);
+    const prepared = await prepareVersesWithTashkeel(verses, undefined, { learnedRules: context.learnedRules });
     const report = analyzePoem(prepared.verses, { ...options, learnedRules: context.learnedRules });
     if (report.status === "empty") return { ...report, learning: { status: "not-needed", applicableRuleCount: 0 } };
     const analyses = report.verses.map(item => ({
