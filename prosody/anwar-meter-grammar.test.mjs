@@ -274,6 +274,7 @@ test("Rajaz rule licenses are position- and form-specific, and evidence is book-
   assert.equal(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الخبل"), null);
   assert.ok(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الخبن"));
   assert.ok(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الطي"));
+  assert.ok(getMeterRuleLicense("rajaz-manhuk", "darb", "mustafilun", "الطي").evidenceIds.includes("qistas-rajaz-four-forms"));
   assert.equal(getMeterRuleLicense("kamil", "hashw", "mustafilun", "الخبن"), null);
   const cut = getMeterRuleLicense("rajaz", "darb", "mustafilun", "القطع");
   assert.ok(cut.evidenceIds.includes("mizan-rajaz-full-and-majzu-cadences"));
