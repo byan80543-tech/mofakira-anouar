@@ -6,11 +6,11 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.3.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.5.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
@@ -378,11 +378,68 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"بحر الرجز"},
     topicIds: ["meters","poetic-forms","zihafat"],
     meterKey: "rajaz",
-    claim: "يذكر المصدر للرجز أربعة أبنية: المسدس والمربع والمشطور والمنهوك، ويفصل صور كل بناء. وينبه إلى أن المشطور السالم لا يعده الخليل شعرًا، مع عرض صور مزاحفة له؛ فيجب إظهار هذا الحكم منسوبًا إلى قائله لا كإجماع.",
-    scope: {"forms":["مسدس","مربع","مشطور","منهوك"],"changes":["الخبن","الطي","الخبل","القطع","الكبل"],"dispute":"المشطور السالم ليس شعرًا عند الخليل بحسب نقل المصدر"},
+    claim: "يفصل التفريغ النصي للقسطاس أربعة أبنية للرجز: المسدس، والمربع، والمشطور، والمنهوك، مع أمثلة مستقلة لكل بناء. في المسدس يذكر السالم، والمقطوع الضرب، ثم صور الخبن والطي والخبل. وفي المربع يذكر السالم، وطي العروض والضرب، والخبل. وفي المشطور يذكر صورة سالمة ينسب عدم عدّها شعرًا إلى الخليل، ثم المخبون والمطوي والمخبول والمقطوع والمكبول. ويذكر في المنهوك السالم والمخبون والمطوي. ويعرّف المكبول في أصل مستفعلن بأنه المخبون المقطوع: متفعلْ، ويرده إلى فعولن. لم تقابل صفحات هذا الباب بالنسخة المصورة بعد؛ لذلك تحفظ هذه المادة شاهدًا للدراسة ولا تنفرد بترخيص آلي.",
+    scope: {
+      forms: ["مسدس (تام)", "مربع (مجزوء)", "مشطور", "منهوك"],
+      tam: { cadences: ["صحيح", "مقطوع الضرب"], zihafat: ["الخبن", "الطي", "الخبل"] },
+      majzu: { cadences: ["صحيح", "مطوي العروض والضرب", "مخبول"] },
+      mashṭur: {
+        feetPerBayt: 3,
+        inputShape: "single-line",
+        cadences: ["سالم مختلف فيه", "مخبون", "مطوي", "مخبول", "مقطوع", "مكبول"],
+        makbul: { name: "المكبول", combination: ["الخبن", "القطع"], patternName: "متفعلْ", equivalence: "فعولن" },
+        runtimeEnabled: false
+      },
+      manhuk: { feetPerBayt: 2, feetPerHemistich: 1, cadences: ["سالم", "مخبون", "مطوي"] },
+      changes: ["الخبن", "الطي", "الخبل", "القطع", "الكبل"],
+      dispute: "حكم المشطور السالم منسوب إلى الخليل في النقل، وليس إجماعًا؛ مقابلة الصورة المطبوعة معلقة"
+    },
     sourceUrls: [qistas],
     evidence: "باب الرجز وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(166, 171),
     reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-rajaz-full-and-majzu-cadences",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "chapter", label: "البحر السابع: الرجز" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "rajaz",
+    claim: "يعرض الهاشمي أربعة أبنية للرجز: التام المسدس، والمجزوء المربع، والمشطور، والمنهوك. ويقرر أربع أعاريض وخمسة أضرب: للعروض التامة الصحيحة ضربان، صحيح ومقطوع؛ وللمجزوءة الصحيحة ضرب واحد مثلها؛ وللمشطورة ضرب هو عينها؛ وللمنهوكة ضرب هو عينها. وتؤكد منظومة الباب هذا العدد وتعرض أمثلة التقطيع للأبنية الأربعة.",
+    scope: {
+      forms: ["تام", "مجزوء", "مشطور", "منهوك"],
+      arudCount: 4,
+      darbCount: 5,
+      tam: { feetPerBayt: 6, arud: "صحيحة مستفعلن", darb: ["صحيح مستفعلن", "مقطوع مستفعلْ"] },
+      majzu: { feetPerBayt: 4, feetPerHemistich: 2, arud: "صحيحة مستفعلن", darb: "صحيح مستفعلن" },
+      mashṭur: { feetPerBayt: 3, inputShape: "single-line", arudEqualsDarb: true },
+      manhuk: { feetPerBayt: 2, feetPerHemistich: 1, arudEqualsDarb: true },
+      overlap: "قد يشتبه مجزوء الرجز بمجزوء الكامل المضمر؛ يُحسم من مجموع القصيدة بظهور متفاعلن على أصلها أو صورة خاصة بالكامل."
+    },
+    sourceUrls: [mizan + "/bab/1300026"],
+    evidence: "باب البحر السابع: الرجز؛ يذكر أربع أعاريض وخمسة أضرب، ويعرض التام والمجزوء والمشطور والمنهوك وأمثلتها.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-rajaz-zihafat-and-forms-p72-73",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-pages", from: 72, to: 73, section: "البحر السابع: الرجز" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "rajaz",
+    claim: "يقرر عتيق أن الرجز أكثر البحور زحافًا واختصارًا، ويذكر الخبن والطي والخبل، وينبه إلى ندرة الخبل في جميع التفعيلات وأن دخوله في تفعيلة قد يصاحبه سلامة أخرى أو زحاف واحد في تفعيلة أخرى. ويقسمه إلى تام ومختصر: المجزوء أربع تفاعيل، والمشطور ثلاث، والمنهوك تفعيلتان. وللرجز التام عروض صحيحة وضرب صحيح أو مقطوع؛ وللمجزوء عروض وضرب صحيحان مع جواز زحافهما.",
+    scope: {
+      forms: ["تام", "مجزوء", "مشطور", "منهوك"],
+      zihafat: ["الخبن", "الطي", "الخبل"],
+      tam: { feetPerBayt: 6, arud: "صحيحة", darb: ["صحيح", "مقطوع"] },
+      majzu: { feetPerBayt: 4, feetPerHemistich: 2, arud: "صحيحة", darb: "صحيح", endingsMayTakeRajazZihaf: true },
+      mashṭur: { feetPerBayt: 3, inputShape: "single-line", pairedHemistichRuntime: false },
+      manhuk: { feetPerBayt: 2, feetPerHemistich: 1 },
+      khablUsage: "لا يعمم الخبل على جميع التفعيلات؛ يراعى تعويض النقص في بقية التفعيلات وفق شرح المؤلف."
+    },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=68", "https://khzanah.com/books/11298?pageIndex=69"],
+    evidence: "باب الرجز، الصفحتان المطبوعتان 72 و73؛ أصل الزحافات، أنواع الاختصار، عروض التام وضربه، وصور المجزوء والمشطور والمنهوك.",
+    reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {

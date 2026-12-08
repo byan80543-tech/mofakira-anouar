@@ -40,6 +40,23 @@ test("one fewer foot in both halves is only a provisional majzu candidate", () =
   assert.equal(result.verified, false);
 });
 
+test("declared catalog forms remain distinct in the form assessor", () => {
+  const forms = [
+    { key: "rajaz", name: "الرجز", form: "تام", feet: ["mustafilun", "mustafilun", "mustafilun"] },
+    { key: "rajaz-majzu", name: "مجزوء الرجز", form: "مجزوء", feet: ["mustafilun", "mustafilun"] },
+    { key: "rajaz-manhuk", name: "منهوك الرجز", form: "منهوك", feet: ["mustafilun"] }
+  ];
+  for (const meter of forms) {
+    const result = assessVerseMeterForm(candidate(meter.key, meter.feet.length, meter.feet.length), forms);
+    assert.equal(result.candidates[0], meter.form);
+    assert.equal(result.label, meter.form + " بحسب قالب البحر الحالي");
+    assert.equal(result.verified, false);
+  }
+  assert.equal(assessVerseMeterForm(candidate("rajaz", 3, 3), forms).status, "tam-template");
+  assert.equal(assessVerseMeterForm(candidate("rajaz-majzu", 2, 2), forms).status, "majzu-template");
+  assert.equal(assessVerseMeterForm(candidate("rajaz-manhuk", 1, 1), forms).status, "manhuk-template");
+});
+
 test("unclassified foot counts are not mislabeled as broken or manhuk", () => {
   const result = assessVerseMeterForm(candidate("tawil", 2, 2), catalog);
   assert.equal(result.status, "unclassified-form");
