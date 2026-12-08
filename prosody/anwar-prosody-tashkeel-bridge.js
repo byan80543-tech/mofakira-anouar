@@ -106,7 +106,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
     // Keep the model's highest-probability reading as the primary proposal.
     // Meter-compatible alternatives are surfaced separately, never silently
     // substituted for the model's first reading.
-    if (result.usedForAnalysis && candidateSets.sadr.length && candidateSets.ajuz.length) {
+    if (candidateSets.sadr.length && candidateSets.ajuz.length) {
       const alternatives = [];
       for (const sadrCandidate of candidateSets.sadr) {
         for (const ajuzCandidate of candidateSets.ajuz) {
