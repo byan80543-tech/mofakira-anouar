@@ -42,7 +42,7 @@ test("the editor exposes meter-guided alternate readings as explicit user choice
 test("an unmatched extra line in one column continues the last paired hemistich", () => {
   const paired = pairHemistichLines(
     "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
-    "وَأُحِبُّ أَهْلَ الشِّعْرِ\\nوَالْأَدَبِ"
+    "وَأُحِبُّ أَهْلَ الشِّعْرِ\nوَالْأَدَبِ"
   );
   assert.deepEqual(paired.verses, [{
     sadr: "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
@@ -52,7 +52,7 @@ test("an unmatched extra line in one column continues the last paired hemistich"
 });
 
 test("matching line counts remain separate verses", () => {
-  const paired = pairHemistichLines("صدر 1\\nصدر 2", "عجز 1\\nعجز 2");
+  const paired = pairHemistichLines("صدر 1\nصدر 2", "عجز 1\nعجز 2");
   assert.deepEqual(paired.verses, [
     { sadr: "صدر 1", ajuz: "عجز 1" },
     { sadr: "صدر 2", ajuz: "عجز 2" }
@@ -62,5 +62,5 @@ test("matching line counts remain separate verses", () => {
 
 test("an orphan hemistich is blocked rather than analyzed as an incomplete verse", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(ui, /verses\\.some\\(verse => !verse \\|\\| !verse\\[0\\] \\|\\| !verse\\[1\\]\\)/u);
+  assert.match(ui, /verses\.some\\(verse => !verse \|\\| !verse\[0\] \\|\\| !verse\\[1\\]\\)/u);
 });

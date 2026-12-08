@@ -4,7 +4,7 @@
  * verse with a missing opposite half.
  */
 function splitHemistichLines(value) {
-  const lines = String(value ?? "").split(/\\r?\\n/u).map(line => line.trim());
+  const lines = String(value ?? "").split(/\r?\n/u).map(line => line.trim());
   while (lines.length && !lines.at(-1)) lines.pop();
   return lines;
 }
