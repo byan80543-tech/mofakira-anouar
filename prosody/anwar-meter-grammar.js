@@ -441,14 +441,14 @@ export const METER_RULE_EVIDENCE = Object.freeze({
   "rajaz-manhuk": {
     arud: {
       mustafilun: {
-        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"]
       }
     },
     darb: {
       mustafilun: {
-        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"]
       }
     }
   },
