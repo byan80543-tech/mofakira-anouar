@@ -48,7 +48,7 @@ test("dashboard describes unsupported rhyme and musical analysis honestly", asyn
   assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
   assert.match(html, /غير مقاس آليا/u);
   assert.match(html, /التوافق مع قالب مسجل قرينة عروضية أولية/u);
-  assert.doesNotMatch(html, /احتمال/u);
+  assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
 });
 
 test("the single poem field is parsed and the automatic scan toggle controls input analysis", async () => {
