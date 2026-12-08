@@ -24,6 +24,8 @@ test("poem feedback uses existing analysis and evidence without exposing interna
   assert.match(ui, /error/u);
   assert.match(ui, /good/u);
   assert.match(ui, /مواضع تحتاج إلى فحص/u);
+  assert.match(ui, /القراءة الصوتية الموافقة/u);
+  assert.match(ui, /phoneticChanges/u);
   assert.doesNotMatch(ui, /أثر تعلم المصباح|الكتب التي قُرئت|الصفحات المفهرسة|المعارف المعتمدة/u);
 });
 
