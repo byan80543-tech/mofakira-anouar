@@ -6,7 +6,7 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.4.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.5.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
