@@ -157,6 +157,32 @@ test("book progress accumulates across page batches and counts replaced pages on
   assert.equal(allPages.books.find(item => item.bookId === "mizan-al-dhahab").pagesRead, 2);
 });
 
+test("each successful page-ingestion batch publishes persisted progress exactly once", async () => {
+  const previousDispatch = globalThis.dispatchEvent;
+  const previousCustomEvent = globalThis.CustomEvent;
+  const events = [];
+  globalThis.CustomEvent = class {
+    constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
+  };
+  globalThis.dispatchEvent = event => { events.push(event); return true; };
+  try {
+    const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
+    const result = await engine.ingestBookPages("mizan-al-dhahab", [
+      { pageNumber: 1, text: page }
+    ], { edition: "طبعة اختبار", expectedPageCount: 2, sourceFingerprint: sourceHash });
+    assert.equal(result.pagesRead, 1);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].type, "anwar:prosody-learning-progress");
+    assert.equal(events[0].detail.pagesRead, 1);
+    assert.equal(events[0].detail.completionPercent, 50);
+  } finally {
+    if (previousDispatch === undefined) delete globalThis.dispatchEvent;
+    else globalThis.dispatchEvent = previousDispatch;
+    if (previousCustomEvent === undefined) delete globalThis.CustomEvent;
+    else globalThis.CustomEvent = previousCustomEvent;
+  }
+});
+
 test("verified entries keep provenance and remain proposals, not live grammar mutations", async () => {
   const engine = createProsodyLearningEngine(createMemoryProsodyLearningStore());
   await engine.ingestBookPages("ahda-sabil", [{ pageNumber: 33, section: "الزحاف المفرد", text: page }]);

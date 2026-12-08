@@ -167,6 +167,15 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mutafailun: ["الإضمار", "القطع", "التذييل", "الترفيل"]
     }
   },
+  // Majzu Wafir has a distinct, conservative license set. Only asab is
+  // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
+  // with the two darb forms listed by Ahda Sabil and remains under review.
+  "wafir-majzu": {
+    // Opening-foot variants are source-listed; endings remain narrower.
+    hashw: { mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"] },
+    arud: { mafaalatun: ["العصب"] },
+    darb: { mafaalatun: ["العصب"] }
+  },
   "mutaqarib-majzu": {
     arud: { faulun: ["الحذف"] },
     darb: { faulun: ["الحذف", "البتر"] }
@@ -287,6 +296,19 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47"] }
     }
   },
+  "wafir-majzu": {
+    hashw: { mafaalatun: {
+      "العصب": ["qistas-wafir-hashw-and-endings"],
+      "العقل": ["qistas-wafir-hashw-and-endings"],
+      "النقص": ["qistas-wafir-hashw-and-endings"],
+      "العضب": ["qistas-wafir-hashw-and-endings"],
+      "الأقصم": ["qistas-wafir-hashw-and-endings"],
+      "الأجم": ["qistas-wafir-hashw-and-endings"],
+      "الأعقص": ["qistas-wafir-hashw-and-endings"]
+    } },
+    arud: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
+    darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
+  },
   wafir: {
     hashw: { mafaalatun: {
       "العصب": ["qistas-wafir-hashw-and-endings"],
@@ -391,6 +413,13 @@ export const METER_RULE_EVIDENCE = Object.freeze({
 
 export const METER_RULE_REVIEW_QUEUE = Object.freeze([
   {
+    meterKey: "wafir-majzu", location: "darb", footKey: "mafaalatun", rule: "القطف",
+    status: "source-attested-contextual-not-enabled",
+    sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
+    evidenceIds: ["qistas-wafir-hashw-and-endings", "ahda-wafir-qutuf-and-majzu-forms-p37"],
+    note: "ورد شاهد قطف ضرب المربع في التفريغ النصي للقسطاس، ولم تقابل صورته المطبوعة بعد؛ بينما يفصل أهدى سبيل ضرب مجزوء الوافر إلى صحيح ومعصوب. يبقى القطف قيد الموازنة ولا يدخل المطابقة الآلية قبل حسم اختلاف المصدرين."
+  },
+  {
     meterKey: "hazaj", location: "hashw", footKey: "mafailun", rule: "القبض",
     status: "source-attested-contextual-not-enabled",
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
@@ -467,7 +496,7 @@ const LOCATION_LABELS = Object.freeze({
 
 export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
-  if (["explicitly-prohibited-by-source", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
+  if (["explicitly-prohibited-by-source", "source-attested-contextual-not-enabled", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
     : meterKey;
@@ -580,7 +609,8 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعلْتن", "العصب")],
-        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")])
+        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")],
+        ["ورد القطف في ضرب المربع في التفريغ النصي للقسطاس ولم تقابل صورته المطبوعة بعد؛ ويختلف عن حصر أهدى سبيل للضرب في الصحيح والمعصوب، لذلك يبقى قيد المراجعة ولا يفعّل آليًا."])
     ])
   }),
   kamil: Object.freeze({

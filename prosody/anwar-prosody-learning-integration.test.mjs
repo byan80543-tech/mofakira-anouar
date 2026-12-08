@@ -17,6 +17,11 @@ test("the poem page uses the existing analysis bridge without showing its intern
   const html = await read("./index.html");
   assert.ok(ui.includes("analyzePoemWithLearning"));
   assert.ok(ui.includes("getProsodyLearningRuntimeStatus"));
+  assert.ok(ui.includes('window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator)'));
+  assert.ok(ui.includes("await refreshLevelIndicator();"));
+  const learner = await read("./anwar-prosody-learning.js");
+  assert.ok(learner.includes('"anwar:prosody-learning-progress"'));
+  assert.ok(learner.includes("completionPercent: cumulativeProgress.completionPercent"));
   assert.doesNotMatch(ui, /renderLearningImpact|أثر تعلم المصباح|الصفحات المفهرسة|المعارف المعتمدة/u);
   assert.ok(html.includes('id="results"'));
 });
@@ -104,6 +109,35 @@ test("verified learned meter rules can unlock a previously unlicensed foot varia
   assert.equal(withLearning.candidates[0].parses[0].feet[1].license.status, "verified-learned-source");
 });
 
+
+test("majzu Wafir does not accept qatf even if it appears in learned candidates", () => {
+  const base = FOOT_CATALOG.mafaalatun.pattern;
+  const qatf = base.slice(0, 4) + "0" + base.slice(5);
+  const darbPattern = base + qatf.slice(0, -2);
+  const result = identifyMeters(
+    { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
+    { meter: "wafir-majzu", role: "darb", learnedRules: [{
+      meterKey: "wafir-majzu", footKey: "mafaalatun", location: "darb", change: "القطف"
+    }] }
+  );
+  assert.equal(result.candidates.length, 0);
+});
+
+test("verified Wafir knowledge never crosses from full form into majzu Wafir evidence", async () => {
+  const { applyVerifiedProsodyKnowledge } = await import("./anwar-prosody-runtime-learning.js");
+  const foot = { position: 2, base: "مفاعلتن", actual: "مفاعلْتن", rule: "العصب", positionKind: "darb" };
+  const candidate = { key: "wafir-majzu", name: "مجزوء الوافر", sadr: { parses: [] }, ajuz: { parses: [{ feet: [foot] }] } };
+  const fullFormRule = {
+    source: "ahda-sabil", pageNumber: 37, reviewer: "مراجع عروض",
+    rationale: "قاعدة موثقة لصورة الوافر التام فقط بعد مقابلة موضعها.",
+    knowledge: { kind: "meter-rule", meterKey: "wafir", footKey: "مفاعلتن", location: "darb", change: "العصب", statement: "قاعدة خاصة بالوافر التام." }
+  };
+  const result = applyVerifiedProsodyKnowledge({ reasoning: { commonCandidates: [candidate] } }, {
+    approvedSourceIds: ["ahda-sabil"], verifiedKnowledge: [fullFormRule]
+  });
+  assert.equal(result.reasoning.commonCandidates[0].learningEvidence.length, 0);
+  assert.equal(result.learning.applicableRuleCount, 0);
+});
 
 test("learned meter rules never cross between full Kamil and majzu Kamil", () => {
   const base = FOOT_CATALOG.mutafailun.pattern;

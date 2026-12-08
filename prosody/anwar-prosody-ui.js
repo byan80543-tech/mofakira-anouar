@@ -211,7 +211,12 @@ async function analyzePoem() {
       results.replaceChildren(element("p", "status-note", "تعذر إكمال الفحص الآن. أبقِ نص القصيدة محفوظًا ثم أعد المحاولة."));
     }
   } finally {
-    if (sequence === analysisSequence) analyzeButton.disabled = false;
+    if (sequence === analysisSequence) {
+      analyzeButton.disabled = false;
+      // Refresh from persisted book-page ingestion; poem analysis itself does
+      // not fabricate reading progress or increment the learning bar.
+      await refreshLevelIndicator();
+    }
   }
 }
 
@@ -221,6 +226,7 @@ function scheduleAnalysis() {
   analysisTimer = window.setTimeout(analyzePoem, 850);
 }
 
+window.addEventListener("anwar:prosody-learning-progress", refreshLevelIndicator);
 sadrInput.addEventListener("input", scheduleAnalysis);
 ajuzInput.addEventListener("input", scheduleAnalysis);
 analyzeButton.addEventListener("click", analyzePoem);

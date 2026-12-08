@@ -136,7 +136,17 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
   assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "التذييل"), null);
   assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "العصب"));
-  assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "العصب"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "العصب"));
+  for (const rule of ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]) {
+    assert.ok(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", rule), rule);
+  }
+  for (const rule of ["العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]) {
+    assert.equal(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", rule), null, rule);
+    assert.equal(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", rule), null, rule);
+  }
+  assert.equal(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"), null);
+  assert.equal(getMeterRuleReviewNote("wafir-majzu", "darb", "mafaalatun", "القطف").status, "source-attested-contextual-not-enabled");
   assert.equal(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "القطف"), null);
   assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "القبض"), null);
   assert.equal(getMeterRuleLicense("hazaj", "hashw", "mafailun", "الكف"), null);

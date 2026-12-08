@@ -90,7 +90,7 @@ test("unvocalized poem verses are reported for review, not classified as broken"
 
 
 
-test("wafir majzu is identified as a distinct two-foot form, with qatif ending", async () => {
+test("wafir majzu is identified as a distinct two-foot form and disputed qatf is not enabled", async () => {
   const { identifyMeters } = await import("./anwar-prosody-scanner.js");
   const pattern = "1101110" + "1101110";
   const scan = { ready: true, pattern, readings: [{ mode: "given", pattern }] };
@@ -102,7 +102,7 @@ test("wafir majzu is identified as a distinct two-foot form, with qatif ending",
   assert.equal(result.candidates[0].parses[0].feet[1].rule, "سالمة");
   const qatif = "1101110" + "11010";
   const qatifResult = identifyMeters({ ready: true, pattern: qatif, readings: [{ mode: "given", pattern: qatif }] }, { meter: "wafir-majzu", role: "darb" });
-  assert.equal(qatifResult.candidates[0].parses[0].feet[1].rule, "القطف");
+  assert.equal(qatifResult.candidates.length, 0);
   const wrongSide = identifyMeters({ ready: true, pattern: qatif, readings: [{ mode: "given", pattern: qatif }] }, { meter: "wafir-majzu", role: "arud" });
   assert.equal(wrongSide.candidates.length, 0);
 });
