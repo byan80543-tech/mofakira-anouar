@@ -56,6 +56,20 @@ export function assessVerseMeterForm(candidate, meterCatalog) {
     return { status: "insufficient-structure", label: "الصورة العروضية غير محسومة", candidates: [], verified: false };
   }
 
+  if (candidate.key === "basit-majzu"
+      && sadr.feet.at(-1)?.rule === "القطع"
+      && ajuz.feet.at(-1)?.rule === "القطع") {
+    return {
+      status: "mukhalla-basit-template",
+      label: "مخلّع البسيط (مجزوء مقطوع الطرفين)",
+      candidates: ["مخلع"],
+      baseFootCountPerHemistich: baseCount,
+      observedFootCounts: { sadr: sadrCount, ajuz: ajuzCount },
+      verified: false,
+      note: "يسمى هذا الوزن مخلّع البسيط؛ تكون العروض والضرب مفعولين، ويحسن خبنهما إلى فعولن. هذا وصف للصورة العروضية، ولا يجعل الزحاف المستثقل كسرًا."
+    };
+  }
+
   if (sadrCount === baseCount && ajuzCount === baseCount) {
     const declaredForm = meter.form || "تام";
     const statusByForm = {
