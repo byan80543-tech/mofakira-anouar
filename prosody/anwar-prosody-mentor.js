@@ -71,12 +71,12 @@ export function assessVerseMeterForm(candidate, meterCatalog) {
   if (sadrCount === baseCount - 1 && ajuzCount === baseCount - 1) {
     return {
       status: "majzu-potential",
-      label: "مجزوء محتمل من حيث عدد التفعيلات",
+      label: "صورة مجزوءة من حيث عدد التفعيلات",
       candidates: ["مجزوء"],
       baseFootCountPerHemistich: baseCount,
       observedFootCounts: { sadr: sadrCount, ajuz: ajuzCount },
       verified: false,
-      note: "ليس حكمًا نهائيًا؛ لا يعتمد التجزئة إلا إذا ثبت جوازها لهذا البحر في مصدر موثق."
+      note: "لا يعتمد الحكم بالتجزئة إلا إذا ثبت جوازها لهذا البحر في مصدر موثق."
     };
   }
 
@@ -124,8 +124,8 @@ export function buildProsodyCritique(sadrAnalysis, ajuzAnalysis) {
       meter: match.name,
       type: diff.type,
       position: (diff.actualIndex ?? diff.expectedIndex ?? 0) + 1,
-      description: diff.type === "extra-bit" ? "زيادة صوتية محتملة"
-        : diff.type === "missing-bit" ? "نقص صوتي محتمل"
+      description: diff.type === "extra-bit" ? "زيادة صوتية تحتاج إلى مراجعة"
+        : diff.type === "missing-bit" ? "نقص صوتي يحتاج إلى مراجعة"
           : "اختلاف في الحركة أو السكون"
     })));
   const findings = [...summarize("الصدر", sadrAnalysis), ...summarize("العجز", ajuzAnalysis)];
