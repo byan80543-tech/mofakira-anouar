@@ -144,7 +144,7 @@ test("a poem containing only the shared mustafilun pattern prefers majzu Rajaz",
   assert.deepEqual(report.possibleMeters.map(item => item.key), ["rajaz-majzu"]);
   assert.deepEqual(report.verses[0].analysis.candidates.map(item => item.key), ["rajaz-majzu"]);
   assert.match(report.message, /مجزوء الرجز/u);
-  assert.match(report.message, /لم تظهر متفاعلن/u);
+  assert.match(report.message, /عدم ظهور متفاعلن/u);
 });
 
 test("an original mutafailun foot in a later verse reclassifies shared lines as majzu Kamil", () => {
