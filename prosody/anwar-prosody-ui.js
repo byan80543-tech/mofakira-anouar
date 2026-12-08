@@ -380,3 +380,64 @@ function clearForInputIssue(message) {
   results.replaceChildren(element("div", "card empty-state", message));
 }
 
+
+async function analyzePoem(scrollTarget) {
+  const parsed = syncPoemInput();
+  const sequence = ++analysisSequence;
+  if (!poemText.value.trim()) {
+    clearForInputIssue("أدخل بيتا أو قصيدة قبل بدء التحليل.");
+    return;
+  }
+  if (parsed.issue || !parsed.verses.length) {
+    clearForInputIssue(parsed.issue || "تعذر تقسيم النص إلى صدر وعجز.");
+    return;
+  }
+
+  analyzeButton.disabled = true;
+  scanButton.disabled = true;
+  meterButton.disabled = true;
+  results.replaceChildren(element("div", "card empty-state", "جارٍ فحص الأبيات والتشكيل محليا…"));
+  try {
+    const verses = parsed.verses.map(verse => [verse.sadr, verse.ajuz]);
+    const report = await analyzePoemWithLearning(verses);
+    if (sequence !== analysisSequence) return;
+    updateDashboard(report);
+    const fragment = document.createDocumentFragment();
+    report.verses.forEach(item => fragment.append(renderVerse(item)));
+    results.replaceChildren(fragment);
+    if (scrollTarget) {
+      const target = document.querySelector(scrollTarget);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  } catch {
+    if (sequence === analysisSequence) {
+      clearForInputIssue("تعذر إكمال الفحص الآن. أبقِ نص القصيدة محفوظا ثم أعد المحاولة.");
+    }
+  } finally {
+    if (sequence === analysisSequence) {
+      analyzeButton.disabled = false;
+      scanButton.disabled = false;
+      meterButton.disabled = false;
+    }
+  }
+}
+
+function scheduleAnalysis() {
+  resizePoemInput();
+  window.clearTimeout(analysisTimer);
+  if (!autoDetection.checked) return;
+  analysisTimer = window.setTimeout(() => analyzePoem(), 900);
+}
+
+analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
+scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
+meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
+poemText.addEventListener("input", scheduleAnalysis);
+autoDetection.addEventListener("change", () => {
+  window.clearTimeout(analysisTimer);
+  if (autoDetection.checked && poemText.value.trim()) scheduleAnalysis();
+});
+
+renderMeterLibrary();
+resizePoemInput();
+resetDashboard();
