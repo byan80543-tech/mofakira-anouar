@@ -478,12 +478,20 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (meterKey === "kamil-majzu" && footKey === "mutafailun"
       && position === count - 1 && role === "darb") {
     const idmar = setPatternBit(base, 1, "0");
+    const waqs = removePatternBit(base, 1);
+    const khazl = removePatternBit(idmar, 3);
     add(base.slice(0, -2) + "0", "القطع");
     add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
     add(base + "0", "التذييل");
     add(idmar + "0", "الإضمار والتذييل");
     add(base + "10", "الترفيل");
     add(idmar + "10", "الإضمار والترفيل");
+    // Explicit Qistas witnesses: موقوص/مخزول with the two extended
+    // darb endings. They are deliberately generated only in square Kamil darb.
+    add(waqs + "0", "الوقص والتذييل");
+    add(khazl + "0", "الخزل والتذييل");
+    add(waqs + "10", "الوقص والترفيل");
+    add(khazl + "10", "الخزل والترفيل");
   }
 
   // Compound zihaf is built from its exact component positions, then licensed.

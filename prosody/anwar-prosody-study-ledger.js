@@ -6,7 +6,7 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.2.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.3.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
@@ -365,8 +365,8 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الكامل"},
     topicIds: ["meters","poetic-forms","positions"],
     meterKey: "kamil",
-    claim: "يعرض المصدر الكامل في بناء مسدس ومربع، ويفصل صور العروض والضرب في المسدس السالم والمزاحف، ومنها الصحيح والمقطوع والأحذ المضمر. وينص على عدم جواز الإذالة والترفيل في المسدس، ثم يورد شواهد استثنائية منقولة ويصف بعضها بالشذوذ؛ فلا تُحوّل تلك الشواهد إلى أوجه مطردة.",
-    scope: {"forms":["مسدس","مربع"],"changes":["الإضمار","القطع","الحذذ","الوقص","الخزل"],"prohibitedInMusaddas":["الإذالة","الترفيل"],"exceptionalWitnesses":"وردت شواهد وصفها المصدر بالشذوذ"},
+    claim: "يعرض القسطاس الكامل في بناء المسدس والمربع، ويورد في ضرب المربع صورًا مسماة صراحة: موقوص مذيل، ومخزول مذيل، وموقوص مرفل، ومخزول مرفل، إلى جانب المضمر المذيل والمرفل. تثبت هذه الشواهد اجتماع الوقص أو الخزل مع علة الزيادة في ضرب مجزوء الكامل، ولا تُعمم على العروض أو الكامل التام المسدس.",
+    scope: {"forms":["مسدس","مربع"],"changes":["الإضمار","القطع","الحذذ","الوقص","الخزل"],"majzuSquareDarb":["موقوص مذيل","مخزول مذيل","موقوص مرفل","مخزول مرفل","مضمر مذيل","مضمر مرفل"],"compoundChangePosition":"darb-only","notTransferredTo":["arud","full-kamil-musaddas"]},
     sourceUrls: [qistas],
     evidence: "باب الكامل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(151, 159),
     reviewStatus: "source-attested-pending-scan-cross-check",

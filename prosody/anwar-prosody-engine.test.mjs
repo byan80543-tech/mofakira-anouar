@@ -46,6 +46,9 @@ test("rule guide explains meter changes and preserves a position-licensing warni
   assert.match(PROSODY_RULE_GUIDE["التذييل"].note, /متفاعلان/);
   assert.match(PROSODY_RULE_GUIDE["الترفيل"].note, /متفاعلاتن/);
   assert.match(PROSODY_RULE_GUIDE["الإضمار والقطع"].note, /الوقص أو الخزل/);
+  for (const rule of ["الوقص والتذييل", "الخزل والتذييل", "الوقص والترفيل", "الخزل والترفيل"]) {
+    assert.match(PROSODY_RULE_GUIDE[rule].note, /القسطاس/);
+  }
 });
 
 test("hemistich analysis explains a single template candidate without claiming certainty", () => {

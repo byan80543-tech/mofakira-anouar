@@ -142,7 +142,9 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
     assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), rule);
   }
   for (const rule of ["الوقص والتذييل", "الخزل والتذييل", "الوقص والترفيل", "الخزل والترفيل"]) {
-    assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), null, rule);
+    assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", rule), rule);
+    assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", rule), null, rule + " must stay darb-only");
+    assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", rule), null, rule + " must not leak into full Kamil");
   }
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "التذييل"), null);
   assert.equal(getMeterRuleLicense("kamil", "darb", "mutafailun", "الترفيل"), null);
@@ -324,4 +326,14 @@ test("muqtadib ending tayy is licensed only in arud and darb, not hashw", () => 
 test("mudari permits kaf in the farq-foot only in arud", () => {
   assert.ok(getMeterRuleLicense("mudari", "arud", "failatun_mafruq", "الكف"));
   assert.equal(getMeterRuleLicense("mudari", "darb", "failatun_mafruq", "الكف"), null);
+});
+
+test("majzu Kamil cadence matrix names all four source-attested compound endings", () => {
+  const majzu = METER_CADENCE_MATRIX.kamil.forms.find(item => item.form === "مجزوء");
+  assert.ok(majzu);
+  const outputByRule = new Map(majzu.darb.map(item => [item.rule, item.output]));
+  assert.equal(outputByRule.get("الوقص والتذييل"), "مفاعلان");
+  assert.equal(outputByRule.get("الخزل والتذييل"), "مفتعلان");
+  assert.equal(outputByRule.get("الوقص والترفيل"), "مفاعلاتن");
+  assert.equal(outputByRule.get("الخزل والترفيل"), "مفتعلاتن");
 });

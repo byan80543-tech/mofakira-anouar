@@ -193,12 +193,27 @@ test("majzu Kamil permits idmar with extended darb endings, while waqs and khazl
     const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
     assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
   }
+  for (const [name, variant, extension, rule] of [
+    ["موقوص مذيل", waqs, "0", "الوقص والتذييل"],
+    ["مخزول مذيل", khazl, "0", "الخزل والتذييل"],
+    ["موقوص مرفل", waqs, "10", "الوقص والترفيل"],
+    ["مخزول مرفل", khazl, "10", "الخزل والترفيل"]
+  ]) {
+    const pattern = base + variant + extension;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.ok(result.candidates.some(candidate =>
+      candidate.key === "kamil-majzu" && candidate.parses.some(parse => parse.feet.at(-1).rule === rule)
+    ), name);
+    const wrongRole = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "arud" });
+    assert.equal(wrongRole.candidates.length, 0, name + " must not be licensed as arud");
+    const fullPattern = base + base + variant + extension;
+    const fullKamil = identifyMeters({ ready: true, pattern: fullPattern, readings: [{ mode: "given", pattern: fullPattern }] }, { meter: "kamil", role: "darb" });
+    assert.equal(fullKamil.candidates.length, 0, name + " must not leak into full Kamil");
+  }
   for (const forbidden of [waqs, khazl]) {
-    for (const ending of ["", "0", "10"]) {
-      const pattern = base + forbidden + ending;
-      const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
-      assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on any darb without a source-specific witness");
-    }
+    const pattern = base + forbidden;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.equal(result.candidates.length, 0, "unextended waqs/khazl remain unlicensed as sound darb");
   }
 });
 
