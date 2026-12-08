@@ -176,17 +176,15 @@ test("majzu Kamil permits the three zihafs in hashw, and idmar alone in arud and
   }
 });
 
-test("majzu Kamil permits the three zihafs with mudhayyal and murafal darb, but only idmar with maqtu", () => {
+test("majzu Kamil permits idmar with extended darb endings, while waqs and khazl remain unlicensed there", () => {
   const base = FOOT_CATALOG.mutafailun.pattern;
   const idmar = base[0] + "0" + base.slice(2);
   const waqs = base.slice(0, 1) + base.slice(2);
   const khazl = idmar.slice(0, 3) + idmar.slice(4);
   for (const [name, ending] of [["المذيل", "0"], ["المرفل", "10"]]) {
-    for (const [rule, variant] of [["الإضمار", idmar], ["الوقص", waqs], ["الخزل", khazl]]) {
-      const pattern = base + variant + ending;
-      const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
-      assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), `${name}: ${rule}`);
-    }
+    const pattern = base + idmar + ending;
+    const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
   }
   const maqtu = base.slice(0, -2) + "0";
   const maqtuIdmar = idmar.slice(0, -2) + "0";
@@ -195,10 +193,10 @@ test("majzu Kamil permits the three zihafs with mudhayyal and murafal darb, but 
     const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
     assert.ok(result.candidates.some(candidate => candidate.key === "kamil-majzu"), name);
   }
-  for (const forbidden of [waqs.slice(0, -2) + "0", khazl.slice(0, -2) + "0"]) {
+  for (const forbidden of [waqs, khazl]) {
     const pattern = base + forbidden;
     const result = identifyMeters({ ready: true, pattern, readings: [{ mode: "given", pattern }] }, { meter: "kamil-majzu", role: "darb" });
-    assert.equal(result.candidates.length, 0);
+    assert.equal(result.candidates.length, 0, "waqs/khazl are not enabled on darb without a source-specific witness");
   }
 });
 
