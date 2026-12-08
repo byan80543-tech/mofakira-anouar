@@ -89,7 +89,7 @@ function renderVerse(item) {
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
   const autoVocalized = Boolean(item.vocalization?.usedForAnalysis && item.vocalization?.changed);
-  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ سليم مبدئيًا" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ مطابق للقالب" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
 
@@ -104,7 +104,7 @@ function renderVerse(item) {
     ))];
     if (phoneticLabels.length) {
       card.append(element("p", "verse-meta", "القراءة الصوتية الموافقة: " + phoneticLabels.join("، ")
-        + ". أبقى النص المكتوب كما هو؛ هذا وصف للنطق العروضي المحتمل.")); 
+        + ". أبقى النص المكتوب كما هو؛ هذا وصف للنطق العروضي المقترح.")); 
     }
   } else if (ready && (analysis.candidates || []).length > 1) {
     card.append(element("p", "verse-meta", "يُرجع تعيين البحر إلى مقارنة الصدر والعجز وسائر أبيات القصيدة؛ لا يعرض هذا البيت وحده أكثر من حكم."));
