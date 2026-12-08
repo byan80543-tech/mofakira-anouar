@@ -408,7 +408,7 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     status: "source-attested-contextual-not-enabled",
     sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
     evidenceIds: ["qistas-wafir-hashw-and-endings", "ahda-wafir-qutuf-and-majzu-forms-p37"],
-    note: "القسطاس يورد شاهدًا لقطف ضرب المربع، بينما يفصل أهدى سبيل ضرب مجزوء الوافر إلى صحيح ومعصوب. يبقى القطف مرشحًا موثقًا قيد الموازنة ولا يدخل المطابقة الآلية قبل حسم اختلاف المصدرين."
+    note: "ورد شاهد قطف ضرب المربع في التفريغ النصي للقسطاس، ولم تقابل صورته المطبوعة بعد؛ بينما يفصل أهدى سبيل ضرب مجزوء الوافر إلى صحيح ومعصوب. يبقى القطف قيد الموازنة ولا يدخل المطابقة الآلية قبل حسم اختلاف المصدرين."
   },
   {
     meterKey: "hazaj", location: "hashw", footKey: "mafailun", rule: "القبض",
