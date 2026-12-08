@@ -35,8 +35,9 @@ function getRuntimeRules(snapshot) {
 }
 
 function matchesVerifiedRule(knowledge, candidateKey, foot) {
-  const canonicalMeterKey = candidateKey === "wafir-majzu" ? "wafir" : candidateKey;
-  return knowledge.meterKey === canonicalMeterKey
+  // Learning is scoped to the exact poetic form. A full-meter rule must not
+  // be presented as evidence for its majzu counterpart.
+  return knowledge.meterKey === candidateKey
     && (knowledge.footKey === foot.base || knowledge.footKey === foot.actual)
     && knowledge.location === foot.positionKind
     && knowledge.change === foot.rule;
