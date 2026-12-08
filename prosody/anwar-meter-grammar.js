@@ -175,12 +175,12 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
     darb: { mustafilun: ["الخبن", "الطي", "الخبل"] }
   },
-  // Manhuk is modelled as one foot in each of the two input halves.
-  // Shatr (three feet in one line) is documented separately because it
-  // cannot be represented as an ordinary paired-hemistich candidate.
+  // Manhuk is one foot in each half-line. Qistas explicitly lists khabn and
+  // tayy for this form; it does not list khabl here, so keep that combination
+  // outside this form's runtime permission set.
   "rajaz-manhuk": {
-    arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
-    darb: { mustafilun: ["الخبن", "الطي", "الخبل"] }
+    arud: { mustafilun: ["الخبن", "الطي"] },
+    darb: { mustafilun: ["الخبن", "الطي"] }
   },
   "kamil-majzu": {
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
@@ -442,15 +442,13 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     arud: {
       mustafilun: {
         "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
       }
     },
     darb: {
       mustafilun: {
         "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
-        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
       }
     }
   },
@@ -766,26 +764,77 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     forms: Object.freeze([
       cadenceForm("تام", [cadence("صحيحة", "مستفعلن")],
         [cadence("صحيح", "مستفعلن"), cadence("مقطوع", "مستفعلْ", "القطع")],
-        ["العروض الصحيحة في التام، وضربها صحيح أو مقطوع. يدخل الخبن والطي والخبل في الحشو، وتجيز المصادر زحاف العروض والضرب الصحيح مثل الحشو. الضرب المقطوع صورة مستقلة، ولا يولد المحرك تركيب القطع مع الطي."]),
-      cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
-        [cadence("صحيح", "مستفعلن")],
-        ["تفعيلتان في كل شطر؛ العروض والضرب صحيحان، وتدخل عليهما زحافات الرجز الثلاثة بحسب موضع التفعيلة."]),
-      cadenceForm("منهوك", [cadence("صحيحة", "مستفعلن")],
-        [cadence("صحيح", "مستفعلن")],
-        ["تفعيلة واحدة في كل نصف من البيت؛ هذا هو البناء الثنائي الذي يسمح نموذج إدخال الصدر والعجز بتمثيله دون خلطه بالمشطور."])
+        ["المسدس التام: عروض صحيحة، وضربان صحيح ومقطوع؛ القطع في الضرب لا في الحشو. ويجيز عتيق الخبن والطي والخبل في أصل الرجز، مع التنبيه إلى ندرة الخبل إذا عمّ جميع التفعيلات."]),
+      cadenceForm("مجزوء", [
+        cadence("صحيحة", "مستفعلن"),
+        cadence("مخبونة", "متفعلن", "الخبن"),
+        cadence("مطوية", "مفتعلن", "الطي"),
+        cadence("مخبولة", "متعلن", "الخبل")
+      ], [
+        cadence("صحيح", "مستفعلن"),
+        cadence("مخبون", "متفعلن", "الخبن"),
+        cadence("مطوي", "مفتعلن", "الطي"),
+        cadence("مخبول", "متعلن", "الخبل")
+      ], [
+        "المربع: تفعيلتان في كل شطر. عتيق يذكر زحافات الرجز الثلاثة على وجه العموم؛ والقسطاس يورد في أمثلة المربع طي العروض والضرب والخبل، ولا يفرد مثالًا للمخبون فيه."
+      ]),
+      cadenceForm("مشطور", [
+        cadence("سالم منقول مختلف فيه", "مستفعلن", null, "source-disputed"),
+        cadence("مخبون", "متفعلن", "الخبن"),
+        cadence("مطوي", "مفتعلن", "الطي"),
+        cadence("مخبول", "متعلن", "الخبل"),
+        cadence("مقطوع", "مستفعلْ", "القطع"),
+        cadence("مكبول", "متفعلْ", "الخبن والقطع")
+      ], [
+        cadence("سالم منقول مختلف فيه", "مستفعلن", null, "source-disputed"),
+        cadence("مخبون", "متفعلن", "الخبن"),
+        cadence("مطوي", "مفتعلن", "الطي"),
+        cadence("مخبول", "متعلن", "الخبل"),
+        cadence("مقطوع", "مستفعلْ", "القطع"),
+        cadence("مكبول", "متفعلْ", "الخبن والقطع")
+      ], [
+        "المشطورة ثلاث تفعيلات في سطر واحد، والعروض هي الضرب. ينقل القسطاس أن المشطور السالم ليس شعرًا عند الخليل؛ هذا خلاف منسوب لا يُعرض كإجماع. ويورد للمشطور المزاحف الخبن والطي والخبل والقطع والمكبول.",
+        "المكبول في القسطاس هو المخبون المقطوع: مستفعلن ← متفعلْ، ويرد إلى فعولن. هذه صورة خاصة موثقة للمشطور، ولا تُنقل إلى التام أو المجزوء."
+      ]),
+      cadenceForm("منهوك", [
+        cadence("صحيحة", "مستفعلن"),
+        cadence("مخبونة", "متفعلن", "الخبن"),
+        cadence("مطوية", "مفتعلن", "الطي")
+      ], [
+        cadence("صحيح", "مستفعلن"),
+        cadence("مخبون", "متفعلن", "الخبن"),
+        cadence("مطوي", "مفتعلن", "الطي")
+      ], [
+        "المنهوك تفعيلتان في البيت، تفعيلة واحدة في كل نصف. يذكر القسطاس السالم والمخبون والمطوي؛ لم يذكر الخبل في صور المنهوك المعروضة."
+      ])
     ]),
-    otherStructures: Object.freeze(["مشطور"]),
     structureMetadata: Object.freeze({
       mashṭur: Object.freeze({
         name: "مشطور الرجز",
         feetPerBayt: 3,
         inputShape: "single-line",
+        arudEqualsDarb: true,
         runtimeEnabled: false,
-        note: "ثلاث تفعيلات في سطر واحد؛ لا يُطابقه المحرك عبر خانتي صدر وعجز عاديتين. يُحفظ في الموسوعة حتى يضاف مسار إدخال مستقل للسطر المفرد."
+        sourceVariants: Object.freeze([
+          { name: "مخبون", output: "متفعلن", change: "الخبن" },
+          { name: "مطوي", output: "مفتعلن", change: "الطي" },
+          { name: "مخبول", output: "متعلن", change: "الخبل" },
+          { name: "مقطوع", output: "مستفعلْ", change: "القطع" },
+          { name: "مكبول", output: "متفعلْ", change: "الخبن والقطع", equivalent: "فعولن" }
+        ]),
+        note: "ثلاث تفعيلات في سطر واحد؛ لا يحلله المحرك عبر خانتي صدر وعجز عاديتين. تحفظ صوره في الموسوعة حتى يضاف مسار إدخال مستقل للسطر المفرد."
+      }),
+      manhuk: Object.freeze({
+        name: "منهوك الرجز",
+        feetPerBayt: 2,
+        feetPerHemistich: 1,
+        runtimeEnabled: true,
+        sourceVariants: Object.freeze(["سالم", "مخبون", "مطوي"])
       })
     }),
     sourceNotes: Object.freeze([
       "عتيق يذكر ندرة الخبل في جميع التفعيلات، ويوصي بمراعاة سلامة تفعيلة أخرى أو دخول زحاف واحد فيها لتعويض النقص؛ تحفظ الملاحظة تفسيرية ولا تتحول إلى قيد آلي عابر للشطرين.",
+      "القسطاس يذكر في المربع الطي والخبل، وفي المشطور المخبون والمطوي والمخبول والمقطوع والمكبول، وفي المنهوك المخبون والمطوي؛ لا تُسوّى هذه القوائم المختلفة بين الأبنية.",
       "القسطاس ينقل حكمًا منسوبًا إلى الخليل في المشطور السالم؛ يبقى خلافًا منسوبًا لا منعًا عامًا."
     ])
   }),
