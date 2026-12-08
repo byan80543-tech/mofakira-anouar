@@ -115,7 +115,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           if (!isCompleteProposal(item.sadr, sadrCandidate.text)
             || !isCompleteProposal(item.ajuz, ajuzCandidate.text)) continue;
           const analysis = analyzeVerse(sadrCandidate.text, ajuzCandidate.text);
-          const common = analysis.reasoning?.commonCandidates ?? [];
+          const common = analysis.candidates ?? analysis.reasoning?.commonCandidates ?? [];
           if (!common.length) continue;
           alternatives.push({
             suggestedSadr: sadrCandidate.text,
