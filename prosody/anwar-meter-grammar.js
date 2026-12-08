@@ -643,7 +643,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
   }),
   kamil: Object.freeze({
     name: "الكامل", sourceStatus: "source-attested",
-    evidenceIds: ["ahda-kamil-tam-and-majzu-p40", "qistas-kamil-structures"],
+    evidenceIds: ["ahda-kamil-tam-and-majzu-p40", "ateeq-kamil-majzu-cadences-p61", "qistas-kamil-structures"],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("صحيحة", "متفاعلن")],
         [cadence("صحيح", "متفاعلن"), cadence("مقطوع", "متفاعلْ", "القطع"), cadence("أحذ مضمر", "متْفا", "الحذذ والإضمار")]),
