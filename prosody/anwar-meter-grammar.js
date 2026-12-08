@@ -162,6 +162,26 @@ export const METER_RULE_LICENSES = Object.freeze({
 // Form-specific cadences override the base meter table. This prevents a
 // square-form cadence from leaking into the full six-foot Kamil.
 export const METER_FORM_RULE_LICENSES = Object.freeze({
+  // Rajaz has separate cadence permissions for its full and square forms.
+  // The full form permits the three Rajaz zihafs in hashw, arud and sound darb;
+  // its maqtu darb is a separate cadence and is not compounded with tayy.
+  rajaz: {
+    hashw: { mustafilun: ["الخبن", "الطي", "الخبل"] },
+    arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
+    darb: { mustafilun: ["الخبن", "الطي", "الخبل", "القطع"] }
+  },
+  "rajaz-majzu": {
+    hashw: { mustafilun: ["الخبن", "الطي", "الخبل"] },
+    arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
+    darb: { mustafilun: ["الخبن", "الطي", "الخبل"] }
+  },
+  // Manhuk is modelled as one foot in each of the two input halves.
+  // Shatr (three feet in one line) is documented separately because it
+  // cannot be represented as an ordinary paired-hemistich candidate.
+  "rajaz-manhuk": {
+    arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
+    darb: { mustafilun: ["الخبن", "الطي", "الخبل"] }
+  },
   "kamil-majzu": {
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
     arud: { mutafailun: ["الإضمار"] },
@@ -372,7 +392,67 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     }
   },
   rajaz: {
-    hashw: { mustafilun: { "الخبن": ["qistas-rajaz-four-forms"], "الطي": ["qistas-rajaz-four-forms"], "الخبل": ["qistas-rajaz-four-forms"] } }
+    hashw: {
+      mustafilun: {
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"]
+      }
+    },
+    arud: {
+      mustafilun: {
+        "الخبن": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    },
+    darb: {
+      mustafilun: {
+        "الخبن": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "القطع": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    }
+  },
+  "rajaz-majzu": {
+    hashw: {
+      mustafilun: {
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    },
+    arud: {
+      mustafilun: {
+        "الخبن": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["mizan-rajaz-full-and-majzu-cadences", "ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    },
+    darb: {
+      mustafilun: {
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    }
+  },
+  "rajaz-manhuk": {
+    arud: {
+      mustafilun: {
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    },
+    darb: {
+      mustafilun: {
+        "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الطي": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
+        "الخبل": ["ateeq-rajaz-zihafat-and-forms-p72-73"]
+      }
+    }
   },
   ramal: {
     hashw: { failatun: { "الخبن": ["qistas-ramal-structures"], "الكف": ["qistas-ramal-structures"], "الشكل": ["qistas-ramal-structures"] } }
@@ -677,14 +757,37 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     ])
   }),
   rajaz: Object.freeze({
-    name: "الرجز", sourceStatus: "source-attested",
-    evidenceIds: ["qistas-rajaz-four-forms"],
+    name: "الرجز", sourceStatus: "source-attested-pending-specialist-review",
+    evidenceIds: [
+      "mizan-rajaz-full-and-majzu-cadences",
+      "ateeq-rajaz-zihafat-and-forms-p72-73",
+      "qistas-rajaz-four-forms"
+    ],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("صحيحة", "مستفعلن")],
-        [cadence("صحيح", "مستفعلن"), cadence("مقطوع", "مستفعلْ", "القطع")]),
-      cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")], [cadence("صحيح", "مستفعلن")])
+        [cadence("صحيح", "مستفعلن"), cadence("مقطوع", "مستفعلْ", "القطع")],
+        ["العروض الصحيحة في التام، وضربها صحيح أو مقطوع. يدخل الخبن والطي والخبل في الحشو، وتجيز المصادر زحاف العروض والضرب الصحيح مثل الحشو. الضرب المقطوع صورة مستقلة، ولا يولد المحرك تركيب القطع مع الطي."]),
+      cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
+        [cadence("صحيح", "مستفعلن")],
+        ["تفعيلتان في كل شطر؛ العروض والضرب صحيحان، وتدخل عليهما زحافات الرجز الثلاثة بحسب موضع التفعيلة."]),
+      cadenceForm("منهوك", [cadence("صحيحة", "مستفعلن")],
+        [cadence("صحيح", "مستفعلن")],
+        ["تفعيلة واحدة في كل نصف من البيت؛ هذا هو البناء الثنائي الذي يسمح نموذج إدخال الصدر والعجز بتمثيله دون خلطه بالمشطور."])
     ]),
-    otherStructures: Object.freeze(["مشطور", "منهوك"])
+    otherStructures: Object.freeze(["مشطور"]),
+    structureMetadata: Object.freeze({
+      mashṭur: Object.freeze({
+        name: "مشطور الرجز",
+        feetPerBayt: 3,
+        inputShape: "single-line",
+        runtimeEnabled: false,
+        note: "ثلاث تفعيلات في سطر واحد؛ لا يُطابقه المحرك عبر خانتي صدر وعجز عاديتين. يُحفظ في الموسوعة حتى يضاف مسار إدخال مستقل للسطر المفرد."
+      })
+    }),
+    sourceNotes: Object.freeze([
+      "عتيق يذكر ندرة الخبل في جميع التفعيلات، ويوصي بمراعاة سلامة تفعيلة أخرى أو دخول زحاف واحد فيها لتعويض النقص؛ تحفظ الملاحظة تفسيرية ولا تتحول إلى قيد آلي عابر للشطرين.",
+      "القسطاس ينقل حكمًا منسوبًا إلى الخليل في المشطور السالم؛ يبقى خلافًا منسوبًا لا منعًا عامًا."
+    ])
   }),
   ramal: Object.freeze({
     name: "الرمل", sourceStatus: "source-attested",
