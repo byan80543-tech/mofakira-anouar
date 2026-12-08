@@ -1,5 +1,5 @@
 /* Fast local app-shell delivery with version-coherent navigation.
- * v412 preserves full and shortened connected readings for أنا and its attached forms.
+ * v413 refreshes the app shell after the final connected-reading scanner and trace changes.
  * v410 restores the implicit dagger alif in lexical Arabic scansion and refreshes prosody assets.
  * v401 refreshes the prosody UI, hidden tashkeel bridge and runtime after incomplete-proposal validation.
  * v402 adds n-best Ichkil readings and explicit meter-guided alternatives for Arabic hemistichs.
@@ -63,7 +63,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-08-v412';
+const CACHE_NAME='anwar-shell-2026-12-08-v413';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
