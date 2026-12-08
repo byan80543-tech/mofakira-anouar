@@ -316,9 +316,6 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   const seen = new Set([base + "|" + variants[0].rule]);
 
   const add = (pattern, rule) => {
-    // Qatf is the cadence of full Wafir, not a licensed majzu ending.
-    // Do not let a manually learned candidate bypass the form license.
-    if (meterKey === "wafir-majzu" && location === "darb" && rule === "القطف") return;
     // The default hazaj grammar is intentionally immutable: Lamp learning
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
