@@ -376,6 +376,7 @@ function clearForInputIssue(message) {
 
 
 async function analyzePoem(scrollTarget) {
+  window.clearTimeout(analysisTimer);
   const parsed = syncPoemInput();
   const sequence = ++analysisSequence;
   if (!poemText.value.trim()) {
@@ -419,13 +420,17 @@ async function analyzePoem(scrollTarget) {
 function scheduleAnalysis() {
   resizePoemInput();
   window.clearTimeout(analysisTimer);
+  analysisSequence += 1;
+  resetDashboard();
   if (!autoDetection.checked) {
     document.querySelector("#meter-summary-title").textContent = "النص تغيّر؛ أعد الفحص";
-    document.querySelector("#meter-summary-text").textContent = "أوقف الفحص التلقائي. اضغط زر فحص الميزان لعرض نتيجة النص الحالي.";
+    document.querySelector("#meter-summary-text").textContent = "الفحص التلقائي متوقف. اضغط زر فحص الميزان لعرض نتيجة النص الحالي.";
+    results.replaceChildren(element("div", "card empty-state", "النص تغيّر؛ أعد التحليل لتحديث التقطيع والنتيجة."));
     return;
   }
   document.querySelector("#meter-summary-title").textContent = "جارٍ تحديث التحليل";
   document.querySelector("#meter-summary-text").textContent = "سيُعاد فحص النص بعد توقف الكتابة.";
+  results.replaceChildren(element("div", "card empty-state", "جارٍ إعادة تحليل النص الحالي…"));
   analysisTimer = window.setTimeout(() => analyzePoem(), 900);
 }
 
