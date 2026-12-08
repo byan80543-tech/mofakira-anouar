@@ -20,7 +20,7 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
-export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine) {
+export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine, options = {}) {
   const originals = verses.map(splitVerse);
   const required = originals.some(item => needsDiacritization(item.sadr) || needsDiacritization(item.ajuz));
   if (!required) {
@@ -114,7 +114,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
             && ajuzCandidate.text === result.suggestedAjuz) continue;
           if (!isCompleteProposal(item.sadr, sadrCandidate.text)
             || !isCompleteProposal(item.ajuz, ajuzCandidate.text)) continue;
-          const analysis = analyzeVerse(sadrCandidate.text, ajuzCandidate.text);
+          const analysis = analyzeVerse(sadrCandidate.text, ajuzCandidate.text, { learnedRules: options.learnedRules ?? [] });
           const common = analysis.candidates ?? analysis.reasoning?.commonCandidates ?? [];
           if (!common.length) continue;
           alternatives.push({
