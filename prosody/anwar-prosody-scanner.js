@@ -484,12 +484,8 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
     add(base + "0", "التذييل");
     add(idmar + "0", "الإضمار والتذييل");
-    add(waqs + "0", "الوقص والتذييل");
-    add(khazl + "0", "الخزل والتذييل");
     add(base + "10", "الترفيل");
     add(idmar + "10", "الإضمار والترفيل");
-    add(waqs + "10", "الوقص والترفيل");
-    add(khazl + "10", "الخزل والترفيل");
   }
 
   // Compound zihaf is built from its exact component positions, then licensed.
