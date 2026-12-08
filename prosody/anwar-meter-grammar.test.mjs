@@ -128,11 +128,15 @@ test("zihaf is licensed only for the exact meter, foot, and location tuple", () 
   assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الخبن"), null);
   assert.ok(getMeterRuleLicense("tawil", "arud", "mafailun", "القبض"));
   assert.ok(getMeterRuleLicense("kamil", "arud", "mutafailun", "الإضمار"));
-  for (const location of ["hashw", "arud", "darb"]) {
-    for (const rule of ["الإضمار", "الوقص", "الخزل"]) {
-      assert.ok(getMeterRuleLicense("kamil-majzu", location, "mutafailun", rule), `${location}: ${rule}`);
-    }
+  for (const rule of ["الإضمار", "الوقص", "الخزل"]) {
+    assert.ok(getMeterRuleLicense("kamil-majzu", "hashw", "mutafailun", rule), `hashw: ${rule}`);
   }
+  assert.ok(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الإضمار"));
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الوقص"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "arud", "mutafailun", "الخزل"), null);
+  assert.ok(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الإضمار"));
+  assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الوقص"), null);
+  assert.equal(getMeterRuleLicense("kamil-majzu", "darb", "mutafailun", "الخزل"), null);
   for (const rule of ["القطع", "الإضمار والقطع", "التذييل", "الترفيل",
     "الإضمار والتذييل", "الوقص والتذييل", "الخزل والتذييل",
     "الإضمار والترفيل", "الوقص والترفيل", "الخزل والترفيل"]) {
