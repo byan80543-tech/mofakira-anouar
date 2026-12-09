@@ -68,7 +68,12 @@ function describeBits(bits, units) {
   }
   if (bits === "0") return "حرف ساكن";
   if (bits === "1") return "حرف متحرك";
-  if (bits === "01") return "حرف مشدد: سكون ثم حركة";
+  if (bits === "01") return "حرف مشدد: ساكن ومتحرك";
+  if (bits === "010"
+      && units.some(unit => unit.reason === "shadda-first")
+      && units.some(unit => unit.reason === "tanween-nun")) {
+    return "ساكن ومتحرك ثم ساكن";
+  }
   if (bits === "10" && units.some(unit => unit.reason === "ishba-extension")) {
     return "إشباع حركة الروي بامتداد صوتي: حركة ثم مد (10)";
   }
@@ -181,14 +186,19 @@ export function buildLetterScansion(hemistichAnalysis) {
 }
 
 export const LETTER_SCANSION_EXAMPLES = Object.freeze([
-  { bits: "0", glyph: "بْ", label: "سكون" },
-  { bits: "1", glyph: "بَ", label: "فتحة" },
-  { bits: "1", glyph: "بُ", label: "ضمة" },
-  { bits: "1", glyph: "بِ", label: "كسرة" },
-  { bits: "01", glyph: "بَّ", label: "شدة وفتحة" },
-  { bits: "01", glyph: "بُّ", label: "شدة وضمة" },
-  { bits: "01", glyph: "بِّ", label: "شدة وكسرة" },
-  { bits: "10", glyph: "بً", label: "تنوين فتح" },
-  { bits: "10", glyph: "بٌ", label: "تنوين ضم" },
-  { bits: "10", glyph: "بٍ", label: "تنوين كسر" }
+  { bits: "0", glyph: "بْ", label: "ساكن" },
+  { bits: "1", glyph: "بَ", label: "متحرك" },
+  { bits: "1", glyph: "بُ", label: "متحرك" },
+  { bits: "1", glyph: "بِ", label: "متحرك" },
+  { bits: "10", glyph: "بَّ", label: "ساكن ومتحرك" },
+  { bits: "10", glyph: "بُّ", label: "ساكن ومتحرك" },
+  { bits: "10", glyph: "بِّ", label: "ساكن ومتحرك" },
+  { bits: "10", glyph: "بً", label: "متحرك وساكن" },
+  { bits: "01", glyph: "بٌ", label: "متحرك وساكن" },
+  { bits: "01", glyph: "بٍ", label: "متحرك وساكن" },
+  { bits: "0", glyph: "ي", label: "ساكن" },
+  { bits: "0", glyph: "ى", label: "ساكن" },
+  { bits: "0", glyph: "ا", label: "ساكن" },
+  { bits: "1", glyph: "أ", label: "متحرك" },
+  { bits: "010", glyph: "بٌّ", label: "ساكن ومتحرك ثم ساكن" }
 ]);
