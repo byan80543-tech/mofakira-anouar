@@ -573,6 +573,30 @@ test("Basit tasri in the opening requires a matching rhyme at both hemistich end
   assert.equal(nonMatching.compatible, false);
 });
 
+test("Basit opening tasri recognizes ya al-mutakallim as wasl after the dal rawi", () => {
+  const result = assessBasitTasriRhyme(
+    "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي",
+    "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ"
+  );
+  assert.equal(result.compatible, true);
+  assert.equal(result.sadr.rawi, "د");
+  assert.equal(result.sadr.wasl?.family, "ya");
+  assert.equal(result.ajuz.rawi, "د");
+  assert.equal(result.ajuz.wasl?.family, "ya");
+
+  const unvoweledEnding = assessBasitTasriRhyme("عندي", "هند");
+  assert.equal(unvoweledEnding.compatible, false, "the kasra-based ya wasl must not be assumed without vocalic evidence");
+});
+
+test("the supplied Basit opening tasri verse is recognized without treating fa'lun as a broken foot", () => {
+  const report = analyzePoem([[
+    "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي",
+    "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ"
+  ]]);
+  assert.equal(report.meterKey, "basit");
+  assert.equal(report.verses[0].analysis.candidates.some(candidate => candidate.key === "basit"), true);
+});
+
 test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", () => {
   const nonRadif = analyzeBasitQafiya([{ ajuz: "الكتبِ" }, { ajuz: "اللعبِ" }], "الخبن");
   assert.equal(nonRadif.status, "consistent");
