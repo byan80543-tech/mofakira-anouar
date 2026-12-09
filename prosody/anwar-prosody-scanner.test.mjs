@@ -579,6 +579,12 @@ test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", 
   assert.equal(radif.status, "consistent");
   assert.equal(radif.radif, "alif");
 
+  const radifWithMakhbun = analyzeBasitQafiya(
+    [{ ajuz: "الكتابِ" }, { ajuz: "الشبابِ" }], "الخبن"
+  );
+  assert.equal(radifWithMakhbun.status, "consistent", "radif remains optional with the makhbun darb");
+  assert.equal(radifWithMakhbun.expectedRadif, "unconstrained");
+
   const dropped = analyzeBasitQafiya([{ ajuz: "الكتابِ" }, { ajuz: "الكتبِ" }], "القطع");
   assert.equal(dropped.status, "inconsistent");
   assert.match(dropped.message, /الردف/);
