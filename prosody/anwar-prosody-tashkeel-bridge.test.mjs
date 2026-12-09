@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
+import { analyzePoem } from "./anwar-prosody-engine.js";
 
 test("the hidden bridge diacritizes unvocalized hemistichs before meter analysis", async () => {
   let calls = 0;
@@ -179,4 +180,22 @@ test("the bridge remains compatible with a single-reading local model", async ()
   );
   assert.equal(result.suggestions[0].usedForAnalysis, true);
   assert.deepEqual(result.suggestions[0].meterGuidedAlternatives, []);
+});
+
+
+test("local tashkeel bridge preserves tanween alif and reaches the majzu Mutaqarib poem template", async () => {
+  const source = [["بلى إن لي سيدا", "مواهبه أكثر"]];
+  const prepared = await prepareVersesWithTashkeel(source, async () => ({
+    revision: "test-mutaqarib-majzu",
+    async diacritize(text) {
+      return text === source[0][0]
+        ? "بَلَى إِنَّ لِي سَيِّدًا"
+        : "مَوَاهِبُهُ أَكْثَرُ";
+    }
+  }));
+
+  assert.equal(prepared.suggestions[0].usedForAnalysis, true);
+  const report = analyzePoem(prepared.verses);
+  assert.equal(report.meterKey, "mutaqarib-majzu", report.message);
+  assert.equal(report.meter, "مجزوء المتقارب");
 });
