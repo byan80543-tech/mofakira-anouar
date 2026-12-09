@@ -695,7 +695,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       add(deleted, "الحذف", "فَاعِلُنْ");
       add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
       add(removePatternBit(base, 1), "الخبن", "فَعِلاتُنْ");
-      add(base.slice(0, -2) + "0", "القصر", "فَاعِلَاتْ");
+      const maqsur = base.slice(0, -2) + "0";
+      add(maqsur, "القصر", "فَاعِلَانْ");
+      add(removePatternBit(maqsur, 1), "القصر والخبن", "فَعِلَانْ");
     }
   }
   // Ramal majzu: the arud is sound or makhbun; darb may be sound,
