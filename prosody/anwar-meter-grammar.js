@@ -150,7 +150,7 @@ export const METER_RULE_LICENSES = Object.freeze({
     }
   },
   mutaqarib: {
-    hashw: { faulun: ["القبض"] },
+    hashw: { faulun: ["القبض", "الثلم", "الثرم"] },
     arud: { faulun: ["القبض", "الحذف"] },
     darb: { faulun: ["الحذف", "القصر", "البتر"] }
   },
@@ -586,11 +586,19 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     darb: { failatun: { "الخبن": ["ateeq-khafif-full-forms-p99-100"], "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"] } }
   },
   mutaqarib: {
-    hashw: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"] } },
+    hashw: { faulun: {
+      "القبض": ["qistas-mutaqarib-qabd-dispute"],
+      "الثلم": ["qistas-mutaqarib-kharm-thalm-tharm", "ateeq-mutaqarib-kharm-opening"],
+      "الثرم": ["qistas-mutaqarib-kharm-thalm-tharm"]
+    } },
     arud: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"], "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
     darb: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"], "القصر": ["qistas-mutaqarib-qabd-dispute"], "البتر": ["qistas-mutaqarib-qabd-dispute"] } }
   },
   "mutaqarib-majzu": {
+    hashw: { faulun: {
+      "الثلم": ["qistas-mutaqarib-kharm-thalm-tharm", "ateeq-mutaqarib-kharm-opening"],
+      "الثرم": ["qistas-mutaqarib-kharm-thalm-tharm"]
+    } },
     arud: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
     darb: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"], "البتر": ["qistas-mutaqarib-qabd-dispute"] } }
   },
@@ -644,6 +652,20 @@ export const METER_RULE_REVIEW_QUEUE = Object.freeze([
     sourceIds: ["al-qistas-fi-ilm-al-arud"],
     evidenceIds: ["qistas-mutaqarib-qabd-dispute"],
     note: "القسطاس ينقل منع الخليل قبض التفعيلة الواقعة مباشرة قبل الضرب المحذوف أو الأبتر، مع إجازة غيره. يعتمد المحرك هذا المنع في الوضع الافتراضي، ويحفظ القول الآخر في سجل الخلاف."
+  },
+  {
+    meterKey: "mutaqarib", location: "hashw", footKey: "faulun", rule: "الثلم",
+    status: "source-attested-pending-specialist-review",
+    sourceIds: ["al-qistas-fi-ilm-al-arud", "ilm-al-arud-wa-alqafiya"],
+    evidenceIds: ["qistas-mutaqarib-kharm-thalm-tharm", "ateeq-mutaqarib-kharm-opening"],
+    note: "الخرم في فعولن السالمة يسمى الثلم، وصورته عولن؛ لا يفعّل إلا في أول تفعيلة من صدر البيت، وفق موضع عتيق الصريح. لم تستكمل بعد مقابلة الصفحات المصورة."
+  },
+  {
+    meterKey: "mutaqarib", location: "hashw", footKey: "faulun", rule: "الثرم",
+    status: "source-attested-pending-scan-cross-check",
+    sourceIds: ["al-qistas-fi-ilm-al-arud"],
+    evidenceIds: ["qistas-mutaqarib-kharm-thalm-tharm"],
+    note: "الثرم خرم فعولن بعد قبضها، وصورته عول؛ يظل مقيدًا بأول تفعيلة من صدر البيت، ولا يعمم على الحشو أو أول العجز. يلزم استكمال مقابلة صورة الطبعة."
   },
   {
     meterKey: "khafif", location: "hashw", footKey: "mustafeilun", rule: "الطي",
@@ -1031,6 +1053,10 @@ export const METER_CADENCE_MATRIX = Object.freeze({
   }),
   mutaqarib: Object.freeze({
     name: "المتقارب", sourceStatus: "source-attested-with-dispute",
+    sourceNotes: Object.freeze([
+      "الخرم في أول فعولن من صدر البيت: الثلم إذا كانت سالمة (عولن)، والثرم إذا كانت مقبوضة (عول). هذه صور افتتاحية مقيدة وليست زحافًا عامًا في كل تفعيلات المتقارب.",
+      "عتيق يصرح بموضع صدر المصراع الأول؛ لا يفتح المحرك الصورة في أول العجز ما لم تُراجع رواية موثقة أخرى."
+    ]),
     evidenceIds: ["qistas-mutaqarib-qabd-dispute"],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("صحيحة", "فعولن"), cadence("مقبوضة", "فعول", "القبض"), cadence("محذوفة", "فعَلْ", "الحذف")],
