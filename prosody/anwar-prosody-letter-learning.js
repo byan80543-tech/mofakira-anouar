@@ -67,12 +67,20 @@ function describeBits(bits, units) {
     return "مكوّن التشديد الساكن؛ لم تُحسم الحركة الثانية";
   }
   if (bits === "0") return "حرف ساكن";
-  if (bits === "1") return "حرف متحرك";
-  if (bits === "01") return "حرف مشدد: ساكن ومتحرك";
+  if (bits === "1") return "متحرك";
   if (bits === "010"
       && units.some(unit => unit.reason === "shadda-first")
       && units.some(unit => unit.reason === "tanween-nun")) {
     return "ساكن ومتحرك ثم ساكن";
+  }
+  if (bits === "10" && units.some(unit => unit.reason === "shadda-first")) {
+    return "ساكن ومتحرك";
+  }
+  if (bits === "01" && units.some(unit => unit.reason === "tanween-nun")) {
+    return "متحرك وساكن";
+  }
+  if (bits === "01" && units.some(unit => unit.reason === "shadda-first")) {
+    return "ساكن ومتحرك";
   }
   if (bits === "10" && units.some(unit => unit.reason === "ishba-extension")) {
     return "إشباع حركة الروي بامتداد صوتي: حركة ثم مد (10)";
@@ -167,8 +175,18 @@ export function buildLetterScansion(hemistichAnalysis) {
         }
 
         cursor = match.cursor;
-        const bits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
+        const phoneticBits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
         const silent = match.units.every(unit => unit.bit === null);
+        const shadda = cluster.marks.includes("\u0651");
+        const tanweenMark = cluster.marks.find(mark => TANWEEN_MARKS.has(mark));
+        // The letter guide is read with the Arabic grapheme: keep the engine's
+        // binary trace intact, but present the paired marks in their requested
+        // letter-level order. Whole-hemistich meter matching is unaffected.
+        const bits = shadda && !tanweenMark && phoneticBits === "01"
+          ? "10"
+          : (tanweenMark === "\u064C" || tanweenMark === "\u064D") && phoneticBits === "10"
+            ? "01"
+            : phoneticBits;
         return {
           text: cluster.text,
           letter: cluster.letter,
