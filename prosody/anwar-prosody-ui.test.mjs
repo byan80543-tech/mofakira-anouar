@@ -90,10 +90,25 @@ test("binary scansion stays on one compact bold line without oversized digit chi
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
-  assert.ok(html.includes(".scan-unit{display:inline;min-width:0"));
-  assert.ok(html.includes("font:800 .96rem/1.65 ui-monospace,monospace"));
-  assert.ok(!html.includes("min-width:22px;text-align:center;padding:2px 4px"));
-  assert.ok(!html.includes("gap:5px;width:100%;max-width:100%"));
+  assert.ok(html.includes(".scan-unit{display:inline-block;min-width:0"));
+  assert.ok(html.includes("font:700 1.05rem/1.8 ui-monospace,monospace"));
+  assert.ok(html.includes("transform:scaleX(.76)"));
+  assert.ok(html.includes("margin-inline:-.065em"));
+  assert.ok(!html.includes("font:800 .96rem/1.65 ui-monospace,monospace"));
+});
+
+
+test("letter-by-letter learning is connected to scanner trace and the play control", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
+  assert.ok(ui.includes('import { buildLetterScansion, LETTER_SCANSION_EXAMPLES }'));
+  assert.ok(ui.includes("renderLetterLearning(card, analysis)"));
+  assert.ok(ui.includes("connectLetterPlayback(playButton, tokens, status)"));
+  assert.ok(html.includes(".letter-learning-track"));
+  assert.ok(html.includes(".letter-token.is-active"));
+  assert.ok(learning.includes('unit.reason === "tanween-nun"'));
+  assert.ok(learning.includes("isSilentPluralAlif"));
 });
 
 test("bird click feedback stays local and adds no misplaced bird icon controls", async () => {
@@ -115,7 +130,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v460"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v461"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -164,7 +179,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v460"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v461"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
