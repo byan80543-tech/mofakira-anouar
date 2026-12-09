@@ -17,6 +17,27 @@ function splitGraphemes(word) {
       clusters.push({ letter: character, text: character, marks: [] });
     }
   }
+
+  // Some keyboards attach fatḥatan to the written carrier alif (صَبْراً)
+  // instead of the preceding consonant (صَبْرًا). The scanner normalizes both
+  // spellings to the same spoken tanween; the letter view must do likewise.
+  const carrier = clusters.at(-1);
+  const previous = clusters.at(-2);
+  if (carrier?.letter === "ا"
+      && carrier.marks.length === 1
+      && carrier.marks[0] === "\u064B"
+      && previous) {
+    const previousTanween = previous.marks.some(mark => TANWEEN_MARKS.has(mark));
+    const previousSukun = previous.marks.includes("\u0652");
+    if (!previousTanween && !previousSukun) {
+      const fathaIndex = previous.marks.indexOf("\u064E");
+      if (fathaIndex >= 0) previous.marks.splice(fathaIndex, 1);
+      previous.marks.push("\u064B");
+      previous.text = previous.letter + previous.marks.join("");
+      carrier.marks = [];
+      carrier.text = carrier.letter;
+    }
+  }
   return clusters;
 }
 
@@ -37,6 +58,14 @@ function isSilentPluralAlif(clusters, index) {
     && index === clusters.length - 1
     && previous?.letter === "و"
     && !previous.marks.some(mark => TANWEEN_MARKS.has(mark));
+}
+
+function isSilentTanweenAlif(clusters, index) {
+  const current = clusters[index];
+  const previous = clusters[index - 1];
+  return current?.letter === "ا"
+    && index === clusters.length - 1
+    && previous?.marks.includes("\u064B");
 }
 
 function isUnpronouncedWasl(clusters, index, wordIndex) {
@@ -150,6 +179,7 @@ export function buildLetterScansion(hemistichAnalysis) {
       const tokens = clusters.map((cluster, clusterIndex) => {
         const allowedWithoutMarks = isLongCarrier(clusters, clusterIndex)
           || isSilentPluralAlif(clusters, clusterIndex)
+          || isSilentTanweenAlif(clusters, clusterIndex)
           || (cluster.letter === "ا" && clusterIndex === 0 && wordIndex === 0);
         const isOmitted = isUnpronouncedWasl(clusters, clusterIndex, wordIndex);
 
