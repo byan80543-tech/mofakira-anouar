@@ -163,6 +163,18 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
       continue;
     }
 
+    // The written alif after final fatḥatan is an orthographic carrier:
+    // the tanween mark on the preceding consonant already supplied its
+    // pronounced timing unit. Counting this alif again invents an unresolved
+    // long vowel and incorrectly blocks otherwise fully vocalized poetry.
+    const isTanweenAlif = letter === "ا"
+      && i === clusters.length - 1
+      && previous?.marks.includes("\u064B");
+    if (isTanweenAlif) {
+      trace.push({ bit: null, letter, reason: "silent-tanween-alif", wordIndex });
+      continue;
+    }
+
     if (isLongCarrier(clusters, i)) {
       if (shortenAna && i === clusters.length - 1 && letter === "ا") {
         events.push({
