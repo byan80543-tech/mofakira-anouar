@@ -57,6 +57,15 @@ function isUnpronouncedWasl(clusters, index, wordIndex) {
 
 function describeBits(bits, units) {
   if (!bits) return "";
+  if (bits === "0" && units.some(unit => unit.reason === "long-vowel")) {
+    return "حرف مد: امتداد صوتي طويل (0)";
+  }
+  if (bits === "0" && units.some(unit => unit.reason === "pause-sukun")) {
+    return "سكون عند الوقف؛ تُسكن الحركة الأخيرة في القراءة الوقفية";
+  }
+  if (bits === "0" && units.some(unit => unit.reason === "shadda-first")) {
+    return "مكوّن التشديد الساكن؛ لم تُحسم الحركة الثانية";
+  }
   if (bits === "0") return "حرف ساكن";
   if (bits === "1") return "حرف متحرك";
   if (bits === "01") return "حرف مشدد: سكون ثم حركة";
