@@ -7,6 +7,7 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
+import { analyzeBasitQafiya } from "./anwar-basit-qafiya.js";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -505,6 +506,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
   if (meterKey === "basit" && footKey === "failun"
       && position === count - 1 && role === "darb") {
+    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
+  }
+  if (meterKey === "basit" && footKey === "failun"
+      && position === count - 1 && role === "arud"
+      && options.allowBasitTasri === true) {
     add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
   }
 
