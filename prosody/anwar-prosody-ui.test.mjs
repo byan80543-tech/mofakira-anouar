@@ -46,8 +46,8 @@ test("the dashboard shows one resolved meter and never lists competing meter pro
 test("dashboard describes unsupported rhyme and rhythm controls clearly", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
-  assert.match(html, /الإيقاع العروضي/u);
-  assert.match(html, /نقرات تعليمية/u);
+  assert.match(html, /الإنشاد العروضي/u);
+  assert.match(html, /تسجيلات بشرية/u);
   assert.doesNotMatch(html, /الجرس الموسيقي/u);
   assert.doesNotMatch(html, /نسبة ثقة علمية|شهادة نهائية بصحة البيت|التوافق العددي قرينة تنظيمية/u);
   assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
@@ -146,5 +146,6 @@ test("meter summary and library omit defensive confidence disclaimers", async ()
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.ok(!html.includes("لا نسبة ثقة علمية"));
   assert.ok(!html.includes("قرينة تنظيمية"));
-  assert.ok(html.includes("تُعرض البحور وتفعيلاتها وصورها العروضية المدرجة في المكتبة."));
+  assert.ok(html.includes('id="meter-voice-status"'));
+  assert.ok(html.includes("التسجيلات المضافة تُحفظ على هذا الجهاز فقط."));
 });
