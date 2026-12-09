@@ -273,6 +273,8 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
   const fragment = document.createDocumentFragment();
   let symbolIndex = 0;
   let tokenCount = 0;
+  const allTokens = (letterMap.words || []).flatMap(word => word.tokens || []);
+  const latestTokenIndex = allTokens.length - 1;
   for (const word of letterMap.words || []) {
     const wordNode = element("span", "live-word");
     for (const token of word.tokens || []) {
@@ -285,6 +287,9 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       const state = isError ? "error" : token.state || "unresolved";
       const node = element("span", "live-token");
       node.dataset.state = state;
+      const trailingBit = /[01]$/u.exec(bits)?.[0] || "";
+      if (trailingBit) node.dataset.trailingBit = trailingBit;
+      if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
       node.append(element("span", "live-token-bits", bits || "؟"));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
