@@ -222,10 +222,9 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     // The full arud is normally deleted; its deletion may also take khabn.
     // The sound form is filtered separately and enabled only by verified tasri.
     arud: { failatun: ["الحذف", "الحذف والخبن"] },
-    // The full darb is complete, maqsur (with khabn permitted), or deleted
-    // like the arud. Do not confuse khabn in the hashw with a separate
-    // final-darb form; kaf is not permitted in the full Ramal darb.
-    darb: { failatun: ["سالمة", "الحذف", "القصر", "القصر والخبن", "الحذف والخبن"] }
+    // The full darb may be complete, makhbun, maqsur (with khabn),
+    // or deleted like the arud. Kaf is not permitted in the full Ramal darb.
+    darb: { failatun: ["سالمة", "الخبن", "الحذف", "القصر", "القصر والخبن", "الحذف والخبن"] }
   },
   "ramal-majzu": {
     hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
@@ -568,6 +567,7 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     darb: { failatun: {
       "سالمة": ["ahda-ramal-full-and-majzu-cadences"],
       "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
+      "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "القصر": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
       "القصر والخبن": ["ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "الحذف والخبن": ["ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"]
@@ -1054,6 +1054,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
         ],
         [
           cadence("محذوف", "فاعلن", "الحذف"),
+          cadence("مخبون", "فَعِلاتُنْ", "الخبن"),
           cadence("مقصور", "فاعلان", "القصر"),
           cadence("مقصور مخبون", "فَعِلانْ", "القصر والخبن"),
           cadence("صحيح", "فاعلاتن"),
@@ -1061,7 +1062,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
         ],
         [
           "العروض القياسية في التام محذوفة، وترد محذوفة مخبونة؛ ولا تقبل العروض الصحيحة إلا في تصريع المطلع مع ضرب صحيح.",
-          "أضرب التام: صحيح، ومحذوف مثل العروض، ومقصور يجوز فيه الخبن. ويجوز خبن العروض المحذوفة؛ فإذا خبنت لزم في الصورة المحذوفة أن يوافقها الضرب المخبون. ولا يدخل الكف الضرب مطلقًا."
+          "أضرب التام: صحيح، ومخبون، ومحذوف مثل العروض، ومقصور يجوز فيه الخبن. ويجوز خبن العروض المحذوفة؛ فإذا جاءت صورة الحذف والخبن في العروض لزمها الضرب المحذوف المخبون. الخبن يدخل جميع أجزاء الرمل، أما الكف فلا يدخل الضرب مطلقًا."
         ]),
       cadenceForm("مجزوء",
         [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
