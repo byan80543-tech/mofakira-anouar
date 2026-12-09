@@ -354,7 +354,7 @@ function renderLetterLearning(container, analysis) {
   section.setAttribute("aria-label", "التقطيع العروضي حرفًا حرفًا");
   section.append(element("h3", "", "التقطيع حرفًا حرفًا"));
   section.append(element("p", "letter-learning-intro",
-    "كل حرف يظهر أسفله تشكيله وفوقه رمزه الصوتي: 0 للساكن و1 للمتحرك. الشدة والتنوين يظهران بتتابع رمزين."));
+    "كل حرف يظهر أسفله تشكيله وفوقه رمزه الصوتي: 0 للساكن أو المد، و1 للمتحرك. الشدة والتنوين يظهران بتتابع رمزين."));
   const tokens = [];
   const legend = element("div", "letter-learning-legend");
   for (const example of LETTER_SCANSION_EXAMPLES) {
