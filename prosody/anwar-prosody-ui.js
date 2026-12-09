@@ -11,6 +11,129 @@ const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
 let analysisTimer = 0;
 let analysisSequence = 0;
+let selectedTapStyle = "sticks";
+let audioContext = null;
+let activeRhythmButton = null;
+let activeRhythmSources = [];
+let rhythmStopTimer = 0;
+
+function stopMeterRhythm() {
+  window.clearTimeout(rhythmStopTimer);
+  rhythmStopTimer = 0;
+  for (const source of activeRhythmSources) {
+    try { source.stop(); } catch {}
+    try { source.disconnect(); } catch {}
+  }
+  activeRhythmSources = [];
+  if (activeRhythmButton) {
+    activeRhythmButton.textContent = "▶";
+    activeRhythmButton.setAttribute("aria-pressed", "false");
+    activeRhythmButton.setAttribute("aria-label", "تشغيل نقرات بحر " + activeRhythmButton.dataset.meterName);
+    activeRhythmButton = null;
+  }
+}
+
+function syllableDurations(pattern) {
+  const durations = [];
+  for (let index = 0; index < pattern.length; index += 1) {
+    if (pattern[index] !== "1") continue;
+    if (pattern[index + 1] === "0") {
+      durations.push(2);
+      index += 1;
+    } else {
+      durations.push(1);
+    }
+  }
+  return durations;
+}
+
+function playPercussionTap(context, startAt, style) {
+  const isDaf = style === "daf";
+  const duration = isDaf ? 0.12 : 0.032;
+  const frameCount = Math.max(1, Math.ceil(context.sampleRate * duration));
+  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  const decayPower = isDaf ? 2.3 : 5.5;
+  for (let index = 0; index < frameCount; index += 1) {
+    const decay = Math.pow(1 - index / frameCount, decayPower);
+    samples[index] = (Math.random() * 2 - 1) * decay;
+  }
+
+  const noise = context.createBufferSource();
+  noise.buffer = buffer;
+  const filter = context.createBiquadFilter();
+  filter.type = isDaf ? "lowpass" : "highpass";
+  filter.frequency.setValueAtTime(isDaf ? 760 : 2300, startAt);
+  const envelope = context.createGain();
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(isDaf ? 0.28 : 0.17, startAt + 0.003);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  noise.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(context.destination);
+  noise.start(startAt);
+  noise.stop(startAt + duration);
+  activeRhythmSources.push(noise);
+
+  if (isDaf) {
+    const membrane = context.createOscillator();
+    const membraneGain = context.createGain();
+    membrane.type = "sine";
+    membrane.frequency.setValueAtTime(112, startAt);
+    membrane.frequency.exponentialRampToValueAtTime(58, startAt + 0.09);
+    membraneGain.gain.setValueAtTime(0.0001, startAt);
+    membraneGain.gain.exponentialRampToValueAtTime(0.13, startAt + 0.006);
+    membraneGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.105);
+    membrane.connect(membraneGain);
+    membraneGain.connect(context.destination);
+    membrane.start(startAt);
+    membrane.stop(startAt + 0.11);
+    activeRhythmSources.push(membrane);
+  }
+}
+
+async function playMeterRhythm(button, meter) {
+  if (activeRhythmButton === button) {
+    stopMeterRhythm();
+    return;
+  }
+  stopMeterRhythm();
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    button.title = "الصوت الإيقاعي غير متاح في هذا المتصفح";
+    return;
+  }
+
+  const pattern = (meter.feet || [])
+    .map(key => FOOT_CATALOG[key]?.pattern || "")
+    .join("");
+  const durations = syllableDurations(pattern);
+  if (!durations.length) {
+    button.title = "لا يتوفر نمط إيقاعي لهذا القالب";
+    return;
+  }
+
+  try {
+    audioContext ||= new AudioContextClass();
+    if (audioContext.state === "suspended") await audioContext.resume();
+    let startAt = audioContext.currentTime + 0.045;
+    const rhythmStart = startAt;
+    for (const units of durations) {
+      playPercussionTap(audioContext, startAt, selectedTapStyle);
+      startAt += 0.19 * units;
+    }
+    activeRhythmButton = button;
+    button.textContent = "■";
+    button.setAttribute("aria-pressed", "true");
+    button.setAttribute("aria-label", "إيقاف نقرات بحر " + meter.name);
+    rhythmStopTimer = window.setTimeout(stopMeterRhythm, Math.ceil((startAt - rhythmStart) * 1000) + 180);
+  } catch {
+    stopMeterRhythm();
+    button.title = "تعذر تشغيل النقرات على هذا الجهاز";
+  }
+}
+
+window.addEventListener("pagehide", stopMeterRhythm);
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -44,19 +167,44 @@ function adoptSuggestedVocalization(index, suggestion) {
   analyzePoem();
 }
 
-function renderScansion(container, analysis, matched) {
+function renderScansion(container, analysis, matched, criticalReview, side) {
   if (!analysis?.pattern) return;
   const line = element("div", "scansion");
   const symbols = [...analysis.pattern];
-  const nearest = (analysis.identification?.nearMatches || [])[0];
-  const errorIndexes = new Set((nearest?.differences || [])
-    .filter(diff => Number.isInteger(diff.actualIndex) && diff.type !== "missing-bit")
-    .map(diff => diff.actualIndex));
+  const confirmedBreak = criticalReview?.status === "confirmed-break";
+  const errorIndexes = new Set();
+  const brokenWordIndexes = new Set();
+
+  if (confirmedBreak) {
+    const traceUnits = (analysis.trace || []).filter(unit => unit.bit === "1" || unit.bit === "0");
+    const findings = (criticalReview.findings || []).filter(finding => !finding.side || finding.side === side);
+    for (const finding of findings) {
+      const symbolIndex = Number.isInteger(finding.actualIndex)
+        ? finding.actualIndex
+        : Number.isInteger(finding.position) ? finding.position - 1 : -1;
+      if (symbolIndex < 0 || symbolIndex >= symbols.length) continue;
+      errorIndexes.add(symbolIndex);
+      const wordIndex = Number.isInteger(finding.wordIndex)
+        ? finding.wordIndex
+        : traceUnits[symbolIndex]?.wordIndex;
+      if (Number.isInteger(wordIndex)) brokenWordIndexes.add(wordIndex);
+    }
+  }
+
   symbols.forEach((symbol, index) => {
-    const state = matched ? " good" : errorIndexes.has(index) ? " error" : "";
+    const state = confirmedBreak && errorIndexes.has(index) ? " error" : matched ? " good" : "";
     line.append(element("span", "scan-unit" + state, symbol));
   });
   container.append(line);
+
+  if (confirmedBreak && brokenWordIndexes.size) {
+    const words = analysis.words || (analysis.normalized || "").split(/\\s+/u);
+    const wordLine = element("div", "scansion-words");
+    words.forEach((word, index) => {
+      wordLine.append(element("span", "scansion-word" + (brokenWordIndexes.has(index) ? " error" : ""), word));
+    });
+    container.append(wordLine);
+  }
 }
 
 function renderWitness(container, analysis) {
@@ -109,7 +257,7 @@ function renderVerse(item) {
   } else if (ready && (analysis.candidates || []).length > 1) {
     card.append(element("p", "verse-meta", "يُرجع تعيين البحر إلى مقارنة الصدر والعجز وسائر أبيات القصيدة؛ لا يعرض هذا البيت وحده أكثر من حكم."));
   } else if (ready) {
-    card.append(element("p", "verse-meta", "لم يظهر بحر مشترك في القوالب المغطاة. العلامات الحمراء مواضع اختلاف صوتي تستحق الفحص، ولا تعني وحدها ثبوت الكسر."));
+    card.append(element("p", "verse-meta", "لم يتطابق الصدر والعجز مع قالب واحد من القوالب المسجلة."));
   } else {
     card.append(element("p", "verse-meta", "يلزم استكمال التشكيل أو مراجعة النطق قبل إصدار نتيجة."));
   }
@@ -156,9 +304,9 @@ function renderVerse(item) {
 
   const sadrLabel = element("strong", "muted", "تقطيع الصدر");
   card.append(sadrLabel);
-  renderScansion(card, analysis.sadr, matched);
+  renderScansion(card, analysis.sadr, matched, analysis.reasoning?.criticalReview, "الصدر");
   card.append(element("strong", "muted", "تقطيع العجز"));
-  renderScansion(card, analysis.ajuz, matched);
+  renderScansion(card, analysis.ajuz, matched, analysis.reasoning?.criticalReview, "العجز");
 
   if (!matched && analysis.reasoning?.criticalReview?.findings?.length) {
     const findings = analysis.reasoning.criticalReview.findings.slice(0, 4)
@@ -176,16 +324,52 @@ function renderVerse(item) {
 function renderMeterLibrary() {
   const grid = document.querySelector("#meter-library-grid");
   const search = document.querySelector("#meter-search");
+  const tools = grid.parentElement.querySelector(".library-tools");
   grid.replaceChildren();
+
+  const soundModes = element("div", "meter-sound-modes");
+  soundModes.setAttribute("role", "group");
+  soundModes.setAttribute("aria-label", "اختيار آلة النقر الإيقاعي");
+  [
+    { key: "sticks", label: "الأعواد" },
+    { key: "daf", label: "الدف" }
+  ].forEach(mode => {
+    const button = element("button", "meter-sound-mode", mode.label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(selectedTapStyle === mode.key));
+    button.addEventListener("click", () => {
+      selectedTapStyle = mode.key;
+      stopMeterRhythm();
+      for (const choice of soundModes.querySelectorAll("button")) {
+        choice.setAttribute("aria-pressed", String(choice === button));
+      }
+    });
+    soundModes.append(button);
+  });
+  tools.append(soundModes);
+
   for (const meter of METER_CATALOG) {
     const tile = element("div", "meter-tile");
     const footNames = meter.feet.map(key => FOOT_CATALOG[key]?.name || key);
     const form = meter.form || (meter.key.endsWith("-majzu") ? "مجزوء" : "القالب الأساس");
     tile.dataset.search = [meter.name, form, ...footNames].join(" ").toLocaleLowerCase("ar");
-    tile.append(element("strong", "", meter.name));
-    tile.append(element("span", "", form + " · " + footNames.join(" / ")));
+
+    const copy = element("div", "meter-tile-copy");
+    copy.append(element("strong", "", meter.name));
+    copy.append(element("span", "", form + " · " + footNames.join(" / ")));
+    tile.append(copy);
+
+    const play = element("button", "meter-play", "▶");
+    play.type = "button";
+    play.dataset.meterName = meter.name;
+    play.setAttribute("aria-pressed", "false");
+    play.setAttribute("aria-label", "تشغيل نقرات بحر " + meter.name);
+    play.title = "تشغيل نقرات بحر " + meter.name;
+    play.addEventListener("click", () => { void playMeterRhythm(play, meter); });
+    tile.append(play);
     grid.append(tile);
   }
+
   search.addEventListener("input", () => {
     const query = search.value.trim().toLocaleLowerCase("ar");
     for (const tile of grid.children) {
@@ -211,7 +395,7 @@ function resetDashboard() {
   document.querySelector("#indicator-readiness").textContent = "بانتظار النص";
   document.querySelector("#indicator-readiness").className = "indicator-value muted";
   document.querySelector("#meter-candidates").replaceChildren();
-  document.querySelector("#broken-summary").textContent = "لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.";
+  document.querySelector("#broken-summary").textContent = "لم يُحلل أي بيت بعد. سيُبرز الميزان موضع الكسر عند ثبوته في الرموز وحروف الكلمة."
   document.querySelector("#broken-summary").className = "diagnostic-empty";
   document.querySelector("#broken-details").replaceChildren();
 }
@@ -264,7 +448,7 @@ function updateDiagnostic(report) {
       });
     } else if (!analysis.candidates?.length && analysis.sadr?.ready && analysis.ajuz?.ready) {
       findings.push({ verse: item.index + 1, side: "البيت", position: null,
-        description: "لم يظهر بحر مشترك في القوالب المغطاة؛ عدم المطابقة لا يثبت الكسر." });
+        description: "الصدر والعجز لا يشتركان في قالب واحد من القوالب المسجلة." });
     }
   });
   if (report.basitDarbConsistency?.message) {
@@ -272,11 +456,11 @@ function updateDiagnostic(report) {
   }
   if (!findings.length) {
     summary.textContent = report.basitDarbConsistency?.message
-      || "لم تظهر مواضع اختلاف في القوالب المشتركة الحالية. تبقى مراجعة الرواية وأحكام البحر ضرورية.";
+      || "لم يرصد التحليل موضع اختلاف في القوالب المشتركة الحالية."
     summary.className = "diagnostic-empty";
     return;
   }
-  summary.textContent = "وجدت " + findings.length + " إشارة تستحق المراجعة. هذه مؤشرات اختلاف وليست حكما قطعيا بالكسر.";
+  summary.textContent = "مواضع اختلاف عروضية رصدها التحليل وتحتاج إلى مراجعة:"
   summary.className = "diagnostic-empty";
   findings.slice(0, 16).forEach(finding => {
     const position = finding.position ? " · الوحدة " + finding.position : "";
@@ -295,7 +479,7 @@ function updateDashboard(report) {
   title.textContent = report.meter
     ? "البحر: " + report.meter
     : "لم يتحدد البحر من النص الحالي";
-  text.textContent = report.message + " " + (report.caution || "");
+  text.textContent = report.message;
   document.querySelector("#meter-summary-count").textContent =
     compatible === null ? "—" : compatible + "/" + total;
 
