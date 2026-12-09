@@ -134,6 +134,15 @@ test("the supplied Tawil verse exposes its matched ishba ending as the final 10"
   assert.deepEqual(ajuzIshba.trace.slice(-2).map(unit => [unit.bit, unit.reason]), [
     ["1", "short-vowel"], ["0", "ishba-extension"]
   ]);
+
+  const verse = analyzeVerse(
+    "أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ",
+    "أَمَا لِلْهَوَى نَهْيٌ عَلَيْكَ وَلَا أَمْرُ"
+  );
+  const tawil = verse.candidates.find(candidate => candidate.key === "tawil");
+  assert.ok(tawil, "the supplied verse should retain its Tawil match");
+  assert.ok(tawil.arudParses.some(parse => parse.endingMode === "ishba"));
+  assert.ok(tawil.darbParses.some(parse => parse.endingMode === "ishba"));
 });
 
 test("the pronoun أنا keeps both long and shortened connected readings", () => {
