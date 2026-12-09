@@ -7,7 +7,7 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
-import { analyzeBasitQafiya } from "./anwar-basit-qafiya.js";
+import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -854,10 +854,15 @@ export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
 }
 
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
-  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
+  const tasriAssessment = options.allowBasitTasri === true
+    ? assessBasitTasriRhyme(sadrText, ajuzText)
+    : null;
+  const allowBasitTasri = options.allowBasitTasri === true && tasriAssessment?.compatible === true;
+  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud", allowBasitTasri });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
   if (!sadr.ready || !ajuz.ready) {
     return { status: "needs-vocalization", sadr, ajuz, candidates: [],
+      ...(tasriAssessment ? { tasriAssessment } : {}),
       message: "يلزم ضبط الصدر والعجز قبل إصدار حكم على توافق البيت." };
   }
 
@@ -872,7 +877,7 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
         let compatible = true;
         if (arudCandidate.key === "basit") {
           compatible = areBasitFullCadenceParsesCompatible(arudParse, darbParse, {
-            allowTasri: options.allowBasitTasri === true
+            allowTasri: allowBasitTasri
           });
         } else if (arudCandidate.key === "basit-majzu") {
           compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
@@ -891,9 +896,12 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
     sadr, ajuz, candidates,
+    ...(tasriAssessment ? { tasriAssessment } : {}),
     message: candidates.length
       ? "اتسق الصدر والعجز بعد فحص علاقة العروض بالضرب؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
-      : "لم يظهر بحر مشترك بعد فحص العروض والضرب؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
+      : tasriAssessment && !tasriAssessment.compatible
+        ? "لم يثبت تصريع المطلع من توافق قافية الصدر والعجز؛ لا تقبل العروض المقطوعة فَعْلُنْ في هذا الموضع."
+        : "لم يظهر بحر مشترك بعد فحص العروض والضرب؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }
 
