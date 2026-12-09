@@ -86,7 +86,7 @@ function describeBits(bits, units) {
     return "إشباع حركة الروي بامتداد صوتي: حركة ثم مد (10)";
   }
   if (bits === "10" && units.some(unit => unit.reason === "tanween-nun")) {
-    return "تنوين: حركة يتبعها نون ساكنة";
+    return "متحرك وساكن";
   }
   if (bits === "10" && units.some(unit => unit.reason === "dagger-alif" || unit.reason === "inferred-dagger-alif")) {
     return "حركة يتبعها مد بالألف الخنجرية";
