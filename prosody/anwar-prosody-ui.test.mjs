@@ -106,25 +106,41 @@ test("red binary units and word letters require an explicit confirmed break", as
   assert.ok(ui.includes('firstVerse.reasoning?.criticalReview, "العجز"'));
 });
 
-test("each meter receives a small play control and the rhythm offers sticks or daf only", async () => {
+test("each meter offers a human recording player and a local voice-tone modifier", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
   assert.ok(ui.includes("meter-play"));
-  assert.ok(ui.includes('{ key: "sticks", label: "الأعواد" }'));
-  assert.ok(ui.includes('{ key: "daf", label: "الدف" }'));
-  assert.ok(ui.includes("AudioContext"));
-  assert.ok(ui.includes("playPercussionTap"));
-  assert.ok(ui.includes("syllableDurations"));
-  assert.ok(!ui.includes("new Audio("));
-  assert.ok(!ui.includes("Math.random"));
+  assert.ok(ui.includes("playMeterVoice"));
+  assert.ok(ui.includes("document.createElement(\"audio\")"));
+  assert.ok(ui.includes("voiceAudio.preservesPitch = false"));
+  assert.ok(ui.includes("saveProsodyVoiceClip"));
+  assert.ok(ui.includes("deleteProsodyVoiceClip"));
+  assert.ok(ui.includes("listProsodyVoiceClips"));
+  assert.ok(ui.includes("تغيير نبرة المنشد"));
+  assert.ok(html.includes("تسجيلات بشرية"));
+  assert.ok(!ui.includes("playPercussionTap"));
+  assert.ok(!ui.includes("syllableDurations"));
+  assert.ok(!ui.includes("meter-sound-modes"));
 });
 
-test("the service worker refreshes the cached prosody page and UI", async () => {
+test("voice recording upload is an explicit consent flow and remains local to the device", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const voices = await readFile(new URL("anwar-prosody-voices.js", root), "utf8");
+  assert.ok(ui.includes("أملك هذا التسجيل أو لدي إذن صريح بتعديله واستخدامه."));
+  assert.ok(ui.includes("لم يُرفع إلى خادم"));
+  assert.ok(voices.includes('storage: "local-device-only"'));
+  assert.ok(voices.includes("permissionConfirmed !== true"));
+  assert.ok(voices.includes("globalThis.indexedDB"));
+  assert.ok(!voices.includes("fetch("));
+});
+
+test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v455"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v456"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
 });
-
 
 test("meter summary and library omit defensive confidence disclaimers", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
