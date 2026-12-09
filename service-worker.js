@@ -21,6 +21,7 @@
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
  * v451 preserves poet-supplied vocalization marks while the hidden tashkeel model fills missing marks.
+ * v452 enables rhyme-checked cut Basit arud in the opening verse through the production poem pipeline.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
@@ -73,7 +74,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v451';
+const CACHE_NAME='anwar-shell-2026-12-09-v452';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
