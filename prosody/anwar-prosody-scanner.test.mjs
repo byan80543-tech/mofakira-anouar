@@ -353,7 +353,8 @@ test("basit tayy is enabled only in the sadr where the source allows it, includi
   const base = FOOT_CATALOG.mustafilun.pattern;
   const tayy = base.slice(0, 3) + base.slice(4);
   const failun = FOOT_CATALOG.failun.pattern;
-  const pattern = base + failun + tayy + failun;
+  const khabn = failun.slice(0, 1) + failun.slice(2);
+  const pattern = base + failun + tayy + khabn;
   const sadr = identifyMeters(
     { ready: true, pattern, readings: [{ mode: "given", pattern }] },
     { meter: "basit", role: "arud" }
@@ -369,33 +370,37 @@ test("basit tayy is enabled only in the sadr where the source allows it, includi
   assert.equal(ajuz.candidates.length, 0, "the same tayy remains outside the licensed half-line");
 });
 
-test("majzu Basit distinguishes ending families and requires a matching cut darb", () => {
+test("majzu Basit keeps the cut arud, sound/mudhayyal/cut darb and compound ending distinct", () => {
   const base = FOOT_CATALOG.mustafilun.pattern;
   const middle = FOOT_CATALOG.failun.pattern;
-  const maqtu = FOOT_CATALOG.faulun.pattern;
+  const simpleCut = base.slice(0, -2) + "0";
+  const compoundCut = FOOT_CATALOG.faulun.pattern;
   const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
-  const cutArud = identifyMeters(scan(base + middle + maqtu), { meter: "basit-majzu", role: "arud" });
-  const cutDarb = identifyMeters(scan(base + middle + maqtu), { meter: "basit-majzu", role: "darb" });
+  const cutArud = identifyMeters(scan(base + middle + simpleCut), { meter: "basit-majzu", role: "arud" });
+  const cutDarb = identifyMeters(scan(base + middle + simpleCut), { meter: "basit-majzu", role: "darb" });
+  const compoundDarb = identifyMeters(scan(base + middle + compoundCut), { meter: "basit-majzu", role: "darb" });
   const soundDarb = identifyMeters(scan(base + middle + base), { meter: "basit-majzu", role: "darb" });
   const mudhayyalDarb = identifyMeters(scan(base + middle + base + "0"), { meter: "basit-majzu", role: "darb" });
   const arudCutParse = cutArud.candidates[0]?.parses[0];
   const darbCutParse = cutDarb.candidates[0]?.parses[0];
+  const darbCompoundParse = compoundDarb.candidates[0]?.parses[0];
   const darbSoundParse = soundDarb.candidates[0]?.parses[0];
   const darbMudhayyalParse = mudhayyalDarb.candidates[0]?.parses[0];
   assert.equal(arudCutParse?.feet.length, 3);
   assert.equal(arudCutParse?.feet.at(-1)?.rule, "القطع");
   assert.equal(darbCutParse?.feet.at(-1)?.rule, "القطع");
+  assert.equal(darbCompoundParse?.feet.at(-1)?.rule, "الخبن والقطع");
   assert.equal(darbSoundParse?.feet.at(-1)?.rule, "سالمة");
   assert.equal(darbMudhayyalParse?.feet.at(-1)?.rule, "التذييل");
   assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbCutParse), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbSoundParse), false);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbCompoundParse), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbSoundParse), true);
   assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbMudhayyalParse), false);
   const soundArud = identifyMeters(scan(base + middle + base), { meter: "basit-majzu", role: "arud" });
   assert.equal(areBasitMajzuCadenceParsesCompatible(
     soundArud.candidates[0]?.parses[0], darbMudhayyalParse
   ), true);
 });
-
 test("learned rules cannot bypass contextual-only restrictions in the hazaj", () => {
   const base = FOOT_CATALOG.mafailun.pattern;
   const qabd = base.slice(0, -1);
