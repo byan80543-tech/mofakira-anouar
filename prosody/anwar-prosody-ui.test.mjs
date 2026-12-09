@@ -9,7 +9,11 @@ const root = new URL("./", import.meta.url);
 test("prosody page uses the Arabic analysis dashboard layout", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /class="site-nav"/u);
-  assert.match(html, /class="hero"/u);
+  assert.match(html, /class="hero(?:\s|")/u);
+  assert.match(html, /الوزن المباشر/u);
+  assert.match(html, /id="live-meter-select"/u);
+  assert.match(html, /id="live-sadr-track"/u);
+  assert.match(html, /id="live-ajuz-track"/u);
   assert.match(html, /id="poem-text"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
@@ -62,6 +66,27 @@ test("the single poem field is parsed and the automatic scan toggle controls inp
   assert.match(ui, /analyzeButton\.addEventListener/u);
   assert.match(ui, /scanButton\.addEventListener/u);
   assert.match(ui, /meterButton\.addEventListener/u);
+});
+
+test("live weight panel maps scanner trace to per-letter symbols and selected meter", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(ui.includes("scanHemistich"));
+  assert.ok(ui.includes("buildLetterScansion(hemistichAnalysis)"));
+  assert.ok(ui.includes("function renderLiveDraft()"));
+  assert.ok(ui.includes("async function renderPartialLiveWeight(sequence)"));
+  assert.ok(ui.includes("prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]])"));
+  assert.ok(ui.includes("const item = report?.verses?.at(-1)"));
+  assert.ok(ui.includes("function updateLiveWeightFromReport(report)"));
+  assert.ok(ui.includes('liveMeterSelect?.addEventListener("change"'));
+  assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
+  assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
+  assert.ok(ui.includes('node.dataset.recent = "true"'));
+  assert.ok(html.includes(".live-token[data-state=\"error\"]"));
+  assert.ok(html.includes("@keyframes live-zero-arrive"));
+  assert.ok(html.includes("prefers-reduced-motion:reduce"));
+  assert.ok(html.includes("white-space:nowrap"));
+  assert.ok(html.includes("overflow-x:auto"));
 });
 
 test("legacy paired-column input helper still joins an extra continuation without loss", () => {
@@ -130,7 +155,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v472"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v475"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -179,7 +204,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v472"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v475"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));

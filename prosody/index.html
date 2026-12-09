@@ -50,6 +50,38 @@
     @keyframes letter-step-pulse{0%{transform:scale(.94)}45%{transform:scale(1.1)}100%{transform:scale(1)}}
     .letter-learning-empty{color:#839187;font-size:.76rem}
     @media(prefers-reduced-motion:reduce){.letter-token,.letter-token.is-active,.letter-example,.letter-example.is-active{transition:none;animation:none}}
+  
+    .live-weight-hero{min-height:0;padding:13px 14px 15px;text-align:start}
+    .live-weight-hero:before,.live-weight-hero:after{opacity:.42}
+    .live-weight-panel{width:min(100%,1180px);display:grid;gap:10px;text-align:start}
+    .live-weight-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .live-weight-heading h1{margin:0;color:#fff;font-size:clamp(1.05rem,2.3vw,1.35rem);font-weight:850;letter-spacing:0}
+    .live-weight-heading p{margin:3px 0 0;color:#d7ebe2;font-size:.76rem;line-height:1.6}
+    .live-meter-picker{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:#e7f2ed;font-size:.8rem;font-weight:750}
+    .live-meter-picker select{max-width:min(44vw,230px);min-width:135px;border:1px solid rgba(255,255,255,.28);border-radius:9px;padding:8px 28px 8px 10px;background:rgba(255,255,255,.96);color:#174c3d;font:inherit;font-size:.8rem;outline:none}
+    .live-meter-picker select:focus-visible{outline:3px solid rgba(244,223,161,.55);outline-offset:2px}
+    .live-weight-lanes{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-width:0}
+    .live-weight-half{min-width:0;padding:8px 10px 7px;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.09)}
+    .live-half-label{display:block;margin-bottom:3px;color:#e6f1ec;font-size:.72rem;font-weight:800}
+    .live-track{display:flex;align-items:flex-end;flex-wrap:nowrap;gap:3px;min-width:0;max-width:100%;min-height:46px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;direction:rtl;padding:3px 0 5px}
+    .live-track::-webkit-scrollbar{height:3px}.live-track::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:8px}
+    .live-word{display:inline-flex;align-items:flex-end;gap:2px;flex:0 0 auto}
+    .live-token{display:grid;grid-template-rows:17px auto;justify-items:center;align-items:end;min-width:21px;padding:2px 3px;border:1px solid transparent;border-radius:6px;color:#fff}
+    .live-token-bits{font:800 .74rem/1 ui-monospace,monospace;direction:ltr;color:#fff}
+    .live-token[data-trailing-bit="0"] .live-token-bits{color:#f3dfa0}
+    .live-token-glyph{font-size:.92rem;line-height:1.45;color:#fff}
+    .live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits{animation:live-zero-arrive .62s ease-out}
+    @keyframes live-zero-arrive{0%{transform:scale(.82);text-shadow:0 0 0 rgba(244,223,161,0)}45%{transform:scale(1.22);text-shadow:0 0 9px rgba(244,223,161,.75)}100%{transform:scale(1);text-shadow:0 0 0 rgba(244,223,161,0)}}
+    @media(prefers-reduced-motion:reduce){.live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits{animation:none}}
+    .live-token[data-state="unresolved"] .live-token-bits{color:#d9e3de}
+    .live-token[data-state="silent"] .live-token-bits{color:#bed7cc;font-size:.68rem}
+    .live-token[data-state="error"]{background:rgba(255,225,222,.16);border-color:#ffaaa3}
+    .live-token[data-state="error"] .live-token-bits,.live-token[data-state="error"] .live-token-glyph{color:#ffd4d0}
+    .live-placeholder{align-self:center;color:#d2e6dd;font-size:.76rem}
+    .live-weight-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e0eee7;font-size:.72rem;line-height:1.6}
+    .live-weight-legend{color:#c3dbd0}
+    @media(max-width:480px){.live-weight-hero{padding:11px 10px 12px}.live-weight-panel{gap:8px}.live-weight-head{align-items:flex-start}.live-weight-heading h1{font-size:1.03rem}.live-weight-heading p{font-size:.69rem}.live-meter-picker{gap:5px;font-size:.72rem}.live-meter-picker select{min-width:116px;max-width:43vw;padding:7px 5px;font-size:.73rem}.live-weight-lanes{grid-template-columns:1fr;gap:6px}.live-weight-half{padding:6px 8px}.live-track{min-height:41px}.live-weight-footer{font-size:.67rem;align-items:flex-start}.live-weight-legend{max-width:45%;text-align:left}}
+
   </style>
 </head>
 <body>
@@ -58,7 +90,40 @@
     <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الرئيسية</a><a href="#analysis-results">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a><a href="#broken-detector">كاشف الكسر والخلل</a><a href="#meter-library">مكتبة العروض</a></nav>
     <div class="nav-actions"><a class="nav-action" href="../index.html">الرئيسية</a><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
   </div></header>
-  <section class="hero"><div class="hero-content"><h1>ميزان أنوار: كشف البيت المكسور من السليم</h1><p>أداة لتحليل أوزان الشعر العربي وتقطيعه العروضي ومراجعة مواضع الاختلاف الإيقاعي</p></div></section>
+  <section class="hero live-weight-hero" aria-label="الوزن المباشر">
+      <div class="hero-content live-weight-panel">
+        <div class="live-weight-head">
+          <div class="live-weight-heading">
+            <h1>الوزن المباشر</h1>
+            <p>ترجمة صوتية لحروف البيت أثناء الكتابة</p>
+          </div>
+          <label class="live-meter-picker" for="live-meter-select">
+            <span>البحر</span>
+            <select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن">
+              <option value="auto">كشف تلقائي</option>
+            </select>
+          </label>
+        </div>
+        <div class="live-weight-lanes">
+          <section class="live-weight-half" aria-label="رموز الصدر">
+            <span class="live-half-label">الصدر</span>
+            <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite">
+              <span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span>
+            </div>
+          </section>
+          <section class="live-weight-half" aria-label="رموز العجز">
+            <span class="live-half-label">العجز</span>
+            <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite">
+              <span class="live-placeholder">يظهر تقطيع العجز هنا</span>
+            </div>
+          </section>
+        </div>
+        <div class="live-weight-footer">
+          <span id="live-weight-status">1 متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span>
+          <span class="live-weight-legend">الرموز الصوتية — قبل الحكم النهائي</span>
+        </div>
+      </div>
+    </section>
   <main class="workspace">
     <section class="main-column" aria-label="تحليل القصيدة">
       <section class="card input-card" id="poem-entry">
