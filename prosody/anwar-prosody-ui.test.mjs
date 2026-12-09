@@ -9,7 +9,7 @@ const root = new URL("./", import.meta.url);
 test("prosody page uses the Arabic analysis dashboard layout", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /class="site-nav"/u);
-  assert.match(html, /class="hero"/u);
+  assert.match(html, /class="hero(?:\\s|")/u);
   assert.match(html, /الوزن المباشر/u);
   assert.match(html, /id="live-meter-select"/u);
   assert.match(html, /id="live-sadr-track"/u);
@@ -151,7 +151,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v472"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v473"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
