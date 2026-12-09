@@ -114,7 +114,7 @@ test("bird click feedback is shared by the notebook and prosody page with local 
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
   assert.ok(css.includes(".anwar-sound-control"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v458"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v459"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(worker.includes("./anwar-bird-clicks.css?v=20261209-2"));
 });
@@ -163,7 +163,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v458"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v459"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
