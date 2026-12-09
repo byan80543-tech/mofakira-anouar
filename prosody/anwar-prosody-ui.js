@@ -781,8 +781,11 @@ function updateDashboard(report) {
     rhymeNote.textContent = "يظهر فحص الروي والردف عند التعرف على البسيط أو عند توفر أبيات تكفي لمراجعة القافية؛ لا يُعرض حرف روي بالتخمين.";
   }
   if (firstVerse) {
+    const combinedPattern = String(firstVerse.sadr?.pattern || "") + String(firstVerse.ajuz?.pattern || "");
+    const movingCount = (combinedPattern.match(/1/gu) || []).length;
+    const stillCount = (combinedPattern.match(/0/gu) || []).length;
     document.querySelector("#scansion-intro").textContent =
-      "البيت الأول — 1 متحرك، 0 ساكن. تظهر العلامات الحمراء عند ثبوت الكسر فقط.";
+      "البيت الأول — " + movingCount + " متحرك، " + stillCount + " ساكن. تظهر العلامات الحمراء عند ثبوت الكسر فقط.";
     const sadrTitle = element("strong", "subtle", "الصدر");
     scansionHost.append(sadrTitle);
     renderScansion(scansionHost, firstVerse.sadr, firstVerse.candidates?.length > 0, firstVerse.reasoning?.criticalReview, "الصدر");
