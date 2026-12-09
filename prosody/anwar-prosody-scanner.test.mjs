@@ -8,6 +8,7 @@ import {
   identifyMeters,
   areBasitFullCadenceParsesCompatible,
   areBasitMajzuCadenceParsesCompatible,
+  areBasitMukhallaCadenceParsesCompatible,
   assessBasitPoemDarbConsistency,
   METER_CATALOG,
   FOOT_CATALOG
@@ -349,57 +350,69 @@ test("khafif rejects mu'aqaba violations at both adjacent boundaries and ignores
 
 
 
-test("basit tayy is enabled only in the sadr where the source allows it, including the third foot", () => {
+test("full Basit changes only its first Mustafilun; the third foot stays salim in both halves", () => {
   const base = FOOT_CATALOG.mustafilun.pattern;
   const tayy = base.slice(0, 3) + base.slice(4);
   const failun = FOOT_CATALOG.failun.pattern;
   const khabn = failun.slice(0, 1) + failun.slice(2);
-  const pattern = base + failun + tayy + khabn;
-  const sadr = identifyMeters(
-    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
-    { meter: "basit", role: "arud" }
-  );
-  const ajuz = identifyMeters(
-    { ready: true, pattern, readings: [{ mode: "given", pattern }] },
-    { meter: "basit", role: "darb" }
-  );
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const sadrPattern = tayy + failun + base + khabn;
+  const sadr = identifyMeters(scan(sadrPattern), { meter: "basit", role: "arud" });
+  const ajuzSameTayy = identifyMeters(scan(sadrPattern), { meter: "basit", role: "darb" });
   const parse = sadr.candidates[0]?.parses[0];
-  assert.equal(parse?.feet[2]?.rule, "الطي");
-  assert.equal(parse?.feet[2]?.footPosition, 3);
-  assert.equal(parse?.feet[2]?.role, "arud");
-  assert.equal(ajuz.candidates.length, 0, "the same tayy remains outside the licensed half-line");
+  assert.equal(parse?.feet[0]?.rule, "الطي");
+  assert.equal(parse?.feet[0]?.footPosition, 1);
+  assert.equal(parse?.feet[2]?.rule, "سالمة", "the second Mustafilun is never changed in the full form");
+  assert.equal(ajuzSameTayy.candidates.length, 0, "Tayy remains restricted to the sadr by the cited source");
+
+  const normalPattern = base + failun + base + khabn;
+  const normalSadr = identifyMeters(scan(normalPattern), { meter: "basit", role: "arud" });
+  const normalAjuz = identifyMeters(scan(normalPattern), { meter: "basit", role: "darb" });
+  assert.equal(normalSadr.candidates[0]?.parses[0]?.feet[2]?.rule, "سالمة");
+  assert.equal(normalAjuz.candidates[0]?.parses[0]?.feet[2]?.rule, "سالمة");
 });
 
-test("majzu Basit keeps the cut arud, sound/mudhayyal/cut darb and compound ending distinct", () => {
+test("majzu Basit has separate sound-arud and cut-arud cadence families", () => {
   const base = FOOT_CATALOG.mustafilun.pattern;
   const middle = FOOT_CATALOG.failun.pattern;
   const simpleCut = base.slice(0, -2) + "0";
-  const compoundCut = FOOT_CATALOG.faulun.pattern;
   const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
   const cutArud = identifyMeters(scan(base + middle + simpleCut), { meter: "basit-majzu", role: "arud" });
   const cutDarb = identifyMeters(scan(base + middle + simpleCut), { meter: "basit-majzu", role: "darb" });
-  const compoundDarb = identifyMeters(scan(base + middle + compoundCut), { meter: "basit-majzu", role: "darb" });
   const soundDarb = identifyMeters(scan(base + middle + base), { meter: "basit-majzu", role: "darb" });
   const mudhayyalDarb = identifyMeters(scan(base + middle + base + "0"), { meter: "basit-majzu", role: "darb" });
-  const arudCutParse = cutArud.candidates[0]?.parses[0];
-  const darbCutParse = cutDarb.candidates[0]?.parses[0];
-  const darbCompoundParse = compoundDarb.candidates[0]?.parses[0];
-  const darbSoundParse = soundDarb.candidates[0]?.parses[0];
-  const darbMudhayyalParse = mudhayyalDarb.candidates[0]?.parses[0];
-  assert.equal(arudCutParse?.feet.length, 3);
-  assert.equal(arudCutParse?.feet.at(-1)?.rule, "القطع");
-  assert.equal(darbCutParse?.feet.at(-1)?.rule, "القطع");
-  assert.equal(darbCompoundParse?.feet.at(-1)?.rule, "الخبن والقطع");
-  assert.equal(darbSoundParse?.feet.at(-1)?.rule, "سالمة");
-  assert.equal(darbMudhayyalParse?.feet.at(-1)?.rule, "التذييل");
-  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbCutParse), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbCompoundParse), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbSoundParse), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(arudCutParse, darbMudhayyalParse), false);
+  const cutArudParse = cutArud.candidates[0]?.parses[0];
+  const cutDarbParse = cutDarb.candidates[0]?.parses[0];
+  const soundDarbParse = soundDarb.candidates[0]?.parses[0];
+  const mudhayyalDarbParse = mudhayyalDarb.candidates[0]?.parses[0];
+  assert.equal(cutArudParse?.feet.at(-1)?.actualName, "مَفْعُولُنْ");
+  assert.equal(cutDarbParse?.feet.at(-1)?.rule, "القطع");
+  assert.equal(soundDarbParse?.feet.at(-1)?.rule, "سالمة");
+  assert.equal(mudhayyalDarbParse?.feet.at(-1)?.rule, "التذييل");
+  assert.equal(areBasitMajzuCadenceParsesCompatible(cutArudParse, cutDarbParse), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(cutArudParse, soundDarbParse), false);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(cutArudParse, mudhayyalDarbParse), false);
   const soundArud = identifyMeters(scan(base + middle + base), { meter: "basit-majzu", role: "arud" });
-  assert.equal(areBasitMajzuCadenceParsesCompatible(
-    soundArud.candidates[0]?.parses[0], darbMudhayyalParse
-  ), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(soundArud.candidates[0]?.parses[0], soundDarbParse), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(soundArud.candidates[0]?.parses[0], mudhayyalDarbParse), true);
+});
+
+test("Mukhalla Basit is a separate three-foot form with Faulun fixed in both endings", () => {
+  const base = FOOT_CATALOG.mustafilun.pattern;
+  const failun = FOOT_CATALOG.failun.pattern;
+  const faulun = FOOT_CATALOG.faulun.pattern;
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const line = base + failun + faulun;
+  const sadr = identifyMeters(scan(line), { meter: "basit-mukhalla", role: "arud" });
+  const ajuz = identifyMeters(scan(line), { meter: "basit-mukhalla", role: "darb" });
+  const sadrParse = sadr.candidates[0]?.parses[0];
+  const ajuzParse = ajuz.candidates[0]?.parses[0];
+  assert.ok(sadrParse && ajuzParse);
+  assert.equal(sadrParse.feet.at(-1)?.actual, faulun);
+  assert.equal(ajuzParse.feet.at(-1)?.actual, faulun);
+  assert.equal(areBasitMukhallaCadenceParsesCompatible(sadrParse, ajuzParse), true);
+  const brokenEnding = { feet: [...ajuzParse.feet.slice(0, -1), { footKey: "faulun", rule: "القطع", actual: faulun }] };
+  assert.equal(areBasitMukhallaCadenceParsesCompatible(sadrParse, brokenEnding), false);
 });
 test("learned rules cannot bypass contextual-only restrictions in the hazaj", () => {
   const base = FOOT_CATALOG.mafailun.pattern;
