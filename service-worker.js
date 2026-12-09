@@ -1,4 +1,5 @@
-/* v485 refreshes the offline shell after the full Ramal source matrix, maqsur naming and tasri witness correction.
+/* v486 refreshes the offline shell after full Ramal scansion and source evidence corrections.
+ * v485 refreshes the offline shell after the full Ramal source matrix, maqsur naming and tasri witness correction.
  * v484 refreshes the offline app-shell after pairing the full Ramal arud and darb according to source examples.
  * v483 refreshes the offline app-shell after completing the full Ramal cadence matrix and tasri handling.
  * v482 rebuilds the offline app-shell cache after fixing final tanween-alif rendering in the prosody letter guide.
@@ -90,7 +91,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v485';
+const CACHE_NAME='anwar-shell-2026-12-09-v486';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
