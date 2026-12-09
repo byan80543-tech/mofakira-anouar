@@ -79,23 +79,32 @@ test("fully vocalized foot is scanned to its expected binary pattern", () => {
   assert.equal(result.pattern, "1110110");
 });
 
-test("Basit scansion elides the final madd before the connected wasl article", () => {
-  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
-  const result = scanHemistich(line, { pauseAtEnd: false });
+test("Basit accepts fathatan written after its final alif and pauses on the moving rhyme rawi", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
+  const result = scanHemistich(line, { pauseAtEnd: true });
   const expected = "10101101011010101101010";
-  assert.equal(result.ready, true);
-  assert.equal(result.pattern, expected);
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.pattern, expected.slice(0, -2) + "0",
+    "the base pattern records the stop on the final moving rawi");
+  assert.ok(result.readings.some(reading => reading.mode === "ishba" && reading.pattern === expected),
+    "the rhyme's damma is extended in its matching prosodic reading to the requested final 10");
+  assert.deepEqual(result.trace.slice(-1).map(unit => [unit.bit, unit.reason, unit.letter]), [
+    ["0", "pause-sukun", "ن"]
+  ]);
+  const connected = scanHemistich(line, { pauseAtEnd: false });
+  assert.equal(connected.pattern, expected.slice(0, -1),
+    "without the rhyme pause, the final damma remains a moving unit");
   assert.ok(result.trace.some(unit =>
     unit.reason === "madd-dropped-before-wasl-article"
       && unit.bit === null
       && unit.letter === "ا"
       && unit.wordIndex === 1
   ));
+  assert.ok(result.trace.some(unit => unit.reason === "tanween-vowel" && unit.letter === "ر"),
+    "fathatan typed after the alif must attach acoustically to the preceding ra");
+  assert.ok(result.trace.some(unit => unit.reason === "silent-tanween-alif" && unit.letter === "ا"));
 
-  const darb = identifyMeters(
-    { ready: true, pattern: result.pattern, readings: [{ mode: "given", pattern: result.pattern }] },
-    { meter: "basit", role: "darb" }
-  );
+  const darb = identifyMeters(result, { meter: "basit", role: "darb" });
   assert.ok(darb.candidates.some(candidate =>
     candidate.key === "basit"
       && candidate.parses.some(parse =>
@@ -626,10 +635,10 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
 });
 
-test("the supplied Basit line keeps cut arud when both explicit endings share the same written rhyme", () => {
-  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
-  const tasri = assessBasitTasriRhyme("إِنْسَانٌ", "إِنْسَانٌ");
-  assert.equal(tasri.status, "matching-written-tail");
+test("the supplied Basit line keeps cut arud when both dammated endings share the same written rhyme", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
+  const tasri = assessBasitTasriRhyme("إِنْسَانُ", "إِنْسَانُ");
+  assert.equal(tasri.status, "matching");
   assert.equal(tasri.compatible, true);
 
   const report = analyzePoem([[line, line]]);
