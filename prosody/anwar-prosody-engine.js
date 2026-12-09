@@ -203,7 +203,9 @@ const TRACE_EXPLANATIONS = Object.freeze({
   "sukun": "حرف ساكن بعلامة السكون.",
   "pause-sukun": "سُكّن آخر الشطر على قراءة الوقف.",
   "ishba-extension": "امتداد صوتي لحركة الروي في قراءة الإشباع.",
-  "silent-alif-al-fariqa": "ألف التفريق بعد واو الجماعة لا تُنطق."
+  "silent-alif-al-fariqa": "ألف التفريق بعد واو الجماعة لا تُنطق.",
+  "silent-tanween-alif": "ألف تنوين النصب رسمية لا تضيف صوتًا بعد نون التنوين أو زمنه.",
+  "haa-sila-extension": "صلة هاء الضمير بواو أو ياء مد عند وقوعها بين متحركين.",
 });
 
 function describeFoot(foot, index) {

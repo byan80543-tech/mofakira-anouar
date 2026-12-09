@@ -274,3 +274,18 @@ test("the production poem-analysis pipeline enables cut فَعْلُنْ only fo
     "the opening tasriʿ license must not leak into later verses"
   );
 });
+
+
+test("poem-level pipeline recognizes a fully vocalized majzu Mutaqarib witness", () => {
+  const report = analyzePoem([[
+    "بَلَى إِنَّ لِي سَيِّدًا",
+    "مَوَاهِبُهُ أَكْثَرُ"
+  ]]);
+
+  assert.equal(report.meterKey, "mutaqarib-majzu", report.message);
+  assert.equal(report.meter, "مجزوء المتقارب");
+  assert.equal(report.analyzedVerses, 1);
+  assert.equal(report.unmatchedVerses, 0);
+  const candidate = report.verses[0].analysis.candidates.find(item => item.key === "mutaqarib-majzu");
+  assert.ok(candidate, report.verses[0].analysis.message);
+});
