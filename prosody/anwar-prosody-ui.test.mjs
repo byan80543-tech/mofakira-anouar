@@ -102,22 +102,21 @@ test("bird click feedback is shared by the notebook and prosody page with local 
   const sound = await readFile(new URL("../anwar-bird-clicks.js", root), "utf8");
   const css = await readFile(new URL("../anwar-bird-clicks.css", root), "utf8");
   const worker = await readFile(new URL("../service-worker.js", root), "utf8");
-  const headers = await readFile(new URL("../_headers", root), "utf8");
-  assert.ok(rootHtml.includes("anwar-bird-clicks.js?v=20261209-1"));
-  assert.ok(rootHtml.includes("anwar-bird-clicks.css?v=20261209-1"));
-  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.js?v=20261209-1"));
-  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.css?v=20261209-1"));
+    assert.ok(rootHtml.includes("anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(rootHtml.includes("anwar-bird-clicks.css?v=20261209-2"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.css?v=20261209-2"));
   assert.ok(sound.includes("localStorage"));
   assert.ok(sound.includes("anwar:media-playing"));
+  assert.ok(sound.includes("AudioContext"));
+  assert.ok(sound.includes("createOscillator"));
+  assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(sound.includes("upload.wikimedia.org"));
   assert.ok(css.includes(".anwar-sound-control"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v457"));
-  assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-1"));
-  assert.ok(worker.includes("./anwar-bird-clicks.css?v=20261209-1"));
-  assert.ok(headers.includes("https://upload.wikimedia.org"));
-  assert.ok(rootHtml.includes("https://upload.wikimedia.org"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v458"));
+  assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(worker.includes("./anwar-bird-clicks.css?v=20261209-2"));
 });
 
 test("red binary units and word letters require an explicit confirmed break", async () => {
@@ -164,7 +163,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v457"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v458"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
