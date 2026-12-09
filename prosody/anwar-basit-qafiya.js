@@ -93,6 +93,7 @@ function classifyEnding(line) {
       rawi,
       radif,
       wasl: { letter: "ي", family: "ya", source: "ya-mutakallim" },
+      waslKnown: true,
       confidence: "clear",
       reason: "الياء ضمير متكلم متصل، فهي وصل بعد الروي ولا تُعامل هي نفسها رويًا."
     };
@@ -121,6 +122,9 @@ function classifyEnding(line) {
       : finalMarkRun.includes("\u064E")
         ? { letter: "ا", family: "alif", source: "fatha-isba-candidate" }
         : null;
+  // Missing final tashkeel is unknown, not proof that the rawi has no wasl.
+  // An explicit sukun, or an explicit vowel, is sufficient evidence either way.
+  const waslKnown = Boolean(wasl) || finalMarkRun.includes("\u0652");
 
   return {
     status: "identified",
@@ -128,6 +132,7 @@ function classifyEnding(line) {
     rawi,
     radif,
     ...(wasl ? { wasl } : {}),
+    waslKnown,
     confidence,
     reason: radif
       ? "سبق الروي حرف مد أو لين محتمل."
@@ -142,9 +147,16 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
   const ajuz = classifyEnding(ajuzLine);
   if (sadr.status === "identified" && ajuz.status === "identified"
       && sadr.confidence !== "probable" && ajuz.confidence !== "probable") {
-    const same = sadr.rawi === ajuz.rawi
-      && sameRadifFamily(sadr.radif, ajuz.radif)
-      && sameWaslFamily(sadr.wasl, ajuz.wasl);
+    const sameCore = sadr.rawi === ajuz.rawi
+      && sameRadifFamily(sadr.radif, ajuz.radif);
+    if (!sameCore) {
+      return { status: "mismatch", compatible: false, confidence: "identified", sadr, ajuz };
+    }
+    // Tasriʿ must not infer a matching wasl from an unvocalized ending.
+    if (!sadr.waslKnown || !ajuz.waslKnown) {
+      return { status: "uncertain-wasl", compatible: false, confidence: "uncertain", sadr, ajuz };
+    }
+    const same = sameWaslFamily(sadr.wasl, ajuz.wasl);
     return {
       status: same ? "matching" : "mismatch",
       compatible: same,
@@ -212,7 +224,13 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
   const rawiMismatch = identified.some(item => item.rawi !== first.rawi);
   const radifPresenceMismatch = identified.some(item => Boolean(item.radif) !== Boolean(first.radif));
   const radifFamilyMismatch = identified.some(item => !sameRadifFamily(item.radif, first.radif));
-  const waslMismatch = identified.some(item => !sameWaslFamily(item.wasl, first.wasl));
+  const waslKnownCount = identified.filter(item => item.waslKnown === true).length;
+  const mixedWaslEvidence = waslKnownCount > 0 && waslKnownCount < identified.length;
+  const allWaslKnown = waslKnownCount === identified.length;
+  // Compare wasl only when every ending supplies enough evidence. Unmarked
+  // movement must never be treated as a confirmed absence of wasl.
+  const waslMismatch = allWaslKnown
+    && identified.some(item => !sameWaslFamily(item.wasl, first.wasl));
   const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch || waslMismatch;
 
   // Radif is compulsory for the cut full-Basit darb only. It is not
@@ -223,6 +241,7 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
     && identified.some(item => !item.radif);
 
   const consistent = !poemMismatch && !darbMismatch;
+  const waslNeedsReview = consistent && mixedWaslEvidence;
   const message = rawiMismatch
     ? "اختلف حرف الروي الظاهر بين أواخر الأبيات؛ راجع القافية."
     : radifPresenceMismatch
@@ -230,17 +249,22 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
       : radifFamilyMismatch
         ? "اختلف نوع الردف؛ الألف لا تتناوب مع الواو أو الياء، بينما قد تتعاقب الواو والياء."
         : waslMismatch
-          ? "اختلف وصل الروي أو حركة إشباعه؛ راجع حركة الروي في أواخر الأبيات."
+          ? "اختلف وصل الروي أو حركة إشباعه مع ثبوت الضبط؛ راجع حركة الروي في أواخر الأبيات."
           : darbMismatch
-          ? "الضرب المقطوع فَعْلُنْ يقتضي ردفًا قبل الروي، ولم يظهر الردف في كل أواخر الأبيات."
-          : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
+            ? "الضرب المقطوع فَعْلُنْ يقتضي ردفًا قبل الروي، ولم يظهر الردف في كل أواخر الأبيات."
+            : waslNeedsReview
+              ? "اتسق الروي والردف الظاهران، لكن حركة الروي غير مضبوطة في بعض الأبيات؛ لا يمكن الجزم باتساق الوصل."
+              : waslKnownCount === 0
+                ? "اتسق الروي والردف الظاهران؛ لم يتوفر ضبط حركة الروي للحكم على الوصل."
+                : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
 
   return {
-    status: consistent ? "consistent" : "inconsistent",
-    consistent,
+    status: waslNeedsReview ? "uncertain" : consistent ? "consistent" : "inconsistent",
+    consistent: waslNeedsReview ? null : consistent,
     rawi: rawiMismatch ? null : first.rawi,
     radif: radifPresenceMismatch || radifFamilyMismatch ? "mixed"
       : first.radif ? first.radif.family : "absent",
+    waslStatus: mixedWaslEvidence ? "partial" : allWaslKnown ? "confirmed" : "unmarked",
     expectedRadif: expectedRadif === null ? "unconstrained" : expectedRadif ? "present" : "absent",
     endings,
     message
