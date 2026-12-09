@@ -75,9 +75,10 @@
  * v453 refreshes the offline prosody shell after the source-backed Tawil hashw and cadence corrections.
  * v454 refreshes the single-line scansion, confirmed-break highlighting, and local percussion controls.
  * v455 rebuilds the shell after the final prosody engine and page wording updates.
+ * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v455';
+const CACHE_NAME='anwar-shell-2026-12-09-v456';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -93,6 +94,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
+ './prosody/anwar-prosody-voices.js',
  './prosody/anwar-poem-input.js',
  './prosody/anwar-poem-text.js',
  './prosody/anwar-poem-layout.js',

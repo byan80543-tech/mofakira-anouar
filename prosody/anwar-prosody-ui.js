@@ -2,6 +2,13 @@ import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { parsePoemText } from "./anwar-poem-text.js";
+import {
+  PROSODY_VOICE_PRESETS,
+  listProsodyVoiceClips,
+  getProsodyVoiceClip,
+  saveProsodyVoiceClip,
+  deleteProsodyVoiceClip
+} from "./anwar-prosody-voices.js";
 
 const poemText = document.querySelector("#poem-text");
 const results = document.querySelector("#analysis-results");
@@ -11,131 +18,205 @@ const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
 let analysisTimer = 0;
 let analysisSequence = 0;
-let selectedTapStyle = "sticks";
-let audioContext = null;
-let activeRhythmButton = null;
-let activeRhythmSources = [];
-let rhythmStopTimer = 0;
+const meterVoiceClips = new Map();
+const meterVoiceButtons = new Map();
+let activeVoiceButton = null;
+let activeVoiceKey = null;
+let activeVoiceObjectUrl = null;
+let selectedVoicePreset = "natural";
+const voiceAudio = document.createElement("audio");
+voiceAudio.preload = "none";
 
-function stopMeterRhythm() {
-  window.clearTimeout(rhythmStopTimer);
-  rhythmStopTimer = 0;
-  for (const source of activeRhythmSources) {
-    try { source.stop(); } catch {}
-    try { source.disconnect(); } catch {}
-  }
-  activeRhythmSources = [];
-  if (activeRhythmButton) {
-    activeRhythmButton.textContent = "▶";
-    activeRhythmButton.setAttribute("aria-pressed", "false");
-    activeRhythmButton.setAttribute("aria-label", "تشغيل نقرات بحر " + activeRhythmButton.dataset.meterName);
-    activeRhythmButton = null;
-  }
+function resetVoiceButton(button) {
+  if (!button) return;
+  button.textContent = "▶";
+  button.setAttribute("aria-pressed", "false");
+  button.setAttribute("aria-label", "تشغيل الإنشاد المسجل");
 }
 
-function syllableDurations(pattern) {
-  const durations = [];
-  for (let index = 0; index < pattern.length; index += 1) {
-    if (pattern[index] !== "1") continue;
-    if (pattern[index + 1] === "0") {
-      durations.push(2);
-      index += 1;
-    } else {
-      durations.push(1);
-    }
+function stopMeterVoice() {
+  voiceAudio.pause();
+  try { voiceAudio.currentTime = 0; } catch {}
+  if (activeVoiceObjectUrl) {
+    URL.revokeObjectURL(activeVoiceObjectUrl);
+    activeVoiceObjectUrl = null;
   }
-  return durations;
+  resetVoiceButton(activeVoiceButton);
+  activeVoiceButton = null;
+  activeVoiceKey = null;
 }
 
-function playPercussionTap(context, startAt, style) {
-  const isDaf = style === "daf";
-  const duration = isDaf ? 0.12 : 0.032;
-  const frameCount = Math.max(1, Math.ceil(context.sampleRate * duration));
-  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
-  const samples = buffer.getChannelData(0);
-  const decayPower = isDaf ? 2.3 : 5.5;
-  let seed = (Math.floor(startAt * 100000) | 1) >>> 0;
-  for (let index = 0; index < frameCount; index += 1) {
-    const decay = Math.pow(1 - index / frameCount, decayPower);
-    seed = (seed * 48271) % 2147483647;
-    samples[index] = (seed / 1073741823.5 - 1) * decay;
+voiceAudio.addEventListener("ended", () => {
+  resetVoiceButton(activeVoiceButton);
+  activeVoiceButton = null;
+  activeVoiceKey = null;
+  if (activeVoiceObjectUrl) {
+    URL.revokeObjectURL(activeVoiceObjectUrl);
+    activeVoiceObjectUrl = null;
   }
+});
+voiceAudio.addEventListener("error", stopMeterVoice);
 
-  const noise = context.createBufferSource();
-  noise.buffer = buffer;
-  const filter = context.createBiquadFilter();
-  filter.type = isDaf ? "lowpass" : "highpass";
-  filter.frequency.setValueAtTime(isDaf ? 760 : 2300, startAt);
-  const envelope = context.createGain();
-  envelope.gain.setValueAtTime(0.0001, startAt);
-  envelope.gain.exponentialRampToValueAtTime(isDaf ? 0.28 : 0.17, startAt + 0.003);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-  noise.connect(filter);
-  filter.connect(envelope);
-  envelope.connect(context.destination);
-  noise.start(startAt);
-  noise.stop(startAt + duration);
-  activeRhythmSources.push(noise);
+window.addEventListener("pagehide", stopMeterVoice);
 
-  if (isDaf) {
-    const membrane = context.createOscillator();
-    const membraneGain = context.createGain();
-    membrane.type = "sine";
-    membrane.frequency.setValueAtTime(112, startAt);
-    membrane.frequency.exponentialRampToValueAtTime(58, startAt + 0.09);
-    membraneGain.gain.setValueAtTime(0.0001, startAt);
-    membraneGain.gain.exponentialRampToValueAtTime(0.13, startAt + 0.006);
-    membraneGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.105);
-    membrane.connect(membraneGain);
-    membraneGain.connect(context.destination);
-    membrane.start(startAt);
-    membrane.stop(startAt + 0.11);
-    activeRhythmSources.push(membrane);
-  }
+function applyVoicePreset() {
+  const preset = PROSODY_VOICE_PRESETS[selectedVoicePreset] || PROSODY_VOICE_PRESETS.natural;
+  voiceAudio.playbackRate = preset.playbackRate;
+  // Disabling pitch preservation makes playbackRate act as a simple voice
+  // transposition. It uses the actual recording and does not synthesize speech.
+  voiceAudio.preservesPitch = false;
+  voiceAudio.webkitPreservesPitch = false;
+  voiceAudio.mozPreservesPitch = false;
 }
 
-async function playMeterRhythm(button, meter) {
-  if (activeRhythmButton === button) {
-    stopMeterRhythm();
+async function playMeterVoice(button, meter) {
+  if (activeVoiceButton === button && !voiceAudio.paused) {
+    stopMeterVoice();
     return;
   }
-  stopMeterRhythm();
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) {
-    button.title = "الصوت الإيقاعي غير متاح في هذا المتصفح";
+  const clip = meterVoiceClips.get(meter.key);
+  if (!clip?.blob) {
+    button.title = "لا يوجد تسجيل مأذون محفوظ لهذا البحر على هذا الجهاز.";
     return;
   }
 
-  const pattern = (meter.feet || [])
-    .map(key => FOOT_CATALOG[key]?.pattern || "")
-    .join("");
-  const durations = syllableDurations(pattern);
-  if (!durations.length) {
-    button.title = "لا يتوفر نمط إيقاعي لهذا القالب";
-    return;
-  }
-
+  stopMeterVoice();
   try {
-    audioContext ||= new AudioContextClass();
-    if (audioContext.state === "suspended") await audioContext.resume();
-    let startAt = audioContext.currentTime + 0.045;
-    const rhythmStart = startAt;
-    for (const units of durations) {
-      playPercussionTap(audioContext, startAt, selectedTapStyle);
-      startAt += 0.19 * units;
-    }
-    activeRhythmButton = button;
+    activeVoiceObjectUrl = URL.createObjectURL(clip.blob);
+    voiceAudio.src = activeVoiceObjectUrl;
+    applyVoicePreset();
+    await voiceAudio.play();
+    activeVoiceButton = button;
+    activeVoiceKey = meter.key;
     button.textContent = "■";
     button.setAttribute("aria-pressed", "true");
-    button.setAttribute("aria-label", "إيقاف نقرات بحر " + meter.name);
-    rhythmStopTimer = window.setTimeout(stopMeterRhythm, Math.ceil((startAt - rhythmStart) * 1000) + 180);
+    button.setAttribute("aria-label", "إيقاف إنشاد بحر " + meter.name);
+    button.title = "إيقاف إنشاد بحر " + meter.name;
   } catch {
-    stopMeterRhythm();
-    button.title = "تعذر تشغيل النقرات على هذا الجهاز";
+    stopMeterVoice();
+    button.title = "تعذر تشغيل هذا التسجيل على الجهاز.";
   }
 }
 
-window.addEventListener("pagehide", stopMeterRhythm);
+async function loadMeterVoiceClips() {
+  try {
+    const clips = await listProsodyVoiceClips();
+    meterVoiceClips.clear();
+    for (const clip of clips) {
+      if (!clip?.meterKey || !clip.blob) continue;
+      meterVoiceClips.set(clip.meterKey, clip);
+      const button = meterVoiceButtons.get(clip.meterKey);
+      if (button) {
+        button.disabled = false;
+        button.title = "تشغيل التسجيل المحفوظ لهذا البحر";
+        button.setAttribute("aria-label", "تشغيل إنشاد بحر " + (button.dataset.meterName || ""));
+      }
+      const status = document.querySelector('[data-voice-status-for="' + clip.meterKey + '"]');
+      if (status) status.textContent = "تسجيل محفوظ محليًا: " + clip.fileName;
+      const remove = document.querySelector('[data-voice-remove-for="' + clip.meterKey + '"]');
+      if (remove) remove.hidden = false;
+    }
+  } catch {
+    const status = document.querySelector("#meter-voice-status");
+    if (status) status.textContent = "التخزين الصوتي المحلي غير متاح في هذا المتصفح.";
+  }
+}
+
+function renderMeterVoiceImport(meter, playButton) {
+  const details = element("details", "voice-import");
+  const summary = element("summary", "", "إضافة تسجيل لهذا البحر");
+  const panel = element("div", "voice-import-panel");
+  const consentLabel = element("label", "voice-import-consent");
+  const consent = document.createElement("input");
+  consent.type = "checkbox";
+  consent.required = true;
+  const consentText = document.createElement("span");
+  consentText.textContent = "أملك هذا التسجيل أو لدي إذن صريح بتعديله واستخدامه.";
+  consentLabel.append(consent, consentText);
+
+  const attribution = document.createElement("input");
+  attribution.type = "text";
+  attribution.className = "voice-attribution";
+  attribution.placeholder = "اسم المؤدي أو مصدر الإذن / الترخيص";
+  attribution.autocomplete = "off";
+  attribution.maxLength = 180;
+  attribution.setAttribute("aria-label", "مصدر الإذن بالتسجيل");
+
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac,.flac";
+  file.className = "voice-file";
+  file.setAttribute("aria-label", "اختر تسجيلًا صوتيًا");
+
+  const actions = element("div", "voice-import-actions");
+  const save = element("button", "voice-save", "حفظ التسجيل على هذا الجهاز");
+  save.type = "button";
+  save.disabled = true;
+  const remove = element("button", "voice-remove", "حذف التسجيل");
+  remove.type = "button";
+  remove.dataset.voiceRemoveFor = meter.key;
+  remove.hidden = !meterVoiceClips.has(meter.key);
+  const status = element("p", "voice-import-status", meterVoiceClips.has(meter.key)
+    ? "يوجد تسجيل محفوظ محليًا لهذا البحر."
+    : "لا يوجد تسجيل مضاف لهذا البحر بعد.");
+  status.dataset.voiceStatusFor = meter.key;
+  const updateSaveState = () => {
+    save.disabled = !(consent.checked && file.files?.length && attribution.value.trim().length >= 2);
+  };
+  consent.addEventListener("change", updateSaveState);
+  attribution.addEventListener("input", updateSaveState);
+  file.addEventListener("change", updateSaveState);
+
+  save.addEventListener("click", async () => {
+    const selectedFile = file.files?.[0];
+    if (!selectedFile || !consent.checked) return;
+    save.disabled = true;
+    status.textContent = "جارٍ حفظ التسجيل محليًا…";
+    try {
+      await saveProsodyVoiceClip({
+        meterKey: meter.key,
+        file: selectedFile,
+        permissionConfirmed: consent.checked,
+        attribution: attribution.value
+      });
+      const savedClip = await getProsodyVoiceClip(meter.key);
+      meterVoiceClips.set(meter.key, savedClip);
+      playButton.disabled = false;
+      playButton.title = "تشغيل التسجيل المحفوظ لهذا البحر";
+      playButton.setAttribute("aria-label", "تشغيل إنشاد بحر " + meter.name);
+      remove.hidden = false;
+      file.value = "";
+      status.textContent = "حُفظ التسجيل على هذا الجهاز فقط. لم يُرفع إلى خادم.";
+    } catch (error) {
+      status.textContent = error?.message || "تعذر حفظ التسجيل المحلي.";
+    } finally {
+      updateSaveState();
+    }
+  });
+
+  remove.addEventListener("click", async () => {
+    remove.disabled = true;
+    try {
+      if (activeVoiceKey === meter.key) stopMeterVoice();
+      await deleteProsodyVoiceClip(meter.key);
+      meterVoiceClips.delete(meter.key);
+      playButton.disabled = true;
+      playButton.title = "لا يوجد تسجيل محفوظ لهذا البحر.";
+      playButton.setAttribute("aria-label", "لا يوجد تسجيل لبحر " + meter.name);
+      remove.hidden = true;
+      status.textContent = "حُذف التسجيل المحلي.";
+    } catch (error) {
+      status.textContent = error?.message || "تعذر حذف التسجيل المحلي.";
+    } finally {
+      remove.disabled = false;
+    }
+  });
+
+  panel.append(consentLabel, attribution, file, actions, status);
+  actions.append(save, remove);
+  details.append(summary, panel);
+  return details;
+}
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -328,27 +409,27 @@ function renderMeterLibrary() {
   const search = document.querySelector("#meter-search");
   const tools = grid.parentElement.querySelector(".library-tools");
   grid.replaceChildren();
+  meterVoiceButtons.clear();
 
-  const soundModes = element("div", "meter-sound-modes");
-  soundModes.setAttribute("role", "group");
-  soundModes.setAttribute("aria-label", "اختيار آلة النقر الإيقاعي");
-  [
-    { key: "sticks", label: "الأعواد" },
-    { key: "daf", label: "الدف" }
-  ].forEach(mode => {
-    const button = element("button", "meter-sound-mode", mode.label);
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(selectedTapStyle === mode.key));
-    button.addEventListener("click", () => {
-      selectedTapStyle = mode.key;
-      stopMeterRhythm();
-      for (const choice of soundModes.querySelectorAll("button")) {
-        choice.setAttribute("aria-pressed", String(choice === button));
-      }
-    });
-    soundModes.append(button);
+  const presetRow = element("div", "voice-preset-row");
+  const presetLabel = element("label", "", "تغيير نبرة المنشد");
+  presetLabel.htmlFor = "meter-voice-preset";
+  const preset = document.createElement("select");
+  preset.id = "meter-voice-preset";
+  preset.className = "voice-preset";
+  for (const [key, option] of Object.entries(PROSODY_VOICE_PRESETS)) {
+    const item = document.createElement("option");
+    item.value = key;
+    item.textContent = option.label;
+    preset.append(item);
+  }
+  preset.value = selectedVoicePreset;
+  preset.addEventListener("change", () => {
+    selectedVoicePreset = Object.hasOwn(PROSODY_VOICE_PRESETS, preset.value) ? preset.value : "natural";
+    applyVoicePreset();
   });
-  tools.append(soundModes);
+  presetRow.append(presetLabel, preset);
+  tools.append(presetRow);
 
   for (const meter of METER_CATALOG) {
     const tile = element("div", "meter-tile");
@@ -363,12 +444,17 @@ function renderMeterLibrary() {
 
     const play = element("button", "meter-play", "▶");
     play.type = "button";
+    play.disabled = true;
+    play.dataset.meterKey = meter.key;
     play.dataset.meterName = meter.name;
     play.setAttribute("aria-pressed", "false");
-    play.setAttribute("aria-label", "تشغيل نقرات بحر " + meter.name);
-    play.title = "تشغيل نقرات بحر " + meter.name;
-    play.addEventListener("click", () => { void playMeterRhythm(play, meter); });
+    play.setAttribute("aria-label", "لا يوجد تسجيل لبحر " + meter.name);
+    play.title = "لا يوجد تسجيل مأذون محفوظ لهذا البحر على هذا الجهاز.";
+    play.addEventListener("click", () => { void playMeterVoice(play, meter); });
+    meterVoiceButtons.set(meter.key, play);
     tile.append(play);
+
+    copy.append(renderMeterVoiceImport(meter, play));
     grid.append(tile);
   }
 
@@ -378,6 +464,8 @@ function renderMeterLibrary() {
       tile.hidden = query.length > 0 && !tile.dataset.search.includes(query);
     }
   });
+
+  void loadMeterVoiceClips();
 }
 
 function resetDashboard() {
