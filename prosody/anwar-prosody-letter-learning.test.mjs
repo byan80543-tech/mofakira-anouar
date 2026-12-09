@@ -76,6 +76,34 @@ test("silent plural alif is shown as written but not pronounced", () => {
   assert.equal(alif.state, "silent");
 });
 
+test("fathatan carrier alif is silent while the final tanweened consonant displays 01", () => {
+  for (const spelling of ["صَبْرًا", "صَبْراً"]) {
+    const words = buildLetterScansion(scanHemistich(spelling, { pauseAtEnd: false })).words;
+    const tokens = words[0].tokens;
+    const tanweenedConsonant = tokens.at(-2);
+    const carrierAlif = tokens.at(-1);
+
+    assert.equal(tanweenedConsonant.bits, "01", spelling);
+    assert.equal(tanweenedConsonant.state, "mapped", spelling);
+    assert.equal(carrierAlif.letter, "ا", spelling);
+    assert.equal(carrierAlif.bits, "—", spelling);
+    assert.equal(carrierAlif.state, "silent", spelling);
+  }
+});
+
+test("tanween alif behaves consistently in the middle of a multiword hemistich", () => {
+  const words = buildLetterScansion(
+    scanHemistich("صَبْرًا غَدًا عَهْدًا", { pauseAtEnd: false })
+  ).words;
+
+  assert.equal(words.length, 3);
+  for (const word of words) {
+    assert.equal(word.tokens.at(-2).bits, "01", word.text);
+    assert.equal(word.tokens.at(-1).bits, "—", word.text);
+    assert.equal(word.tokens.at(-1).state, "silent", word.text);
+  }
+});
+
 test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
   const tokens = tokensFor("وَالشَّمْسُ");
   const alif = tokens.find(token => token.letter === "ا");
