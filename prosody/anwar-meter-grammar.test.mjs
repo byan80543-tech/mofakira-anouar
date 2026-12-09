@@ -233,7 +233,7 @@ test("legacy rule table never claims book verification without page-level eviden
           assert.ok(record, meterKey + "/" + location + "/" + footKey + "/" + rule);
           if (record.evidenceIds?.length) {
             assert.ok(record.sourceIds.length > 0);
-            assert.ok(["source-attested-pending-specialist-review", "source-attested-needs-half-line-context", "source-disputed-contextual"].includes(record.status));
+            assert.ok(["source-attested-pending-specialist-review", "source-attested-pending-scan-cross-check", "source-attested-needs-half-line-context", "source-disputed-contextual"].includes(record.status));
           } else {
             assert.equal(record.status, "provisional-pending-seven-book-verification");
             assert.deepEqual(record.sourceIds, []);
@@ -459,4 +459,18 @@ test("mutaqarib kharm forms are source-linked and remain distinct from ordinary 
   assert.ok(tharm.evidenceIds.includes("qistas-mutaqarib-kharm-thalm-tharm"));
   assert.ok(PROSODY_STUDY_ENTRIES.some(entry => entry.id === "ateeq-mutaqarib-kharm-opening"));
   assert.ok(PROSODY_STUDY_ENTRIES.some(entry => entry.id === "qistas-mutaqarib-kharm-thalm-tharm"));
+});
+
+test("Qistas adds a contextual majzu cadence: abtar arud paired only with deleted darb", () => {
+  const license = getMeterRuleLicense("mutaqarib-majzu", "arud", "faulun", "البتر");
+  assert.ok(license);
+  assert.equal(license.status, "source-attested-pending-scan-cross-check");
+  assert.ok(license.sourceIds.includes("al-qistas-fi-ilm-al-arud"));
+  assert.ok(license.evidenceIds.includes("qistas-mutaqarib-majzu-abtar-arud-mahdhuf-darb"));
+  const matrix = getMeterCadenceMatrixEntry("mutaqarib-majzu", "مجزوء")[0];
+  assert.ok(matrix.arud.some(item => item.rule === "البتر"));
+  assert.ok(matrix.notes.some(note => note.includes("محذوف الضرب")));
+  assert.ok(PROSODY_STUDY_ENTRIES.some(entry =>
+    entry.id === "qistas-mutaqarib-majzu-abtar-arud-mahdhuf-darb"
+  ));
 });
