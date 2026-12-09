@@ -38,7 +38,6 @@ function classifyEnding(line) {
 
   const letters = token.letters;
   let rawiIndex = letters.length - 1;
-  let wasl = null;
   let confidence = "clear";
 
   // A final هاء may be the rawi itself, or a وصل suffix. If it follows a
