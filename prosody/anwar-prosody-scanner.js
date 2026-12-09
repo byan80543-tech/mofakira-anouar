@@ -1069,7 +1069,7 @@ export function areRamalFullCadenceParsesCompatible(arudParse, darbParse, option
   const darbRule = finalFootRule(darbParse);
   if (arudRule === "سالمة") return options.allowTasri === true && darbRule === "سالمة";
   if (arudRule === "الحذف") {
-    return ["سالمة", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
+    return ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
   }
   if (arudRule === "الحذف والخبن") return darbRule === "الحذف والخبن";
   return false;
