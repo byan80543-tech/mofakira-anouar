@@ -6,16 +6,16 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.6.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.7.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: الخرم والثلم والثرم (ص 190)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
-  { bookId: "al-qistas-fi-ilm-al-arud", status: "transcription-cross-checked-scan-pending", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الهزج", "الرجز", "الرمل", "السريع", "المنسرح", "الخفيف", "المضارع", "المقتضب", "المجتث", "المتقارب", "الركض"], pending: ["مقابلة مواضع التفريغ النصي بالنسخة المصورة صفحةً صفحة، وتثبيت أرقام الصفحات المطبوعة", "مراجعة جميع أبيات الشواهد والتدريبات والقافية على الصور", "تسوية الخلافات المنقولة بعد قراءة سياقها الكامل"] }
+  { bookId: "al-qistas-fi-ilm-al-arud", status: "transcription-cross-checked-scan-pending", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الهزج", "الرجز", "الرمل", "السريع", "المنسرح", "الخفيف", "المضارع", "المقتضب", "المجتث", "المتقارب", "المتقارب: فروع فعولن والثلم والثرم", "الركض"], pending: ["مقابلة مواضع التفريغ النصي بالنسخة المصورة صفحةً صفحة، وتثبيت أرقام الصفحات المطبوعة", "مراجعة جميع أبيات الشواهد والتدريبات والقافية على الصور", "تسوية الخلافات المنقولة بعد قراءة سياقها الكامل"] }
 ]);
 
 const clone = value => typeof structuredClone === "function"
@@ -570,6 +570,32 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: [qistas],
     evidence: "باب المتقارب وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
     reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-mutaqarib-kharm-thalm-tharm",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "printed-page", page: 32, section: "فروع فعولن: الثلم والثرم" },
+    topicIds: ["meters", "positions", "zihafat", "ilal"],
+    meterKey: "mutaqarib",
+    claim: "يفصل المصدر صورتَي الخرم في فعولن: خرم السالمة يسمى الثلم، فتصير عولن وترد إلى فعلن؛ وخرم المقبوضة يسمى الثرم، فتصير عول. وهما اسمان لصورتين مخصوصتين من الخرم، لا ترخيص عام بتغيير أي تفعيلة.",
+    scope: { forms: ["تام", "مجزوء"], foot: "فعولن", position: "first-foot-of-first-hemistich", changes: ["الثلم", "الثرم"], thalm: "خرم فعولن السالمة: عولن", tharm: "خرم فعولن المقبوضة: عول", restriction: "افتتاح صدر البيت فقط" },
+    sourceUrls: ["https://ablibrary.net/book_content/b/18608/32?lang=ar"],
+    evidence: "القسطاس في علم العروض، صفحة 32، تفريع فعولن وشرح الثلم والثرم.",
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-mutaqarib-kharm-opening",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 190, section: "الخرم في فعولن" },
+    topicIds: ["meters", "positions", "zihafat", "ilal"],
+    meterKey: "mutaqarib",
+    claim: "يعرّف المصدر الخرم بإسقاط أول متحرك من الوتد المجموع في أول البيت، ويذكر المتقارب ضمن البحور التي يدخلها. فإذا وقع في فعولن السالمة صارت عولن وتنقل إلى فعلن؛ ويخص موضع المتقارب المذكور بصدر المصراع الأول، فلا يعمم على أول العجز أو جميع الحشو.",
+    scope: { form: ["تام", "مجزوء"], foot: "فعولن", position: "first-foot-of-first-hemistich", change: "الثلم", rawOutput: "عولن", normalizedOutput: "فعلن", restriction: "صدر المصراع الأول" },
+    sourceUrls: ["https://www.islamarchive.cc/ketab_content/812/p-190"],
+    evidence: "علم العروض والقافية، عبد العزيز عتيق، الصفحة المطبوعة 190، باب الخرم.",
+    reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {
