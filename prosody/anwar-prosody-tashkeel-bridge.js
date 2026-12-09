@@ -20,14 +20,14 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
-const ARABIC_MARK = /^[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]$/u;
-const ARABIC_BASE_LETTER = /^\\p{L}$/u;
-const ARABIC_SCRIPT = /^\\p{Script=Arabic}$/u;
+const ARABIC_MARK = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
+const ARABIC_BASE_LETTER = /^\p{L}$/u;
+const ARABIC_SCRIPT = /^\p{Script=Arabic}$/u;
 const ARABIC_VOWEL_OR_SUKUN = new Set([
-  "\\u064B", "\\u064C", "\\u064D", "\\u064E",
-  "\\u064F", "\\u0650", "\\u0652"
+  "\u064B", "\u064C", "\u064D", "\u064E",
+  "\u064F", "\u0650", "\u0652"
 ]);
-const ARABIC_SHADDA = "\\u0651";
+const ARABIC_SHADDA = "\u0651";
 
 function isArabicBaseLetter(char) {
   return ARABIC_BASE_LETTER.test(char) && ARABIC_SCRIPT.test(char);
@@ -213,7 +213,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
       const uniqueAlternatives = new Map();
       for (const alternative of alternatives.sort((a, b) => b.score - a.score)) {
-        const key = alternative.suggestedSadr + "\\u0000" + alternative.suggestedAjuz;
+        const key = alternative.suggestedSadr + "\u0000" + alternative.suggestedAjuz;
         if (!uniqueAlternatives.has(key)) uniqueAlternatives.set(key, alternative);
       }
       result.meterGuidedAlternatives = [...uniqueAlternatives.values()].slice(0, 3);
