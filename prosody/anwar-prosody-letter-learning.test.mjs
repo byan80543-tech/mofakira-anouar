@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { scanHemistich } from "./anwar-prosody-scanner.js";
+import {
+  buildLetterScansion,
+  LETTER_SCANSION_EXAMPLES
+} from "./anwar-prosody-letter-learning.js";
+
+function tokensFor(text) {
+  const analysis = scanHemistich(text, { pauseAtEnd: false });
+  return buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+}
+
+test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
+  const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "01", "10"]);
+  assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
+});
+
+test("letter lesson legend teaches the same binary notation as the scanner", () => {
+  assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph]), [
+    ["0", "بْ"],
+    ["1", "بَ"],
+    ["1", "بُ"],
+    ["1", "بِ"],
+    ["01", "بَّ"],
+    ["10", "بٌ"]
+  ]);
+});
+
+test("silent plural alif is shown as written but not pronounced", () => {
+  const tokens = tokensFor("تَذْهَبُوا");
+  const waw = tokens.find(token => token.letter === "و");
+  const alif = tokens.find(token => token.letter === "ا");
+  assert.equal(waw.bits, "0");
+  assert.equal(alif.bits, "—");
+  assert.equal(alif.state, "silent");
+});
+
+test("the long alif-maqsura carrier receives a sakin symbol", () => {
+  const tokens = tokensFor("فَتَى");
+  const maqsurah = tokens.find(token => token.letter === "ى");
+  assert.equal(maqsurah.bits, "0");
+  assert.equal(maqsurah.state, "mapped");
+});
+
+test("unvocalized consonants are not assigned guessed binary values", () => {
+  const tokens = tokensFor("ب");
+  assert.equal(tokens[0].bits, "؟");
+  assert.equal(tokens[0].state, "unresolved");
+});
