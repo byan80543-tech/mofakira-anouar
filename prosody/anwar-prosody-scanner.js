@@ -427,6 +427,15 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     // The default hazaj grammar is intentionally immutable: Lamp learning
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
+    // Basit's internal foot positions are not interchangeable: in the full
+    // and mukhalla forms only the first مستفعلن is a ḥashw change-position.
+    if (footKey === "mustafilun") {
+      if (meterKey === "basit" && position !== 0) return;
+      if (meterKey === "basit-majzu" && position !== 0 && position !== count - 1) return;
+      if (meterKey === "basit-mukhalla" && position !== 0) return;
+    }
+    if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+        && footKey === "mustafilun" && rule === "الطي" && role !== "arud") return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
     if ([
       "explicitly-prohibited-by-source",
@@ -512,8 +521,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   // (khabn + qat') is متفعلْ, transferred to فعولن in the mukhallaʿ.
   if (meterKey === "basit-majzu" && footKey === "mustafilun"
       && position === count - 1) {
-    add(base.slice(0, -2) + "0", "القطع", "مُسْتَفْعِلْ");
-    add(FOOT_CATALOG.faulun.pattern, "الخبن والقطع", "فَعُولُنْ");
+    add(base.slice(0, -2) + "0", "القطع", "مَفْعُولُنْ");
     if (role === "darb") add(base + "0", "التذييل", "مُسْتَفْعِلَانْ");
   }
 
@@ -590,10 +598,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }
 
   const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
-  const tasriAllowsOriginalArud = meterKey === "basit" && location === "arud"
-    && options.allowBasitTasri === true;
-  if (requiredRule && !tasriAllowsOriginalArud) {
-    const requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+  if (requiredRule) {
+    let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+    if (meterKey === "basit" && location === "arud" && options.allowBasitTasri === true) {
+      requiredRules = ["الخبن", "القطع"];
+    }
     return variants.filter(variant => requiredRules.includes(variant.rule));
   }
   if (meterKey === "mutaqarib-majzu" && location === "darb") {
@@ -822,9 +831,8 @@ export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
   const darbRule = finalFootRule(darbParse);
   if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
   if (arudRule === "القطع") {
-    // Sources disagree on the paired darb: Ateeq records a sound darb,
-    // al-Hashimi a matching cut form, and Doha gives a makhbun-maqtu darb.
-    return ["سالمة", "القطع", "الخبن والقطع"].includes(darbRule);
+    // The supplied lesson and Mizan al-Dhahab require matching مفعولن endings.
+    return darbRule === "القطع";
   }
   if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
     return ["سالمة", "القطع", "التذييل"].includes(darbRule);
