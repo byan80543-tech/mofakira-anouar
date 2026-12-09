@@ -924,7 +924,8 @@ export function analyzePoem(verses, options = {}) {
   const analyses = verses.map((verse, index) => {
     const sadr = Array.isArray(verse) ? verse[0] : verse?.sadr;
     const ajuz = Array.isArray(verse) ? verse[1] : verse?.ajuz;
-    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", options) };
+    const allowBasitTasri = index === 0 && options.allowBasitTasri !== false;
+    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", { ...options, allowBasitTasri }) };
   });
   const counts = new Map();
   for (const item of analyses) {
@@ -935,7 +936,7 @@ export function analyzePoem(verses, options = {}) {
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const dominant = ranked[0] ?? null;
   const basitDarbConsistency = dominant?.[0] === "basit"
-    ? assessBasitPoemDarbConsistency(analyses)
+    ? assessBasitPoemDarbConsistency(analyses, options.sourceVerses ?? verses)
     : null;
   return {
     status: dominant ? "analyzed" : "insufficient-evidence",
