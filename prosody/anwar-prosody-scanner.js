@@ -433,7 +433,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       if (meterKey === "basit" && position !== 0) return;
       if (meterKey === "basit-majzu" && position !== 0 && position !== count - 1) return;
       if (meterKey === "basit-mukhalla" && position !== 0) return;
+      if (meterKey === "basit-majzu" && position === count - 1
+          && !["القطع", "التذييل"].includes(rule)) return;
     }
+    // Mukhalla always ends in فعولن on both sides; no learned rule may alter it.
+    if (meterKey === "basit-mukhalla" && footKey === "faulun" && position === count - 1) return;
     if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
         && footKey === "mustafilun" && rule === "الطي" && role !== "arud") return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
