@@ -134,29 +134,33 @@ test("an empty model output cannot silently become a successful unchanged propos
 test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
   const referenceSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ";
   const referenceAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ";
+  const sourceSadr = "إذَا غامرت في شرف مروم";
+  const sourceAjuz = "فلا تقنع بما دون النجوم";
+  const topSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٌ";
+  const topAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومُ";
   const result = await prepareVersesWithTashkeel(
-    [["صدر غير مشكول", "عجز غير مشكول"]],
+    [[sourceSadr, sourceAjuz]],
     async () => ({
       revision: "test-nbest",
       async diacritize(text) {
-        return text === "صدر غير مشكول" ? "كَتَبَ الشَّاعِرُ" : "نَصٌّ مُخْتَلِفٌ";
+        return text === sourceSadr ? topSadr : topAjuz;
       },
       async diacritizeCandidates(text) {
-        return text === "صدر غير مشكول"
+        return text === sourceSadr
           ? [
-              { text: "كَتَبَ الشَّاعِرُ", score: -0.1 },
+              { text: topSadr, score: -0.1 },
               { text: referenceSadr, score: -0.2 }
             ]
           : [
-              { text: "نَصٌّ مُخْتَلِفٌ", score: -0.1 },
+              { text: topAjuz, score: -0.1 },
               { text: referenceAjuz, score: -0.2 }
             ];
       }
     })
   );
 
-  assert.equal(result.verses[0][0], "كَتَبَ الشَّاعِرُ");
-  assert.equal(result.verses[0][1], "نَصٌّ مُخْتَلِفٌ");
+  assert.equal(result.verses[0][0], topSadr);
+  assert.equal(result.verses[0][1], topAjuz);
   assert.ok(result.suggestions[0].meterGuidedAlternatives.some(item =>
     item.suggestedSadr === referenceSadr && item.suggestedAjuz === referenceAjuz
   ));
