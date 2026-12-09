@@ -1,6 +1,7 @@
 /* v470 corrects Tawil's displayed cadence and Arabic-direction letter tokens.
  * v468 corrects the letter-by-letter guide examples and combined shadda/tanween explanation.
  * v467 displays the meter-approved ending reading in binary and letter-by-letter scans.
+ * v471 refreshes the offline app-shell cache after the Mutaqarib kharm and majzu cadence engine updates.
  * v466 refreshes the app-shell cache after the prosody scan-count UI correction.
  * v465 finalizes single-guide letter learning and updates the shell after its tests and page assets.
  * v447 refreshes opening-tasri rhyme validation and the refined qafiya parser.
@@ -83,7 +84,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v470';
+const CACHE_NAME='anwar-shell-2026-12-09-v471';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

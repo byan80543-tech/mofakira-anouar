@@ -540,6 +540,18 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
   }
 
+  // Mutaqarib kharm is confined to the first foot of a hemistich.
+  // Sadr is the primary position; Qistas also records a minority allowance
+  // in the ibtida (the opening foot of ajuz). Later feet remain excluded.
+  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu")
+      && footKey === "faulun" && position === 0 && (role === "arud" || role === "darb")) {
+    add(removePatternBit(base, 0), "الثلم", "عَوْلُنْ");
+    if (base[4] === "0") {
+      const qabdPattern = removePatternBit(base, 4);
+      add(removePatternBit(qabdPattern, 0), "الثرم", "عَوْلُ");
+    }
+  }
+
   // In the square (majzu) wafir, qatif is a darb form, not a general ending.
   if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
       && position === count - 1 && role === "darb") {
@@ -623,7 +635,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر");
       add("10", "البتر");
     }
-    if (meterKey === "mutaqarib-majzu" && location === "darb") add("10", "البتر");
+    if (meterKey === "mutaqarib-majzu" && (location === "arud" || location === "darb")) {
+      add("10", "البتر", "فَعْ");
+    }
   }
 
   // The long meter permits deletion in its darb: مفاعيلن → مفاعي.
@@ -890,6 +904,15 @@ export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
   return false;
 }
 
+export function areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse) {
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  // The two usual pairs are deleted/deleted and deleted/abtar.
+  if (arudRule === "الحذف") return ["الحذف", "البتر"].includes(darbRule);
+  // Qistas preserves one additional six-foot form: abtar arud with deleted darb.
+  return arudRule === "البتر" && darbRule === "الحذف";
+}
+
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
   const tasriAssessment = options.allowBasitTasri === true
     ? assessBasitTasriRhyme(sadrText, ajuzText)
@@ -920,6 +943,8 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
           compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
         } else if (arudCandidate.key === "basit-mukhalla") {
           compatible = areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse);
+        } else if (arudCandidate.key === "mutaqarib-majzu") {
+          compatible = areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse);
         }
         if (compatible) cadencePairs.push({ arudParse, darbParse });
       }
