@@ -80,7 +80,11 @@ test("live weight panel maps scanner trace to per-letter symbols and selected me
   assert.ok(ui.includes("function updateLiveWeightFromReport(report)"));
   assert.ok(ui.includes('liveMeterSelect?.addEventListener("change"'));
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
+  assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
+  assert.ok(ui.includes('node.dataset.recent = "true"'));
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
+  assert.ok(html.includes("@keyframes live-zero-arrive"));
+  assert.ok(html.includes("prefers-reduced-motion:reduce"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
 });
