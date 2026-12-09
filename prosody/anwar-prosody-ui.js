@@ -310,7 +310,7 @@ function stopLetterPlayback(message = "تم إيقاف التتبع.") {
   if (message) state.status.textContent = message;
   activeLetterPlayback = null;
 }
-function connectLetterPlayback(button, tokens, status) {
+function connectLetterPlayback(button, tokens, status, exampleCount) {
   if (!tokens.length) {
     button.disabled = true;
     status.textContent = "لا توجد حروف قابلة للعرض في هذا الشطر.";
@@ -412,7 +412,7 @@ function renderLetterLearning(container, analysis) {
   }
   section.append(element("p", "letter-learning-footnote",
     "تُعرض الألف الفارقة بلا وزن لأنها لا تُنطق، وتُعرض حروف المد والألف المقصورة وفق أثرها الصوتي في التحليل. وعلامة ؟ تعني أن حركة الحرف لم تُحسم."));
-  connectLetterPlayback(playButton, tokens, status);
+  connectLetterPlayback(playButton, tokens, status, exampleCount);
   container.append(section);
 }
 
