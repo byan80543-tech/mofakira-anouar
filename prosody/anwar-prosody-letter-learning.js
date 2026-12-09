@@ -1,8 +1,8 @@
-const ARABIC_MARK = /[\\u064B-\\u0652\\u0670]/u;
-const SHORT_VOWELS = new Set(["\\u064E", "\\u064F", "\\u0650"]);
-const TANWEEN_MARKS = new Set(["\\u064B", "\\u064C", "\\u064D"]);
+const ARABIC_MARK = /[\u064B-\u0652\u0670]/u;
+const SHORT_VOWELS = new Set(["\u064E", "\u064F", "\u0650"]);
+const TANWEEN_MARKS = new Set(["\u064B", "\u064C", "\u064D"]);
 const SUN_LETTERS = new Set([..."تثدذرزسشصضطظلن"]);
-const ARABIC_LETTER = /\\p{Script=Arabic}/u;
+const ARABIC_LETTER = /\p{Script=Arabic}/u;
 
 function splitGraphemes(word) {
   const clusters = [];
@@ -25,9 +25,9 @@ function isLongCarrier(clusters, index) {
   const previous = clusters[index - 1];
   if (!current || !previous || current.marks.length) return false;
   const previousVowel = previous.marks.find(mark => SHORT_VOWELS.has(mark));
-  return ((current.letter === "ا" || current.letter === "ى") && previousVowel === "\\u064E")
-    || (current.letter === "و" && previousVowel === "\\u064F")
-    || (current.letter === "ي" && previousVowel === "\\u0650");
+  return ((current.letter === "ا" || current.letter === "ى") && previousVowel === "\u064E")
+    || (current.letter === "و" && previousVowel === "\u064F")
+    || (current.letter === "ي" && previousVowel === "\u0650");
 }
 
 function isSilentPluralAlif(clusters, index) {
@@ -71,9 +71,9 @@ function takeClusterUnits(cluster, units, cursor) {
 
   const taken = [first];
   let nextCursor = cursor + 1;
-  const hasShadda = cluster.marks.includes("\\u0651");
+  const hasShadda = cluster.marks.includes("\u0651");
   const hasTanween = cluster.marks.some(mark => TANWEEN_MARKS.has(mark));
-  const hasDaggerAlif = cluster.marks.includes("\\u0670");
+  const hasDaggerAlif = cluster.marks.includes("\u0670");
 
   if (hasShadda) {
     const second = units[nextCursor];
@@ -103,7 +103,7 @@ function takeClusterUnits(cluster, units, cursor) {
 export function buildLetterScansion(hemistichAnalysis) {
   const words = Array.isArray(hemistichAnalysis?.words)
     ? hemistichAnalysis.words
-    : String(hemistichAnalysis?.normalized || "").split(/\\s+/u).filter(Boolean);
+    : String(hemistichAnalysis?.normalized || "").split(/\s+/u).filter(Boolean);
   const trace = Array.isArray(hemistichAnalysis?.trace) ? hemistichAnalysis.trace : [];
 
   return {
@@ -159,10 +159,14 @@ export function buildLetterScansion(hemistichAnalysis) {
 }
 
 export const LETTER_SCANSION_EXAMPLES = Object.freeze([
-  { bits: "0", glyph: "بْ", label: "ساكن" },
+  { bits: "0", glyph: "بْ", label: "سكون" },
   { bits: "1", glyph: "بَ", label: "فتحة" },
   { bits: "1", glyph: "بُ", label: "ضمة" },
   { bits: "1", glyph: "بِ", label: "كسرة" },
-  { bits: "01", glyph: "بَّ", label: "شدة وحركة" },
-  { bits: "10", glyph: "بٌ", label: "تنوين" }
+  { bits: "01", glyph: "بَّ", label: "شدة وفتحة" },
+  { bits: "01", glyph: "بُّ", label: "شدة وضمة" },
+  { bits: "01", glyph: "بِّ", label: "شدة وكسرة" },
+  { bits: "10", glyph: "بً", label: "تنوين فتح" },
+  { bits: "10", glyph: "بٌ", label: "تنوين ضم" },
+  { bits: "10", glyph: "بٍ", label: "تنوين كسر" }
 ]);
