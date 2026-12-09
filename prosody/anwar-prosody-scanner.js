@@ -826,6 +826,15 @@ export function areBasitFullCadenceParsesCompatible(arudParse, darbParse, option
     && arudParse?.feet?.at(-1)?.actual === darbParse?.feet?.at(-1)?.actual;
 }
 
+export function areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse) {
+  const arudEnding = arudParse?.feet?.at(-1);
+  const darbEnding = darbParse?.feet?.at(-1);
+  const base = FOOT_CATALOG.faulun.pattern;
+  return arudParse?.feet?.length === 3
+    && darbParse?.feet?.length === 3
+    && arudEnding?.footKey === "faulun" && arudEnding.rule === "سالمة" && arudEnding.actual === base
+    && darbEnding?.footKey === "faulun" && darbEnding.rule === "سالمة" && darbEnding.actual === base;
+}
 export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
   const arudRule = finalFootRule(arudParse);
   const darbRule = finalFootRule(darbParse);
@@ -863,6 +872,8 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
           });
         } else if (arudCandidate.key === "basit-majzu") {
           compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
+        } else if (arudCandidate.key === "basit-mukhalla") {
+          compatible = areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse);
         }
         if (compatible) cadencePairs.push({ arudParse, darbParse });
       }
