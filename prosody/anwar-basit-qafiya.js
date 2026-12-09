@@ -94,6 +94,28 @@ function classifyEnding(line) {
   };
 }
 
+export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
+  const sadr = classifyEnding(sadrLine);
+  const ajuz = classifyEnding(ajuzLine);
+  if (sadr.status === "identified" && ajuz.status === "identified"
+      && sadr.confidence !== "probable" && ajuz.confidence !== "probable") {
+    const same = sadr.rawi === ajuz.rawi && sameRadifFamily(sadr.radif, ajuz.radif);
+    return { status: same ? "matching" : "mismatch", compatible: same, confidence: "identified", sadr, ajuz };
+  }
+
+  // Possessive yāʾ and some final wāw/ya forms are not safely classifiable
+  // from spelling alone. For tasriʿ only, accept a matching three-letter
+  // written tail as provisional evidence, and preserve the uncertainty flag.
+  const left = finalWord(sadrLine)?.letters ?? [];
+  const right = finalWord(ajuzLine)?.letters ?? [];
+  const leftTail = left.slice(-3).join("");
+  const rightTail = right.slice(-3).join("");
+  if (leftTail.length === 3 && leftTail === rightTail) {
+    return { status: "matching-written-tail", compatible: true, confidence: "probable", sadr, ajuz };
+  }
+  return { status: "uncertain-or-mismatch", compatible: false, confidence: "uncertain", sadr, ajuz };
+}
+
 function sameRadifFamily(left, right) {
   if (!left || !right) return left === right;
   if (left.family === "waw-ya" && right.family === "waw-ya") return true;
