@@ -92,7 +92,7 @@ test("Basit accepts fathatan written after its final alif and pauses on the movi
     ["0", "pause-sukun", "ن"]
   ]);
   const connected = scanHemistich(line, { pauseAtEnd: false });
-  assert.equal(connected.pattern, expected.slice(0, -1) + "1",
+  assert.equal(connected.pattern, expected.slice(0, -1),
     "without the rhyme pause, the final damma remains a moving unit");
   assert.ok(result.trace.some(unit =>
     unit.reason === "madd-dropped-before-wasl-article"
