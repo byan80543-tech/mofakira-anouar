@@ -212,11 +212,16 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mustafilun: ["الخبن", "الطي", "الخبل"],
       failun: ["الخبن"]
     },
-    // Ending permissions are narrower than hashw: the sources list cut arud,
-    // and sound/mudhayyal/cut darb after sound arud. Doha also records the
-    // compound khabn+qat' ending in the cut-arud example.
+    // In the lesson's cadence table, سالم مستفعلن arud admits سالم,
+    // mudhayyal and maqtu darb; maqtu (مفعولن) arud requires matching darb.
     arud: { mustafilun: ["القطع"] },
-    darb: { mustafilun: ["القطع", "الخبن والقطع", "التذييل"] }
+    darb: { mustafilun: ["القطع", "التذييل"] }
+  },
+  "basit-mukhalla": {
+    hashw: {
+      mustafilun: ["الخبن", "الطي", "الخبل"],
+      failun: ["الخبن"]
+    }
   },
   // Majzu Wafir has a distinct, conservative license set. Only asab is
   // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
@@ -328,7 +333,7 @@ export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   // available alongside the explicitly licensed changed forms.
   "basit-majzu": {
     arud: { mustafilun: ["سالمة", "القطع"] },
-    darb: { mustafilun: ["سالمة", "القطع", "الخبن والقطع", "التذييل"] }
+    darb: { mustafilun: ["سالمة", "القطع", "التذييل"] }
   },
   muqtadib: {
     arud: { mustafilun: "الطي" },
@@ -682,7 +687,7 @@ export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   if (["explicitly-prohibited-by-source", "source-attested-contextual-not-enabled", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
-    : meterKey;
+    : meterKey === "basit-mukhalla" ? "basit" : meterKey;
   const formRules = METER_FORM_RULE_LICENSES[meterKey]?.[location]?.[footKey];
   const allowed = formRules
     ?? METER_RULE_LICENSES[canonicalMeterKey]?.[location]?.[footKey]
