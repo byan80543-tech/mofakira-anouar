@@ -520,36 +520,9 @@ export const FOOT_CATALOG = Object.freeze({
   failatun_mafruq: { name: "فاعِ لاتن", pattern: "1011010", endingUnit: "sabab_khafif" }
 });
 
-// Canonical half-line forms. These are starting grammars, not an exhaustive
-// encoding of every licensed cadence, rare form, or school-specific variation.
-export const METER_CATALOG = Object.freeze([
-  { key: "tawil", name: "الطويل", feet: ["faulun", "mafailun", "faulun", "mafailun"] },
-  { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
-  { key: "basit", name: "البسيط", form: "تام", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
-  { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
-  { key: "basit-mukhalla", name: "مخلع البسيط", form: "مخلع", feet: ["mustafilun", "failun", "faulun"] },
-  { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
-  { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
-  { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
-  { key: "kamil-majzu", name: "مجزوء الكامل", form: "مجزوء", feet: ["mutafailun", "mutafailun"] },
-  { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] },
-  { key: "rajaz", name: "الرجز", form: "تام", feet: ["mustafilun", "mustafilun", "mustafilun"] },
-  { key: "rajaz-majzu", name: "مجزوء الرجز", form: "مجزوء", feet: ["mustafilun", "mustafilun"] },
-  { key: "rajaz-manhuk", name: "منهوك الرجز", form: "منهوك", feet: ["mustafilun"] },
-  { key: "ramal", name: "الرمل", form: "تام", feet: ["failatun", "failatun", "failatun"] },
-  { key: "ramal-majzu", name: "مجزوء الرمل", form: "مجزوء", feet: ["failatun", "failatun"] },
-
-  { key: "saree", name: "السريع", feet: ["mustafilun", "mustafilun", "mafoolatu"] },
-  { key: "munsarih", name: "المنسرح", feet: ["mustafilun", "mafoolatu", "mustafilun"] },
-  { key: "khafif", name: "الخفيف", feet: ["failatun", "mustafeilun", "failatun"] },
-  { key: "mudari", name: "المضارع", feet: ["mafailun", "failatun_mafruq"] },
-  { key: "muqtadib", name: "المقتضب", feet: ["mafoolatu", "mustafilun"] },
-  { key: "mujtath", name: "المجتث", feet: ["mustafeilun", "failatun"] },
-  { key: "mutaqarib", name: "المتقارب", form: "تام", feet: ["faulun", "faulun", "faulun", "faulun"] },
-  { key: "mutaqarib-majzu", name: "مجزوء المتقارب", form: "مجزوء", feet: ["faulun", "faulun", "faulun"] },
-  { key: "mutadarik", name: "المتدارك", form: "تام", feet: ["failun", "failun", "failun", "failun"] },
-  { key: "mutadarik-majzu", name: "مجزوء المتدارك", form: "مجزوء", feet: ["failun", "failun", "failun"] }
-]);
+// Canonical half-line forms are owned by isolated meter modules.
+import { METER_CATALOG } from "./meters/index.js";
+export { METER_CATALOG };
 
 function removePatternBit(pattern, index) {
   return pattern.slice(0, index) + pattern.slice(index + 1);
