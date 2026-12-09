@@ -9,6 +9,7 @@ import {
   areBasitFullCadenceParsesCompatible,
   areBasitMajzuCadenceParsesCompatible,
   areBasitMukhallaCadenceParsesCompatible,
+  areMutaqaribMajzuCadenceParsesCompatible,
   assessBasitPoemDarbConsistency,
   METER_CATALOG,
   FOOT_CATALOG
@@ -525,23 +526,36 @@ test("mutaqarib keeps the foot before deleted or abtar darb salim by default", (
   }
 });
 
-test("majzu mutaqarib requires deleted arud and permits deleted or abtar darb", () => {
+test("majzu mutaqarib accepts both canonical cadence pairs and the Qistas abtar-arud pairing", () => {
   const base = FOOT_CATALOG.faulun.pattern;
   const mahzuf = base.slice(0, -2);
-  const arudPattern = base + base + mahzuf;
-  const arud = identifyMeters(
-    { ready: true, pattern: arudPattern, readings: [{ mode: "given", pattern: arudPattern }] },
-    { meter: "mutaqarib-majzu", role: "arud" }
+  const abtar = "10";
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const parse = (pattern, role) => identifyMeters(scan(pattern), {
+    meter: "mutaqarib-majzu", role
+  }).candidates.find(candidate => candidate.key === "mutaqarib-majzu")?.parses[0];
+
+  const deletedArud = parse(base + base + mahzuf, "arud");
+  const abtarArud = parse(base + base + abtar, "arud");
+  const deletedDarb = parse(base + base + mahzuf, "darb");
+  const abtarDarb = parse(base + base + abtar, "darb");
+
+  assert.ok(deletedArud, "deleted arud is the canonical majzu cadence");
+  assert.ok(abtarArud, "Qistas records abtar arud in the majzu musaddas");
+  assert.ok(deletedDarb);
+  assert.ok(abtarDarb);
+
+  assert.equal(areMutaqaribMajzuCadenceParsesCompatible(deletedArud, deletedDarb), true);
+  assert.equal(areMutaqaribMajzuCadenceParsesCompatible(deletedArud, abtarDarb), true);
+  assert.equal(areMutaqaribMajzuCadenceParsesCompatible(abtarArud, deletedDarb), true);
+  assert.equal(areMutaqaribMajzuCadenceParsesCompatible(abtarArud, abtarDarb), false);
+
+  const qistasVerse = analyzeVerse(
+    "فَعُولُنْ فَعُولُنْ فَعْ",
+    "فَعُولُنْ فَعُولُنْ فَعَلْ"
   );
-  assert.ok(arud.candidates.some(candidate => candidate.key === "mutaqarib-majzu"));
-  for (const ending of [mahzuf, "10"]) {
-    const pattern = base + base + ending;
-    const result = identifyMeters(
-      { ready: true, pattern, readings: [{ mode: "given", pattern }] },
-      { meter: "mutaqarib-majzu", role: "darb" }
-    );
-    assert.ok(result.candidates.some(candidate => candidate.key === "mutaqarib-majzu"));
-  }
+  assert.ok(qistasVerse.candidates.some(candidate => candidate.key === "mutaqarib-majzu"),
+    "analyzeVerse must retain the source-attested exceptional cadence pair");
 });
 
 test("ambiguous or unsupported cases are not reported as confirmed broken poetry", () => {
@@ -922,8 +936,9 @@ test("mutaqarib thalm and tharm are recognized only at the opening foot of sadr"
   assert.ok(fullTharmParse, "full mutaqarib opening tharm");
   assert.equal(fullTharmParse.feet[0].actualName, "عَوْلُ");
 
-  const wrongSide = identifyMeters(scan(fullThalmPattern), { meter: "mutaqarib", role: "darb" });
-  assert.equal(wrongSide.candidates.length, 0, "kharm is not opened in the second hemistich");
+  const ibtida = identifyMeters(scan(fullThalmPattern), { meter: "mutaqarib", role: "darb" });
+  assert.ok(ibtida.candidates.some(candidate => candidate.parses.some(parse => parse.feet[0]?.rule === "الثلم")),
+    "Qistas records a minority allowance for kharm in the opening of ajuz");
 
   const laterFootPattern = base + thalm + base + base;
   const laterFoot = identifyMeters(scan(laterFootPattern), { meter: "mutaqarib", role: "arud" });
@@ -931,9 +946,29 @@ test("mutaqarib thalm and tharm are recognized only at the opening foot of sadr"
     candidate.parses.some(parse => parse.feet.some(foot => foot.rule === "الثلم" || foot.rule === "الثرم"))
   ), false, "kharm is not licensed in later feet");
 
-  const majzuPattern = thalm + base + base;
+  const majzuPattern = thalm + base + base.slice(0, -2);
   const majzu = identifyMeters(scan(majzuPattern), { meter: "mutaqarib-majzu", role: "arud" });
   assert.ok(majzu.candidates.some(candidate =>
     candidate.parses.some(parse => parse.feet[0]?.rule === "الثلم")
   ), "the same opening restriction is supported in the majzu template");
+
+  const majzuIbtidaPattern = thalm + base + base.slice(0, -2);
+  const majzuIbtida = identifyMeters(scan(majzuIbtidaPattern), { meter: "mutaqarib-majzu", role: "darb" });
+  assert.ok(majzuIbtida.candidates.some(candidate =>
+    candidate.parses.some(parse => parse.feet[0]?.rule === "الثلم")
+  ), "Qistas preserves the minority kharm allowance in the majzu ibtida");
+});
+
+test("mutaqarib majzu applies the Khalil preceding-foot restriction before deleted or abtar darb", () => {
+  const base = FOOT_CATALOG.faulun.pattern;
+  const qabd = base.slice(0, -1);
+  const endings = [base.slice(0, -2), "10"];
+  for (const ending of endings) {
+    const invalid = base + qabd + ending;
+    const result = identifyMeters(
+      { ready: true, pattern: invalid, readings: [{ mode: "given", pattern: invalid }] },
+      { meter: "mutaqarib-majzu", role: "darb" }
+    );
+    assert.equal(result.candidates.length, 0, "the foot before this darb must remain salim");
+  }
 });
