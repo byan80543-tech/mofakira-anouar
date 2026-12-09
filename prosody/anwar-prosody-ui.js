@@ -54,9 +54,11 @@ function playPercussionTap(context, startAt, style) {
   const buffer = context.createBuffer(1, frameCount, context.sampleRate);
   const samples = buffer.getChannelData(0);
   const decayPower = isDaf ? 2.3 : 5.5;
+  let seed = (Math.floor(startAt * 100000) | 1) >>> 0;
   for (let index = 0; index < frameCount; index += 1) {
     const decay = Math.pow(1 - index / frameCount, decayPower);
-    samples[index] = (Math.random() * 2 - 1) * decay;
+    seed = (seed * 48271) % 2147483647;
+    samples[index] = (seed / 1073741823.5 - 1) * decay;
   }
 
   const noise = context.createBufferSource();
@@ -198,7 +200,7 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
   container.append(line);
 
   if (confirmedBreak && brokenWordIndexes.size) {
-    const words = analysis.words || (analysis.normalized || "").split(/\\s+/u);
+    const words = analysis.words || (analysis.normalized || "").split(/\s+/u);
     const wordLine = element("div", "scansion-words");
     words.forEach((word, index) => {
       wordLine.append(element("span", "scansion-word" + (brokenWordIndexes.has(index) ? " error" : ""), word));
@@ -556,13 +558,13 @@ function updateDashboard(report) {
   }
   if (firstVerse) {
     document.querySelector("#scansion-intro").textContent =
-      "البيت الأول — 1 متحرك، 0 ساكن. العلامات الحمراء تشخيصية عند عدم المطابقة.";
+      "البيت الأول — 1 متحرك، 0 ساكن. تظهر العلامات الحمراء عند ثبوت الكسر فقط.";
     const sadrTitle = element("strong", "subtle", "الصدر");
     scansionHost.append(sadrTitle);
-    renderScansion(scansionHost, firstVerse.sadr, firstVerse.candidates?.length > 0);
+    renderScansion(scansionHost, firstVerse.sadr, firstVerse.candidates?.length > 0, firstVerse.reasoning?.criticalReview, "الصدر");
     const ajuzTitle = element("strong", "subtle", "العجز");
     scansionHost.append(ajuzTitle);
-    renderScansion(scansionHost, firstVerse.ajuz, firstVerse.candidates?.length > 0);
+    renderScansion(scansionHost, firstVerse.ajuz, firstVerse.candidates?.length > 0, firstVerse.reasoning?.criticalReview, "العجز");
   }
 
   const variations = [];
