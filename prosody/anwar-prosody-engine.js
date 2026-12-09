@@ -713,7 +713,8 @@ export function analyzePoem(verses, options = {}) {
     possibleMeters,
     outlierIndices,
     verses: resolvedAnalyses,
-    message
+    message,
+    caution: "اختلاف البيت عن البحر المتوافق مع بقية الأبيات لا يثبت الكسر؛ يُحلَّل كل بيت وفق تفعيلاته وأحكام بحره."
   };
 }
 
