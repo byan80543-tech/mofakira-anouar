@@ -824,6 +824,45 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
   };
 }
 
+export function assessBasitPoemDarbConsistency(verseAnalyses) {
+  const basitVerses = verseAnalyses.map((item, index) => {
+    const candidate = (item.analysis?.candidates ?? []).find(entry => entry.key === "basit");
+    if (!candidate) return null;
+    const variants = [...new Set(candidate.parses
+      .map(parse => parse.feet?.at(-1)?.rule ?? "سالمة")
+      .filter(rule => ["الخبن", "القطع"].includes(rule)))];
+    return { verse: index + 1, variants };
+  }).filter(Boolean);
+  if (basitVerses.length < 2) {
+    return { status: "insufficient-verses", consistent: null, required: null, verses: basitVerses,
+      message: "يُثبت التزام صورة الضرب بعد مقارنة أكثر من بيت من القصيدة." };
+  }
+  const available = basitVerses.map(item => new Set(item.variants));
+  const common = [...available[0]].filter(rule => available.every(set => set.has(rule)));
+  const allObserved = [...new Set(basitVerses.flatMap(item => item.variants))];
+  if (common.length) {
+    return {
+      status: common.length === 1 ? "consistent" : "consistent-ambiguous",
+      consistent: true,
+      required: common,
+      verses: basitVerses,
+      message: common.length === 1
+        ? (common[0] === "الخبن"
+          ? "استقر ضرب القصيدة على فَعِلُنْ بالخبن؛ حافظ على هذه الصورة في الأبيات التالية."
+          : "استقر ضرب القصيدة على فَعْلُنْ بالقطع؛ حافظ على هذه الصورة في الأبيات التالية.")
+        : "تتفق الأبيات على أكثر من احتمال لصورة الضرب؛ يلزم ضبط القراءة أو مراجعة التقطيع."
+    };
+  }
+  return {
+    status: "inconsistent",
+    consistent: false,
+    required: [],
+    observed: allObserved,
+    verses: basitVerses,
+    message: "تغيّرت صورة ضرب البسيط بين الأبيات؛ لا تخلط فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة في القصيدة الواحدة. راجع التقطيع أو وحّد القافية الوزنية."
+  };
+}
+
 export function analyzePoem(verses, options = {}) {
   if (!Array.isArray(verses) || verses.length === 0) {
     return { status: "empty", verses: [], meter: null, message: "أدخل أبيات القصيدة." };
@@ -841,15 +880,21 @@ export function analyzePoem(verses, options = {}) {
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const dominant = ranked[0] ?? null;
+  const basitDarbConsistency = dominant?.[0] === "basit"
+    ? assessBasitPoemDarbConsistency(analyses)
+    : null;
   return {
     status: dominant ? "analyzed" : "insufficient-evidence",
     meter: dominant ? METER_CATALOG.find(item => item.key === dominant[0])?.name ?? dominant[0] : null,
     meterKey: dominant?.[0] ?? null,
     supportingVerses: dominant?.[1] ?? 0,
     totalVerses: verses.length,
+    ...(basitDarbConsistency ? { basitDarbConsistency } : {}),
     verses: analyses,
     message: dominant
-      ? "البحر الأكثر توافقًا مع القوالب الحالية؛ يحتاج إلى مراجعة عروضية قبل اعتماد القصيدة."
+      ? (basitDarbConsistency?.consistent === false
+        ? basitDarbConsistency.message
+        : "البحر الأكثر توافقًا مع القوالب الحالية؛ يحتاج إلى مراجعة عروضية قبل اعتماد القصيدة.")
       : "لم تتوفر مطابقة كافية؛ راجع التشكيل أو الأوزان غير المغطاة."
   };
 }
