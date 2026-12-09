@@ -497,19 +497,6 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Attach the transformed Arabic name as well as the binary pattern.
-  // This prevents a changed foot from being displayed only by its rule label.
-  const basitOutputName = rule => {
-    if (footKey === "failun" && rule === "الخبن") return "فَعِلُنْ";
-    if (footKey === "failun" && rule === "القطع") return "فَعْلُنْ";
-    if (footKey === "mustafilun" && rule === "الخبن") return "مُتَفْعِلُنْ";
-    if (footKey === "mustafilun" && rule === "الطي") return "مُسْتَعِلُنْ";
-    if (footKey === "mustafilun" && rule === "الخبل") return "مُتَعِلُنْ";
-    if (footKey === "mustafilun" && rule === "القطع") return "مُسْتَفْعِلْ";
-    if (footKey === "mustafilun" && rule === "التذييل") return "مُسْتَفْعِلَانْ";
-    return null;
-  };
-
   // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
   if (meterKey === "basit" && footKey === "failun"
       && position === count - 1 && role === "darb") {
