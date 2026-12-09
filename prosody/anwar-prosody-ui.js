@@ -23,6 +23,7 @@ const liveSadrTrack = document.querySelector("#live-sadr-track");
 const liveAjuzTrack = document.querySelector("#live-ajuz-track");
 const liveWeightStatus = document.querySelector("#live-weight-status");
 let lastLiveReport = null;
+let partialTashkeelPromise = null;
 let analysisTimer = 0;
 let analysisSequence = 0;
 const meterVoiceClips = new Map();
@@ -332,7 +333,15 @@ async function renderPartialLiveWeight(sequence) {
   }
   if (liveWeightStatus) liveWeightStatus.textContent = "جارٍ استكمال الحركات من التشكيل المحلي…";
   try {
-    const prepared = await prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]]);
+    // Serialize partial previews with the full analyzer: mobile ONNX inference
+    // must not run concurrently for successive keystrokes.
+    if (partialTashkeelPromise) {
+      try { await partialTashkeelPromise; } catch {}
+      if (sequence !== analysisSequence) return;
+    }
+    const task = prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]]);
+    partialTashkeelPromise = task;
+    const prepared = await task;
     if (sequence !== analysisSequence) return;
     const suggestion = prepared.suggestions?.[0];
     const sadrText = suggestion?.suggestedSadr || draft.sadr;
@@ -349,6 +358,8 @@ async function renderPartialLiveWeight(sequence) {
     }
   } catch {
     if (sequence === analysisSequence) renderLiveDraft();
+  } finally {
+    if (partialTashkeelPromise) partialTashkeelPromise = null;
   }
 }
 
@@ -1035,6 +1046,10 @@ async function analyzePoem(scrollTarget) {
   results.replaceChildren(element("div", "card empty-state", "جارٍ فحص الأبيات والتشكيل محليا…"));
   try {
     const verses = parsed.verses.map(verse => [verse.sadr, verse.ajuz]);
+    if (partialTashkeelPromise) {
+      try { await partialTashkeelPromise; } catch {}
+      if (sequence !== analysisSequence) return;
+    }
     const report = await analyzePoemWithLearning(verses, { sourceVerses: parsed.verses });
     if (sequence !== analysisSequence) return;
     updateDashboard(report);
