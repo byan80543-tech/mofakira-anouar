@@ -443,6 +443,8 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       && item.change === rule
     );
     if (!permission && !learned) return;
+    actualName ??= (meterKey === "basit" || meterKey === "basit-majzu")
+      ? basitOutputName(rule) : null;
     const identity = pattern + "|" + rule;
     if (seen.has(identity)) return;
     seen.add(identity);
@@ -487,19 +489,18 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Source-backed display names for Basit changes; the underlying bit
-  // sequence remains the authority used by the matcher.
-  const basitOutputNames = {
-    "الخبن": footKey === "failun" ? "فَعِلُنْ" : "مُتَفْعِلُنْ",
-    "الطي": "مُسْتَعِلُنْ",
-    "الخبل": "مُتَعِلُنْ",
-    "القطع": footKey === "failun" ? "فَعْلُنْ" : "مُسْتَفْعِلْ",
-    "التذييل": "مُسْتَفْعِلَانْ"
+  // Attach the transformed Arabic name as well as the binary pattern.
+  // This prevents a changed foot from being displayed only by its rule label.
+  const basitOutputName = rule => {
+    if (footKey === "failun" && rule === "الخبن") return "فَعِلُنْ";
+    if (footKey === "failun" && rule === "القطع") return "فَعْلُنْ";
+    if (footKey === "mustafilun" && rule === "الخبن") return "مُتَفْعِلُنْ";
+    if (footKey === "mustafilun" && rule === "الطي") return "مُسْتَعِلُنْ";
+    if (footKey === "mustafilun" && rule === "الخبل") return "مُتَعِلُنْ";
+    if (footKey === "mustafilun" && rule === "القطع") return "مُسْتَفْعِلْ";
+    if (footKey === "mustafilun" && rule === "التذييل") return "مُسْتَفْعِلَانْ";
+    return null;
   };
-  if ((meterKey === "basit" || meterKey === "basit-majzu")
-      && footKey === "mustafilun" && basitOutputNames[basitOutputNames] === undefined) {
-    // no-op guard; actual names are attached only to the specialized forms below
-  }
 
   // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
   if (meterKey === "basit" && footKey === "failun"
