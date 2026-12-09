@@ -900,3 +900,40 @@ test("muqtadib monitoring requires khabn or tayy, and its ending must be tayy", 
   assert.equal(identifyMeters(scan(unchangedFirst), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
   assert.equal(identifyMeters(scan(unchangedEnding), { meter: "muqtadib", role: "arud" }).candidates.length, 0);
 });
+
+test("mutaqarib thalm and tharm are recognized only at the opening foot of sadr", () => {
+  const base = FOOT_CATALOG.faulun.pattern;
+  const thalm = base.slice(1);
+  const qabd = base.slice(0, -1);
+  const tharm = qabd.slice(1);
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+
+  const fullThalmPattern = thalm + base + base + base;
+  const fullThalm = identifyMeters(scan(fullThalmPattern), { meter: "mutaqarib", role: "arud" });
+  const fullThalmParse = fullThalm.candidates.find(candidate => candidate.key === "mutaqarib")
+    ?.parses.find(parse => parse.feet[0]?.rule === "الثلم");
+  assert.ok(fullThalmParse, "full mutaqarib opening thalm");
+  assert.equal(fullThalmParse.feet[0].actualName, "عَوْلُنْ");
+
+  const fullTharmPattern = tharm + base + base + base;
+  const fullTharm = identifyMeters(scan(fullTharmPattern), { meter: "mutaqarib", role: "arud" });
+  const fullTharmParse = fullTharm.candidates.find(candidate => candidate.key === "mutaqarib")
+    ?.parses.find(parse => parse.feet[0]?.rule === "الثرم");
+  assert.ok(fullTharmParse, "full mutaqarib opening tharm");
+  assert.equal(fullTharmParse.feet[0].actualName, "عَوْلُ");
+
+  const wrongSide = identifyMeters(scan(fullThalmPattern), { meter: "mutaqarib", role: "darb" });
+  assert.equal(wrongSide.candidates.length, 0, "kharm is not opened in the second hemistich");
+
+  const laterFootPattern = base + thalm + base + base;
+  const laterFoot = identifyMeters(scan(laterFootPattern), { meter: "mutaqarib", role: "arud" });
+  assert.equal(laterFoot.candidates.some(candidate =>
+    candidate.parses.some(parse => parse.feet.some(foot => foot.rule === "الثلم" || foot.rule === "الثرم"))
+  ), false, "kharm is not licensed in later feet");
+
+  const majzuPattern = thalm + base + base;
+  const majzu = identifyMeters(scan(majzuPattern), { meter: "mutaqarib-majzu", role: "arud" });
+  assert.ok(majzu.candidates.some(candidate =>
+    candidate.parses.some(parse => parse.feet[0]?.rule === "الثلم")
+  ), "the same opening restriction is supported in the majzu template");
+});
