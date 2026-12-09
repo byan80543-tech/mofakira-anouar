@@ -6,10 +6,10 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.10.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.11.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
-  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
+  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 79-83)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 69-70)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
@@ -367,7 +367,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     meterKey: "tawil",
     claim: "يجيز أهدى سبيل القبض في فعولن في جميع مواضعها، والقبض والكف في مفاعيلن الواقعة في الحشو، ويمنع اجتماع القبض والكف في التفعيلة الواحدة.",
     scope: { position: "hashw", feet: ["فعولن", "مفاعيلن"], changes: ["القبض", "الكف"], combination: "لا يجتمع القبض والكف" },
-    sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
+    sourceUrls: ["https://turath.io/book/10860", "https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
     evidence: "باب البحر الطويل، فقرة أحكام الحشو والزحافات.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -491,6 +491,31 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     },
     sourceUrls: ["https://khzanah.com/books/11298?pageIndex=68", "https://khzanah.com/books/11298?pageIndex=69"],
     evidence: "باب الرجز، الصفحتان المطبوعتان 72 و73؛ أصل الزحافات، أنواع الاختصار، عروض التام وضربه، وصور المجزوء والمشطور والمنهوك.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-ramal-full-and-majzu-cadences",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "chapter", label: "البحر الثامن: الرمل" },
+    topicIds: ["meters", "poetic-forms", "positions", "ilal"],
+    meterKey: "ramal",
+    claim: "يقرر المصدر أن الرمل ست تفعيلات: ثلاث في كل شطر. في التام عروضه محذوفة فاعلن، وأضربه ثلاثة: صحيح فاعلاتن، ومقصور فاعلان، ومحذوف فاعلن. وفي المجزوء عروضه صحيحة فاعلاتن، وأضربه مسبغ فاعلاتان، وصحيح فاعلاتن، ومحذوف فاعلن. يورد المصدر شاهد المتنبي على تصريع المطلع بالعروض الصحيحة مع الضرب الصحيح.",
+    scope: {
+      full: {
+        feetPerHemistich: 3,
+        arud: ["الحذف"],
+        tasriArud: ["سالمة"],
+        darb: ["سالمة", "القصر", "الحذف"]
+      },
+      majzu: {
+        feetPerHemistich: 2,
+        arud: ["سالمة"],
+        darb: ["التسبيغ", "سالمة", "الحذف"]
+      }
+    },
+    sourceUrls: ["https://mizanalarab.com/bab/1300027"],
+    evidence: "باب البحر الثامن: الرمل؛ فقرات وزن البحر، صور عروض التام وأضربه، صور المجزوء، وشاهد مطلع المتنبي.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
@@ -759,41 +784,34 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
-    id: "ateeq-ramal-full-and-majzu-p79-83",
-    bookId: "ilm-al-arud-wa-alqafiya",
-    locator: { type: "printed-page", page: 79, section: "البحر الثامن: الرمل", pageEnd: 83 },
-    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    id: "ateeq-ramal-full-and-majzu-p80-82",
+    bookId: "ilm-al-arud-wa-alqawafiya",
+    locator: { type: "printed-pages", from: 80, to: 82, section: "البحر الثامن: الرمل" },
+    topicIds: ["meters", "poetic-forms", "positions", "ilal"],
     meterKey: "ramal",
-    claim: "أصل الرمل فاعلاتن ست مرات. في التام تكون العروض محذوفة غالبًا، ويثبت شاهد المصدر وقوع الحذف مع الخبن فيها حتى تصير فَعِلُنْ، كما يثبت التصريع في المطلع بعروض صحيحة مع ضرب صحيح. أضرب التام الأصلية: محذوف ومقصور وصحيح؛ ويدخل الخبن جميع أجزاء الرمل بما فيها الضرب، بخلاف الكف الذي لا يدخل الضرب مطلقًا. أما المجزوء فعروضه صحيحة، وأضربه صحيح أو مسبغ أو محذوف.",
+    claim: "يقرر المصدر أن الرمل يستعمل تامًا ومجزوءًا. العروض القياسية في التام محذوفة فاعلن، ولها ثلاثة أضرب: محذوف فاعلن، ومقصور فاعلاتْ، وصحيح فاعلاتن. يذكر المصدر أن العروض قد تأتي صحيحة مع الضرب الصحيح في تصريع المطلع. وللمجزوء عروض صحيحة وثلاثة أضرب: صحيح، ومسبغ فاعلاتان، ومحذوف فاعلن.",
     scope: {
       full: {
         feetPerHemistich: 3,
-        arud: ["الحذف", "الحذف والخبن"],
+        arud: ["الحذف"],
         tasriArud: ["سالمة"],
-        darb: ["الحذف", "القصر", "القصر والخبن", "سالمة", "الخبن", "الحذف والخبن"]
+        darb: ["الحذف", "القصر", "سالمة"]
       },
       majzu: {
         feetPerHemistich: 2,
-        arud: ["سالمة", "الخبن"],
-        darb: ["سالمة", "الخبن", "التسبيغ", "الحذف"]
-      },
-      hashw: ["الخبن", "الكف", "الشكل"],
-      restrictions: [
-        "الخبن يدخل جميع أجزاء الرمل بما فيها الضرب",
-        "الكف لا يدخل الضرب",
-        "العروض الصحيحة في التام محصورة في تصريع المطلع مع ضرب صحيح",
-        "إذا كانت العروض محذوفة مخبونة فالصورة المحذوفة المخبونة في الضرب توافقها"
-      ]
+        arud: ["سالمة"],
+        darb: ["سالمة", "التسبيغ", "الحذف"]
+      }
     },
-    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=107", "https://www.arabic-keyboard.info/books/ar/read-book/علم-العروض-والقافية"],
-    evidence: "باب الرمل، ص 79-83 من طبعة المؤلف: وزن التام، عروضه وأضربه، مثال فَعِلُنْ بعد الحذف والخبن، واستثناء التصريع؛ مع مثال تقطيع يحقق فَعِلُنْ في العروض وفَاعِلُنْ في الضرب.",
+    sourceUrls: ["https://turath.io/book/11298?page=78", "https://turath.io/book/11298?page=79", "https://turath.io/book/11298?page=80"],
+    evidence: "الباب الثامن: الرمل، ص 80-82 من ترقيم الطبعة الظاهر في صفحات النص؛ يبين العروض المحذوفة وأضرب التام الثلاثة، وتصريع المطلع، وأضرب المجزوء الثلاثة.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {
     id: "ahda-ramal-full-and-majzu-cadences",
     bookId: "ahda-sabil",
-    locator: { type: "printed-pages", from: 69, to: 70, section: "بحر الرمل: عروض التام وأضربه وزحافاته" },
+    locator: { type: "printed-pages", from: 54, to: 56, section: "بحر الرمل: عروض التام وأضربه وزحافاته، ودخول الخبن والكف" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
     meterKey: "ramal",
     claim: "يقرر أهدى سبيل أن الرمل يأتي تامًا ومجزوءًا. في التام يعرض العروض المحذوفة، ويورد مثالًا لعروض محذوفة مخبونة على فَعِلُنْ، وأضربًا محذوفة ومقصورة وصحيحة. كما ينص على دخول الخبن في جميع أجزاء الرمل، بما فيها الضرب، وعلى أن الكف لا يدخل الضرب مطلقًا. والعروض الصحيحة لا تثبت إلا في تصريع المطلع مع ضرب صحيح.",
@@ -814,7 +832,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
       ]
     },
     sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
-    evidence: "باب الرمل، ص 69-70؛ أمثلة العروض المحذوفة والمحذوفة المخبونة، وضروب المحذوف والمقصور والصحيح، والنص الصريح في دخول الخبن في جميع الأجزاء وعدم دخول الكف في الضرب.",
+    evidence: "باب الرمل، ص 54-56 في ترقيم الطبعة الظاهر في تراث: أمثلة العروض المحذوفة، وأضرب التام الصحيح والمحذوف والمقصور، ودخول الخبن في جميع أجزاء الرمل، ومنع الكف من الضرب مطلقًا؛ ويذكر الحذف والخبن في العروض والشاهد المقابل.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
