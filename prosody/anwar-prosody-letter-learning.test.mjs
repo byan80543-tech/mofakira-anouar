@@ -17,19 +17,31 @@ test("letter scansion maps sukun, all short vowels, shadda and tanween from scan
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
-test("letter lesson legend contains all short-vowel, shadda and tanween forms", () => {
-  assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph]), [
-    ["0", "بْ"],
-    ["1", "بَ"],
-    ["1", "بُ"],
-    ["1", "بِ"],
-    ["01", "بَّ"],
-    ["01", "بُّ"],
-    ["01", "بِّ"],
-    ["10", "بً"],
-    ["10", "بٌ"],
-    ["10", "بٍ"]
+test("letter lesson legend uses the requested symbols and phonetic labels", () => {
+  assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph, example.label]), [
+    ["0", "بْ", "ساكن"],
+    ["1", "بَ", "متحرك"],
+    ["1", "بُ", "متحرك"],
+    ["1", "بِ", "متحرك"],
+    ["10", "بَّ", "ساكن ومتحرك"],
+    ["10", "بُّ", "ساكن ومتحرك"],
+    ["10", "بِّ", "ساكن ومتحرك"],
+    ["10", "بً", "متحرك وساكن"],
+    ["01", "بٌ", "متحرك وساكن"],
+    ["01", "بٍ", "متحرك وساكن"],
+    ["0", "ي", "ساكن"],
+    ["0", "ى", "ساكن"],
+    ["0", "ا", "ساكن"],
+    ["1", "أ", "متحرك"],
+    ["010", "بٌّ", "ساكن ومتحرك ثم ساكن"]
   ]);
+});
+
+test("combined shadda and tanween is grouped as 010 on its single written letter", () => {
+  const tokens = tokensFor("بٌّ");
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].bits, "010");
+  assert.equal(tokens[0].note, "ساكن ومتحرك ثم ساكن");
 });
 
 test("the chosen ishba reading maps its final 10 onto the final written letter", () => {
