@@ -259,6 +259,34 @@ function adoptSuggestedVocalization(index, suggestion) {
   analyzePoem();
 }
 
+function prepareMeterDisplayAnalysis(analysis, meterKey = null) {
+  if (!analysis) return analysis;
+  const candidates = analysis.candidates || [];
+  const candidate = candidates.find(item => item.key === meterKey)
+    || (candidates.length === 1 ? candidates[0] : null);
+  if (!candidate) return analysis;
+
+  const selectSide = (side, parses) => {
+    const acceptedParses = Array.isArray(parses) && parses.length
+      ? parses
+      : candidate.parses || [];
+    const selectedParse = acceptedParses.find(parse => parse.endingMode === "ishba")
+      || acceptedParses[0];
+    const selectedReading = analysis[side]?.readings?.find(reading =>
+      reading.mode === selectedParse?.endingMode
+    );
+    return selectedReading?.pattern
+      ? { ...analysis[side], pattern: selectedReading.pattern, trace: selectedReading.trace || analysis[side].trace }
+      : analysis[side];
+  };
+
+  return {
+    ...analysis,
+    sadr: selectSide("sadr", candidate.arudParses),
+    ajuz: selectSide("ajuz", candidate.darbParses)
+  };
+}
+
 function renderScansion(container, analysis, matched, criticalReview, side) {
   if (!analysis?.pattern) return;
   const line = element("div", "scansion");
@@ -448,8 +476,8 @@ function renderWitness(container, analysis) {
   container.append(card);
 }
 
-function renderVerse(item) {
-  const analysis = item.analysis;
+function renderVerse(item, meterKey = null) {
+  const analysis = prepareMeterDisplayAnalysis(item.analysis, meterKey);
   const matched = (analysis.candidates || []).length === 1;
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
@@ -751,7 +779,7 @@ function updateDashboard(report) {
 
   const scansionHost = document.querySelector("#scansion-preview");
   scansionHost.replaceChildren();
-  const firstVerse = report.verses[0]?.analysis;
+  const firstVerse = prepareMeterDisplayAnalysis(report.verses[0]?.analysis, report.meterKey);
   const rhymeNote = document.querySelector("#rhyme-note");
   const basitRelevant = report.meterKey === "basit"
     || firstVerse?.candidates?.some(candidate => candidate.key === "basit")
@@ -850,7 +878,7 @@ async function analyzePoem(scrollTarget) {
     if (sequence !== analysisSequence) return;
     updateDashboard(report);
     const fragment = document.createDocumentFragment();
-    report.verses.forEach(item => fragment.append(renderVerse(item)));
+    report.verses.forEach(item => fragment.append(renderVerse(item, report.meterKey)));
     results.replaceChildren(fragment);
     if (scrollTarget) {
       const target = document.querySelector(scrollTarget);
