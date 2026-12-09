@@ -6,12 +6,12 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.8.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.9.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 79-83)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -757,7 +757,34 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     evidence: "فصول دائرة المختلف والمؤتلف والمجتلب والسريع والمتقارب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
-  }
+  },
+  {
+    id: "ateeq-ramal-full-and-majzu-p79-83",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 79, section: "البحر الثامن: الرمل", pageEnd: 83 },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "ramal",
+    claim: "أصل الرمل فاعلاتن ست مرات. يدخل الحشو الخبن والكف والشكل. التام عروضه محذوفة في الأصل، وضربه محذوف أو مقصور أو صحيح؛ ويستثنى التصريع في المطلع حيث تأتي العروض صحيحة مع الضرب الصحيح. والمجزوء عروضه صحيحة، وضربه صحيح أو مسبغ أو محذوف، مع جواز الخبن في العروض والضرب الصحيحين.",
+    scope: { full: { feetPerHemistich: 3, arud: ["الحذف"], darb: ["الحذف", "القصر", "سالمة"] }, majzu: { feetPerHemistich: 2, arud: ["سالمة", "الخبن"], darb: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }, hashw: ["الخبن", "الكف", "الشكل"] },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=107"],
+    evidence: "باب الرمل، النص الرقمي يطابق ترقيم الطبعة: ص 79 وما بعدها؛ يشرح الزحافات والعروض والأضرب في التام والمجزوء.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-ramal-full-and-majzu-cadences",
+    bookId: "ahda-sabil",
+    locator: { type: "chapter", label: "بحر الرمل" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "ramal",
+    claim: "يقرر أهدى سبيل أن الرمل يأتي تامًا ومجزوءًا، ويعرض صور العروض والضرب والشواهد، مع صور نادرة أو منقولة لا تعمم على القاعدة القياسية.",
+    scope: { forms: ["تام", "مجزوء"], evidenceKind: "full-text-book-chapter", runtimeEligible: false },
+    sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
+    evidence: "باب بحر الرمل في النص الرقمي المفتوح؛ تحفظ الصور النادرة وخلافات النقل للمراجعة ولا تفعّل آليًا بلا ضبط موضعها.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+
 ]);
 
 export function getProsodyStudyEntries(filters = {}) {

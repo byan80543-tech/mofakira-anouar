@@ -536,7 +536,9 @@ export const METER_CATALOG = Object.freeze([
   { key: "rajaz", name: "الرجز", form: "تام", feet: ["mustafilun", "mustafilun", "mustafilun"] },
   { key: "rajaz-majzu", name: "مجزوء الرجز", form: "مجزوء", feet: ["mustafilun", "mustafilun"] },
   { key: "rajaz-manhuk", name: "منهوك الرجز", form: "منهوك", feet: ["mustafilun"] },
-  { key: "ramal", name: "الرمل", feet: ["failatun", "failatun", "failatun"] },
+  { key: "ramal", name: "الرمل", form: "تام", feet: ["failatun", "failatun", "failatun"] },
+  { key: "ramal-majzu", name: "مجزوء الرمل", form: "مجزوء", feet: ["failatun", "failatun"] },
+
   { key: "saree", name: "السريع", feet: ["mustafilun", "mustafilun", "mafoolatu"] },
   { key: "munsarih", name: "المنسرح", feet: ["mustafilun", "mafoolatu", "mustafilun"] },
   { key: "khafif", name: "الخفيف", feet: ["failatun", "mustafeilun", "failatun"] },
@@ -679,6 +681,24 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
+  // Ramal full: the arud is deleted; darb may be deleted, maqsur, or sound.
+  // A first-verse sound arud is allowed only when the caller marks tasri.
+  if (meterKey === "ramal" && footKey === "failatun" && position === count - 1) {
+    if (role === "arud") add(base.slice(0, -2), "الحذف", "فَاعِلُنْ");
+    else if (role === "darb") {
+      const deleted = base.slice(0, -2);
+      add(deleted, "الحذف", "فَاعِلُنْ");
+      add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
+      add(base.slice(0, -2) + "0", "القصر", "فَاعِلَاتْ");
+    }
+  }
+  // Ramal majzu: the arud is sound or makhbun; darb may be sound,
+  // makhbun, musabbagh (extra final silent unit), or deleted.
+  if (meterKey === "ramal-majzu" && footKey === "failatun" && position === count - 1 && role === "darb") {
+    add(base + "0", "التسبيغ", "فَاعِلَاتَانْ");
+    add(base.slice(0, -2), "الحذف", "فَاعِلُنْ");
+  }
+
   // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
   if (meterKey === "basit" && footKey === "failun"
       && position === count - 1 && role === "darb") {
@@ -779,6 +799,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
     if (meterKey === "basit" && location === "arud" && options.allowBasitTasri === true) {
       requiredRules = ["الخبن", "القطع"];
+    }
+    if (meterKey === "ramal" && location === "arud" && options.allowRamalTasri === true) {
+      requiredRules = ["الحذف", "سالمة"];
     }
     return variants.filter(variant => requiredRules.includes(variant.rule));
   }

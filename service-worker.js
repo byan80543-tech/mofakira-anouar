@@ -1,4 +1,5 @@
-/* v476 refreshes the offline app-shell cache after the Basit qafiya evidence correction.
+/* v481 rebuilds the offline app-shell cache after the Ramal scanner, grammar and evidence-ledger updates.
+ * v476 refreshes the offline app-shell cache after the Basit qafiya evidence correction.
  * v470 corrects Tawil's displayed cadence and Arabic-direction letter tokens.
  * v468 corrects the letter-by-letter guide examples and combined shadda/tanween explanation.
  * v467 displays the meter-approved ending reading in binary and letter-by-letter scans.
@@ -85,7 +86,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v480';
+const CACHE_NAME='anwar-shell-2026-12-09-v481';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

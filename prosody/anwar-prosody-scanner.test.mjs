@@ -24,13 +24,15 @@ test("catalog covers sixteen classical meters and exposes distinct majzu forms i
           : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 24);
+  assert.equal(METER_CATALOG.length, 25);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.form, "مجزوء");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.feet, ["mustafilun", "mustafilun"]);
   assert.equal(METER_CATALOG.find(item => item.key === "basit-majzu")?.form, "مجزوء");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "basit-majzu")?.feet, ["mustafilun", "failun", "mustafilun"]);
+  assert.equal(METER_CATALOG.find(item => item.key === "ramal-majzu")?.form, "مجزوء");
+  assert.deepEqual(METER_CATALOG.find(item => item.key === "ramal-majzu")?.feet, ["failatun", "failatun"]);
   assert.equal(METER_CATALOG.find(item => item.key === "rajaz-manhuk")?.form, "منهوك");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-manhuk")?.feet, ["mustafilun"]);
 });
@@ -1069,4 +1071,29 @@ test("recognizes the fully vocalized real-word majzu Mutaqarib witness through t
     parse.feet[0]?.rule === "القبض" && parse.feet[0]?.actualName === "فَعُول"
     && parse.feet.at(-1)?.actualName === "فَعَلْ"
   ), "the ajuz qabd and deleted darb must be named as فعول and فعلْ");
+});
+
+test("Ramal full and majzu templates recognize their distinct licensed cadences", () => {
+  const base = FOOT_CATALOG.failatun.pattern;
+  const khabn = base.slice(0, 1) + base.slice(2);
+  const deleted = base.slice(0, -2);
+  const maqsur = base.slice(0, -2) + "0";
+  const musabbagh = base + "0";
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const fullArud = identifyMeters(scan(base + base + deleted), { meter: "ramal", role: "arud" });
+  assert.ok(fullArud.candidates.some(c => c.key === "ramal" && c.parses.some(p => p.feet.at(-1).rule === "الحذف")));
+  const fullDarbQasr = identifyMeters(scan(base + base + maqsur), { meter: "ramal", role: "darb" });
+  assert.ok(fullDarbQasr.candidates.some(c => c.key === "ramal" && c.parses.some(p => p.feet.at(-1).rule === "القصر")));
+  const fullDarbDeleted = identifyMeters(scan(base + base + deleted), { meter: "ramal", role: "darb" });
+  assert.ok(fullDarbDeleted.candidates.some(c => c.key === "ramal"));
+  const majzuArud = identifyMeters(scan(base + khabn), { meter: "ramal-majzu", role: "arud" });
+  assert.ok(majzuArud.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "الخبن")));
+  const majzuMusabbagh = identifyMeters(scan(base + musabbagh), { meter: "ramal-majzu", role: "darb" });
+  assert.ok(majzuMusabbagh.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "التسبيغ")));
+  const majzuDeleted = identifyMeters(scan(base + deleted), { meter: "ramal-majzu", role: "darb" });
+  assert.ok(majzuDeleted.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "الحذف")));
+  const invalidFullArud = identifyMeters(scan(base + base + base), { meter: "ramal", role: "arud" });
+  assert.equal(invalidFullArud.candidates.length, 0);
+  const tasriArud = identifyMeters(scan(base + base + base), { meter: "ramal", role: "arud", allowRamalTasri: true });
+  assert.ok(tasriArud.candidates.some(c => c.key === "ramal"));
 });
