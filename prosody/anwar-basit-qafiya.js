@@ -9,6 +9,12 @@ const DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/gu;
 const ARABIC_LETTERS = /\p{Script=Arabic}/u;
 const LONG_LETTERS = new Set(["ا", "و", "ي", "ى"]);
 const ALIF_GROUP = new Set(["ا", "ى"]);
+const YA_MUTAKALLIM_ENDINGS = new Set([
+  "عندي", "لدي", "معي", "مني", "عني", "قلبي", "حبي", "ربي",
+  "دربي", "عمري", "كتابي", "بيتي", "أهلي", "نفسي", "عيني",
+  "يدي", "دمي", "صوتي", "شعري", "حلمي", "صبري", "فكري",
+  "ظلي", "اسمي", "وجهي", "قولي"
+]);
 
 function stripMarks(value) {
   return String(value ?? "")
@@ -50,7 +56,10 @@ function classifyEnding(line) {
   }
 
   const letters = token.letters;
-  let rawiIndex = letters.length - 1;
+  const compactWord = letters.join("");
+  const hasYaMutakallim = letters.at(-1) === "ي"
+    && YA_MUTAKALLIM_ENDINGS.has(compactWord);
+  let rawiIndex = hasYaMutakallim ? letters.length - 2 : letters.length - 1;
   let confidence = "clear";
 
   // Final هاء may be rawi or a pronoun/wāṣil suffix. Orthography alone
@@ -60,10 +69,32 @@ function classifyEnding(line) {
       status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
       reason: "هاء آخر الكلمة قد تكون رويًا أو هاء وصل؛ يلزم ضبط القافية."
     };
-  } else if (LONG_LETTERS.has(letters.at(-1))) {
+  } else if (LONG_LETTERS.has(letters.at(-1)) && !hasYaMutakallim) {
     return {
       status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
       reason: "آخر الكلمة حرف مد محتمل أن يكون رويًا أو وصلًا؛ لم يُحسم موضع الروي آليًا."
+    };
+  }
+
+  if (hasYaMutakallim) {
+    const rawi = letters[rawiIndex];
+    const beforeRawi = letters[rawiIndex - 1] ?? null;
+    let radif = null;
+    if (beforeRawi && LONG_LETTERS.has(beforeRawi)) {
+      radif = {
+        letter: beforeRawi,
+        family: ALIF_GROUP.has(beforeRawi) ? "alif" : "waw-ya",
+        confidence: "orthographic"
+      };
+    }
+    return {
+      status: "identified",
+      rawWord: token.raw,
+      rawi,
+      radif,
+      wasl: { letter: "ي", family: "ya", source: "ya-mutakallim" },
+      confidence: "clear",
+      reason: "الياء ضمير متكلم متصل، فهي وصل بعد الروي ولا تُعامل هي نفسها رويًا."
     };
   }
 
@@ -82,15 +113,27 @@ function classifyEnding(line) {
     }
   }
 
+  const finalMarkRun = [...String(token.raw ?? "").normalize("NFC").matchAll(/([\u0621-\u064A])([\u064B-\u065F\u0670]*)/gu)].at(-1)?.[2] ?? "";
+  const wasl = finalMarkRun.includes("\u0650")
+    ? { letter: "ي", family: "ya", source: "kasra-isba-candidate" }
+    : finalMarkRun.includes("\u064F")
+      ? { letter: "و", family: "waw", source: "damma-isba-candidate" }
+      : finalMarkRun.includes("\u064E")
+        ? { letter: "ا", family: "alif", source: "fatha-isba-candidate" }
+        : null;
+
   return {
     status: "identified",
     rawWord: token.raw,
     rawi,
     radif,
+    ...(wasl ? { wasl } : {}),
     confidence,
     reason: radif
       ? "سبق الروي حرف مد أو لين محتمل."
-      : "لم يظهر حرف مد أو لين قبل الروي مباشرة."
+      : wasl
+        ? "حركة الروي تسمح بوصلها بإشباعها؛ هذا الوصل يأتي بعد الروي وليس ردفًا."
+        : "لم يظهر حرف مد أو لين قبل الروي مباشرة."
   };
 }
 
@@ -99,8 +142,16 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
   const ajuz = classifyEnding(ajuzLine);
   if (sadr.status === "identified" && ajuz.status === "identified"
       && sadr.confidence !== "probable" && ajuz.confidence !== "probable") {
-    const same = sadr.rawi === ajuz.rawi && sameRadifFamily(sadr.radif, ajuz.radif);
-    return { status: same ? "matching" : "mismatch", compatible: same, confidence: "identified", sadr, ajuz };
+    const same = sadr.rawi === ajuz.rawi
+      && sameRadifFamily(sadr.radif, ajuz.radif)
+      && sameWaslFamily(sadr.wasl, ajuz.wasl);
+    return {
+      status: same ? "matching" : "mismatch",
+      compatible: same,
+      confidence: "identified",
+      sadr,
+      ajuz
+    };
   }
 
   // Possessive yāʾ and some final wāw/ya forms are not safely classifiable
@@ -119,6 +170,11 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
 function sameRadifFamily(left, right) {
   if (!left || !right) return left === right;
   if (left.family === "waw-ya" && right.family === "waw-ya") return true;
+  return left.family === right.family;
+}
+
+function sameWaslFamily(left, right) {
+  if (!left || !right) return left === right;
   return left.family === right.family;
 }
 
@@ -156,7 +212,8 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
   const rawiMismatch = identified.some(item => item.rawi !== first.rawi);
   const radifPresenceMismatch = identified.some(item => Boolean(item.radif) !== Boolean(first.radif));
   const radifFamilyMismatch = identified.some(item => !sameRadifFamily(item.radif, first.radif));
-  const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch;
+  const waslMismatch = identified.some(item => !sameWaslFamily(item.wasl, first.wasl));
+  const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch || waslMismatch;
 
   // Radif is compulsory for the cut full-Basit darb only. It is not
   // forbidden when the darb is makhbun; in that case check consistency
@@ -172,7 +229,9 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
       ? "تخلّف الردف في بعض الأبيات أو ظهر في بعضها؛ راجع سناد الردف."
       : radifFamilyMismatch
         ? "اختلف نوع الردف؛ الألف لا تتناوب مع الواو أو الياء، بينما قد تتعاقب الواو والياء."
-        : darbMismatch
+        : waslMismatch
+          ? "اختلف وصل الروي أو حركة إشباعه؛ راجع حركة الروي في أواخر الأبيات."
+          : darbMismatch
           ? "الضرب المقطوع فَعْلُنْ يقتضي ردفًا قبل الروي، ولم يظهر الردف في كل أواخر الأبيات."
           : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
 

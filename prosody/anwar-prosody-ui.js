@@ -342,6 +342,34 @@ function updateDashboard(report) {
   const scansionHost = document.querySelector("#scansion-preview");
   scansionHost.replaceChildren();
   const firstVerse = report.verses[0]?.analysis;
+  const rhymeNote = document.querySelector("#rhyme-note");
+  const basitRelevant = report.meterKey === "basit"
+    || firstVerse?.candidates?.some(candidate => candidate.key === "basit")
+    || firstVerse?.sadr?.identification?.candidates?.some(candidate => candidate.key === "basit")
+    || firstVerse?.ajuz?.identification?.candidates?.some(candidate => candidate.key === "basit");
+  if (basitRelevant && firstVerse?.tasriAssessment) {
+    const assessment = firstVerse.tasriAssessment;
+    if (assessment.compatible) {
+      const rawi = assessment.sadr?.rawi || assessment.ajuz?.rawi;
+      const sadrWasl = assessment.sadr?.wasl?.family;
+      const ajuzWasl = assessment.ajuz?.wasl?.family;
+      const waslText = sadrWasl && ajuzWasl
+        ? " والوصل متوافق بين الشطرين."
+        : "";
+      rhymeNote.textContent = "تصريع المطلع متوافق؛ الروي: "
+        + (rawi || "متطابق")
+        + "." + waslText
+        + " لذلك لا تُرفض صورة العروض المقطوعة لمجرد ظهور فَعْلُنْ.";
+    } else {
+      rhymeNote.textContent = "لم يثبت تصريع المطلع من القافية؛ لا يعتمد المحرك فَعْلُنْ في العروض بهذا الموضع دون تحقق التصريع.";
+    }
+  } else if (report.basitDarbConsistency?.qafiya?.message) {
+    rhymeNote.textContent = report.basitDarbConsistency.qafiya.message;
+  } else if (report.meterKey === "basit") {
+    rhymeNote.textContent = "تم التعرف على البسيط. يحتاج فحص ثبات الروي والردف إلى بيتين على الأقل.";
+  } else {
+    rhymeNote.textContent = "يظهر فحص الروي والردف عند التعرف على البسيط أو عند توفر أبيات تكفي لمراجعة القافية؛ لا يُعرض حرف روي بالتخمين.";
+  }
   if (firstVerse) {
     document.querySelector("#scansion-intro").textContent =
       "البيت الأول — 1 متحرك، 0 ساكن. العلامات الحمراء تشخيصية عند عدم المطابقة.";
