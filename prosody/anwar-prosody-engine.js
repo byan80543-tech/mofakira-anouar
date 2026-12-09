@@ -690,7 +690,7 @@ export function analyzePoem(verses, options = {}) {
   } else if (meterKey) {
     status = "provisional-consensus";
     message = "البحر المتوافق مع الأبيات ذات المطابقة المنفردة هو " + meter
-      + "؛ عدد الأبيات المطابقة: " + leader[1] + "، وعدد الأبيات المتوافقة: " + compatibleVerses + "."
+      + "؛ عدد الأبيات المطابقة: " + leader[1] + "، وعدد الأبيات المتوافقة: " + compatibleVerses + ".";
   } else if (strictTie) {
     status = "ambiguous-consensus";
     message = "لم تتفق الأبيات ذات المطابقة المنفردة على بحر واحد؛ أُوقف الحكم حتى تراجع الشواهد وصورة البحر.";
