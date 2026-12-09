@@ -1,4 +1,4 @@
-/* v460 removes misplaced bird icon controls while retaining local click feedback and compact single-line binary scansion.
+/* v461 restores scansion glyph height while compressing horizontal width and adds trace-linked animated letter learning.
  * v447 refreshes opening-tasri rhyme validation and the refined qafiya parser.
  * v446 refreshes the Basit/Mukhalla form assessor and transformed-foot analysis output.
  * v445 refreshes the complete Basit form/position matrix after the lesson-based engine correction.
@@ -79,7 +79,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v460';
+const CACHE_NAME='anwar-shell-2026-12-09-v461';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -96,6 +96,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
+ './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-voices.js',
  './prosody/anwar-poem-input.js',
  './prosody/anwar-poem-text.js',
