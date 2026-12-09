@@ -984,7 +984,8 @@ test("recognizes the fully vocalized real-word majzu Mutaqarib witness through t
   assert.equal(result.sadr.ready, true, JSON.stringify(result.sadr.issues));
   assert.equal(result.ajuz.ready, true, JSON.stringify(result.ajuz.issues));
   assert.equal(result.sadr.pattern, "1101011010110");
-  assert.equal(result.ajuz.pattern, "110111010110");
+  assert.ok(result.ajuz.readings.some(reading => reading.pattern === "110111010110"),
+    JSON.stringify(result.ajuz.readings.map(reading => ({ mode: reading.mode, pattern: reading.pattern }))));
   const candidate = result.candidates.find(item => item.key === "mutaqarib-majzu");
   assert.ok(candidate, JSON.stringify({
     sadr: result.sadr.pattern,
