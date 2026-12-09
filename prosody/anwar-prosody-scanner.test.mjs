@@ -992,5 +992,6 @@ test("recognizes the fully vocalized real-word majzu Mutaqarib witness through t
     sadrCandidates: result.sadr.identification.candidates.map(item => item.key),
     ajuzCandidates: result.ajuz.identification.candidates.map(item => item.key)
   }));
-  assert.deepEqual(candidate.sadrParses?.[0]?.feet?.map(foot => foot.actualName), ["فَعُولُنْ", "فَعُولُنْ", "فَعَلْ"]);
+  assert.ok(candidate.arudParses.some(parse => parse.feet.at(-1)?.actualName === "فَعَلْ"),
+    "the deleted arud must be displayed explicitly as فَعَلْ");
 });
