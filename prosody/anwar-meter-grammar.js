@@ -219,8 +219,11 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
   },
   ramal: {
     hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
-    arud: { failatun: ["الحذف"] },
-    darb: { failatun: ["سالمة", "الحذف", "القصر", "الحذف والخبن"] }
+    // The full arud is normally deleted; its deletion may also take khabn.
+    // The sound form is filtered separately and enabled only by verified tasri.
+    arud: { failatun: ["الحذف", "الحذف والخبن"] },
+    // Khabn enters the darb; kaf is not permitted in the full Ramal darb.
+    darb: { failatun: ["سالمة", "الخبن", "الحذف", "القصر", "الحذف والخبن"] }
   },
   "ramal-majzu": {
     hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
@@ -352,7 +355,7 @@ export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   "mutaqarib-majzu": {
     arud: { faulun: ["الحذف", "البتر"] }
   },
-  ramal: { arud: { failatun: ["الحذف"] } },
+  ramal: { arud: { failatun: ["الحذف", "الحذف والخبن"] } },
   "ramal-majzu": {
     arud: { failatun: ["سالمة", "الخبن"] },
     darb: { failatun: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }
@@ -552,15 +555,20 @@ export const METER_RULE_EVIDENCE = Object.freeze({
   },
   ramal: {
     hashw: { failatun: {
-      "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "الكف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
       "الشكل": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"]
     } },
-    arud: { failatun: { "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"] } },
+    arud: { failatun: {
+      "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
+      "الحذف والخبن": ["ahda-ramal-full-and-majzu-cadences"]
+    } },
     darb: { failatun: {
-      "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "سالمة": ["ahda-ramal-full-and-majzu-cadences"],
+      "الخبن": ["ahda-ramal-full-and-majzu-cadences"],
+      "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "القصر": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
-      "الحذف والخبن": ["ateeq-ramal-full-and-majzu-p79-83"]
+      "الحذف والخبن": ["ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"]
     } }
   },
   "ramal-majzu": {
@@ -1037,9 +1045,22 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     evidenceIds: ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
     forms: Object.freeze([
       cadenceForm("تام",
-        [cadence("محذوفة", "فاعلن", "الحذف"), cadence("صحيحة في التصريع", "فاعلاتن", null, "first-verse-only")],
-        [cadence("محذوف", "فاعلن", "الحذف"), cadence("مقصور", "فاعلاتْ", "القصر"), cadence("صحيح", "فاعلاتن"), cadence("محذوف مخبون", "فَعِلُنْ", "الحذف والخبن")],
-        ["الأصل في التام عروض محذوفة. لا تقبل العروض الصحيحة إلا في تصريع المطلع مع ضرب صحيح؛ ويثبت عتيق صور الضرب المحذوف والمقصور والصحيح."]),
+        [
+          cadence("محذوفة", "فاعلن", "الحذف"),
+          cadence("محذوفة مخبونة", "فَعِلُنْ", "الحذف والخبن"),
+          cadence("صحيحة في التصريع", "فاعلاتن", null, "first-verse-only")
+        ],
+        [
+          cadence("محذوف", "فاعلن", "الحذف"),
+          cadence("مخبون", "فَعِلاتُنْ", "الخبن"),
+          cadence("مقصور", "فاعلاتْ", "القصر"),
+          cadence("صحيح", "فاعلاتن"),
+          cadence("محذوف مخبون", "فَعِلُنْ", "الحذف والخبن")
+        ],
+        [
+          "العروض القياسية في التام محذوفة، وترد محذوفة مخبونة؛ ولا تقبل العروض الصحيحة إلا في تصريع المطلع مع ضرب صحيح.",
+          "أضرب التام: صحيح، ومحذوف، ومقصور؛ ويدخل الخبن الضرب، ولا يدخل الكف الضرب مطلقًا."
+        ]),
       cadenceForm("مجزوء",
         [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
         [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("مسبغ", "فاعلاتان", "التسبيغ"), cadence("محذوف", "فاعلن", "الحذف")],
