@@ -474,3 +474,20 @@ test("Qistas adds a contextual majzu cadence: abtar arud paired only with delete
     entry.id === "qistas-mutaqarib-majzu-abtar-arud-mahdhuf-darb"
   ));
 });
+
+test("Ramal cadence matrix separates full and square endings", () => {
+  const full = getMeterCadenceMatrixEntry("ramal", "تام")[0];
+  const majzu = getMeterCadenceMatrixEntry("ramal-majzu", "مجزوء")[0];
+  assert.ok(full.arud.some(item => item.rule === "الحذف" && item.output === "فاعلن"));
+  assert.ok(full.arud.some(item => item.status === "first-verse-only"));
+  assert.ok(full.darb.some(item => item.rule === "القصر" && item.output === "فاعلاتْ"));
+  assert.ok(majzu.arud.some(item => item.rule === "الخبن"));
+  assert.ok(majzu.darb.some(item => item.rule === "التسبيغ" && item.output === "فاعلاتان"));
+  assert.ok(majzu.darb.some(item => item.rule === "الحذف" && item.output === "فاعلن"));
+  assert.ok(METER_CADENCE_MATRIX.ramal.evidenceIds.includes("ateeq-ramal-full-and-majzu-p79-83"));
+  assert.ok(getMeterRuleLicense("ramal", "arud", "failatun", "الحذف"));
+  assert.ok(getMeterRuleLicense("ramal", "darb", "failatun", "القصر"));
+  assert.ok(getMeterRuleLicense("ramal-majzu", "darb", "failatun", "التسبيغ"));
+  assert.equal(getMeterRuleLicense("ramal", "arud", "failatun", "القصر"), null);
+  assert.equal(getMeterRuleLicense("ramal-majzu", "arud", "failatun", "التسبيغ"), null);
+});
