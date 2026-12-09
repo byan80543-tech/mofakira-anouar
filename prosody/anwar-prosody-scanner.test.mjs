@@ -1111,9 +1111,11 @@ test("Ramal full and majzu templates recognize their distinct source-attested ca
   const fullDarbDeletedKhabn = identifyMeters(scan(base + base + deletedKhabn), { meter: "ramal", role: "darb" });
   assert.ok(hasRule(fullDarbDeletedKhabn, "ramal", "الحذف والخبن"));
 
-  const unsupportedFinalKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
-  assert.equal(unsupportedFinalKhabn.candidates.length, 0,
-    "do not turn a hashw khabn into an unlisted full darb family");
+  const fullDarbKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
+  assert.ok(hasRule(fullDarbKhabn, "ramal", "الخبن"));
+  assert.ok(fullDarbKhabn.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse => parse.feet.at(-1).actualName === "فَعِلاتُنْ")
+  ), "khabn is permitted in the darb, as in all Ramal feet");
   const invalidKafDarb = identifyMeters(scan(base + base + kaf), { meter: "ramal", role: "darb" });
   assert.equal(invalidKafDarb.candidates.length, 0,
     "kaf is excluded from the full Ramal darb");
@@ -1135,6 +1137,7 @@ test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () =>
   const parse = rule => ({ feet: [{ rule }] });
   const allowed = [
     ["الحذف", "سالمة"],
+    ["الحذف", "الخبن"],
     ["الحذف", "القصر"],
     ["الحذف", "القصر والخبن"],
     ["الحذف", "الحذف"],
@@ -1147,7 +1150,7 @@ test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () =>
   assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة"), { allowTasri: true }), true);
   assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة")), false);
   assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف والخبن"), parse("الحذف")), false);
-  assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف"), parse("الخبن")), false);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف"), parse("الخبن")), true);
 });
 
 test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witness", () => {
