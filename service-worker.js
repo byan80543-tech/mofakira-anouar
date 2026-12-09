@@ -20,7 +20,7 @@
  * v400 refreshes the offline shell after correcting the release-independent version assertion.
  * v390 restores the canonical web vault device-unlock entry and synchronizes its app-core cache key.
  * v385 routes the trusted TWA shield into safe WebAuthn re-binding and refreshes its app-core cache key.
- * v450 preserves poet-supplied vocalization marks while the hidden tashkeel model fills missing marks.
+ * v451 preserves poet-supplied vocalization marks while the hidden tashkeel model fills missing marks.
  * Bump CACHE_NAME for each published release so the approved worker precaches
  * the matching HTML, update checker and local assets before activation.
  * v268 refreshes the verified TWA source-origin bridge and direct Android permission flow.
@@ -73,7 +73,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v450';
+const CACHE_NAME='anwar-shell-2026-12-09-v451';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
