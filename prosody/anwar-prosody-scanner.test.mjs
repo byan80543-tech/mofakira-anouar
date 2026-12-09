@@ -79,6 +79,32 @@ test("fully vocalized foot is scanned to its expected binary pattern", () => {
   assert.equal(result.pattern, "1110110");
 });
 
+test("Basit scansion elides the final madd before the connected wasl article", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
+  const result = scanHemistich(line, { pauseAtEnd: false });
+  const expected = "10101101011010101101010";
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, expected);
+  assert.ok(result.trace.some(unit =>
+    unit.reason === "madd-dropped-before-wasl-article"
+      && unit.bit === null
+      && unit.letter === "ا"
+      && unit.wordIndex === 1
+  ));
+
+  const darb = identifyMeters(
+    { ready: true, pattern: result.pattern, readings: [{ mode: "given", pattern: result.pattern }] },
+    { meter: "basit", role: "darb" }
+  );
+  assert.ok(darb.candidates.some(candidate =>
+    candidate.key === "basit"
+      && candidate.parses.some(parse =>
+        parse.feet.map(foot => foot.actual).join("|") === "1010110|10110|1010110|1010"
+          && parse.feet.at(-1).rule === "القطع"
+      )
+  ), "the supplied binary pattern must retain the full Basit cut-darb parse");
+});
+
 test("shadda is represented as a still consonant followed by the moved consonant", () => {
   const result = scanHemistich("مُدَرِّسٌ", { pauseAtEnd: false });
   assert.equal(result.ready, true);
