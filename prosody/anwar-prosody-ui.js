@@ -332,6 +332,7 @@ async function renderPartialLiveWeight(sequence) {
     return;
   }
   if (liveWeightStatus) liveWeightStatus.textContent = "جارٍ استكمال الحركات من التشكيل المحلي…";
+  let task = null;
   try {
     // Serialize partial previews with the full analyzer: mobile ONNX inference
     // must not run concurrently for successive keystrokes.
@@ -339,7 +340,7 @@ async function renderPartialLiveWeight(sequence) {
       try { await partialTashkeelPromise; } catch {}
       if (sequence !== analysisSequence) return;
     }
-    const task = prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]]);
+    task = prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]]);
     partialTashkeelPromise = task;
     const prepared = await task;
     if (sequence !== analysisSequence) return;
@@ -359,7 +360,7 @@ async function renderPartialLiveWeight(sequence) {
   } catch {
     if (sequence === analysisSequence) renderLiveDraft();
   } finally {
-    if (partialTashkeelPromise) partialTashkeelPromise = null;
+    if (task && partialTashkeelPromise === task) partialTashkeelPromise = null;
   }
 }
 
