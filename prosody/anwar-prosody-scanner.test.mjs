@@ -79,6 +79,32 @@ test("fully vocalized foot is scanned to its expected binary pattern", () => {
   assert.equal(result.pattern, "1110110");
 });
 
+test("Basit scansion elides the final madd before the connected wasl article", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
+  const result = scanHemistich(line, { pauseAtEnd: false });
+  const expected = "10101101011010101101010";
+  assert.equal(result.ready, true);
+  assert.equal(result.pattern, expected);
+  assert.ok(result.trace.some(unit =>
+    unit.reason === "madd-dropped-before-wasl-article"
+      && unit.bit === null
+      && unit.letter === "ا"
+      && unit.wordIndex === 1
+  ));
+
+  const darb = identifyMeters(
+    { ready: true, pattern: result.pattern, readings: [{ mode: "given", pattern: result.pattern }] },
+    { meter: "basit", role: "darb" }
+  );
+  assert.ok(darb.candidates.some(candidate =>
+    candidate.key === "basit"
+      && candidate.parses.some(parse =>
+        parse.feet.map(foot => foot.actual).join("|") === "1010110|10110|1010110|1010"
+          && parse.feet.at(-1).rule === "القطع"
+      )
+  ), "the supplied binary pattern must retain the full Basit cut-darb parse");
+});
+
 test("shadda is represented as a still consonant followed by the moved consonant", () => {
   const result = scanHemistich("مُدَرِّسٌ", { pauseAtEnd: false });
   assert.equal(result.ready, true);
@@ -598,6 +624,22 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("سالمة"), parse("القطع")), false);
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع"), parse("القطع"), { allowTasri: true }), true);
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
+});
+
+test("the supplied Basit line keeps cut arud when both explicit endings share the same written rhyme", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
+  const tasri = assessBasitTasriRhyme("إِنْسَانٌ", "إِنْسَانٌ");
+  assert.equal(tasri.status, "matching-written-tail");
+  assert.equal(tasri.compatible, true);
+
+  const report = analyzePoem([[line, line]]);
+  assert.equal(report.meterKey, "basit");
+  const candidate = report.verses[0].analysis.candidates.find(item => item.key === "basit");
+  assert.ok(candidate, "the exact repeated example should retain the full Basit candidate");
+  assert.ok(candidate.arudParses.some(parse => parse.feet.at(-1).rule === "القطع"
+    && parse.feet.at(-1).actual === "1010"));
+  assert.ok(candidate.darbParses.some(parse => parse.feet.at(-1).rule === "القطع"
+    && parse.feet.at(-1).actual === "1010"));
 });
 
 test("Basit tasri in the opening requires a matching rhyme at both hemistich ends", () => {

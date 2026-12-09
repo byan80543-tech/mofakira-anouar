@@ -66,6 +66,35 @@ function isLongCarrier(clusters, index) {
     || current.letter === "ي" && vowel === "\u0650";
 }
 
+function startsWithWaslArticle(word) {
+  const clusters = splitClusters(word);
+  return clusters[0]?.letter === "ا"
+    && clusters[0].marks.length === 0
+    && clusters[1]?.letter === "ل";
+}
+
+function finalMaddIndexBeforeWaslArticle(word) {
+  const clusters = splitClusters(word);
+  if (!clusters.length) return -1;
+  const compactWord = clusters.map(cluster => cluster.letter).join("");
+  // «أنا» has its own documented connected-reading alternatives.
+  if (ANA_CONNECTED_FORMS.has(compactWord)) return -1;
+
+  let index = clusters.length - 1;
+  const last = clusters[index];
+  const previous = clusters[index - 1];
+  const silentPluralAlif = last?.letter === "ا"
+    && previous?.letter === "و"
+    && !previous.marks.some(mark => TANWEEN.has(mark));
+  if (silentPluralAlif) index -= 1;
+
+  const current = clusters[index];
+  const before = clusters[index - 1];
+  // Fatḥatan's written alif is an orthographic carrier, not a separate madd.
+  if (current?.letter === "ا" && before?.marks.includes("\u064B")) return -1;
+  return isLongCarrier(clusters, index) ? index : -1;
+}
+
 function scanWord(word, wordIndex, isFirstWord, options, issues) {
   const clusters = splitClusters(word);
   const bits = [];
@@ -176,6 +205,22 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
     }
 
     if (isLongCarrier(clusters, i)) {
+      if (i === options.dropFinalMaddAtIndex) {
+        trace.push({
+          bit: null,
+          letter,
+          reason: "madd-dropped-before-wasl-article",
+          wordIndex
+        });
+        events.push({
+          type: "madd-elision-before-wasl-article",
+          wordIndex,
+          written: compactWord,
+          letter,
+          label: "حذف حرف المد عند الوصل قبل لام التعريف للتخلص من التقاء الساكنين"
+        });
+        continue;
+      }
       if (shortenAna && i === clusters.length - 1 && letter === "ا") {
         events.push({
           type: "shortened-ana-alif",
@@ -315,6 +360,15 @@ export function scanHemistich(input, options = {}) {
     return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
   }
   const words = normalized.split(" ");
+  // In connected speech, a final madd carrier is elided before the article's
+  // hamzat al-wasl when the two sukun would otherwise meet across words.
+  const maddElisionByWord = new Map();
+  for (let index = 0; index < words.length - 1; index += 1) {
+    if (!startsWithWaslArticle(words[index + 1])) continue;
+    const maddIndex = finalMaddIndexBeforeWaslArticle(words[index]);
+    if (maddIndex >= 0) maddElisionByWord.set(index, maddIndex);
+  }
+
   const anaWordIndices = words
     .map((word, index) => ({ word, index }))
     .filter(({ word, index }) => index < words.length - 1
@@ -374,6 +428,7 @@ export function scanHemistich(input, options = {}) {
       const result = scanWord(word, index, index === 0, {
         pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
         shortenAna: shortenedIndices.has(index),
+        dropFinalMaddAtIndex: maddElisionByWord.get(index) ?? -1,
         extendHaaKinaaya: haaSilaWordIndices.includes(index)
       }, variantIssues);
       bits.push(...result.bits);
