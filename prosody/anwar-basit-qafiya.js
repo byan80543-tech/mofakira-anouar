@@ -35,12 +35,12 @@ function confirmsGlideAsRadif(rawWord, glide) {
   const position = chars.lastIndexOf(glide);
   if (position < 1) return false;
   let previous = position - 1;
-  while (previous >= 0 && /[\\u064B-\\u065F\\u0670]/u.test(chars[previous])) previous -= 1;
+  while (previous >= 0 && /[\u064B-\u065F\u0670]/u.test(chars[previous])) previous -= 1;
   if (previous < 0) return false;
   const marks = chars.slice(previous + 1, position).join("");
   return glide === "و"
-    ? marks.includes("\\u064F") || marks.includes("\\u064E")
-    : marks.includes("\\u0650") || marks.includes("\\u064E");
+    ? marks.includes("\u064F") || marks.includes("\u064E")
+    : marks.includes("\u0650") || marks.includes("\u064E");
 }
 
 function classifyEnding(line) {
