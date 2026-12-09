@@ -528,6 +528,10 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   const darbSound = identifyMeters(scan(basePrefix + failun), { meter: "basit", role: "darb" });
   assert.equal(darbSound.candidates.length, 0, "the full Basit darb must be makhbun or cut");
   const darbMakhbun = identifyMeters(scan(basePrefix + khabn), { meter: "basit", role: "darb" });
+  const arudCut = identifyMeters(scan(basePrefix + cut), { meter: "basit", role: "arud" });
+  assert.equal(arudCut.candidates.length, 0);
+  const tasriArudCut = identifyMeters(scan(basePrefix + cut), { meter: "basit", role: "arud", allowBasitTasri: true });
+  assert.ok(tasriArudCut.candidates.some(item => item.key === "basit"));
   const darbCut = identifyMeters(scan(basePrefix + cut), { meter: "basit", role: "darb" });
   assert.ok(darbMakhbun.candidates.some(item => item.key === "basit"));
   assert.ok(darbCut.candidates.some(item => item.key === "basit"));
@@ -560,6 +564,8 @@ test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", 
   const dropped = analyzeBasitQafiya([{ ajuz: "الكتابِ" }, { ajuz: "الكتبِ" }], "القطع");
   assert.equal(dropped.status, "inconsistent");
   assert.match(dropped.message, /الردف/);
+  const ambiguousWasl = analyzeBasitQafiya([{ ajuz: "كتابه" }, { ajuz: "كتابه" }], "القطع");
+  assert.equal(ambiguousWasl.status, "uncertain");
 });
 
 test("poem-level Basit cadence reads the darb parses, not the arud parses", () => {
