@@ -576,12 +576,19 @@ export function analyzePoem(verses, options = {}) {
 
   const analyses = verses.map((verse, index) => {
     const parts = getVerseParts(verse);
+    // Only the opening verse may use Basit tasriʿ. Enable the check by
+    // default for that verse; the rhyme assessor must still confirm matching
+    // rawi/radif/wasl before a cut arud (فَعْلُنْ) is admitted.
+    const verseOptions = {
+      ...options,
+      allowBasitTasri: index === 0 && options.allowBasitTasri !== false
+    };
     return {
       index,
       analysis: analyzeVerse(
         typeof parts.sadr === "string" ? parts.sadr : "",
         typeof parts.ajuz === "string" ? parts.ajuz : "",
-        options
+        verseOptions
       )
     };
   });

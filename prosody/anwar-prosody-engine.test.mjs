@@ -248,3 +248,29 @@ test("cut-ending majzu Basit remains distinct from the fixed-Faulun Mukhalla for
   assert.equal(mukhalla.status, "mukhalla-basit-template");
   assert.match(mukhalla.label, /فعولن لازمة/u);
 });
+
+
+test("the production poem-analysis pipeline enables cut فَعْلُنْ only for a rhyme-matched opening Basit tasri", () => {
+  const sadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي";
+  const ajuz = "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ";
+  const report = analyzePoem([[sadr, ajuz], [sadr, ajuz]]);
+
+  assert.equal(report.verses[0].analysis.tasriAssessment.compatible, true);
+  assert.ok(
+    report.verses[0].analysis.candidates.some(candidate =>
+      candidate.key === "basit" && candidate.arudParses.some(parse =>
+        parse.feet.at(-1).rule === "القطع" && parse.feet.at(-1).actual === "1010"
+      )
+    ),
+    "the opening hemistich must accept natural عِنْدِي as cut فَعْلُنْ"
+  );
+  assert.equal(
+    report.verses[1].analysis.candidates.some(candidate =>
+      candidate.key === "basit" && candidate.arudParses.some(parse =>
+        parse.feet.at(-1).rule === "القطع"
+      )
+    ),
+    false,
+    "the opening tasriʿ license must not leak into later verses"
+  );
+});
