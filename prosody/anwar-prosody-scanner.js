@@ -250,6 +250,40 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
   return { bits, trace, events };
 }
 
+function traceForEnding(baseTrace, ending) {
+  const trace = baseTrace.map(unit => ({ ...unit }));
+  const finalUnit = trace.at(-1);
+  if (!finalUnit) return trace;
+
+  if (finalUnit.reason === "pause-sukun") {
+    if (ending.mode === "connected" || ending.mode === "ishba") {
+      finalUnit.bit = "1";
+      finalUnit.reason = "short-vowel";
+    }
+    if (ending.mode === "ishba") {
+      trace.push({
+        bit: "0",
+        letter: finalUnit.letter,
+        reason: "ishba-extension",
+        wordIndex: finalUnit.wordIndex
+      });
+    }
+  } else if (finalUnit.reason === "short-vowel") {
+    if (ending.mode === "pause") {
+      finalUnit.bit = "0";
+      finalUnit.reason = "pause-sukun";
+    } else if (ending.mode === "ishba") {
+      trace.push({
+        bit: "0",
+        letter: finalUnit.letter,
+        reason: "ishba-extension",
+        wordIndex: finalUnit.wordIndex
+      });
+    }
+  }
+  return trace;
+}
+
 export function scanHemistich(input, options = {}) {
   const normalized = normalizeProsodyInput(input);
   if (!normalized) {
@@ -318,12 +352,13 @@ export function scanHemistich(input, options = {}) {
     }
 
     for (const ending of endings) {
+      const readingTrace = traceForEnding(trace, ending);
       variants.push({
         ...ending,
+        trace: readingTrace,
         ...(events.length ? {
           phoneticChanges: events,
-          readingLabel: events.map(event => event.label).join("، "),
-          trace
+          readingLabel: events.map(event => event.label).join("، ")
         } : {})
       });
     }
