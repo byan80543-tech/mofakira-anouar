@@ -364,7 +364,7 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     },
     arud: { failun: {
       "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
-      "القطع": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"]
+      "القطع": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"]
     } },
     darb: { failun: {
       "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
