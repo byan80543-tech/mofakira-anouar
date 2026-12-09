@@ -1,0 +1,14 @@
+/* Shared, compact sound preferences for the notebook and prosody page. */
+.anwar-sound-control{position:relative;z-index:180;display:inline-flex;flex:0 0 auto;align-items:center;color:inherit}
+.anwar-sound-control>summary{display:grid;place-items:center;list-style:none;width:36px;height:36px;padding:0;border:1px solid currentColor;border-color:rgba(120,140,130,.34);border-radius:9px;background:rgba(255,255,255,.12);color:inherit;cursor:pointer}
+.anwar-sound-control>summary::-webkit-details-marker{display:none}
+.anwar-sound-control>summary svg{display:block;width:19px;height:19px}
+.anwar-sound-control[open]>summary{background:rgba(130,160,145,.16)}
+.anwar-sound-panel{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:500;display:grid;gap:12px;width:min(238px,calc(100vw - 24px));padding:12px;border:1px solid #dce6df;border-radius:12px;background:#fff;color:#344b40;box-shadow:0 8px 28px rgba(20,50,38,.16);direction:rtl;text-align:right}
+.anwar-sound-toggle{display:flex;align-items:center;gap:9px;font:700 .82rem/1.5 system-ui,Tahoma,sans-serif}
+.anwar-sound-toggle input{accent-color:#267456}
+.anwar-sound-volume{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font:600 .76rem/1.5 system-ui,Tahoma,sans-serif}
+.anwar-sound-volume output{color:#718078;font-variant-numeric:tabular-nums}
+.anwar-sound-volume input{grid-column:1/-1;width:100%;margin:0;accent-color:#267456;direction:ltr}
+#app.ed .anwar-sound-control{display:none!important}
+@media(max-width:800px){.anwar-sound-control>summary{width:34px;height:34px}.anwar-sound-panel{top:calc(100% + 6px)}}

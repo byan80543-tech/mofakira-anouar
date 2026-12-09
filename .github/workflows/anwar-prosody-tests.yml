@@ -11,10 +11,20 @@ on:
       - "feat/prosody-positioned-rules-local-tashkeel-20261206"
     paths:
       - "prosody/**"
+      - "index.html"
+      - "anwar-bird-clicks.js"
+      - "anwar-bird-clicks.css"
+      - "service-worker.js"
+      - "_headers"
       - ".github/workflows/anwar-prosody-tests.yml"
   pull_request:
     paths:
       - "prosody/**"
+      - "index.html"
+      - "anwar-bird-clicks.js"
+      - "anwar-bird-clicks.css"
+      - "service-worker.js"
+      - "_headers"
       - ".github/workflows/anwar-prosody-tests.yml"
 
 jobs:
@@ -33,6 +43,7 @@ jobs:
       - name: Check standalone browser module syntax
         working-directory: prosody
         run: |
+          node --check ../anwar-bird-clicks.js
           node --check anwar-prosody-ui.js
           node --check anwar-prosody-learning.js
           node --check anwar-tashkeel.js

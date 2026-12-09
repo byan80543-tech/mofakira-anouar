@@ -86,11 +86,37 @@ test("matching legacy line counts remain separate verses", () => {
 });
 
 
-test("binary scansion stays on one horizontal line and scrolls instead of wrapping", async () => {
+test("binary scansion stays on one compact bold line without oversized digit chips", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.ok(html.includes("flex-wrap:nowrap"));
+  assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
-  assert.ok(html.includes(".scan-unit{flex:0 0 auto"));
+  assert.ok(html.includes(".scan-unit{display:inline;min-width:0"));
+  assert.ok(html.includes("font:800 .96rem/1.65 ui-monospace,monospace"));
+  assert.ok(!html.includes("min-width:22px;text-align:center;padding:2px 4px"));
+  assert.ok(!html.includes("gap:5px;width:100%;max-width:100%"));
+});
+
+test("bird click feedback is shared by the notebook and prosody page with local controls", async () => {
+  const rootHtml = await readFile(new URL("../index.html", root), "utf8");
+  const prosodyHtml = await readFile(new URL("index.html", root), "utf8");
+  const sound = await readFile(new URL("../anwar-bird-clicks.js", root), "utf8");
+  const css = await readFile(new URL("../anwar-bird-clicks.css", root), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", root), "utf8");
+    assert.ok(rootHtml.includes("anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(rootHtml.includes("anwar-bird-clicks.css?v=20261209-2"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.css?v=20261209-2"));
+  assert.ok(sound.includes("localStorage"));
+  assert.ok(sound.includes("anwar:media-playing"));
+  assert.ok(sound.includes("AudioContext"));
+  assert.ok(sound.includes("createOscillator"));
+  assert.ok(!sound.includes("new Audio("));
+  assert.ok(sound.includes("#rb"));
+  assert.ok(sound.includes(".meter-play"));
+  assert.ok(css.includes(".anwar-sound-control"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v459"));
+  assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
+  assert.ok(worker.includes("./anwar-bird-clicks.css?v=20261209-2"));
 });
 
 test("red binary units and word letters require an explicit confirmed break", async () => {
@@ -137,7 +163,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v456"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v459"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
