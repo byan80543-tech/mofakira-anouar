@@ -626,6 +626,22 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
 });
 
+test("the supplied Basit line keeps cut arud when both explicit endings share the same written rhyme", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
+  const tasri = assessBasitTasriRhyme("إِنْسَانٌ", "إِنْسَانٌ");
+  assert.equal(tasri.status, "matching-written-tail");
+  assert.equal(tasri.compatible, true);
+
+  const report = analyzePoem([[line, line]]);
+  assert.equal(report.meterKey, "basit");
+  const candidate = report.verses[0].analysis.candidates.find(item => item.key === "basit");
+  assert.ok(candidate, "the exact repeated example should retain the full Basit candidate");
+  assert.ok(candidate.arudParses.some(parse => parse.feet.at(-1).rule === "القطع"
+    && parse.feet.at(-1).actual === "1010"));
+  assert.ok(candidate.darbParses.some(parse => parse.feet.at(-1).rule === "القطع"
+    && parse.feet.at(-1).actual === "1010"));
+});
+
 test("Basit tasri in the opening requires a matching rhyme at both hemistich ends", () => {
   const suppliedExample = assessBasitTasriRhyme(
     "ماتت بمحْراب عينيك ابتهالاتي",
