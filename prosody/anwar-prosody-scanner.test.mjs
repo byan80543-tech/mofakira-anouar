@@ -1148,6 +1148,10 @@ test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () =>
     assert.equal(areRamalFullCadenceParsesCompatible(parse(arud), parse(darb)), true, arud + " / " + darb);
   }
   assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة"), { allowTasri: true }), true);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("الخبن"), { allowTasri: true }), true,
+    "opening tasri may retain the source-licensed makhbun darb shown in the supplied Mutanabbi scansion");
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("الحذف"), { allowTasri: true }), true);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("الخبن"), { allowTasri: false }), false);
   assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة")), false);
   assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف والخبن"), parse("الحذف")), false);
   assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف"), parse("الخبن")), true);
@@ -1162,8 +1166,9 @@ test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witne
   const ajuzReadings = scanHemistich(verse.ajuz).readings.map(reading => reading.pattern);
   assert.ok(sadrReadings.includes(FOOT_CATALOG.failatun.pattern.repeat(3)),
     "the fully vocalized opening hemistich must scan to three sound Ramal feet: " + sadrReadings.join(", "));
-  assert.ok(ajuzReadings.includes(FOOT_CATALOG.failatun.pattern.repeat(3)),
-    "the fully vocalized second hemistich must scan to three sound Ramal feet: " + ajuzReadings.join(", "));
+  const khabnPattern = FOOT_CATALOG.failatun.pattern.slice(0, 1) + FOOT_CATALOG.failatun.pattern.slice(2);
+  assert.ok(ajuzReadings.includes(khabnPattern.repeat(3)),
+    "the supplied Mutanabbi example scans its second hemistich as three makhbun Ramal feet: " + ajuzReadings.join(", "));
   const rhyme = assessBasitTasriRhyme(verse.sadr, verse.ajuz);
   assert.equal(rhyme.compatible, true, JSON.stringify(rhyme));
 
