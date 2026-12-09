@@ -350,8 +350,8 @@ async function renderPartialLiveWeight(sequence) {
     renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }));
     renderLiveHalf(liveAjuzTrack, scanHemistich(ajuzText, { pauseAtEnd: false }));
     if (!liveWeightStatus) return;
-    if (suggestion?.changed && suggestion?.usedForAnalysis) {
-      liveWeightStatus.textContent = "تظهر الرموز وفق تشكيل محلي مقترح؛ النص الأصلي لم يتغير.";
+    if (suggestion?.changed) {
+      liveWeightStatus.textContent = "تظهر الرموز وفق تشكيل محلي أولي مقترح؛ النص الأصلي لم يتغير.";
     } else if (suggestion?.status === "unavailable" || suggestion?.status === "partial") {
       liveWeightStatus.textContent = "بعض الحروف تحتاج إلى ضبط؛ تظهر علامة ؟ حيث لم تثبت الحركة.";
     } else {
