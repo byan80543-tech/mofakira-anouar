@@ -182,6 +182,13 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     arud: { mustafilun: ["الخبن", "الطي"] },
     darb: { mustafilun: ["الخبن", "الطي"] }
   },
+  // A cut Basit arud is permitted only for first-verse tasri\u02bf and
+  // must mirror the darb exactly; ordinary arud remains makhbuna.
+  basit: {
+    hashw: { mustafilun: ["الخبن", "الطي", "الخبل"], failun: ["الخبن"] },
+    arud: { failun: ["الخبن", "القطع"] },
+    darb: { failun: ["الخبن", "القطع"] }
+  },
   "kamil-majzu": {
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
     arud: { mutafailun: ["الإضمار"] },
@@ -355,7 +362,14 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       },
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"] }
     },
-    darb: { failun: { "القطع": ["ahda-basit-forms-and-zihaf"] } }
+    arud: { failun: {
+      "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
+      "القطع": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"]
+    } },
+    darb: { failun: {
+      "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
+      "القطع": ["ahda-basit-forms-and-zihaf"]
+    } }
   },
   "basit-majzu": {
     hashw: {
