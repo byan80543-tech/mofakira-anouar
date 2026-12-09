@@ -1,4 +1,5 @@
-/* v444 refreshes the expanded Ateeq evidence ledger and corrected Basit arud-cadence citation.
+/* v445 refreshes the complete Basit form/position matrix after the lesson-based engine correction.
+ * v444 refreshes the expanded Ateeq evidence ledger and corrected Basit arud-cadence citation.
  * v443 refreshes Basit cadence permissions, source variants and their regression-tested matcher.
  * v442 rebuilds the offline shell with complete Basit cadence rules and the conservative rawi/radif checker.
  * v441 rebuilds the offline shell after the December 9 Basit cadence and grammar updates.
@@ -69,7 +70,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v444';
+const CACHE_NAME='anwar-shell-2026-12-09-v445';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
