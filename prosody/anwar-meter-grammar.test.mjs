@@ -339,9 +339,12 @@ test("Tawil hashw permissions are sourced and keep qabd separate from kaff", () 
   assert.equal(METER_FORM_POLICIES.tawil.tajzia, "prohibited");
   const cadence = getMeterCadenceMatrixEntry("tawil", "تام")[0];
   assert.equal(cadence.arud[0].output, "مفاعلن");
-  assert.deepEqual(cadence.darb.map(item => item.output), [
-    "مفاعيلن", "مفاعلن", "مفاعي (تنقل إلى فعولن)"
-  ]);
+  const darbForms = Object.fromEntries(cadence.darb.map(item => [item.rule ?? "صحيح", item.output]));
+  assert.deepEqual(darbForms, {
+    "القبض": "مفاعلن",
+    "الحذف": "مفاعي (تنقل إلى فعولن)",
+    "صحيح": "مفاعيلن"
+  });
 });
 
 test("source disagreements and missing context are surfaced rather than hidden", () => {
