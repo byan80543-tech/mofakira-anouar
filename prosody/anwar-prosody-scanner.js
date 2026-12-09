@@ -540,6 +540,18 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
   }
 
+  // Mutaqarib kharm is confined here to the opening foot of the first
+  // hemistich. A sound faulun becomes thalm; a qabd faulun becomes tharm.
+  // The second hemistich and later feet do not inherit this opening licence.
+  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu")
+      && footKey === "faulun" && position === 0 && role === "arud") {
+    add(removePatternBit(base, 0), "الثلم", "عَوْلُنْ");
+    if (base[4] === "0") {
+      const qabdPattern = removePatternBit(base, 4);
+      add(removePatternBit(qabdPattern, 0), "الثرم", "عَوْلُ");
+    }
+  }
+
   // In the square (majzu) wafir, qatif is a darb form, not a general ending.
   if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
       && position === count - 1 && role === "darb") {
