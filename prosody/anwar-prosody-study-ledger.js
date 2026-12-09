@@ -6,12 +6,12 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.9.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.10.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 79-83)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 69-70)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -500,8 +500,8 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر الرمل"},
     topicIds: ["meters","poetic-forms","positions","zihafat"],
     meterKey: "ramal",
-    claim: "يعرض المصدر الرمل في بناء مسدس ومربع، ويفصل صور العروض والضرب، ومنها الحذف والقصر والتسبيغ، ويذكر الخبن والكف والشكل في الصور المزاحفة.",
-    scope: {"forms":["مسدس","مربع"],"changes":["الحذف","القصر","التسبيغ","الخبن","الكف","الشكل"]},
+    claim: "يعرض المصدر الرمل في بناء مسدس ومربع، ويفصل صور التام عن المربع. في المسدس التام يورد العروض المحذوفة وضروبها المحذوف والمقصور والصحيح، ويذكر الخبن والكف والشكل في الشواهد المزاحفة؛ وتبقى مقابلة هذه المواضع بالصور الأصلية لازمة قبل رفع حالة التحقق.",
+    scope: {"forms":["مسدس تام","مربع مجزوء"],"full":{"arud":["الحذف"],"darb":["الحذف","القصر","سالمة"]},"changes":["الخبن","الكف","الشكل"]},
     sourceUrls: [qistas],
     evidence: "باب الرمل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(174, 180),
     reviewStatus: "source-attested-pending-scan-cross-check",
@@ -764,23 +764,47 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 79, section: "البحر الثامن: الرمل", pageEnd: 83 },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
     meterKey: "ramal",
-    claim: "أصل الرمل فاعلاتن ست مرات. يدخل الحشو الخبن والكف والشكل. التام عروضه محذوفة في الأصل، وضربه محذوف أو مقصور أو صحيح؛ ويستثنى التصريع في المطلع حيث تأتي العروض صحيحة مع الضرب الصحيح. والمجزوء عروضه صحيحة، وضربه صحيح أو مسبغ أو محذوف، مع جواز الخبن في العروض والضرب الصحيحين.",
-    scope: { full: { feetPerHemistich: 3, arud: ["الحذف"], darb: ["الحذف", "القصر", "سالمة"] }, majzu: { feetPerHemistich: 2, arud: ["سالمة", "الخبن"], darb: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }, hashw: ["الخبن", "الكف", "الشكل"] },
-    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=107"],
-    evidence: "باب الرمل، النص الرقمي يطابق ترقيم الطبعة: ص 79 وما بعدها؛ يشرح الزحافات والعروض والأضرب في التام والمجزوء.",
+    claim: "أصل الرمل فاعلاتن ست مرات. في التام تكون العروض محذوفة غالبًا، ويثبت شاهد المصدر وقوع الحذف مع الخبن فيها حتى تصير فَعِلُنْ، كما يثبت التصريع في المطلع بعروض صحيحة مع ضرب صحيح. أضرب التام الأصلية: محذوف ومقصور وصحيح؛ ويدخل الخبن جميع أجزاء الرمل بما فيها الضرب، بخلاف الكف الذي لا يدخل الضرب مطلقًا. أما المجزوء فعروضه صحيحة، وأضربه صحيح أو مسبغ أو محذوف.",
+    scope: {
+      full: {
+        feetPerHemistich: 3,
+        arud: ["الحذف", "الحذف والخبن"],
+        tasriArud: ["سالمة"],
+        darb: ["الحذف", "القصر", "سالمة", "الخبن", "الحذف والخبن"]
+      },
+      majzu: {
+        feetPerHemistich: 2,
+        arud: ["سالمة", "الخبن"],
+        darb: ["سالمة", "الخبن", "التسبيغ", "الحذف"]
+      },
+      hashw: ["الخبن", "الكف", "الشكل"],
+      restrictions: ["الكف لا يدخل الضرب", "العروض الصحيحة في التام محصورة في تصريع المطلع مع ضرب صحيح"]
+    },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=107", "https://www.arabic-keyboard.info/books/ar/read-book/علم-العروض-والقافية"],
+    evidence: "باب الرمل، ص 79-83 من طبعة المؤلف: وزن التام، عروضه وأضربه، مثال فَعِلُنْ بعد الحذف والخبن، واستثناء التصريع؛ مع مثال تقطيع يحقق فَعِلُنْ في العروض وفَاعِلُنْ في الضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {
     id: "ahda-ramal-full-and-majzu-cadences",
     bookId: "ahda-sabil",
-    locator: { type: "chapter", label: "بحر الرمل" },
+    locator: { type: "printed-pages", from: 69, to: 70, section: "بحر الرمل: عروض التام وأضربه وزحافاته" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
     meterKey: "ramal",
-    claim: "يقرر أهدى سبيل أن الرمل يأتي تامًا ومجزوءًا، ويعرض صور العروض والضرب والشواهد، مع صور نادرة أو منقولة لا تعمم على القاعدة القياسية.",
-    scope: { forms: ["تام", "مجزوء"], evidenceKind: "full-text-book-chapter", runtimeEligible: false },
+    claim: "يقرر أهدى سبيل أن الرمل يأتي تامًا ومجزوءًا. في التام يعرض العروض المحذوفة، ويورد مثالًا لعروض محذوفة مخبونة على فَعِلُنْ، وأضربًا محذوفة ومقصورة وصحيحة. كما ينص على دخول الخبن في جميع أجزاء الرمل، بما فيها الضرب، وعلى أن الكف لا يدخل الضرب مطلقًا. والعروض الصحيحة لا تثبت إلا في تصريع المطلع مع ضرب صحيح.",
+    scope: {
+      forms: ["تام", "مجزوء"],
+      full: {
+        feetPerHemistich: 3,
+        arud: ["الحذف", "الحذف والخبن"],
+        tasriArud: ["سالمة"],
+        darb: ["الحذف", "القصر", "سالمة", "الخبن", "الحذف والخبن"]
+      },
+      hashw: ["الخبن", "الكف", "الشكل"],
+      restrictions: ["الخبن يدخل الضرب", "الكف لا يدخل الضرب", "العروض الصحيحة في التام للتصريع فقط"]
+    },
     sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
-    evidence: "باب بحر الرمل في النص الرقمي المفتوح؛ تحفظ الصور النادرة وخلافات النقل للمراجعة ولا تفعّل آليًا بلا ضبط موضعها.",
+    evidence: "باب الرمل، ص 69-70؛ أمثلة العروض المحذوفة والمحذوفة المخبونة، وضروب المحذوف والمقصور والصحيح، والنص الصريح في دخول الخبن في جميع الأجزاء وعدم دخول الكف في الضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
