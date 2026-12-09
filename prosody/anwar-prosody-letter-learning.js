@@ -69,6 +69,9 @@ function describeBits(bits, units) {
   if (bits === "0") return "حرف ساكن";
   if (bits === "1") return "حرف متحرك";
   if (bits === "01") return "حرف مشدد: سكون ثم حركة";
+  if (bits === "10" && units.some(unit => unit.reason === "ishba-extension")) {
+    return "إشباع حركة الروي بامتداد صوتي: حركة ثم مد (10)";
+  }
   if (bits === "10" && units.some(unit => unit.reason === "tanween-nun")) {
     return "تنوين: حركة يتبعها نون ساكنة";
   }
@@ -95,6 +98,12 @@ function takeClusterUnits(cluster, units, cursor) {
       taken.push(second);
       nextCursor += 1;
     }
+  }
+  const ishbaExtension = units[nextCursor];
+  if (ishbaExtension?.letter === cluster.letter
+      && ishbaExtension.reason === "ishba-extension") {
+    taken.push(ishbaExtension);
+    nextCursor += 1;
   }
   if (hasTanween && units[nextCursor]?.reason === "tanween-nun") {
     taken.push(units[nextCursor]);
