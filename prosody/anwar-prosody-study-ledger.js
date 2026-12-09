@@ -6,12 +6,12 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.5.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.6.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -111,6 +111,32 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: [mizan + "/bab/1300019"],
     evidence: "ملخص بحر البسيط والتنبيه على موضع قبول الطي.",
     reviewStatus: "needs-cross-book-reconciliation",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-basit-majzu-cadence",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "chapter", label: "ملخص بحر البسيط" },
+    topicIds: ["meters", "poetic-forms", "cadences"],
+    meterKey: "basit",
+    claim: "يفصل الهاشمي بين البسيط التام ومجزوئه؛ وفي المجزوء يجعل العروض إما مستفعلن أو مفعولن. إذا كانت العروض مستفعلن جاز الضرب الصحيح أو المذيل مستفعلان أو المقطوع المنقول إلى مفعولن، وإذا كانت العروض مفعولن لزم الضرب مثلها، مع تفضيل الخبن إلى فعولن في الاستعمال.",
+    scope: { form: "مجزوء", arud: ["مستفعلن", "مفعولن"], darbAfterSoundArud: ["مستفعلن", "مستفعلان", "مفعولن"], darbAfterMaqtuArud: ["مفعولن"], preference: "الخبن إلى فعولن" },
+    sourceUrls: [mizan + "/bab/1300019"],
+    evidence: "ملخص بحر البسيط، فقرة صور العروض والضرب في المجزوء.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-basit-forms-and-zihaf",
+    bookId: "ahda-sabil",
+    locator: { type: "chapter", label: "البحر البسيط" },
+    topicIds: ["meters", "poetic-forms", "cadences", "zihafat"],
+    meterKey: "basit",
+    claim: "يفصل أهدى سبيل البسيط التام ومجزوءه والمخلع؛ ويذكر في المجزوء العروض الصحيحة مستفعلن مع أضرب صحيح ومذيل ومقطوع منقول إلى مفعولن، والعروض المقطوعة مفعولن وضربها مثلها. ويصف الطي في السباعي بأنه صالحًا، والخبل بأنه قبيح.",
+    scope: { forms: ["تام", "مجزوء", "مخلع"], changes: ["الخبن", "الطي", "الخبل", "القطع", "التذييل"], aesthetic: { "الطي": "صالح", "الخبل": "قبيح" } },
+    sourceUrls: [ahda],
+    evidence: "باب البحر البسيط، تفصيل العروض والضرب وملاحظة زحافات الحشو.",
+    reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {

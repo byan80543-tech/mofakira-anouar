@@ -8,8 +8,10 @@ import {
   analyzeHemistich,
   analyzeVerse,
   analyzePoem,
+  METER_CATALOG,
   PROSODY_RULE_GUIDE
 } from "./anwar-prosody-engine.js";
+import { assessVerseMeterForm } from "./anwar-prosody-mentor.js";
 
 test("normalizes common Arabic letter variants without deleting tashkeel", () => {
   assert.equal(normalizeArabicText("آمَنَ، أُولَى"), "آمَنَ أُولَى");
@@ -223,4 +225,27 @@ test("hazaj default template remains strictly سالم and rejects unlicensed zi
     { meter: "hazaj", role: "arud", learnedRules: [{ meterKey: "hazaj", footKey: "mafailun", location: "hashw", change: "القبض" }] }
   );
   assert.equal(learnedAttempt.candidates.length, 0);
+});
+
+
+test("paired cut endings in majzu Basit are identified as Mukhalla Basit", () => {
+  const ending = rule => ({
+    feet: [{ rule: "سالمة" }, { rule: "سالمة" }, { rule }]
+  });
+  const result = assessVerseMeterForm({
+    key: "basit-majzu",
+    sadr: { parses: [ending("القطع")] },
+    ajuz: { parses: [ending("القطع")] }
+  }, METER_CATALOG);
+  assert.equal(result.status, "mukhalla-basit-template");
+  assert.equal(result.label, "مخلّع البسيط (مجزوء مقطوع الطرفين)");
+  assert.equal(result.candidates[0], "مخلع");
+  assert.match(result.note, /فعولن/u);
+
+  const unmatched = assessVerseMeterForm({
+    key: "basit-majzu",
+    sadr: { parses: [ending("القطع")] },
+    ajuz: { parses: [ending("سالمة")] }
+  }, METER_CATALOG);
+  assert.notEqual(unmatched.status, "mukhalla-basit-template");
 });

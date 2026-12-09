@@ -225,6 +225,9 @@ function renderFeet(container, parse) {
       chip.append(element("small", "", foot.rule + (foot.position ? " · " + foot.position : "")));
     }
     container.append(chip);
+    if (foot.aestheticNote) {
+      container.append(element("small", "aesthetic-note", foot.aestheticNote));
+    }
   }
 }
 
