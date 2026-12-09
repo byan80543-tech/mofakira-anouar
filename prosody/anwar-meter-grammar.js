@@ -715,15 +715,16 @@ export function getMeterRuleLocation(position, count, role = "unknown") {
 }
 
 export function getMeterAestheticNote({ meterKey, footKey, rule, role, footPosition }) {
-  if (meterKey === "basit" && footKey === "mustafilun"
-      && rule === "الطي" && role === "arud" && footPosition === 3) {
-    return "تنبيه ذوقي وفق توجيه المراجعة: هذا الطي صحيح وزنًا في التفعيلة الثالثة من صدر البسيط، لكنه مستثقل ومهجور في الاستعمال المصقول؛ الأفضل تركه ولا يُعد كسرًا. وبعض المراجع تصف الطي في السباعي بالصلاح إجمالًا، مع تقييد ميزان الذهب قبوله بالشطر الأول.";
+  if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      && footKey === "mustafilun" && rule === "الطي" && role === "arud" && footPosition === 1) {
+    return "تنبيه ذوقي ومصدري: الطي في مستفعلن الأولى صورة قديمة نادرة، نُقلت في بعض كتب العروض قبل نحو 150هـ ولم تجر عليها القصائد المصقولة بعد ذلك؛ لا تعتمد صورة قياسية، والأفضل تركها لما تحدثه من نشاز إيقاعي. لا تعممها على مستفعلن الثالثة في التام، فهي تبقى سالمة.";
   }
   if (meterKey === "basit" && footKey === "failun" && rule === "القطع" && role === "darb") {
     return "قيد القافية: الضرب المقطوع فَعْلُنْ لا يستعمل في البسيط التام إلا مردفًا؛ يجب أن يسبق الروي حرف مد أو لين. والقطع علة لازمة في أضرب القصيدة.";
   }
-  if (meterKey === "basit" && footKey === "mustafilun" && rule === "الخبل") {
-    return "تنبيه ذوقي: الخبل صورة جائزة في هذا الموضع بحسب الترخيص المسجل، لكنها قبيحة ومستثقلة؛ الأفضل اجتنابها، ولا يُحكم على البيت بالكسر.";
+  if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      && footKey === "mustafilun" && rule === "الخبل") {
+    return "تنبيه ذوقي: الخبل من زحافات مستفعلن الأولى في هذا الباب، وهو قبيح ومستثقل في الاستعمال؛ الأفضل اجتنابه، ولا يُحكم على البيت بالكسر لمجرد وروده.";
   }
   return null;
 }
