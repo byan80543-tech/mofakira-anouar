@@ -10,6 +10,7 @@ import {
   areBasitMajzuCadenceParsesCompatible,
   areBasitMukhallaCadenceParsesCompatible,
   areMutaqaribMajzuCadenceParsesCompatible,
+  areRamalFullCadenceParsesCompatible,
   assessBasitPoemDarbConsistency,
   METER_CATALOG,
   FOOT_CATALOG
@@ -1094,13 +1095,25 @@ test("Ramal full and majzu templates recognize their distinct source-attested ca
 
   const fullDarbQasr = identifyMeters(scan(base + base + maqsur), { meter: "ramal", role: "darb" });
   assert.ok(hasRule(fullDarbQasr, "ramal", "القصر"));
+  assert.ok(fullDarbQasr.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse => parse.feet.at(-1).actualName === "فَاعِلَانْ")
+  ), "the maqsur full Ramal darb is named فاعلان");
+
+  const maqsurKhabn = maqsur.slice(0, 1) + maqsur.slice(2);
+  const fullDarbMaqsurKhabn = identifyMeters(scan(base + base + maqsurKhabn), { meter: "ramal", role: "darb" });
+  assert.ok(hasRule(fullDarbMaqsurKhabn, "ramal", "القصر والخبن"));
+  assert.ok(fullDarbMaqsurKhabn.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse => parse.feet.at(-1).actualName === "فَعِلَانْ")
+  ));
+
   const fullDarbDeleted = identifyMeters(scan(base + base + deleted), { meter: "ramal", role: "darb" });
   assert.ok(hasRule(fullDarbDeleted, "ramal", "الحذف"));
-  const fullDarbKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
-  assert.ok(hasRule(fullDarbKhabn, "ramal", "الخبن"),
-    "khabn is allowed in the full Ramal darb");
   const fullDarbDeletedKhabn = identifyMeters(scan(base + base + deletedKhabn), { meter: "ramal", role: "darb" });
   assert.ok(hasRule(fullDarbDeletedKhabn, "ramal", "الحذف والخبن"));
+
+  const unsupportedFinalKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
+  assert.equal(unsupportedFinalKhabn.candidates.length, 0,
+    "do not turn a hashw khabn into an unlisted full darb family");
   const invalidKafDarb = identifyMeters(scan(base + base + kaf), { meter: "ramal", role: "darb" });
   assert.equal(invalidKafDarb.candidates.length, 0,
     "kaf is excluded from the full Ramal darb");
@@ -1118,17 +1131,43 @@ test("Ramal full and majzu templates recognize their distinct source-attested ca
   assert.ok(hasRule(tasriArud, "ramal", "سالمة"));
 });
 
-test("Ramal sound arud is enabled only for the verified first-verse tasri reading", () => {
-  const soundHalf = "فَاعِلَاتُنْ فَاعِلَاتُنْ فَاعِلَاتُنْ";
-  const report = analyzePoem([
-    { sadr: soundHalf, ajuz: soundHalf },
-    { sadr: soundHalf, ajuz: soundHalf }
-  ]);
+test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () => {
+  const parse = rule => ({ feet: [{ rule }] });
+  const allowed = [
+    ["الحذف", "سالمة"],
+    ["الحذف", "القصر"],
+    ["الحذف", "القصر والخبن"],
+    ["الحذف", "الحذف"],
+    ["الحذف", "الحذف والخبن"],
+    ["الحذف والخبن", "الحذف والخبن"]
+  ];
+  for (const [arud, darb] of allowed) {
+    assert.equal(areRamalFullCadenceParsesCompatible(parse(arud), parse(darb)), true, arud + " / " + darb);
+  }
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة"), { allowTasri: true }), true);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("سالمة"), parse("سالمة")), false);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف والخبن"), parse("الحذف")), false);
+  assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف"), parse("الخبن")), false);
+});
 
-  const first = report.verses[0].analysis;
-  const second = report.verses[1].analysis;
-  assert.ok(first.candidates.some(candidate => candidate.key === "ramal"),
-    "matching first-verse rhyme permits sound/sound tasri in full Ramal");
-  assert.equal(second.candidates.some(candidate => candidate.key === "ramal"), false,
-    "sound arud must not leak into later full Ramal verses");
+test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witness", () => {
+  const verse = {
+    sadr: "إِنَّما بَدرُ بنُ عَمّارٍ سَحابُ",
+    ajuz: "هَطِلٌ فيهِ ثَوابٌ وَعِقابُ"
+  };
+  const rhyme = assessBasitTasriRhyme(verse.sadr, verse.ajuz);
+  assert.equal(rhyme.compatible, true, JSON.stringify(rhyme));
+
+  const firstVerse = analyzeVerse(verse.sadr, verse.ajuz, { allowRamalTasri: true });
+  assert.ok(firstVerse.candidates.some(candidate => candidate.key === "ramal"), JSON.stringify({
+    sadrPattern: firstVerse.sadr?.pattern,
+    ajuzPattern: firstVerse.ajuz?.pattern,
+    sadrCandidates: firstVerse.sadr?.identification?.candidates?.map(item => item.key),
+    ajuzCandidates: firstVerse.ajuz?.identification?.candidates?.map(item => item.key),
+    tasri: firstVerse.tasriAssessment
+  }));
+
+  const laterVerse = analyzeVerse(verse.sadr, verse.ajuz, { allowRamalTasri: false });
+  assert.equal(laterVerse.candidates.some(candidate => candidate.key === "ramal"), false,
+    "a sound arud must not be accepted outside the opening tasri");
 });
