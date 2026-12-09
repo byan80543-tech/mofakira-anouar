@@ -10,6 +10,5 @@
 .anwar-sound-volume{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font:600 .76rem/1.5 system-ui,Tahoma,sans-serif}
 .anwar-sound-volume output{color:#718078;font-variant-numeric:tabular-nums}
 .anwar-sound-volume input{grid-column:1/-1;width:100%;margin:0;accent-color:#267456;direction:ltr}
-.anwar-sound-source{color:#718078;font:500 .67rem/1.5 system-ui,Tahoma,sans-serif;text-decoration:underline;text-underline-offset:2px}
 #app.ed .anwar-sound-control{display:none!important}
 @media(max-width:800px){.anwar-sound-control>summary{width:34px;height:34px}.anwar-sound-panel{top:calc(100% + 6px)}}
