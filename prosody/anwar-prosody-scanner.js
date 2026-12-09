@@ -626,14 +626,16 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(naqs, "النقص");
   }
 
-  // Mutaqarib: the full-form arud may be qabd or deleted; the darb has
-  // four forms, but qabd is not licensed there. Majzu has a deleted arud
-  // and only deleted or abtar darb.
+  // Mutaqarib: distinguish the shortened foot names explicitly. This is
+  // important in the written scansion: the scanner pattern alone is not a
+  // usable explanation for a poet checking فعول / فعلْ / فعولْ / فعْ.
   if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && footKey === "faulun") {
-    if (location === "arud" || location === "darb") add(base.slice(0, -2), "الحذف");
+    if (location === "arud" || location === "darb") {
+      add(base.slice(0, -2), "الحذف", "فَعَلْ");
+    }
     if (meterKey === "mutaqarib" && location === "darb") {
-      add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر");
-      add("10", "البتر");
+      add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر", "فَعُولْ");
+      add("10", "البتر", "فَعْ");
     }
     if (meterKey === "mutaqarib-majzu" && (location === "arud" || location === "darb")) {
       add("10", "البتر", "فَعْ");
