@@ -635,7 +635,7 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
 test("the supplied Basit line keeps cut arud when both dammated endings share the same written rhyme", () => {
   const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
   const tasri = assessBasitTasriRhyme("إِنْسَانُ", "إِنْسَانُ");
-  assert.equal(tasri.status, "matching-written-tail");
+  assert.equal(tasri.status, "matching");
   assert.equal(tasri.compatible, true);
 
   const report = analyzePoem([[line, line]]);
