@@ -49,7 +49,7 @@ test("dashboard describes unsupported rhyme and rhythm controls clearly", async 
   assert.match(html, /الإيقاع العروضي/u);
   assert.match(html, /نقرات تعليمية/u);
   assert.doesNotMatch(html, /الجرس الموسيقي/u);
-  assert.match(html, /التوافق مع قالب مسجل قرينة عروضية أولية/u);
+  assert.doesNotMatch(html, /نسبة ثقة علمية|شهادة نهائية بصحة البيت|التوافق العددي قرينة تنظيمية/u);
   assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
 });
 
@@ -123,4 +123,12 @@ test("the service worker refreshes the cached prosody page and UI", async () => 
   assert.ok(sw.includes("anwar-shell-2026-12-09-v454"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
+});
+
+
+test("meter summary and library omit defensive confidence disclaimers", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(!html.includes("لا نسبة ثقة علمية"));
+  assert.ok(!html.includes("قرينة تنظيمية"));
+  assert.ok(html.includes("تُعرض البحور وتفعيلاتها وصورها العروضية المدرجة في المكتبة."));
 });
