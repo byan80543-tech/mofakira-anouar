@@ -10,6 +10,10 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /class="site-nav"/u);
   assert.match(html, /class="hero"/u);
+  assert.match(html, /الوزن المباشر/u);
+  assert.match(html, /id="live-meter-select"/u);
+  assert.match(html, /id="live-sadr-track"/u);
+  assert.match(html, /id="live-ajuz-track"/u);
   assert.match(html, /id="poem-text"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
@@ -62,6 +66,20 @@ test("the single poem field is parsed and the automatic scan toggle controls inp
   assert.match(ui, /analyzeButton\.addEventListener/u);
   assert.match(ui, /scanButton\.addEventListener/u);
   assert.match(ui, /meterButton\.addEventListener/u);
+});
+
+test("live weight panel maps scanner trace to per-letter symbols and selected meter", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(ui.includes("scanHemistich"));
+  assert.ok(ui.includes("buildLetterScansion(hemistichAnalysis)"));
+  assert.ok(ui.includes("function renderLiveDraft()"));
+  assert.ok(ui.includes("function updateLiveWeightFromReport(report)"));
+  assert.ok(ui.includes('liveMeterSelect?.addEventListener("change"'));
+  assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
+  assert.ok(html.includes(".live-token[data-state=\"error\"]"));
+  assert.ok(html.includes("white-space:nowrap"));
+  assert.ok(html.includes("overflow-x:auto"));
 });
 
 test("legacy paired-column input helper still joins an extra continuation without loss", () => {
