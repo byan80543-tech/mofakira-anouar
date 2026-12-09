@@ -596,6 +596,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     scope: { forms: ["تام", "مجزوء"], foot: "فعولن", position: ["first-foot-of-sadr", "first-foot-of-ibtida"], changes: ["الثلم", "الثرم"], thalm: "خرم فعولن السالمة: عولن", tharm: "خرم فعولن المقبوضة: عول", restriction: "أول تفعيلة فقط؛ الصدر هو الأصل، والإدخال في الابتداء منقول عن بعضهم" },
     sourceUrls: ["https://ablibrary.net/book_content/b/18608/32?lang=ar"],
     evidence: "القسطاس في علم العروض، صفحة 32، تفريع فعولن وشرح الثلم والثرم.",
+    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
