@@ -1,14 +1,11 @@
 /* Anwar UI bird-click feedback.
- * Audio: "Budgerigar chirping.ogg" by mary905, dedicated to the public domain (CC0).
- * Source: https://commons.wikimedia.org/wiki/File:Budgerigar_chirping.ogg
- * The short cue is stopped automatically; no audio is generated or uploaded.
+ * The short bird-like chirp is synthesized locally with the Web Audio API.
+ * No remote audio file, third-party host, or uploaded data is used.
  */
 (() => {
   "use strict";
-  const AUDIO_URL = "https://upload.wikimedia.org/wikipedia/commons/8/83/Budgerigar_chirping.ogg";
-  const SOURCE_PAGE = "https://commons.wikimedia.org/wiki/File:Budgerigar_chirping.ogg";
   const STORAGE_KEY = "anwar-ui-bird-sound:v1";
-  const CUE_LENGTH_MS = 900;
+  const CUE_LENGTH_MS = 520;
   const CLICK_GUARD_MS = 115;
   const defaults = { enabled: true, volume: 0.12 };
 
@@ -31,27 +28,97 @@
   let stopTimer = 0;
   let mediaBusy = false;
   let cueToken = 0;
-  const birdAudio = new Audio(AUDIO_URL);
-  birdAudio.preload = "none";
-  birdAudio.volume = preferences.volume;
-  birdAudio.setAttribute("aria-hidden", "true");
+  let audioContext = null;
+  let activeMaster = null;
+  let activeToneNodes = [];
+
+  function getAudioContext() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (typeof AudioContextConstructor !== "function") return null;
+    try {
+      if (!audioContext) audioContext = new AudioContextConstructor();
+      return audioContext;
+    } catch {
+      return null;
+    }
+  }
 
   function stopCue() {
     cueToken += 1;
     window.clearTimeout(stopTimer);
     stopTimer = 0;
-    birdAudio.pause();
-    try { birdAudio.currentTime = 0; } catch {}
+
+    const master = activeMaster;
+    const nodes = activeToneNodes;
+    activeMaster = null;
+    activeToneNodes = [];
+    if (!master || !audioContext) {
+      for (const node of nodes) {
+        try { node.disconnect(); } catch {}
+      }
+      return;
+    }
+
+    const now = audioContext.currentTime;
+    try {
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(0, now, 0.008);
+    } catch {}
+    window.setTimeout(() => {
+      for (const node of nodes) {
+        try { node.stop(); } catch {}
+        try { node.disconnect(); } catch {}
+      }
+      try { master.disconnect(); } catch {}
+    }, 55);
   }
 
   function persistPreferences() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences)); } catch {}
-    birdAudio.volume = preferences.volume;
   }
 
   function isOtherMediaPlaying() {
     if (mediaBusy) return true;
-    return [...document.querySelectorAll("audio, video")].some(media => media !== birdAudio && !media.paused && !media.ended);
+    return [...document.querySelectorAll("audio, video")]
+      .some(media => !media.paused && !media.ended);
+  }
+
+  function scheduleChirp(context, token) {
+    if (token !== cueToken || !preferences.enabled || preferences.volume <= 0
+      || isOtherMediaPlaying() || document.hidden) return;
+
+    const startAt = context.currentTime + 0.015;
+    const master = context.createGain();
+    master.gain.setValueAtTime(Math.min(0.35, preferences.volume), startAt);
+    master.connect(context.destination);
+    activeMaster = master;
+
+    const chirps = [
+      { delay: 0, duration: 0.115, from: 2200, to: 3900, level: 0.34 },
+      { delay: 0.145, duration: 0.095, from: 3050, to: 4550, level: 0.25 },
+      { delay: 0.285, duration: 0.13, from: 2600, to: 4050, level: 0.31 }
+    ];
+
+    for (const chirp of chirps) {
+      const start = startAt + chirp.delay;
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(chirp.from, start);
+      oscillator.frequency.exponentialRampToValueAtTime(chirp.to, start + chirp.duration);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(chirp.level, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + chirp.duration);
+      oscillator.connect(envelope);
+      envelope.connect(master);
+      activeToneNodes.push(oscillator, envelope);
+      oscillator.start(start);
+      oscillator.stop(start + chirp.duration + 0.02);
+    }
+
+    stopTimer = window.setTimeout(() => {
+      if (token === cueToken) stopCue();
+    }, CUE_LENGTH_MS);
   }
 
   function playBirdCue() {
@@ -59,21 +126,17 @@
     const now = Date.now();
     if (now - lastCueAt < CLICK_GUARD_MS) return;
     lastCueAt = now;
+
     stopCue();
+    const context = getAudioContext();
+    if (!context) return;
     const token = cueToken;
-    birdAudio.volume = preferences.volume;
-    try { birdAudio.currentTime = 0; } catch {}
-    const playback = birdAudio.play();
-    if (!playback || typeof playback.then !== "function") {
-      stopTimer = window.setTimeout(() => { if (token === cueToken) stopCue(); }, CUE_LENGTH_MS);
-      return;
+
+    if (context.state === "suspended") {
+      context.resume().then(() => scheduleChirp(context, token)).catch(() => {});
+    } else {
+      scheduleChirp(context, token);
     }
-    playback.then(() => {
-      if (token !== cueToken) return;
-      stopTimer = window.setTimeout(() => { if (token === cueToken) stopCue(); }, CUE_LENGTH_MS);
-    }).catch(() => {
-      // Optional sound failures never block the underlying action.
-    });
   }
 
   function createControl() {
@@ -121,13 +184,6 @@
     range.setAttribute("aria-label", "مستوى صوت تغريد العصفور");
     volumeRow.append(volumeTitle, output, range);
 
-    const source = document.createElement("a");
-    source.className = "anwar-sound-source";
-    source.href = SOURCE_PAGE;
-    source.target = "_blank";
-    source.rel = "noopener noreferrer";
-    source.textContent = "مصدر التسجيل: ملكية عامة (CC0)";
-
     toggle.addEventListener("change", () => {
       preferences.enabled = toggle.checked;
       persistPreferences();
@@ -140,7 +196,7 @@
       persistPreferences();
       if (preferences.volume === 0) stopCue();
     });
-    panel.append(toggleLabel, volumeRow, source);
+    panel.append(toggleLabel, volumeRow);
     details.append(summary, panel);
     return details;
   }
@@ -163,7 +219,7 @@
     if (mediaBusy) stopCue();
   });
   document.addEventListener("play", event => {
-    if (event.target !== birdAudio) stopCue();
+    if (event.target !== null) stopCue();
   }, true);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopCue();
