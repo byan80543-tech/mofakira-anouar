@@ -53,6 +53,26 @@ function splitClusters(word) {
       result[result.length - 1].marks.push(char);
     }
   }
+
+  // Some Arabic keyboards place fathatan after the final tanween alif
+  // (e.g. «صَبْراً») instead of attaching it to the preceding consonant
+  // («صَبْرًا»). Treat both spellings identically for sound, while leaving
+  // the poet's original text untouched.
+  const carrier = result.at(-1);
+  const previous = result.at(-2);
+  if (carrier?.letter === "ا"
+      && carrier.marks.length === 1
+      && carrier.marks[0] === "\u064B"
+      && previous) {
+    const previousTanween = previous.marks.some(mark => TANWEEN.has(mark));
+    const previousSukun = previous.marks.includes("\u0652");
+    if (!previousTanween && !previousSukun) {
+      const fathaIndex = previous.marks.indexOf("\u064E");
+      if (fathaIndex >= 0) previous.marks.splice(fathaIndex, 1);
+      previous.marks.push("\u064B");
+      carrier.marks = [];
+    }
+  }
   return result;
 }
 
