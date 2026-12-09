@@ -349,34 +349,41 @@ function connectLetterPlayback(button, tokens, status, exampleCount) {
 }
 window.addEventListener("pagehide", () => stopLetterPlayback(""));
 
-function renderLetterLearning(container, analysis) {
+function renderLetterLearning(container, analysis, includeExamples = false) {
   const section = element("section", "letter-learning");
   section.setAttribute("aria-label", "التقطيع العروضي حرفًا حرفًا");
-  section.append(element("h3", "", "التقطيع حرفًا حرفًا"));
+  section.append(element("h3", "", includeExamples ? "التقطيع حرفًا حرفًا — دليل الحرف الواحد" : "التقطيع حرفًا حرفًا"));
   section.append(element("p", "letter-learning-intro",
-    "كل حرف يظهر أسفله تشكيله وفوقه رمزه الصوتي: 0 للساكن أو المد، و1 للمتحرك. الشدة والتنوين يظهران بتتابع رمزين."));
+    includeExamples
+      ? "كل حرف يظهر أسفله تشكيله وفوقه رمزه الصوتي: 0 للساكن أو المد، و1 للمتحرك. الشدة والتنوين يظهران بتتابع رمزين."
+      : "يُعرض رمز كل حرف فوقه، ويُبرز التتبع حرفًا واحدًا في كل خطوة."));
   const tokens = [];
-  const legend = element("div", "letter-learning-legend");
-  for (const example of LETTER_SCANSION_EXAMPLES) {
-    const sample = element("span", "letter-example");
-    sample.dataset.kind = "example";
-    sample.dataset.bits = example.bits;
-    sample.dataset.note = example.label;
-    sample.dataset.glyph = example.glyph;
-    sample.title = example.label + "؛ الرمز: " + example.bits;
-    sample.append(element("b", "letter-example-bits", example.bits));
-    sample.append(element("strong", "letter-example-glyph", example.glyph));
-    sample.append(element("small", "letter-example-label", example.label));
-    legend.append(sample);
-    tokens.push(sample);
+  let exampleCount = 0;
+  if (includeExamples) {
+    const legend = element("div", "letter-learning-legend");
+    for (const example of LETTER_SCANSION_EXAMPLES) {
+      const sample = element("span", "letter-example");
+      sample.dataset.kind = "example";
+      sample.dataset.bits = example.bits;
+      sample.dataset.note = example.label;
+      sample.dataset.glyph = example.glyph;
+      sample.title = example.label + "؛ الرمز: " + example.bits;
+      sample.append(element("b", "letter-example-bits", example.bits));
+      sample.append(element("strong", "letter-example-glyph", example.glyph));
+      sample.append(element("small", "letter-example-label", example.label));
+      legend.append(sample);
+      tokens.push(sample);
+    }
+    exampleCount = tokens.length;
+    section.append(legend);
   }
-  const exampleCount = tokens.length;
-  section.append(legend);
   const actions = element("div", "letter-learning-actions");
   const playButton = element("button", "action-button letter-learning-play", "ابدأ تتبع الحروف");
   playButton.type = "button";
   playButton.setAttribute("aria-pressed", "false");
-  const status = element("span", "letter-learning-status", "يبدأ بأشكال الحرف الواحد ثم يتتبع حروف البيت.");
+  const status = element("span", "letter-learning-status", includeExamples
+    ? "يبدأ بأشكال الحرف الواحد ثم يتتبع حروف البيت."
+    : "اضغط لبدء تتبع حروف هذا البيت.");
   status.setAttribute("aria-live", "polite");
   actions.append(playButton, status);
   section.append(actions);
@@ -518,7 +525,7 @@ function renderVerse(item) {
   renderScansion(card, analysis.sadr, matched, analysis.reasoning?.criticalReview, "الصدر");
   card.append(element("strong", "muted", "تقطيع العجز"));
   renderScansion(card, analysis.ajuz, matched, analysis.reasoning?.criticalReview, "العجز");
-  renderLetterLearning(card, analysis);
+  renderLetterLearning(card, analysis, item.index === 0);
 
   if (!matched && analysis.reasoning?.criticalReview?.findings?.length) {
     const findings = analysis.reasoning.criticalReview.findings.slice(0, 4)
