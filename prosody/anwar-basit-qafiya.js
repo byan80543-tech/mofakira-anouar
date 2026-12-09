@@ -30,6 +30,19 @@ function finalWord(line) {
   return null;
 }
 
+function confirmsGlideAsRadif(rawWord, glide) {
+  const chars = [...String(rawWord ?? "").normalize("NFC")];
+  const position = chars.lastIndexOf(glide);
+  if (position < 1) return false;
+  let previous = position - 1;
+  while (previous >= 0 && /[\\u064B-\\u065F\\u0670]/u.test(chars[previous])) previous -= 1;
+  if (previous < 0) return false;
+  const marks = chars.slice(previous + 1, position).join("");
+  return glide === "و"
+    ? marks.includes("\\u064F") || marks.includes("\\u064E")
+    : marks.includes("\\u0650") || marks.includes("\\u064E");
+}
+
 function classifyEnding(line) {
   const token = finalWord(line);
   if (!token || token.letters.length < 2) {
@@ -66,10 +79,11 @@ function classifyEnding(line) {
     if (ALIF_GROUP.has(beforeRawi)) {
       radif = { letter: beforeRawi, family: "alif", confidence: "orthographic" };
     } else {
-      // Waw/ya are long or lin letters depending on their vocalization.
-      // Unvocalized text cannot always distinguish them from consonants.
-      radif = { letter: beforeRawi, family: "waw-ya", confidence: "probable" };
-      confidence = "probable";
+      // Waw/ya are long or lin letters only when their vocalic context
+      // supports that reading. Do not infer it conclusively from spelling.
+      const confirmed = confirmsGlideAsRadif(token.raw, beforeRawi);
+      radif = { letter: beforeRawi, family: "waw-ya", confidence: confirmed ? "vocalized" : "probable" };
+      if (!confirmed) confidence = "probable";
     }
   }
 
@@ -108,7 +122,7 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
     };
   }
 
-  const unresolved = endings.filter(item => item.status !== "identified");
+  const unresolved = endings.filter(item => item.status !== "identified" || item.confidence === "probable");
   const identified = endings.filter(item => item.status === "identified");
   if (unresolved.length || identified.length !== endings.length) {
     return {
