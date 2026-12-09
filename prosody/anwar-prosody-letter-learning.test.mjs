@@ -41,6 +41,16 @@ test("silent plural alif is shown as written but not pronounced", () => {
   assert.equal(alif.state, "silent");
 });
 
+test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
+  const tokens = tokensFor("وَالشَّمْسُ");
+  const alif = tokens.find(token => token.letter === "ا");
+  const lam = tokens.find(token => token.letter === "ل");
+  const sheen = tokens.find(token => token.letter === "ش");
+  assert.equal(alif.state, "silent");
+  assert.equal(lam.state, "silent");
+  assert.equal(sheen.bits, "01");
+});
+
 test("the long alif-maqsura carrier receives a sakin symbol", () => {
   const tokens = tokensFor("فَتَى");
   const maqsurah = tokens.find(token => token.letter === "ى");
