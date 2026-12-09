@@ -45,6 +45,7 @@ jobs:
         run: |
           node --check ../anwar-bird-clicks.js
           node --check anwar-prosody-ui.js
+          node --check anwar-prosody-letter-learning.js
           node --check anwar-prosody-learning.js
           node --check anwar-tashkeel.js
           node --check anwar-meter-grammar.js
