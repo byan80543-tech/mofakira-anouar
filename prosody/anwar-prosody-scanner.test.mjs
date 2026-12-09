@@ -995,4 +995,8 @@ test("recognizes the fully vocalized real-word majzu Mutaqarib witness through t
   }));
   assert.ok(candidate.arudParses.some(parse => parse.feet.at(-1)?.actualName === "فَعَلْ"),
     "the deleted arud must be displayed explicitly as فَعَلْ");
+  assert.ok(candidate.darbParses.some(parse =>
+    parse.feet[0]?.rule === "القبض" && parse.feet[0]?.actualName === "فَعُول"
+    && parse.feet.at(-1)?.actualName === "فَعَلْ"
+  ), "the ajuz qabd and deleted darb must be named as فعول and فعلْ");
 });
