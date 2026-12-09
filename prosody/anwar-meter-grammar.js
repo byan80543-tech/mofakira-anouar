@@ -212,10 +212,11 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
       mustafilun: ["الخبن", "الطي", "الخبل"],
       failun: ["الخبن"]
     },
-    // The majzu ending has independent source-attested transformations.
-    // Keep simple qat' (مستفعلْ) distinct from qat' + khabn (متفعلْ → فعولن).
-    arud: { mustafilun: ["الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع"] },
-    darb: { mustafilun: ["الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع", "التذييل"] }
+    // Ending permissions are narrower than hashw: the sources list cut arud,
+    // and sound/mudhayyal/cut darb after sound arud. Doha also records the
+    // compound khabn+qat' ending in the cut-arud example.
+    arud: { mustafilun: ["القطع"] },
+    darb: { mustafilun: ["القطع", "الخبن والقطع", "التذييل"] }
   },
   // Majzu Wafir has a distinct, conservative license set. Only asab is
   // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
@@ -241,7 +242,6 @@ export const METER_FORM_POLICIES = Object.freeze({
   tawil: { tajzia: "prohibited", defaultForm: "تام" },
   madid: { tajzia: "obligatory", defaultForm: "مجزوء", note: "الاستعمال المشهور في التقسيم التعليمي واجب الجزء." },
   basit: { tajzia: "permissible", defaultForm: "تام أو مجزوء", otherForms: ["مخلع"] },
-  "basit-mukhalla": { tajzia: "permissible", defaultForm: "مخلع البسيط" },
   wafir: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
   kamil: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
   hazaj: { tajzia: "obligatory", defaultForm: "مجزوء", dispute: "ينسب إلى الأخفش والزجاج إجازة التمام؛ لا يعتمدها القالب الافتراضي." },
@@ -327,8 +327,8 @@ export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   // Majzu Basit has separate endings; its original سالم ending remains
   // available alongside the explicitly licensed changed forms.
   "basit-majzu": {
-    arud: { mustafilun: ["سالمة", "الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع"] },
-    darb: { mustafilun: ["سالمة", "الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع", "التذييل"] }
+    arud: { mustafilun: ["سالمة", "القطع"] },
+    darb: { mustafilun: ["سالمة", "القطع", "الخبن والقطع", "التذييل"] }
   },
   muqtadib: {
     arud: { mustafilun: "الطي" },
@@ -381,20 +381,13 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     },
     arud: {
       mustafilun: {
-        "الخبن": ["ahda-basit-forms-and-zihaf"],
-        "الطي": ["ahda-basit-forms-and-zihaf"],
-        "الخبل": ["ahda-basit-forms-and-zihaf"],
-        "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
-        "الخبن والقطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
+        "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
       }
     },
     darb: {
       mustafilun: {
-        "الخبن": ["ahda-basit-forms-and-zihaf"],
-        "الطي": ["ahda-basit-forms-and-zihaf"],
-        "الخبل": ["ahda-basit-forms-and-zihaf"],
         "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
-        "الخبن والقطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
+        "الخبن والقطع": ["ahda-basit-forms-and-zihaf"],
         "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
       }
     }
@@ -815,9 +808,9 @@ export const METER_CADENCE_MATRIX = Object.freeze({
       cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
         [cadence("صحيح", "مستفعلن"), cadence("مذيل", "مستفعلان", "التذييل"), cadence("مقطوع", "مستفعلْ", "القطع"), cadence("مقطوع مخبون", "فعولن", "الخبن والقطع")],
         ["إذا كانت العروض صحيحة مستفعلن وردت أضرب الصحيح والمذيل والمقطوع؛ وتذكر مصادر أخرى تسمية مفعولن في هذا الموضع. لا تخلط هذه التسمية مع فعولن الخاصة بخلع مستفعلن بعد الخبن والقطع."]),
-      cadenceForm("مجزوء", [cadence("مخبونة", "متفعلن", "الخبن"), cadence("مطوية", "مستعلن", "الطي"), cadence("مخبولة", "متعلن", "الخبل")],
-        [cadence("مخبون", "متفعلن", "الخبن"), cadence("مطوي", "مستعلن", "الطي"), cadence("مخبول", "متعلن", "الخبل")],
-        ["هذه الصور مدونة في جدول البحر عند معهد الدوحة؛ لا تختلط بصور العروض المقطوعة ولا بتصنيف المخلع."]),
+      cadenceForm("مجزوء", [cadence("مقطوعة", "مستفعلْ", "القطع")],
+        [cadence("صحيح", "مستفعلن"), cadence("مقطوع مخبون", "متفعلْ", "الخبن والقطع")],
+        ["الخبن والطي والخبل من زحافات الحشو، لا تُنقل تلقائيًا إلى العروض والضرب. ويورد جدول معهد الدوحة شاهدًا للعروض المقطوعة مع ضرب مخبون مقطوع؛ بينما يفصل عتيق صورة العروض المقطوعة مع الضرب الصحيح."]),
       cadenceForm("مخلع", [cadence("مقطوعة مخبونة", "فعولن", "الخبن والقطع")],
         [cadence("مقطوع مخبون", "فعولن", "الخبن والقطع")],
         ["المخلع بناء مجزوء متميز: مستفعلن فاعلن فعولن في كل شطر؛ منشؤه الخبن والقطع معًا في التفعيلة الأخيرة، ثم نقل متفعلْ إلى فعولن."])
