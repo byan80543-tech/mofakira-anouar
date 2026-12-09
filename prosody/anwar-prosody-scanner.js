@@ -681,14 +681,20 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Ramal full: the arud is deleted; darb may be deleted, maqsur, or sound.
-  // A first-verse sound arud is allowed only when the caller marks tasri.
+  // Full Ramal (المسدس): its usual arud is mahzuf. The source examples
+  // also attest deletion + khabn in the arud (فَعِلُنْ), and khabn in the
+  // darb (فَعِلاتُنْ). A sound arud is confined to verified opening tasri.
+  // Kaf is deliberately not generated for the darb.
   if (meterKey === "ramal" && footKey === "failatun" && position === count - 1) {
-    if (role === "arud") add(base.slice(0, -2), "الحذف", "فَاعِلُنْ");
-    else if (role === "darb") {
-      const deleted = base.slice(0, -2);
+    const deleted = base.slice(0, -2);
+    if (role === "arud") {
       add(deleted, "الحذف", "فَاعِلُنْ");
       add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
+      if (options.allowRamalTasri === true) add(base, "سالمة", "فَاعِلَاتُنْ");
+    } else if (role === "darb") {
+      add(deleted, "الحذف", "فَاعِلُنْ");
+      add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
+      add(removePatternBit(base, 1), "الخبن", "فَعِلاتُنْ");
       add(base.slice(0, -2) + "0", "القصر", "فَاعِلَاتْ");
     }
   }
@@ -801,7 +807,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       requiredRules = ["الخبن", "القطع"];
     }
     if (meterKey === "ramal" && location === "arud" && options.allowRamalTasri === true) {
-      requiredRules = ["الحذف", "سالمة"];
+      requiredRules = ["الحذف", "الحذف والخبن", "سالمة"];
     }
     return variants.filter(variant => requiredRules.includes(variant.rule));
   }
@@ -1059,11 +1065,15 @@ export function areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse) {
 }
 
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
-  const tasriAssessment = options.allowBasitTasri === true
+  // The same rhyme assessor is meter-neutral: use it for the two opening
+  // tasri cases, but never enable a sound arud on a nonmatching rhyme.
+  const requestsTasriCheck = options.allowBasitTasri === true || options.allowRamalTasri === true;
+  const tasriAssessment = requestsTasriCheck
     ? assessBasitTasriRhyme(sadrText, ajuzText)
     : null;
   const allowBasitTasri = options.allowBasitTasri === true && tasriAssessment?.compatible === true;
-  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud", allowBasitTasri });
+  const allowRamalTasri = options.allowRamalTasri === true && tasriAssessment?.compatible === true;
+  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud", allowBasitTasri, allowRamalTasri });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
   if (!sadr.ready || !ajuz.ready) {
     return { status: "needs-vocalization", sadr, ajuz, candidates: [],
@@ -1107,7 +1117,9 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
     message: candidates.length
       ? "اتسق الصدر والعجز بعد فحص علاقة العروض بالضرب؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
       : tasriAssessment && !tasriAssessment.compatible
-        ? "لم يثبت تصريع المطلع من توافق قافية الصدر والعجز؛ لا تقبل العروض المقطوعة فَعْلُنْ في هذا الموضع."
+        ? options.allowRamalTasri === true
+          ? "لم يثبت تصريع مطلع الرمل من توافق قافية الصدر والعجز؛ لا تُقبل العروض الصحيحة في هذا الموضع."
+          : "لم يثبت تصريع المطلع من توافق قافية الصدر والعجز؛ لا تقبل العروض المقطوعة فَعْلُنْ في هذا الموضع."
         : "لم يظهر بحر مشترك بعد فحص العروض والضرب؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }
@@ -1166,7 +1178,11 @@ export function analyzePoem(verses, options = {}) {
     const sadr = Array.isArray(verse) ? verse[0] : verse?.sadr;
     const ajuz = Array.isArray(verse) ? verse[1] : verse?.ajuz;
     const allowBasitTasri = index === 0 && options.allowBasitTasri !== false;
-    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", { ...options, allowBasitTasri }) };
+    const allowRamalTasri = index === 0 && options.allowRamalTasri !== false;
+    return {
+      index,
+      analysis: analyzeVerse(sadr ?? "", ajuz ?? "", { ...options, allowBasitTasri, allowRamalTasri })
+    };
   });
   const counts = new Map();
   for (const item of analyses) {
