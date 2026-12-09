@@ -809,11 +809,28 @@ export function analyzeHemistich(input, options = {}) {
 }
 
 
+function finalFootRule(parse) {
+  return parse?.feet?.at(-1)?.rule ?? "سالمة";
+}
+
+export function areBasitFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  if (arudRule === "الخبن") return ["الخبن", "القطع"].includes(darbRule);
+  return options.allowTasri === true
+    && ["الخبن", "القطع"].includes(arudRule)
+    && arudRule === darbRule
+    && arudParse?.feet?.at(-1)?.actual === darbParse?.feet?.at(-1)?.actual;
+}
+
 export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
-  const arudRule = arudParse?.feet?.at(-1)?.rule ?? "سالمة";
-  const darbRule = darbParse?.feet?.at(-1)?.rule ?? "سالمة";
-  if (arudRule === "القطع") return darbRule === "القطع";
-  if (arudRule === "سالمة") return ["سالمة", "القطع", "التذييل"].includes(darbRule);
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
+  if (arudRule === "القطع") return ["سالمة", "القطع"].includes(darbRule);
+  if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
+    return ["سالمة", "الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع", "التذييل"].includes(darbRule);
+  }
   return false;
 }
 
@@ -821,75 +838,85 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
   const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
   if (!sadr.ready || !ajuz.ready) {
-    return {
-      status: "needs-vocalization",
-      sadr,
-      ajuz,
-      candidates: [],
-      message: "يلزم ضبط الصدر والعجز قبل الحكم على توافق البيت."
-    };
+    return { status: "needs-vocalization", sadr, ajuz, candidates: [],
+      message: "يلزم ضبط الصدر والعجز قبل إصدار حكم على توافق البيت." };
   }
+
   const ajuzByKey = new Map(ajuz.identification.candidates.map(candidate => [candidate.key, candidate]));
-  const candidates = sadr.identification.candidates.filter(candidate => {
-    const darbCandidate = ajuzByKey.get(candidate.key);
-    if (!darbCandidate) return false;
-    if (candidate.key !== "basit-majzu") return true;
-    return candidate.parses.some(arudParse =>
-      darbCandidate.parses.some(darbParse =>
-        areBasitMajzuCadenceParsesCompatible(arudParse, darbParse)
-      )
-    );
-  });
+  const candidates = [];
+  for (const arudCandidate of sadr.identification.candidates) {
+    const darbCandidate = ajuzByKey.get(arudCandidate.key);
+    if (!darbCandidate) continue;
+    const cadencePairs = [];
+    for (const arudParse of arudCandidate.parses) {
+      for (const darbParse of darbCandidate.parses) {
+        let compatible = true;
+        if (arudCandidate.key === "basit") {
+          compatible = areBasitFullCadenceParsesCompatible(arudParse, darbParse, {
+            allowTasri: options.allowBasitTasri === true
+          });
+        } else if (arudCandidate.key === "basit-majzu") {
+          compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
+        }
+        if (compatible) cadencePairs.push({ arudParse, darbParse });
+      }
+    }
+    if (!cadencePairs.length) continue;
+    const arudParses = [...new Set(cadencePairs.map(pair => pair.arudParse))];
+    const darbParses = [...new Set(cadencePairs.map(pair => pair.darbParse))];
+    candidates.push({ ...arudCandidate, parses: arudParses, arudParses, darbParses, cadencePairs });
+  }
+
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
-    sadr,
-    ajuz,
-    candidates,
+    sadr, ajuz, candidates,
     message: candidates.length
-      ? "اتسق الصدر والعجز مع قوالب مسجلة؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
-      : "لم يظهر بحر مشترك ضمن القوالب الحالية؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
+      ? "اتسق الصدر والعجز بعد فحص علاقة العروض بالضرب؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
+      : "لم يظهر بحر مشترك بعد فحص العروض والضرب؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }
 
-export function assessBasitPoemDarbConsistency(verseAnalyses) {
+export function assessBasitPoemDarbConsistency(verseAnalyses, sourceVerses = []) {
   const basitVerses = verseAnalyses.map((item, index) => {
     const candidate = (item.analysis?.candidates ?? []).find(entry => entry.key === "basit");
     if (!candidate) return null;
-    const variants = [...new Set(candidate.parses
-      .map(parse => parse.feet?.at(-1)?.rule ?? "سالمة")
-      .filter(rule => ["الخبن", "القطع"].includes(rule)))];
+    const parses = candidate.darbParses ?? candidate.parses ?? [];
+    const variants = [...new Set(parses.map(finalFootRule).filter(rule => ["الخبن", "القطع"].includes(rule)))];
     return { verse: index + 1, variants };
   }).filter(Boolean);
-  if (basitVerses.length < 2) {
+
+  if (basitVerses.length < 2 || basitVerses.length !== verseAnalyses.length) {
     return { status: "insufficient-verses", consistent: null, required: null, verses: basitVerses,
-      message: "يُثبت التزام صورة الضرب بعد مقارنة أكثر من بيت من القصيدة." };
+      message: "لا يكفي عدد الأبيات المتطابقة لإثبات التزام ضرب البسيط؛ يلزم فحص جميع الأبيات." };
   }
   const available = basitVerses.map(item => new Set(item.variants));
   const common = [...available[0]].filter(rule => available.every(set => set.has(rule)));
   const allObserved = [...new Set(basitVerses.flatMap(item => item.variants))];
-  if (common.length) {
-    return {
-      status: common.length === 1 ? "consistent" : "consistent-ambiguous",
-      consistent: true,
-      required: common,
-      verses: basitVerses,
-      message: common.length === 1
-        ? (common[0] === "الخبن"
-          ? "استقر ضرب القصيدة على فَعِلُنْ بالخبن؛ حافظ على هذه الصورة في الأبيات التالية."
-          : "استقر ضرب القصيدة على فَعْلُنْ بالقطع؛ حافظ على هذه الصورة في الأبيات التالية، وتحقق من وجود الردف قبل الروي في القافية.")
-        : "تتفق الأبيات على أكثر من احتمال لصورة الضرب؛ يلزم ضبط القراءة أو مراجعة التقطيع."
-    };
+  if (!common.length) {
+    return { status: "inconsistent", consistent: false, required: [], observed: allObserved, verses: basitVerses,
+      message: "تغيّرت عائلة ضرب البسيط بين الأبيات؛ راجع التقطيع ولا تخلط فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة." };
+  }
+  if (common.length !== 1) {
+    return { status: "ambiguous", consistent: null, required: common, verses: basitVerses,
+      message: "ما زالت قراءة الضرب تحتمل أكثر من عائلة؛ يلزم حسم التقطيع قبل تقرير التزام القافية." };
+  }
+
+  const required = common[0];
+  const qafiya = sourceVerses.length
+    ? analyzeBasitQafiya(sourceVerses, required)
+    : { status: "insufficient-data", consistent: null, message: "لم تُمرر أواخر الأبيات إلى فاحص القافية." };
+  if (qafiya.status === "inconsistent") {
+    return { status: "inconsistent-qafiya", consistent: false, required, verses: basitVerses, qafiya,
+      message: qafiya.message };
   }
   return {
-    status: "inconsistent",
-    consistent: false,
-    required: [],
-    observed: allObserved,
-    verses: basitVerses,
-    message: "تغيّرت صورة ضرب البسيط بين الأبيات؛ لا تخلط فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة في القصيدة الواحدة. راجع التقطيع أو وحّد القافية الوزنية."
+    status: qafiya.status === "uncertain" || qafiya.status === "insufficient-data" ? "cadence-consistent-qafiya-review" : "consistent",
+    consistent: true, required, verses: basitVerses, qafiya,
+    message: required === "الخبن"
+      ? "استقر الضرب على فَعِلُنْ المخبونة في الأبيات. راجع ثبات الروي وخلو القافية من الردف."
+      : "استقر الضرب على فَعْلُنْ المقطوعة؛ وفحص القافية يطلب ردفًا قبل الروي في جميع الأبيات."
   };
 }
-
 export function analyzePoem(verses, options = {}) {
   if (!Array.isArray(verses) || verses.length === 0) {
     return { status: "empty", verses: [], meter: null, message: "أدخل أبيات القصيدة." };
