@@ -93,10 +93,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-pages", from: 46, to: 47, section: "أوزان البحر البسيط" },
     topicIds: ["meters", "zihafat", "feet"],
     meterKey: "basit",
-    claim: "أصل البسيط أربع تفعيلات في كل شطر: مستفعلن فاعلن مستفعلن فاعلن. يشرح المؤلف الخبن في فاعلن ومستفعلن، والطي في مستفعلن، مع اختلاف صورة التفعيلة الناتجة بحسب التغيير.",
-    scope: { position: "hashw", feet: ["mustafilun", "failun"], changes: ["الخبن", "الطي"] },
+    claim: "يشرح المؤلف أصل البسيط وزحافات الحشو، ويفصل عروض التام المخبونة وضربيه المخبون والمقطوع، واستثناء تصريع المطلع؛ كما يفصل صور عروض المجزوء وأضربه، ويبين أن المخلع ينشأ من الخبن والقطع معًا في العروض والضرب.",
+    scope: { forms: ["تام", "مجزوء", "مخلع"], positions: ["hashw", "arud", "darb"], feet: ["mustafilun", "failun"], changes: ["الخبن", "الطي", "الخبل", "القطع", "التذييل"] },
     sourceUrls: [ateeq + "?page=43"],
-    evidence: "باب البسيط وشرح الخبن والطي في التفعيلات.",
+    evidence: "باب البحر البسيط: عروض التام وضروبه، تصريع المطلع، عروض المجزوء وأضربه، وبناء المخلع.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
