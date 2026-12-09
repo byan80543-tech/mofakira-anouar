@@ -561,14 +561,14 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       "الشكل": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"]
     } },
     arud: { failatun: {
-      "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
+      "الحذف": ["mizan-ramal-full-and-majzu-cadences", "qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "الحذف والخبن": ["ahda-ramal-full-and-majzu-cadences"]
     } },
     darb: { failatun: {
-      "سالمة": ["ahda-ramal-full-and-majzu-cadences"],
+      "سالمة": ["mizan-ramal-full-and-majzu-cadences", "ahda-ramal-full-and-majzu-cadences"],
       "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
-      "القصر": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "القصر": ["mizan-ramal-full-and-majzu-cadences", "qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
       "القصر والخبن": ["ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
       "الحذف والخبن": ["ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"]
     } }
@@ -1044,7 +1044,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
   }),
   ramal: Object.freeze({
     name: "الرمل", sourceStatus: "source-attested-pending-specialist-review",
-    evidenceIds: ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
+    evidenceIds: ["mizan-ramal-full-and-majzu-cadences", "qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
     forms: Object.freeze([
       cadenceForm("تام",
         [
