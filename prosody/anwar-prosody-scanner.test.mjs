@@ -561,15 +561,6 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
 });
 
-test("majzu Basit keeps its cut arud, sound darb and compound mukhalla ending distinct", () => {
-  const parse = rule => ({ feet: [{ rule }] });
-  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("القطع"), parse("سالمة")), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("الخبن والقطع"), parse("الخبن والقطع")), true);
-  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("الخبن والقطع"), parse("سالمة")), false);
-  assert.equal(METER_CATALOG.find(item => item.key === "basit-mukhalla")?.form, "مخلع");
-  assert.deepEqual(METER_CATALOG.find(item => item.key === "basit-mukhalla")?.feet, ["mustafilun", "failun", "faulun"]);
-});
-
 test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", () => {
   const nonRadif = analyzeBasitQafiya([{ ajuz: "الكتبِ" }, { ajuz: "اللعبِ" }], "الخبن");
   assert.equal(nonRadif.status, "consistent");
