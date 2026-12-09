@@ -589,12 +589,26 @@ test("Basit opening tasri recognizes ya al-mutakallim as wasl after the dal rawi
 });
 
 test("the supplied Basit opening tasri verse is recognized without treating fa'lun as a broken foot", () => {
-  const report = analyzePoem([[
-    "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي",
-    "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ"
-  ]]);
+  const sadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي";
+  const ajuz = "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ";
+  const report = analyzePoem([[sadr, ajuz]]);
   assert.equal(report.meterKey, "basit");
-  assert.equal(report.verses[0].analysis.candidates.some(candidate => candidate.key === "basit"), true);
+  const candidate = report.verses[0].analysis.candidates.find(item => item.key === "basit");
+  assert.ok(candidate, "the natural sukūn in عِنْدِي must remain a valid opening tasriʿ");
+
+  // عِنْدِي contributes the long-long sequence 10 10 at the close.
+  // In this opening, it realizes the cut arud فَعْلُنْ (1010), not
+  // the ordinary makhbun arud فَعِلُنْ (1110). The matching dāl-rāwī
+  // and yāʾ-wasl in هِنْدِ permit the tasriʿ reading.
+  assert.ok(candidate.arudParses.some(parse => {
+    const ending = parse.feet.at(-1);
+    return ending.rule === "القطع" && ending.actual === "1010";
+  }), "natural عِنْدِي must be parsed as فَعْلُنْ at the tasriʿ arud");
+  assert.ok(candidate.cadencePairs.some(pair =>
+    pair.arudParse.feet.at(-1).rule === "القطع"
+      && pair.darbParse.feet.at(-1).rule === "القطع"
+      && pair.arudParse.feet.at(-1).actual === pair.darbParse.feet.at(-1).actual
+  ), "the cut arud must agree with the tasriʿ darb");
 });
 
 test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", () => {
