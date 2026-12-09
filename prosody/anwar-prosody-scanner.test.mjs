@@ -7,6 +7,7 @@ import {
   analyzePoem,
   identifyMeters,
   areBasitMajzuCadenceParsesCompatible,
+  assessBasitPoemDarbConsistency,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
@@ -506,6 +507,39 @@ test("ambiguous or unsupported cases are not reported as confirmed broken poetry
 test("verse analysis requires both hemistichs to be analyzable", () => {
   const result = analyzeVerse("ولقد ذكرتك", "مُتَفَاعِلُنْ");
   assert.equal(result.status, "needs-vocalization");
+});
+
+test("Basit poem preserves one darb cadence family across all rhyming verses", () => {
+  const verse = rule => ({
+    analysis: {
+      candidates: [{
+        key: "basit",
+        parses: [{ feet: [{ rule }] }]
+      }]
+    }
+  });
+  const makhbun = assessBasitPoemDarbConsistency([verse("الخبن"), verse("الخبن"), verse("الخبن")]);
+  assert.equal(makhbun.status, "consistent");
+  assert.equal(makhbun.required[0], "الخبن");
+  assert.match(makhbun.message, /فَعِلُنْ/);
+
+  const maqtu = assessBasitPoemDarbConsistency([verse("القطع"), verse("القطع")]);
+  assert.equal(maqtu.status, "consistent");
+  assert.equal(maqtu.required[0], "القطع");
+  assert.match(maqtu.message, /فَعْلُنْ/);
+
+  const mixed = assessBasitPoemDarbConsistency([verse("الخبن"), verse("القطع")]);
+  assert.equal(mixed.status, "inconsistent");
+  assert.equal(mixed.consistent, false);
+  assert.match(mixed.message, /لا تخلط/);
+});
+
+test("one Basit verse alone does not trigger a false qafiya-consistency verdict", () => {
+  const result = assessBasitPoemDarbConsistency([{
+    analysis: { candidates: [{ key: "basit", parses: [{ feet: [{ rule: "الخبن" }] }] }] }
+  }]);
+  assert.equal(result.status, "insufficient-verses");
+  assert.equal(result.consistent, null);
 });
 
 test("poem analysis handles an empty poem without inventing a meter", () => {
