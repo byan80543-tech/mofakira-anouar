@@ -1,4 +1,4 @@
-/* v458 replaces remote bird audio with a local synthesized chirp and keeps compact single-line binary scansion.
+/* v459 finalizes local synthesized bird audio with a local synthesized chirp and keeps compact single-line binary scansion.
  * v447 refreshes opening-tasri rhyme validation and the refined qafiya parser.
  * v446 refreshes the Basit/Mukhalla form assessor and transformed-foot analysis output.
  * v445 refreshes the complete Basit form/position matrix after the lesson-based engine correction.
@@ -79,7 +79,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v458';
+const CACHE_NAME='anwar-shell-2026-12-09-v459';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
