@@ -542,6 +542,32 @@ test("one Basit verse alone does not trigger a false qafiya-consistency verdict"
   assert.equal(result.consistent, null);
 });
 
+test("Basit poem-wide cadence helper distinguishes the two committed full-form darb patterns", () => {
+  const verse = rule => ({ analysis: { candidates: [{
+    key: "basit", parses: [{ feet: [{ rule }] }]
+  }] } });
+  const makhbun = assessBasitPoemDarbConsistency([verse("الخبن"), verse("الخبن")]);
+  assert.equal(makhbun.status, "consistent");
+  assert.equal(makhbun.required[0], "الخبن");
+  assert.match(makhbun.message, /فَعِلُنْ/);
+  const maqtu = assessBasitPoemDarbConsistency([verse("القطع"), verse("القطع")]);
+  assert.equal(maqtu.status, "consistent");
+  assert.equal(maqtu.required[0], "القطع");
+  assert.match(maqtu.message, /فَعْلُنْ/);
+  const mixed = assessBasitPoemDarbConsistency([verse("الخبن"), verse("القطع")]);
+  assert.equal(mixed.status, "inconsistent");
+  assert.equal(mixed.consistent, false);
+  assert.match(mixed.message, /لا تخلط/);
+});
+
+test("single Basit verse is insufficient to infer a poem-wide cadence commitment", () => {
+  const result = assessBasitPoemDarbConsistency([{
+    analysis: { candidates: [{ key: "basit", parses: [{ feet: [{ rule: "الخبن" }] }] }] }
+  }]);
+  assert.equal(result.status, "insufficient-verses");
+  assert.equal(result.consistent, null);
+});
+
 test("poem analysis handles an empty poem without inventing a meter", () => {
   const result = analyzePoem([]);
   assert.equal(result.status, "empty");
