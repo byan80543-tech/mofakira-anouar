@@ -217,6 +217,16 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     arud: { mustafilun: ["القطع"] },
     darb: { mustafilun: ["القطع", "التذييل"] }
   },
+  ramal: {
+    hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
+    arud: { failatun: ["الحذف"] },
+    darb: { failatun: ["سالمة", "الحذف", "القصر", "الحذف والخبن"] }
+  },
+  "ramal-majzu": {
+    hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
+    arud: { failatun: ["سالمة", "الخبن"] },
+    darb: { failatun: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }
+  },
   "basit-mukhalla": {
     hashw: {
       mustafilun: ["الخبن", "الطي", "الخبل"],
@@ -341,6 +351,11 @@ export const METER_REQUIRED_FOOT_RULES = Object.freeze({
   },
   "mutaqarib-majzu": {
     arud: { faulun: ["الحذف", "البتر"] }
+  },
+  ramal: { arud: { failatun: ["الحذف"] } },
+  "ramal-majzu": {
+    arud: { failatun: ["سالمة", "الخبن"] },
+    darb: { failatun: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }
   }
 });
 
@@ -536,7 +551,30 @@ export const METER_RULE_EVIDENCE = Object.freeze({
     }
   },
   ramal: {
-    hashw: { failatun: { "الخبن": ["qistas-ramal-structures"], "الكف": ["qistas-ramal-structures"], "الشكل": ["qistas-ramal-structures"] } }
+    hashw: { failatun: {
+      "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الكف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الشكل": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"]
+    } },
+    arud: { failatun: { "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"] } },
+    darb: { failatun: {
+      "الحذف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "القصر": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الحذف والخبن": ["ateeq-ramal-full-and-majzu-p79-83"]
+    } }
+  },
+  "ramal-majzu": {
+    hashw: { failatun: {
+      "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الكف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الشكل": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"]
+    } },
+    arud: { failatun: { "الخبن": ["ateeq-ramal-full-and-majzu-p79-83"] } },
+    darb: { failatun: {
+      "الخبن": ["ateeq-ramal-full-and-majzu-p79-83"],
+      "التسبيغ": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83"],
+      "الحذف": ["ateeq-ramal-full-and-majzu-p79-83"]
+    } }
   },
   saree: {
     hashw: {
@@ -995,13 +1033,17 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     ])
   }),
   ramal: Object.freeze({
-    name: "الرمل", sourceStatus: "source-attested",
-    evidenceIds: ["qistas-ramal-structures"],
+    name: "الرمل", sourceStatus: "source-attested-pending-specialist-review",
+    evidenceIds: ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p79-83", "ahda-ramal-full-and-majzu-cadences"],
     forms: Object.freeze([
-      cadenceForm("تام", [cadence("محذوفة", "فاعلن", "الحذف"), cadence("صحيحة في التصريع", "فاعلاتن", null, "first-verse-only")],
-        [cadence("محذوف", "فاعلن", "الحذف"), cadence("مقصور", "فاعلاتْ", "القصر"), cadence("صحيح", "فاعلاتن")]),
-      cadenceForm("مجزوء", [cadence("صحيحة", "فاعلاتن")],
-        [cadence("صحيح", "فاعلاتن"), cadence("مسبغ", "فاعلاتان", "التسبيغ"), cadence("محذوف", "فاعلن", "الحذف")])
+      cadenceForm("تام",
+        [cadence("محذوفة", "فاعلن", "الحذف"), cadence("صحيحة في التصريع", "فاعلاتن", null, "first-verse-only")],
+        [cadence("محذوف", "فاعلن", "الحذف"), cadence("مقصور", "فاعلاتْ", "القصر"), cadence("صحيح", "فاعلاتن"), cadence("محذوف مخبون", "فَعِلُنْ", "الحذف والخبن")],
+        ["الأصل في التام عروض محذوفة. لا تقبل العروض الصحيحة إلا في تصريع المطلع مع ضرب صحيح؛ ويثبت عتيق صور الضرب المحذوف والمقصور والصحيح."]),
+      cadenceForm("مجزوء",
+        [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
+        [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("مسبغ", "فاعلاتان", "التسبيغ"), cadence("محذوف", "فاعلن", "الحذف")],
+        ["المربع: فاعلاتن مرتان في كل شطر. يذكر القسطاس صورًا مزاحفة متعددة، بينما يفصل عتيق ثلاثة أضرب للمجزوء؛ أبقينا التسبيغ والحذف مضبوطين في الضرب."])
     ])
   }),
   saree: Object.freeze({
