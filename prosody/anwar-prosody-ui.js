@@ -1,6 +1,6 @@
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
-import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
 import { buildLetterScansion, LETTER_SCANSION_EXAMPLES } from "./anwar-prosody-letter-learning.js";
 import { parsePoemText } from "./anwar-poem-text.js";
 import {
@@ -17,6 +17,11 @@ const analyzeButton = document.querySelector("#analyze-poem");
 const scanButton = document.querySelector("#scan-poem");
 const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
+const liveMeterSelect = document.querySelector("#live-meter-select");
+const liveSadrTrack = document.querySelector("#live-sadr-track");
+const liveAjuzTrack = document.querySelector("#live-ajuz-track");
+const liveWeightStatus = document.querySelector("#live-weight-status");
+let lastLiveReport = null;
 let analysisTimer = 0;
 let analysisSequence = 0;
 const meterVoiceClips = new Map();
@@ -232,6 +237,121 @@ function element(tag, className = "", text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+
+function populateLiveMeterSelect() {
+  if (!liveMeterSelect) return;
+  const automatic = document.createElement("option");
+  automatic.value = "auto";
+  automatic.textContent = "كشف تلقائي";
+  liveMeterSelect.replaceChildren(automatic);
+  for (const meter of METER_CATALOG) {
+    const option = document.createElement("option");
+    option.value = meter.key;
+    option.textContent = meter.name + (meter.form ? " · " + meter.form : "");
+    liveMeterSelect.append(option);
+  }
+}
+
+function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, side = null) {
+  if (!container) return;
+  const letterMap = buildLetterScansion(hemistichAnalysis);
+  const confirmedBreak = criticalReview?.status === "confirmed-break";
+  const errorIndexes = new Set();
+  if (confirmedBreak) {
+    const findings = (criticalReview.findings || []).filter(finding => !finding.side || finding.side === side);
+    for (const finding of findings) {
+      const index = Number.isInteger(finding.actualIndex)
+        ? finding.actualIndex
+        : Number.isInteger(finding.position) ? finding.position - 1 : -1;
+      if (index >= 0) errorIndexes.add(index);
+    }
+  }
+  const fragment = document.createDocumentFragment();
+  let symbolIndex = 0;
+  let tokenCount = 0;
+  for (const word of letterMap.words || []) {
+    const wordNode = element("span", "live-word");
+    for (const token of word.tokens || []) {
+      const bits = String(token.bits || "");
+      const binary = bits.match(/[01]/gu) || [];
+      const start = symbolIndex;
+      const end = start + binary.length - 1;
+      const isError = binary.length > 0
+        && [...errorIndexes].some(index => index >= start && index <= end);
+      const state = isError ? "error" : token.state || "unresolved";
+      const node = element("span", "live-token");
+      node.dataset.state = state;
+      node.title = token.note || "حرف من النص";
+      node.append(element("span", "live-token-bits", bits || "؟"));
+      node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
+      wordNode.append(node);
+      symbolIndex += binary.length;
+      tokenCount += 1;
+    }
+    if (wordNode.childNodes.length) fragment.append(wordNode);
+  }
+  if (!tokenCount) {
+    fragment.append(element("span", "live-placeholder", "تظهر الرموز هنا مع الكتابة"));
+  }
+  container.replaceChildren(fragment);
+}
+
+function liveDraftHalves() {
+  const lines = poemText.value.replace(/\r\n?/gu, "\n").split("\n").map(line => line.trim()).filter(Boolean);
+  if (!lines.length) return { sadr: "", ajuz: "" };
+  const separator = /\s*(?:\*{3}|…|\.{3,}|\|)\s*/u;
+  const firstParts = lines[0].split(separator).map(part => part.trim()).filter(Boolean);
+  if (firstParts.length >= 2) return { sadr: firstParts[0], ajuz: firstParts[1] };
+  if (lines.length > 1) return { sadr: lines[0], ajuz: lines[1] };
+  return { sadr: lines[0], ajuz: "" };
+}
+
+function renderLiveDraft() {
+  lastLiveReport = null;
+  const draft = liveDraftHalves();
+  renderLiveHalf(liveSadrTrack, scanHemistich(draft.sadr, { pauseAtEnd: false }));
+  renderLiveHalf(liveAjuzTrack, scanHemistich(draft.ajuz, { pauseAtEnd: false }));
+  if (liveWeightStatus) {
+    liveWeightStatus.textContent = poemText.value.trim()
+      ? "تُعرض الحركات المعلومة؛ ويُستكمل الضبط محليًا بعد توقف الكتابة."
+      : "1 متحرك · 0 ساكن · ؟ يحتاج إلى ضبط";
+  }
+}
+
+function updateLiveWeightFromReport(report) {
+  lastLiveReport = report;
+  const item = report?.verses?.[0];
+  const analysis = item?.analysis;
+  if (!item || !analysis) {
+    renderLiveDraft();
+    return;
+  }
+  const display = prepareMeterDisplayAnalysis(analysis, report.meterKey);
+  const criticalReview = display.reasoning?.criticalReview;
+  renderLiveHalf(liveSadrTrack, display.sadr, criticalReview, "الصدر");
+  renderLiveHalf(liveAjuzTrack, display.ajuz, criticalReview, "العجز");
+
+  if (!liveWeightStatus) return;
+  const selectedKey = liveMeterSelect?.value || "auto";
+  if (selectedKey === "auto") {
+    liveWeightStatus.textContent = item.vocalization?.usedForAnalysis && item.vocalization?.changed
+      ? "ظهرت الرموز وفق تشكيل محلي مقترح؛ النص الأصلي لم يتغير."
+      : "تُعرض الرموز وفق الضبط المتاح؛ الحكم النهائي في نتيجة التحليل.";
+    return;
+  }
+  const selectedMeter = METER_CATALOG.find(meter => meter.key === selectedKey);
+  const matched = (analysis.candidates || []).some(candidate => candidate.key === selectedKey);
+  const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
+  const label = selectedMeter?.name || "البحر المختار";
+  if (matched) {
+    liveWeightStatus.textContent = "توافق أولي مع " + label + "؛ راجع نتيجة التحليل للتثبت من الصورة.";
+  } else if (ready) {
+    liveWeightStatus.textContent = "لم تسجل مطابقة مع " + label + " في هذا البيت؛ لا يُحكم بالكسر من المؤشر وحده.";
+  } else {
+    liveWeightStatus.textContent = "يستكمل المحرك ضبط الحروف قبل مقارنة " + label + ".";
+  }
 }
 
 function syncPoemInput() {
@@ -731,6 +851,7 @@ function updateDiagnostic(report) {
 }
 
 function updateDashboard(report) {
+  updateLiveWeightFromReport(report);
   const total = report.totalVerses || report.verses.length;
   const compatible = report.meter ? report.compatibleVerses : null;
   const banner = document.querySelector("#meter-summary");
@@ -905,6 +1026,7 @@ async function analyzePoem(scrollTarget) {
 }
 
 function scheduleAnalysis() {
+  renderLiveDraft();
   stopLetterPlayback("توقف التتبع لأن النص تغيّر.");
   resizePoemInput();
   window.clearTimeout(analysisTimer);
@@ -929,11 +1051,17 @@ analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
 scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
 meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
 poemText.addEventListener("input", scheduleAnalysis);
+liveMeterSelect?.addEventListener("change", () => {
+  if (lastLiveReport) updateLiveWeightFromReport(lastLiveReport);
+  else renderLiveDraft();
+});
 autoDetection.addEventListener("change", () => {
   window.clearTimeout(analysisTimer);
   if (autoDetection.checked && poemText.value.trim()) scheduleAnalysis();
 });
 
 renderMeterLibrary();
+populateLiveMeterSelect();
 resizePoemInput();
+renderLiveDraft();
 resetDashboard();
