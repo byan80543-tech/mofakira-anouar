@@ -1,4 +1,5 @@
-/* v441 rebuilds the offline shell after the December 9 Basit cadence and grammar updates.
+/* v442 rebuilds the offline shell with complete Basit cadence rules and the conservative rawi/radif checker.
+ * v441 rebuilds the offline shell after the December 9 Basit cadence and grammar updates.
  * v440 rebuilds the offline shell after the complete Basit and Mukhalla cadence review.
  * v435 rebuilds the offline shell after resolving the majzu Rajaz/Kamil overlap and silent plural alif.
  * Fast local app-shell delivery with version-coherent navigation.
@@ -66,7 +67,7 @@
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v441';
+const CACHE_NAME='anwar-shell-2026-12-09-v442';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -79,6 +80,7 @@ const SHELL_ASSETS=[
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
+ './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
  './prosody/anwar-poem-input.js',
