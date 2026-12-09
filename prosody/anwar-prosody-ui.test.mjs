@@ -86,11 +86,38 @@ test("matching legacy line counts remain separate verses", () => {
 });
 
 
-test("binary scansion stays on one horizontal line and scrolls instead of wrapping", async () => {
+test("binary scansion stays on one compact bold line without oversized digit chips", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.ok(html.includes("flex-wrap:nowrap"));
+  assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
-  assert.ok(html.includes(".scan-unit{flex:0 0 auto"));
+  assert.ok(html.includes(".scan-unit{display:inline;min-width:0"));
+  assert.ok(html.includes("font:800 .96rem/1.65 ui-monospace,monospace"));
+  assert.ok(!html.includes("min-width:22px;text-align:center;padding:2px 4px"));
+  assert.ok(!html.includes("gap:5px;width:100%;max-width:100%"));
+});
+
+test("bird click feedback is shared by the notebook and prosody page with local controls", async () => {
+  const rootHtml = await readFile(new URL("../index.html", root), "utf8");
+  const prosodyHtml = await readFile(new URL("index.html", root), "utf8");
+  const sound = await readFile(new URL("../anwar-bird-clicks.js", root), "utf8");
+  const css = await readFile(new URL("../anwar-bird-clicks.css", root), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", root), "utf8");
+  const headers = await readFile(new URL("../_headers", root), "utf8");
+  assert.ok(rootHtml.includes("anwar-bird-clicks.js?v=20261209-1"));
+  assert.ok(rootHtml.includes("anwar-bird-clicks.css?v=20261209-1"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.js?v=20261209-1"));
+  assert.ok(prosodyHtml.includes("../anwar-bird-clicks.css?v=20261209-1"));
+  assert.ok(sound.includes("localStorage"));
+  assert.ok(sound.includes("anwar:media-playing"));
+  assert.ok(sound.includes("#rb"));
+  assert.ok(sound.includes(".meter-play"));
+  assert.ok(sound.includes("upload.wikimedia.org"));
+  assert.ok(css.includes(".anwar-sound-control"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v457"));
+  assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-1"));
+  assert.ok(worker.includes("./anwar-bird-clicks.css?v=20261209-1"));
+  assert.ok(headers.includes("https://upload.wikimedia.org"));
+  assert.ok(rootHtml.includes("https://upload.wikimedia.org"));
 });
 
 test("red binary units and word letters require an explicit confirmed break", async () => {

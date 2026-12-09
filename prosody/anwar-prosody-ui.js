@@ -27,6 +27,10 @@ let selectedVoicePreset = "natural";
 const voiceAudio = document.createElement("audio");
 voiceAudio.preload = "none";
 
+function announceProsodyPlayback(playing) {
+  document.dispatchEvent(new CustomEvent("anwar:media-playing", { detail: { playing } }));
+}
+
 function resetVoiceButton(button) {
   if (!button) return;
   button.textContent = "▶";
@@ -36,6 +40,7 @@ function resetVoiceButton(button) {
 
 function stopMeterVoice() {
   voiceAudio.pause();
+  announceProsodyPlayback(false);
   try { voiceAudio.currentTime = 0; } catch {}
   if (activeVoiceObjectUrl) {
     URL.revokeObjectURL(activeVoiceObjectUrl);
@@ -47,6 +52,7 @@ function stopMeterVoice() {
 }
 
 voiceAudio.addEventListener("ended", () => {
+  announceProsodyPlayback(false);
   resetVoiceButton(activeVoiceButton);
   activeVoiceButton = null;
   activeVoiceKey = null;
@@ -86,6 +92,7 @@ async function playMeterVoice(button, meter) {
     voiceAudio.src = activeVoiceObjectUrl;
     applyVoicePreset();
     await voiceAudio.play();
+    announceProsodyPlayback(true);
     activeVoiceButton = button;
     activeVoiceKey = meter.key;
     button.textContent = "■";
