@@ -1,6 +1,7 @@
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { buildLetterScansion, LETTER_SCANSION_EXAMPLES } from "./anwar-prosody-letter-learning.js";
 import { parsePoemText } from "./anwar-poem-text.js";
 import {
   PROSODY_VOICE_PRESETS,
@@ -24,6 +25,7 @@ let activeVoiceButton = null;
 let activeVoiceKey = null;
 let activeVoiceObjectUrl = null;
 let selectedVoicePreset = "natural";
+let activeLetterPlayback = null;
 const voiceAudio = document.createElement("audio");
 voiceAudio.preload = "none";
 
@@ -297,6 +299,111 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
   }
 }
 
+
+function stopLetterPlayback(message = "تم إيقاف التتبع.") {
+  const state = activeLetterPlayback;
+  if (!state) return;
+  window.clearInterval(state.timer);
+  state.tokens.forEach(token => token.classList.remove("is-active"));
+  state.button.textContent = "ابدأ تتبع الحروف";
+  state.button.setAttribute("aria-pressed", "false");
+  if (message) state.status.textContent = message;
+  activeLetterPlayback = null;
+}
+function connectLetterPlayback(button, tokens, status) {
+  if (!tokens.length) {
+    button.disabled = true;
+    status.textContent = "لا توجد حروف قابلة للعرض في هذا الشطر.";
+    return;
+  }
+  button.addEventListener("click", () => {
+    if (activeLetterPlayback?.button === button) {
+      stopLetterPlayback("أُوقف تتبع الحروف.");
+      return;
+    }
+    stopLetterPlayback("أُوقف التتبع السابق.");
+    const state = { button, tokens, status, timer: 0 };
+    activeLetterPlayback = state;
+    button.textContent = "إيقاف التتبع";
+    button.setAttribute("aria-pressed", "true");
+    let index = 0;
+    const advance = () => {
+      if (activeLetterPlayback !== state) return;
+      if (index >= tokens.length) {
+        stopLetterPlayback("اكتمل تتبع حروف الشطرين.");
+        return;
+      }
+      tokens.forEach(token => token.classList.remove("is-active"));
+      const token = tokens[index];
+      token.classList.add("is-active");
+      status.textContent = "الحرف " + (index + 1) + " من " + tokens.length
+        + " — " + token.dataset.note + "، الرمز " + token.dataset.bits;
+      index += 1;
+    };
+    advance();
+    state.timer = window.setInterval(advance, 780);
+  });
+}
+function renderLetterLearning(container, analysis) {
+  const section = element("section", "letter-learning");
+  section.setAttribute("aria-label", "التقطيع العروضي حرفًا حرفًا");
+  section.append(element("h3", "", "التقطيع حرفًا حرفًا"));
+  section.append(element("p", "letter-learning-intro",
+    "كل حرف يظهر أسفله تشكيله وفوقه رمزه الصوتي: 0 للساكن و1 للمتحرك. الشدة والتنوين يظهران بتتابع رمزين."));
+  const legend = element("div", "letter-learning-legend");
+  for (const example of LETTER_SCANSION_EXAMPLES) {
+    const sample = element("span", "letter-example");
+    sample.append(element("b", "letter-example-bits", example.bits));
+    sample.append(element("strong", "letter-example-glyph", example.glyph));
+    sample.append(element("small", "letter-example-label", example.label));
+    legend.append(sample);
+  }
+  section.append(legend);
+  const actions = element("div", "letter-learning-actions");
+  const playButton = element("button", "action-button letter-learning-play", "ابدأ تتبع الحروف");
+  playButton.type = "button";
+  playButton.setAttribute("aria-pressed", "false");
+  const status = element("span", "letter-learning-status", "اضغط لتمييز حرف واحد في كل مرة.");
+  status.setAttribute("aria-live", "polite");
+  actions.append(playButton, status);
+  section.append(actions);
+  const tokens = [];
+  for (const [side, label] of [["sadr", "الصدر"], ["ajuz", "العجز"]]) {
+    const sideData = buildLetterScansion(analysis?.[side]);
+    const row = element("div", "letter-learning-half");
+    row.append(element("strong", "letter-learning-label", label));
+    const track = element("div", "letter-learning-track");
+    track.setAttribute("role", "list");
+    track.setAttribute("aria-label", "حروف " + label + " ورموزها");
+    let sideCount = 0;
+    for (const word of sideData.words) {
+      const wordGroup = element("span", "letter-learning-word");
+      for (const item of word.tokens) {
+        const stateClass = item.state === "silent" ? "is-silent"
+          : item.state === "unresolved" ? "is-unresolved" : "is-mapped";
+        const token = element("span", "letter-token " + stateClass);
+        token.setAttribute("role", "listitem");
+        token.dataset.bits = item.bits;
+        token.dataset.note = item.note;
+        token.title = item.note + "؛ الرمز: " + item.bits;
+        token.append(element("span", "letter-token-bits", item.bits));
+        token.append(element("span", "letter-token-glyph", item.text));
+        wordGroup.append(token);
+        tokens.push(token);
+        sideCount += 1;
+      }
+      if (wordGroup.childElementCount) track.append(wordGroup);
+    }
+    if (!sideCount) track.append(element("span", "letter-learning-empty", "لا تتوفر وحدات حرفية لهذا الشطر بعد."));
+    row.append(track);
+    section.append(row);
+  }
+  section.append(element("p", "letter-learning-footnote",
+    "تُعرض الألف الفارقة بلا وزن لأنها لا تُنطق، وتُعرض حروف المد والألف المقصورة وفق أثرها الصوتي في التحليل. وعلامة ؟ تعني أن حركة الحرف لم تُحسم."));
+  connectLetterPlayback(playButton, tokens, status);
+  container.append(section);
+}
+
 function renderWitness(container, analysis) {
   const candidate = analysis.candidates?.length === 1 ? analysis.candidates[0] : null;
   const nearestName = analysis.sadr?.identification?.nearMatches?.[0]?.name
@@ -397,6 +504,7 @@ function renderVerse(item) {
   renderScansion(card, analysis.sadr, matched, analysis.reasoning?.criticalReview, "الصدر");
   card.append(element("strong", "muted", "تقطيع العجز"));
   renderScansion(card, analysis.ajuz, matched, analysis.reasoning?.criticalReview, "العجز");
+  renderLetterLearning(card, analysis);
 
   if (!matched && analysis.reasoning?.criticalReview?.findings?.length) {
     const findings = analysis.reasoning.criticalReview.findings.slice(0, 4)
@@ -695,6 +803,7 @@ function clearForInputIssue(message) {
 
 
 async function analyzePoem(scrollTarget) {
+  stopLetterPlayback("توقف التتبع لتحديث نتيجة التحليل.");
   window.clearTimeout(analysisTimer);
   const parsed = syncPoemInput();
   const sequence = ++analysisSequence;
@@ -737,6 +846,7 @@ async function analyzePoem(scrollTarget) {
 }
 
 function scheduleAnalysis() {
+  stopLetterPlayback("توقف التتبع لأن النص تغيّر.");
   resizePoemInput();
   window.clearTimeout(analysisTimer);
   analysisSequence += 1;
