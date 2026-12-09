@@ -227,6 +227,19 @@ function scanWord(word, wordIndex, isFirstWord, options, issues) {
         bits.push("0");
         trace.push({ bit: "0", letter: "ا", reason: explicitDaggerAlif ? "dagger-alif" : "inferred-dagger-alif", wordIndex });
       }
+      if (options.extendHaaKinaaya === true && i === clusters.length - 1
+          && letter === "ه" && (vowel === "\u064F" || vowel === "\u0650")) {
+        const connectionLetter = vowel === "\u064F" ? "و" : "ي";
+        bits.push("0");
+        trace.push({ bit: "0", letter: connectionLetter, reason: "haa-sila-extension", wordIndex });
+        events.push({
+          type: "haa-pronoun-sila",
+          wordIndex,
+          written: compactWord,
+          pronounced: compactWord + connectionLetter,
+          label: vowel === "\u064F" ? "صلة هاء الضمير بالواو" : "صلة هاء الضمير بالياء"
+        });
+      }
       continue;
     }
 
@@ -307,6 +320,23 @@ export function scanHemistich(input, options = {}) {
     .filter(({ word, index }) => index < words.length - 1
       && ANA_CONNECTED_FORMS.has(splitClusters(word).map(cluster => cluster.letter).join("")))
     .map(item => item.index);
+  // Hāʾ al-kināya is connected when its short-vowelled form is between two
+  // short-vowelled letters. Damma yields wāw; kasra yields yāʾ.
+  const haaSilaWordIndices = words
+    .map((word, index) => ({ word, index, clusters: splitClusters(word) }))
+    .filter(({ index, clusters }) => {
+      if (index >= words.length - 1 || clusters.length < 2) return false;
+      const haa = clusters.at(-1);
+      const before = clusters.at(-2);
+      const after = splitClusters(words[index + 1])[0];
+      const haaVowel = haa?.marks.find(mark => SHORT_VOWELS.has(mark));
+      const beforeMoving = before?.marks.some(mark => SHORT_VOWELS.has(mark) || TANWEEN.has(mark));
+      const afterMoving = after?.marks.some(mark => SHORT_VOWELS.has(mark) || TANWEEN.has(mark));
+      return haa?.letter === "ه"
+        && (haaVowel === "\u064F" || haaVowel === "\u0650")
+        && beforeMoving && afterMoving;
+    })
+    .map(item => item.index);
 
   // Each connected "أنا" may retain its long alif (110) or use the
   // attested shortened connected reading (11). Never shorten it at pause.
@@ -343,7 +373,8 @@ export function scanHemistich(input, options = {}) {
     words.forEach((word, index) => {
       const result = scanWord(word, index, index === 0, {
         pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
-        shortenAna: shortenedIndices.has(index)
+        shortenAna: shortenedIndices.has(index),
+        extendHaaKinaaya: haaSilaWordIndices.includes(index)
       }, variantIssues);
       bits.push(...result.bits);
       trace.push(...result.trace);
