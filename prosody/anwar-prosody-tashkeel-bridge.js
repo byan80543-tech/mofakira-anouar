@@ -20,6 +20,82 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
+const ARABIC_MARK = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
+const ARABIC_BASE_LETTER = /^\p{L}$/u;
+const ARABIC_SCRIPT = /^\p{Script=Arabic}$/u;
+const ARABIC_VOWEL_OR_SUKUN = new Set([
+  "\u064B", "\u064C", "\u064D", "\u064E",
+  "\u064F", "\u0650", "\u0652"
+]);
+const ARABIC_SHADDA = "\u0651";
+
+function isArabicBaseLetter(char) {
+  return ARABIC_BASE_LETTER.test(char) && ARABIC_SCRIPT.test(char);
+}
+
+function getArabicClusters(value) {
+  const clusters = [];
+  for (const char of String(value ?? "")) {
+    if (ARABIC_MARK.test(char)) {
+      if (clusters.length) clusters[clusters.length - 1].marks.push(char);
+    } else if (isArabicBaseLetter(char)) {
+      clusters.push({ letter: char, marks: [] });
+    }
+  }
+  return clusters;
+}
+
+/**
+ * Keep every explicit mark supplied by the poet while accepting only missing
+ * marks from the local model. Vowel/sukun and shadda are merged independently:
+ * an explicit sukun can never be replaced by a model-suggested short vowel.
+ * A candidate that changes the Arabic letter sequence is rejected.
+ */
+function mergeExplicitMarks(original, proposed) {
+  const sourceClusters = getArabicClusters(original);
+  const proposedClusters = getArabicClusters(proposed);
+  if (sourceClusters.length !== proposedClusters.length
+      || sourceClusters.some((cluster, index) => cluster.letter !== proposedClusters[index]?.letter)) {
+    return null;
+  }
+
+  const marksFor = (sourceMarks, proposedMarks) => {
+    // Preserve the model's original combining-mark order on untouched letters.
+    if (!sourceMarks.length) return proposedMarks;
+    const sourceHasVowel = sourceMarks.some(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
+    const sourceHasShadda = sourceMarks.includes(ARABIC_SHADDA);
+    const merged = [...sourceMarks];
+    for (const mark of proposedMarks) {
+      if (ARABIC_VOWEL_OR_SUKUN.has(mark) && sourceHasVowel) continue;
+      if (mark === ARABIC_SHADDA && sourceHasShadda) continue;
+      if (!merged.includes(mark)) merged.push(mark);
+    }
+    return merged;
+  };
+
+  let clusterIndex = 0;
+  let previousWasArabicLetter = false;
+  let merged = "";
+  for (const char of String(proposed ?? "")) {
+    if (ARABIC_MARK.test(char)) {
+      // The selected cluster's complete mark set was emitted after its letter.
+      if (!previousWasArabicLetter) merged += char;
+      continue;
+    }
+    if (isArabicBaseLetter(char)) {
+      const source = sourceClusters[clusterIndex];
+      const candidate = proposedClusters[clusterIndex];
+      merged += char + marksFor(source.marks, candidate.marks).join("");
+      clusterIndex += 1;
+      previousWasArabicLetter = true;
+      continue;
+    }
+    merged += char;
+    previousWasArabicLetter = false;
+  }
+  return merged;
+}
+
 export async function prepareVersesWithTashkeel(verses, engineFactory = createLocalTashkeelEngine, options = {}) {
   const originals = verses.map(splitVerse);
   const required = originals.some(item => needsDiacritization(item.sadr) || needsDiacritization(item.ajuz));
@@ -84,7 +160,12 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           : [{ text: await engine.diacritize(original), score: 0 }];
         candidateSets[side] = (Array.isArray(candidates) ? candidates : [])
           .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
-          .slice(0, 4);
+          .slice(0, 4)
+          .map(candidate => {
+            const text = mergeExplicitMarks(original, candidate.text);
+            return text === null ? null : { ...candidate, text };
+          })
+          .filter(Boolean);
         const proposed = candidateSets[side][0]?.text;
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
@@ -129,7 +210,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
       const uniqueAlternatives = new Map();
       for (const alternative of alternatives.sort((a, b) => b.score - a.score)) {
-        const key = alternative.suggestedSadr + "\\u0000" + alternative.suggestedAjuz;
+        const key = alternative.suggestedSadr + "\u0000" + alternative.suggestedAjuz;
         if (!uniqueAlternatives.has(key)) uniqueAlternatives.set(key, alternative);
       }
       result.meterGuidedAlternatives = [...uniqueAlternatives.values()].slice(0, 3);

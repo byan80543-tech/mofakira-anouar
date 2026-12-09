@@ -21,6 +21,47 @@ test("the hidden bridge diacritizes unvocalized hemistichs before meter analysis
   assert.equal(result.suggestions[0].usedForAnalysis, true);
 });
 
+test("explicit sukun on عِنْدِي overrides a conflicting model vowel while missing marks are completed", async () => {
+  const sadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي وَكتب";
+  const proposedSadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنُدِي وَكَتَبَ";
+  const expectedSadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي وَكَتَبَ";
+  const ajuz = "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ";
+
+  const result = await prepareVersesWithTashkeel(
+    [[sadr, ajuz]],
+    async () => ({
+      revision: "test-preserve-explicit-marks",
+      async diacritize() {
+        return proposedSadr;
+      }
+    })
+  );
+
+  assert.equal(result.suggestions[0].suggestedSadr, expectedSadr);
+  assert.equal(result.verses[0][0], expectedSadr);
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
+  assert.equal(result.suggestions[0].changed, true);
+  assert.match(result.verses[0][0], /عِنْدِي/u);
+  assert.doesNotMatch(result.verses[0][0], /عِنُدِي/u);
+});
+
+test("the bridge rejects a model proposal that changes the poet's Arabic letter sequence", async () => {
+  const source = [["كتب الشاعر", "ثم أتم البيت"]];
+  const result = await prepareVersesWithTashkeel(
+    source,
+    async () => ({
+      revision: "test-no-letter-substitution",
+      async diacritize(text) {
+        return text === "كتب الشاعر" ? "قَتَبَ الشَّاعِرُ" : "ثُمَّ أَتَمَّ الْبَيْتَ";
+      }
+    })
+  );
+
+  assert.equal(result.suggestions[0].status, "partial");
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+  assert.deepEqual(result.verses, source);
+});
+
 test("the bridge leaves already-vocalized text untouched and does not load the model", async () => {
   let loaded = false;
   const source = [["مُتَفَاعِلُنْ", "مُتَفَاعِلُنْ"]];
@@ -93,29 +134,33 @@ test("an empty model output cannot silently become a successful unchanged propos
 test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
   const referenceSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ";
   const referenceAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ";
+  const sourceSadr = "إذَا غامرت في شرف مروم";
+  const sourceAjuz = "فلا تقنع بما دون النجوم";
+  const topSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٌ";
+  const topAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومُ";
   const result = await prepareVersesWithTashkeel(
-    [["صدر غير مشكول", "عجز غير مشكول"]],
+    [[sourceSadr, sourceAjuz]],
     async () => ({
       revision: "test-nbest",
       async diacritize(text) {
-        return text === "صدر غير مشكول" ? "كَتَبَ الشَّاعِرُ" : "نَصٌّ مُخْتَلِفٌ";
+        return text === sourceSadr ? topSadr : topAjuz;
       },
       async diacritizeCandidates(text) {
-        return text === "صدر غير مشكول"
+        return text === sourceSadr
           ? [
-              { text: "كَتَبَ الشَّاعِرُ", score: -0.1 },
+              { text: topSadr, score: -0.1 },
               { text: referenceSadr, score: -0.2 }
             ]
           : [
-              { text: "نَصٌّ مُخْتَلِفٌ", score: -0.1 },
+              { text: topAjuz, score: -0.1 },
               { text: referenceAjuz, score: -0.2 }
             ];
       }
     })
   );
 
-  assert.equal(result.verses[0][0], "كَتَبَ الشَّاعِرُ");
-  assert.equal(result.verses[0][1], "نَصٌّ مُخْتَلِفٌ");
+  assert.equal(result.verses[0][0], topSadr);
+  assert.equal(result.verses[0][1], topAjuz);
   assert.ok(result.suggestions[0].meterGuidedAlternatives.some(item =>
     item.suggestedSadr === referenceSadr && item.suggestedAjuz === referenceAjuz
   ));
