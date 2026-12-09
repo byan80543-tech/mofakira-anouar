@@ -10,8 +10,8 @@ export const PROSODY_STUDY_LEDGER_VERSION = "1.11.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 79-83)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 69-70)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 80-82)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 54-56)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -785,7 +785,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
   },
   {
     id: "ateeq-ramal-full-and-majzu-p80-82",
-    bookId: "ilm-al-arud-wa-alqawafiya",
+    bookId: "ilm-al-arud-wa-alqafiya",
     locator: { type: "printed-pages", from: 80, to: 82, section: "البحر الثامن: الرمل" },
     topicIds: ["meters", "poetic-forms", "positions", "ilal"],
     meterKey: "ramal",
