@@ -1048,7 +1048,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
 export function getMeterCadenceMatrixEntry(meterKey, form) {
   const canonicalMeterKey = meterKey.endsWith("-majzu") || meterKey.endsWith("-manhuk")
     ? meterKey.replace(/-(?:majzu|manhuk)$/u, "")
-    : meterKey;
+    : meterKey === "basit-mukhalla" ? "basit" : meterKey;
   const meter = METER_CADENCE_MATRIX[canonicalMeterKey];
   return meter?.forms.filter(item => item.form === form) ?? [];
 }
