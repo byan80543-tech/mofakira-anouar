@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pairHemistichLines } from "./anwar-poem-input.js";
+// Regression tests cover the consented human-voice playback flow.
 
 const root = new URL("./", import.meta.url);
 
