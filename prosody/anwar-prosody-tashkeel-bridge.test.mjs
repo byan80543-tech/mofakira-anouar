@@ -21,6 +21,47 @@ test("the hidden bridge diacritizes unvocalized hemistichs before meter analysis
   assert.equal(result.suggestions[0].usedForAnalysis, true);
 });
 
+test("explicit sukun on عِنْدِي overrides a conflicting model vowel while missing marks are completed", async () => {
+  const sadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي وَكتب";
+  const proposedSadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنُدِي وَكَتَبَ";
+  const expectedSadr = "أُمِّي أَجَلُّ وَأَعْلَى شَأْنُهَا عِنْدِي وَكَتَبَ";
+  const ajuz = "مِنْ شَأْنِ رِيمٍ وَمِنْ لَيْلَى وَمِنْ هِنْدِ";
+
+  const result = await prepareVersesWithTashkeel(
+    [[sadr, ajuz]],
+    async () => ({
+      revision: "test-preserve-explicit-marks",
+      async diacritize() {
+        return proposedSadr;
+      }
+    })
+  );
+
+  assert.equal(result.suggestions[0].suggestedSadr, expectedSadr);
+  assert.equal(result.verses[0][0], expectedSadr);
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
+  assert.equal(result.suggestions[0].changed, true);
+  assert.match(result.verses[0][0], /عِنْدِي/u);
+  assert.doesNotMatch(result.verses[0][0], /عِنُدِي/u);
+});
+
+test("the bridge rejects a model proposal that changes the poet's Arabic letter sequence", async () => {
+  const source = [["كتب الشاعر", "ثم أتم البيت"]];
+  const result = await prepareVersesWithTashkeel(
+    source,
+    async () => ({
+      revision: "test-no-letter-substitution",
+      async diacritize(text) {
+        return text === "كتب الشاعر" ? "قَتَبَ الشَّاعِرُ" : "ثُمَّ أَتَمَّ الْبَيْتَ";
+      }
+    })
+  );
+
+  assert.equal(result.suggestions[0].status, "partial");
+  assert.equal(result.suggestions[0].usedForAnalysis, false);
+  assert.deepEqual(result.verses, source);
+});
+
 test("the bridge leaves already-vocalized text untouched and does not load the model", async () => {
   let loaded = false;
   const source = [["مُتَفَاعِلُنْ", "مُتَفَاعِلُنْ"]];
