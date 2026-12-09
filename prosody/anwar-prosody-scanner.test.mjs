@@ -79,12 +79,18 @@ test("fully vocalized foot is scanned to its expected binary pattern", () => {
   assert.equal(result.pattern, "1110110");
 });
 
-test("Basit scansion elides the final madd before the connected wasl article", () => {
-  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
-  const result = scanHemistich(line, { pauseAtEnd: false });
+test("Basit accepts fathatan written after its final alif and pauses on the moving rhyme rawi", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
+  const result = scanHemistich(line, { pauseAtEnd: true });
   const expected = "10101101011010101101010";
-  assert.equal(result.ready, true);
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
   assert.equal(result.pattern, expected);
+  assert.deepEqual(result.trace.slice(-1).map(unit => [unit.bit, unit.reason, unit.letter]), [
+    ["0", "pause-sukun", "ن"]
+  ]);
+  const connected = scanHemistich(line, { pauseAtEnd: false });
+  assert.equal(connected.pattern, expected.slice(0, -1) + "1",
+    "without the rhyme pause, the final damma remains a moving unit");
   assert.ok(result.trace.some(unit =>
     unit.reason === "madd-dropped-before-wasl-article"
       && unit.bit === null
@@ -626,9 +632,9 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
 });
 
-test("the supplied Basit line keeps cut arud when both explicit endings share the same written rhyme", () => {
-  const line = "يَا أَيُّهَا الْقَلْبُ صَبْرًا أَنْتَ إِنْسَانٌ";
-  const tasri = assessBasitTasriRhyme("إِنْسَانٌ", "إِنْسَانٌ");
+test("the supplied Basit line keeps cut arud when both dammated endings share the same written rhyme", () => {
+  const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
+  const tasri = assessBasitTasriRhyme("إِنْسَانُ", "إِنْسَانُ");
   assert.equal(tasri.status, "matching-written-tail");
   assert.equal(tasri.compatible, true);
 
