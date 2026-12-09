@@ -104,7 +104,7 @@ test("letter-by-letter learning is connected to scanner trace and the play contr
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion, LETTER_SCANSION_EXAMPLES }'));
   assert.ok(ui.includes("renderLetterLearning(card, analysis)"));
-  assert.ok(ui.includes("connectLetterPlayback(playButton, tokens, status)"));
+  assert.ok(ui.includes("connectLetterPlayback(playButton, tokens, status, exampleCount)"));
   assert.ok(html.includes(".letter-learning-track"));
   assert.ok(html.includes(".letter-token.is-active"));
   assert.ok(learning.includes('unit.reason === "tanween-nun"'));
