@@ -537,7 +537,9 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     if (!permission && !learned) return;
     actualName ??= footKey === "mafailun" && rule === "القبض"
       ? "مفاعلن"
-      : (meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      : (meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && footKey === "faulun" && rule === "القبض"
+        ? "فَعُول"
+        : (meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
         ? (footKey === "failun" && rule === "الخبن" ? "فَعِلُنْ"
           : footKey === "failun" && rule === "القطع" ? "فَعْلُنْ"
             : footKey === "mustafilun" && rule === "الخبن" ? "مُتَفْعِلُنْ"
