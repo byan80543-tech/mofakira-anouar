@@ -43,11 +43,13 @@ test("the dashboard shows one resolved meter and never lists competing meter pro
   assert.ok(ui.includes('title.textContent = report.meter'));
 });
 
-test("dashboard describes unsupported rhyme and musical analysis honestly", async () => {
+test("dashboard describes unsupported rhyme and rhythm controls clearly", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
-  assert.match(html, /غير مقاس آليا/u);
-  assert.match(html, /التوافق مع قالب مسجل قرينة عروضية أولية/u);
+  assert.match(html, /الإيقاع العروضي/u);
+  assert.match(html, /نقرات تعليمية/u);
+  assert.doesNotMatch(html, /الجرس الموسيقي/u);
+  assert.doesNotMatch(html, /نسبة ثقة علمية|شهادة نهائية بصحة البيت|التوافق العددي قرينة تنظيمية/u);
   assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
 });
 
@@ -80,4 +82,53 @@ test("matching legacy line counts remain separate verses", () => {
     { sadr: "صدر 2", ajuz: "عجز 2" }
   ]);
   assert.deepEqual(paired.continuations, []);
+});
+
+
+test("binary scansion stays on one horizontal line and scrolls instead of wrapping", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(html.includes("flex-wrap:nowrap"));
+  assert.ok(html.includes("overflow-x:auto"));
+  assert.ok(html.includes(".scan-unit{flex:0 0 auto"));
+});
+
+test("red binary units and word letters require an explicit confirmed break", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const start = ui.indexOf("function renderScansion");
+  const end = ui.indexOf("function renderWitness", start);
+  const renderer = ui.slice(start, end);
+  assert.ok(renderer.includes('criticalReview?.status === "confirmed-break"'));
+  assert.ok(renderer.includes("traceUnits = (analysis.trace || []).filter"));
+  assert.ok(renderer.includes("brokenWordIndexes"));
+  assert.ok(!renderer.includes("nearMatches"));
+  assert.ok(renderer.includes("scansion-words"));
+  assert.ok(ui.includes('firstVerse.reasoning?.criticalReview, "الصدر"'));
+  assert.ok(ui.includes('firstVerse.reasoning?.criticalReview, "العجز"'));
+});
+
+test("each meter receives a small play control and the rhythm offers sticks or daf only", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.ok(ui.includes("meter-play"));
+  assert.ok(ui.includes('{ key: "sticks", label: "الأعواد" }'));
+  assert.ok(ui.includes('{ key: "daf", label: "الدف" }'));
+  assert.ok(ui.includes("AudioContext"));
+  assert.ok(ui.includes("playPercussionTap"));
+  assert.ok(ui.includes("syllableDurations"));
+  assert.ok(!ui.includes("new Audio("));
+  assert.ok(!ui.includes("Math.random"));
+});
+
+test("the service worker refreshes the cached prosody page and UI", async () => {
+  const sw = await readFile(new URL("../service-worker.js", root), "utf8");
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v455"));
+  assert.ok(sw.includes("'./prosody/index.html'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
+});
+
+
+test("meter summary and library omit defensive confidence disclaimers", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(!html.includes("لا نسبة ثقة علمية"));
+  assert.ok(!html.includes("قرينة تنظيمية"));
+  assert.ok(html.includes("تُعرض البحور وتفعيلاتها وصورها العروضية المدرجة في المكتبة."));
 });

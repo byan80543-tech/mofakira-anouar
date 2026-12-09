@@ -689,9 +689,8 @@ export function analyzePoem(verses, options = {}) {
       : "الحكم: مجزوء الكامل. ظهرت صورة خاصة بالكامل في البيت " + overlapResolution.verseIndex + " لا يطابقها مجزوء الرجز.";
   } else if (meterKey) {
     status = "provisional-consensus";
-    message = "البحر الذي اتفقت عليه الأبيات ذات المطابقة المنفردة هو " + meter
-      + "؛ يدعمه " + leader[1] + " من الأبيات، ويتوافق معه " + compatibleVerses
-      + " بيتًا. الأبيات الأخرى تحتاج مراجعة، ولا تُعد مكسورة لمجرد اختلافها عن هذا الترجيح.";
+    message = "البحر المتوافق مع الأبيات ذات المطابقة المنفردة هو " + meter
+      + "؛ عدد الأبيات المطابقة: " + leader[1] + "، وعدد الأبيات المتوافقة: " + compatibleVerses + ".";
   } else if (strictTie) {
     status = "ambiguous-consensus";
     message = "لم تتفق الأبيات ذات المطابقة المنفردة على بحر واحد؛ أُوقف الحكم حتى تراجع الشواهد وصورة البحر.";
@@ -715,7 +714,7 @@ export function analyzePoem(verses, options = {}) {
     outlierIndices,
     verses: resolvedAnalyses,
     message,
-    caution: "التوافق العددي قرينة تنظيمية لا نسبة ثقة علمية. عدم المطابقة لا يثبت الكسر."
+    caution: "اختلاف البيت عن البحر المتوافق مع بقية الأبيات لا يثبت الكسر؛ يُحلَّل كل بيت وفق تفعيلاته وأحكام بحره."
   };
 }
 

@@ -73,9 +73,11 @@
  * v343 rebuilds the shell after the seven-book learning mentor and its precached learning module were finalized.
  * v355 precaches the evidence-linked source registry and page-level prosody citations in the UI.
  * v453 refreshes the offline prosody shell after the source-backed Tawil hashw and cadence corrections.
+ * v454 refreshes the single-line scansion, confirmed-break highlighting, and local percussion controls.
+ * v455 rebuilds the shell after the final prosody engine and page wording updates.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v453';
+const CACHE_NAME='anwar-shell-2026-12-09-v455';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
