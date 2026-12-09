@@ -347,6 +347,8 @@ function connectLetterPlayback(button, tokens, status, exampleCount) {
     state.timer = window.setInterval(advance, 780);
   });
 }
+window.addEventListener("pagehide", () => stopLetterPlayback(""));
+
 function renderLetterLearning(container, analysis) {
   const section = element("section", "letter-learning");
   section.setAttribute("aria-label", "التقطيع العروضي حرفًا حرفًا");
