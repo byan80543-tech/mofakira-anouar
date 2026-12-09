@@ -16,6 +16,7 @@ import {
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
+import { getMeterRuleLicense } from "./anwar-meter-grammar.js";
 
 test("catalog covers sixteen classical meters and exposes distinct majzu forms including Basit", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
@@ -1111,11 +1112,22 @@ test("Ramal full and majzu templates recognize their distinct source-attested ca
   const fullDarbDeletedKhabn = identifyMeters(scan(base + base + deletedKhabn), { meter: "ramal", role: "darb" });
   assert.ok(hasRule(fullDarbDeletedKhabn, "ramal", "الحذف والخبن"));
 
-  const fullDarbKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
-  assert.ok(hasRule(fullDarbKhabn, "ramal", "الخبن"));
+  const fullDarbKhabnPattern = base + base + khabn;
+  const darbKhabnLicense = getMeterRuleLicense("ramal", "darb", "failatun", "الخبن");
+  assert.ok(darbKhabnLicense, "the Ramal darb khabn tuple must be licensed by the form table");
+  const fullDarbKhabn = identifyMeters(scan(fullDarbKhabnPattern), { meter: "ramal", role: "darb" });
+  assert.ok(hasRule(fullDarbKhabn, "ramal", "الخبن"),
+    "khabn is permitted in the darb, as in all Ramal feet; " + JSON.stringify({
+      pattern: fullDarbKhabnPattern,
+      candidates: fullDarbKhabn.candidates.map(candidate => ({
+        key: candidate.key,
+        feet: candidate.parses.slice(0,4).map(parse => parse.feet.map(foot => ({pattern:foot.actual,rule:foot.rule,location:foot.location})))
+      })),
+      nearMatches: fullDarbKhabn.nearMatches?.map(item=>({key:item.key,expected:item.expectedPattern,distance:item.distance}))
+    }));
   assert.ok(fullDarbKhabn.candidates.some(candidate =>
     candidate.key === "ramal" && candidate.parses.some(parse => parse.feet.at(-1).actualName === "فَعِلاتُنْ")
-  ), "khabn is permitted in the darb, as in all Ramal feet");
+  ));
   const invalidKafDarb = identifyMeters(scan(base + base + kaf), { meter: "ramal", role: "darb" });
   assert.equal(invalidKafDarb.candidates.length, 0,
     "kaf is excluded from the full Ramal darb");
