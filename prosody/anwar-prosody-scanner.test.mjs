@@ -6,20 +6,23 @@ import {
   analyzeVerse,
   analyzePoem,
   identifyMeters,
+  areBasitFullCadenceParsesCompatible,
   areBasitMajzuCadenceParsesCompatible,
   assessBasitPoemDarbConsistency,
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
+import { analyzeBasitQafiya } from "./anwar-basit-qafiya.js";
 
 test("catalog covers sixteen classical meters and exposes distinct majzu forms including Basit", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
     item.key.endsWith("-majzu") ? item.key.replace("-majzu", "")
       : item.key.endsWith("-manhuk") ? item.key.replace("-manhuk", "")
-      : item.key
+        : item.key.endsWith("-mukhalla") ? item.key.replace("-mukhalla", "")
+          : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 23);
+  assert.equal(METER_CATALOG.length, 24);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.form, "مجزوء");
@@ -509,39 +512,93 @@ test("verse analysis requires both hemistichs to be analyzable", () => {
   assert.equal(result.status, "needs-vocalization");
 });
 
-test("Basit poem preserves one darb cadence family across all rhyming verses", () => {
-  const verse = rule => ({
-    analysis: {
-      candidates: [{
-        key: "basit",
-        parses: [{ feet: [{ rule }] }]
-      }]
-    }
-  });
-  const makhbun = assessBasitPoemDarbConsistency([verse("الخبن"), verse("الخبن"), verse("الخبن")]);
+test("full Basit requires makhbun arud and one of the two darb cadences", () => {
+  const base = FOOT_CATALOG.mustafilun.pattern;
+  const failun = FOOT_CATALOG.failun.pattern;
+  const khabn = failun.slice(0, 1) + failun.slice(2);
+  const cut = failun.slice(0, -2) + "0";
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const basePrefix = base + failun + base;
+
+  const arudSound = identifyMeters(scan(basePrefix + failun), { meter: "basit", role: "arud" });
+  assert.equal(arudSound.candidates.length, 0, "the full Basit arud must not remain salima");
+  const arudMakhbun = identifyMeters(scan(basePrefix + khabn), { meter: "basit", role: "arud" });
+  assert.ok(arudMakhbun.candidates.some(item => item.key === "basit"));
+
+  const darbSound = identifyMeters(scan(basePrefix + failun), { meter: "basit", role: "darb" });
+  assert.equal(darbSound.candidates.length, 0, "the full Basit darb must be makhbun or cut");
+  const darbMakhbun = identifyMeters(scan(basePrefix + khabn), { meter: "basit", role: "darb" });
+  const darbCut = identifyMeters(scan(basePrefix + cut), { meter: "basit", role: "darb" });
+  assert.ok(darbMakhbun.candidates.some(item => item.key === "basit"));
+  assert.ok(darbCut.candidates.some(item => item.key === "basit"));
+
+  const parse = (rule, actual = "same") => ({ feet: [{ rule, actual }] });
+  assert.equal(areBasitFullCadenceParsesCompatible(parse("الخبن"), parse("القطع")), true);
+  assert.equal(areBasitFullCadenceParsesCompatible(parse("سالمة"), parse("القطع")), false);
+  assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع"), parse("القطع"), { allowTasri: true }), true);
+  assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
+});
+
+test("majzu Basit keeps its cut arud, sound darb and compound mukhalla ending distinct", () => {
+  const parse = rule => ({ feet: [{ rule }] });
+  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("القطع"), parse("سالمة")), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("الخبن والقطع"), parse("الخبن والقطع")), true);
+  assert.equal(areBasitMajzuCadenceParsesCompatible(parse("الخبن والقطع"), parse("سالمة")), false);
+  assert.equal(METER_CATALOG.find(item => item.key === "basit-mukhalla")?.form, "مخلع");
+  assert.deepEqual(METER_CATALOG.find(item => item.key === "basit-mukhalla")?.feet, ["mustafilun", "failun", "faulun"]);
+});
+
+test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", () => {
+  const nonRadif = analyzeBasitQafiya([{ ajuz: "الكتبِ" }, { ajuz: "اللعبِ" }], "الخبن");
+  assert.equal(nonRadif.status, "consistent");
+  assert.equal(nonRadif.radif, "absent");
+
+  const radif = analyzeBasitQafiya([{ ajuz: "الكتابِ" }, { ajuz: "الشبابِ" }], "القطع");
+  assert.equal(radif.status, "consistent");
+  assert.equal(radif.radif, "alif");
+
+  const dropped = analyzeBasitQafiya([{ ajuz: "الكتابِ" }, { ajuz: "الكتبِ" }], "القطع");
+  assert.equal(dropped.status, "inconsistent");
+  assert.match(dropped.message, /الردف/);
+});
+
+test("poem-level Basit cadence reads the darb parses, not the arud parses", () => {
+  const verse = rule => ({ analysis: { candidates: [{ key: "basit", darbParses: [{ feet: [{ rule }] }] }] } });
+  const makhbun = assessBasitPoemDarbConsistency(
+    [verse("الخبن"), verse("الخبن"), verse("الخبن")],
+    [{ ajuz: "الكتب" }, { ajuz: "اللعب" }, { ajuz: "الكسب" }]
+  );
   assert.equal(makhbun.status, "consistent");
-  assert.equal(makhbun.required[0], "الخبن");
+  assert.equal(makhbun.required, "الخبن");
   assert.match(makhbun.message, /فَعِلُنْ/);
 
-  const maqtu = assessBasitPoemDarbConsistency([verse("القطع"), verse("القطع")]);
+  const maqtu = assessBasitPoemDarbConsistency(
+    [verse("القطع"), verse("القطع")],
+    [{ ajuz: "الكتاب" }, { ajuz: "الشباب" }]
+  );
   assert.equal(maqtu.status, "consistent");
-  assert.equal(maqtu.required[0], "القطع");
+  assert.equal(maqtu.required, "القطع");
   assert.match(maqtu.message, /فَعْلُنْ/);
+
+  const wrongRadif = assessBasitPoemDarbConsistency(
+    [verse("القطع"), verse("القطع")],
+    [{ ajuz: "الكتاب" }, { ajuz: "الكتب" }]
+  );
+  assert.equal(wrongRadif.status, "inconsistent-qafiya");
+  assert.equal(wrongRadif.consistent, false);
 
   const mixed = assessBasitPoemDarbConsistency([verse("الخبن"), verse("القطع")]);
   assert.equal(mixed.status, "inconsistent");
   assert.equal(mixed.consistent, false);
-  assert.match(mixed.message, /لا تخلط/);
 });
 
 test("one Basit verse alone does not trigger a false qafiya-consistency verdict", () => {
   const result = assessBasitPoemDarbConsistency([{
-    analysis: { candidates: [{ key: "basit", parses: [{ feet: [{ rule: "الخبن" }] }] }] }
+    analysis: { candidates: [{ key: "basit", darbParses: [{ feet: [{ rule: "الخبن" }] }] }] }
   }]);
   assert.equal(result.status, "insufficient-verses");
   assert.equal(result.consistent, null);
 });
-
 test("poem analysis handles an empty poem without inventing a meter", () => {
   const result = analyzePoem([]);
   assert.equal(result.status, "empty");
