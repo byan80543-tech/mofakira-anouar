@@ -59,21 +59,18 @@ function mergeExplicitMarks(original, proposed) {
     return null;
   }
 
-  const unique = values => [...new Set(values)];
   const marksFor = (sourceMarks, proposedMarks) => {
-    const sourceVowels = sourceMarks.filter(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
-    const proposedVowels = proposedMarks.filter(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
-    const sourceShadda = sourceMarks.includes(ARABIC_SHADDA);
-    const proposedShadda = proposedMarks.includes(ARABIC_SHADDA);
-    const otherMarks = unique([
-      ...sourceMarks.filter(mark => !ARABIC_VOWEL_OR_SUKUN.has(mark) && mark !== ARABIC_SHADDA),
-      ...proposedMarks.filter(mark => !ARABIC_VOWEL_OR_SUKUN.has(mark) && mark !== ARABIC_SHADDA)
-    ]);
-    return [
-      ...otherMarks,
-      ...(sourceShadda || proposedShadda ? [ARABIC_SHADDA] : []),
-      ...(sourceVowels.length ? sourceVowels : proposedVowels)
-    ];
+    // Preserve the model's original combining-mark order on untouched letters.
+    if (!sourceMarks.length) return proposedMarks;
+    const sourceHasVowel = sourceMarks.some(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
+    const sourceHasShadda = sourceMarks.includes(ARABIC_SHADDA);
+    const merged = [...sourceMarks];
+    for (const mark of proposedMarks) {
+      if (ARABIC_VOWEL_OR_SUKUN.has(mark) && sourceHasVowel) continue;
+      if (mark === ARABIC_SHADDA && sourceHasShadda) continue;
+      if (!merged.includes(mark)) merged.push(mark);
+    }
+    return merged;
   };
 
   let clusterIndex = 0;
