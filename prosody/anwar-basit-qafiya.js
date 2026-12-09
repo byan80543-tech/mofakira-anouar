@@ -136,10 +136,12 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
   const radifFamilyMismatch = identified.some(item => !sameRadifFamily(item.radif, first.radif));
   const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch;
 
-  const expectedRadif = darbRule === "القطع" ? true
-    : darbRule === "الخبن" ? false : null;
-  const darbMismatch = expectedRadif !== null
-    && identified.some(item => Boolean(item.radif) !== expectedRadif);
+  // Radif is compulsory for the cut full-Basit darb only. It is not
+  // forbidden when the darb is makhbun; in that case check consistency
+  // across the poem without imposing a radif/no-radif preference.
+  const expectedRadif = darbRule === "القطع" ? true : null;
+  const darbMismatch = expectedRadif === true
+    && identified.some(item => !item.radif);
 
   const consistent = !poemMismatch && !darbMismatch;
   const message = rawiMismatch
@@ -148,11 +150,9 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
       ? "تخلّف الردف في بعض الأبيات أو ظهر في بعضها؛ راجع سناد الردف."
       : radifFamilyMismatch
         ? "اختلف نوع الردف؛ الألف لا تتناوب مع الواو أو الياء، بينما قد تتعاقب الواو والياء."
-        : darbMismatch && darbRule === "القطع"
+        : darbMismatch
           ? "الضرب المقطوع فَعْلُنْ يقتضي ردفًا قبل الروي، ولم يظهر الردف في كل أواخر الأبيات."
-          : darbMismatch && darbRule === "الخبن"
-            ? "ضرب فَعِلُنْ المخبون لا يوافق أواخرًا ظهر فيها ردف؛ راجع تعيين الضرب والقافية."
-            : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
+          : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
 
   return {
     status: consistent ? "consistent" : "inconsistent",
