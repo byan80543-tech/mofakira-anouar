@@ -757,7 +757,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     evidence: "فصول دائرة المختلف والمؤتلف والمجتلب والسريع والمتقارب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
-  }
+  },
   {
     id: "ateeq-ramal-full-and-majzu-p79-83",
     bookId: "ilm-al-arud-wa-alqafiya",
