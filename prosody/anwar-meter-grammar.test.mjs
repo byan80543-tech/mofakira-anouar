@@ -324,6 +324,29 @@ test("page-level source evidence is attached to exact rule tuples without claimi
   assert.ok(tawil.evidenceIds.includes("qistas-tawil-arud-and-darb"));
 });
 
+test("Tawil hashw permissions are sourced and keep qabd separate from kaff", () => {
+  for (const [foot, change] of [["faulun", "القبض"], ["mafailun", "القبض"], ["mafailun", "الكف"]]) {
+    const item = getMeterRuleLicense("tawil", "hashw", foot, change);
+    assert.ok(item, foot + " " + change);
+    assert.ok(item.evidenceIds.includes("ateeq-tawil-hashw-zihafat-p29"));
+    assert.ok(item.evidenceIds.includes("ahda-tawil-hashw-zihafat"));
+    assert.equal(item.status, "source-attested-pending-specialist-review");
+  }
+  assert.equal(getMeterRuleLicense("tawil", "hashw", "mafailun", "الخبن"), null);
+  assert.equal(getMeterRuleLicense("tawil", "hashw", "faulun", "الكف"), null);
+  assert.equal(getMeterRuleLicense("tawil", "arud", "mafailun", "الكف"), null);
+  assert.equal(getMeterRuleLicense("tawil", "darb", "mafailun", "الكف"), null);
+  assert.equal(METER_FORM_POLICIES.tawil.tajzia, "prohibited");
+  const cadence = getMeterCadenceMatrixEntry("tawil", "تام")[0];
+  assert.equal(cadence.arud[0].output, "مفاعلن");
+  const darbForms = Object.fromEntries(cadence.darb.map(item => [item.rule ?? "صحيح", item.output]));
+  assert.deepEqual(darbForms, {
+    "القبض": "مفاعلن",
+    "الحذف": "مفاعي (تنقل إلى فعولن)",
+    "صحيح": "مفاعيلن"
+  });
+});
+
 test("source disagreements and missing context are surfaced rather than hidden", () => {
   const basitTayy = getMeterRuleLicense("basit", "hashw", "mustafilun", "الطي");
   assert.equal(basitTayy.status, "source-attested-needs-half-line-context");

@@ -352,6 +352,13 @@ const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, 
 
 export const METER_RULE_EVIDENCE = Object.freeze({
   tawil: {
+    hashw: {
+      faulun: { "القبض": ["ateeq-tawil-hashw-zihafat-p29", "ahda-tawil-hashw-zihafat"] },
+      mafailun: {
+        "القبض": ["ateeq-tawil-hashw-zihafat-p29", "ahda-tawil-hashw-zihafat"],
+        "الكف": ["ateeq-tawil-hashw-zihafat-p29", "ahda-tawil-hashw-zihafat"]
+      }
+    },
     arud: { mafailun: { "القبض": ["ateeq-tawil-base-and-arud-p28", "mizan-tawil-arud-paired", "qistas-tawil-arud-and-darb"] } },
     darb: { mafailun: { "القبض": ["ateeq-tawil-darb-variation-p28", "qistas-tawil-arud-and-darb"], "الحذف": ["qistas-tawil-arud-and-darb"] } }
   },
@@ -787,7 +794,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     evidenceIds: ["ateeq-tawil-base-and-arud-p28", "mizan-tawil-arud-paired", "qistas-tawil-arud-and-darb"],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقبوضة", "مفاعلن", "القبض")],
-        [cadence("مقبوض", "مفاعلن", "القبض"), cadence("محذوف", "مفاعلْ", "الحذف"), cadence("صحيح", "مفاعيلن")])
+        [cadence("مقبوض", "مفاعلن", "القبض"), cadence("محذوف", "مفاعي (تنقل إلى فعولن)", "الحذف"), cadence("صحيح", "مفاعيلن")])
     ])
   }),
   madid: Object.freeze({

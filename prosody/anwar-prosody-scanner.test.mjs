@@ -810,6 +810,23 @@ test("Tawil allows qabd in arud and deletion only in darb", () => {
 });
 
 
+test("Tawil hashw accepts its attested optional changes but never combines qabd and kaff", () => {
+  const meter = METER_CATALOG.find(item => item.key === "tawil");
+  const base = meter.feet.map(key => FOOT_CATALOG[key].pattern);
+  const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const qabdFaulun = remove(base[0], 4) + base.slice(1).join("");
+  const qabdMafailun = base[0] + remove(base[1], 4) + base.slice(2).join("");
+  const kaffMafailun = base[0] + remove(base[1], 6) + base.slice(2).join("");
+  for (const pattern of [qabdFaulun, qabdMafailun, kaffMafailun]) {
+    const result = identifyMeters(scan(pattern), { meter: "tawil", role: "arud" });
+    assert.ok(result.candidates.some(candidate => candidate.key === "tawil"));
+  }
+  const combined = base[0] + remove(remove(base[1], 4), 5) + base.slice(2).join("");
+  const invalid = identifyMeters(scan(combined), { meter: "tawil", role: "arud" });
+  assert.equal(invalid.candidates.length, 0, "qabd and kaff cannot co-occur in one mafailun");
+});
+
 test("mudari monitoring requires exactly one of qabd or kaff in the opening mafailun", () => {
   const remove = (pattern, index) => pattern.slice(0, index) + pattern.slice(index + 1);
   const first = FOOT_CATALOG.mafailun.pattern;

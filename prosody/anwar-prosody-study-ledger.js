@@ -11,7 +11,7 @@ export const PROSODY_STUDY_LEDGER_VERSION = "1.6.0";
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -344,6 +344,32 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     sourceUrls: [qistas],
     evidence: "باب الطويل وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(126, 129),
     reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-tawil-hashw-zihafat-p29",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 29, section: "حشو البيت في بحر الطويل" },
+    topicIds: ["meters", "positions", "zihafat"],
+    meterKey: "tawil",
+    claim: "يجوز في حشو الطويل قبض فعولن فتصير فعولُ، ويجوز قبض مفاعيلن فتصير مفاعلن، كما يرد كف مفاعيلن فتصير مفاعيلُ. هذه تغييرات حشو اختيارية لا تلزم بقية التفعيلات أو الأبيات، ولا يجتمع القبض والكف في تفعيلة واحدة.",
+    scope: { position: "hashw", feet: ["فعولن", "مفاعيلن"], changes: ["القبض", "الكف"], combination: "يمتنع اجتماع القبض والكف في التفعيلة الواحدة" },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=74"],
+    evidence: "باب حشو الطويل، الصفحة المطبوعة 29؛ يشرح عتيق قبض فعولن في الحشو، وتؤيد خلاصة أهدى سبيل جواز القبض والكف في مفاعيلن.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-tawil-hashw-zihafat",
+    bookId: "ahda-sabil",
+    locator: { type: "chapter", label: "البحر الطويل — زحافات الحشو" },
+    topicIds: ["meters", "positions", "zihafat"],
+    meterKey: "tawil",
+    claim: "يجيز أهدى سبيل القبض في فعولن في جميع مواضعها، والقبض والكف في مفاعيلن الواقعة في الحشو، ويمنع اجتماع القبض والكف في التفعيلة الواحدة.",
+    scope: { position: "hashw", feet: ["فعولن", "مفاعيلن"], changes: ["القبض", "الكف"], combination: "لا يجتمع القبض والكف" },
+    sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
+    evidence: "باب البحر الطويل، فقرة أحكام الحشو والزحافات.",
+    reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
   {
