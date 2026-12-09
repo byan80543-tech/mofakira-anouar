@@ -742,12 +742,22 @@ test("each meter template recognizes a valid base or required-variant pattern", 
 });
 
 
-test("a classical Tawil example is found as a possible shared meter", () => {
-  const result = analyzeVerse(
-    "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ",
-    "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"
-  );
-  assert.ok(result.candidates.some(candidate => candidate.key === "tawil"));
+test("the exact supplied Tawil line selects مفاعلن after qabd on both verse ends", () => {
+  const line = "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ";
+  const result = analyzeVerse(line, line);
+  const tawil = result.candidates.find(candidate => candidate.key === "tawil");
+  assert.ok(tawil, "the supplied verse should retain its Tawil match");
+
+  for (const [side, parses] of [
+    ["الصدر", tawil.arudParses],
+    ["العجز", tawil.darbParses]
+  ]) {
+    const selected = parses.find(parse => parse.endingMode === "ishba");
+    assert.ok(selected, side + ": expected the same isha reading shown in the scansion");
+    const finalFoot = selected.feet.at(-1);
+    assert.equal(finalFoot.rule, "القبض", side);
+    assert.equal(finalFoot.actualName, "مفاعلن", side);
+  }
 });
 
 

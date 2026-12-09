@@ -223,6 +223,7 @@ function describeFoot(foot, index) {
   return {
     position: index + 1,
     base: foot.base,
+    footKey: foot.footKey,
     actual: foot.actual,
     actualName: foot.actualName ?? null,
     rule: foot.rule,

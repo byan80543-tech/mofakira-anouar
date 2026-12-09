@@ -26,7 +26,7 @@ test("letter lesson legend uses the requested symbols and phonetic labels", () =
     ["10", "بَّ", "ساكن ومتحرك"],
     ["10", "بُّ", "ساكن ومتحرك"],
     ["10", "بِّ", "ساكن ومتحرك"],
-    ["10", "بً", "متحرك وساكن"],
+    ["01", "بً", "متحرك وساكن"],
     ["01", "بٌ", "متحرك وساكن"],
     ["01", "بٍ", "متحرك وساكن"],
     ["0", "ي", "ساكن"],
@@ -46,7 +46,7 @@ test("combined shadda and tanween is grouped as 010 on its single written letter
 
 test("letter-level shadda and each tanween form use the requested display order", () => {
   const tokens = tokensFor("بَّ بً بٌ بٍ");
-  assert.deepEqual(tokens.map(token => token.bits), ["10", "10", "01", "01"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["10", "01", "01", "01"]);
   assert.deepEqual(tokens.map(token => token.note), [
     "ساكن ومتحرك",
     "متحرك وساكن",
@@ -63,8 +63,8 @@ test("the chosen ishba reading maps its final 10 onto the final written letter",
   const finalLetter = tokens.at(-1);
 
   assert.equal(finalLetter.text, "رُ");
-  assert.equal(finalLetter.bits, "10");
-  assert.match(finalLetter.note, /إشباع حركة الروي/u);
+  assert.equal(finalLetter.bits, "01");
+  assert.match(finalLetter.note, /إشباع حركة الروي.*ترتيب العرض العربي/u);
 });
 
 test("silent plural alif is shown as written but not pronounced", () => {
@@ -105,4 +105,19 @@ test("unvocalized consonants are not assigned guessed binary values", () => {
   const tokens = tokensFor("ب");
   assert.equal(tokens[0].bits, "؟");
   assert.equal(tokens[0].state, "unresolved");
+});
+
+
+test("the supplied Tawil verse shows the final letter's isha pair in Arabic display order on both halves", () => {
+  const line = "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ";
+  for (const side of ["الصدر", "العجز"]) {
+    const analysis = scanHemistich(line);
+    const ishba = analysis.readings.find(reading => reading.mode === "ishba");
+    assert.ok(ishba, side + ": expected an isha reading");
+    const tokens = buildLetterScansion({ ...analysis, trace: ishba.trace })
+      .words.flatMap(word => word.tokens);
+    const finalLetter = tokens.at(-1);
+    assert.equal(finalLetter.text, "لِ", side);
+    assert.equal(finalLetter.bits, "01", side);
+  }
 });

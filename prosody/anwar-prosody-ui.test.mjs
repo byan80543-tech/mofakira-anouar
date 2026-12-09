@@ -130,7 +130,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-09-v469"));
+  assert.ok(worker.includes("anwar-shell-2026-12-09-v470"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -179,7 +179,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v469"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v470"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -196,9 +196,15 @@ test("meter summary and library omit defensive confidence disclaimers", async ()
 
 test("matched meter scansion uses the accepted ishba reading for both binary and letter views", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(ui, /function prepareMeterDisplayAnalysis\(/u);
-  assert.match(ui, /acceptedParses\.find\(parse => parse\.endingMode === "ishba"\)/u);
+  assert.match(ui, /function selectPreferredDisplayParse\(parses\)/u);
+  assert.match(ui, /selectPreferredDisplayParse\(acceptedParses\)/u);
+  assert.match(ui, /selectPreferredDisplayParse\(firstCandidate\.sadr\?\.parses\)/u);
+  assert.match(ui, /selectPreferredDisplayParse\(firstCandidate\.ajuz\?\.parses\)/u);
   assert.match(ui, /selectedReading\.trace \|\| analysis\[side\]\.trace/u);
   assert.match(ui, /prepareMeterDisplayAnalysis\(report\.verses\[0\]\?\.analysis, report\.meterKey\)/u);
   assert.match(ui, /renderLetterLearning\(card, analysis, item\.index === 0\)/u);
+  assert.match(ui, /foot\.footKey === "mafailun" && foot\.rule === "القبض" && foot\.actualName/u);
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.match(html, /\.letter-example-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
+  assert.match(html, /\.letter-token-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
 });
