@@ -114,12 +114,12 @@ function classifyEnding(line) {
     }
   }
 
-  const finalMarkRun = [...String(token.raw ?? "").normalize("NFC").matchAll(/([\\u0621-\\u064A])([\\u064B-\\u065F\\u0670]*)/gu)].at(-1)?.[2] ?? "";
-  const wasl = finalMarkRun.includes("\\u0650")
+  const finalMarkRun = [...String(token.raw ?? "").normalize("NFC").matchAll(/([\u0621-\u064A])([\u064B-\u065F\u0670]*)/gu)].at(-1)?.[2] ?? "";
+  const wasl = finalMarkRun.includes("\u0650")
     ? { letter: "ي", family: "ya", source: "kasra-isba-candidate" }
-    : finalMarkRun.includes("\\u064F")
+    : finalMarkRun.includes("\u064F")
       ? { letter: "و", family: "waw", source: "damma-isba-candidate" }
-      : finalMarkRun.includes("\\u064E")
+      : finalMarkRun.includes("\u064E")
         ? { letter: "ا", family: "alif", source: "fatha-isba-candidate" }
         : null;
 
@@ -143,8 +143,16 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
   const ajuz = classifyEnding(ajuzLine);
   if (sadr.status === "identified" && ajuz.status === "identified"
       && sadr.confidence !== "probable" && ajuz.confidence !== "probable") {
-    const same = sadr.rawi === ajuz.rawi && sameRadifFamily(sadr.radif, ajuz.radif);
-    return { status: same ? "matching" : "mismatch", compatible: same, confidence: "identified", sadr, ajuz };
+    const same = sadr.rawi === ajuz.rawi
+      && sameRadifFamily(sadr.radif, ajuz.radif)
+      && sameWaslFamily(sadr.wasl, ajuz.wasl);
+    return {
+      status: same ? "matching" : "mismatch",
+      compatible: same,
+      confidence: "identified",
+      sadr,
+      ajuz
+    };
   }
 
   // Possessive yāʾ and some final wāw/ya forms are not safely classifiable
@@ -163,6 +171,11 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
 function sameRadifFamily(left, right) {
   if (!left || !right) return left === right;
   if (left.family === "waw-ya" && right.family === "waw-ya") return true;
+  return left.family === right.family;
+}
+
+function sameWaslFamily(left, right) {
+  if (!left || !right) return left === right;
   return left.family === right.family;
 }
 
@@ -200,7 +213,8 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
   const rawiMismatch = identified.some(item => item.rawi !== first.rawi);
   const radifPresenceMismatch = identified.some(item => Boolean(item.radif) !== Boolean(first.radif));
   const radifFamilyMismatch = identified.some(item => !sameRadifFamily(item.radif, first.radif));
-  const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch;
+  const waslMismatch = identified.some(item => !sameWaslFamily(item.wasl, first.wasl));
+  const poemMismatch = rawiMismatch || radifPresenceMismatch || radifFamilyMismatch || waslMismatch;
 
   // Radif is compulsory for the cut full-Basit darb only. It is not
   // forbidden when the darb is makhbun; in that case check consistency
@@ -216,7 +230,9 @@ export function analyzeBasitQafiya(verses, darbRule = null) {
       ? "تخلّف الردف في بعض الأبيات أو ظهر في بعضها؛ راجع سناد الردف."
       : radifFamilyMismatch
         ? "اختلف نوع الردف؛ الألف لا تتناوب مع الواو أو الياء، بينما قد تتعاقب الواو والياء."
-        : darbMismatch
+        : waslMismatch
+          ? "اختلف وصل الروي أو حركة إشباعه؛ راجع حركة الروي في أواخر الأبيات."
+          : darbMismatch
           ? "الضرب المقطوع فَعْلُنْ يقتضي ردفًا قبل الروي، ولم يظهر الردف في كل أواخر الأبيات."
           : "اتسق الروي والردف الظاهران في أواخر الأبيات مع صورة الضرب.";
 
