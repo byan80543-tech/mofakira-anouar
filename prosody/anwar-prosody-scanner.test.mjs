@@ -576,6 +576,17 @@ test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", 
   assert.equal(radifWithMakhbun.status, "consistent", "radif remains optional with the makhbun darb");
   assert.equal(radifWithMakhbun.expectedRadif, "unconstrained");
 
+  const alternatingGlides = analyzeBasitQafiya(
+    [{ ajuz: "النُّور" }, { ajuz: "البَشِير" }], "القطع"
+  );
+  assert.equal(alternatingGlides.status, "consistent", "waw and ya may alternate as radif when vocalized");
+  assert.equal(alternatingGlides.radif, "waw-ya");
+
+  const alifCannotAlternate = analyzeBasitQafiya(
+    [{ ajuz: "الكتابِ" }, { ajuz: "النُّور" }], "القطع"
+  );
+  assert.equal(alifCannotAlternate.status, "inconsistent");
+
   const dropped = analyzeBasitQafiya([{ ajuz: "الكتابِ" }, { ajuz: "الكتبِ" }], "القطع");
   assert.equal(dropped.status, "inconsistent");
   assert.match(dropped.message, /الردف/);
