@@ -259,6 +259,11 @@ function adoptSuggestedVocalization(index, suggestion) {
   analyzePoem();
 }
 
+function selectPreferredDisplayParse(parses) {
+  const available = Array.isArray(parses) ? parses : [];
+  return available.find(parse => parse.endingMode === "ishba") || available[0] || null;
+}
+
 function prepareMeterDisplayAnalysis(analysis, meterKey = null) {
   if (!analysis) return analysis;
   const candidates = analysis.candidates || [];
@@ -270,8 +275,7 @@ function prepareMeterDisplayAnalysis(analysis, meterKey = null) {
     const acceptedParses = Array.isArray(parses) && parses.length
       ? parses
       : candidate.parses || [];
-    const selectedParse = acceptedParses.find(parse => parse.endingMode === "ishba")
-      || acceptedParses[0];
+    const selectedParse = selectPreferredDisplayParse(acceptedParses);
     const selectedReading = analysis[side]?.readings?.find(reading =>
       reading.mode === selectedParse?.endingMode
     );
@@ -658,9 +662,12 @@ function renderFeet(container, parse) {
   if (!parse?.feet?.length) return;
   for (const foot of parse.feet) {
     const chip = element("span", "foot-chip" + (foot.rule && foot.rule !== "سالمة" ? " changed" : ""));
-    chip.append(element("strong", "", foot.actualName
-      ? (foot.base || "تفعيلة") + " ← " + foot.actualName
-      : (foot.base || "تفعيلة")));
+    const footLabel = foot.footKey === "mafailun" && foot.rule === "القبض" && foot.actualName
+      ? foot.actualName
+      : foot.actualName
+        ? (foot.base || "تفعيلة") + " ← " + foot.actualName
+        : (foot.base || "تفعيلة");
+    chip.append(element("strong", "", footLabel));
     if (foot.rule && foot.rule !== "سالمة") {
       chip.append(element("small", "", foot.rule + (foot.position ? " · " + foot.position : "")));
     }
@@ -769,8 +776,8 @@ function updateDashboard(report) {
   }
 
   if (firstCandidate) {
-    const sadrParse = firstCandidate.sadr?.parses?.[0];
-    const ajuzParse = firstCandidate.ajuz?.parses?.[0];
+    const sadrParse = selectPreferredDisplayParse(firstCandidate.sadr?.parses);
+    const ajuzParse = selectPreferredDisplayParse(firstCandidate.ajuz?.parses);
     feetHost.append(element("small", "subtle", "الصدر"));
     renderFeet(feetHost, sadrParse);
     feetHost.append(element("small", "subtle", "العجز"));

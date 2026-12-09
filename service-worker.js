@@ -1,4 +1,4 @@
-/* v469 aligns live letter tokens with the revised shadda and tanween guide.
+/* v470 corrects Tawil's displayed cadence and Arabic-direction letter tokens.
  * v468 corrects the letter-by-letter guide examples and combined shadda/tanween explanation.
  * v467 displays the meter-approved ending reading in binary and letter-by-letter scans.
  * v466 refreshes the app-shell cache after the prosody scan-count UI correction.
@@ -83,7 +83,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v469';
+const CACHE_NAME='anwar-shell-2026-12-09-v470';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

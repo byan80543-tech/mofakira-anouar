@@ -82,8 +82,8 @@ function describeBits(bits, units) {
   if (bits === "01" && units.some(unit => unit.reason === "shadda-first")) {
     return "ساكن ومتحرك";
   }
-  if (bits === "10" && units.some(unit => unit.reason === "ishba-extension")) {
-    return "إشباع حركة الروي بامتداد صوتي: حركة ثم مد (10)";
+  if (bits === "01" && units.some(unit => unit.reason === "ishba-extension")) {
+    return "إشباع حركة الروي بامتداد صوتي بترتيب العرض العربي (01)";
   }
   if (bits === "10" && units.some(unit => unit.reason === "tanween-nun")) {
     return "متحرك وساكن";
@@ -182,11 +182,14 @@ export function buildLetterScansion(hemistichAnalysis) {
         // The letter guide is read with the Arabic grapheme: keep the engine's
         // binary trace intact, but present the paired marks in their requested
         // letter-level order. Whole-hemistich meter matching is unaffected.
+        const hasIshbaExtension = match.units.some(unit => unit.reason === "ishba-extension");
         const bits = shadda && !tanweenMark && phoneticBits === "01"
           ? "10"
-          : (tanweenMark === "\u064C" || tanweenMark === "\u064D") && phoneticBits === "10"
+          : tanweenMark && phoneticBits === "10"
             ? "01"
-            : phoneticBits;
+            : hasIshbaExtension && phoneticBits === "10"
+              ? "01"
+              : phoneticBits;
         return {
           text: cluster.text,
           letter: cluster.letter,
@@ -211,7 +214,7 @@ export const LETTER_SCANSION_EXAMPLES = Object.freeze([
   { bits: "10", glyph: "بَّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بُّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بِّ", label: "ساكن ومتحرك" },
-  { bits: "10", glyph: "بً", label: "متحرك وساكن" },
+  { bits: "01", glyph: "بً", label: "متحرك وساكن" },
   { bits: "01", glyph: "بٌ", label: "متحرك وساكن" },
   { bits: "01", glyph: "بٍ", label: "متحرك وساكن" },
   { bits: "0", glyph: "ي", label: "ساكن" },
