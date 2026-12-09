@@ -7,6 +7,7 @@
  * and corpus have been reviewed by a specialist in Arabic prosody.
  */
 
+import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -373,6 +374,7 @@ export const METER_CATALOG = Object.freeze([
   { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
   { key: "basit", name: "البسيط", form: "تام", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
   { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
+  { key: "basit-mukhalla", name: "مخلع البسيط", form: "مخلع", feet: ["mustafilun", "failun", "faulun"] },
   { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
   { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
   { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
@@ -402,7 +404,7 @@ function setPatternBit(pattern, index, value) {
   return pattern.slice(0, index) + value + pattern.slice(index + 1);
 }
 
-function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = []) {
+function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = [], options = {}) {
   const foot = FOOT_CATALOG[footKey];
   if (!foot) return [];
   const base = foot.pattern;
@@ -421,10 +423,23 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }];
   const seen = new Set([base + "|" + variants[0].rule]);
 
-  const add = (pattern, rule) => {
+  const add = (pattern, rule, actualName = null) => {
     // The default hazaj grammar is intentionally immutable: Lamp learning
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
+    // Basit's internal foot positions are not interchangeable: in the full
+    // and mukhalla forms only the first مستفعلن is a ḥashw change-position.
+    if (footKey === "mustafilun") {
+      if (meterKey === "basit" && position !== 0) return;
+      if (meterKey === "basit-majzu" && position !== 0 && position !== count - 1) return;
+      if (meterKey === "basit-mukhalla" && position !== 0) return;
+      if (meterKey === "basit-majzu" && position === count - 1
+          && !["القطع", "التذييل"].includes(rule)) return;
+    }
+    // Mukhalla always ends in فعولن on both sides; no learned rule may alter it.
+    if (meterKey === "basit-mukhalla" && footKey === "faulun" && position === count - 1) return;
+    if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+        && footKey === "mustafilun" && rule === "الطي" && role !== "arud") return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
     if ([
       "explicitly-prohibited-by-source",
@@ -442,11 +457,20 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       && item.change === rule
     );
     if (!permission && !learned) return;
+    actualName ??= (meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      ? (footKey === "failun" && rule === "الخبن" ? "فَعِلُنْ"
+        : footKey === "failun" && rule === "القطع" ? "فَعْلُنْ"
+          : footKey === "mustafilun" && rule === "الخبن" ? "مُتَفْعِلُنْ"
+            : footKey === "mustafilun" && rule === "الطي" ? "مُفْتَعِلُنْ"
+              : footKey === "mustafilun" && rule === "الخبل" ? "مُتَعِلُنْ"
+                : footKey === "mustafilun" && rule === "القطع" ? "مَفْعُولُنْ"
+                  : footKey === "mustafilun" && rule === "التذييل" ? "مُسْتَفْعِلَانْ" : null)
+      : null;
     const identity = pattern + "|" + rule;
     if (seen.has(identity)) return;
     seen.add(identity);
     variants.push({
-      pattern, rule, location,
+      pattern, rule, location, actualName,
       license: permission || {
         status: "verified-learned-source",
         location,
@@ -486,19 +510,23 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Full Basit has a cut darb: فاعلن → فاعلْ.
+  // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
   if (meterKey === "basit" && footKey === "failun"
       && position === count - 1 && role === "darb") {
-    add(base.slice(0, -2) + "0", "القطع");
+    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
+  }
+  if (meterKey === "basit" && footKey === "failun"
+      && position === count - 1 && role === "arud"
+      && options.allowBasitTasri === true) {
+    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
   }
 
-  // Majzu Basit has two documented arud families. The cut مستفعلن is
-  // transferred to مفعولن; when the arud is cut, the darb must match it.
-  // With a sound arud, the darb may be sound, mudhayyal, or cut.
+  // Majzu Basit: simple qat' is مستفعلْ. A separate compound ending
+  // (khabn + qat') is متفعلْ, transferred to فعولن in the mukhallaʿ.
   if (meterKey === "basit-majzu" && footKey === "mustafilun"
       && position === count - 1) {
-    add(FOOT_CATALOG.faulun.pattern, "القطع");
-    if (role === "darb") add(base + "0", "التذييل");
+    add(base.slice(0, -2) + "0", "القطع", "مَفْعُولُنْ");
+    if (role === "darb") add(base + "0", "التذييل", "مُسْتَفْعِلَانْ");
   }
 
   // Full Rajaz has a separate maqtu darb: مستفعلن → مستفعلْ.
@@ -575,7 +603,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
 
   const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
   if (requiredRule) {
-    return variants.filter(variant => variant.rule === requiredRule);
+    let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+    if (meterKey === "basit" && location === "arud" && options.allowBasitTasri === true) {
+      requiredRules = ["الخبن", "القطع"];
+    }
+    return variants.filter(variant => requiredRules.includes(variant.rule));
   }
   if (meterKey === "mutaqarib-majzu" && location === "darb") {
     return variants.filter(variant => ["الحذف", "البتر"].includes(variant.rule));
@@ -589,7 +621,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   return variants;
 }
 
-function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) {
+function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = [], options = {}) {
   const paths = [];
   function visit(footIndex, cursor, feet) {
     if (paths.length >= 8) return;
@@ -598,7 +630,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
       return;
     }
     const key = meter.feet[footIndex];
-    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role, learnedRules)) {
+    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role, learnedRules, options)) {
       if (pattern.startsWith(variant.pattern, cursor)) {
         visit(footIndex + 1, cursor + variant.pattern.length, [
           ...feet,
@@ -606,6 +638,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
             footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
+            actualName: variant.actualName ?? null,
             rule: variant.rule,
             location: variant.location,
             meterKey: meter.key,
@@ -624,11 +657,11 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
 }
 
 
-function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
+function generateMeterPaths(meter, role = "unknown", learnedRules = [], options = {}) {
   let paths = [{ pattern: "", feet: [] }];
   for (let index = 0; index < meter.feet.length; index += 1) {
     const key = meter.feet[index];
-    const variants = footVariants(key, index, meter.feet.length, meter.key, role, learnedRules);
+    const variants = footVariants(key, index, meter.feet.length, meter.key, role, learnedRules, options);
     const next = [];
     for (const path of paths) {
       for (const variant of variants) {
@@ -638,6 +671,7 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
             footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
+            actualName: variant.actualName ?? null,
             rule: variant.rule,
             location: variant.location,
             meterKey: meter.key,
@@ -711,7 +745,7 @@ export function identifyMeters(scan, options = {}) {
   const candidates = [];
   for (const meter of meters) {
     const parses = readings.flatMap(reading =>
-      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules).map(feet => ({
+      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules, options).map(feet => ({
         feet,
         endingMode: reading.mode,
         phoneticChanges: reading.phoneticChanges ?? [],
@@ -741,7 +775,7 @@ export function identifyMeters(scan, options = {}) {
     nearMatches = meters.map(meter => {
       let best = null;
       for (const reading of readings) {
-        for (const path of generateMeterPaths(meter, options.role, options.learnedRules)) {
+        for (const path of generateMeterPaths(meter, options.role, options.learnedRules, options)) {
           const aligned = alignPatterns(reading.pattern, path.pattern);
           if (!best || aligned.distance < best.distance) {
             best = {
@@ -782,87 +816,141 @@ export function analyzeHemistich(input, options = {}) {
 }
 
 
+function finalFootRule(parse) {
+  return parse?.feet?.at(-1)?.rule ?? "سالمة";
+}
+
+export function areBasitFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  if (arudRule === "الخبن") return ["الخبن", "القطع"].includes(darbRule);
+  return options.allowTasri === true
+    && ["الخبن", "القطع"].includes(arudRule)
+    && arudRule === darbRule
+    && arudParse?.feet?.at(-1)?.actual === darbParse?.feet?.at(-1)?.actual;
+}
+
+export function areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse) {
+  const arudEnding = arudParse?.feet?.at(-1);
+  const darbEnding = darbParse?.feet?.at(-1);
+  const base = FOOT_CATALOG.faulun.pattern;
+  return arudParse?.feet?.length === 3
+    && darbParse?.feet?.length === 3
+    && arudEnding?.footKey === "faulun" && arudEnding.rule === "سالمة" && arudEnding.actual === base
+    && darbEnding?.footKey === "faulun" && darbEnding.rule === "سالمة" && darbEnding.actual === base;
+}
 export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
-  const arudRule = arudParse?.feet?.at(-1)?.rule ?? "سالمة";
-  const darbRule = darbParse?.feet?.at(-1)?.rule ?? "سالمة";
-  if (arudRule === "القطع") return darbRule === "القطع";
-  if (arudRule === "سالمة") return ["سالمة", "القطع", "التذييل"].includes(darbRule);
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
+  if (arudRule === "القطع") {
+    // The supplied lesson and Mizan al-Dhahab require matching مفعولن endings.
+    return darbRule === "القطع";
+  }
+  if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
+    return ["سالمة", "القطع", "التذييل"].includes(darbRule);
+  }
   return false;
 }
 
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
-  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud" });
+  const tasriAssessment = options.allowBasitTasri === true
+    ? assessBasitTasriRhyme(sadrText, ajuzText)
+    : null;
+  const allowBasitTasri = options.allowBasitTasri === true && tasriAssessment?.compatible === true;
+  const sadr = analyzeHemistich(sadrText, { ...options, role: "arud", allowBasitTasri });
   const ajuz = analyzeHemistich(ajuzText, { ...options, role: "darb" });
   if (!sadr.ready || !ajuz.ready) {
-    return {
-      status: "needs-vocalization",
-      sadr,
-      ajuz,
-      candidates: [],
-      message: "يلزم ضبط الصدر والعجز قبل الحكم على توافق البيت."
-    };
+    return { status: "needs-vocalization", sadr, ajuz, candidates: [],
+      ...(tasriAssessment ? { tasriAssessment } : {}),
+      message: "يلزم ضبط الصدر والعجز قبل إصدار حكم على توافق البيت." };
   }
+
   const ajuzByKey = new Map(ajuz.identification.candidates.map(candidate => [candidate.key, candidate]));
-  const candidates = sadr.identification.candidates.filter(candidate => {
-    const darbCandidate = ajuzByKey.get(candidate.key);
-    if (!darbCandidate) return false;
-    if (candidate.key !== "basit-majzu") return true;
-    return candidate.parses.some(arudParse =>
-      darbCandidate.parses.some(darbParse =>
-        areBasitMajzuCadenceParsesCompatible(arudParse, darbParse)
-      )
-    );
-  });
+  const candidates = [];
+  for (const arudCandidate of sadr.identification.candidates) {
+    const darbCandidate = ajuzByKey.get(arudCandidate.key);
+    if (!darbCandidate) continue;
+    const cadencePairs = [];
+    for (const arudParse of arudCandidate.parses) {
+      for (const darbParse of darbCandidate.parses) {
+        let compatible = true;
+        if (arudCandidate.key === "basit") {
+          compatible = areBasitFullCadenceParsesCompatible(arudParse, darbParse, {
+            allowTasri: allowBasitTasri
+          });
+        } else if (arudCandidate.key === "basit-majzu") {
+          compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
+        } else if (arudCandidate.key === "basit-mukhalla") {
+          compatible = areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse);
+        }
+        if (compatible) cadencePairs.push({ arudParse, darbParse });
+      }
+    }
+    if (!cadencePairs.length) continue;
+    const arudParses = [...new Set(cadencePairs.map(pair => pair.arudParse))];
+    const darbParses = [...new Set(cadencePairs.map(pair => pair.darbParse))];
+    candidates.push({ ...arudCandidate, parses: arudParses, arudParses, darbParses, cadencePairs });
+  }
+
   return {
     status: candidates.length === 1 ? "single-candidate" : candidates.length > 1 ? "ambiguous" : "no-shared-meter",
-    sadr,
-    ajuz,
-    candidates,
+    sadr, ajuz, candidates,
+    ...(tasriAssessment ? { tasriAssessment } : {}),
     message: candidates.length
-      ? "اتسق الصدر والعجز مع قوالب مسجلة؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
-      : "لم يظهر بحر مشترك ضمن القوالب الحالية؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
+      ? "اتسق الصدر والعجز بعد فحص علاقة العروض بالضرب؛ يُحسم اسم البحر بالنظر إلى بقية أبيات القصيدة."
+      : tasriAssessment && !tasriAssessment.compatible
+        ? "لم يثبت تصريع المطلع من توافق قافية الصدر والعجز؛ لا تقبل العروض المقطوعة فَعْلُنْ في هذا الموضع."
+        : "لم يظهر بحر مشترك بعد فحص العروض والضرب؛ لا يُعد ذلك حكمًا قطعيًا بالكسر."
   };
 }
 
-export function assessBasitPoemDarbConsistency(verseAnalyses) {
+export function assessBasitPoemDarbConsistency(verseAnalyses, sourceVerses = []) {
   const basitVerses = verseAnalyses.map((item, index) => {
     const candidate = (item.analysis?.candidates ?? []).find(entry => entry.key === "basit");
     if (!candidate) return null;
-    const variants = [...new Set(candidate.parses
-      .map(parse => parse.feet?.at(-1)?.rule ?? "سالمة")
-      .filter(rule => ["الخبن", "القطع"].includes(rule)))];
+    const parses = candidate.darbParses ?? candidate.parses ?? [];
+    const variants = [...new Set(parses.map(finalFootRule).filter(rule => ["الخبن", "القطع"].includes(rule)))];
     return { verse: index + 1, variants };
   }).filter(Boolean);
-  if (basitVerses.length < 2) {
+
+  if (basitVerses.length < 2 || basitVerses.length !== verseAnalyses.length) {
     return { status: "insufficient-verses", consistent: null, required: null, verses: basitVerses,
-      message: "يُثبت التزام صورة الضرب بعد مقارنة أكثر من بيت من القصيدة." };
+      message: "لا يكفي عدد الأبيات المتطابقة لإثبات التزام ضرب البسيط؛ يلزم فحص جميع الأبيات." };
   }
   const available = basitVerses.map(item => new Set(item.variants));
   const common = [...available[0]].filter(rule => available.every(set => set.has(rule)));
   const allObserved = [...new Set(basitVerses.flatMap(item => item.variants))];
-  if (common.length) {
-    return {
-      status: common.length === 1 ? "consistent" : "consistent-ambiguous",
-      consistent: true,
-      required: common,
-      verses: basitVerses,
-      message: common.length === 1
-        ? (common[0] === "الخبن"
-          ? "استقر ضرب القصيدة على فَعِلُنْ بالخبن؛ حافظ على هذه الصورة في الأبيات التالية."
-          : "استقر ضرب القصيدة على فَعْلُنْ بالقطع؛ حافظ على هذه الصورة في الأبيات التالية، وتحقق من وجود الردف قبل الروي في القافية.")
-        : "تتفق الأبيات على أكثر من احتمال لصورة الضرب؛ يلزم ضبط القراءة أو مراجعة التقطيع."
-    };
+  if (!common.length) {
+    return { status: "inconsistent", consistent: false, required: [], observed: allObserved, verses: basitVerses,
+      message: "تغيّرت عائلة ضرب البسيط بين الأبيات؛ راجع التقطيع ولا تخلط فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة." };
   }
+  if (common.length !== 1) {
+    return { status: "ambiguous", consistent: null, required: common, verses: basitVerses,
+      message: "ما زالت قراءة الضرب تحتمل أكثر من عائلة؛ يلزم حسم التقطيع قبل تقرير التزام القافية." };
+  }
+
+  const required = common[0];
+  const qafiya = sourceVerses.length
+    ? analyzeBasitQafiya(sourceVerses, required)
+    : { status: "insufficient-data", consistent: null, message: "لم تُمرر أواخر الأبيات إلى فاحص القافية." };
+  if (qafiya.status === "inconsistent") {
+    return { status: "inconsistent-qafiya", consistent: false, required, verses: basitVerses, qafiya,
+      message: qafiya.message };
+  }
+  const qafiyaNeedsReview = qafiya.status === "uncertain" || qafiya.status === "insufficient-data";
   return {
-    status: "inconsistent",
-    consistent: false,
-    required: [],
-    observed: allObserved,
-    verses: basitVerses,
-    message: "تغيّرت صورة ضرب البسيط بين الأبيات؛ لا تخلط فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة في القصيدة الواحدة. راجع التقطيع أو وحّد القافية الوزنية."
+    status: qafiyaNeedsReview ? "cadence-consistent-qafiya-review" : "consistent",
+    consistent: qafiyaNeedsReview ? null : true, required, verses: basitVerses, qafiya,
+    message: qafiyaNeedsReview
+      ? (required === "القطع"
+        ? "استقر الضرب على فَعْلُنْ المقطوعة، لكن تعيين الردف والروي يحتاج إلى ضبط أواخر الأبيات؛ لا يصدر حكم قاطع على القافية."
+        : "استقر الضرب على فَعِلُنْ المخبونة، لكن تعيين الروي يحتاج إلى مراجعة أواخر الأبيات؛ لا يصدر حكم قاطع على القافية.")
+      : (required === "الخبن"
+        ? "استقر الضرب على فَعِلُنْ المخبونة. " + qafiya.message
+        : "استقر الضرب على فَعْلُنْ المقطوعة. " + qafiya.message)
   };
 }
-
 export function analyzePoem(verses, options = {}) {
   if (!Array.isArray(verses) || verses.length === 0) {
     return { status: "empty", verses: [], meter: null, message: "أدخل أبيات القصيدة." };
@@ -870,7 +958,8 @@ export function analyzePoem(verses, options = {}) {
   const analyses = verses.map((verse, index) => {
     const sadr = Array.isArray(verse) ? verse[0] : verse?.sadr;
     const ajuz = Array.isArray(verse) ? verse[1] : verse?.ajuz;
-    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", options) };
+    const allowBasitTasri = index === 0 && options.allowBasitTasri !== false;
+    return { index, analysis: analyzeVerse(sadr ?? "", ajuz ?? "", { ...options, allowBasitTasri }) };
   });
   const counts = new Map();
   for (const item of analyses) {
@@ -881,7 +970,7 @@ export function analyzePoem(verses, options = {}) {
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const dominant = ranked[0] ?? null;
   const basitDarbConsistency = dominant?.[0] === "basit"
-    ? assessBasitPoemDarbConsistency(analyses)
+    ? assessBasitPoemDarbConsistency(analyses, options.sourceVerses ?? verses)
     : null;
   return {
     status: dominant ? "analyzed" : "insufficient-evidence",

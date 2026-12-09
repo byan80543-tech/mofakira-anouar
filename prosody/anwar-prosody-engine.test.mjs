@@ -228,24 +228,23 @@ test("hazaj default template remains strictly سالم and rejects unlicensed zi
 });
 
 
-test("paired cut endings in majzu Basit are identified as Mukhalla Basit", () => {
-  const ending = rule => ({
-    feet: [{ rule: "سالمة" }, { rule: "سالمة" }, { rule }]
+test("cut-ending majzu Basit remains distinct from the fixed-Faulun Mukhalla form", () => {
+  const ending = (base, rule) => ({
+    feet: [{ rule: "سالمة" }, { rule: "سالمة" }, { base, rule }]
   });
-  const result = assessVerseMeterForm({
+  const cutMajzu = assessVerseMeterForm({
     key: "basit-majzu",
-    sadr: { parses: [ending("القطع")] },
-    ajuz: { parses: [ending("القطع")] }
+    sadr: { parses: [ending("مفعولن", "القطع")] },
+    ajuz: { parses: [ending("مفعولن", "القطع")] }
   }, METER_CATALOG);
-  assert.equal(result.status, "mukhalla-basit-template");
-  assert.equal(result.label, "مخلّع البسيط (مجزوء مقطوع الطرفين)");
-  assert.equal(result.candidates[0], "مخلع");
-  assert.match(result.note, /فعولن/u);
+  assert.equal(cutMajzu.status, "majzu-template");
+  assert.notEqual(cutMajzu.status, "mukhalla-basit-template");
 
-  const unmatched = assessVerseMeterForm({
-    key: "basit-majzu",
-    sadr: { parses: [ending("القطع")] },
-    ajuz: { parses: [ending("سالمة")] }
+  const mukhalla = assessVerseMeterForm({
+    key: "basit-mukhalla",
+    sadr: { parses: [ending("فعولن", "سالمة")] },
+    ajuz: { parses: [ending("فعولن", "سالمة")] }
   }, METER_CATALOG);
-  assert.notEqual(unmatched.status, "mukhalla-basit-template");
+  assert.equal(mukhalla.status, "mukhalla-basit-template");
+  assert.match(mukhalla.label, /فعولن لازمة/u);
 });

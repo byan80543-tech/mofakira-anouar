@@ -182,6 +182,13 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
     arud: { mustafilun: ["الخبن", "الطي"] },
     darb: { mustafilun: ["الخبن", "الطي"] }
   },
+  // A cut Basit arud is permitted only for first-verse tasri\u02bf and
+  // must mirror the darb exactly; ordinary arud remains makhbuna.
+  basit: {
+    hashw: { mustafilun: ["الخبن", "الطي", "الخبل"], failun: ["الخبن"] },
+    arud: { failun: ["الخبن", "القطع"] },
+    darb: { failun: ["الخبن", "القطع"] }
+  },
   "kamil-majzu": {
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
     arud: { mutafailun: ["الإضمار"] },
@@ -202,11 +209,19 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
   // uses a constrained cadence matrix; a cut arud requires a cut darb.
   "basit-majzu": {
     hashw: {
-      mustafilun: ["الخبن", "الطي"],
+      mustafilun: ["الخبن", "الطي", "الخبل"],
       failun: ["الخبن"]
     },
+    // In the lesson's cadence table, سالم مستفعلن arud admits سالم,
+    // mudhayyal and maqtu darb; maqtu (مفعولن) arud requires matching darb.
     arud: { mustafilun: ["القطع"] },
     darb: { mustafilun: ["القطع", "التذييل"] }
+  },
+  "basit-mukhalla": {
+    hashw: {
+      mustafilun: ["الخبن", "الطي", "الخبل"],
+      failun: ["الخبن"]
+    }
   },
   // Majzu Wafir has a distinct, conservative license set. Only asab is
   // enabled in hashw/arud/darb; the qatf darb reported by al-Qistas conflicts
@@ -231,7 +246,7 @@ export const METER_FORM_RULE_LICENSES = Object.freeze({
 export const METER_FORM_POLICIES = Object.freeze({
   tawil: { tajzia: "prohibited", defaultForm: "تام" },
   madid: { tajzia: "obligatory", defaultForm: "مجزوء", note: "الاستعمال المشهور في التقسيم التعليمي واجب الجزء." },
-  basit: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
+  basit: { tajzia: "permissible", defaultForm: "تام أو مجزوء", otherForms: ["مخلع"] },
   wafir: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
   kamil: { tajzia: "permissible", defaultForm: "تام أو مجزوء" },
   hazaj: { tajzia: "obligatory", defaultForm: "مجزوء", dispute: "ينسب إلى الأخفش والزجاج إجازة التمام؛ لا يعتمدها القالب الافتراضي." },
@@ -308,6 +323,18 @@ export function areMeterFootSequenceCompatible(meterKey, feet) {
 
 // The final مستفعلن of the muqtadib must be طيًّا in both hemistichs.
 export const METER_REQUIRED_FOOT_RULES = Object.freeze({
+  // In full Basit the arud must be makhbuna (فَعِلُنْ), while the darb
+  // must remain in one of its two established families.
+  basit: {
+    arud: { failun: ["الخبن"] },
+    darb: { failun: ["الخبن", "القطع"] }
+  },
+  // Majzu Basit has separate endings; its original سالم ending remains
+  // available alongside the explicitly licensed changed forms.
+  "basit-majzu": {
+    arud: { mustafilun: ["سالمة", "القطع"] },
+    darb: { mustafilun: ["سالمة", "القطع", "التذييل"] }
+  },
   muqtadib: {
     arud: { mustafilun: "الطي" },
     darb: { mustafilun: "الطي" }
@@ -340,22 +367,40 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       },
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"] }
     },
-    darb: { failun: { "القطع": ["ahda-basit-forms-and-zihaf"] } }
+    arud: { failun: {
+      "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
+      "القطع": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"]
+    } },
+    darb: { failun: {
+      "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
+      "القطع": ["ahda-basit-forms-and-zihaf"]
+    } }
   },
   "basit-majzu": {
     hashw: {
       mustafilun: {
         "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
-        "الطي": ["mizan-basit-tayy-position", "ateeq-basit-zihaf-p46-47"]
+        "الطي": ["mizan-basit-tayy-position", "ateeq-basit-zihaf-p46-47"],
+        "الخبل": ["ahda-basit-forms-and-zihaf"]
       },
       failun: { "الخبن": ["ateeq-basit-zihaf-p46-47"] }
     },
-    arud: { mustafilun: { "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"] } },
-    darb: {
+    arud: { mustafilun: {
+      "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
+    } },
+    darb: { mustafilun: {
+      "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
+      "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
+    } }
+  },
+  "basit-mukhalla": {
+    hashw: {
       mustafilun: {
-        "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
-        "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
-      }
+        "الخبن": ["ahda-basit-forms-and-zihaf", "qistas-basit-forms"],
+        "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"],
+        "الخبل": ["ahda-basit-forms-and-zihaf"]
+      },
+      failun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"] }
     }
   },
   "wafir-majzu": {
@@ -648,7 +693,7 @@ export function getMeterRuleLicense(meterKey, location, footKey, rule) {
   if (["explicitly-prohibited-by-source", "source-attested-contextual-not-enabled", "source-disputed-alias-not-enabled"].includes(review?.status)) return null;
   const canonicalMeterKey = meterKey.endsWith("-majzu")
     ? meterKey.replace("-majzu", "")
-    : meterKey;
+    : meterKey === "basit-mukhalla" ? "basit" : meterKey;
   const formRules = METER_FORM_RULE_LICENSES[meterKey]?.[location]?.[footKey];
   const allowed = formRules
     ?? METER_RULE_LICENSES[canonicalMeterKey]?.[location]?.[footKey]
@@ -670,15 +715,16 @@ export function getMeterRuleLocation(position, count, role = "unknown") {
 }
 
 export function getMeterAestheticNote({ meterKey, footKey, rule, role, footPosition }) {
-  if (meterKey === "basit" && footKey === "mustafilun"
-      && rule === "الطي" && role === "arud" && footPosition === 3) {
-    return "تنبيه ذوقي وفق توجيه المراجعة: هذا الطي صحيح وزنًا في التفعيلة الثالثة من صدر البسيط، لكنه مستثقل ومهجور في الاستعمال المصقول؛ الأفضل تركه ولا يُعد كسرًا. وبعض المراجع تصف الطي في السباعي بالصلاح إجمالًا، مع تقييد ميزان الذهب قبوله بالشطر الأول.";
+  if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      && footKey === "mustafilun" && rule === "الطي" && role === "arud" && footPosition === 1) {
+    return "تنبيه ذوقي ومصدري: الطي في مستفعلن الأولى صورة قديمة نادرة، نُقلت في بعض كتب العروض قبل نحو 150هـ ولم تجر عليها القصائد المصقولة بعد ذلك؛ لا تعتمد صورة قياسية، والأفضل تركها لما تحدثه من نشاز إيقاعي. لا تعممها على مستفعلن الثالثة في التام، فهي تبقى سالمة.";
   }
   if (meterKey === "basit" && footKey === "failun" && rule === "القطع" && role === "darb") {
     return "قيد القافية: الضرب المقطوع فَعْلُنْ لا يستعمل في البسيط التام إلا مردفًا؛ يجب أن يسبق الروي حرف مد أو لين. والقطع علة لازمة في أضرب القصيدة.";
   }
-  if (meterKey === "basit" && footKey === "mustafilun" && rule === "الخبل") {
-    return "تنبيه ذوقي: الخبل صورة جائزة في هذا الموضع بحسب الترخيص المسجل، لكنها قبيحة ومستثقلة؛ الأفضل اجتنابها، ولا يُحكم على البيت بالكسر.";
+  if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
+      && footKey === "mustafilun" && rule === "الخبل") {
+    return "تنبيه ذوقي: الخبل من زحافات مستفعلن الأولى في هذا الباب، وهو قبيح ومستثقل في الاستعمال؛ الأفضل اجتنابه، ولا يُحكم على البيت بالكسر لمجرد وروده.";
   }
   return null;
 }
@@ -759,21 +805,27 @@ export const METER_CADENCE_MATRIX = Object.freeze({
     formNotes: Object.freeze([
       "في التام: العروض مخبونة فَعِلُنْ. والضرب إما مخبون فَعِلُنْ، وإما مقطوع فَعْلُنْ؛ والضرب المقطوع مشروط بالردف: حرف مد أو لين قبل الروي.",
       "صورة الضرب علة لازمة في القصيدة؛ لا يخلط الناظم بين فَعِلُنْ المخبونة وفَعْلُنْ المقطوعة في الأبيات. ويستثنى تصريع المطلع في عروض البيت الأول.",
-      "في الحشو: الخبن في فاعلن ومستفعلن، والطي في مستفعلن، والخبل اجتماع الخبن والطي. والطي في موضعه مقيد بمراجعة المصدر والذوق، ولا يُسوّى بين جوازه النظري وحسن الاستعمال."
+      "في الحشو: الخبن في فاعلن ومستفعلن، والطي في مستفعلن، والخبل اجتماع الخبن والطي. والطي في مستفعلن مقيد بالسياق؛ ميزان الذهب يقبله في صدر البيت فقط، ويظل صحيحًا وزنًا وإن استثقل في موضعه.",
+      "في التام: فَعِلُنْ المخبونة للضرب لا تُخلط بفَعْلُنْ المقطوعة المردفة؛ يلزم ثبات عائلة الضرب في القصيدة كلها، مع جواز تصريع المطلع وحده.",
+      "في التام: التفعيلة الثالثة مستفعلن تبقى سالمة في الصدر والعجز؛ التغييرات الحشوية في مستفعلن الأولى فقط. الخبن في فاعلن الثانية ممكن، والعروض الأخيرة فَعِلُنْ.",
+      "الطي والخبل في مستفعلن الأولى موضعهما مقيد؛ الطي النادر في صدر البيت موصوف في ميزان الذهب، أما مفتعلن ومتعلن في الشواهد القديمة فصورتان نادرتان مهجورتان لا تدمجان في الترخيص القياسي.",
+      "في المجزوء: التغييرات الحشوية في مستفعلن الأولى، والخبن في فاعلن الثانية؛ أما مستفعلن الأخيرة فلها عائلات ضرب مستقلة: عروض سالمة تقابلها أضرب مستفعلن أو مستفعلان أو مفعولن، وعروض مقطوعة مفعولن تقابلها مفعولن.",
+      "المخلع صورة مستقلة من المجزوء: مستفعلن فاعلن فعولن في كل شطر، وفعولن لازمة في العروض والضرب. الخبن والقطع يجتمعان في التفعيلة الأخيرة ثم تنقل إلى فعولن.",
+
     ]),
     evidenceIds: ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf", "mizan-basit-majzu-cadence", "qistas-basit-forms"],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مخبونة", "فَعِلُن", "الخبن")],
         [cadence("مخبون", "فَعِلُن", "الخبن"), cadence("مقطوع مردف", "فَعْلُنْ", "القطع")]),
-      cadenceForm("مجزوء", [cadence("مقطوعة", "مفعولن", "القطع")],
-        [cadence("مقطوع", "مفعولن", "القطع")],
-        ["إذا جاءت عروض مجزوء البسيط على مفعولن لزم الضرب الصورة المقطوعة نفسها؛ ويذكر الهاشمي أن الخبن يحسن استعمال الطرفين على فعولن."]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مستفعلن")],
         [cadence("صحيح", "مستفعلن"), cadence("مذيل", "مستفعلان", "التذييل"), cadence("مقطوع", "مفعولن", "القطع")],
-        ["إذا كانت العروض صحيحة مستفعلن جاز الضرب الصحيح أو المذيل أو المقطوع المنقول إلى مفعولن."]),
-      cadenceForm("مخلع", [cadence("مخلعة", "مفعولن", "القطع")],
-        [cadence("مخلع", "مفعولن", "القطع")],
-        ["هذا هو مجزوء البسيط المقطوع الطرفين، ويسمى مخلع البسيط. ويحسن خبن مفعولن في العروض والضرب فتؤولان إلى فعولن."])
+        ["هذه صورة مجزوء البسيط ذات العروض الصحيحة: أضربها الصحيح والمذيل والمقطوع المنقول إلى مفعولن."]),
+      cadenceForm("مجزوء", [cadence("مقطوعة", "مفعولن", "القطع")],
+        [cadence("مقطوع", "مفعولن", "القطع")],
+        ["إذا جاءت العروض مفعولن لزم الضرب الصورة نفسها مفعولن."]),
+      cadenceForm("مخلع", [cadence("مخلعة", "فعولن", "الخبن والقطع")],
+        [cadence("مخلع", "فعولن", "الخبن والقطع")],
+        ["المخلع من مجزوء البسيط، ووزنه مستفعلن فاعلن فعولن في الشطرين؛ آخر تفعيلة في العروض والضرب فعولن دائمًا."])
     ])
   }),
   wafir: Object.freeze({
@@ -996,7 +1048,7 @@ export const METER_CADENCE_MATRIX = Object.freeze({
 export function getMeterCadenceMatrixEntry(meterKey, form) {
   const canonicalMeterKey = meterKey.endsWith("-majzu") || meterKey.endsWith("-manhuk")
     ? meterKey.replace(/-(?:majzu|manhuk)$/u, "")
-    : meterKey;
+    : meterKey === "basit-mukhalla" ? "basit" : meterKey;
   const meter = METER_CADENCE_MATRIX[canonicalMeterKey];
   return meter?.forms.filter(item => item.form === form) ?? [];
 }
