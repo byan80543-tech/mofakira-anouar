@@ -821,9 +821,13 @@ export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
   const arudRule = finalFootRule(arudParse);
   const darbRule = finalFootRule(darbParse);
   if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
-  if (arudRule === "القطع") return ["سالمة", "القطع"].includes(darbRule);
+  if (arudRule === "القطع") {
+    // Sources disagree on the paired darb: Ateeq records a sound darb,
+    // al-Hashimi a matching cut form, and Doha gives a makhbun-maqtu darb.
+    return ["سالمة", "القطع", "الخبن والقطع"].includes(darbRule);
+  }
   if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
-    return ["سالمة", "الخبن", "الطي", "الخبل", "القطع", "الخبن والقطع", "التذييل"].includes(darbRule);
+    return ["سالمة", "القطع", "التذييل"].includes(darbRule);
   }
   return false;
 }
@@ -911,7 +915,9 @@ export function assessBasitPoemDarbConsistency(verseAnalyses, sourceVerses = [])
       ? (required === "القطع"
         ? "استقر الضرب على فَعْلُنْ المقطوعة، لكن تعيين الردف والروي يحتاج إلى ضبط أواخر الأبيات؛ لا يصدر حكم قاطع على القافية."
         : "استقر الضرب على فَعِلُنْ المخبونة، لكن تعيين الروي يحتاج إلى مراجعة أواخر الأبيات؛ لا يصدر حكم قاطع على القافية.")
-      : qafiya.message
+      : (required === "الخبن"
+        ? "استقر الضرب على فَعِلُنْ المخبونة. " + qafiya.message
+        : "استقر الضرب على فَعْلُنْ المقطوعة. " + qafiya.message)
   };
 }
 export function analyzePoem(verses, options = {}) {
