@@ -373,6 +373,7 @@ export const METER_CATALOG = Object.freeze([
   { key: "madid", name: "المديد", feet: ["failatun", "failun", "failatun"] },
   { key: "basit", name: "البسيط", form: "تام", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
   { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
+  { key: "basit-mukhalla", name: "مخلع البسيط", form: "مخلع", feet: ["mustafilun", "failun", "faulun"] },
   { key: "wafir", name: "الوافر", form: "تام", feet: ["mafaalatun", "mafaalatun", "faulun"] },
   { key: "wafir-majzu", name: "مجزوء الوافر", form: "مجزوء", feet: ["mafaalatun", "mafaalatun"] },
   { key: "kamil", name: "الكامل", form: "تام", feet: ["mutafailun", "mutafailun", "mutafailun"] },
@@ -402,7 +403,7 @@ function setPatternBit(pattern, index, value) {
   return pattern.slice(0, index) + value + pattern.slice(index + 1);
 }
 
-function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = []) {
+function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = [], options = {}) {
   const foot = FOOT_CATALOG[footKey];
   if (!foot) return [];
   const base = foot.pattern;
@@ -421,7 +422,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }];
   const seen = new Set([base + "|" + variants[0].rule]);
 
-  const add = (pattern, rule) => {
+  const add = (pattern, rule, actualName = null) => {
     // The default hazaj grammar is intentionally immutable: Lamp learning
     // cannot introduce movement changes into this meter's fixed pattern.
     if (meterKey === "hazaj") return;
@@ -446,7 +447,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     if (seen.has(identity)) return;
     seen.add(identity);
     variants.push({
-      pattern, rule, location,
+      pattern, rule, location, actualName,
       license: permission || {
         status: "verified-learned-source",
         location,
@@ -486,19 +487,33 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     add(asab.slice(0, -2), "القطف");
   }
 
-  // Full Basit has a cut darb: فاعلن → فاعلْ.
-  if (meterKey === "basit" && footKey === "failun"
-      && position === count - 1 && role === "darb") {
-    add(base.slice(0, -2) + "0", "القطع");
+  // Source-backed display names for Basit changes; the underlying bit
+  // sequence remains the authority used by the matcher.
+  const basitOutputNames = {
+    "الخبن": footKey === "failun" ? "فَعِلُنْ" : "مُتَفْعِلُنْ",
+    "الطي": "مُسْتَعِلُنْ",
+    "الخبل": "مُتَعِلُنْ",
+    "القطع": footKey === "failun" ? "فَعْلُنْ" : "مُسْتَفْعِلْ",
+    "التذييل": "مُسْتَفْعِلَانْ"
+  };
+  if ((meterKey === "basit" || meterKey === "basit-majzu")
+      && footKey === "mustafilun" && basitOutputNames[basitOutputNames] === undefined) {
+    // no-op guard; actual names are attached only to the specialized forms below
   }
 
-  // Majzu Basit has two documented arud families. The cut مستفعلن is
-  // transferred to مفعولن; when the arud is cut, the darb must match it.
-  // With a sound arud, the darb may be sound, mudhayyal, or cut.
+  // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
+  if (meterKey === "basit" && footKey === "failun"
+      && position === count - 1 && role === "darb") {
+    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
+  }
+
+  // Majzu Basit: simple qat' is مستفعلْ. A separate compound ending
+  // (khabn + qat') is متفعلْ, transferred to فعولن in the mukhallaʿ.
   if (meterKey === "basit-majzu" && footKey === "mustafilun"
       && position === count - 1) {
-    add(FOOT_CATALOG.faulun.pattern, "القطع");
-    if (role === "darb") add(base + "0", "التذييل");
+    add(base.slice(0, -2) + "0", "القطع", "مُسْتَفْعِلْ");
+    add(FOOT_CATALOG.faulun.pattern, "الخبن والقطع", "فَعُولُنْ");
+    if (role === "darb") add(base + "0", "التذييل", "مُسْتَفْعِلَانْ");
   }
 
   // Full Rajaz has a separate maqtu darb: مستفعلن → مستفعلْ.
@@ -574,8 +589,11 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }
 
   const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
-  if (requiredRule) {
-    return variants.filter(variant => variant.rule === requiredRule);
+  const tasriAllowsOriginalArud = meterKey === "basit" && location === "arud"
+    && options.allowBasitTasri === true;
+  if (requiredRule && !tasriAllowsOriginalArud) {
+    const requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+    return variants.filter(variant => requiredRules.includes(variant.rule));
   }
   if (meterKey === "mutaqarib-majzu" && location === "darb") {
     return variants.filter(variant => ["الحذف", "البتر"].includes(variant.rule));
@@ -589,7 +607,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   return variants;
 }
 
-function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) {
+function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = [], options = {}) {
   const paths = [];
   function visit(footIndex, cursor, feet) {
     if (paths.length >= 8) return;
@@ -598,7 +616,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
       return;
     }
     const key = meter.feet[footIndex];
-    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role, learnedRules)) {
+    for (const variant of footVariants(key, footIndex, meter.feet.length, meter.key, role, learnedRules, options)) {
       if (pattern.startsWith(variant.pattern, cursor)) {
         visit(footIndex + 1, cursor + variant.pattern.length, [
           ...feet,
@@ -606,6 +624,7 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
             footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
+            actualName: variant.actualName ?? null,
             rule: variant.rule,
             location: variant.location,
             meterKey: meter.key,
@@ -624,11 +643,11 @@ function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = []) 
 }
 
 
-function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
+function generateMeterPaths(meter, role = "unknown", learnedRules = [], options = {}) {
   let paths = [{ pattern: "", feet: [] }];
   for (let index = 0; index < meter.feet.length; index += 1) {
     const key = meter.feet[index];
-    const variants = footVariants(key, index, meter.feet.length, meter.key, role, learnedRules);
+    const variants = footVariants(key, index, meter.feet.length, meter.key, role, learnedRules, options);
     const next = [];
     for (const path of paths) {
       for (const variant of variants) {
@@ -638,6 +657,7 @@ function generateMeterPaths(meter, role = "unknown", learnedRules = []) {
             footKey: key,
             base: FOOT_CATALOG[key].name,
             actual: variant.pattern,
+            actualName: variant.actualName ?? null,
             rule: variant.rule,
             location: variant.location,
             meterKey: meter.key,
@@ -711,7 +731,7 @@ export function identifyMeters(scan, options = {}) {
   const candidates = [];
   for (const meter of meters) {
     const parses = readings.flatMap(reading =>
-      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules).map(feet => ({
+      matchMeterPattern(reading.pattern, meter, options.role, options.learnedRules, options).map(feet => ({
         feet,
         endingMode: reading.mode,
         phoneticChanges: reading.phoneticChanges ?? [],
@@ -741,7 +761,7 @@ export function identifyMeters(scan, options = {}) {
     nearMatches = meters.map(meter => {
       let best = null;
       for (const reading of readings) {
-        for (const path of generateMeterPaths(meter, options.role, options.learnedRules)) {
+        for (const path of generateMeterPaths(meter, options.role, options.learnedRules, options)) {
           const aligned = alignPatterns(reading.pattern, path.pattern);
           if (!best || aligned.distance < best.distance) {
             best = {
