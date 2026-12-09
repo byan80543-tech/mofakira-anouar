@@ -17,14 +17,18 @@ test("letter scansion maps sukun, all short vowels, shadda and tanween from scan
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
-test("letter lesson legend teaches the same binary notation as the scanner", () => {
+test("letter lesson legend contains all short-vowel, shadda and tanween forms", () => {
   assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph]), [
     ["0", "بْ"],
     ["1", "بَ"],
     ["1", "بُ"],
     ["1", "بِ"],
     ["01", "بَّ"],
-    ["10", "بٌ"]
+    ["01", "بُّ"],
+    ["01", "بِّ"],
+    ["10", "بً"],
+    ["10", "بٌ"],
+    ["10", "بٍ"]
   ]);
 });
 
