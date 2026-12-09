@@ -972,3 +972,25 @@ test("mutaqarib majzu applies the Khalil preceding-foot restriction before delet
     assert.equal(result.candidates.length, 0, "the foot before this darb must remain salim");
   }
 });
+
+
+test("recognizes the fully vocalized real-word majzu Mutaqarib witness through the complete scanner", () => {
+  // The feet transcribed for this teaching witness are:
+  // sadr: فعولن فعولن فعلْ; ajuz: فعول فعولن فعلْ.
+  const sadr = "بَلَى إِنَّ لِي سَيِّدًا";
+  const ajuz = "مَوَاهِبُهُ أَكْثَرُ";
+  const result = analyzeVerse(sadr, ajuz);
+
+  assert.equal(result.sadr.ready, true, JSON.stringify(result.sadr.issues));
+  assert.equal(result.ajuz.ready, true, JSON.stringify(result.ajuz.issues));
+  assert.equal(result.sadr.pattern, "1101011010110");
+  assert.equal(result.ajuz.pattern, "110111010110");
+  const candidate = result.candidates.find(item => item.key === "mutaqarib-majzu");
+  assert.ok(candidate, JSON.stringify({
+    sadr: result.sadr.pattern,
+    ajuz: result.ajuz.pattern,
+    sadrCandidates: result.sadr.identification.candidates.map(item => item.key),
+    ajuzCandidates: result.ajuz.identification.candidates.map(item => item.key)
+  }));
+  assert.deepEqual(candidate.sadrParses?.[0]?.feet?.map(foot => foot.actualName), ["فَعُولُنْ", "فَعُولُنْ", "فَعَلْ"]);
+});
