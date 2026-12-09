@@ -120,6 +120,22 @@ test("the complete ajuz is scanned after joining its visual continuation line", 
   assert.equal(scan.pattern, "11101101010110110");
 });
 
+test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
+  const sadr = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
+  const ajuz = scanHemistich("أَمَا لِلْهَوَى نَهْيٌ عَلَيْكَ وَلَا أَمْرُ");
+  const sadrIshba = sadr.readings.find(reading => reading.mode === "ishba");
+  const ajuzIshba = ajuz.readings.find(reading => reading.mode === "ishba");
+
+  assert.equal(sadrIshba?.pattern, "1101110101011011101010");
+  assert.equal(ajuzIshba?.pattern, "11010110101011011101010");
+  assert.deepEqual(sadrIshba.trace.slice(-2).map(unit => [unit.bit, unit.reason]), [
+    ["1", "short-vowel"], ["0", "ishba-extension"]
+  ]);
+  assert.deepEqual(ajuzIshba.trace.slice(-2).map(unit => [unit.bit, unit.reason]), [
+    ["1", "short-vowel"], ["0", "ishba-extension"]
+  ]);
+});
+
 test("the pronoun أنا keeps both long and shortened connected readings", () => {
   const scan = scanHemistich("أَنَا أَفْضَلُ", { pauseAtEnd: false });
   assert.equal(scan.ready, true);
