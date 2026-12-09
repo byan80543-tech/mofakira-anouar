@@ -1,4 +1,4 @@
-/* v459 finalizes local synthesized bird audio with a local synthesized chirp and keeps compact single-line binary scansion.
+/* v460 removes misplaced bird icon controls while retaining local click feedback and compact single-line binary scansion.
  * v447 refreshes opening-tasri rhyme validation and the refined qafiya parser.
  * v446 refreshes the Basit/Mukhalla form assessor and transformed-foot analysis output.
  * v445 refreshes the complete Basit form/position matrix after the lesson-based engine correction.
@@ -79,12 +79,11 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-09-v459';
+const CACHE_NAME='anwar-shell-2026-12-09-v460';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
  './anwar-bird-clicks.js?v=20261209-2',
- './anwar-bird-clicks.css?v=20261209-2',
  './anwar-i18n.js?v=20261207-1',
  './anwar-i18n.css?v=20261207-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',

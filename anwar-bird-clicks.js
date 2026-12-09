@@ -139,81 +139,6 @@
     }
   }
 
-  function createControl() {
-    const details = document.createElement("details");
-    details.className = "anwar-sound-control";
-    const summary = document.createElement("summary");
-    summary.title = "إعدادات صوت النقرات";
-    summary.setAttribute("aria-label", "إعدادات صوت النقرات");
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    icon.setAttribute("aria-hidden", "true");
-    const bird = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    bird.setAttribute("d", "M3 15.2c2.2-3.7 5.1-5.8 8.2-5.8 1.4 0 2.4.5 3.1 1.4 1.1-.2 2.2-.9 3.1-2.1 1.2 2.5.5 4.7-1.5 5.8-1.4.8-3 .8-4.5.4-1.5 2.2-4.2 3.3-8.4 3.3 1.5-1 2.6-2 3.4-3.1-1.1-.2-2.3-.2-3.4.1Zm11.7-7.6 2.1-3.1 1.1 3.6-3.2-.5Z");
-    bird.setAttribute("fill", "currentColor");
-    icon.append(bird);
-    summary.append(icon);
-
-    const panel = document.createElement("div");
-    panel.className = "anwar-sound-panel";
-    panel.setAttribute("role", "group");
-    panel.setAttribute("aria-label", "التحكم في صوت النقرات");
-
-    const toggleLabel = document.createElement("label");
-    toggleLabel.className = "anwar-sound-toggle";
-    const toggle = document.createElement("input");
-    toggle.type = "checkbox";
-    toggle.checked = preferences.enabled;
-    const toggleText = document.createElement("span");
-    toggleText.textContent = "صوت العصفور عند النقر";
-    toggleLabel.append(toggle, toggleText);
-
-    const volumeRow = document.createElement("label");
-    volumeRow.className = "anwar-sound-volume";
-    const volumeTitle = document.createElement("span");
-    volumeTitle.textContent = "مستوى الصوت";
-    const output = document.createElement("output");
-    output.value = Math.round(preferences.volume * 100) + "%";
-    output.textContent = output.value;
-    const range = document.createElement("input");
-    range.type = "range";
-    range.min = "0";
-    range.max = "0.35";
-    range.step = "0.01";
-    range.value = String(preferences.volume);
-    range.setAttribute("aria-label", "مستوى صوت تغريد العصفور");
-    volumeRow.append(volumeTitle, output, range);
-
-    toggle.addEventListener("change", () => {
-      preferences.enabled = toggle.checked;
-      persistPreferences();
-      if (!preferences.enabled) stopCue();
-    });
-    range.addEventListener("input", () => {
-      preferences.volume = Math.min(0.35, Math.max(0, Number(range.value) || 0));
-      output.value = Math.round(preferences.volume * 100) + "%";
-      output.textContent = output.value;
-      persistPreferences();
-      if (preferences.volume === 0) stopCue();
-    });
-    panel.append(toggleLabel, volumeRow);
-    details.append(summary, panel);
-    return details;
-  }
-
-  function mountControl() {
-    const control = createControl();
-    const toolbar = document.querySelector(".tb");
-    const radioButton = toolbar?.querySelector("#rb");
-    const navActions = document.querySelector(".nav-actions");
-    if (toolbar) {
-      if (radioButton) radioButton.insertAdjacentElement("afterend", control);
-      else toolbar.append(control);
-    } else if (navActions) {
-      navActions.append(control);
-    }
-  }
-
   document.addEventListener("anwar:media-playing", event => {
     mediaBusy = event.detail?.playing === true;
     if (mediaBusy) stopCue();
@@ -231,12 +156,10 @@
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     const action = target?.closest('button:not(:disabled), a[href], summary, [role="button"]:not([aria-disabled="true"]), .chip, .b');
     if (!action) return;
-    if (action.closest(".anwar-sound-control, [data-no-click-sound]")) return;
+    if (action.closest("[data-no-click-sound]")) return;
     if (action.matches("#rb, #lessonPlay, .meter-play, [data-media-action]")) return;
     if (action.getAttribute("aria-disabled") === "true" || action.hasAttribute("disabled")) return;
     if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
     playBirdCue();
   }, true);
-
-  mountControl();
 })();
