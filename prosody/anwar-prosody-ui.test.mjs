@@ -74,6 +74,9 @@ test("live weight panel maps scanner trace to per-letter symbols and selected me
   assert.ok(ui.includes("scanHemistich"));
   assert.ok(ui.includes("buildLetterScansion(hemistichAnalysis)"));
   assert.ok(ui.includes("function renderLiveDraft()"));
+  assert.ok(ui.includes("async function renderPartialLiveWeight(sequence)"));
+  assert.ok(ui.includes("prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]])"));
+  assert.ok(ui.includes("const item = report?.verses?.at(-1)"));
   assert.ok(ui.includes("function updateLiveWeightFromReport(report)"));
   assert.ok(ui.includes('liveMeterSelect?.addEventListener("change"'));
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
