@@ -9,7 +9,7 @@ export const METER_DATA = Object.freeze({
   }
 }),
   formRuleLicenses: Object.freeze({
-  mutadarik-majzu: {
+  "mutadarik-majzu": {
     darb: { failun: ["التذييل", "الخبن والترفيل"] }
   }
 }),
@@ -23,7 +23,7 @@ export const METER_DATA = Object.freeze({
   mutadarik: {
     hashw: { failun: { "الخبن": ["ateeq-mutadarik-forms-p130"], "التشعيث": ["ateeq-mutadarik-forms-p130"] } }
   },
-  mutadarik-majzu: {
+  "mutadarik-majzu": {
     darb: { failun: { "التذييل": ["ateeq-mutadarik-forms-p130"], "الخبن والترفيل": ["ateeq-mutadarik-forms-p130"] } }
   }
 }),
