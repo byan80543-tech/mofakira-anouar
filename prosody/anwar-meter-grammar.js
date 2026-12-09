@@ -392,6 +392,15 @@ export const METER_RULE_EVIDENCE = Object.freeze({
       "القطع": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"],
       "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
     } }
+  },  "basit-mukhalla": {
+    hashw: {
+      mustafilun: {
+        "الخبن": ["ahda-basit-forms-and-zihaf", "qistas-basit-forms"],
+        "الطي": ["ateeq-basit-zihaf-p46-47", "mizan-basit-tayy-position"],
+        "الخبل": ["ahda-basit-forms-and-zihaf"]
+      },
+      failun: { "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"] }
+    }
   },
   "basit-mukhalla": {
     hashw: {
