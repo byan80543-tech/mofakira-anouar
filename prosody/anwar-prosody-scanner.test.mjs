@@ -1073,27 +1073,62 @@ test("recognizes the fully vocalized real-word majzu Mutaqarib witness through t
   ), "the ajuz qabd and deleted darb must be named as فعول and فعلْ");
 });
 
-test("Ramal full and majzu templates recognize their distinct licensed cadences", () => {
+test("Ramal full and majzu templates recognize their distinct source-attested cadences", () => {
   const base = FOOT_CATALOG.failatun.pattern;
   const khabn = base.slice(0, 1) + base.slice(2);
   const deleted = base.slice(0, -2);
+  const deletedKhabn = deleted.slice(0, 1) + deleted.slice(2);
   const maqsur = base.slice(0, -2) + "0";
   const musabbagh = base + "0";
+  const kaf = base.slice(0, -1);
   const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const hasRule = (result, key, rule) => result.candidates.some(candidate =>
+    candidate.key === key && candidate.parses.some(parse => parse.feet.at(-1).rule === rule)
+  );
+
   const fullArud = identifyMeters(scan(base + base + deleted), { meter: "ramal", role: "arud" });
-  assert.ok(fullArud.candidates.some(c => c.key === "ramal" && c.parses.some(p => p.feet.at(-1).rule === "الحذف")));
+  assert.ok(hasRule(fullArud, "ramal", "الحذف"));
+  const fullArudMakhbun = identifyMeters(scan(base + base + deletedKhabn), { meter: "ramal", role: "arud" });
+  assert.ok(hasRule(fullArudMakhbun, "ramal", "الحذف والخبن"),
+    "full Ramal arud accepts the source-attested deleted-and-makhbun form فَعِلُنْ");
+
   const fullDarbQasr = identifyMeters(scan(base + base + maqsur), { meter: "ramal", role: "darb" });
-  assert.ok(fullDarbQasr.candidates.some(c => c.key === "ramal" && c.parses.some(p => p.feet.at(-1).rule === "القصر")));
+  assert.ok(hasRule(fullDarbQasr, "ramal", "القصر"));
   const fullDarbDeleted = identifyMeters(scan(base + base + deleted), { meter: "ramal", role: "darb" });
-  assert.ok(fullDarbDeleted.candidates.some(c => c.key === "ramal"));
+  assert.ok(hasRule(fullDarbDeleted, "ramal", "الحذف"));
+  const fullDarbKhabn = identifyMeters(scan(base + base + khabn), { meter: "ramal", role: "darb" });
+  assert.ok(hasRule(fullDarbKhabn, "ramal", "الخبن"),
+    "khabn is allowed in the full Ramal darb");
+  const fullDarbDeletedKhabn = identifyMeters(scan(base + base + deletedKhabn), { meter: "ramal", role: "darb" });
+  assert.ok(hasRule(fullDarbDeletedKhabn, "ramal", "الحذف والخبن"));
+  const invalidKafDarb = identifyMeters(scan(base + base + kaf), { meter: "ramal", role: "darb" });
+  assert.equal(invalidKafDarb.candidates.length, 0,
+    "kaf is excluded from the full Ramal darb");
+
   const majzuArud = identifyMeters(scan(base + khabn), { meter: "ramal-majzu", role: "arud" });
-  assert.ok(majzuArud.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "الخبن")));
+  assert.ok(hasRule(majzuArud, "ramal-majzu", "الخبن"));
   const majzuMusabbagh = identifyMeters(scan(base + musabbagh), { meter: "ramal-majzu", role: "darb" });
-  assert.ok(majzuMusabbagh.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "التسبيغ")));
+  assert.ok(hasRule(majzuMusabbagh, "ramal-majzu", "التسبيغ"));
   const majzuDeleted = identifyMeters(scan(base + deleted), { meter: "ramal-majzu", role: "darb" });
-  assert.ok(majzuDeleted.candidates.some(c => c.key === "ramal-majzu" && c.parses.some(p => p.feet.at(-1).rule === "الحذف")));
+  assert.ok(hasRule(majzuDeleted, "ramal-majzu", "الحذف"));
+
   const invalidFullArud = identifyMeters(scan(base + base + base), { meter: "ramal", role: "arud" });
   assert.equal(invalidFullArud.candidates.length, 0);
   const tasriArud = identifyMeters(scan(base + base + base), { meter: "ramal", role: "arud", allowRamalTasri: true });
-  assert.ok(tasriArud.candidates.some(c => c.key === "ramal"));
+  assert.ok(hasRule(tasriArud, "ramal", "سالمة"));
+});
+
+test("Ramal sound arud is enabled only for the verified first-verse tasri reading", () => {
+  const soundHalf = "فَاعِلَاتُنْ فَاعِلَاتُنْ فَاعِلَاتُنْ";
+  const report = analyzePoem([
+    { sadr: soundHalf, ajuz: soundHalf },
+    { sadr: soundHalf, ajuz: soundHalf }
+  ]);
+
+  const first = report.verses[0].analysis;
+  const second = report.verses[1].analysis;
+  assert.ok(first.candidates.some(candidate => candidate.key === "ramal"),
+    "matching first-verse rhyme permits sound/sound tasri in full Ramal");
+  assert.equal(second.candidates.some(candidate => candidate.key === "ramal"), false,
+    "sound arud must not leak into later full Ramal verses");
 });
