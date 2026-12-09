@@ -13,7 +13,7 @@ function tokensFor(text) {
 
 test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
   const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
-  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "01", "10"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "01"]);
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
@@ -44,6 +44,17 @@ test("combined shadda and tanween is grouped as 010 on its single written letter
   assert.equal(tokens[0].note, "ساكن ومتحرك ثم ساكن");
 });
 
+test("letter-level shadda and each tanween form use the requested display order", () => {
+  const tokens = tokensFor("بَّ بً بٌ بٍ");
+  assert.deepEqual(tokens.map(token => token.bits), ["10", "10", "01", "01"]);
+  assert.deepEqual(tokens.map(token => token.note), [
+    "ساكن ومتحرك",
+    "متحرك وساكن",
+    "متحرك وساكن",
+    "متحرك وساكن"
+  ]);
+});
+
 test("the chosen ishba reading maps its final 10 onto the final written letter", () => {
   const analysis = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
   const ishba = analysis.readings.find(reading => reading.mode === "ishba");
@@ -72,7 +83,7 @@ test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
   const sheen = tokens.find(token => token.letter === "ش");
   assert.equal(alif.state, "silent");
   assert.equal(lam.state, "silent");
-  assert.equal(sheen.bits, "01");
+  assert.equal(sheen.bits, "10");
 });
 
 test("the long alif-maqsura carrier receives a sakin symbol", () => {
