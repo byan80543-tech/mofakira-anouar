@@ -6,16 +6,16 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.7.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.8.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
-  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: الخرم والثلم والثرم (ص 190)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
+  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
   { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
-  { bookId: "al-qistas-fi-ilm-al-arud", status: "transcription-cross-checked-scan-pending", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الهزج", "الرجز", "الرمل", "السريع", "المنسرح", "الخفيف", "المضارع", "المقتضب", "المجتث", "المتقارب", "المتقارب: فروع فعولن والثلم والثرم", "الركض"], pending: ["مقابلة مواضع التفريغ النصي بالنسخة المصورة صفحةً صفحة، وتثبيت أرقام الصفحات المطبوعة", "مراجعة جميع أبيات الشواهد والتدريبات والقافية على الصور", "تسوية الخلافات المنقولة بعد قراءة سياقها الكامل"] }
+  { bookId: "al-qistas-fi-ilm-al-arud", status: "transcription-cross-checked-scan-pending", reviewedSections: ["أساس الشعر", "تركيب بحور الشعر", "كيفية تقطيع الأبيات", "ألقاب الأبيات وأجزائها", "الطويل", "المديد", "البسيط", "الوافر", "الكامل", "الهزج", "الرجز", "الرمل", "السريع", "المنسرح", "الخفيف", "المضارع", "المقتضب", "المجتث", "المتقارب", "المتقارب: فروع فعولن والثلم والثرم", "المتقارب: المسدس المزاحف — أبتر العروض محذوف الضرب (ص 44)", "الركض"], pending: ["مقابلة مواضع التفريغ النصي بالنسخة المصورة صفحةً صفحة، وتثبيت أرقام الصفحات المطبوعة", "مراجعة جميع أبيات الشواهد والتدريبات والقافية على الصور", "تسوية الخلافات المنقولة بعد قراءة سياقها الكامل"] }
 ]);
 
 const clone = value => typeof structuredClone === "function"
@@ -565,10 +565,24 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: {"type":"chapter","label":"البحر المتقارب"},
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "mutaqarib",
-    claim: "يعرض المصدر المتقارب التام والمجزوء، ويحدد للتام عروضًا صحيحة تقبل القبض أو الحذف وأربعة أضرب: الصحيح والمحذوف والمقصور والأبتر، وللمجزوء عروضًا محذوفة وضربين: المحذوف والأبتر. وينقل خلاف القبض في التفعيلة السابقة للضرب المحذوف أو الأبتر؛ يعتمد المحرك منع الخليل افتراضيًا.",
-    scope: {"forms":["تام","مجزوء"],"fullArud":["صحيح","مقبوض","محذوف"],"fullDarb":["صحيح","محذوف","مقصور","أبتر"],"majzuArud":"محذوف","majzuDarb":["محذوف","أبتر"],"changes":["القبض","الحذف","القصر","البتر"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
+    claim: "يعرض المصدر المتقارب التام والمجزوء، ويحدد للتام عروضًا صحيحة تقبل القبض أو الحذف وأربعة أضرب: الصحيح والمحذوف والمقصور والأبتر. وللمسدس المزاحف يورد العروض المحذوفة مع الضرب المحذوف أو الأبتر، ثم يذكر صورة خاصة أبتر العروض محذوف الضرب. وينقل خلاف القبض في التفعيلة السابقة للضرب المحذوف أو الأبتر؛ يعتمد المحرك منع الخليل افتراضيًا.",
+    scope: {"forms":["تام","مجزوء/مسدس"],"fullArud":["صحيح","مقبوض","محذوف"],"fullDarb":["صحيح","محذوف","مقصور","أبتر"],"majzuPairs":[["محذوف","محذوف"],["محذوف","أبتر"],["أبتر","محذوف: صورة خاصة في المسدس المزاحف"]],"changes":["القبض","الحذف","القصر","البتر"],"dispute":"الخليل يمنع قبض ما قبل الضرب المحذوف أو الأبتر، وغيره يجيزه"},
     sourceUrls: [qistas],
     evidence: "باب المتقارب وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
+    id: "qistas-mutaqarib-majzu-abtar-arud-mahdhuf-darb",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "printed-page", page: 44, section: "المتقارب — المسدس المزاحف" },
+    topicIds: ["meters", "poetic-forms", "positions", "ilal"],
+    meterKey: "mutaqarib",
+    claim: "بعد صورة المسدس السالم ذات العروض والضرب المحذوفين، يورد القسطاس في المسدس المزاحف شاهدًا آخر ويصرح بأن عروضه أبتر وضربه محذوف. هذه صورة خاصة مقيدة بهذا الاقتران، وليست ترخيصًا بجمع البتر في العروض والضرب.",
+    scope: { form: "مجزوء/مسدس", cadencePair: { arud: "البتر (فعْ)", darb: "الحذف (فعَلْ)" }, restriction: "لا يقرن الضرب الأبتر بهذه العروض في الترخيص الحالي" },
+    sourceUrls: [qistas],
+    evidence: "القسطاس في علم العروض، باب المتقارب، الصفحة المطبوعة 44: المسدس المزاحف — أبتر العروض محذوف الضرب.",
+    transcriptionEvidence: qistasTranscriptionEvidence(215, 220),
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
   },
@@ -579,7 +593,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["meters", "positions", "zihafat", "ilal"],
     meterKey: "mutaqarib",
     claim: "يفصل المصدر صورتَي الخرم في فعولن: خرم السالمة يسمى الثلم، فتصير عولن وترد إلى فعلن؛ وخرم المقبوضة يسمى الثرم، فتصير عول. وهما اسمان لصورتين مخصوصتين من الخرم، لا ترخيص عام بتغيير أي تفعيلة.",
-    scope: { forms: ["تام", "مجزوء"], foot: "فعولن", position: "first-foot-of-first-hemistich", changes: ["الثلم", "الثرم"], thalm: "خرم فعولن السالمة: عولن", tharm: "خرم فعولن المقبوضة: عول", restriction: "افتتاح صدر البيت فقط" },
+    scope: { forms: ["تام", "مجزوء"], foot: "فعولن", position: ["first-foot-of-sadr", "first-foot-of-ibtida"], changes: ["الثلم", "الثرم"], thalm: "خرم فعولن السالمة: عولن", tharm: "خرم فعولن المقبوضة: عول", restriction: "أول تفعيلة فقط؛ الصدر هو الأصل، والإدخال في الابتداء منقول عن بعضهم" },
     sourceUrls: ["https://ablibrary.net/book_content/b/18608/32?lang=ar"],
     evidence: "القسطاس في علم العروض، صفحة 32، تفريع فعولن وشرح الثلم والثرم.",
     reviewStatus: "source-attested-pending-scan-cross-check",
@@ -591,7 +605,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     locator: { type: "printed-page", page: 190, section: "الخرم في فعولن" },
     topicIds: ["meters", "positions", "zihafat", "ilal"],
     meterKey: "mutaqarib",
-    claim: "يعرّف المصدر الخرم بإسقاط أول متحرك من الوتد المجموع في أول البيت، ويذكر المتقارب ضمن البحور التي يدخلها. فإذا وقع في فعولن السالمة صارت عولن وتنقل إلى فعلن؛ ويخص موضع المتقارب المذكور بصدر المصراع الأول، فلا يعمم على أول العجز أو جميع الحشو.",
+    claim: "يعرّف المصدر الخرم بإسقاط أول متحرك من الوتد المجموع في أول البيت، ويذكر المتقارب ضمن البحور التي يدخلها. فإذا وقع في فعولن السالمة صارت عولن وتنقل إلى فعلن؛ ويخص المثال موضع الصدر، فلا يعمم على بقية التفاعيل، مع حفظ ما ينقله القسطاس من خلاف في الابتداء.",
     scope: { form: ["تام", "مجزوء"], foot: "فعولن", position: "first-foot-of-first-hemistich", change: "الثلم", rawOutput: "عولن", normalizedOutput: "فعلن", restriction: "صدر المصراع الأول" },
     sourceUrls: ["https://www.islamarchive.cc/ketab_content/812/p-190"],
     evidence: "علم العروض والقافية، عبد العزيز عتيق، الصفحة المطبوعة 190، باب الخرم.",
