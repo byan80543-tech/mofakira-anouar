@@ -57,6 +57,26 @@ test("declared catalog forms remain distinct in the form assessor", () => {
   assert.equal(assessVerseMeterForm(candidate("rajaz-manhuk", 1, 1), forms).status, "manhuk-template");
 });
 
+test("Mukhalla is distinguished from the cut-ending form of majzu Basit", () => {
+  const forms = [
+    { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
+    { key: "basit-mukhalla", name: "مخلع البسيط", form: "مخلع", feet: ["mustafilun", "failun", "faulun"] }
+  ];
+  const mukhalla = candidate("basit-mukhalla", 3, 3);
+  mukhalla.sadr.parses[0].feet[2] = { base: "فعولن", rule: "سالمة" };
+  mukhalla.ajuz.parses[0].feet[2] = { base: "فعولن", rule: "سالمة" };
+  const mukhallaResult = assessVerseMeterForm(mukhalla, forms);
+  assert.equal(mukhallaResult.status, "mukhalla-basit-template");
+  assert.equal(mukhallaResult.label, "مخلع البسيط (فعولن لازمة في العروض والضرب)");
+
+  const cutMajzu = candidate("basit-majzu", 3, 3);
+  cutMajzu.sadr.parses[0].feet[2] = { base: "مفعولن", rule: "القطع" };
+  cutMajzu.ajuz.parses[0].feet[2] = { base: "مفعولن", rule: "القطع" };
+  const majzuResult = assessVerseMeterForm(cutMajzu, forms);
+  assert.equal(majzuResult.status, "majzu-template");
+  assert.equal(majzuResult.label, "مجزوء بحسب قالب البحر الحالي");
+});
+
 test("unclassified foot counts are not mislabeled as broken or manhuk", () => {
   const result = assessVerseMeterForm(candidate("tawil", 2, 2), catalog);
   assert.equal(result.status, "unclassified-form");
