@@ -447,3 +447,16 @@ test("majzu Kamil cadence matrix names all four source-attested compound endings
   assert.equal(outputByRule.get("الوقص والترفيل"), "مفاعلاتن");
   assert.equal(outputByRule.get("الخزل والترفيل"), "مفتعلاتن");
 });
+
+test("mutaqarib kharm forms are source-linked and remain distinct from ordinary qabd", () => {
+  const thalm = getMeterRuleLicense("mutaqarib", "hashw", "faulun", "الثلم");
+  const tharm = getMeterRuleLicense("mutaqarib", "hashw", "faulun", "الثرم");
+  assert.ok(thalm);
+  assert.ok(tharm);
+  assert.equal(thalm.status, "source-attested-pending-specialist-review");
+  assert.equal(tharm.status, "source-attested-pending-scan-cross-check");
+  assert.ok(thalm.evidenceIds.includes("ateeq-mutaqarib-kharm-opening"));
+  assert.ok(tharm.evidenceIds.includes("qistas-mutaqarib-kharm-thalm-tharm"));
+  assert.ok(PROSODY_STUDY_ENTRIES.some(entry => entry.id === "ateeq-mutaqarib-kharm-opening"));
+  assert.ok(PROSODY_STUDY_ENTRIES.some(entry => entry.id === "qistas-mutaqarib-kharm-thalm-tharm"));
+});
