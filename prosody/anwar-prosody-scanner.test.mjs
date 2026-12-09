@@ -13,7 +13,7 @@ import {
   METER_CATALOG,
   FOOT_CATALOG
 } from "./anwar-prosody-scanner.js";
-import { analyzeBasitQafiya } from "./anwar-basit-qafiya.js";
+import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
 
 test("catalog covers sixteen classical meters and exposes distinct majzu forms including Basit", () => {
   const meterFamilies = new Set(METER_CATALOG.map(item =>
@@ -559,6 +559,18 @@ test("full Basit requires makhbun arud and one of the two darb cadences", () => 
   assert.equal(areBasitFullCadenceParsesCompatible(parse("سالمة"), parse("القطع")), false);
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع"), parse("القطع"), { allowTasri: true }), true);
   assert.equal(areBasitFullCadenceParsesCompatible(parse("القطع", "x"), parse("القطع", "y"), { allowTasri: true }), false);
+});
+
+test("Basit tasri in the opening requires a matching rhyme at both hemistich ends", () => {
+  const suppliedExample = assessBasitTasriRhyme(
+    "ماتت بمحْراب عينيك ابتهالاتي",
+    "واستسلمت لرياح اليأس راياتي"
+  );
+  assert.equal(suppliedExample.compatible, true);
+  assert.equal(suppliedExample.status, "matching-written-tail");
+
+  const nonMatching = assessBasitTasriRhyme("شآم أهلوك أحبابي وموعدنا", "أواخر الصيف آن الكرم يعتصر");
+  assert.equal(nonMatching.compatible, false);
 });
 
 test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", () => {
