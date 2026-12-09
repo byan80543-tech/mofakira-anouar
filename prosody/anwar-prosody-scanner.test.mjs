@@ -625,6 +625,7 @@ test("Basit opening tasri recognizes ya al-mutakallim as wasl after the dal rawi
 
   const unvoweledEnding = assessBasitTasriRhyme("عندي", "هند");
   assert.equal(unvoweledEnding.compatible, false, "the kasra-based ya wasl must not be assumed without vocalic evidence");
+  assert.equal(unvoweledEnding.status, "uncertain-wasl");
 });
 
 test("the supplied Basit opening tasri verse is recognized without treating fa'lun as a broken foot", () => {
@@ -681,6 +682,24 @@ test("Basit qafiya checker distinguishes non-radif, radif and a dropped radif", 
   assert.match(dropped.message, /الردف/);
   const ambiguousWasl = analyzeBasitQafiya([{ ajuz: "كتابه" }, { ajuz: "كتابه" }], "القطع");
   assert.equal(ambiguousWasl.status, "uncertain");
+
+  const partlyVocalizedWasl = analyzeBasitQafiya(
+    [{ ajuz: "الكتابِ" }, { ajuz: "الشباب" }],
+    "الخبن"
+  );
+  assert.equal(partlyVocalizedWasl.status, "uncertain",
+    "an unmarked ending must not contradict a wasl proven by another ending");
+  assert.equal(partlyVocalizedWasl.consistent, null);
+  assert.equal(partlyVocalizedWasl.waslStatus, "partial");
+
+  const explicitlyDifferentWasl = analyzeBasitQafiya(
+    [{ ajuz: "الكتابِ" }, { ajuz: "الشبابُ" }],
+    "الخبن"
+  );
+  assert.equal(explicitlyDifferentWasl.status, "inconsistent",
+    "explicitly different wasl evidence remains a real qafiya disagreement");
+  assert.equal(explicitlyDifferentWasl.waslStatus, "confirmed");
+  assert.match(explicitlyDifferentWasl.message, /وصل الروي/u);
 });
 
 test("poem-level Basit cadence reads the darb parses, not the arud parses", () => {
