@@ -1069,7 +1069,12 @@ export function areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse) {
 export function areRamalFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
   const arudRule = finalFootRule(arudParse);
   const darbRule = finalFootRule(darbParse);
-  if (arudRule === "سالمة") return options.allowTasri === true && darbRule === "سالمة";
+  if (arudRule === "سالمة") {
+    // Tasri restores the first arud to its original form; the darb remains
+    // free to take any independently licensed full-Ramal ending.
+    return options.allowTasri === true
+      && ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
+  }
   if (arudRule === "الحذف") {
     return ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
   }
