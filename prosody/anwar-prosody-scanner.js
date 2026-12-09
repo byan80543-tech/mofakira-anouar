@@ -903,12 +903,15 @@ export function assessBasitPoemDarbConsistency(verseAnalyses, sourceVerses = [])
     return { status: "inconsistent-qafiya", consistent: false, required, verses: basitVerses, qafiya,
       message: qafiya.message };
   }
+  const qafiyaNeedsReview = qafiya.status === "uncertain" || qafiya.status === "insufficient-data";
   return {
-    status: qafiya.status === "uncertain" || qafiya.status === "insufficient-data" ? "cadence-consistent-qafiya-review" : "consistent",
-    consistent: true, required, verses: basitVerses, qafiya,
-    message: required === "الخبن"
-      ? "استقر الضرب على فَعِلُنْ المخبونة في الأبيات. راجع ثبات الروي وخلو القافية من الردف."
-      : "استقر الضرب على فَعْلُنْ المقطوعة؛ وفحص القافية يطلب ردفًا قبل الروي في جميع الأبيات."
+    status: qafiyaNeedsReview ? "cadence-consistent-qafiya-review" : "consistent",
+    consistent: qafiyaNeedsReview ? null : true, required, verses: basitVerses, qafiya,
+    message: qafiyaNeedsReview
+      ? (required === "القطع"
+        ? "استقر الضرب على فَعْلُنْ المقطوعة، لكن تعيين الردف والروي يحتاج إلى ضبط أواخر الأبيات؛ لا يصدر حكم قاطع على القافية."
+        : "استقر الضرب على فَعِلُنْ المخبونة، لكن تعيين الروي يحتاج إلى مراجعة أواخر الأبيات؛ لا يصدر حكم قاطع على القافية.")
+      : qafiya.message
   };
 }
 export function analyzePoem(verses, options = {}) {
