@@ -758,6 +758,33 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   }
+  {
+    id: "ateeq-ramal-full-and-majzu-p79-83",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-page", page: 79, section: "البحر الثامن: الرمل", pageEnd: 83 },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "ramal",
+    claim: "أصل الرمل فاعلاتن ست مرات. يدخل الحشو الخبن والكف والشكل. التام عروضه محذوفة في الأصل، وضربه محذوف أو مقصور أو صحيح؛ ويستثنى التصريع في المطلع حيث تأتي العروض صحيحة مع الضرب الصحيح. والمجزوء عروضه صحيحة، وضربه صحيح أو مسبغ أو محذوف، مع جواز الخبن في العروض والضرب الصحيحين.",
+    scope: { full: { feetPerHemistich: 3, arud: ["الحذف"], darb: ["الحذف", "القصر", "سالمة"] }, majzu: { feetPerHemistich: 2, arud: ["سالمة", "الخبن"], darb: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }, hashw: ["الخبن", "الكف", "الشكل"] },
+    sourceUrls: ["https://khzanah.com/books/11298?pageIndex=107"],
+    evidence: "باب الرمل، النص الرقمي يطابق ترقيم الطبعة: ص 79 وما بعدها؛ يشرح الزحافات والعروض والأضرب في التام والمجزوء.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-ramal-full-and-majzu-cadences",
+    bookId: "ahda-sabil",
+    locator: { type: "chapter", label: "بحر الرمل" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "ramal",
+    claim: "يقرر أهدى سبيل أن الرمل يأتي تامًا ومجزوءًا، ويعرض صور العروض والضرب والشواهد، مع صور نادرة أو منقولة لا تعمم على القاعدة القياسية.",
+    scope: { forms: ["تام", "مجزوء"], evidenceKind: "full-text-book-chapter", runtimeEligible: false },
+    sourceUrls: ["https://www.arabic-keyboard.info/books/ar/read-book/أهدى-سبيل-إلى-علمي-الخليل"],
+    evidence: "باب بحر الرمل في النص الرقمي المفتوح؛ تحفظ الصور النادرة وخلافات النقل للمراجعة ولا تفعّل آليًا بلا ضبط موضعها.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+
 ]);
 
 export function getProsodyStudyEntries(filters = {}) {
