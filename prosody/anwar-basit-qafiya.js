@@ -67,6 +67,38 @@ function classifyEnding(line) {
     };
   }
 
+  // A final yāʾ may be yāʾ al-mutakallim rather than the rawī itself.
+  // These common, unambiguous attached-pronoun forms keep the preceding
+  // consonant as rawī and classify the yāʾ as waṣl.
+  const compactWord = letters.join("");
+  const YA_MUTAKALLIM_ENDINGS = new Set([
+    "عندي", "لدي", "معي", "مني", "عني", "قلبي", "حبي", "ربي",
+    "دربي", "عمري", "كتابي", "بيتي", "أهلي", "نفسي", "عيني",
+    "يدي", "دمي", "صوتي", "شعري", "حلمي", "صبري", "فكري",
+    "ظلي", "اسمي", "وجهي", "قولي"
+  ]);
+  if (letters.at(-1) === "ي" && YA_MUTAKALLIM_ENDINGS.has(compactWord)) {
+    const rawi = letters.at(-2);
+    const beforeRawi = letters.at(-3) ?? null;
+    let radif = null;
+    if (beforeRawi && LONG_LETTERS.has(beforeRawi)) {
+      radif = {
+        letter: beforeRawi,
+        family: ALIF_GROUP.has(beforeRawi) ? "alif" : "waw-ya",
+        confidence: "orthographic"
+      };
+    }
+    return {
+      status: "identified",
+      rawWord: token.raw,
+      rawi,
+      radif,
+      wasl: { letter: "ي", family: "ya", source: "ya-mutakallim" },
+      confidence: "clear",
+      reason: "الياء ضمير متكلم متصل، فهي وصل بعد الروي ولا تُعامل هي نفسها رويًا."
+    };
+  }
+
   const rawi = letters[rawiIndex];
   const beforeRawi = letters[rawiIndex - 1] ?? null;
   let radif = null;
@@ -82,15 +114,27 @@ function classifyEnding(line) {
     }
   }
 
+  const finalMarkRun = [...String(token.raw ?? "").normalize("NFC").matchAll(/([\\u0621-\\u064A])([\\u064B-\\u065F\\u0670]*)/gu)].at(-1)?.[2] ?? "";
+  const wasl = finalMarkRun.includes("\\u0650")
+    ? { letter: "ي", family: "ya", source: "kasra-isba-candidate" }
+    : finalMarkRun.includes("\\u064F")
+      ? { letter: "و", family: "waw", source: "damma-isba-candidate" }
+      : finalMarkRun.includes("\\u064E")
+        ? { letter: "ا", family: "alif", source: "fatha-isba-candidate" }
+        : null;
+
   return {
     status: "identified",
     rawWord: token.raw,
     rawi,
     radif,
+    ...(wasl ? { wasl } : {}),
     confidence,
     reason: radif
       ? "سبق الروي حرف مد أو لين محتمل."
-      : "لم يظهر حرف مد أو لين قبل الروي مباشرة."
+      : wasl
+        ? "حركة الروي تسمح بوصلها بإشباعها؛ هذا الوصل يأتي بعد الروي وليس ردفًا."
+        : "لم يظهر حرف مد أو لين قبل الروي مباشرة."
   };
 }
 
