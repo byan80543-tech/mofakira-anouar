@@ -1064,6 +1064,17 @@ export function areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse) {
   return arudRule === "البتر" && darbRule === "الحذف";
 }
 
+export function areRamalFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
+  const arudRule = finalFootRule(arudParse);
+  const darbRule = finalFootRule(darbParse);
+  if (arudRule === "سالمة") return options.allowTasri === true && darbRule === "سالمة";
+  if (arudRule === "الحذف") {
+    return ["سالمة", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
+  }
+  if (arudRule === "الحذف والخبن") return darbRule === "الحذف والخبن";
+  return false;
+}
+
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
   // The same rhyme assessor is meter-neutral: use it for the two opening
   // tasri cases, but never enable a sound arud on a nonmatching rhyme.
@@ -1100,6 +1111,8 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
           compatible = areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse);
         } else if (arudCandidate.key === "mutaqarib-majzu") {
           compatible = areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse);
+        } else if (arudCandidate.key === "ramal") {
+          compatible = areRamalFullCadenceParsesCompatible(arudParse, darbParse, { allowTasri: allowRamalTasri });
         }
         if (compatible) cadencePairs.push({ arudParse, darbParse });
       }
