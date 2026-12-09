@@ -13,22 +13,45 @@ function tokensFor(text) {
 
 test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
   const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
-  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "01", "10"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "01"]);
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
-test("letter lesson legend contains all short-vowel, shadda and tanween forms", () => {
-  assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph]), [
-    ["0", "بْ"],
-    ["1", "بَ"],
-    ["1", "بُ"],
-    ["1", "بِ"],
-    ["01", "بَّ"],
-    ["01", "بُّ"],
-    ["01", "بِّ"],
-    ["10", "بً"],
-    ["10", "بٌ"],
-    ["10", "بٍ"]
+test("letter lesson legend uses the requested symbols and phonetic labels", () => {
+  assert.deepEqual(LETTER_SCANSION_EXAMPLES.map(example => [example.bits, example.glyph, example.label]), [
+    ["0", "بْ", "ساكن"],
+    ["1", "بَ", "متحرك"],
+    ["1", "بُ", "متحرك"],
+    ["1", "بِ", "متحرك"],
+    ["10", "بَّ", "ساكن ومتحرك"],
+    ["10", "بُّ", "ساكن ومتحرك"],
+    ["10", "بِّ", "ساكن ومتحرك"],
+    ["10", "بً", "متحرك وساكن"],
+    ["01", "بٌ", "متحرك وساكن"],
+    ["01", "بٍ", "متحرك وساكن"],
+    ["0", "ي", "ساكن"],
+    ["0", "ى", "ساكن"],
+    ["0", "ا", "ساكن"],
+    ["1", "أ", "متحرك"],
+    ["010", "بٌّ", "ساكن ومتحرك ثم ساكن"]
+  ]);
+});
+
+test("combined shadda and tanween is grouped as 010 on its single written letter", () => {
+  const tokens = tokensFor("بٌّ");
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].bits, "010");
+  assert.equal(tokens[0].note, "ساكن ومتحرك ثم ساكن");
+});
+
+test("letter-level shadda and each tanween form use the requested display order", () => {
+  const tokens = tokensFor("بَّ بً بٌ بٍ");
+  assert.deepEqual(tokens.map(token => token.bits), ["10", "10", "01", "01"]);
+  assert.deepEqual(tokens.map(token => token.note), [
+    "ساكن ومتحرك",
+    "متحرك وساكن",
+    "متحرك وساكن",
+    "متحرك وساكن"
   ]);
 });
 
@@ -60,7 +83,7 @@ test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
   const sheen = tokens.find(token => token.letter === "ش");
   assert.equal(alif.state, "silent");
   assert.equal(lam.state, "silent");
-  assert.equal(sheen.bits, "01");
+  assert.equal(sheen.bits, "10");
 });
 
 test("the long alif-maqsura carrier receives a sakin symbol", () => {
