@@ -220,7 +220,9 @@ function renderFeet(container, parse) {
   if (!parse?.feet?.length) return;
   for (const foot of parse.feet) {
     const chip = element("span", "foot-chip" + (foot.rule && foot.rule !== "سالمة" ? " changed" : ""));
-    chip.append(element("strong", "", foot.base || "تفعيلة"));
+    chip.append(element("strong", "", foot.actualName
+      ? (foot.base || "تفعيلة") + " ← " + foot.actualName
+      : (foot.base || "تفعيلة")));
     if (foot.rule && foot.rule !== "سالمة") {
       chip.append(element("small", "", foot.rule + (foot.position ? " · " + foot.position : "")));
     }
@@ -265,8 +267,12 @@ function updateDiagnostic(report) {
         description: "لم يظهر بحر مشترك في القوالب المغطاة؛ عدم المطابقة لا يثبت الكسر." });
     }
   });
+  if (report.basitDarbConsistency?.message) {
+    details.append(element("div", "diagnostic-item", "اتساق ضرب البسيط وقافيته: " + report.basitDarbConsistency.message));
+  }
   if (!findings.length) {
-    summary.textContent = "لم تظهر مواضع اختلاف في القوالب المشتركة الحالية. تبقى مراجعة الرواية وأحكام البحر ضرورية.";
+    summary.textContent = report.basitDarbConsistency?.message
+      || "لم تظهر مواضع اختلاف في القوالب المشتركة الحالية. تبقى مراجعة الرواية وأحكام البحر ضرورية.";
     summary.className = "diagnostic-empty";
     return;
   }
@@ -398,7 +404,7 @@ async function analyzePoem(scrollTarget) {
   results.replaceChildren(element("div", "card empty-state", "جارٍ فحص الأبيات والتشكيل محليا…"));
   try {
     const verses = parsed.verses.map(verse => [verse.sadr, verse.ajuz]);
-    const report = await analyzePoemWithLearning(verses);
+    const report = await analyzePoemWithLearning(verses, { sourceVerses: parsed.verses });
     if (sequence !== analysisSequence) return;
     updateDashboard(report);
     const fragment = document.createDocumentFragment();
