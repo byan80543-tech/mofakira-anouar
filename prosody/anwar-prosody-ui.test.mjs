@@ -120,7 +120,7 @@ test("each meter receives a small play control and the rhythm offers sticks or d
 
 test("the service worker refreshes the cached prosody page and UI", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-09-v454"));
+  assert.ok(sw.includes("anwar-shell-2026-12-09-v455"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
 });
