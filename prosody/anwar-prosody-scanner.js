@@ -445,7 +445,14 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     );
     if (!permission && !learned) return;
     actualName ??= (meterKey === "basit" || meterKey === "basit-majzu")
-      ? basitOutputName(rule) : null;
+      ? (footKey === "failun" && rule === "الخبن" ? "فَعِلُنْ"
+        : footKey === "failun" && rule === "القطع" ? "فَعْلُنْ"
+          : footKey === "mustafilun" && rule === "الخبن" ? "مُتَفْعِلُنْ"
+            : footKey === "mustafilun" && rule === "الطي" ? "مُسْتَعِلُنْ"
+              : footKey === "mustafilun" && rule === "الخبل" ? "مُتَعِلُنْ"
+                : footKey === "mustafilun" && rule === "القطع" ? "مُسْتَفْعِلْ"
+                  : footKey === "mustafilun" && rule === "التذييل" ? "مُسْتَفْعِلَانْ" : null)
+      : null;
     const identity = pattern + "|" + rule;
     if (seen.has(identity)) return;
     seen.add(identity);
