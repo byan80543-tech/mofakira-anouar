@@ -137,6 +137,7 @@ test("Basit and Mukhalla licenses are scoped to their exact endings", () => {
   assert.ok(getMeterRuleLicense("basit-mukhalla", "hashw", "failun", "الخبن"));
   assert.equal(getMeterRuleLicense("basit-mukhalla", "darb", "faulun", "القطع"), null);
   assert.equal(getMeterCadenceMatrixEntry("basit", "مخلع").length, 1);
+  assert.equal(getMeterCadenceMatrixEntry("basit-mukhalla", "مخلع").length, 1);
   assert.equal(getMeterCadenceMatrixEntry("basit", "مجزوء").length, 2);
 });
 
