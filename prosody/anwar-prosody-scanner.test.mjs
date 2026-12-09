@@ -1155,9 +1155,15 @@ test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () =>
 
 test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witness", () => {
   const verse = {
-    sadr: "إِنَّما بَدرُ بنُ عَمّارٍ سَحابُ",
-    ajuz: "هَطِلٌ فيهِ ثَوابٌ وَعِقابُ"
+    sadr: "إِنَّمَا بَدْرُ بْنُ عَمَّارٍ سَحَابُ",
+    ajuz: "هَطِلٌ فِيهِ ثَوَابٌ وَعِقَابُ"
   };
+  const sadrReadings = scanHemistich(verse.sadr).readings.map(reading => reading.pattern);
+  const ajuzReadings = scanHemistich(verse.ajuz).readings.map(reading => reading.pattern);
+  assert.ok(sadrReadings.includes(FOOT_CATALOG.failatun.pattern.repeat(3)),
+    "the fully vocalized opening hemistich must scan to three sound Ramal feet: " + sadrReadings.join(", "));
+  assert.ok(ajuzReadings.includes(FOOT_CATALOG.failatun.pattern.repeat(3)),
+    "the fully vocalized second hemistich must scan to three sound Ramal feet: " + ajuzReadings.join(", "));
   const rhyme = assessBasitTasriRhyme(verse.sadr, verse.ajuz);
   assert.equal(rhyme.compatible, true, JSON.stringify(rhyme));
 
