@@ -53,18 +53,13 @@ function classifyEnding(line) {
   let rawiIndex = letters.length - 1;
   let confidence = "clear";
 
-  // A final هاء may be the rawi itself, or a وصل suffix. If it follows a
-  // long letter it is treated as rawi and the preceding letter as radif;
-  // otherwise its role cannot safely be inferred from spelling alone.
+  // Final هاء may be rawi or a pronoun/wāṣil suffix. Orthography alone
+  // cannot settle that distinction, so do not assign a confident rawi.
   if (letters.at(-1) === "ه") {
-    if (LONG_LETTERS.has(letters.at(-2))) {
-      rawiIndex = letters.length - 1;
-    } else {
-      return {
-        status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
-        reason: "هاء آخر الكلمة قد تكون رويًا أو هاء وصل؛ يلزم ضبط القافية."
-      };
-    }
+    return {
+      status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
+      reason: "هاء آخر الكلمة قد تكون رويًا أو هاء وصل؛ يلزم ضبط القافية."
+    };
   } else if (LONG_LETTERS.has(letters.at(-1))) {
     return {
       status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
