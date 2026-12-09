@@ -45,6 +45,10 @@ function isUnpronouncedWasl(clusters, index, wordIndex) {
   if (current.letter === "ا" && index === 0 && wordIndex > 0) return true;
   if (current.letter === "ا" && index === 1
       && ["و", "ف", "ب", "ك"].includes(clusters[0]?.letter)) return true;
+  if (current.letter === "ل" && index === 2
+      && ["و", "ف", "ب", "ك"].includes(clusters[0]?.letter)
+      && clusters[1]?.letter === "ا"
+      && SUN_LETTERS.has(clusters[3]?.letter)) return true;
   if (current.letter === "ل" && index === 1
       && clusters[0]?.letter === "ا"
       && SUN_LETTERS.has(clusters[2]?.letter)) return true;
