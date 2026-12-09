@@ -56,6 +56,14 @@ test("the long alif-maqsura carrier receives a sakin symbol", () => {
   const maqsurah = tokens.find(token => token.letter === "ى");
   assert.equal(maqsurah.bits, "0");
   assert.equal(maqsurah.state, "mapped");
+  assert.match(maqsurah.note, /مد/u);
+});
+
+test("a written final short vowel is identified as pausal sukun", () => {
+  const analysis = scanHemistich("قَدْ بَ", { pauseAtEnd: true });
+  const finalLetter = buildLetterScansion(analysis).words.at(-1).tokens.at(-1);
+  assert.equal(finalLetter.bits, "0");
+  assert.match(finalLetter.note, /الوقف/u);
 });
 
 test("unvocalized consonants are not assigned guessed binary values", () => {
