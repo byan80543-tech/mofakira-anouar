@@ -126,28 +126,32 @@ test("contextual and disputed rules cannot become runtime licenses without their
   assert.equal(getMeterRuleLicense("mutadarik", "hashw", "failun", "القطع"), null);
 });
 
-test("Basit's full and majzu cadence permissions stay attached to their exact ending positions", () => {
+test("Basit and Mukhalla licenses are scoped to their exact endings", () => {
   assert.ok(getMeterRuleLicense("basit", "darb", "failun", "القطع"));
   assert.ok(getMeterRuleLicense("basit-majzu", "arud", "mustafilun", "القطع"));
   assert.ok(getMeterRuleLicense("basit-majzu", "darb", "mustafilun", "القطع"));
   assert.ok(getMeterRuleLicense("basit-majzu", "darb", "mustafilun", "التذييل"));
   assert.equal(getMeterRuleLicense("basit-majzu", "arud", "mustafilun", "التذييل"), null);
   assert.equal(getMeterRuleLicense("basit-majzu", "darb", "mustafilun", "الخبن"), null);
+  assert.ok(getMeterRuleLicense("basit-mukhalla", "hashw", "mustafilun", "الخبن"));
+  assert.ok(getMeterRuleLicense("basit-mukhalla", "hashw", "failun", "الخبن"));
+  assert.equal(getMeterRuleLicense("basit-mukhalla", "darb", "faulun", "القطع"), null);
+  assert.equal(getMeterCadenceMatrixEntry("basit", "مخلع").length, 1);
+  assert.equal(getMeterCadenceMatrixEntry("basit", "مجزوء").length, 2);
 });
 
-test("Basit aesthetic cautions never convert a licensed pattern into a broken-meter verdict", () => {
-  const middleTayy = getMeterAestheticNote({
-    meterKey: "basit", footKey: "mustafilun", rule: "الطي", role: "arud", footPosition: 3
-  });
-  assert.match(middleTayy, /صحيح وزنًا/u);
-  assert.match(middleTayy, /مستثقل/u);
-  assert.match(middleTayy, /لا يُعد كسرًا/u);
-  assert.equal(getMeterAestheticNote({
+test("Basit rare first-foot tayy is historical and not generalized to the third foot", () => {
+  const firstTayy = getMeterAestheticNote({
     meterKey: "basit", footKey: "mustafilun", rule: "الطي", role: "arud", footPosition: 1
+  });
+  assert.match(firstTayy, /نادرة/u);
+  assert.match(firstTayy, /مستفعلن الثالثة/u);
+  assert.equal(getMeterAestheticNote({
+    meterKey: "basit", footKey: "mustafilun", rule: "الطي", role: "arud", footPosition: 3
   }), null);
   assert.match(getMeterAestheticNote({
     meterKey: "basit", footKey: "mustafilun", rule: "الخبل", role: "arud", footPosition: 1
-  }), /قبيحة/u);
+  }), /قبيح/u);
 });
 
 test("zihaf is licensed only for the exact meter, foot, and location tuple", () => {
