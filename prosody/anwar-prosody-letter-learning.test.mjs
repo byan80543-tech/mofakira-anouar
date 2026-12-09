@@ -32,6 +32,18 @@ test("letter lesson legend contains all short-vowel, shadda and tanween forms", 
   ]);
 });
 
+test("the chosen ishba reading maps its final 10 onto the final written letter", () => {
+  const analysis = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
+  const ishba = analysis.readings.find(reading => reading.mode === "ishba");
+  const tokens = buildLetterScansion({ ...analysis, trace: ishba.trace })
+    .words.flatMap(word => word.tokens);
+  const finalLetter = tokens.at(-1);
+
+  assert.equal(finalLetter.text, "رُ");
+  assert.equal(finalLetter.bits, "10");
+  assert.match(finalLetter.note, /إشباع حركة الروي/u);
+});
+
 test("silent plural alif is shown as written but not pronounced", () => {
   const tokens = tokensFor("تَذْهَبُوا");
   const waw = tokens.find(token => token.letter === "و");
