@@ -142,6 +142,14 @@ function classifyEnding(line) {
   };
 }
 
+function hasMatchingWrittenTail(sadrLine, ajuzLine) {
+  const left = finalWord(sadrLine)?.letters ?? [];
+  const right = finalWord(ajuzLine)?.letters ?? [];
+  const leftTail = left.slice(-3).join("");
+  const rightTail = right.slice(-3).join("");
+  return leftTail.length === 3 && leftTail === rightTail;
+}
+
 export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
   const sadr = classifyEnding(sadrLine);
   const ajuz = classifyEnding(ajuzLine);
@@ -152,8 +160,14 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
     if (!sameCore) {
       return { status: "mismatch", compatible: false, confidence: "identified", sadr, ajuz };
     }
-    // Tasriʿ must not infer a matching wasl from an unvocalized ending.
+    // Never claim a confirmed wasl when its movement is unknown. If both
+    // endings nevertheless share the same written three-letter tail, retain
+    // the existing provisional tasriʿ path instead of rejecting identical
+    // visible rhyme evidence outright.
     if (!sadr.waslKnown || !ajuz.waslKnown) {
+      if (hasMatchingWrittenTail(sadrLine, ajuzLine)) {
+        return { status: "matching-written-tail", compatible: true, confidence: "probable", sadr, ajuz };
+      }
       return { status: "uncertain-wasl", compatible: false, confidence: "uncertain", sadr, ajuz };
     }
     const same = sameWaslFamily(sadr.wasl, ajuz.wasl);
@@ -169,11 +183,7 @@ export function assessBasitTasriRhyme(sadrLine, ajuzLine) {
   // Possessive yāʾ and some final wāw/ya forms are not safely classifiable
   // from spelling alone. For tasriʿ only, accept a matching three-letter
   // written tail as provisional evidence, and preserve the uncertainty flag.
-  const left = finalWord(sadrLine)?.letters ?? [];
-  const right = finalWord(ajuzLine)?.letters ?? [];
-  const leftTail = left.slice(-3).join("");
-  const rightTail = right.slice(-3).join("");
-  if (leftTail.length === 3 && leftTail === rightTail) {
+  if (hasMatchingWrittenTail(sadrLine, ajuzLine)) {
     return { status: "matching-written-tail", compatible: true, confidence: "probable", sadr, ajuz };
   }
   return { status: "uncertain-or-mismatch", compatible: false, confidence: "uncertain", sadr, ajuz };
