@@ -9,6 +9,12 @@ const DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/gu;
 const ARABIC_LETTERS = /\p{Script=Arabic}/u;
 const LONG_LETTERS = new Set(["ا", "و", "ي", "ى"]);
 const ALIF_GROUP = new Set(["ا", "ى"]);
+const YA_MUTAKALLIM_ENDINGS = new Set([
+  "عندي", "لدي", "معي", "مني", "عني", "قلبي", "حبي", "ربي",
+  "دربي", "عمري", "كتابي", "بيتي", "أهلي", "نفسي", "عيني",
+  "يدي", "دمي", "صوتي", "شعري", "حلمي", "صبري", "فكري",
+  "ظلي", "اسمي", "وجهي", "قولي"
+]);
 
 function stripMarks(value) {
   return String(value ?? "")
@@ -50,7 +56,10 @@ function classifyEnding(line) {
   }
 
   const letters = token.letters;
-  let rawiIndex = letters.length - 1;
+  const compactWord = letters.join("");
+  const hasYaMutakallim = letters.at(-1) === "ي"
+    && YA_MUTAKALLIM_ENDINGS.has(compactWord);
+  let rawiIndex = hasYaMutakallim ? letters.length - 2 : letters.length - 1;
   let confidence = "clear";
 
   // Final هاء may be rawi or a pronoun/wāṣil suffix. Orthography alone
@@ -60,26 +69,16 @@ function classifyEnding(line) {
       status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
       reason: "هاء آخر الكلمة قد تكون رويًا أو هاء وصل؛ يلزم ضبط القافية."
     };
-  } else if (LONG_LETTERS.has(letters.at(-1))) {
+  } else if (LONG_LETTERS.has(letters.at(-1)) && !hasYaMutakallim) {
     return {
       status: "uncertain", rawWord: token.raw, rawi: null, radif: null,
       reason: "آخر الكلمة حرف مد محتمل أن يكون رويًا أو وصلًا؛ لم يُحسم موضع الروي آليًا."
     };
   }
 
-  // A final yāʾ may be yāʾ al-mutakallim rather than the rawī itself.
-  // These common, unambiguous attached-pronoun forms keep the preceding
-  // consonant as rawī and classify the yāʾ as waṣl.
-  const compactWord = letters.join("");
-  const YA_MUTAKALLIM_ENDINGS = new Set([
-    "عندي", "لدي", "معي", "مني", "عني", "قلبي", "حبي", "ربي",
-    "دربي", "عمري", "كتابي", "بيتي", "أهلي", "نفسي", "عيني",
-    "يدي", "دمي", "صوتي", "شعري", "حلمي", "صبري", "فكري",
-    "ظلي", "اسمي", "وجهي", "قولي"
-  ]);
-  if (letters.at(-1) === "ي" && YA_MUTAKALLIM_ENDINGS.has(compactWord)) {
-    const rawi = letters.at(-2);
-    const beforeRawi = letters.at(-3) ?? null;
+  if (hasYaMutakallim) {
+    const rawi = letters[rawiIndex];
+    const beforeRawi = letters[rawiIndex - 1] ?? null;
     let radif = null;
     if (beforeRawi && LONG_LETTERS.has(beforeRawi)) {
       radif = {
