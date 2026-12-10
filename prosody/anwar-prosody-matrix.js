@@ -244,10 +244,11 @@ export function mountProsodyMatrix(root) {
     const board = node("div", "matrix-token-board");
     state.tokens.forEach(item => {
       const answer = state.tokenAnswers.get(item.id);
-      const button = action(item.glyph, "matrix-token" + (state.selectedTokenId === item.id ? " is-selected" : "")
+      const button = action("", "matrix-token" + (state.selectedTokenId === item.id ? " is-selected" : "")
         + (answer ? (answer.isCorrect ? " is-correct" : " is-wrong") : ""),
         "matrixToken", item.id);
       button.setAttribute("aria-label", item.glyph + (answer ? "، " + symbolName(item.symbol) : "، لم يُصنّف بعد"));
+      button.append(node("span", "matrix-token-letter", item.glyph));
       if (answer) button.append(node("small", "matrix-token-result", item.symbol));
       board.append(button);
     });
