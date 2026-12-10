@@ -1,4 +1,6 @@
-/* v498 refreshes the offline shell after the final prosody layout and cache-freshness validation.
+/* v500 refreshes the offline shell after the final prosody quiz correction and keeps all precached assets version-coherent.
+ * v499 precaches the new independent prosody quiz and refreshes the offline shell.
+ * v498 refreshes the offline shell after the final prosody layout and cache-freshness validation.
  * v497 refreshes the offline shell after the results-first prosody layout and deferred dashboard.
  * v496 is finalized after the prosody icon row, hidden official meter catalogue, and jigsaw removal were committed.
  * v493 refreshes the full-width sixteen-card jigsaw layout and keeps the offline shell coherent after isolating meter execution handlers and updating the scanner.
@@ -95,7 +97,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v498';
+const CACHE_NAME='anwar-shell-2026-12-10-v500';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -106,6 +108,7 @@ const SHELL_ASSETS=[
  './inline-ribbon-panels.js?v=20261202-1',
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
+ './prosody/anwar-prosody-quiz.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
