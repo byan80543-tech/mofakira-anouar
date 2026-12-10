@@ -120,6 +120,7 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
+  assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
   assert.match(source,/const isCorrect = value === item\.correct/u);
   assert.doesNotMatch(source,/item\.id % 2/u);
 });
@@ -128,7 +129,7 @@ test("لوحة الموسوعة تتضمن حالات الواجهة المست�
   const html=await readFile(new URL("index.html",import.meta.url),"utf8");
   for(const selector of [
     ".prosody-game-class-bins",".prosody-game-match-board",".jigsaw-levels",
-    ".jigsaw-card",".jigsaw-board-track",".jigsaw-drag-ghost",
+    ".jigsaw-levels[hidden]",".jigsaw-card",".jigsaw-board-track",".jigsaw-drag-ghost",
     '#prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats'
   ]) assert.ok(html.includes(selector),"تنسيق الواجهة: "+selector);
   assert.ok(html.includes("grid-template-columns:1fr"));
