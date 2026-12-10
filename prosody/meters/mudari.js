@@ -61,4 +61,8 @@ export const METER_DATA = Object.freeze({
 });
 
 
-export const METER_RUNTIME = createMeterRuntime(["mudari"]);
+export const METER_RUNTIME = createMeterRuntime(["mudari"], {
+  actualName({ footKey, rule }) {
+    return footKey === "mafailun" && rule === "القبض" ? "مفاعلن" : null;
+  }
+});
