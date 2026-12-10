@@ -1,5 +1,6 @@
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261210-basit-ending-refresh";
+import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261210-focused-matrix";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
@@ -61,7 +62,7 @@ function mountProsodyQuiz() {
     buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", gameFeedbackTone: "neutral",
     classificationSelectedId: null, classificationDoneIds: new Set(), classificationMistakes: 0,
     matchSelectedFootId: null, matchDoneIds: new Set(), matchMistakes: 0,
-    verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: ""
+    verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "", focused: false
   };
   let audio = null;
   const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
@@ -350,9 +351,18 @@ function mountProsodyQuiz() {
     }
   }
 
+  function renderMatrix(){
+    const host=n["quiz-special-content"];
+    if(host.querySelector("#prosody-matrix-game")) return;
+    host.replaceChildren();
+    const root=make("section","matrix-game-shell");root.id="prosody-matrix-game";
+    host.append(root);
+    if(!mountProsodyMatrix(root)) host.append(make("p","prosody-game-feedback has-mistake","تعذر تهيئة اللعبة؛ لم تتأثر بقية الأنماط."));
+  }
+
   function renderSpecial(){
     const kind=getProsodyGameMode(state.mode).kind;
-    const active=["classify","match","composition","verse-grid","jigsaw"].includes(kind);
+    const active=["classify","match","composition","verse-grid","jigsaw","matrix"].includes(kind);
     n["quiz-standard"].hidden=active; n["quiz-special"].hidden=!active;
     if(!active) return;
     if(kind==="classify") renderClassification();
@@ -360,6 +370,7 @@ function mountProsodyQuiz() {
     else if(kind==="composition") renderComposition();
     else if(kind==="verse-grid") renderVerseGrid();
     else if(kind==="jigsaw") renderJigsaw();
+    else if(kind==="matrix") renderMatrix();
   }
 
   function renderStages() {
@@ -468,10 +479,17 @@ function mountProsodyQuiz() {
     if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
   }
+  function setFocused(focused) {
+    state.focused = Boolean(focused);
+    panel.classList.toggle("is-focused", state.focused);
+    document.body.classList.toggle("prosody-game-focus-open", state.focused);
+    if (state.focused) { panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true"); }
+    else { panel.removeAttribute("role"); panel.removeAttribute("aria-modal"); }
+  }
   function open(opened) {
     panel.hidden = !opened; toggle.setAttribute("aria-expanded",String(opened));
     if (opened) { render(); panel.scrollIntoView({behavior:"smooth",block:"start"}); }
-    else toggle.focus();
+    else { setFocused(false); toggle.focus(); }
   }
   function answer(value) {
     const item = current();
@@ -483,7 +501,18 @@ function mountProsodyQuiz() {
   }
 
   toggle.addEventListener("click",() => open(panel.hidden));
-  n["quiz-close"].addEventListener("click",() => open(false));
+  n["quiz-close"].addEventListener("click",() => {
+    if (state.focused) {
+      setFocused(false); render();
+      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
+    } else open(false);
+  });
+  document.addEventListener("keydown",event => {
+    if (event.key === "Escape" && !panel.hidden && state.focused) {
+      setFocused(false); render();
+      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
+    }
+  });
   n["quiz-modes"].addEventListener("click",event => {
     const button = event.target.closest("button[data-mode]");
     if (!button) return;
@@ -494,7 +523,9 @@ function mountProsodyQuiz() {
     state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
     state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
     state.id = visible()[0]?.id ?? 1;
+    setFocused(true);
     render();
+    panel.scrollTop = 0;
   });
   n["quiz-stages"].addEventListener("click",event => {
     const button = event.target.closest("button[data-stage]");
