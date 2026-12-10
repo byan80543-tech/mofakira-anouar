@@ -31,7 +31,7 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,5);
+  assert.equal(PROSODY_GAME_MODES.length,7);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
