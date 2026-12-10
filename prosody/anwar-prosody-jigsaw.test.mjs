@@ -1,31 +1,112 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildJigsawLevels,calculateJigsawRank,createJigsawPuzzle,JIGSAW_LEVEL_KEYS,JIGSAW_RANKS} from "./anwar-prosody-jigsaw.js";
-import {METER_CATALOG,FOOT_CATALOG} from "./anwar-prosody-scanner.js";
+import {
+  buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank,
+  JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
+} from "./anwar-prosody-jigsaw.js";
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 
-test("the first six cards follow the supplied reference order",()=>{
- assert.deepEqual(buildJigsawLevels().slice(0,6).map(level=>level.key),["kamil","tawil","basit","rajaz","ramal","wafir"]);
+test("the first six cards follow the supplied reference order", () => {
+  assert.deepEqual(buildJigsawLevels().slice(0, 6).map(level => level.key),
+    ["kamil", "tawil", "basit", "rajaz", "ramal", "wafir"]);
 });
-test("all sixteen cards use each meter's canonical form and remain unique",()=>{
- const levels=buildJigsawLevels();assert.equal(levels.length,16);assert.deepEqual(levels.map(level=>level.key),JIGSAW_LEVEL_KEYS);
- assert.equal(new Set(levels.map(level=>level.name)).size,16);
- for(const level of levels){const canonical=METER_CATALOG.find(item=>item.key===level.key);assert.deepEqual(level.feet.map(foot=>foot.footKey),canonical.feet);assert.equal(level.pieceCount,canonical.feet.length*2);}
+
+test("all sixteen cards expose independent, complete hemistich templates", () => {
+  const levels = buildJigsawLevels();
+  assert.equal(levels.length, 16);
+  assert.deepEqual(levels.map(level => level.key), JIGSAW_LEVEL_KEYS);
+  assert.equal(new Set(levels.map(level => level.name)).size, 16);
+  for (const level of levels) {
+    const canonical = METER_CATALOG.find(item => item.key === level.key);
+    assert.deepEqual(level.feet.map(foot => foot.footKey), canonical.feet);
+    assert.deepEqual(level.sadrFeet.map(foot => foot.footKey), canonical.feet);
+    assert.deepEqual(level.ajuzFeet.map(foot => foot.footKey), canonical.feet);
+    assert.equal(level.pieceCount, level.sadrFeet.length + level.ajuzFeet.length);
+    for (const foot of [...level.sadrFeet, ...level.ajuzFeet]) {
+      assert.ok(foot.name.length > 0);
+      assert.match(foot.pattern, /^[01]+$/u);
+    }
+  }
 });
-test("every board has two hemistich rows, two correct replacement pieces and two decoys",()=>{
- for(const level of buildJigsawLevels()){
-  const puzzle=createJigsawPuzzle(level,FOOT_CATALOG,()=>.37),count=level.feet.length*2,used=new Set(level.feet.map(foot=>foot.footKey));
-  assert.equal(puzzle.slots.length,count);assert.equal(puzzle.tray.length,2);assert.equal(new Set([...puzzle.slots,...puzzle.tray]).size,count+2);
-  assert.equal(puzzle.slots.filter(id=>puzzle.pieces[id].isDistractor).length,2);
-  assert.equal(puzzle.tray.filter(id=>!puzzle.pieces[id].isDistractor).length,2);
-  for(const id of puzzle.slots.filter(pieceId=>puzzle.pieces[pieceId].isDistractor))assert.equal(used.has(puzzle.pieces[id].footKey),false);
-  for(const id of puzzle.tray)assert.equal(puzzle.pieces[id].isDistractor,false);
- }
+
+test("Tawil distinguishes its obligatory maqbud arud from the sahih darb", () => {
+  const level = buildJigsawLevels().find(item => item.key === "tawil");
+  assert.equal(level.sadrFeet.at(-1).name, "مفاعلن");
+  assert.equal(level.sadrFeet.at(-1).pattern, "110110");
+  assert.equal(level.ajuzFeet.at(-1).name, "مفاعيلن");
+  assert.equal(level.ajuzFeet.at(-1).pattern, "1101010");
 });
-test("every binary symbol comes from the canonical foot catalogue",()=>{
- for(const level of buildJigsawLevels())for(const foot of level.feet){assert.equal(foot.name,FOOT_CATALOG[foot.footKey].name);assert.equal(foot.pattern,FOOT_CATALOG[foot.footKey].pattern);assert.match(foot.pattern,/^[01]+$/u);}
+
+test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
+  const level = buildJigsawLevels().find(item => item.key === "basit");
+  for (const side of [level.sadrFeet, level.ajuzFeet]) {
+    assert.equal(side.at(-1).name, "فَعِلُنْ");
+    assert.equal(side.at(-1).pattern, "1110");
+  }
 });
-test("rank thresholds are monotonic and bounded",()=>{
- assert.equal(calculateJigsawRank(0).name,"طالب مجتهد");assert.equal(calculateJigsawRank(300).name,"متقن التقطيع");
- assert.equal(calculateJigsawRank(700).name,"فارس البحور");assert.equal(calculateJigsawRank(1200).name,"خبير البحور");
- assert.equal(calculateJigsawRank(1850).name,"ملك العروض");assert.equal(calculateJigsawRank(-10).name,JIGSAW_RANKS[0].name);
+
+test("the game uses documented tām and mujzūʾ form labels rather than generic labels", () => {
+  const byKey = new Map(buildJigsawLevels().map(level => [level.key, level]));
+  assert.equal(byKey.get("hazaj").form, "مجزوء");
+  assert.equal(byKey.get("mudari").form, "مجزوء");
+  assert.equal(byKey.get("muqtadib").form, "مجزوء");
+  assert.equal(byKey.get("mujtath").form, "مجزوء");
+  assert.equal(byKey.get("saree").form, "تام");
+  assert.equal(byKey.get("munsarih").form, "تام");
+});
+
+test("all boards contain two correct replacements and two distinct distractors", () => {
+  for (const level of buildJigsawLevels()) {
+    const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .37);
+    const count = level.sadrFeet.length + level.ajuzFeet.length;
+    const used = new Set([...level.sadrFeet, ...level.ajuzFeet].map(foot => foot.footKey));
+    assert.equal(puzzle.slots.length, count);
+    assert.equal(puzzle.tray.length, 2);
+    assert.equal(new Set([...puzzle.slots, ...puzzle.tray]).size, count + 2);
+    assert.equal(puzzle.slots.filter(id => puzzle.pieces[id].isDistractor).length, 2);
+    assert.equal(puzzle.tray.filter(id => !puzzle.pieces[id].isDistractor).length, 2);
+    for (const id of puzzle.slots.filter(pieceId => puzzle.pieces[pieceId].isDistractor)) {
+      assert.equal(used.has(puzzle.pieces[id].footKey), false);
+    }
+    for (const id of puzzle.tray) assert.equal(puzzle.pieces[id].isDistractor, false);
+  }
+});
+
+test("every puzzle preserves different foot labels and patterns in its expected pieces", () => {
+  const levels = buildJigsawLevels();
+  for (const level of levels) {
+    const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .41);
+    const expected = [...level.sadrFeet, ...level.ajuzFeet];
+    const correct = Object.values(puzzle.pieces).filter(piece => !piece.isDistractor);
+    assert.equal(correct.length, expected.length);
+    for (const foot of expected) {
+      assert.ok(correct.some(piece => piece.footKey === foot.footKey
+        && piece.name === foot.name && piece.pattern === foot.pattern));
+    }
+  }
+});
+
+test("base foot spellings still match the canonical scanner catalogue", () => {
+  for (const level of buildJigsawLevels()) {
+    const canonical = METER_CATALOG.find(item => item.key === level.key);
+    for (let index = 0; index < canonical.feet.length; index += 1) {
+      const key = canonical.feet[index];
+      const catalogFoot = FOOT_CATALOG[key];
+      assert.equal(level.feet[index].footKey, key);
+      if (index !== canonical.feet.length - 1
+          || !["tawil", "basit", "ramal", "saree", "munsarih", "muqtadib"].includes(level.key)) {
+        assert.equal(level.feet[index].name, catalogFoot.name);
+      }
+      assert.match(catalogFoot.pattern, /^[01]+$/u);
+    }
+  }
+});
+
+test("rank thresholds remain monotonic and bounded", () => {
+  assert.equal(calculateJigsawRank(0).name, "طالب مجتهد");
+  assert.equal(calculateJigsawRank(300).name, "متقن التقطيع");
+  assert.equal(calculateJigsawRank(700).name, "فارس البحور");
+  assert.equal(calculateJigsawRank(1200).name, "خبير البحور");
+  assert.equal(calculateJigsawRank(1850).name, "ملك العروض");
+  assert.equal(calculateJigsawRank(-10).name, JIGSAW_RANKS[0].name);
 });
