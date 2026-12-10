@@ -165,7 +165,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js"/u);
+  assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261210-canonical-guard"/u);
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -195,7 +195,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v504"))
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v505"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -246,7 +246,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-10-v504"));
+  assert.ok(sw.includes("anwar-shell-2026-12-10-v505"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));

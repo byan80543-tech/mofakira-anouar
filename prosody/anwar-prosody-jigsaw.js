@@ -1,4 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
 export const JIGSAW_LEVEL_KEYS = Object.freeze([
@@ -19,34 +20,17 @@ const LEVEL_TIERS = Object.freeze([
   "الأساسيات", "التمرس", "الأساسيات", "الإتقان", "الإتقان"
 ]);
 
-// الصورة القياسية المعروضة في اللعبة لكل بحر. يُفصل آخر الصدر عن آخر العجز
-// لأن العَروض والضرب لا يلزم أن يتطابقا في الاسم أو البنية الصوتية.
-const JIGSAW_ENDING_OVERRIDES = Object.freeze({
-  tawil: Object.freeze({
-    sadr: Object.freeze({ name: "مفاعلن", pattern: "110110" }),
-    ajuz: Object.freeze({ name: "مفاعيلن", pattern: "1101010" })
-  }),
-  basit: Object.freeze({
-    sadr: Object.freeze({ name: "فَعِلُنْ", pattern: "1110" }),
-    ajuz: Object.freeze({ name: "فَعِلُنْ", pattern: "1110" })
-  }),
-  ramal: Object.freeze({
-    sadr: Object.freeze({ name: "فاعلن", pattern: "10110" }),
-    ajuz: Object.freeze({ name: "فاعلن", pattern: "10110" })
-  }),
-  saree: Object.freeze({
-    sadr: Object.freeze({ name: "فاعلن", pattern: "10110" }),
-    ajuz: Object.freeze({ name: "فاعلن", pattern: "10110" })
-  }),
-  munsarih: Object.freeze({
-    sadr: Object.freeze({ name: "مُسْتَعْلُنْ", pattern: "101110" }),
-    ajuz: Object.freeze({ name: "مُسْتَعْلُنْ", pattern: "101110" })
-  }),
-  muqtadib: Object.freeze({
-    sadr: Object.freeze({ name: "مُفْتَعِلُنْ", pattern: "101110" }),
-    ajuz: Object.freeze({ name: "مُفْتَعِلُنْ", pattern: "101110" })
-  })
+// تختار الأحجية صورة تدريب موثقة لكل نهاية، وتستخرج اسمها ونمطها من
+// مصفوفة العروض الخاصة بالبحر. لا تُخزّن اللعبة أنماطًا عروضية مستقلة عن المحرك.
+const JIGSAW_ENDING_RULES = Object.freeze({
+  tawil: Object.freeze({ arud: "القبض", darb: "القبض" }),
+  basit: Object.freeze({ arud: "الخبن", darb: "الخبن" }),
+  ramal: Object.freeze({ arud: "الحذف", darb: "الحذف" }),
+  saree: Object.freeze({ arud: "الطي والكسف", darb: "الطي والكسف" }),
+  munsarih: Object.freeze({ arud: "الطي", darb: "الطي" }),
+  muqtadib: Object.freeze({ arud: "الطي", darb: "الطي" })
 });
+const JIGSAW_SOURCE_FORM_LABELS = Object.freeze({ madid: "مجزوء" });
 
 const JIGSAW_FORM_LABELS = Object.freeze({
   tawil: "تام", kamil: "تام", basit: "تام", rajaz: "تام",
@@ -56,40 +40,214 @@ const JIGSAW_FORM_LABELS = Object.freeze({
   mutaqarib: "تام", mutadarik: "تام"
 });
 
+function normalizeFootName(value) {
+  return String(value || "").normalize("NFC")
+    .replace(/[\u0640\s]/gu, "")
+    .replace(/\p{M}/gu, "");
+}
+
+function removePatternBit(pattern, index) {
+  if (index < 0 || index >= pattern.length) return null;
+  return pattern.slice(0, index) + pattern.slice(index + 1);
+}
+
+// هذه التحويلات لا تمنح ترخيصًا جديدًا؛ إنما تحوّل قاعدة موجودة أصلًا
+// في مصفوفة البحر إلى رموزها. لا تقبل الدالة أي قاعدة غير معروفة.
+function deriveJigsawEndingPattern(base, rule) {
+  if (rule === "القبض" && base[4] === "0") return removePatternBit(base, 4);
+  if (rule === "الخبن" && base[1] === "0") return removePatternBit(base, 1);
+  if (rule === "الحذف" && base.length >= 3) return base.slice(0, -2);
+  if (rule === "الطي" && base[3] === "0") return removePatternBit(base, 3);
+  if (rule === "الطي والكسف" && base[3] === "0") {
+    const tayy = removePatternBit(base, 3);
+    return tayy?.endsWith("1") ? tayy.slice(0, -1) : null;
+  }
+  return null;
+}
+
+function getJigsawSourceForms(meter) {
+  const source = METER_CADENCE_MATRIX[meter.key];
+  if (!source || !Array.isArray(source.evidenceIds) || source.evidenceIds.length === 0) {
+    throw new Error("لا توجد إحالة علمية موثقة لبحر الأحجية: " + meter.key);
+  }
+  const formName = JIGSAW_SOURCE_FORM_LABELS[meter.key]
+    || meter.form || JIGSAW_FORM_LABELS[meter.key] || "تام";
+  const forms = (source.forms || []).filter(item => item.form === formName);
+  if (!forms.length) {
+    throw new Error("لا تطابق صورة المستوى مصفوفة العروض الموثقة: " + meter.key + " / " + formName);
+  }
+  return { source, forms };
+}
+
+function formatJigsawCadenceName(meterKey, output) {
+  if (meterKey === "basit" && normalizeFootName(output) === normalizeFootName("فَعِلُن")) return "فَعِلُنْ";
+  if (meterKey === "munsarih" && normalizeFootName(output) === normalizeFootName("مستعلن")) return "مُسْتَعْلُنْ";
+  if (meterKey === "muqtadib" && normalizeFootName(output) === normalizeFootName("مفتعلن")) return "مُفْتَعِلُنْ";
+  return output;
+}
+
+function resolveJigsawEnding(meter, baseFoot, side) {
+  const { source, forms } = getJigsawSourceForms(meter);
+  const cadenceEntries = forms.flatMap(item => item[side] || []);
+  const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
+  const cadence = preferredRule
+    ? cadenceEntries.find(item => item.rule === preferredRule)
+    : cadenceEntries.find(item => normalizeFootName(item.output) === normalizeFootName(baseFoot.name));
+  if (!cadence) {
+    throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
+  }
+
+  const pattern = preferredRule
+    ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
+    : baseFoot.pattern;
+  const name = preferredRule
+    ? formatJigsawCadenceName(meter.key, cadence.output)
+    : baseFoot.name;
+  if (!name || !/^[01]+$/u.test(pattern || "")
+      || normalizeFootName(name) !== normalizeFootName(cadence.output)) {
+    throw new Error("تعذر اشتقاق نهاية عروضية صحيحة من مصدر البحر: " + meter.key + " / " + side);
+  }
+
+  return Object.freeze({
+    name,
+    pattern,
+    cadenceRule: cadence.rule || "سالمة",
+    sourceStatus: cadence.status || source.sourceStatus || "source-attested",
+    sourceEvidenceIds: Object.freeze([...source.evidenceIds])
+  });
+}
+
+function assertJigsawLevelSource(level, meter) {
+  const { source, forms } = getJigsawSourceForms(meter);
+  const sides = [
+    ["arud", level.sadrFeet],
+    ["darb", level.ajuzFeet]
+  ];
+
+  for (const [side, feet] of sides) {
+    if (!Array.isArray(feet) || feet.length !== meter.feet.length) {
+      throw new Error("عدد تفعيلات " + side + " لا يطابق بناء البحر " + meter.key + ".");
+    }
+
+    for (let index = 0; index < meter.feet.length; index += 1) {
+      const foot = feet[index];
+      const expectedKey = meter.feet[index];
+      const baseFoot = FOOT_CATALOG[expectedKey];
+      if (!baseFoot || foot.footKey !== expectedKey || foot.position !== index + 1) {
+        throw new Error("تسلسل التفعيلات أو موضعها غير مطابق لبحر " + meter.key + " (" + side + ").");
+      }
+
+      let expectedName = baseFoot.name;
+      let expectedPattern = baseFoot.pattern;
+      let expectedRule = "سالمة";
+
+      if (index === meter.feet.length - 1) {
+        const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
+        const cadenceEntries = forms.flatMap(item => item[side] || []);
+        const cadence = preferredRule
+          ? cadenceEntries.find(item => item.rule === preferredRule)
+          : cadenceEntries.find(item =>
+            normalizeFootName(item.output) === normalizeFootName(baseFoot.name)
+          );
+        if (!cadence) {
+          throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
+        }
+        expectedRule = cadence.rule || "سالمة";
+        expectedName = preferredRule
+          ? formatJigsawCadenceName(meter.key, cadence.output)
+          : baseFoot.name;
+        expectedPattern = preferredRule
+          ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
+          : baseFoot.pattern;
+      }
+
+      if (normalizeFootName(foot.name) !== normalizeFootName(expectedName)
+          || foot.pattern !== expectedPattern
+          || foot.cadenceRule !== expectedRule
+          || !/^[01]+$/u.test(foot.pattern || "")) {
+        throw new Error("فشل فحص اسم التفعيلة أو تقطيعها أو قاعدتها في بحر " + meter.key + " (" + side + "، الموضع " + (index + 1) + ").");
+      }
+
+      if (foot.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
+        throw new Error("انقطعت إحالة المصدر عن تفعيلة بحر " + meter.key + ".");
+      }
+    }
+  }
+
+  if (!Array.isArray(level.feet) || level.feet.length !== level.sadrFeet.length
+      || level.feet.some((foot, index) => {
+        const expected = level.sadrFeet[index];
+        return !expected || foot.footKey !== expected.footKey
+          || foot.name !== expected.name || foot.pattern !== expected.pattern;
+      })) {
+    throw new Error("نسخة التفعيلات العامة لا تطابق قالب الصدر في بحر " + meter.key + ".");
+  }
+
+  if (level.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
+    throw new Error("انقطعت إحالة المصدر عن مستوى بحر " + meter.key + ".");
+  }
+  return true;
+}
+
+export function auditJigsawLevels(levels = buildJigsawLevels()) {
+  const byKey = new Map(METER_CATALOG.map(meter => [meter.key, meter]));
+  const issues = [];
+  for (const level of levels) {
+    const meter = byKey.get(level.key);
+    try {
+      if (!meter) throw new Error("البحر غير موجود في السجل الرسمي.");
+      assertJigsawLevelSource(level, meter);
+    } catch (error) {
+      issues.push(Object.freeze({ key: level.key, message: error.message }));
+    }
+  }
+  return Object.freeze(issues);
+}
+
 function getFootVariantKey(foot) {
   return [foot?.footKey || "", foot?.name || "", foot?.pattern || ""].join("|");
 }
 
-export function buildJigsawLevels(catalog = METER_CATALOG, footCatalog = FOOT_CATALOG) {
-  const byKey = new Map(catalog.map(meter => [meter.key, meter]));
+export function buildJigsawLevels() {
+  const byKey = new Map(METER_CATALOG.map(meter => [meter.key, meter]));
   return JIGSAW_LEVEL_KEYS.map((key, index) => {
     const meter = byKey.get(key);
     if (!meter) throw new Error("بيانات بحر المستوى غير موجودة: " + key);
+    const { source } = getJigsawSourceForms(meter);
     const feet = meter.feet.map((footKey, position) => {
-      const foot = footCatalog[footKey];
+      const foot = FOOT_CATALOG[footKey];
       if (!foot?.name || !/^[01]+$/u.test(foot.pattern || "")) {
         throw new Error("بيانات التفعيلة غير مكتملة: " + footKey);
       }
-      return Object.freeze({ footKey, name: foot.name, pattern: foot.pattern, position: position + 1 });
+      return Object.freeze({
+        footKey, name: foot.name, pattern: foot.pattern,
+        position: position + 1, cadenceRule: "سالمة",
+        sourceEvidenceIds: Object.freeze([...source.evidenceIds])
+      });
     });
     const sadrFeet = [...feet];
     const ajuzFeet = [...feet];
-    const ending = JIGSAW_ENDING_OVERRIDES[key];
-    if (ending) {
-      sadrFeet[sadrFeet.length - 1] = Object.freeze({ ...sadrFeet.at(-1), ...ending.sadr });
-      ajuzFeet[ajuzFeet.length - 1] = Object.freeze({ ...ajuzFeet.at(-1), ...ending.ajuz });
-    }
+    const lastFoot = feet.at(-1);
+    sadrFeet[sadrFeet.length - 1] = Object.freeze({
+      ...lastFoot, ...resolveJigsawEnding(meter, lastFoot, "arud")
+    });
+    ajuzFeet[ajuzFeet.length - 1] = Object.freeze({
+      ...lastFoot, ...resolveJigsawEnding(meter, lastFoot, "darb")
+    });
     const frozenSadr = Object.freeze(sadrFeet);
     const frozenAjuz = Object.freeze(ajuzFeet);
-    return Object.freeze({
+    const level = Object.freeze({
       key, level: index + 1, name: meter.name,
       form: meter.form || JIGSAW_FORM_LABELS[key] || "الصورة الأساسية",
       tier: LEVEL_TIERS[index],
       feet: frozenSadr,
       sadrFeet: frozenSadr,
       ajuzFeet: frozenAjuz,
-      pieceCount: frozenSadr.length + frozenAjuz.length
+      pieceCount: frozenSadr.length + frozenAjuz.length,
+      sourceEvidenceIds: Object.freeze([...source.evidenceIds])
     });
+    assertJigsawLevelSource(level, meter);
+    return level;
   });
 }
 

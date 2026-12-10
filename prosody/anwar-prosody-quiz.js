@@ -1,5 +1,5 @@
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
-import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js";
+import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261210-canonical-guard";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
@@ -184,7 +184,7 @@ function mountProsodyQuiz() {
     const host=n["quiz-special-content"]; host.replaceChildren();
     const verse=PROSODY_GAME_VERSES[0], expected=versePattern(verse), total=expected.length;
     const title=make("div","prosody-game-title");
-    title.append(make("span","prosody-game-kicker","شبكة تقطيع الشواهد"),make("h3","","قطّع البيت رمزًا بعد رمز"),make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter));
+    title.append(make("span","prosody-game-kicker","قالب الشاهد الوزني"),make("h3","","أعد بناء قالب البيت"),make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter));
     host.append(title);
     const poem=make("section","prosody-game-poem");
     verse.hemistichs.forEach(line=>{

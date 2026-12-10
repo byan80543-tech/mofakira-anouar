@@ -1,4 +1,5 @@
-/* v504 refreshes the prosody game museum, including the independently mounted jigsaw module.
+/* v505 rebuilds the offline app-shell after source-bound jigsaw validation, corrected seven-book labels and cache-busted prosody modules.
+ * v504 refreshes the prosody game museum, including the independently mounted jigsaw module.
  * v503 refreshes the shell after final game-mode and test corrections.
  * v499 precaches the new independent prosody quiz and refreshes the offline shell.
  * v498 refreshes the offline shell after the final prosody layout and cache-freshness validation.
@@ -98,7 +99,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v504';
+const CACHE_NAME='anwar-shell-2026-12-10-v505';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

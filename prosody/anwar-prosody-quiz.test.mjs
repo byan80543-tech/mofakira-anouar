@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
   assert.equal(PROSODY_QUIZ_STAGES.length,4);
@@ -114,9 +115,23 @@ test("أحكام الصح والخطأ بيانات مستقلة ذات عبار
   assert.notEqual(PROSODY_GAME_TRUE_FALSE[5].correct,"false");
 });
 
+test("واجهة المصادر تطابق سجل الكتب السبعة ولا تخلط عناوينها أو مؤلفيها", () => {
+  const sourceIds = PROSODY_GAME_SOURCES.map(item => item.id).sort();
+  const approvedIds = PROSODY_LEARNING_BOOKS.map(item => item.id).sort();
+  assert.deepEqual(sourceIds, approvedIds);
+  assert.ok(PROSODY_GAME_SOURCES.some(item => item.title === "موسيقى الشعر بين الاتباع والابتداع — شعبان صلاح"));
+  assert.ok(PROSODY_GAME_SOURCES.some(item => item.title === "فن التقطيع الشعري والقافية — صفاء خلوصي"));
+});
+
+test("شبكة الشاهد تصف نفسها بأنها بناء لقالب البحر لا تقطيع صوتي حرفي", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  assert.match(source, /أعد بناء قالب البيت/u);
+  assert.doesNotMatch(source, /قطّع البيت رمزًا بعد رمز/u);
+});
+
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js"/u);
+  assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261210-canonical-guard"/u);
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
