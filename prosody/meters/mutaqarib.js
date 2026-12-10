@@ -107,6 +107,9 @@ export const METER_DATA = Object.freeze({
 
 const mutaqaribFinalRule = parse => parse?.feet?.at(-1)?.rule ?? "سالمة";
 export const METER_RUNTIME = createMeterRuntime(["mutaqarib", "mutaqarib-majzu"], {
+  actualName({ footKey, rule }) {
+    return footKey === "faulun" && rule === "القبض" ? "فَعُول" : null;
+  },
   addPreCompoundVariants({ meterKey, footKey, position, role, base }, add, helpers) {
     if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu")
         && footKey === "faulun" && position === 0 && (role === "arud" || role === "darb")) {
