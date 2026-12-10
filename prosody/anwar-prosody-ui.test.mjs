@@ -180,6 +180,11 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(html.includes("flex-wrap:nowrap"));
   assert.ok(html.includes(".matrix-meter-side-label{"));
   assert.ok(html.includes(".matrix-solved-line{"));
+  assert.match(html, /\.matrix-pattern-row\{[^}]*direction:rtl;flex-wrap:nowrap/u);
+  assert.match(html, /\.matrix-build-slots\{[^}]*direction:rtl;flex-wrap:nowrap/u);
+  assert.match(html, /\.matrix-meter-slots\{[^}]*direction:rtl/u);
+  assert.doesNotMatch(html, /matrix-symbol-stage\{grid-template-rows:auto minmax\(160px,1fr\) auto\}/u);
+  assert.doesNotMatch(html, /matrix-symbol-stage\{grid-template-rows:auto minmax\(120px,1fr\) auto\}/u);
   assert.ok(learning.includes('unit.reason === "tanween-nun"'));
   assert.ok(learning.includes("isSilentPluralAlif"));
 });
