@@ -149,9 +149,19 @@
     .prosody-quiz-actions{display:flex;flex-wrap:wrap;gap:7px}
     .prosody-quiz-action.is-primary{border-color:#d0ae5e;background:#d9b85d;color:#3d3216}
     .prosody-quiz-footer>p{margin:0;color:#89968e;font-size:.72rem}
-    @media(max-width:900px){.prosody-quiz-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-quiz-stage:first-child{grid-column:1/-1}}
+    .prosody-quiz-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+    .prosody-quiz-mode{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:right;min-height:82px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);cursor:pointer}
+    .prosody-quiz-mode strong{font-size:.9rem}.prosody-quiz-mode small{color:var(--muted);font-size:.74rem;line-height:1.5}
+    .prosody-quiz-mode.is-active{border-color:var(--green-700);background:var(--green-50);box-shadow:inset 0 0 0 1px var(--green-700)}
+    .prosody-game-library{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdfc;padding:10px 13px}
+    .prosody-game-library summary{cursor:pointer;font-weight:700;color:var(--green-900);font-size:.86rem}
+    .prosody-game-source-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .prosody-game-source{display:grid;gap:3px;padding:9px;border:1px solid #e7eee9;border-radius:9px;background:#fff}
+    .prosody-game-source strong{font-size:.8rem}.prosody-game-source span{color:var(--green-800);font-size:.72rem;font-weight:700}
+    .prosody-game-source small{font-size:.69rem;color:var(--muted);line-height:1.45}
+    @media(max-width:900px){.prosody-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-quiz-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-quiz-stage:first-child{grid-column:1/-1}}
     @media(max-width:760px){.prosody-quiz-panel{width:calc(100% - 30px)}}
-    @media(max-width:480px){.prosody-quiz-panel{width:calc(100% - 20px);padding:13px 11px}.prosody-quiz-header{align-items:flex-start}.prosody-quiz-header h2{font-size:1rem}.prosody-quiz-stats>div{padding:8px 4px}.prosody-quiz-stats strong{font-size:.9rem}.prosody-quiz-stages{grid-template-columns:1fr 1fr}.prosody-quiz-stage:first-child{grid-column:1/-1;min-height:53px}.prosody-quiz-stage{min-height:59px;padding:7px}.prosody-quiz-stage strong{font-size:.72rem}.prosody-quiz-options{grid-template-columns:1fr}.prosody-quiz-footer{align-items:flex-start;flex-direction:column}.prosody-quiz-actions{width:100%}.prosody-quiz-action{flex:1 1 auto}}
+    @media(max-width:480px){.prosody-quiz-modes{grid-template-columns:1fr 1fr}.prosody-quiz-mode{min-height:76px;padding:9px}.prosody-game-source-list{grid-template-columns:1fr}.prosody-quiz-panel{width:calc(100% - 20px);padding:13px 11px}.prosody-quiz-header{align-items:flex-start}.prosody-quiz-header h2{font-size:1rem}.prosody-quiz-stats>div{padding:8px 4px}.prosody-quiz-stats strong{font-size:.9rem}.prosody-quiz-stages{grid-template-columns:1fr 1fr}.prosody-quiz-stage:first-child{grid-column:1/-1;min-height:53px}.prosody-quiz-stage{min-height:59px;padding:7px}.prosody-quiz-stage strong{font-size:.72rem}.prosody-quiz-options{grid-template-columns:1fr}.prosody-quiz-footer{align-items:flex-start;flex-direction:column}.prosody-quiz-actions{width:100%}.prosody-quiz-action{flex:1 1 auto}}
 
   </style>
 </head>
@@ -202,9 +212,9 @@
     <button id="prosody-game-toggle" class="tool-link tool-link-button" type="button" aria-expanded="false" aria-controls="prosody-game" title="فتح لعبة العروض"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M8 9v5M5.5 11.5h5M15.5 9.5h.01M17.5 13.5h.01"/></svg></span><span class="tool-link-label">لعبة العروض</span></button>
   </nav>
   <section class="card prosody-quiz-panel" id="prosody-game" aria-label="لعبة العروض" hidden>
-    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>تدريب متدرج من الحرف إلى التفعيلة في عشرين سؤالًا ثابتًا.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button">إغلاق</button></div>
+    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>اختر أسلوب التمييز الذي تريد التدرب عليه، وانتقل بين أنماط مستقلة.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button">إغلاق</button></div>
     <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابة عن</span><strong id="quiz-answered">٠ / ٢٠</strong></div></div>
-    <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
+    <div id="quiz-modes" class="prosody-quiz-modes" aria-label="أقسام وأنماط اللعب"></div><details id="quiz-library" class="prosody-game-library"></details>\n    <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
     <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
     <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
     <div id="quiz-options" class="prosody-quiz-options" aria-label="خيارات الإجابة"></div>
