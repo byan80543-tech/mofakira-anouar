@@ -45,6 +45,39 @@ test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
   }
 });
 
+
+test("Ramal tam shows the deleted ending used by its default board", () => {
+  const level = buildJigsawLevels().find(item => item.key === "ramal");
+  assert.equal(level.sadrFeet.at(-1).name, "فاعلن");
+  assert.equal(level.ajuzFeet.at(-1).name, "فاعلن");
+  assert.equal(level.sadrFeet.at(-1).pattern, "10110");
+  assert.equal(level.ajuzFeet.at(-1).pattern, "10110");
+});
+
+test("Saree tam shows its tayy-and-kashf ending as فاعلن", () => {
+  const level = buildJigsawLevels().find(item => item.key === "saree");
+  assert.equal(level.sadrFeet.at(-1).name, "فاعلن");
+  assert.equal(level.ajuzFeet.at(-1).name, "فاعلن");
+  assert.equal(level.sadrFeet.at(-1).pattern, "10110");
+  assert.equal(level.ajuzFeet.at(-1).pattern, "10110");
+});
+
+test("Munsarih tam shows the tayy ending as مستعلن", () => {
+  const level = buildJigsawLevels().find(item => item.key === "munsarih");
+  assert.equal(level.sadrFeet.at(-1).name, "مُسْتَعْلُنْ");
+  assert.equal(level.ajuzFeet.at(-1).name, "مُسْتَعْلُنْ");
+  assert.equal(level.sadrFeet.at(-1).pattern, "101110");
+  assert.equal(level.ajuzFeet.at(-1).pattern, "101110");
+});
+
+test("Muqtadib majzu shows the transferred tayy ending as مفتعلن", () => {
+  const level = buildJigsawLevels().find(item => item.key === "muqtadib");
+  assert.equal(level.sadrFeet.at(-1).name, "مُفْتَعِلُنْ");
+  assert.equal(level.ajuzFeet.at(-1).name, "مُفْتَعِلُنْ");
+  assert.equal(level.sadrFeet.at(-1).pattern, "101110");
+  assert.equal(level.ajuzFeet.at(-1).pattern, "101110");
+});
+
 test("the game uses documented tām and mujzūʾ form labels rather than generic labels", () => {
   const byKey = new Map(buildJigsawLevels().map(level => [level.key, level]));
   assert.equal(byKey.get("hazaj").form, "مجزوء");
