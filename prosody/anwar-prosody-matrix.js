@@ -1,0 +1,470 @@
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+
+const part = (glyph, symbol) => Object.freeze({ glyph, symbol });
+
+const token = (glyph, symbol, context, why, decomposition) => Object.freeze({
+  glyph, symbol, context, why, decomposition: Object.freeze(decomposition)
+});
+
+/* Every tile is a vocalized letter or a letter of madd. The examples are
+ * intentionally small and fully vocalized so the learner sees the reason. */
+export const PROSODY_MATRIX_TOKEN_SEEDS = Object.freeze([
+  token("حَ", "1", "حَرْبُ", "الحاء عليها فتحة قصيرة؛ والفتحة حركة، لذلك فالحاء متحركة ورمزها ١.", [part("حَ","1"),part("رْ","0"),part("بُ","1")]),
+  token("رْ", "0", "حَرْبُ", "الراء عليها علامة السكون (ْ)، فلا تتبعها حركة قصيرة مستقلة؛ لذلك هي ساكنة ورمزها ٠.", [part("حَ","1"),part("رْ","0"),part("بُ","1")]),
+  token("بُ", "1", "حَرْبُ", "الباء مضمومة؛ والضمة حركة قصيرة، لذلك فالباء متحركة ورمزها ١.", [part("حَ","1"),part("رْ","0"),part("بُ","1")]),
+  token("لْ", "0", "اَلْبَابُ", "اللام في أَلْبَابُ عليها السكون، فلا تحمل فتحة أو ضمة أو كسرة؛ لذلك ترمز بـ٠.", [part("اَ","1"),part("لْ","0"),part("بَ","1"),part("ا","0"),part("بُ","1")]),
+  token("بَ", "1", "بَابُ", "الباء مفتوحة؛ والفتحة حركة قصيرة منطوقة، لذلك ترمز بـ١.", [part("بَ","1"),part("ا","0"),part("بُ","1")]),
+  token("ا", "0", "بَابُ", "الألف هنا حرف مد ساكن، سبقتها فتحة على الباء؛ لذلك تمثل زمن المد وتُرمز بـ٠.", [part("بَ","1"),part("ا","0"),part("بُ","1")]),
+  token("مُ", "1", "مُسْتَفْعِلُنْ", "الميم مضمومة؛ والضمة حركة قصيرة، لذلك ترمز بـ١.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("سْ", "0", "مُسْتَفْعِلُنْ", "السين ساكنة بعلامة السكون، ولا تحمل حركة قصيرة؛ لذلك ترمز بـ٠.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("تَ", "1", "مُسْتَفْعِلُنْ", "التاء مفتوحة؛ والفتحة حركة قصيرة، لذلك ترمز بـ١.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("فْ", "0", "مُسْتَفْعِلُنْ", "الفاء عليها السكون، فتغلق المقطع ولا تحمل حركة قصيرة؛ لذلك ترمز بـ٠.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("عِ", "1", "مُسْتَفْعِلُنْ", "العين مكسورة؛ والكسرة حركة قصيرة، لذلك ترمز بـ١.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("نْ", "0", "مُسْتَفْعِلُنْ", "النون الأخيرة ساكنة؛ علامة السكون تمنع عدّها متحركة، لذلك ترمز بـ٠.", [part("مُ","1"),part("سْ","0"),part("تَ","1"),part("فْ","0"),part("عِ","1"),part("لُ","1"),part("نْ","0")]),
+  token("قُ", "1", "يَقُولُ", "القاف مضمومة؛ والضمة حركة قصيرة، لذلك ترمز بـ١.", [part("يَ","1"),part("قُ","1"),part("وْ","0"),part("لُ","1")]),
+  token("وْ", "0", "يَقُولُ", "الواو هنا حرف مد ساكن، سبقتها ضمة على القاف؛ لذلك ترمز بـ٠.", [part("يَ","1"),part("قُ","1"),part("وْ","0"),part("لُ","1")]),
+  token("لُ", "1", "يَقُولُ", "اللام مضمومة؛ والضمة حركة قصيرة، لذلك ترمز بـ١.", [part("يَ","1"),part("قُ","1"),part("وْ","0"),part("لُ","1")]),
+  token("سَ", "1", "سَيْرُ", "السين مفتوحة؛ والفتحة حركة قصيرة، لذلك ترمز بـ١.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
+  token("يْ", "0", "سَيْرُ", "الياء هنا حرف لين ساكن بعد فتحة، وليست مكسورة؛ لذلك ترمز بـ٠.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
+  token("رُ", "1", "سَيْرُ", "الراء مضمومة؛ والضمة حركة قصيرة، لذلك ترمز بـ١.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
+  token("كِ", "1", "كِتَابٌ", "الكاف مكسورة؛ والكسرة حركة قصيرة، لذلك ترمز بـ١.", [part("كِ","1"),part("تَ","1"),part("ا","0"),part("بٌ","1")]),
+  token("دْ", "0", "قَدْرٌ", "الدال ساكنة بعلامة السكون، فتُغلق المقطع ولا تحمل حركة قصيرة؛ لذلك ترمز بـ٠.", [part("قَ","1"),part("دْ","0"),part("رٌ","1")]),
+  token("شَّ", "mixed", "الشَّمْسُ", "الشدة تعني حرفين متماثلين: الأول ساكن والثاني متحرك بحركته الظاهرة. لا يُختزلان في رمز واحد.", [part("شْ","0"),part("شَ","1")]),
+  token("بّ", "mixed", "رَبِّ", "الشدة تفك إلى بْ ثم بَ أو بُ أو بِ بحسب الحركة الظاهرة. الأول ساكن والثاني متحرك.", [part("بْ","0"),part("بِ","1")])
+]);
+
+export function createMatrixTokenDeck(size = 100, random = Math.random) {
+  const count = Math.max(1, Math.min(400, Math.floor(Number(size) || 100)));
+  const deck = Array.from({ length: count }, (_, index) => {
+    const source = PROSODY_MATRIX_TOKEN_SEEDS[Math.floor(random() * PROSODY_MATRIX_TOKEN_SEEDS.length)];
+    return { ...source, id: "matrix-token-" + (index + 1) };
+  });
+  for (let index = deck.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [deck[index], deck[swap]] = [deck[swap], deck[index]];
+  }
+  return deck;
+}
+
+export function getMatrixFootChallenges() {
+  return Object.entries(FOOT_CATALOG).map(([key, foot]) => ({
+    key, name: foot.name, pattern: String(foot.pattern || "")
+  })).filter(item => /^[01]+$/.test(item.pattern));
+}
+
+export function getMatrixMeterChallenges() {
+  return METER_CATALOG
+    .filter(meter => meter && meter.key && !meter.key.includes("-"))
+    .map(meter => ({
+      key: meter.key,
+      name: meter.name,
+      feet: (meter.feet || []).map((key, index) => {
+        const foot = FOOT_CATALOG[key];
+        return foot ? { id: key + "-" + index, key, name: foot.name, pattern: String(foot.pattern || "") } : null;
+      })
+    }))
+    .filter(meter => meter.name && meter.feet.length > 0 && meter.feet.every(foot => foot && /^[01]+$/.test(foot.pattern)));
+}
+
+function shuffle(items, random = Math.random) {
+  const result = items.slice();
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [result[index], result[swap]] = [result[swap], result[index]];
+  }
+  return result;
+}
+
+function node(tag, className, text) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (text !== undefined && text !== null) item.textContent = String(text);
+  return item;
+}
+
+function action(label, className, dataName, dataValue) {
+  const button = node("button", className, label);
+  button.type = "button";
+  if (dataName) button.dataset[dataName] = String(dataValue);
+  return button;
+}
+
+function symbolName(value) {
+  return value === "1" ? "متحرك" : "ساكن";
+}
+
+export function mountProsodyMatrix(root) {
+  if (!root || root.dataset.mounted === "true") return Boolean(root);
+  root.dataset.mounted = "true";
+  root.classList.add("anwar-matrix-game");
+
+  const state = {
+    stage: "symbols",
+    mode: "guided",
+    guideIndex: 0,
+    tokens: createMatrixTokenDeck(100),
+    selectedTokenId: null,
+    tokenAnswers: new Map(),
+    footIndex: 0,
+    footBank: [],
+    footDraft: [],
+    footSelected: null,
+    footSolved: false,
+    meterIndex: 0,
+    meterBank: [],
+    meterDraft: [],
+    meterSelected: null,
+    meterSolved: false,
+    feedback: ""
+  };
+  const guides = PROSODY_MATRIX_TOKEN_SEEDS.filter(item => item.symbol !== "mixed").slice(0, 8);
+  const feet = getMatrixFootChallenges();
+  const meters = getMatrixMeterChallenges();
+
+  function prepareFoot() {
+    const item = feet[state.footIndex % feet.length];
+    state.footBank = shuffle(item.pattern.split("").map((value, index) => ({ id: "foot-piece-" + index, value })));
+    state.footDraft = Array(item.pattern.length).fill(null);
+    state.footSelected = null;
+    state.footSolved = false;
+    state.feedback = "";
+  }
+
+  function prepareMeter() {
+    const item = meters[state.meterIndex % meters.length];
+    state.meterBank = shuffle(item.feet.map((foot, index) => ({ ...foot, id: foot.key + "-" + index })));
+    state.meterDraft = Array(item.feet.length).fill(null);
+    state.meterSelected = null;
+    state.meterSolved = false;
+    state.feedback = "";
+  }
+
+  function header() {
+    const bar = node("div", "matrix-head");
+    const stages = node("div", "matrix-stage-tabs");
+    [
+      ["symbols","الحروف"],["feet","التفعيلات"],["meters","البحور"]
+    ].forEach(([key,label]) => {
+      const button = action(label, "matrix-tab" + (state.stage === key ? " is-active" : ""), "matrixStage", key);
+      button.setAttribute("aria-pressed", String(state.stage === key));
+      stages.append(button);
+    });
+    const modes = node("div", "matrix-mode-tabs");
+    [["guided","تلقائي"],["manual","يدوي"]].forEach(([key,label]) => {
+      const button = action(label, "matrix-mode" + (state.mode === key ? " is-active" : ""), "matrixMode", key);
+      button.setAttribute("aria-pressed", String(state.mode === key));
+      modes.append(button);
+    });
+    const restart = action("↻", "matrix-restart", "matrixRestart", "1");
+    restart.setAttribute("aria-label", "إعادة الجولة");
+    restart.title = "إعادة الجولة";
+    bar.append(stages, modes, restart);
+    return bar;
+  }
+
+  function feedbackPanel(tokenItem, answer) {
+    const panel = node("section", "matrix-explain");
+    const question = answer.chosen === tokenItem.symbol
+      ? "لماذا اخترت " + (answer.chosen === "1" ? "١؟" : "٠؟")
+      : "لماذا الرمز الصحيح " + (tokenItem.symbol === "1" ? "١؟" : "٠؟");
+    panel.append(node("strong", "matrix-why", question));
+    panel.append(node("p", "matrix-why-copy", tokenItem.why));
+    panel.append(node("div", "matrix-context", "المثال: " + tokenItem.context));
+    const breakdown = node("div", "matrix-breakdown");
+    tokenItem.decomposition.forEach(partItem => {
+      const cell = node("span", "matrix-breakdown-cell" + (partItem.glyph === tokenItem.glyph ? " is-focus" : ""));
+      cell.append(node("b", "", partItem.glyph), node("small", "", partItem.symbol));
+      breakdown.append(cell);
+    });
+    panel.append(breakdown);
+    return panel;
+  }
+
+  function renderGuidedSymbols() {
+    const tokenItem = guides[state.guideIndex % guides.length];
+    const content = node("section", "matrix-guided");
+    content.append(node("div", "matrix-guided-letter", tokenItem.glyph));
+    const pair = node("div", "matrix-guided-pair");
+    pair.append(node("span", tokenItem.symbol === "1" ? "is-correct" : "", "١"),
+      node("span", tokenItem.symbol === "0" ? "is-correct" : "", "٠"));
+    content.append(pair, feedbackPanel(tokenItem, { chosen: tokenItem.symbol }));
+    const next = action(state.guideIndex >= guides.length - 1 ? "انتقل إلى التدريب اليدوي" : "التالي", "matrix-primary",
+      "matrixGuideNext", "1");
+    content.append(next);
+    return content;
+  }
+
+  function renderSymbols() {
+    if (state.mode === "guided") return renderGuidedSymbols();
+    const content = node("section", "matrix-symbol-stage");
+    const done = state.tokenAnswers.size;
+    const progress = node("div", "matrix-progress-line");
+    const track = node("span", "matrix-progress-track");
+    const fill = node("i", "");
+    fill.style.width = (done / state.tokens.length * 100) + "%";
+    track.append(fill);
+    progress.append(track, node("small", "", done.toLocaleString("ar") + " / " + state.tokens.length.toLocaleString("ar")));
+    content.append(progress);
+    const board = node("div", "matrix-token-board");
+    state.tokens.forEach(item => {
+      const answer = state.tokenAnswers.get(item.id);
+      const button = action(item.glyph, "matrix-token" + (state.selectedTokenId === item.id ? " is-selected" : "")
+        + (answer ? (answer.isCorrect ? " is-correct" : " is-wrong") : ""),
+        "matrixToken", item.id);
+      button.setAttribute("aria-label", item.glyph + (answer ? "، " + symbolName(item.symbol) : "، لم يُصنّف بعد"));
+      if (answer) button.append(node("small", "matrix-token-result", item.symbol));
+      board.append(button);
+    });
+    content.append(board);
+    const selected = state.tokens.find(item => item.id === state.selectedTokenId);
+    const dock = node("div", "matrix-answer-dock");
+    if (selected) {
+      const answer = state.tokenAnswers.get(selected.id);
+      dock.append(node("strong", "matrix-selected-letter", selected.glyph));
+      if (!answer) {
+        const choices = node("div", "matrix-answer-choices");
+        choices.append(action("١", "matrix-answer-key is-moving", "matrixSymbolAnswer", "1"),
+          action("٠", "matrix-answer-key is-still", "matrixSymbolAnswer", "0"));
+        dock.append(choices);
+      } else {
+        dock.append(feedbackPanel(selected, answer));
+      }
+    } else {
+      dock.append(node("span", "matrix-empty-dock", " "));
+    }
+    if (done === state.tokens.length) {
+      dock.append(action("التفعيلات", "matrix-primary", "matrixStage", "feet"));
+    }
+    content.append(dock);
+    return content;
+  }
+
+  function renderGuidedFoot() {
+    const item = feet[state.footIndex % feet.length];
+    const content = node("section", "matrix-guided");
+    content.append(node("div", "matrix-guided-name", item.name));
+    const pattern = node("div", "matrix-pattern-row");
+    item.pattern.split("").forEach(bit => pattern.append(node("span", bit === "1" ? "is-moving" : "is-still", bit)));
+    content.append(pattern, node("p", "matrix-guided-note", item.name + " تتكون من " + item.pattern.length.toLocaleString("ar") + " وحدات صوتية، ويقابل كل متحرك ١ وكل ساكن ٠."));
+    content.append(action(state.footIndex >= feet.length - 1 ? "ابدأ الترتيب اليدوي" : "التالي", "matrix-primary", "matrixGuideFootNext", "1"));
+    return content;
+  }
+
+  function renderFootManual() {
+    const item = feet[state.footIndex % feet.length];
+    const content = node("section", "matrix-build-stage");
+    content.append(node("div", "matrix-build-target", item.name));
+    const slots = node("div", "matrix-build-slots");
+    state.footDraft.forEach((pieceId, index) => {
+      const piece = state.footBank.find(partItem => partItem.id === pieceId);
+      const button = action(piece ? piece.value : "·", "matrix-build-slot" + (piece ? " is-filled" : ""),
+        "matrixFootSlot", index);
+      button.setAttribute("aria-label", "موضع " + (index + 1).toLocaleString("ar"));
+      slots.append(button);
+    });
+    content.append(slots);
+    const bank = node("div", "matrix-piece-bank");
+    state.footBank.filter(piece => !state.footDraft.includes(piece.id)).forEach(piece => {
+      const button = action(piece.value, "matrix-piece" + (state.footSelected === piece.id ? " is-selected" : "")
+        + (piece.value === "1" ? " is-moving" : " is-still"), "matrixFootPiece", piece.id);
+      bank.append(button);
+    });
+    content.append(bank);
+    const actions = node("div", "matrix-actions");
+    actions.append(action("تحقق", "matrix-primary", "matrixCheckFoot", "1"),
+      action("إعادة الخلط", "matrix-secondary", "matrixShuffleFoot", "1"));
+    content.append(actions);
+    if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
+    if (state.footSolved) {
+      content.append(node("div", "matrix-solved-pattern", item.name + " · " + item.pattern));
+      content.append(action("التفعيلة التالية", "matrix-primary", "matrixNextFoot", "1"));
+    }
+    return content;
+  }
+
+  function renderFeet() {
+    return state.mode === "guided" ? renderGuidedFoot() : renderFootManual();
+  }
+
+  function renderGuidedMeter() {
+    const item = meters[state.meterIndex % meters.length];
+    const content = node("section", "matrix-guided");
+    content.append(node("div", "matrix-guided-name", item.name));
+    const row = node("div", "matrix-meter-row");
+    item.feet.forEach(foot => {
+      const card = node("div", "matrix-meter-foot");
+      card.append(node("b", "", foot.name), node("small", "", foot.pattern));
+      row.append(card);
+    });
+    content.append(row, node("p", "matrix-guided-note", "هذه صورة التفعيلات المسجلة للبحر في كتالوج العروض؛ لا تُضاف إليها تغييرات غير مرخصة."));
+    content.append(action("التالي", "matrix-primary", "matrixGuideMeterNext", "1"));
+    return content;
+  }
+
+  function renderMeterManual() {
+    const item = meters[state.meterIndex % meters.length];
+    const content = node("section", "matrix-build-stage");
+    content.append(node("div", "matrix-build-target", item.name));
+    const slots = node("div", "matrix-meter-slots");
+    state.meterDraft.forEach((pieceId, index) => {
+      const piece = state.meterBank.find(partItem => partItem.id === pieceId);
+      const button = action(piece ? piece.name : "…", "matrix-meter-slot" + (piece ? " is-filled" : ""),
+        "matrixMeterSlot", index);
+      button.setAttribute("aria-label", "موضع التفعيلة " + (index + 1).toLocaleString("ar"));
+      slots.append(button);
+    });
+    content.append(slots);
+    const bank = node("div", "matrix-meter-bank");
+    state.meterBank.filter(piece => !state.meterDraft.includes(piece.id)).forEach(piece => {
+      const button = action("", "matrix-meter-piece" + (state.meterSelected === piece.id ? " is-selected" : ""),
+        "matrixMeterPiece", piece.id);
+      button.append(node("b", "", piece.name), node("small", "", piece.pattern));
+      bank.append(button);
+    });
+    content.append(bank);
+    const actions = node("div", "matrix-actions");
+    actions.append(action("تحقق", "matrix-primary", "matrixCheckMeter", "1"),
+      action("إعادة الخلط", "matrix-secondary", "matrixShuffleMeter", "1"));
+    content.append(actions);
+    if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
+    if (state.meterSolved) {
+      content.append(node("div", "matrix-solved-pattern", item.feet.map(foot => foot.pattern).join("  ·  ")));
+      content.append(action("البحر التالي", "matrix-primary", "matrixNextMeter", "1"));
+    }
+    return content;
+  }
+
+  function renderMeters() {
+    return state.mode === "guided" ? renderGuidedMeter() : renderMeterManual();
+  }
+
+  function render() {
+    const bar = header();
+    const content = node("div", "matrix-content");
+    if (state.stage === "symbols") content.append(renderSymbols());
+    else if (state.stage === "feet") content.append(renderFeet());
+    else content.append(renderMeters());
+    root.replaceChildren(bar, content);
+    if (state.stage === "feet" && !state.footBank.length) prepareFoot();
+    if (state.stage === "meters" && !state.meterBank.length) prepareMeter();
+  }
+
+  root.addEventListener("click", event => {
+    const target = event.target.closest("button");
+    if (!target || !root.contains(target)) return;
+
+    if (target.dataset.matrixStage) {
+      state.stage = target.dataset.matrixStage;
+      if (state.stage === "feet" && !state.footBank.length) prepareFoot();
+      if (state.stage === "meters" && !state.meterBank.length) prepareMeter();
+      render(); return;
+    }
+    if (target.dataset.matrixMode) {
+      state.mode = target.dataset.matrixMode;
+      state.selectedTokenId = null;
+      state.footSelected = null;
+      state.meterSelected = null;
+      render(); return;
+    }
+    if (target.dataset.matrixRestart) {
+      state.guideIndex = 0;
+      state.tokens = createMatrixTokenDeck(100);
+      state.tokenAnswers.clear(); state.selectedTokenId = null;
+      state.footIndex = 0; prepareFoot();
+      state.meterIndex = 0; prepareMeter();
+      state.feedback = "";
+      render(); return;
+    }
+    if (target.dataset.matrixGuideNext) {
+      if (state.guideIndex >= guides.length - 1) {
+        state.mode = "manual"; state.guideIndex = 0;
+      } else state.guideIndex += 1;
+      render(); return;
+    }
+    if (target.dataset.matrixGuideFootNext) {
+      if (state.footIndex < feet.length - 1) state.footIndex += 1;
+      else state.mode = "manual";
+      prepareFoot(); render(); return;
+    }
+    if (target.dataset.matrixGuideMeterNext) {
+      state.meterIndex = (state.meterIndex + 1) % meters.length;
+      prepareMeter(); render(); return;
+    }
+    if (target.dataset.matrixToken) {
+      state.selectedTokenId = target.dataset.matrixToken;
+      render(); return;
+    }
+    if (target.dataset.matrixSymbolAnswer) {
+      const item = state.tokens.find(entry => entry.id === state.selectedTokenId);
+      if (item && !state.tokenAnswers.has(item.id)) {
+        const chosen = target.dataset.matrixSymbolAnswer;
+        state.tokenAnswers.set(item.id, { chosen, isCorrect: chosen === item.symbol });
+        render();
+      }
+      return;
+    }
+    if (target.dataset.matrixFootPiece) {
+      state.footSelected = target.dataset.matrixFootPiece;
+      state.feedback = "";
+      render(); return;
+    }
+    if (target.dataset.matrixFootSlot !== undefined) {
+      const index = Number(target.dataset.matrixFootSlot);
+      if (state.footDraft[index]) {
+        state.footDraft[index] = null;
+      } else if (state.footSelected) {
+        state.footDraft[index] = state.footSelected;
+        state.footSelected = null;
+      }
+      state.feedback = "";
+      render(); return;
+    }
+    if (target.dataset.matrixCheckFoot) {
+      const item = feet[state.footIndex % feet.length];
+      const values = state.footDraft.map(id => state.footBank.find(piece => piece.id === id)?.value || "");
+      state.footSolved = values.join("") === item.pattern;
+      state.feedback = state.footSolved ? "صحيح" : "أعد النظر في ترتيب المتحركات والسواكن.";
+      render(); return;
+    }
+    if (target.dataset.matrixShuffleFoot) {
+      prepareFoot(); render(); return;
+    }
+    if (target.dataset.matrixNextFoot) {
+      state.footIndex = (state.footIndex + 1) % feet.length;
+      prepareFoot(); render(); return;
+    }
+    if (target.dataset.matrixMeterPiece) {
+      state.meterSelected = target.dataset.matrixMeterPiece;
+      state.feedback = "";
+      render(); return;
+    }
+    if (target.dataset.matrixMeterSlot !== undefined) {
+      const index = Number(target.dataset.matrixMeterSlot);
+      if (state.meterDraft[index]) {
+        state.meterDraft[index] = null;
+      } else if (state.meterSelected) {
+        state.meterDraft[index] = state.meterSelected;
+        state.meterSelected = null;
+      }
+      state.feedback = "";
+      render(); return;
+    }
+    if (target.dataset.matrixCheckMeter) {
+      const item = meters[state.meterIndex % meters.length];
+      const keys = state.meterDraft.map(id => state.meterBank.find(piece => piece.id === id)?.key || "");
+      state.meterSolved = keys.every((key, index) => key === item.feet[index]?.key);
+      state.feedback = state.meterSolved ? "صحيح" : "راجع ترتيب التفعيلات.";
+      render(); return;
+    }
+    if (target.dataset.matrixShuffleMeter) {
+      prepareMeter(); render(); return;
+    }
+    if (target.dataset.matrixNextMeter) {
+      state.meterIndex = (state.meterIndex + 1) % meters.length;
+      prepareMeter(); render(); return;
+    }
+  });
+
+  render();
+  return true;
+}
