@@ -528,7 +528,6 @@ export function mountProsodyMatrix(root) {
       state.meterSolved = expected.every((foot, index) => {
         const piece = placed[index];
         return piece
-          && piece.side === foot.side
           && piece.key === foot.key
           && piece.name === foot.name
           && piece.pattern === foot.pattern
