@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank,
+  buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank, auditJigsawLevels,
   JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
 } from "./anwar-prosody-jigsaw.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 test("the first six cards follow the supplied reference order", () => {
   assert.deepEqual(buildJigsawLevels().slice(0, 6).map(level => level.key),
@@ -30,12 +31,13 @@ test("all sixteen cards expose independent, complete hemistich templates", () =>
   }
 });
 
-test("Tawil distinguishes its obligatory maqbud arud from the sahih darb", () => {
+test("Tawil training board uses the documented maqbud ending in both hemistichs", () => {
   const level = buildJigsawLevels().find(item => item.key === "tawil");
-  assert.equal(level.sadrFeet.at(-1).name, "مفاعلن");
-  assert.equal(level.sadrFeet.at(-1).pattern, "110110");
-  assert.equal(level.ajuzFeet.at(-1).name, "مفاعيلن");
-  assert.equal(level.ajuzFeet.at(-1).pattern, "1101010");
+  for (const side of [level.sadrFeet, level.ajuzFeet]) {
+    assert.equal(side.at(-1).name, "مفاعلن");
+    assert.equal(side.at(-1).pattern, "110110");
+    assert.equal(side.at(-1).cadenceRule, "القبض");
+  }
 });
 
 test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
@@ -77,6 +79,25 @@ test("Muqtadib majzu shows the transferred tayy ending as مفتعلن", () => {
   assert.equal(level.ajuzFeet.at(-1).name, "مُفْتَعِلُنْ");
   assert.equal(level.sadrFeet.at(-1).pattern, "101110");
   assert.equal(level.ajuzFeet.at(-1).pattern, "101110");
+});
+
+test("the hidden jigsaw guard validates every meter against its source cadence matrix", () => {
+  const levels = buildJigsawLevels();
+  assert.deepEqual(auditJigsawLevels(levels), []);
+  for (const level of levels) {
+    const source = METER_CADENCE_MATRIX[level.key];
+    assert.ok(source?.evidenceIds?.length, level.key + " has source evidence");
+    for (const [side, feet] of [["arud", level.sadrFeet], ["darb", level.ajuzFeet]]) {
+      const ending = feet.at(-1);
+      const matches = source.forms.flatMap(form => form[side] || []).filter(item =>
+        item.output.normalize("NFC").replace(/\\p{M}/gu, "")
+          === ending.name.normalize("NFC").replace(/\\p{M}/gu, "")
+        && (item.rule || "سالمة") === ending.cadenceRule
+      );
+      assert.ok(matches.length > 0, level.key + " " + side + " ending is source-licensed");
+      assert.match(ending.pattern, /^[01]+$/u);
+    }
+  }
 });
 
 test("the game uses documented tām and mujzūʾ form labels rather than generic labels", () => {
