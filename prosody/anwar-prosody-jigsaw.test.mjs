@@ -100,6 +100,32 @@ test("the hidden jigsaw guard validates every meter against its source cadence m
   }
 });
 
+test("the hidden guard rejects corrupted binary endings instead of rendering them", () => {
+  const original = buildJigsawLevels();
+  const corrupted = original.map(level => {
+    if (level.key !== "basit") return level;
+    const sadrFeet = level.sadrFeet.map((foot, index) => index === level.sadrFeet.length - 1
+      ? Object.freeze({ ...foot, pattern: "10110" })
+      : foot);
+    return Object.freeze({ ...level, sadrFeet: Object.freeze(sadrFeet) });
+  });
+  const issues = auditJigsawLevels(corrupted);
+  assert.ok(issues.some(issue => issue.key === "basit"));
+});
+
+test("the hidden guard rejects a final foot name that disagrees with its source cadence", () => {
+  const original = buildJigsawLevels();
+  const corrupted = original.map(level => {
+    if (level.key !== "tawil") return level;
+    const ajuzFeet = level.ajuzFeet.map((foot, index) => index === level.ajuzFeet.length - 1
+      ? Object.freeze({ ...foot, name: "مفاعيلن" })
+      : foot);
+    return Object.freeze({ ...level, ajuzFeet: Object.freeze(ajuzFeet) });
+  });
+  const issues = auditJigsawLevels(corrupted);
+  assert.ok(issues.some(issue => issue.key === "tawil"));
+});
+
 test("the game uses documented tām and mujzūʾ form labels rather than generic labels", () => {
   const byKey = new Map(buildJigsawLevels().map(level => [level.key, level]));
   assert.equal(byKey.get("hazaj").form, "مجزوء");
