@@ -1,11 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   PROSODY_MATRIX_TOKEN_SEEDS,
   createMatrixTokenDeck,
+  formatMatrixPatternForArabic,
   getMatrixFootChallenges,
   getMatrixMeterChallenges
 } from "./anwar-prosody-matrix.js";
+import {
+  METER_CADENCE_MATRIX,
+  METER_REQUIRED_FOOT_RULES,
+  METER_RULE_LICENSES
+} from "./meters/index.js";
 
 function seededRandom(seed = 123456789) {
   let value = seed >>> 0;
@@ -34,6 +41,15 @@ test("لا تختزل الشدة في رمز واحد داخل لوحة الحر
   assert.deepEqual(doubled.decomposition.map(item => [item.glyph, item.symbol]), [["بْ","0"],["بِ","1"]]);
 });
 
+test("تركيب البحور يعرض الصدر والعجز ويتحقق من نهايتيهما مستقلتين", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /item\.sadrFeet\.map/u);
+  assert.match(source, /item\.ajuzFeet\.map/u);
+  assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
+  assert.match(source, /piece\.pattern === foot\.pattern/u);
+  assert.match(source, /piece\.name === foot\.name/u);
+});
+
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
   const ra = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "رْ");
   assert.equal(ra.symbol, "0");
@@ -53,6 +69,12 @@ test("أمثلة حرف المد وحرف اللين تميز بين الحرك�
   assert.equal(ya.symbol, "0");
   assert.match(alif.why, /حرف مد ساكن/u);
   assert.match(ya.why, /حرف لين ساكن/u);
+});
+
+test("تُعرض الرموز الثنائية بترتيب بصري عربي يبدأ من اليمين ولا تغيّر ترتيب الوزن", () => {
+  assert.equal(formatMatrixPatternForArabic("1101010"), "0101011");
+  assert.equal(formatMatrixPatternForArabic("1010110"), "0110101");
+  assert.equal(formatMatrixPatternForArabic("1110"), "0111");
 });
 
 test("تحديات التفعيلات مأخوذة من سجل التفعيلات الرسمي", () => {
@@ -78,4 +100,23 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
   assert.deepEqual(tawil.feet.map(item => item.key), ["faulun","mafailun","faulun","mafailun"]);
   const basit = challenges.find(item => item.key === "basit");
   assert.deepEqual(basit.feet.map(item => item.key), ["mustafilun","failun","mustafilun","failun"]);
+  for (const halfLine of [basit.sadrFeet, basit.ajuzFeet]) {
+    assert.equal(halfLine.length, 4);
+    assert.equal(halfLine.at(-1).key, "failun");
+    assert.equal(halfLine.at(-1).name, "فَعِلُنْ");
+    assert.equal(halfLine.at(-1).pattern, "1110");
+    assert.equal(halfLine.at(-1).rule, "الخبن");
+    assert.notEqual(halfLine.at(-1).name, "فاعلن");
+  }
+  assert.equal(basit.sadrFeet.at(-1).side, "sadr");
+  assert.equal(basit.ajuzFeet.at(-1).side, "ajuz");
+  assert.ok(challenges.every(item => item.sadrFeet.length === item.feet.length
+    && item.ajuzFeet.length === item.feet.length));
+  assert.ok(METER_RULE_LICENSES.basit.arud.failun.includes("الخبن"));
+  assert.ok(METER_RULE_LICENSES.basit.darb.failun.includes("الخبن"));
+  assert.ok(METER_REQUIRED_FOOT_RULES.basit.arud.failun.includes("الخبن"));
+  assert.ok(METER_REQUIRED_FOOT_RULES.basit.darb.failun.includes("الخبن"));
+  const basitTami = METER_CADENCE_MATRIX.basit.forms.find(form => form.form === "تام");
+  assert.ok(basitTami.arud.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
+  assert.ok(basitTami.darb.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
 });
