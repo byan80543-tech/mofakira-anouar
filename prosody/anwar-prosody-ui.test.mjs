@@ -165,7 +165,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js"/u);
+  assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261210-canonical-guard"/u);
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
