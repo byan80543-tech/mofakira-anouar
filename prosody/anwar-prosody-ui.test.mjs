@@ -17,25 +17,29 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="poem-text"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
-  assert.match(html, /id="meter-library-toggle"[^>]*aria-controls="meter-library"/u);
+  assert.match(html, /id="meter-library-toggle"/u);
+  assert.match(html, /aria-controls="meter-library"/u);
   assert.match(html, /id="meter-library"[^>]*hidden/u);
-  assert.ok(html.indexOf('id="meter-library-toggle"') < html.indexOf('class="hero live-weight-hero"'));
-  assert.ok(html.indexOf('id="meter-library"') < html.indexOf('class="hero live-weight-hero"'));
+  assert.ok(html.indexOf('id="meter-library-toggle"') > html.indexOf('<aside class="side-column"'));
+  assert.ok(html.indexOf('id="meter-library"') > html.indexOf("</main>"));
+  assert.doesNotMatch(html, /prosody-jigsaw|jigsaw-levels|لعبة البحور/u);
 
   assert.match(html, /id="broken-detector"/u);
   assert.match(html, /id="auto-detect"/u);
   assert.doesNotMatch(html, /id="sadr"|id="ajuz"/u);
 });
 
-test("the official meter catalogue opens independently above the live analysis wall", async () => {
+test("the official meter catalogue is a compact icon inside the prosody tools", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(html, /id="meter-library-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="meter-library"/u);
+  assert.match(html, /class="tool-links" aria-label="اختصارات أدوات العروض"/u);
+  assert.match(html, /id="meter-library-toggle" class="tool-link tool-link-button"/u);
+  assert.match(html, /tool-link-icon/u);
   assert.match(html, /class="card meter-library-drawer" id="meter-library"[^>]*hidden/u);
-  assert.match(html, /id="jigsaw-toggle-levels"/u);
-  assert.match(html, /استعراض البحور الستة عشر/u);
+  assert.ok(html.indexOf('id="meter-library"') > html.indexOf("</main>"));
   assert.match(ui, /function setMeterLibraryExpanded/u);
   assert.match(ui, /a\[href="#meter-library"\]/u);
+  assert.match(ui, /setMeterLibraryExpanded\(opening, opening\)/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
@@ -140,29 +144,17 @@ test("binary scansion stays on one compact bold line without oversized digit chi
 
 
 
-test("the letter guide is replaced by an independent sixteen-level jigsaw",async()=>{
- const ui=await readFile(new URL("anwar-prosody-ui.js",root),"utf8");
- const html=await readFile(new URL("index.html",root),"utf8");
- const game=await readFile(new URL("anwar-prosody-jigsaw.js",root),"utf8");
- const learning=await readFile(new URL("anwar-prosody-letter-learning.js",root),"utf8");
- assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
- assert.ok(ui.includes('import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js"'));
- assert.ok(ui.includes("mountProsodyJigsaw();"));
- assert.doesNotMatch(ui,/renderLetterLearning|LETTER_SCANSION_EXAMPLES|connectLetterPlayback/u);
- assert.ok(html.includes('id="prosody-jigsaw"'));
- assert.ok(html.includes('id="jigsaw-levels"'));
- assert.ok(html.includes(".jigsaw-card-toggle{"));
-  assert.ok(html.includes(".jigsaw-board{"));
-  assert.ok(game.includes("function renderCard(level)"));
-  assert.ok(html.includes('id="jigsaw-progress-fill"'));
-  assert.doesNotMatch(html,/id="jigsaw-active-mode"|class="jigsaw-workspace"/u);
- assert.doesNotMatch(html,/class="letter-learning"/u);
- const workspaceEnd=html.indexOf("</main>");
- assert.ok(html.indexOf('id="prosody-jigsaw"')>workspaceEnd,"the jigsaw occupies full width outside the split analyzer workspace");
- assert.ok(html.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));
-
- assert.ok(learning.includes('unit.reason === "tanween-nun"'));
- assert.ok(learning.includes("isSilentPluralAlif"));
+test("the retired jigsaw game is absent from the interface and page runtime", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
+  assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
+  assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
+  assert.doesNotMatch(html, /prosody-jigsaw|jigsaw-levels|jigsaw-game|jigsaw-toggle-levels/u);
+  assert.ok(!html.includes(".jigsaw-card-toggle{"));
+  assert.ok(!html.includes(".jigsaw-board{"));
+  assert.ok(learning.includes('unit.reason === "tanween-nun"'));
+  assert.ok(learning.includes("isSilentPluralAlif"));
 });
 
 test("bird click feedback stays local and adds no misplaced bird icon controls", async () => {
@@ -184,7 +176,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v495"));
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v496"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -237,7 +229,6 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-jigsaw.js'"));
   assert.ok(sw.includes("'./prosody/meters/index.js'"));
   assert.ok(sw.includes("'./prosody/meters/primitives.js'"));
   for (const meter of [
