@@ -174,6 +174,12 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(html.includes(".jigsaw-board{"));
   assert.ok(html.includes("#prosody-game.is-focused"));
   assert.ok(html.includes(".matrix-token-board{"));
+  assert.ok(html.includes(".matrix-token-letter{"));
+  assert.ok(html.includes(".matrix-symbol-stage{height:100%;min-height:0;overflow:hidden"));
+  assert.ok(html.includes(".matrix-token-board{display:grid"));
+  assert.ok(html.includes("flex-wrap:nowrap"));
+  assert.ok(html.includes(".matrix-meter-side-label{"));
+  assert.ok(html.includes(".matrix-solved-line{"));
   assert.ok(learning.includes('unit.reason === "tanween-nun"'));
   assert.ok(learning.includes("isSilentPluralAlif"));
 });
@@ -197,7 +203,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v511"))
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v512"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -248,7 +254,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-10-v511"));
+  assert.ok(sw.includes("anwar-shell-2026-12-10-v512"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
