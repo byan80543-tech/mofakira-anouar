@@ -23,6 +23,29 @@ const liveMeterSelect = document.querySelector("#live-meter-select");
 const liveSadrTrack = document.querySelector("#live-sadr-track");
 const liveAjuzTrack = document.querySelector("#live-ajuz-track");
 const liveWeightStatus = document.querySelector("#live-weight-status");
+const meterLibraryDrawer = document.querySelector("#meter-library");
+const meterLibraryToggle = document.querySelector("#meter-library-toggle");
+
+function setMeterLibraryExpanded(expanded, scrollToPanel = false) {
+  if (!meterLibraryDrawer || !meterLibraryToggle) return;
+  meterLibraryDrawer.hidden = !expanded;
+  meterLibraryToggle.setAttribute("aria-expanded", String(expanded));
+  meterLibraryToggle.setAttribute("aria-label",
+    expanded ? "إخفاء موسوعة البحور الستة عشر" : "فتح موسوعة البحور الستة عشر");
+  meterLibraryToggle.title = expanded ? "إخفاء موسوعة البحور الستة عشر" : "فتح موسوعة البحور الستة عشر";
+  if (scrollToPanel && expanded) meterLibraryDrawer.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+meterLibraryToggle?.addEventListener("click", () => {
+  setMeterLibraryExpanded(Boolean(meterLibraryDrawer?.hidden));
+});
+
+document.querySelectorAll('a[href="#meter-library"]').forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    setMeterLibraryExpanded(true, true);
+  });
+});
 let lastLiveReport = null;
 let partialTashkeelPromise = null;
 let analysisTimer = 0;
