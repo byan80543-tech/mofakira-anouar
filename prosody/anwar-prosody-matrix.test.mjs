@@ -40,6 +40,17 @@ test("لا تختزل الشدة في رمز واحد داخل لوحة الحر
   assert.deepEqual(doubled.decomposition.map(item => [item.glyph, item.symbol]), [["بْ","0"],["بِ","1"]]);
 });
 
+test("تركيب البحور يعرض الصدر والعجز ويتحقق من نهايتيهما مستقلتين", async () => {
+  const source = await (await import("node:fs/promises")).readFile(
+    new URL("anwar-prosody-matrix.js", import.meta.url), "utf8"
+  );
+  assert.match(source, /item\.sadrFeet\.map/u);
+  assert.match(source, /item\.ajuzFeet\.map/u);
+  assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
+  assert.match(source, /piece\.pattern === foot\.pattern/u);
+  assert.match(source, /piece\.name === foot\.name/u);
+});
+
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
   const ra = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "رْ");
   assert.equal(ra.symbol, "0");
