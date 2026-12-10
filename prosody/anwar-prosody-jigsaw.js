@@ -100,7 +100,9 @@ function resolveJigsawEnding(meter, baseFoot, side) {
   const pattern = preferredRule
     ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
     : baseFoot.pattern;
-  const name = formatJigsawCadenceName(meter.key, cadence.output);
+  const name = preferredRule
+    ? formatJigsawCadenceName(meter.key, cadence.output)
+    : baseFoot.name;
   if (!name || !/^[01]+$/u.test(pattern || "")
       || normalizeFootName(name) !== normalizeFootName(cadence.output)) {
     throw new Error("تعذر اشتقاق نهاية عروضية صحيحة من مصدر البحر: " + meter.key + " / " + side);
