@@ -42,8 +42,8 @@ const JIGSAW_FORM_LABELS = Object.freeze({
 
 function normalizeFootName(value) {
   return String(value || "").normalize("NFC")
-    .replace(/[\\u0640\\s]/gu, "")
-    .replace(/\\p{M}/gu, "");
+    .replace(/[\u0640\s]/gu, "")
+    .replace(/\p{M}/gu, "");
 }
 
 function removePatternBit(pattern, index) {
