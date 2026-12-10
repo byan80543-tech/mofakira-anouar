@@ -119,26 +119,72 @@ function resolveJigsawEnding(meter, baseFoot, side) {
 
 function assertJigsawLevelSource(level, meter) {
   const { source, forms } = getJigsawSourceForms(meter);
-  for (const [side, feet] of [["arud", level.sadrFeet], ["darb", level.ajuzFeet]]) {
-    const ending = feet.at(-1);
-    const entries = forms.flatMap(item => item[side] || []);
-    const supported = entries.some(item =>
-      normalizeFootName(item.output) === normalizeFootName(ending.name)
-      && (item.rule || "سالمة") === ending.cadenceRule
-    );
-    const baseFoot = FOOT_CATALOG[ending.footKey];
-    const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
-    const expectedPattern = preferredRule
-      ? deriveJigsawEndingPattern(baseFoot?.pattern || "", preferredRule)
-      : baseFoot?.pattern;
-    if (!supported
-        || !/^[01]+$/u.test(ending.pattern || "")
-        || ending.pattern !== expectedPattern) {
-      throw new Error("فشل فحص الاسم أو التقطيع أو الترخيص في نهاية بحر " + meter.key + " (" + side + ").");
+  const sides = [
+    ["arud", level.sadrFeet],
+    ["darb", level.ajuzFeet]
+  ];
+
+  for (const [side, feet] of sides) {
+    if (!Array.isArray(feet) || feet.length !== meter.feet.length) {
+      throw new Error("عدد تفعيلات " + side + " لا يطابق بناء البحر " + meter.key + ".");
     }
-    if (ending.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
-      throw new Error("انقطعت إحالة المصدر عن نهاية بحر " + meter.key + ".");
+
+    for (let index = 0; index < meter.feet.length; index += 1) {
+      const foot = feet[index];
+      const expectedKey = meter.feet[index];
+      const baseFoot = FOOT_CATALOG[expectedKey];
+      if (!baseFoot || foot.footKey !== expectedKey || foot.position !== index + 1) {
+        throw new Error("تسلسل التفعيلات أو موضعها غير مطابق لبحر " + meter.key + " (" + side + ").");
+      }
+
+      let expectedName = baseFoot.name;
+      let expectedPattern = baseFoot.pattern;
+      let expectedRule = "سالمة";
+
+      if (index === meter.feet.length - 1) {
+        const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
+        const cadenceEntries = forms.flatMap(item => item[side] || []);
+        const cadence = preferredRule
+          ? cadenceEntries.find(item => item.rule === preferredRule)
+          : cadenceEntries.find(item =>
+            normalizeFootName(item.output) === normalizeFootName(baseFoot.name)
+          );
+        if (!cadence) {
+          throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
+        }
+        expectedRule = cadence.rule || "سالمة";
+        expectedName = preferredRule
+          ? formatJigsawCadenceName(meter.key, cadence.output)
+          : baseFoot.name;
+        expectedPattern = preferredRule
+          ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
+          : baseFoot.pattern;
+      }
+
+      if (normalizeFootName(foot.name) !== normalizeFootName(expectedName)
+          || foot.pattern !== expectedPattern
+          || foot.cadenceRule !== expectedRule
+          || !/^[01]+$/u.test(foot.pattern || "")) {
+        throw new Error("فشل فحص اسم التفعيلة أو تقطيعها أو قاعدتها في بحر " + meter.key + " (" + side + "، الموضع " + (index + 1) + ").");
+      }
+
+      if (foot.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
+        throw new Error("انقطعت إحالة المصدر عن تفعيلة بحر " + meter.key + ".");
+      }
     }
+  }
+
+  if (!Array.isArray(level.feet) || level.feet.length !== level.sadrFeet.length
+      || level.feet.some((foot, index) => {
+        const expected = level.sadrFeet[index];
+        return !expected || foot.footKey !== expected.footKey
+          || foot.name !== expected.name || foot.pattern !== expected.pattern;
+      })) {
+    throw new Error("نسخة التفعيلات العامة لا تطابق قالب الصدر في بحر " + meter.key + ".");
+  }
+
+  if (level.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
+    throw new Error("انقطعت إحالة المصدر عن مستوى بحر " + meter.key + ".");
   }
   return true;
 }
