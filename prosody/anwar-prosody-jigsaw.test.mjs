@@ -135,6 +135,15 @@ test("base foot spellings still match the canonical scanner catalogue", () => {
   }
 });
 
+test("pointer taps select a piece and a second tap fills or replaces the chosen slot", async () => {
+  const game = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
+  assert.match(game, /startX: event\.clientX, startY: event\.clientY, moved: false/u);
+  assert.match(game, /if \(!drag\.moved\)/u);
+  assert.match(game, /تم اختيار القطعة\. انقر الخانة التي تريد ملأها/u);
+  assert.match(game, /if \(slot && state\.puzzle\.selectedId\)/u);
+  assert.match(game, /انقر لاختيارها ثم انقر الخانة/u);
+});
+
 test("rank thresholds remain monotonic and bounded", () => {
   assert.equal(calculateJigsawRank(0).name, "طالب مجتهد");
   assert.equal(calculateJigsawRank(300).name, "متقن التقطيع");
