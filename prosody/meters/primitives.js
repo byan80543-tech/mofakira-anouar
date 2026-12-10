@@ -8,3 +8,21 @@ export const cadenceForm = (form, arud, darb, notes = []) => Object.freeze({
   darb: Object.freeze(darb),
   notes: Object.freeze(notes)
 });
+
+/**
+ * A frozen execution contract owned by one meter module.
+ * Shared scanner mechanics call only these explicit hooks.
+ */
+export function createMeterRuntime(keys, behavior = {}) {
+  return Object.freeze({
+    keys: Object.freeze([...keys]),
+    allowVariant: behavior.allowVariant ?? (() => true),
+    addPreCompoundVariants: behavior.addPreCompoundVariants ?? (() => {}),
+    addPostCompoundVariants: behavior.addPostCompoundVariants ?? (() => {}),
+    baseVariant: behavior.baseVariant ?? null,
+    actualName: behavior.actualName ?? null,
+    filterVariants: behavior.filterVariants ?? null,
+    areCadenceParsesCompatible: behavior.areCadenceParsesCompatible ?? null,
+    isFootSequenceCompatible: behavior.isFootSequenceCompatible ?? null
+  });
+}
