@@ -59,7 +59,7 @@ import {
   METER_RULE_LICENSES, METER_FORM_RULE_LICENSES, METER_FORM_POLICIES,
   METER_FOOT_VARIANT_POLICIES, METER_ADJACENT_FOOT_POLICIES,
   METER_REQUIRED_FOOT_RULES, METER_RULE_EVIDENCE, METER_RULE_REVIEW_QUEUE,
-  METER_CADENCE_MATRIX, PROSODY_WITNESSES
+  METER_CADENCE_MATRIX, PROSODY_WITNESSES, METER_RUNTIME_BY_KEY
 } from "./meters/index.js";
 
 export {
@@ -76,14 +76,7 @@ export function areMeterFootSequenceCompatible(meterKey, feet) {
     if (left.footKey !== policy.leftFootKey || right.footKey !== policy.rightFootKey) continue;
     if (left.rule === policy.leftRule && right.rule === policy.rightRule) return false;
   }
-  // The default matcher follows Khalil's stricter restriction in mutaqarib:
-  // the foot immediately before deleted or abtar darb remains salim.
-  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && feet.length >= 2) {
-    const preceding = feet.at(-2);
-    const darb = feet.at(-1);
-    if (preceding?.rule === "القبض" && ["الحذف", "البتر"].includes(darb?.rule)) return false;
-  }
-  return true;
+  return METER_RUNTIME_BY_KEY[meterKey]?.isFootSequenceCompatible?.({ meterKey, feet }) ?? true;
 }
 
 const STUDY_ENTRY_BY_ID = new Map(PROSODY_STUDY_ENTRIES.map(entry => [entry.id, entry]));
