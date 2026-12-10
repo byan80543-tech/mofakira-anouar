@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -108,4 +108,58 @@ export const METER_DATA = Object.freeze({
     { key: "ramal-majzu", name: "مجزوء الرمل", form: "مجزوء", feet: ["failatun", "failatun"] }
   ]),
   witnesses: Object.freeze([])
+});
+
+
+const ramalFinalRule = parse => parse?.feet?.at(-1)?.rule ?? "سالمة";
+export const METER_RUNTIME = createMeterRuntime(["ramal", "ramal-majzu"], {
+  actualName({ meterKey, footKey, rule }) {
+    return meterKey === "ramal" && footKey === "failatun" && rule === "الخبن"
+      ? "فَعِلاتُنْ" : null;
+  },
+  addPreCompoundVariants({ meterKey, footKey, position, count, role, base, options }, add, helpers) {
+    const { removePatternBit } = helpers;
+    if (meterKey === "ramal" && footKey === "failatun" && position === count - 1) {
+      const deleted = base.slice(0, -2);
+      if (role === "arud") {
+        add(deleted, "الحذف", "فَاعِلُنْ");
+        add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
+        if (options.allowRamalTasri === true) add(base, "سالمة", "فَاعِلَاتُنْ");
+      } else if (role === "darb") {
+        add(deleted, "الحذف", "فَاعِلُنْ");
+        add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
+        add(removePatternBit(base, 1), "الخبن", "فَعِلاتُنْ");
+        const maqsur = base.slice(0, -2) + "0";
+        add(maqsur, "القصر", "فَاعِلَانْ");
+        add(removePatternBit(maqsur, 1), "القصر والخبن", "فَعِلَانْ");
+      }
+    }
+    if (meterKey === "ramal-majzu" && footKey === "failatun"
+        && position === count - 1 && role === "darb") {
+      add(base + "0", "التسبيغ", "فَاعِلَاتَانْ");
+      add(base.slice(0, -2), "الحذف", "فَاعِلُنْ");
+    }
+  },
+  filterVariants({ meterKey, location, variants, requiredRule, options }) {
+    if (!requiredRule) return null;
+    let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+    if (meterKey === "ramal" && location === "arud" && options.allowRamalTasri === true) {
+      requiredRules = ["الحذف", "الحذف والخبن", "سالمة"];
+    }
+    return variants.filter(variant => requiredRules.includes(variant.rule));
+  },
+  areCadenceParsesCompatible({ meterKey, arudParse, darbParse, options }) {
+    if (meterKey !== "ramal") return true;
+    const arudRule = ramalFinalRule(arudParse);
+    const darbRule = ramalFinalRule(darbParse);
+    if (arudRule === "سالمة") {
+      return options.allowTasri === true
+        && ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
+    }
+    if (arudRule === "الحذف") {
+      return ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
+    }
+    if (arudRule === "الحذف والخبن") return darbRule === "الحذف والخبن";
+    return false;
+  }
 });
