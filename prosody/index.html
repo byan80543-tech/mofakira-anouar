@@ -102,6 +102,22 @@
     .jigsaw-piece:nth-child(odd){background:linear-gradient(145deg,rgba(255,255,255,.9),color-mix(in srgb,var(--accent-soft),transparent 15%) 85%)}
     @media(max-width:680px){.jigsaw-game{width:calc(100% - 16px);margin:17px auto 28px}}
 
+    .meter-library-launcher{width:min(1440px,100%);margin:10px auto 0;padding:0 22px;display:flex;align-items:center;justify-content:flex-start}
+    .meter-library-toggle{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:6px 12px;border:1px solid #d7e5dc;border-radius:13px;background:rgba(255,255,255,.94);color:#315c49;box-shadow:0 3px 12px rgba(21,67,52,.055);text-align:right;transition:border-color .18s,background .18s,box-shadow .18s}
+    .meter-library-toggle:hover,.meter-library-toggle:focus-visible{border-color:#9fc7b1;background:#fff;box-shadow:0 4px 14px rgba(21,67,52,.09);outline:0}
+    .meter-library-toggle[aria-expanded="true"]{border-color:#9fc7b1;background:#f7fbf8}
+    .meter-library-toggle-icon{display:grid;place-items:center;width:33px;height:33px;border:1px solid #dce9df;border-radius:10px;background:#edf6f0;color:#347356;flex:0 0 33px}
+    .meter-library-toggle-icon svg{width:22px;height:22px}
+    .meter-library-toggle-copy{display:grid;gap:1px}
+    .meter-library-toggle-copy strong{font-size:.84rem;font-weight:850;color:#315c49}
+    .meter-library-toggle-copy small{font-size:.68rem;color:#84938b}
+    .meter-library-chevron{width:17px;height:17px;margin-inline-start:3px;color:#779083;transition:transform .18s}
+    .meter-library-toggle[aria-expanded="true"] .meter-library-chevron{transform:rotate(180deg)}
+    .meter-library-drawer{width:min(1396px,calc(100% - 44px));margin:9px auto 15px;padding-bottom:15px}
+    .meter-library-drawer[hidden]{display:none!important}
+    .meter-library-drawer .card-heading{padding:15px 18px 10px}
+    @media(max-width:760px){.meter-library-launcher{padding-inline:15px}.meter-library-drawer{width:calc(100% - 30px)}}
+    @media(max-width:480px){.meter-library-launcher{padding-inline:10px}.meter-library-drawer{width:calc(100% - 20px)}.meter-library-toggle{min-height:42px;padding:5px 9px}.meter-library-toggle-icon{width:30px;height:30px;flex-basis:30px}}
 </style>
 </head>
 <body>
@@ -110,6 +126,21 @@
     <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الرئيسية</a><a href="#analysis-results">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a><a href="#broken-detector">كاشف الكسر والخلل</a><a href="#meter-library">مكتبة العروض</a><a href="#prosody-jigsaw">لعبة البحور</a></nav>
     <div class="nav-actions"><a class="nav-action" href="../index.html">الرئيسية</a><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
   </div></header>
+  <div class="meter-library-launcher">
+    <button id="meter-library-toggle" class="meter-library-toggle" type="button" aria-expanded="false" aria-controls="meter-library" aria-label="فتح موسوعة البحور الستة عشر" title="فتح موسوعة البحور الستة عشر">
+      <span class="meter-library-toggle-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v17H7a2.5 2.5 0 0 0-2.5 2V5.5Z"/><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3v17a2.5 2.5 0 0 0-2.5 2"/><path d="M9.5 7h6M9.5 10.5h6"/></svg>
+      </span>
+      <span class="meter-library-toggle-copy"><strong>البحور الستة عشر</strong><small>الموسوعة العروضية الرسمية</small></span>
+      <svg class="meter-library-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+    </button>
+  </div>
+  <section class="card meter-library-drawer" id="meter-library" aria-label="موسوعة البحور الشعرية الستة عشر" hidden>
+    <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>موسوعة البحور والميزان</h2></div>
+    <div class="library-tools"><input id="meter-search" class="library-search" type="search" placeholder="ابحث عن بحر أو تفعيلة..." aria-label="البحث في البحور والتفاعيل"></div>
+    <div id="meter-library-grid" class="library-grid"></div>
+    <p id="meter-voice-status" class="voice-local-note">التسجيلات المضافة تُحفظ على هذا الجهاز فقط. تغيير النبرة يغيّر سرعة الإنشاد قليلًا.</p>
+  </section>
   <section class="hero live-weight-hero" aria-label="الوزن المباشر">
       <div class="hero-content live-weight-panel">
         <div class="live-weight-head">
@@ -179,7 +210,7 @@
         </div>
         <div id="meter-candidates" class="candidate-list"></div>
       </section>
-      <section class="card" id="meter-library"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>موسوعة البحور والميزان</h2></div><div class="library-tools"><input id="meter-search" class="library-search" type="search" placeholder="ابحث عن بحر أو تفعيلة..." aria-label="البحث في البحور والتفاعيل"></div><div id="meter-library-grid" class="library-grid"></div><p id="meter-voice-status" class="voice-local-note">التسجيلات المضافة تُحفظ على هذا الجهاز فقط. تغيير النبرة يغيّر سرعة الإنشاد قليلًا.</p></section>
+
       <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⌘</span>أدوات التحليل</h2></div><div class="tool-links"><a class="tool-link" href="#meter-library"><span>موسوعة البحور والتفاعيل</span><span>←</span></a><a class="tool-link" href="#broken-detector"><span>مراجعة مواضع الاختلاف</span><span>←</span></a><a class="tool-link" href="#scansion-summary"><span>التقطيع العروضي</span><span>←</span></a></div></section>
     </aside>
   </main>
@@ -188,7 +219,7 @@
           <div class="jigsaw-brandline"><span class="jigsaw-brand-emblem" aria-hidden="true">📖</span><div class="jigsaw-brand-copy"><span class="jigsaw-eyebrow">لعبة تنسيق التقطيعات العروضية</span><h2 id="jigsaw-title" class="jigsaw-game-title">ميزان أنوار للعروض</h2><p class="jigsaw-game-description">رتّب قطع الصدر والعجز، وتعلّم صور البحور لوحةً بعد لوحة.</p></div></div>
           <div class="jigsaw-player-rank" aria-label="مستواك ونقاطك"><strong>مستواك</strong><b id="jigsaw-rank">طالب مجتهد</b><span class="jigsaw-player-trophy" aria-hidden="true">🏆</span></div>
         </header>
-        <div class="jigsaw-instruction"><span class="jigsaw-instruction-icon" aria-hidden="true">💡</span><strong>اسحب القطع بإصبعك أو بالفأرة إلى مواضعها الصحيحة في الصدر والعجز</strong><button id="jigsaw-toggle-levels" class="jigsaw-levels-toggle" type="button" aria-expanded="false" aria-controls="jigsaw-levels">استعراض البحور الستة عشر</button></div>
+        <div class="jigsaw-instruction"><span class="jigsaw-instruction-icon" aria-hidden="true">💡</span><strong>انقر على القطعة لاختيارها، ثم انقر الخانة التي تريد ملأها، أو اسحبها مباشرةً.</strong><button id="jigsaw-toggle-levels" class="jigsaw-levels-toggle" type="button" aria-expanded="false" aria-controls="jigsaw-levels">استعراض البحور الستة عشر</button></div>
         <div class="jigsaw-levels" id="jigsaw-levels" hidden aria-label="بطاقات أحجية البحور الشعرية الستة عشر"></div>
         <footer class="jigsaw-game-progress"><a class="jigsaw-home-link" href="../index.html"><span aria-hidden="true">⌂</span> الرئيسية</a><div class="jigsaw-progress-center"><strong id="jigsaw-progress-text">أكمل التقطيع بدقة</strong><div class="jigsaw-progress-track"><div id="jigsaw-progress-fill" class="jigsaw-progress-fill"></div></div></div><div class="jigsaw-progress-score" aria-label="نقاطك"><span aria-hidden="true">⭐</span><strong id="jigsaw-score">0</strong><small id="jigsaw-completed">0 / 16</small></div></footer>
         <p id="jigsaw-rank-note" class="jigsaw-rank-note">تُحفظ نقاطك وإنجازاتك محليًا على هذا الجهاز.</p>
