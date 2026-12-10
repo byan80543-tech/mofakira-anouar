@@ -1,5 +1,6 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
+import { getMeterRuleLicense } from "./anwar-meter-grammar.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
 export const JIGSAW_LEVEL_KEYS = Object.freeze([
@@ -97,6 +98,12 @@ function resolveJigsawEnding(meter, baseFoot, side) {
     throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
   }
 
+  const license = preferredRule
+    ? getMeterRuleLicense(meter.key, side, baseFoot.footKey, preferredRule)
+    : null;
+  if (preferredRule && !license) {
+    throw new Error("قاعدة النهاية غير مرخصة لهذا البحر والموضع: " + meter.key + " / " + side + " / " + preferredRule);
+  }
   const pattern = preferredRule
     ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
     : baseFoot.pattern;
@@ -126,8 +133,17 @@ function assertJigsawLevelSource(level, meter) {
       normalizeFootName(item.output) === normalizeFootName(ending.name)
       && (item.rule || "سالمة") === ending.cadenceRule
     );
-    if (!supported || !/^[01]+$/u.test(ending.pattern || "")) {
-      throw new Error("فشل فحص التفعيلة الختامية في بحر " + meter.key + " (" + side + ").");
+    const baseFoot = FOOT_CATALOG[ending.footKey];
+    const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
+    const expectedPattern = preferredRule
+      ? deriveJigsawEndingPattern(baseFoot?.pattern || "", preferredRule)
+      : baseFoot?.pattern;
+    const licenseValid = !preferredRule
+      || Boolean(getMeterRuleLicense(meter.key, side, ending.footKey, preferredRule));
+    if (!supported || !licenseValid
+        || !/^[01]+$/u.test(ending.pattern || "")
+        || ending.pattern !== expectedPattern) {
+      throw new Error("فشل فحص الاسم أو التقطيع أو الترخيص في نهاية بحر " + meter.key + " (" + side + ").");
     }
     if (ending.sourceEvidenceIds?.join("|") !== source.evidenceIds.join("|")) {
       throw new Error("انقطعت إحالة المصدر عن نهاية بحر " + meter.key + ".");
