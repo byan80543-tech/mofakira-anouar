@@ -116,7 +116,7 @@ test("أحكام الصح والخطأ بيانات مستقلة ذات عبار
 
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js"/u);
+  assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261210-canonical-guard"/u);
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
