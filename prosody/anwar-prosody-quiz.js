@@ -294,7 +294,9 @@ function mountProsodyQuiz() {
     host.append(progress);
     const board=make("section","prosody-game-match-board");
     const patterns=make("div","prosody-game-match-patterns");
-    for(const item of challenges){
+    // Deliberately reverse the pattern bank so matching cannot be solved by
+    // pairing the same row position in the two columns.
+    for(const item of [...challenges].reverse()){
       const matched=state.matchDoneIds.has(item.id);
       const button=make("button","prosody-game-match-pattern"+(matched?" is-matched":""));
       button.type="button";button.dataset.matchPattern=item.id;button.disabled=matched;
