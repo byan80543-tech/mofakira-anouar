@@ -1,4 +1,4 @@
-/* v494 refreshes the prosody game after separating arud and darb templates, enabling pointer drag, and hiding the level catalogue by default.
+/* v495 moves the official meter catalogue behind its own launcher and adds tap-to-place interaction to the prosody game.
  * v493 refreshes the full-width sixteen-card jigsaw layout and keeps the offline shell coherent after isolating meter execution handlers and updating the scanner.
  * v486 refreshes the offline shell after full Ramal scansion and source evidence corrections.
  * v485 refreshes the offline shell after the full Ramal source matrix, maqsur naming and tasri witness correction.
@@ -93,7 +93,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v494';
+const CACHE_NAME='anwar-shell-2026-12-10-v495';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
