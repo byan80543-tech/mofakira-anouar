@@ -141,6 +141,10 @@ test("the letter guide is replaced by an independent sixteen-level jigsaw",async
   assert.ok(html.includes('id="jigsaw-progress-fill"'));
   assert.doesNotMatch(html,/id="jigsaw-active-mode"|class="jigsaw-workspace"/u);
  assert.doesNotMatch(html,/class="letter-learning"/u);
+ const workspaceEnd=html.indexOf("</main>");
+ assert.ok(html.indexOf('id="prosody-jigsaw"')>workspaceEnd,"the jigsaw occupies full width outside the split analyzer workspace");
+ assert.ok(html.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));
+
  assert.ok(learning.includes('unit.reason === "tanween-nun"'));
  assert.ok(learning.includes("isSilentPluralAlif"));
 });

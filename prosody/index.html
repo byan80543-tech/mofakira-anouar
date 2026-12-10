@@ -57,7 +57,7 @@
 
   
     
-    .jigsaw-game{overflow:visible;border:1px solid #d8e6dc;border-radius:24px;background:linear-gradient(180deg,#fff 0%,#fbfdfb 68%,#f4f8f1 100%);box-shadow:0 13px 36px rgba(17,75,55,.09)}
+    .jigsaw-game{width:min(1440px,calc(100% - 36px));margin:26px auto 38px;overflow:visible;border:1px solid #d8e6dc;border-radius:24px;background:linear-gradient(180deg,#fff 0%,#fbfdfb 68%,#f4f8f1 100%);box-shadow:0 13px 36px rgba(17,75,55,.09)}
     .jigsaw-game-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:20px 22px 16px;border-bottom:1px solid #e7eee8;background:radial-gradient(circle at 8% 10%,rgba(214,177,83,.17),transparent 30%),linear-gradient(110deg,#f4f8f2,#fff 58%,#fbf5e8)}
     .jigsaw-brandline{display:flex;align-items:center;gap:13px;min-width:0}.jigsaw-brand-emblem{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border:1px solid #d7e4d5;border-radius:17px;background:linear-gradient(145deg,#fff,#eef7ed);color:#b8892e;font-size:1.9rem;box-shadow:0 4px 12px rgba(49,85,52,.08)}
     .jigsaw-brand-copy{min-width:0}.jigsaw-eyebrow{display:block;margin-bottom:4px;color:#99772e;font-size:.73rem;font-weight:850}.jigsaw-game-title{margin:0;color:#104c3d;font-size:clamp(1.25rem,2.5vw,1.85rem);font-weight:900;letter-spacing:-.02em}.jigsaw-game-description{margin:5px 0 0;color:#6d7d73;font-size:.86rem;line-height:1.8}
@@ -83,6 +83,17 @@
     @media(max-width:1050px){.jigsaw-levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}}
     @media(max-width:680px){.jigsaw-game-header{grid-template-columns:1fr;padding:15px 13px}.jigsaw-brand-emblem{width:48px;height:48px;flex-basis:48px}.jigsaw-player-rank{width:100%;min-width:0;grid-template-columns:auto 1fr auto}.jigsaw-player-rank strong,.jigsaw-player-rank b{grid-column:2}.jigsaw-player-trophy{grid-column:3;grid-row:1/3}.jigsaw-instruction{margin:10px 11px 13px;padding:8px 10px}.jigsaw-instruction-icon{width:36px;height:36px;flex-basis:36px}.jigsaw-levels{grid-template-columns:1fr;gap:11px;padding-inline:11px}.jigsaw-card{padding:10px}.jigsaw-board-row{grid-template-columns:28px minmax(0,1fr)}.jigsaw-slot,.jigsaw-piece{min-height:70px}.jigsaw-piece-main{font-size:clamp(.78rem,3.3vw,1rem)}.jigsaw-piece-sub{font-size:.65rem}.jigsaw-game-progress{grid-template-columns:auto minmax(0,1fr);gap:9px;padding:9px 10px}.jigsaw-progress-center{grid-column:2;grid-row:1}.jigsaw-progress-center strong{font-size:.68rem}.jigsaw-progress-score{display:none}.jigsaw-home-link{grid-column:1;grid-row:1;padding:8px 9px;font-size:.72rem}}
     @media(prefers-reduced-motion:reduce){.jigsaw-card,.jigsaw-piece,.jigsaw-progress-fill{transition:none}}
+
+
+    .jigsaw-card.theme-parchment .jigsaw-board{background-image:radial-gradient(ellipse at 6% 98%,rgba(183,126,68,.28) 0 17%,transparent 18%),radial-gradient(ellipse at 95% 92%,rgba(210,171,104,.25) 0 22%,transparent 23%),linear-gradient(180deg,#d8e9f6 0%,#fff6df 53%,#ead2a6 100%)}
+    .jigsaw-card.theme-desert .jigsaw-board{background-image:radial-gradient(ellipse at 12% 100%,rgba(71,132,67,.22) 0 13%,transparent 14%),radial-gradient(ellipse at 88% 100%,rgba(177,133,62,.28) 0 20%,transparent 21%),linear-gradient(180deg,#b8def2 0%,#fff0c8 57%,#d9ad70 100%)}
+    .jigsaw-card.theme-sea .jigsaw-board{background-image:repeating-linear-gradient(168deg,transparent 0 13px,rgba(255,255,255,.26) 14px 15px,transparent 16px 23px),linear-gradient(180deg,#a9d4f0 0%,#c5e2f0 42%,#3f9cc9 43%,#16688e 100%)}
+    .jigsaw-card.theme-oasis .jigsaw-board{background-image:radial-gradient(ellipse at 8% 100%,rgba(42,120,74,.3) 0 16%,transparent 17%),radial-gradient(ellipse at 95% 100%,rgba(77,139,77,.24) 0 18%,transparent 19%),linear-gradient(180deg,#c9e8ec 0%,#f7f1d9 57%,#c8d8a0 100%)}
+    .jigsaw-card.theme-sunset .jigsaw-board{background-image:radial-gradient(circle at 79% 18%,rgba(255,224,154,.68) 0 10%,transparent 11%),linear-gradient(160deg,#8a79c8 0%,#e0a3ae 48%,#f6d09b 74%,#ba825b 100%)}
+    .jigsaw-card.theme-royal .jigsaw-board{background-image:radial-gradient(ellipse at 82% 75%,rgba(70,145,147,.22) 0 22%,transparent 23%),linear-gradient(180deg,#b5ddec 0%,#e8e7d1 54%,#b8d2bc 100%)}
+    .jigsaw-piece{background:linear-gradient(145deg,rgba(255,255,255,.91),color-mix(in srgb,var(--accent-soft),transparent 20%) 72%,rgba(255,255,255,.88))}
+    .jigsaw-piece:nth-child(odd){background:linear-gradient(145deg,rgba(255,255,255,.9),color-mix(in srgb,var(--accent-soft),transparent 15%) 85%)}
+    @media(max-width:680px){.jigsaw-game{width:calc(100% - 16px);margin:17px auto 28px}}
 
 </style>
 </head>
@@ -149,17 +160,7 @@
       <section class="card diagnostic-summary" id="broken-detector"><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
       <section id="analysis-results" class="result-list" aria-live="polite" aria-atomic="false"><div class="card empty-state">أدخل بيتا أو قصيدة ثم اختر «فحص الميزان والكسر» لعرض التقطيع والتحليل والشواهد.</div></section>
       
-      <section id="prosody-jigsaw" class="card jigsaw-game" aria-labelledby="jigsaw-title">
-        <header class="jigsaw-game-header">
-          <div class="jigsaw-brandline"><span class="jigsaw-brand-emblem" aria-hidden="true">📖</span><div class="jigsaw-brand-copy"><span class="jigsaw-eyebrow">لعبة تنسيق التقطيعات العروضية</span><h2 id="jigsaw-title" class="jigsaw-game-title">ميزان أنوار للعروض</h2><p class="jigsaw-game-description">رتّب قطع الصدر والعجز، وتعلّم صور البحور لوحةً بعد لوحة.</p></div></div>
-          <div class="jigsaw-player-rank" aria-label="مستواك ونقاطك"><strong>مستواك</strong><b id="jigsaw-rank">طالب مجتهد</b><span class="jigsaw-player-trophy" aria-hidden="true">🏆</span></div>
-        </header>
-        <div class="jigsaw-instruction"><span class="jigsaw-instruction-icon" aria-hidden="true">💡</span><strong>أعد ترتيب قطع اللوحة لتكوين التقطيع الصحيح لكل بحر</strong></div>
-        <div class="jigsaw-levels" id="jigsaw-levels" aria-label="بطاقات أحجية البحور الشعرية الستة عشر"></div>
-        <footer class="jigsaw-game-progress"><a class="jigsaw-home-link" href="../index.html"><span aria-hidden="true">⌂</span> الرئيسية</a><div class="jigsaw-progress-center"><strong id="jigsaw-progress-text">أكمل التقطيع بدقة</strong><div class="jigsaw-progress-track"><div id="jigsaw-progress-fill" class="jigsaw-progress-fill"></div></div></div><div class="jigsaw-progress-score" aria-label="نقاطك"><span aria-hidden="true">⭐</span><strong id="jigsaw-score">0</strong><small id="jigsaw-completed">0 / 16</small></div></footer>
-        <p id="jigsaw-rank-note" class="jigsaw-rank-note">تُحفظ نقاطك وإنجازاتك محليًا على هذا الجهاز.</p>
-      </section>
-
+      
     </section>
     <aside class="side-column" aria-label="المؤشرات ومكتبة العروض">
       <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">◈</span>مؤشرات الإيقاع والوزن</h2></div>
@@ -175,6 +176,17 @@
       <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⌘</span>أدوات التحليل</h2></div><div class="tool-links"><a class="tool-link" href="#meter-library"><span>موسوعة البحور والتفاعيل</span><span>←</span></a><a class="tool-link" href="#broken-detector"><span>مراجعة مواضع الاختلاف</span><span>←</span></a><a class="tool-link" href="#scansion-summary"><span>التقطيع العروضي</span><span>←</span></a></div></section>
     </aside>
   </main>
+  <section id="prosody-jigsaw" class="card jigsaw-game" aria-labelledby="jigsaw-title">
+        <header class="jigsaw-game-header">
+          <div class="jigsaw-brandline"><span class="jigsaw-brand-emblem" aria-hidden="true">📖</span><div class="jigsaw-brand-copy"><span class="jigsaw-eyebrow">لعبة تنسيق التقطيعات العروضية</span><h2 id="jigsaw-title" class="jigsaw-game-title">ميزان أنوار للعروض</h2><p class="jigsaw-game-description">رتّب قطع الصدر والعجز، وتعلّم صور البحور لوحةً بعد لوحة.</p></div></div>
+          <div class="jigsaw-player-rank" aria-label="مستواك ونقاطك"><strong>مستواك</strong><b id="jigsaw-rank">طالب مجتهد</b><span class="jigsaw-player-trophy" aria-hidden="true">🏆</span></div>
+        </header>
+        <div class="jigsaw-instruction"><span class="jigsaw-instruction-icon" aria-hidden="true">💡</span><strong>أعد ترتيب قطع اللوحة لتكوين التقطيع الصحيح لكل بحر</strong></div>
+        <div class="jigsaw-levels" id="jigsaw-levels" aria-label="بطاقات أحجية البحور الشعرية الستة عشر"></div>
+        <footer class="jigsaw-game-progress"><a class="jigsaw-home-link" href="../index.html"><span aria-hidden="true">⌂</span> الرئيسية</a><div class="jigsaw-progress-center"><strong id="jigsaw-progress-text">أكمل التقطيع بدقة</strong><div class="jigsaw-progress-track"><div id="jigsaw-progress-fill" class="jigsaw-progress-fill"></div></div></div><div class="jigsaw-progress-score" aria-label="نقاطك"><span aria-hidden="true">⭐</span><strong id="jigsaw-score">0</strong><small id="jigsaw-completed">0 / 16</small></div></footer>
+        <p id="jigsaw-rank-note" class="jigsaw-rank-note">تُحفظ نقاطك وإنجازاتك محليًا على هذا الجهاز.</p>
+      </section>
+
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js"></script>
