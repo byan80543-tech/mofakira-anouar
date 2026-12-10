@@ -21,7 +21,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /aria-controls="meter-library"/u);
   assert.match(html, /id="meter-library"[^>]*hidden/u);
   assert.match(html, /id="analysis-output" class="analysis-output" hidden/u);
-  assert.match(html, /class="indicators-disclosure"/u);
+  assert.match(html, /class="card indicators-disclosure"/u);
   assert.match(html, /class="input-help"/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
   assert.doesNotMatch(html, /بيت جديد/u);
