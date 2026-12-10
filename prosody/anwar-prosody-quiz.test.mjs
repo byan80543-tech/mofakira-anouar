@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
-import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
   assert.equal(PROSODY_QUIZ_STAGES.length,4);
@@ -31,13 +32,18 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,7);
+  assert.equal(PROSODY_GAME_MODES.length,8);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,[6,7,8,9,10,11,12,13,14,15]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[16,17,18,19,20]);
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,[]);
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[]);
+  assert.equal(getProsodyGameMode("structures").kind,"classify");
+  assert.equal(getProsodyGameMode("feet").kind,"match");
   assert.equal(getProsodyGameMode("true-false").kind,"true-false");
+  assert.deepEqual(getProsodyGameMode("true-false").questionIds,[1,2,3,4,5,6,7,8,9,10]);
+  assert.equal(getProsodyGameMode("jigsaw").kind,"jigsaw");
+  assert.deepEqual(getProsodyGameMode("jigsaw").questionIds,[]);
 });
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
   assert.equal(PROSODY_GAME_SOURCES.length,7);
@@ -54,7 +60,13 @@ test("نمطا التركيب والشبكة مستقلان عن مسار الأ
 });
 
 test("كل تركيب هندسي يساوي تسلسل أجزائه العروضية دون زيادة أو نقص", () => {
-  assert.equal(PROSODY_GAME_COMPONENTS.length,4);
+  assert.equal(PROSODY_GAME_COMPONENTS.length,6);
+  const fasilaSughra=PROSODY_GAME_COMPONENTS.find(item=>item.id==="fasila-sughra");
+  const fasilaKubra=PROSODY_GAME_COMPONENTS.find(item=>item.id==="fasila-kubra");
+  assert.equal(fasilaSughra.family,"فاصلة");
+  assert.deepEqual(fasilaSughra.pattern,["/","/","/","o"]);
+  assert.equal(fasilaKubra.family,"فاصلة");
+  assert.deepEqual(fasilaKubra.pattern,["/","/","/","/","o"]);
   assert.equal(PROSODY_GAME_BUILD_CHALLENGES.length,6);
   for (const challenge of PROSODY_GAME_BUILD_CHALLENGES) {
     const composed=challenge.order.flatMap(id=>{
@@ -86,4 +98,38 @@ test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة ال
   assert.equal(new Set(sourceIds).size,7);
   assert.ok(PROSODY_GAME_SOURCES.some(item=>item.status==="بانتظار الإدخال"));
   assert.ok(PROSODY_GAME_SOURCES.some(item=>item.status==="النص متاح — الدراسة لم تبدأ"));
+});
+
+test("أحكام الصح والخطأ بيانات مستقلة ذات عبارات وإجابات وتعليلات صريحة", () => {
+  assert.equal(PROSODY_GAME_TRUE_FALSE.length,10);
+  assert.deepEqual(PROSODY_GAME_TRUE_FALSE.map(item=>item.id),Array.from({length:10},(_,i)=>i+1));
+  for(const item of PROSODY_GAME_TRUE_FALSE){
+    assert.ok(item.statement && item.explanation,"العبارة والتعليل للسؤال "+item.id);
+    assert.ok(item.correct==="true"||item.correct==="false");
+    assert.ok(item.rhythm.length>0);
+    assert.ok(item.rhythm.every(symbol=>symbol==="/"||symbol==="o"));
+  }
+  assert.equal(PROSODY_GAME_TRUE_FALSE[5].correct,"true");
+  assert.equal(PROSODY_GAME_TRUE_FALSE[6].correct,"true");
+  assert.notEqual(PROSODY_GAME_TRUE_FALSE[5].correct,"false");
+});
+
+test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
+  const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
+  assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js"/u);
+  assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
+  assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
+  assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
+  assert.match(source,/const isCorrect = value === item\.correct/u);
+  assert.doesNotMatch(source,/item\.id % 2/u);
+});
+
+test("لوحة الموسوعة تتضمن حالات الواجهة المستقلة والمحمولة", async () => {
+  const html=await readFile(new URL("index.html",import.meta.url),"utf8");
+  for(const selector of [
+    ".prosody-game-class-bins",".prosody-game-match-board",".jigsaw-levels",
+    ".jigsaw-card",".jigsaw-board-track",".jigsaw-drag-ghost",
+    '#prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats'
+  ]) assert.ok(html.includes(selector),"تنسيق الواجهة: "+selector);
+  assert.ok(html.includes("grid-template-columns:1fr"));
 });
