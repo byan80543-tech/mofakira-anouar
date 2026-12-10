@@ -1,4 +1,4 @@
-/* v501 precaches the independent prosody game atlas and refreshed quiz modes.
+/* v502 refreshes the shell after isolating each prosody game mode's progress.
  * v499 precaches the new independent prosody quiz and refreshes the offline shell.
  * v498 refreshes the offline shell after the final prosody layout and cache-freshness validation.
  * v497 refreshes the offline shell after the results-first prosody layout and deferred dashboard.
@@ -97,7 +97,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v501';
+const CACHE_NAME='anwar-shell-2026-12-10-v502';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
