@@ -127,6 +127,7 @@ test("binary scansion stays on one compact bold line without oversized digit chi
 test("the letter guide is replaced by an independent sixteen-level jigsaw",async()=>{
  const ui=await readFile(new URL("anwar-prosody-ui.js",root),"utf8");
  const html=await readFile(new URL("index.html",root),"utf8");
+ const game=await readFile(new URL("anwar-prosody-jigsaw.js",root),"utf8");
  const learning=await readFile(new URL("anwar-prosody-letter-learning.js",root),"utf8");
  assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
  assert.ok(ui.includes('import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js"'));
@@ -136,7 +137,7 @@ test("the letter guide is replaced by an independent sixteen-level jigsaw",async
  assert.ok(html.includes('id="jigsaw-levels"'));
  assert.ok(html.includes(".jigsaw-card-toggle{"));
   assert.ok(html.includes(".jigsaw-board{"));
-  assert.ok(ui.includes("function renderCard(level)"));
+  assert.ok(game.includes("function renderCard(level)"));
   assert.ok(html.includes('id="jigsaw-progress-fill"'));
   assert.doesNotMatch(html,/id="jigsaw-active-mode"|class="jigsaw-workspace"/u);
  assert.doesNotMatch(html,/class="letter-learning"/u);
