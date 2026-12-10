@@ -70,13 +70,37 @@
     .meter-library-drawer .card-heading{padding:15px 18px 10px}
     @media(max-width:760px){.prosody-icon-tools{padding-inline:15px}.meter-library-drawer{width:calc(100% - 30px)}}
     @media(max-width:480px){.prosody-icon-tools{padding-inline:10px;gap:6px;margin:7px auto 8px}.tool-link{min-height:61px;padding:5px 3px;font-size:.67rem}.tool-link-icon{width:26px;height:26px;flex-basis:26px}.tool-link-icon svg{width:16px;height:16px}.meter-library-drawer{width:calc(100% - 20px)}}
-</style>
+ 
+    /* واجهة التحليل: إظهار النتائج عند توفر تحليل فعلي فقط */
+    .workspace{grid-template-columns:minmax(0,1fr);margin:18px auto 34px;gap:14px}
+    .main-column,.side-column{grid-column:1/-1;gap:14px}
+    .analysis-output[hidden],.diagnostic-summary[hidden]{display:none!important}
+    .input-help{margin:8px 2px 0;color:#819189;font-size:.78rem;line-height:1.7}
+    .input-help summary{width:max-content;max-width:100%;cursor:pointer;color:#60786d;font-weight:700}
+    .input-help p{margin:6px 0 0;padding:8px 10px;border-radius:9px;background:#f6f9f7;color:#718078}
+    .indicators-disclosure>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .indicators-disclosure>summary::-webkit-details-marker{display:none}
+    .indicators-disclosure>summary:after{content:"+";color:#71877c;font-size:1.1rem;font-weight:800}
+    .indicators-disclosure[open]>summary:after{content:"−"}
+    .disclosure-hint{color:#84938b;font-size:.74rem;font-weight:600;margin-inline-start:auto}
+    .prosody-icon-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px auto 9px}
+    .tool-link{min-height:58px;gap:4px;padding:5px 4px}
+    @media(max-width:480px){
+      .workspace{margin:14px auto 27px}
+      .prosody-icon-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px auto 8px}
+      .tool-link{min-height:55px;padding:4px 2px;font-size:.66rem}
+      .tool-link-icon{width:25px;height:25px;flex-basis:25px}
+      .tool-link-icon svg{width:15px;height:15px}
+      .disclosure-hint{font-size:.69rem}
+    }
+
+  </style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
     <a class="brand" href="../index.html" aria-label="العودة إلى مفكرة أنوار"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M9 27h14M7 8h18M16 4l-2 3h4l-2-3Z"/><path d="m8 9-5 9h10L8 9Zm16 0-5 9h10l-5-9ZM3 18c1 3 9 3 10 0M19 18c1 3 9 3 10 0"/><path d="M16 8h-9m9 0h9"/></svg></span><span>ميزان أنوار للعروض</span></a>
-    <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الرئيسية</a><a href="#analysis-results">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a><a href="#broken-detector">كاشف الكسر والخلل</a><a href="#meter-library">مكتبة العروض</a></nav>
-    <div class="nav-actions"><a class="nav-action" href="../index.html">الرئيسية</a><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
+    <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الوزن المباشر</a><a href="#poem-entry">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a></nav>
+    <div class="nav-actions"><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
   </div></header>
   <section class="hero live-weight-hero" aria-label="الوزن المباشر">
       <div class="hero-content live-weight-panel">
@@ -114,9 +138,8 @@
     </section>
   <nav class="prosody-icon-tools" aria-label="أدوات واجهة العروض">
     <button id="meter-library-toggle" class="tool-link tool-link-button" type="button" aria-expanded="false" aria-controls="meter-library" aria-label="فتح موسوعة البحور الرسمية الستة عشر" title="موسوعة البحور الرسمية الستة عشر"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v17H7a2.5 2.5 0 0 0-2.5 2V5.5Z"/><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3v17a2.5 2.5 0 0 0-2.5 2"/><path d="M9.5 7h6M9.5 10.5h6"/></svg></span><span class="tool-link-label">البحور الرسمية</span></button>
-    <a class="tool-link" href="#broken-detector" title="مراجعة مواضع الخلل"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 5h12l-3 4 3 4H6"/></svg></span><span class="tool-link-label">مراجعة الخلل</span></a>
-    <a class="tool-link" href="#scansion-summary" title="التقطيع العروضي"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 3v4M12 10v4M17 17v4"/></svg></span><span class="tool-link-label">التقطيع</span></a>
-    <a class="tool-link" href="#poem-entry" title="إدخال بيت جديد"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16.5-.8 4.3 4.3-.8L19.6 7.9a2.2 2.2 0 0 0-3.1-3.1L4 16.5Z"/><path d="m14.9 6.4 3.1 3.1"/></svg></span><span class="tool-link-label">بيت جديد</span></a>
+    <a class="tool-link" href="#broken-detector" data-analysis-target="#broken-detector" title="تحليل مواضع الخلل"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 5h12l-3 4 3 4H6"/></svg></span><span class="tool-link-label">مراجعة الخلل</span></a>
+    <a class="tool-link" href="#scansion-summary" data-analysis-target="#scansion-summary" title="تحليل التقطيع العروضي"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 3v4M12 10v4M17 17v4"/></svg></span><span class="tool-link-label">التقطيع</span></a>
   </nav>
     <section class="card meter-library-drawer" id="meter-library" aria-label="موسوعة البحور الشعرية الستة عشر" hidden>
     <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>موسوعة البحور والميزان</h2></div>
@@ -128,15 +151,16 @@
   <main class="workspace">
     <section class="main-column" aria-label="تحليل القصيدة">
       <section class="card input-card" id="poem-entry">
-        <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⚖</span>أدخل بيت الشعر أو القصيدة للمعاينة</h2><span class="subtle">تحليل محلي</span></div>
+        <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⚖</span>محلل الأبيات</h2></div>
         <div class="input-body">
           <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="مثال: أَنَا أَنْوَارُ أُومْلِيلِي … بُحُورُ الشِّعْرِ تَعْرِفُنِي"></textarea>
-          <p class="input-hint">افصل الصدر عن العجز بعلامة «…» أو «***» أو «|»، أو اكتب الشطرين في سطرين متتاليين. اترك كل بيت في سطره عند إدخال قصيدة متعددة الأبيات.</p>
+          <details class="input-help"><summary>طريقة إدخال الأبيات</summary><p>افصل الصدر عن العجز بعلامة «…» أو «***» أو «|»، أو اكتب الشطرين في سطرين متتاليين. اترك كل بيت في سطره عند إدخال قصيدة متعددة الأبيات.</p></details>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
         <hr class="input-divider">
         <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
       </section>
+      <section id="analysis-output" class="analysis-output" hidden>
       <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الصدر والعجز.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
       <h2 class="section-label">العروض والتفاعيل</h2>
       <div class="analysis-grid">
@@ -145,25 +169,23 @@
         <section class="card analysis-card"><h3>الروي والقافية</h3><p id="rhyme-note">لم يُجر تحليل مستقل للقافية في هذه المرحلة؛ لن يُعرض حرف روي بالتخمين.</p></section>
         <section class="card analysis-card"><h3>الزحافات والعلل</h3><p id="variation-note">تظهر التغييرات المرخصة فقط عندما يطابق البيت قالبا مسجلا.</p></section>
       </div>
-      <section class="card diagnostic-summary" id="broken-detector"><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
+      <section class="card diagnostic-summary" id="broken-detector" hidden><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
       <section id="analysis-results" class="result-list" aria-live="polite" aria-atomic="false"><div class="card empty-state">أدخل بيتا أو قصيدة ثم اختر «فحص الميزان والكسر» لعرض التقطيع والتحليل والشواهد.</div></section>
+      </section>
       
       
     </section>
-    <aside class="side-column" aria-label="مؤشرات الوزن">
-      <section class="card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">◈</span>مؤشرات الإيقاع والوزن</h2></div>
+    <aside class="side-column" aria-label="تفاصيل مؤشرات الوزن">
+      <details class="card indicators-disclosure">
+        <summary class="card-heading"><h2><span class="heading-icon" aria-hidden="true">◈</span>مؤشرات الإيقاع والوزن</h2><span class="disclosure-hint">تفاصيل التحليل</span></summary>
         <div class="indicator-list">
-          <div class="indicator-row"><span class="indicator-label">الأبيات المدخلة</span><strong id="indicator-verses" class="indicator-value muted">0</strong></div>
+          <div class="indicator-row"><span class="indicator-label">الأبيات المدخلة</span><strong id="indicator-verses" class="indicator-value muted">—</strong></div>
           <div class="indicator-row"><span class="indicator-label">الأبيات المتوافقة مع البحر المحدد</span><strong id="indicator-compatible" class="indicator-value muted">—</strong><div class="indicator-track"><div id="indicator-compatible-fill" class="indicator-fill"></div></div></div>
-          <div class="indicator-row"><span class="indicator-label">حالة التشكيل والتحليل</span><strong id="indicator-readiness" class="indicator-value muted">بانتظار النص</strong></div>
-          <div class="indicator-row"><span class="indicator-label">الإنشاد العروضي</span><strong id="indicator-music" class="indicator-value muted">تسجيلات بشرية</strong></div>
+          <div class="indicator-row"><span class="indicator-label">حالة التشكيل والتحليل</span><strong id="indicator-readiness" class="indicator-value muted">بعد التحليل</strong></div>
         </div>
         <div id="meter-candidates" class="candidate-list"></div>
-      </section>
-
-
-    </aside>
-  </main>
+      </details>
+    </aside>  </main>
 
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
