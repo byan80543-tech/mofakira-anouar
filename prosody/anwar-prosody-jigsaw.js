@@ -218,7 +218,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     button.disabled = disabled;
     button.setAttribute("aria-pressed", selected ? "true" : "false");
     button.setAttribute("aria-label", piece.name + "، الرمز " + piece.pattern
-      + (piece.isDistractor ? "، قطعة مشتتة" : "") + "؛ اسحبها إلى موضعها الصحيح.");
+      + (piece.isDistractor ? "، قطعة مشتتة" : "") + "؛ انقر لاختيارها ثم انقر الخانة، أو اسحبها إلى موضعها الصحيح.");
     button.append(
       createElement("strong", "jigsaw-piece-main", mode === "binary" ? piece.pattern : piece.name),
       createElement("small", "jigsaw-piece-sub", mode === "binary" ? piece.name : piece.pattern)
@@ -474,15 +474,33 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
   nodes["jigsaw-levels"].addEventListener("pointerdown", event => {
     if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
-    const piece = event.target instanceof Element ? event.target.closest("[data-piece-id]") : null;
-    const card = piece?.closest(".jigsaw-card");
-    if (!piece || !card || piece.disabled || event.target.closest("[data-action]")) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || target.closest("[data-action]")) return;
+    const piece = target.closest("[data-piece-id]");
+    const slot = target.closest("[data-slot-index]");
+    const card = (piece || slot)?.closest(".jigsaw-card");
+    if (!card) return;
     const key = card.dataset.levelKey;
     const state = states.get(key);
-    if (!state || state.puzzle.solved) return;
+    const level = levels.find(item => item.key === key);
+    if (!state || !level || state.puzzle.solved) return;
+
+    // A tap on an empty slot places the already selected piece immediately.
+    if (!piece) {
+      if (slot && state.puzzle.selectedId) {
+        event.preventDefault();
+        placeSelected(level, Number(slot.dataset.slotIndex));
+        renderOne(key);
+      }
+      return;
+    }
+    if (piece.disabled) return;
 
     event.preventDefault();
-    activePointerDrag = { pointerId: event.pointerId, levelKey: key, pieceId: piece.dataset.pieceId };
+    activePointerDrag = {
+      pointerId: event.pointerId, levelKey: key, pieceId: piece.dataset.pieceId,
+      startX: event.clientX, startY: event.clientY, moved: false
+    };
     piece.classList.add("is-dragging");
     dragGhost = piece.cloneNode(true);
     dragGhost.classList.add("jigsaw-drag-ghost");
@@ -500,6 +518,12 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
   nodes["jigsaw-levels"].addEventListener("pointermove", event => {
     if (!activePointerDrag || event.pointerId !== activePointerDrag.pointerId) return;
+    if (!activePointerDrag.moved) {
+      const dx = event.clientX - activePointerDrag.startX;
+      const dy = event.clientY - activePointerDrag.startY;
+      if (Math.hypot(dx, dy) < 8) return;
+      activePointerDrag.moved = true;
+    }
     event.preventDefault();
     if (dragGhost) {
       dragGhost.style.left = event.clientX + "px";
@@ -528,7 +552,25 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const piece = nodes["jigsaw-levels"].querySelector('[data-piece-id="' + drag.pieceId + '"]');
     piece?.classList.remove("is-dragging");
     clearPointerDrag();
-    if (!validSlot || !state || !level || state.puzzle.solved) return;
+    if (!state || !level || state.puzzle.solved) return;
+
+    // A short tap selects a piece. Tapping an occupied slot with a selection swaps it.
+    if (!drag.moved) {
+      if (!shouldDrop) return;
+      const tappedSlot = piece?.closest("[data-slot-index]");
+      if (tappedSlot && state.puzzle.selectedId && state.puzzle.selectedId !== drag.pieceId) {
+        placeSelected(level, Number(tappedSlot.dataset.slotIndex));
+      } else {
+        state.puzzle.selectedId = state.puzzle.selectedId === drag.pieceId ? null : drag.pieceId;
+        setFeedback(level.key, state.puzzle.selectedId
+          ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
+          : "أُلغيت إشارة القطعة.");
+      }
+      renderOne(level.key);
+      return;
+    }
+
+    if (!shouldDrop || !validSlot) return;
     state.puzzle.selectedId = drag.pieceId;
     placeSelected(level, Number(validSlot.dataset.slotIndex));
     renderOne(level.key);
