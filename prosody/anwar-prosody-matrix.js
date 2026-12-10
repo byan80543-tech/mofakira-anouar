@@ -53,18 +53,44 @@ export function getMatrixFootChallenges() {
   })).filter(item => /^[01]+$/.test(item.pattern));
 }
 
+export function formatMatrixPatternForArabic(pattern) {
+  return Array.from(String(pattern ?? "")).reverse().join("");
+}
+
 export function getMatrixMeterChallenges() {
   return METER_CATALOG
     .filter(meter => meter && meter.key && !meter.key.includes("-"))
-    .map(meter => ({
-      key: meter.key,
-      name: meter.name,
-      feet: (meter.feet || []).map((key, index) => {
+    .map(meter => {
+      const feet = (meter.feet || []).map((key, index) => {
         const foot = FOOT_CATALOG[key];
         return foot ? { id: key + "-" + index, key, name: foot.name, pattern: String(foot.pattern || "") } : null;
-      })
-    }))
-    .filter(meter => meter.name && meter.feet.length > 0 && meter.feet.every(foot => foot && /^[01]+$/.test(foot.pattern)));
+      });
+      const makeHemistich = side => feet.map((foot, index) => {
+        if (!foot) return null;
+        const isBasitEnding = meter.key === "basit"
+          && index === feet.length - 1
+          && foot.key === "failun";
+        return {
+          ...foot,
+          name: isBasitEnding ? "فَعِلُنْ" : foot.name,
+          pattern: isBasitEnding ? "1110" : foot.pattern,
+          rule: isBasitEnding ? "الخبن" : "سالمة",
+          side,
+          position: index
+        };
+      });
+      return {
+        key: meter.key,
+        name: meter.name,
+        feet,
+        sadrFeet: makeHemistich("sadr"),
+        ajuzFeet: makeHemistich("ajuz")
+      };
+    })
+    .filter(meter => meter.name && meter.feet.length > 0
+      && meter.feet.every(foot => foot && /^[01]+$/.test(foot.pattern))
+      && meter.sadrFeet.every(foot => foot && /^[01]+$/.test(foot.pattern))
+      && meter.ajuzFeet.every(foot => foot && /^[01]+$/.test(foot.pattern)));
 }
 
 function shuffle(items, random = Math.random) {
@@ -133,8 +159,15 @@ export function mountProsodyMatrix(root) {
 
   function prepareMeter() {
     const item = meters[state.meterIndex % meters.length];
-    state.meterBank = shuffle(item.feet.map((foot, index) => ({ ...foot, id: foot.key + "-" + index })));
-    state.meterDraft = Array(item.feet.length).fill(null);
+    const targets = [
+      ...item.sadrFeet.map((foot, index) => ({ ...foot, slotIndex: index })),
+      ...item.ajuzFeet.map((foot, index) => ({ ...foot, slotIndex: item.sadrFeet.length + index }))
+    ];
+    state.meterBank = shuffle(targets.map((foot, index) => ({
+      ...foot,
+      id: foot.side + "-" + foot.key + "-" + index
+    })));
+    state.meterDraft = Array(targets.length).fill(null);
     state.meterSelected = null;
     state.meterSolved = false;
     state.feedback = "";
@@ -279,7 +312,7 @@ export function mountProsodyMatrix(root) {
     content.append(actions);
     if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
     if (state.footSolved) {
-      content.append(node("div", "matrix-solved-pattern", item.name + " · " + item.pattern));
+      content.append(node("div", "matrix-solved-pattern", item.name + " · " + formatMatrixPatternForArabic(item.pattern)));
       content.append(action("التفعيلة التالية", "matrix-primary", "matrixNextFoot", "1"));
     }
     return content;
@@ -293,13 +326,26 @@ export function mountProsodyMatrix(root) {
     const item = meters[state.meterIndex % meters.length];
     const content = node("section", "matrix-guided");
     content.append(node("div", "matrix-guided-name", item.name));
-    const row = node("div", "matrix-meter-row");
-    item.feet.forEach(foot => {
-      const card = node("div", "matrix-meter-foot");
-      card.append(node("b", "", foot.name), node("small", "", foot.pattern));
-      row.append(card);
-    });
-    content.append(row, node("p", "matrix-guided-note", "هذه صورة التفعيلات المسجلة للبحر في كتالوج العروض؛ لا تُضاف إليها تغييرات غير مرخصة."));
+    const rows = [
+      { label: "الصدر", feet: item.sadrFeet },
+      { label: "العجز", feet: item.ajuzFeet }
+    ];
+    for (const side of rows) {
+      const line = node("section", "matrix-guided-meter-side");
+      line.append(node("strong", "matrix-meter-side-label", side.label));
+      const row = node("div", "matrix-meter-row");
+      side.feet.forEach(foot => {
+        const card = node("div", "matrix-meter-foot");
+        card.append(node("b", "", foot.name), node("small", "", formatMatrixPatternForArabic(foot.pattern)));
+        row.append(card);
+      });
+      line.append(row);
+      content.append(line);
+    }
+    const note = item.key === "basit"
+      ? "نهاية الصدر ونهاية العجز: فَعِلُنْ المخبونة، لا فاعلن السالمة."
+      : "ترتيب التفعيلات معروض في شطري البيت.";
+    content.append(node("p", "matrix-guided-note", note));
     content.append(action("التالي", "matrix-primary", "matrixGuideMeterNext", "1"));
     return content;
   }
@@ -308,20 +354,31 @@ export function mountProsodyMatrix(root) {
     const item = meters[state.meterIndex % meters.length];
     const content = node("section", "matrix-build-stage");
     content.append(node("div", "matrix-build-target", item.name));
-    const slots = node("div", "matrix-meter-slots");
-    state.meterDraft.forEach((pieceId, index) => {
-      const piece = state.meterBank.find(partItem => partItem.id === pieceId);
-      const button = action(piece ? piece.name : "…", "matrix-meter-slot" + (piece ? " is-filled" : ""),
-        "matrixMeterSlot", index);
-      button.setAttribute("aria-label", "موضع التفعيلة " + (index + 1).toLocaleString("ar"));
-      slots.append(button);
-    });
-    content.append(slots);
+    const sides = [
+      { key: "sadr", label: "الصدر", feet: item.sadrFeet, offset: 0 },
+      { key: "ajuz", label: "العجز", feet: item.ajuzFeet, offset: item.sadrFeet.length }
+    ];
+    for (const side of sides) {
+      const group = node("section", "matrix-meter-side");
+      group.append(node("strong", "matrix-meter-side-label", side.label));
+      const slots = node("div", "matrix-meter-slots");
+      side.feet.forEach((foot, index) => {
+        const slotIndex = side.offset + index;
+        const pieceId = state.meterDraft[slotIndex];
+        const piece = state.meterBank.find(partItem => partItem.id === pieceId);
+        const button = action(piece ? piece.name : "…", "matrix-meter-slot" + (piece ? " is-filled" : ""),
+          "matrixMeterSlot", slotIndex);
+        button.setAttribute("aria-label", side.label + "، موضع التفعيلة " + (index + 1).toLocaleString("ar"));
+        slots.append(button);
+      });
+      group.append(slots);
+      content.append(group);
+    }
     const bank = node("div", "matrix-meter-bank");
     state.meterBank.filter(piece => !state.meterDraft.includes(piece.id)).forEach(piece => {
       const button = action("", "matrix-meter-piece" + (state.meterSelected === piece.id ? " is-selected" : ""),
         "matrixMeterPiece", piece.id);
-      button.append(node("b", "", piece.name), node("small", "", piece.pattern));
+      button.append(node("b", "", piece.name), node("small", "", formatMatrixPatternForArabic(piece.pattern)));
       bank.append(button);
     });
     content.append(bank);
@@ -331,8 +388,16 @@ export function mountProsodyMatrix(root) {
     content.append(actions);
     if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
     if (state.meterSolved) {
-      content.append(node("div", "matrix-solved-pattern", item.feet.map(foot => foot.pattern).join("  ·  ")));
-      content.append(action("البحر التالي", "matrix-primary", "matrixNextMeter", "1"));
+      const result = node("div", "matrix-solved-lines");
+      for (const side of sides) {
+        const line = node("div", "matrix-solved-line");
+        line.append(
+          node("strong", "matrix-solved-side", side.label),
+          node("code", "matrix-solved-pattern", side.feet.map(foot => formatMatrixPatternForArabic(foot.pattern)).reverse().join(" · "))
+        );
+        result.append(line);
+      }
+      content.append(result, action("البحر التالي", "matrix-primary", "matrixNextMeter", "1"));
     }
     return content;
   }
@@ -454,9 +519,21 @@ export function mountProsodyMatrix(root) {
     }
     if (target.dataset.matrixCheckMeter) {
       const item = meters[state.meterIndex % meters.length];
-      const keys = state.meterDraft.map(id => state.meterBank.find(piece => piece.id === id)?.key || "");
-      state.meterSolved = keys.every((key, index) => key === item.feet[index]?.key);
-      state.feedback = state.meterSolved ? "صحيح" : "راجع ترتيب التفعيلات.";
+      const expected = [
+        ...item.sadrFeet.map(foot => ({ ...foot, side: "sadr" })),
+        ...item.ajuzFeet.map(foot => ({ ...foot, side: "ajuz" }))
+      ];
+      const placed = state.meterDraft.map(id => state.meterBank.find(piece => piece.id === id));
+      state.meterSolved = expected.every((foot, index) => {
+        const piece = placed[index];
+        return piece
+          && piece.side === foot.side
+          && piece.key === foot.key
+          && piece.name === foot.name
+          && piece.pattern === foot.pattern
+          && piece.rule === foot.rule;
+      });
+      state.feedback = state.meterSolved ? "صحيح" : "راجع ترتيب التفعيلات في الصدر والعجز.";
       render(); return;
     }
     if (target.dataset.matrixShuffleMeter) {
