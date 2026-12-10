@@ -7,6 +7,11 @@ import {
   getMatrixFootChallenges,
   getMatrixMeterChallenges
 } from "./anwar-prosody-matrix.js";
+import {
+  METER_CADENCE_MATRIX,
+  METER_REQUIRED_FOOT_RULES,
+  METER_RULE_LICENSES
+} from "./meters/index.js";
 
 function seededRandom(seed = 123456789) {
   let value = seed >>> 0;
@@ -97,4 +102,11 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
   assert.equal(basit.ajuzFeet.at(-1).side, "ajuz");
   assert.ok(challenges.every(item => item.sadrFeet.length === item.feet.length
     && item.ajuzFeet.length === item.feet.length));
+  assert.ok(METER_RULE_LICENSES.basit.arud.failun.includes("الخبن"));
+  assert.ok(METER_RULE_LICENSES.basit.darb.failun.includes("الخبن"));
+  assert.ok(METER_REQUIRED_FOOT_RULES.basit.arud.failun.includes("الخبن"));
+  assert.ok(METER_REQUIRED_FOOT_RULES.basit.darb.failun.includes("الخبن"));
+  const basitTami = METER_CADENCE_MATRIX.basit.forms.find(form => form.form === "تام");
+  assert.ok(basitTami.arud.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
+  assert.ok(basitTami.darb.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
 });
