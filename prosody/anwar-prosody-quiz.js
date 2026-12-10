@@ -460,6 +460,7 @@ function mountProsodyQuiz() {
     n["quiz-answered"].textContent=answered.toLocaleString("ar")+" / "+total.toLocaleString("ar");
   }
   function render() {
+    panel.dataset.activeMode=state.mode;
     renderModes(); renderLibrary(); renderSpecial();
     const kind=getProsodyGameMode(state.mode).kind;
     if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
