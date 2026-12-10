@@ -90,8 +90,8 @@ test("the hidden jigsaw guard validates every meter against its source cadence m
     for (const [side, feet] of [["arud", level.sadrFeet], ["darb", level.ajuzFeet]]) {
       const ending = feet.at(-1);
       const matches = source.forms.flatMap(form => form[side] || []).filter(item =>
-        item.output.normalize("NFC").replace(/\\p{M}/gu, "")
-          === ending.name.normalize("NFC").replace(/\\p{M}/gu, "")
+        item.output.normalize("NFC").replace(/\p{M}/gu, "")
+          === ending.name.normalize("NFC").replace(/\p{M}/gu, "")
         && (item.rule || "سالمة") === ending.cadenceRule
       );
       assert.ok(matches.length > 0, level.key + " " + side + " ending is source-licensed");
