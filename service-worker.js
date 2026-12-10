@@ -1,4 +1,4 @@
-/* v496 moves the official meter catalogue into the prosody icon tools and removes the jigsaw game from the page.
+/* v496 is finalized after the prosody icon row, hidden official meter catalogue, and jigsaw removal were committed.
  * v493 refreshes the full-width sixteen-card jigsaw layout and keeps the offline shell coherent after isolating meter execution handlers and updating the scanner.
  * v486 refreshes the offline shell after full Ramal scansion and source evidence corrections.
  * v485 refreshes the offline shell after the full Ramal source matrix, maqsur naming and tasri witness correction.
