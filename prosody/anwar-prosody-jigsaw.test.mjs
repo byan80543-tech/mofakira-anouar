@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank,
   JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
