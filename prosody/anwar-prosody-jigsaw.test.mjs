@@ -113,6 +113,22 @@ test("the hidden guard rejects corrupted binary endings instead of rendering the
   assert.ok(issues.some(issue => issue.key === "basit"));
 });
 
+test("the hidden guard checks internal feet, not only the two endings", () => {
+  const original = buildJigsawLevels();
+  const corrupted = original.map(level => {
+    if (level.key !== "hazaj") return level;
+    const sadrFeet = level.sadrFeet.map((foot, index) => index === 0
+      ? Object.freeze({ ...foot, pattern: "11111" })
+      : foot);
+    return Object.freeze({
+      ...level,
+      feet: Object.freeze(sadrFeet),
+      sadrFeet: Object.freeze(sadrFeet)
+    });
+  });
+  assert.ok(auditJigsawLevels(corrupted).some(issue => issue.key === "hazaj"));
+});
+
 test("the hidden guard rejects a final foot name that disagrees with its source cadence", () => {
   const original = buildJigsawLevels();
   const corrupted = original.map(level => {
