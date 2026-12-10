@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";\nimport { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
+import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
   assert.equal(PROSODY_QUIZ_STAGES.length,4);
