@@ -351,6 +351,8 @@ function mountProsodyQuiz() {
     const button = event.target.closest("button[data-mode]");
     if (!button) return;
     state.mode = button.dataset.mode; state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear(); state.gameFeedback = "";
+    state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
     state.id = visible()[0]?.id ?? 1;
     render();
   });
