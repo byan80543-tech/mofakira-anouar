@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   PROSODY_MATRIX_TOKEN_SEEDS,
   createMatrixTokenDeck,
+  formatMatrixPatternForArabic,
   getMatrixFootChallenges,
   getMatrixMeterChallenges
 } from "./anwar-prosody-matrix.js";
@@ -55,6 +56,12 @@ test("أمثلة حرف المد وحرف اللين تميز بين الحرك�
   assert.match(ya.why, /حرف لين ساكن/u);
 });
 
+test("تُعرض الرموز الثنائية بترتيب بصري عربي يبدأ من اليمين ولا تغيّر ترتيب الوزن", () => {
+  assert.equal(formatMatrixPatternForArabic("1101010"), "0101011");
+  assert.equal(formatMatrixPatternForArabic("1010110"), "0110101");
+  assert.equal(formatMatrixPatternForArabic("1110"), "0111");
+});
+
 test("تحديات التفعيلات مأخوذة من سجل التفعيلات الرسمي", () => {
   const challenges = getMatrixFootChallenges();
   assert.equal(challenges.length, 10);
@@ -78,4 +85,16 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
   assert.deepEqual(tawil.feet.map(item => item.key), ["faulun","mafailun","faulun","mafailun"]);
   const basit = challenges.find(item => item.key === "basit");
   assert.deepEqual(basit.feet.map(item => item.key), ["mustafilun","failun","mustafilun","failun"]);
+  for (const halfLine of [basit.sadrFeet, basit.ajuzFeet]) {
+    assert.equal(halfLine.length, 4);
+    assert.equal(halfLine.at(-1).key, "failun");
+    assert.equal(halfLine.at(-1).name, "فَعِلُنْ");
+    assert.equal(halfLine.at(-1).pattern, "1110");
+    assert.equal(halfLine.at(-1).rule, "الخبن");
+    assert.notEqual(halfLine.at(-1).name, "فاعلن");
+  }
+  assert.equal(basit.sadrFeet.at(-1).side, "sadr");
+  assert.equal(basit.ajuzFeet.at(-1).side, "ajuz");
+  assert.ok(challenges.every(item => item.sadrFeet.length === item.feet.length
+    && item.ajuzFeet.length === item.feet.length));
 });
