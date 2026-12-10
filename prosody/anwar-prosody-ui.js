@@ -2,7 +2,6 @@ import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js";
-import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js";
 import { parsePoemText } from "./anwar-poem-text.js";
 import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
 import {
@@ -37,7 +36,8 @@ function setMeterLibraryExpanded(expanded, scrollToPanel = false) {
 }
 
 meterLibraryToggle?.addEventListener("click", () => {
-  setMeterLibraryExpanded(Boolean(meterLibraryDrawer?.hidden));
+  const opening = Boolean(meterLibraryDrawer?.hidden);
+  setMeterLibraryExpanded(opening, opening);
 });
 
 document.querySelectorAll('a[href="#meter-library"]').forEach(link => {
@@ -1014,4 +1014,3 @@ populateLiveMeterSelect();
 resizePoemInput();
 renderLiveDraft();
 resetDashboard();
-mountProsodyJigsaw();
