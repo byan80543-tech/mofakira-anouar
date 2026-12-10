@@ -20,7 +20,7 @@ export const METER_DATA = Object.freeze({
     // or deleted like the arud. Kaf is not permitted in the full Ramal darb.
     darb: { failatun: ["سالمة", "الخبن", "الحذف", "القصر", "القصر والخبن", "الحذف والخبن"] }
   },
-  "ramal-majzu": {
+  ramal-majzu: {
     hashw: { failatun: ["الخبن", "الكف", "الشكل"] },
     arud: { failatun: ["سالمة", "الخبن"] },
     darb: { failatun: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }
@@ -33,7 +33,7 @@ export const METER_DATA = Object.freeze({
   adjacentFootPolicies: Object.freeze({}),
   requiredFootRules: Object.freeze({
   ramal: { arud: { failatun: ["الحذف", "الحذف والخبن"] } },
-  "ramal-majzu": {
+  ramal-majzu: {
     arud: { failatun: ["سالمة", "الخبن"] },
     darb: { failatun: ["سالمة", "الخبن", "التسبيغ", "الحذف"] }
   }
@@ -58,7 +58,7 @@ export const METER_DATA = Object.freeze({
       "الحذف والخبن": ["ahda-ramal-full-and-majzu-cadences"]
     } }
   },
-  "ramal-majzu": {
+  ramal-majzu: {
     hashw: { failatun: {
       "الخبن": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p80-82"],
       "الكف": ["qistas-ramal-structures", "ateeq-ramal-full-and-majzu-p80-82"],

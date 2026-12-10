@@ -19,7 +19,7 @@ export const METER_DATA = Object.freeze({
     arud: { failun: ["الخبن", "القطع"] },
     darb: { failun: ["الخبن", "القطع"] }
   },
-  "basit-majzu": {
+  basit-majzu: {
     hashw: {
       mustafilun: ["الخبن", "الطي", "الخبل"],
       failun: ["الخبن"]
@@ -29,7 +29,7 @@ export const METER_DATA = Object.freeze({
     arud: { mustafilun: ["القطع"] },
     darb: { mustafilun: ["القطع", "التذييل"] }
   },
-  "basit-mukhalla": {
+  basit-mukhalla: {
     hashw: {
       mustafilun: ["الخبن", "الطي", "الخبل"],
       failun: ["الخبن"]
@@ -46,7 +46,7 @@ export const METER_DATA = Object.freeze({
     arud: { failun: ["الخبن"] },
     darb: { failun: ["الخبن", "القطع"] }
   },
-  "basit-majzu": {
+  basit-majzu: {
     arud: { mustafilun: ["سالمة", "القطع"] },
     darb: { mustafilun: ["سالمة", "القطع", "التذييل"] }
   }
@@ -70,7 +70,7 @@ export const METER_DATA = Object.freeze({
       "القطع": ["ahda-basit-forms-and-zihaf"]
     } }
   },
-  "basit-majzu": {
+  basit-majzu: {
     hashw: {
       mustafilun: {
         "الخبن": ["ateeq-basit-zihaf-p46-47", "ahda-basit-forms-and-zihaf"],
@@ -87,7 +87,7 @@ export const METER_DATA = Object.freeze({
       "التذييل": ["mizan-basit-majzu-cadence", "ahda-basit-forms-and-zihaf"]
     } }
   },
-  "basit-mukhalla": {
+  basit-mukhalla: {
     hashw: {
       mustafilun: {
         "الخبن": ["ahda-basit-forms-and-zihaf", "qistas-basit-forms"],

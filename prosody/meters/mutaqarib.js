@@ -11,7 +11,7 @@ export const METER_DATA = Object.freeze({
   }
 }),
   formRuleLicenses: Object.freeze({
-  "mutaqarib-majzu": {
+  mutaqarib-majzu: {
     arud: { faulun: ["الحذف", "البتر"] },
     darb: { faulun: ["الحذف", "البتر"] }
   }
@@ -22,7 +22,7 @@ export const METER_DATA = Object.freeze({
   footVariantPolicies: Object.freeze({}),
   adjacentFootPolicies: Object.freeze({}),
   requiredFootRules: Object.freeze({
-  "mutaqarib-majzu": {
+  mutaqarib-majzu: {
     arud: { faulun: ["الحذف", "البتر"] }
   }
 }),
@@ -36,7 +36,7 @@ export const METER_DATA = Object.freeze({
     arud: { faulun: { "القبض": ["qistas-mutaqarib-qabd-dispute"], "الحذف": ["qistas-mutaqarib-qabd-dispute"] } },
     darb: { faulun: { "الحذف": ["qistas-mutaqarib-qabd-dispute"], "القصر": ["qistas-mutaqarib-qabd-dispute"], "البتر": ["qistas-mutaqarib-qabd-dispute"] } }
   },
-  "mutaqarib-majzu": {
+  mutaqarib-majzu: {
     hashw: { faulun: {
       "الثلم": ["qistas-mutaqarib-kharm-thalm-tharm", "ateeq-mutaqarib-kharm-opening"],
       "الثرم": ["qistas-mutaqarib-kharm-thalm-tharm"]
