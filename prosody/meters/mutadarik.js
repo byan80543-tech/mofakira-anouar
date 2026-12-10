@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -53,4 +53,19 @@ export const METER_DATA = Object.freeze({
     { key: "mutadarik-majzu", name: "مجزوء المتدارك", form: "مجزوء", feet: ["failun", "failun", "failun"] }
   ]),
   witnesses: Object.freeze([])
+});
+
+
+export const METER_RUNTIME = createMeterRuntime(["mutadarik", "mutadarik-majzu"], {
+  addPreCompoundVariants({ meterKey, footKey, base }, add, helpers) {
+    if ((meterKey === "mutadarik" || meterKey === "mutadarik-majzu") && footKey === "failun") {
+      add(helpers.removePatternBit(base, 2), "التشعيث");
+    }
+  },
+  addPostCompoundVariants({ meterKey, footKey, location, base }, add, helpers) {
+    if (meterKey === "mutadarik-majzu" && footKey === "failun" && location === "darb") {
+      add(base + "0", "التذييل");
+      add(helpers.removePatternBit(base, 1) + "10", "الخبن والترفيل");
+    }
+  }
 });
