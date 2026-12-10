@@ -20,6 +20,11 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="meter-library-toggle"/u);
   assert.match(html, /aria-controls="meter-library"/u);
   assert.match(html, /id="meter-library"[^>]*hidden/u);
+  assert.match(html, /id="analysis-output" class="analysis-output" hidden/u);
+  assert.match(html, /class="indicators-disclosure"/u);
+  assert.match(html, /class="input-help"/u);
+  assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
+  assert.doesNotMatch(html, /بيت جديد/u);
   assert.ok(html.indexOf('id="meter-library-toggle"') > html.indexOf('class="hero live-weight-hero"'));
   assert.ok(html.indexOf('id="meter-library-toggle"') < html.indexOf('<main class="workspace">'));
   assert.ok(html.indexOf('id="meter-library"') > html.indexOf('class="prosody-icon-tools"'));
@@ -44,6 +49,10 @@ test("the official meter catalogue is a compact icon inside the prosody tools", 
   assert.match(ui, /function setMeterLibraryExpanded/u);
   assert.match(ui, /a\[href="#meter-library"\]/u);
   assert.match(ui, /setMeterLibraryExpanded\(opening, opening\)/u);
+  assert.match(ui, /analysisOutput\.hidden = true/u);
+  assert.match(ui, /analysisOutput\.hidden = false/u);
+  assert.match(ui, /data-analysis-target/u);
+  assert.match(ui, /panel\.hidden = true/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
