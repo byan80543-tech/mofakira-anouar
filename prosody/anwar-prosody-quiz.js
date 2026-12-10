@@ -184,7 +184,7 @@ function mountProsodyQuiz() {
     const host=n["quiz-special-content"]; host.replaceChildren();
     const verse=PROSODY_GAME_VERSES[0], expected=versePattern(verse), total=expected.length;
     const title=make("div","prosody-game-title");
-    title.append(make("span","prosody-game-kicker","شبكة تقطيع الشواهد"),make("h3","","قطّع البيت رمزًا بعد رمز"),make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter));
+    title.append(make("span","prosody-game-kicker","قالب الشاهد الوزني"),make("h3","","أعد بناء قالب البيت"),make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter));
     host.append(title);
     const poem=make("section","prosody-game-poem");
     verse.hemistichs.forEach(line=>{
