@@ -313,6 +313,85 @@
     .jigsaw-card-check{border-color:#a8c2af;background:#f0f7f1;color:#2e6246}
     .jigsaw-card-actions button:disabled{opacity:.5;cursor:not-allowed}
     #prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats{display:none}
+    #prosody-game.is-focused{position:fixed;inset:0;z-index:1200;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;overflow:auto;margin:0;padding:calc(12px + env(safe-area-inset-top)) clamp(12px,2.6vw,34px) calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:#f4f8f5;box-shadow:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+    #prosody-game.is-focused .prosody-quiz-header{min-height:38px;justify-content:flex-start;padding:0;border:0}
+    #prosody-game.is-focused .prosody-game-title{display:none!important}
+    #prosody-game.is-focused .prosody-quiz-header>div,#prosody-game.is-focused #quiz-modes,#prosody-game.is-focused #quiz-library,#prosody-game.is-focused .prosody-quiz-stats{display:none!important}
+    #prosody-game.is-focused .prosody-quiz-close{width:38px;height:38px;padding:0;border-radius:50%;font-size:1.25rem;line-height:1;background:#fff;border-color:#dce7e0;color:#355b49}
+    #prosody-game.is-focused #quiz-standard,#prosody-game.is-focused #quiz-special{width:100%;max-width:1450px;min-height:0;height:100%;margin:0 auto;overflow:auto;align-content:start}
+    #prosody-game.is-focused #quiz-special-content{min-height:100%;height:100%}
+    body.prosody-game-focus-open{overflow:hidden}
+    .matrix-game-shell{min-height:100%;height:100%;width:100%;max-width:1450px;margin:0 auto}
+    .anwar-matrix-game{height:100%;min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;color:#234638}
+    .matrix-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .matrix-stage-tabs,.matrix-mode-tabs{display:flex;align-items:center;gap:5px}
+    .matrix-tab,.matrix-mode{border:1px solid #dce8e0;border-radius:10px;background:#fff;color:#547060;padding:8px 12px;font-size:.78rem;font-weight:800;min-height:36px}
+    .matrix-tab.is-active,.matrix-mode.is-active{background:#104f40;border-color:#104f40;color:#fff;box-shadow:0 3px 10px rgba(15,79,63,.12)}
+    .matrix-restart{width:36px;height:36px;border:1px solid #dce8e0;border-radius:50%;background:#fff;color:#547060;font-size:1.1rem}
+    .matrix-content{min-height:0;display:grid;align-content:start;gap:12px}
+    .matrix-symbol-stage{min-height:0;display:grid;grid-template-rows:auto minmax(180px,1fr) auto;gap:10px}
+    .matrix-progress-line{display:flex;align-items:center;gap:10px;color:#75877d;font-size:.72rem;font-weight:800}
+    .matrix-progress-track{display:block;flex:1;height:6px;border-radius:99px;background:#e4ede7;overflow:hidden}
+    .matrix-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7fae96,#c5a45a);transition:width .2s}
+    .matrix-token-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-content:start;gap:7px;min-height:0}
+    .matrix-token{position:relative;display:grid;place-items:center;min-width:0;min-height:50px;padding:5px;border:1px solid #dce7df;border-radius:11px;background:#fff;color:#264b3b;font-size:1.15rem;font-weight:850;box-shadow:0 2px 6px rgba(29,65,48,.035);transition:border-color .15s,background .15s,transform .15s}
+    .matrix-token.is-selected{border:2px solid #b8954c;background:#fff9eb;transform:translateY(-1px)}
+    .matrix-token.is-correct{border-color:#77aa89;background:#edf7ef;color:#286344}
+    .matrix-token.is-wrong{border-color:#d58f8f;background:#fff1ef;color:#9a3d3d}
+    .matrix-token-result{position:absolute;top:3px;inset-inline-start:5px;color:#71867a;font:700 .62rem ui-monospace,monospace}
+    .matrix-answer-dock{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;min-height:86px;padding:11px 13px;border:1px solid #dce7df;border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(29,65,48,.045)}
+    .matrix-selected-letter{min-width:54px;display:grid;place-items:center;color:#1d4c39;font-size:1.7rem}
+    .matrix-answer-choices{display:flex;gap:9px}
+    .matrix-answer-key{width:58px;height:48px;border:1.5px solid;border-radius:11px;background:#fff;font-size:1.25rem;font-weight:900}
+    .matrix-answer-key.is-moving{border-color:#c9ad6c;background:#fbf5e8;color:#795e24}
+    .matrix-answer-key.is-still{border-color:#8eb7a8;background:#edf7f3;color:#28644e}
+    .matrix-explain{display:grid;gap:6px;min-width:0}
+    .matrix-why{color:#355d48;font-size:.84rem}
+    .matrix-why-copy{margin:0;color:#5e7568;font-size:.78rem;line-height:1.75}
+    .matrix-context{color:#8a7549;font-size:.72rem;font-weight:800}
+    .matrix-breakdown{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .matrix-breakdown-cell{display:grid;justify-items:center;min-width:36px;padding:5px 7px;border:1px solid #e0e9e2;border-radius:8px;background:#fbfdfb;color:#395c49}
+    .matrix-breakdown-cell.is-focus{border-color:#c5a45a;background:#fff8e9}
+    .matrix-breakdown-cell b{font-size:.88rem}.matrix-breakdown-cell small{font:700 .63rem ui-monospace,monospace;color:#819087}
+    .matrix-guided{display:grid;justify-items:center;align-content:center;gap:14px;min-height:100%;padding:16px}
+    .matrix-guided-letter{display:grid;place-items:center;width:min(220px,45vw);aspect-ratio:1;border:1px solid #dce8e0;border-radius:28px;background:radial-gradient(circle at 30% 25%,#fff,#edf5ef);box-shadow:0 16px 42px rgba(28,72,49,.09);color:#164e3b;font-size:clamp(3.4rem,10vw,6rem);font-weight:900}
+    .matrix-guided-pair{display:flex;gap:8px}
+    .matrix-guided-pair span{display:grid;place-items:center;width:48px;height:42px;border:1px solid #dfe8e2;border-radius:10px;background:#fff;color:#788980;font-weight:900}
+    .matrix-guided-pair span.is-correct{border-color:#7aa98a;background:#edf7ef;color:#246343}
+    .matrix-primary,.matrix-secondary{min-height:40px;padding:9px 17px;border:1px solid #145a45;border-radius:10px;background:#145a45;color:#fff;font-size:.8rem;font-weight:850}
+    .matrix-secondary{border-color:#dce7df;background:#fff;color:#526d5e}
+    .matrix-guided-name{color:#1f523d;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:900}
+    .matrix-guided-note{max-width:680px;margin:0;color:#62776b;text-align:center;font-size:.82rem;line-height:1.8}
+    .matrix-pattern-row{display:flex;gap:5px;direction:ltr;flex-wrap:wrap;justify-content:center}
+    .matrix-pattern-row span{display:grid;place-items:center;width:38px;height:40px;border:1px solid;border-radius:9px;font:850 1rem ui-monospace,monospace}
+    .matrix-pattern-row .is-moving{border-color:#c9ad6c;background:#fbf5e8;color:#795e24}
+    .matrix-pattern-row .is-still{border-color:#8eb7a8;background:#edf7f3;color:#28644e}
+    .matrix-build-stage{display:grid;align-content:start;justify-items:center;gap:14px;padding:clamp(12px,3vw,28px);border:1px solid #dfe9e2;border-radius:18px;background:rgba(255,255,255,.82)}
+    .matrix-build-target{color:#1e523d;font-size:clamp(1.45rem,4vw,2.1rem);font-weight:900}
+    .matrix-build-slots{display:flex;gap:6px;direction:ltr;flex-wrap:wrap;justify-content:center}
+    .matrix-build-slot{width:clamp(38px,5.5vw,58px);height:clamp(42px,6vw,60px);border:1px dashed #b9cbbf;border-radius:10px;background:#fff;color:#75877d;font:900 1.1rem ui-monospace,monospace}
+    .matrix-build-slot.is-filled{border-style:solid;border-color:#84ae91;background:#eff7f0;color:#295e42}
+    .matrix-piece-bank{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;min-height:54px;padding:10px;border:1px solid #e4ebe5;border-radius:13px;background:#f8fbf8}
+    .matrix-piece{width:45px;height:42px;border:1px solid #dce7df;border-radius:9px;background:#fff;font:900 1rem ui-monospace,monospace}
+    .matrix-piece.is-moving{color:#795e24;border-color:#c9ad6c;background:#fbf5e8}
+    .matrix-piece.is-still{color:#28644e;border-color:#8eb7a8;background:#edf7f3}
+    .matrix-piece.is-selected,.matrix-meter-piece.is-selected{outline:2px solid #b8954c;outline-offset:2px}
+    .matrix-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+    .matrix-feedback{margin:0;color:#65796d;font-size:.8rem;text-align:center}
+    .matrix-solved-pattern{color:#246343;font:800 1rem ui-monospace,monospace;direction:ltr;text-align:center;overflow-wrap:anywhere}
+    .matrix-meter-row{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+    .matrix-meter-foot{display:grid;justify-items:center;gap:4px;min-width:90px;padding:10px 8px;border:1px solid #dce7df;border-radius:11px;background:#fff}
+    .matrix-meter-foot b{color:#345b47;font-size:.83rem}.matrix-meter-foot small{color:#8a978f;font:700 .68rem ui-monospace,monospace;direction:ltr}
+    .matrix-meter-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));width:100%;gap:7px}
+    .matrix-meter-slot{min-height:58px;padding:7px;border:1px dashed #b9cbbf;border-radius:10px;background:#fff;color:#718477;font-size:.8rem;font-weight:850}
+    .matrix-meter-slot.is-filled{border-style:solid;border-color:#84ae91;background:#eff7f0;color:#295e42}
+    .matrix-meter-bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));width:100%;gap:7px}
+    .matrix-meter-piece{display:grid;justify-items:center;gap:4px;min-height:64px;padding:7px;border:1px solid #dce7df;border-radius:10px;background:#fff;color:#345b47}
+    .matrix-meter-piece b{font-size:.78rem}.matrix-meter-piece small{font:700 .66rem ui-monospace,monospace;color:#89978f;direction:ltr}
+    .matrix-meter-piece.is-selected{border-color:#b8954c;background:#fff8eb}
+    @media(max-width:900px){.matrix-token-board{grid-template-columns:repeat(8,minmax(0,1fr))}}
+    @media(max-width:600px){#prosody-game.is-focused{padding:calc(8px + env(safe-area-inset-top)) 9px calc(9px + env(safe-area-inset-bottom))}.matrix-head{gap:6px}.matrix-tab,.matrix-mode{padding:7px 8px;font-size:.72rem;min-height:34px}.matrix-token-board{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.matrix-token{min-height:45px;font-size:1.05rem;border-radius:9px}.matrix-symbol-stage{grid-template-rows:auto minmax(160px,1fr) auto}.matrix-answer-dock{grid-template-columns:45px 1fr;gap:6px;padding:8px}.matrix-selected-letter{min-width:40px}.matrix-explain{gap:4px}.matrix-why-copy{font-size:.72rem}.matrix-breakdown-cell{min-width:31px;padding:3px 5px}.matrix-guided{gap:10px}.matrix-build-stage{padding:12px 7px}.matrix-meter-slots,.matrix-meter-bank{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-height:620px){.matrix-guided{gap:7px;padding:6px}.matrix-guided-letter{width:125px}.matrix-guided-note{font-size:.72rem}.matrix-symbol-stage{grid-template-rows:auto minmax(120px,1fr) auto}.matrix-token{min-height:38px}}
     @media(max-width:980px){
       .jigsaw-levels{grid-template-columns:1fr}
       .prosody-game-match-board{grid-template-columns:1fr}
@@ -381,7 +460,7 @@
     <button id="prosody-game-toggle" class="tool-link tool-link-button" type="button" aria-expanded="false" aria-controls="prosody-game" title="فتح لعبة العروض"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M8 9v5M5.5 11.5h5M15.5 9.5h.01M17.5 13.5h.01"/></svg></span><span class="tool-link-label">لعبة العروض</span></button>
   </nav>
   <section class="card prosody-quiz-panel" id="prosody-game" aria-label="لعبة العروض" hidden>
-    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>اختر أسلوب التمييز الذي تريد التدرب عليه، وانتقل بين أنماط مستقلة.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button">إغلاق</button></div>
+    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>اختر أسلوب التمييز الذي تريد التدرب عليه، وانتقل بين أنماط مستقلة.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button" aria-label="العودة إلى أنماط اللعب" title="العودة">‹</button></div>
     <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابة عن</span><strong id="quiz-answered">٠ / ٢٠</strong></div></div>
     <div id="quiz-modes" class="prosody-quiz-modes" aria-label="أقسام وأنماط اللعب"></div><details id="quiz-library" class="prosody-game-library"></details>
     <div id="quiz-standard">
@@ -445,6 +524,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261210-basit-ending-refresh"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261210-focused-matrix"></script>
 </body>
 </html>

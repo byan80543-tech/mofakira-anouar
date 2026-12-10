@@ -33,7 +33,7 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,8);
+  assert.equal(PROSODY_GAME_MODES.length,9);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
@@ -45,6 +45,8 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.deepEqual(getProsodyGameMode("true-false").questionIds,[1,2,3,4,5,6,7,8,9,10]);
   assert.equal(getProsodyGameMode("jigsaw").kind,"jigsaw");
   assert.deepEqual(getProsodyGameMode("jigsaw").questionIds,[]);
+  assert.equal(getProsodyGameMode("matrix").kind,"matrix");
+  assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
   assert.equal(PROSODY_GAME_SOURCES.length,7);
@@ -133,6 +135,8 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
   assert.match(source,/import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261210-basit-ending-refresh"/u);
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
+  assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
+  assert.match(source,/setFocused\(true\)/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
   assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
