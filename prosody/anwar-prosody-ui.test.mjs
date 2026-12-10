@@ -241,9 +241,10 @@ test("matched meter scansion uses the accepted ishba reading for both binary and
   assert.match(ui, /selectPreferredDisplayParse\(firstCandidate\.ajuz\?\.parses\)/u);
   assert.match(ui, /selectedReading\.trace \|\| analysis\[side\]\.trace/u);
   assert.match(ui, /prepareMeterDisplayAnalysis\(report\.verses\[0\]\?\.analysis, report\.meterKey\)/u);
-  assert.match(ui, /renderLetterLearning\(card, analysis, item\.index === 0\)/u);
+  assert.match(ui, /buildLetterScansion\(hemistichAnalysis\)/u);
   assert.match(ui, /foot\.footKey === "mafailun" && foot\.rule === "القبض" && foot\.actualName/u);
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.match(html, /\.letter-example-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
-  assert.match(html, /\.letter-token-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
+  assert.match(html, /\.live-token-bits\{[^}]*direction:ltr/u);
+  assert.match(html, /\.live-token-glyph\{/u);
+  assert.doesNotMatch(html, /\.letter-example-bits\{|\.letter-token-bits\{/u);
 });
