@@ -119,7 +119,7 @@ function mountProsodyQuiz() {
     n["quiz-stage-tag"].textContent = stage.label + " · السؤال " + item.id + " من ٢٠";
     n["quiz-stimulus"].textContent = item.stimulus;
     n["quiz-prompt"].textContent = mode.kind === "true-false"
-      ? "صح أم خطأ؟ " + item.prompt + " — " + item.options.find(option => option.value === item.correct).label
+      ? "الحكم: " + item.stimulus + " = " + item.options.find(option => option.value === item.correct).label + "؛ هل هذا صحيح؟"
       : item.prompt;
     n["quiz-options"].replaceChildren();
     const mode = getProsodyGameMode(state.mode);
