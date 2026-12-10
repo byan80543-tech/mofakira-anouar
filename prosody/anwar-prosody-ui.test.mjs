@@ -20,8 +20,10 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="meter-library-toggle"/u);
   assert.match(html, /aria-controls="meter-library"/u);
   assert.match(html, /id="meter-library"[^>]*hidden/u);
-  assert.ok(html.indexOf('id="meter-library-toggle"') > html.indexOf('<aside class="side-column"'));
-  assert.ok(html.indexOf('id="meter-library"') > html.indexOf("</main>"));
+  assert.ok(html.indexOf('id="meter-library-toggle"') > html.indexOf('class="hero live-weight-hero"'));
+  assert.ok(html.indexOf('id="meter-library-toggle"') < html.indexOf('<main class="workspace">'));
+  assert.ok(html.indexOf('id="meter-library"') > html.indexOf('class="prosody-icon-tools"'));
+  assert.ok(html.indexOf('id="meter-library"') < html.indexOf('<main class="workspace">'));
   assert.doesNotMatch(html, /prosody-jigsaw|jigsaw-levels|لعبة البحور/u);
 
   assert.match(html, /id="broken-detector"/u);
@@ -32,11 +34,11 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
 test("the official meter catalogue is a compact icon inside the prosody tools", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(html, /class="tool-links" aria-label="اختصارات أدوات العروض"/u);
+  assert.match(html, /class="prosody-icon-tools" aria-label="أدوات واجهة العروض"/u);
   assert.match(html, /id="meter-library-toggle" class="tool-link tool-link-button"/u);
   assert.match(html, /tool-link-icon/u);
   assert.match(html, /class="card meter-library-drawer" id="meter-library"[^>]*hidden/u);
-  assert.ok(html.indexOf('id="meter-library"') > html.indexOf("</main>"));
+  assert.ok(html.indexOf('id="meter-library"') < html.indexOf('<main class="workspace">'));
   assert.match(ui, /function setMeterLibraryExpanded/u);
   assert.match(ui, /a\[href="#meter-library"\]/u);
   assert.match(ui, /setMeterLibraryExpanded\(opening, opening\)/u);
