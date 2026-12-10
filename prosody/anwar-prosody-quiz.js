@@ -54,7 +54,7 @@ function mountProsodyQuiz() {
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
 
-  const state = { mode: "foundation", stage: 0, id: 1, answers: new Map(), explained: new Set(), points: 0, sound: true, buildIndex: 0, buildPicked: [], buildMistakes: 0, buildCompleted: 0, gameFeedback: "", verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "" };
+  const state = { mode: "foundation", stage: 0, id: 1, answers: new Map(), explained: new Set(), points: 0, sound: true, buildIndex: 0, buildPicked: [], buildMistakes: 0, buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "" };
   let audio = null;
   const current = () => PROSODY_QUIZ_QUESTIONS.find(item => item.id === state.id) || PROSODY_QUIZ_QUESTIONS[0];
   const visible = () => {
@@ -309,13 +309,26 @@ function mountProsodyQuiz() {
     }
   }
   function renderStats() {
-    const answers = [...state.answers.values()], correct = answers.filter(item => item.isCorrect).length;
-    const accuracy = answers.length ? Math.round(correct / answers.length * 100) : 0;
-    n["quiz-points"].textContent = state.points.toLocaleString("ar");
-    n["quiz-accuracy"].textContent = accuracy.toLocaleString("ar") + "٪";
-    n["quiz-answered"].textContent = answers.length.toLocaleString("ar") + " / " + PROSODY_GAME_MODES.find(mode => mode.id === state.mode).questionIds.length.toLocaleString("ar");
+    const mode=getProsodyGameMode(state.mode);
+    const answers=[...state.answers.values()];
+    const correct=answers.filter(item=>item.isCorrect).length;
+    const total=mode.kind==="composition"?PROSODY_GAME_BUILD_CHALLENGES.length
+      :mode.kind==="verse-grid"?versePattern(PROSODY_GAME_VERSES[0]).length:mode.questionIds.length;
+    const answered=mode.kind==="composition"?state.buildCompleted
+      :mode.kind==="verse-grid"?state.verseCursor:answers.length;
+    const accuracy=mode.kind==="composition"?(total?Math.round(answered/total*100):0)
+      :mode.kind==="verse-grid"?(total?Math.round(answered/total*100):0)
+      :(answers.length?Math.round(correct/answers.length*100):0);
+    n["quiz-points"].textContent=state.points.toLocaleString("ar");
+    n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
+    n["quiz-answered"].textContent=answered.toLocaleString("ar")+" / "+total.toLocaleString("ar");
   }
-  function render() { renderModes(); renderStages(); renderNavigation(); renderQuestion(); renderStats(); }
+  function render() {
+    renderModes(); renderLibrary(); renderSpecial();
+    const kind=getProsodyGameMode(state.mode).kind;
+    if(kind!=="composition"&&kind!=="verse-grid"){renderStages();renderNavigation();renderQuestion();}
+    renderStats();
+  }
   function open(opened) {
     panel.hidden = !opened; toggle.setAttribute("aria-expanded",String(opened));
     if (opened) { render(); panel.scrollIntoView({behavior:"smooth",block:"start"}); }
@@ -350,6 +363,49 @@ function mountProsodyQuiz() {
     const button = event.target.closest("button[data-question]");
     if (button) { state.id = Number(button.dataset.question); render(); }
   });
+  n["quiz-special-content"].addEventListener("click",event => {
+    const challengeButton=event.target.closest("button[data-build-challenge]");
+    if(challengeButton&&state.mode==="composition"){
+      state.buildIndex=Number(challengeButton.dataset.buildChallenge);state.buildPicked=[];state.buildMistakes=0;state.gameFeedback="";render();return;
+    }
+    const pieceButton=event.target.closest("button[data-build-piece]");
+    if(pieceButton&&state.mode==="composition"&&!pieceButton.disabled){
+      const challenge=PROSODY_GAME_BUILD_CHALLENGES[state.buildIndex];
+      const expectedId=challenge.order[state.buildPicked.length];
+      if(pieceButton.dataset.buildPiece===expectedId){
+        state.buildPicked.push(expectedId);state.points+=3;
+        state.gameFeedback=state.buildPicked.length===challenge.order.length?"اكتمل الترتيب؛ انظر إلى المخطط الهندسي والتقطيع الناتج.":"صحيح. اختر اللبنة التي تليها.";
+        if(state.buildPicked.length===challenge.order.length){
+          if(!state.buildDoneIds.has(challenge.id)){state.buildDoneIds.add(challenge.id);state.buildCompleted=state.buildDoneIds.size;}
+          state.points+=5;
+        }
+      }else{state.buildMistakes++;state.gameFeedback="هذا الجزء لا يوافق موضعه الحالي. قارن بنيته بالفراغ التالي ثم أعد المحاولة.";}
+      render();return;
+    }
+    if(event.target.closest("button[data-build-reset]")&&state.mode==="composition"){
+      state.buildPicked=[];state.buildMistakes=0;state.gameFeedback="أُعيد مخطط هذه التفعيلة إلى البداية.";render();return;
+    }
+    if(event.target.closest("button[data-build-next]")&&state.mode==="composition"){
+      if(state.buildPicked.length===PROSODY_GAME_BUILD_CHALLENGES[state.buildIndex].order.length&&state.buildIndex<PROSODY_GAME_BUILD_CHALLENGES.length-1){
+        state.buildIndex++;state.buildPicked=[];state.buildMistakes=0;state.gameFeedback="ابدأ تركيب التفعيلة الجديدة.";render();
+      }
+      return;
+    }
+    const symbolButton=event.target.closest("button[data-verse-symbol]");
+    if(symbolButton&&state.mode==="verse-grid"&&!symbolButton.disabled){
+      const expected=versePattern(PROSODY_GAME_VERSES[0])[state.verseCursor];
+      const chosen=symbolButton.dataset.verseSymbol;
+      if(chosen===expected){
+        state.verseChoices[state.verseCursor]=chosen;state.verseCursor++;state.points+=1;
+        state.verseFeedback=state.verseCursor===versePattern(PROSODY_GAME_VERSES[0]).length?"أحسنت: اكتمل ترتيب الوزن في الشطرين.":"صحيح؛ انتقل إلى الموضع التالي.";
+      }else{state.verseErrors++;state.verseFeedback="ليس هذا الرمز في هذا الموضع. بقي المؤشر هنا؛ اختر الرمز الآخر.";}
+      render();return;
+    }
+    if(event.target.closest("button[data-verse-reset]")&&state.mode==="verse-grid"){
+      state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="بدأت جولة جديدة من أول رمز.";render();
+    }
+  });
+
   n["quiz-options"].addEventListener("click",event => {
     const button = event.target.closest("button[data-value]");
     if (button && !button.disabled) answer(button.dataset.value);
@@ -373,7 +429,7 @@ function mountProsodyQuiz() {
   });
   n["quiz-reset"].addEventListener("click",() => {
     if (!window.confirm("ستُمسح إجابات الجولة ونقاطها. هل تريد إعادة البدء؟")) return;
-    state.mode = "foundation"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0; render();
+    state.mode = "foundation"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0; state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds = new Set(); state.gameFeedback = ""; state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = ""; render();
   });
   render();
 }
