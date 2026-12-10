@@ -163,11 +163,13 @@ export function mountProsodyMatrix(root) {
     return bar;
   }
 
-  function feedbackPanel(tokenItem, answer) {
+  function feedbackPanel(tokenItem, answer, guided = false) {
     const panel = node("section", "matrix-explain");
-    const question = answer.chosen === tokenItem.symbol
-      ? "لماذا اخترت " + (answer.chosen === "1" ? "١؟" : "٠؟")
-      : "لماذا الرمز الصحيح " + (tokenItem.symbol === "1" ? "١؟" : "٠؟");
+    const question = guided
+      ? "لماذا هذا الحرف " + symbolName(tokenItem.symbol) + "؟"
+      : answer.chosen === tokenItem.symbol
+        ? "لماذا اخترت " + (answer.chosen === "1" ? "١؟" : "٠؟")
+        : "لماذا الرمز الصحيح " + (tokenItem.symbol === "1" ? "١؟" : "٠؟");
     panel.append(node("strong", "matrix-why", question));
     panel.append(node("p", "matrix-why-copy", tokenItem.why));
     panel.append(node("div", "matrix-context", "المثال: " + tokenItem.context));
@@ -188,7 +190,7 @@ export function mountProsodyMatrix(root) {
     const pair = node("div", "matrix-guided-pair");
     pair.append(node("span", tokenItem.symbol === "1" ? "is-correct" : "", "١"),
       node("span", tokenItem.symbol === "0" ? "is-correct" : "", "٠"));
-    content.append(pair, feedbackPanel(tokenItem, { chosen: tokenItem.symbol }));
+    content.append(pair, feedbackPanel(tokenItem, { chosen: tokenItem.symbol }, true));
     const next = action(state.guideIndex >= guides.length - 1 ? "انتقل إلى التدريب اليدوي" : "التالي", "matrix-primary",
       "matrixGuideNext", "1");
     content.append(next);
