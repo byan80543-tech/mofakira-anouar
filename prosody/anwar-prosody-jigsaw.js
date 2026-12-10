@@ -244,7 +244,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     reset.type = "button"; check.type = "button";
     reset.dataset.action = "reset-puzzle"; check.dataset.action = "check-puzzle";
     reset.dataset.levelKey = level.key; check.dataset.levelKey = level.key;
-    reset.disabled = puzzle.solved; check.disabled = puzzle.solved;
+    reset.disabled = false; check.disabled = puzzle.solved;
     actions.append(reset, check);
     footer.append(note, actions);
     card.append(footer);
@@ -254,10 +254,28 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   function renderOne(key) {
     const level = levels.find(item => item.key === key);
     if (!level) return;
+    const active = document.activeElement;
+    const activeCard = active?.closest?.(".jigsaw-card");
+    const focusedPieceId = activeCard?.dataset.levelKey === key
+      ? active?.closest?.("[data-piece-id]")?.dataset.pieceId
+      : null;
+    const focusedAction = activeCard?.dataset.levelKey === key ? active?.dataset?.action : null;
     const oldCard = nodes["jigsaw-levels"].querySelector('[data-level-key="' + key + '"]');
     const newCard = renderCard(level);
     if (oldCard) oldCard.replaceWith(newCard);
     else nodes["jigsaw-levels"].append(newCard);
+
+    let focusTarget = null;
+    if (focusedPieceId) {
+      focusTarget = [...newCard.querySelectorAll("[data-piece-id]")]
+        .find(node => node.dataset.pieceId === focusedPieceId) || null;
+    }
+    if (!focusTarget && focusedAction) {
+      focusTarget = [...newCard.querySelectorAll("[data-action]")]
+        .find(node => node.dataset.action === focusedAction) || null;
+    }
+    if (focusTarget && !focusTarget.disabled) focusTarget.focus({ preventScroll: true });
+    else if (activeCard?.dataset.levelKey === key) newCard.querySelector(".jigsaw-card-toggle")?.focus({ preventScroll: true });
     updateStats();
   }
 
@@ -378,7 +396,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (!state || state.puzzle.solved) return;
     state.puzzle.selectedId = piece.dataset.pieceId;
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", piece.dataset.pieceId);
+    event.dataTransfer.setData("text/plain", card.dataset.levelKey + "::" + piece.dataset.pieceId);
   });
   nodes["jigsaw-levels"].addEventListener("dragover", event => {
     if (event.target instanceof Element && event.target.closest("[data-slot-index]")) event.preventDefault();
@@ -391,7 +409,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const state = level ? states.get(level.key) : null;
     if (!level || !state || state.puzzle.solved) return;
     event.preventDefault();
-    const draggedId = event.dataTransfer?.getData("text/plain");
+    const payload = event.dataTransfer?.getData("text/plain") || "";
+    const separator = payload.indexOf("::");
+    if (separator < 0 || payload.slice(0, separator) !== level.key) return;
+    const draggedId = payload.slice(separator + 2);
     if (draggedId && state.puzzle.pieces[draggedId]) state.puzzle.selectedId = draggedId;
     placeSelected(level, Number(slot.dataset.slotIndex));
     renderOne(level.key);
