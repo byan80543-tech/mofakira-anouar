@@ -24,6 +24,7 @@ const liveAjuzTrack = document.querySelector("#live-ajuz-track");
 const liveWeightStatus = document.querySelector("#live-weight-status");
 const meterLibraryDrawer = document.querySelector("#meter-library");
 const meterLibraryToggle = document.querySelector("#meter-library-toggle");
+const analysisOutput = document.querySelector("#analysis-output");
 
 function setMeterLibraryExpanded(expanded, scrollToPanel = false) {
   if (!meterLibraryDrawer || !meterLibraryToggle) return;
@@ -703,6 +704,8 @@ function renderMeterLibrary() {
 }
 
 function resetDashboard() {
+  analysisOutput.hidden = true;
+  document.querySelector("#broken-detector").hidden = true;
   document.querySelector("#meter-summary").className = "card status-banner neutral";
   document.querySelector("#meter-summary-title").textContent = "أدخل بيتا لبدء التحليل";
   document.querySelector("#meter-summary-text").textContent = "سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الأبيات.";
@@ -713,10 +716,10 @@ function resetDashboard() {
   document.querySelector("#scansion-intro").textContent = "سيظهر تقطيع الصدر والعجز بعد التحليل.";
   document.querySelector("#scansion-preview").replaceChildren();
   document.querySelector("#variation-note").textContent = "تظهر التغييرات المرخصة فقط عندما يطابق البيت قالبا مسجلا.";
-  document.querySelector("#indicator-verses").textContent = "0";
+  document.querySelector("#indicator-verses").textContent = "—";
   document.querySelector("#indicator-compatible").textContent = "—";
   document.querySelector("#indicator-compatible-fill").style.width = "0%";
-  document.querySelector("#indicator-readiness").textContent = "بانتظار النص";
+  document.querySelector("#indicator-readiness").textContent = "بعد التحليل";
   document.querySelector("#indicator-readiness").className = "indicator-value muted";
   document.querySelector("#meter-candidates").replaceChildren();
   document.querySelector("#broken-summary").textContent = "لم يُحلل أي بيت بعد. سيُبرز الميزان موضع الكسر عند ثبوته في الرموز وحروف الكلمة."
@@ -757,6 +760,7 @@ function updateCandidateLibrary(report) {
 }
 
 function updateDiagnostic(report) {
+  const panel = document.querySelector("#broken-detector");
   const summary = document.querySelector("#broken-summary");
   const details = document.querySelector("#broken-details");
   details.replaceChildren();
@@ -778,12 +782,17 @@ function updateDiagnostic(report) {
         description: "الصدر والعجز لا يشتركان في قالب واحد من القوالب المسجلة." });
     }
   });
-  if (report.basitDarbConsistency?.message) {
-    details.append(element("div", "diagnostic-item", "اتساق ضرب البسيط وقافيته: " + report.basitDarbConsistency.message));
+  const consistencyMessage = report.basitDarbConsistency?.message;
+  if (consistencyMessage) {
+    details.append(element("div", "diagnostic-item", "اتساق ضرب البسيط وقافيته: " + consistencyMessage));
   }
+  if (!findings.length && !consistencyMessage) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
   if (!findings.length) {
-    summary.textContent = report.basitDarbConsistency?.message
-      || "لم يرصد التحليل موضع اختلاف في القوالب المشتركة الحالية."
+    summary.textContent = consistencyMessage
     summary.className = "diagnostic-empty";
     return;
   }
@@ -917,10 +926,12 @@ function updateDashboard(report) {
 
   updateCandidateLibrary(report);
   updateDiagnostic(report);
+  analysisOutput.hidden = false;
 }
 
 function clearForInputIssue(message) {
   resetDashboard();
+  analysisOutput.hidden = false;
   document.querySelector("#meter-summary-title").textContent = "أكمل إدخال الشطرين";
   document.querySelector("#meter-summary-text").textContent = message;
   document.querySelector("#meter-summary").className = "card status-banner warning";
@@ -930,6 +941,8 @@ function clearForInputIssue(message) {
 
 async function analyzePoem(scrollTarget) {
   window.clearTimeout(analysisTimer);
+  analysisOutput.hidden = true;
+  document.querySelector("#broken-detector").hidden = true;
   const parsed = syncPoemInput();
   const sequence = ++analysisSequence;
   if (!poemText.value.trim()) {
@@ -999,6 +1012,17 @@ function scheduleAnalysis() {
 analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
 scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
 meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
+document.querySelectorAll(".prosody-icon-tools [data-analysis-target]").forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    if (!poemText.value.trim()) {
+      poemText.focus();
+      poemText.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    analyzePoem(link.dataset.analysisTarget);
+  });
+});
 poemText.addEventListener("input", scheduleAnalysis);
 liveMeterSelect?.addEventListener("change", () => {
   if (lastLiveReport) updateLiveWeightFromReport(lastLiveReport);
