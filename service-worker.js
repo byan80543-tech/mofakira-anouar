@@ -1,4 +1,4 @@
-/* v488 rebuilds the offline shell for the isolated per-meter prosody modules.
+/* v489 rebuilds the offline shell after correcting isolated meter-module syntax.
  * v486 refreshes the offline shell after full Ramal scansion and source evidence corrections.
  * v485 refreshes the offline shell after the full Ramal source matrix, maqsur naming and tasri witness correction.
  * v484 refreshes the offline app-shell after pairing the full Ramal arud and darb according to source examples.
@@ -92,7 +92,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v488';
+const CACHE_NAME='anwar-shell-2026-12-10-v489';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
