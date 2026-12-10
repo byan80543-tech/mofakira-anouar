@@ -1,3 +1,5 @@
+import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
   { id: 2, label: "المرحلة ٢ (٦–١٠)", title: "الأسباب العروضية" },
@@ -47,15 +49,18 @@ function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
   const toggle = document.querySelector("#prosody-game-toggle");
   if (!panel || !toggle || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-close","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  const ids = ["quiz-close","quiz-modes","quiz-library","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
 
-  const state = { stage: 0, id: 1, answers: new Map(), explained: new Set(), points: 0, sound: true };
+  const state = { mode: "foundation", stage: 0, id: 1, answers: new Map(), explained: new Set(), points: 0, sound: true };
   let audio = null;
   const current = () => PROSODY_QUIZ_QUESTIONS.find(item => item.id === state.id) || PROSODY_QUIZ_QUESTIONS[0];
-  const visible = () => getProsodyQuizQuestions(state.stage);
+  const visible = () => {
+    const mode = getProsodyGameMode(state.mode);
+    return PROSODY_QUIZ_QUESTIONS.filter(item => mode.questionIds.includes(item.id) && (state.stage === 0 || item.stage === state.stage));
+  };
 
   function beat(symbol, offset = 0) {
     if (!state.sound) return;
@@ -112,9 +117,16 @@ function mountProsodyQuiz() {
     const item = current(), stage = PROSODY_QUIZ_STAGES.find(value => value.id === item.stage);
     const answer = state.answers.get(item.id);
     n["quiz-stage-tag"].textContent = stage.label + " · السؤال " + item.id + " من ٢٠";
-    n["quiz-stimulus"].textContent = item.stimulus; n["quiz-prompt"].textContent = item.prompt;
+    n["quiz-stimulus"].textContent = item.stimulus;
+    n["quiz-prompt"].textContent = mode.kind === "true-false"
+      ? "صح أم خطأ؟ " + item.prompt + " — " + item.options.find(option => option.value === item.correct).label
+      : item.prompt;
     n["quiz-options"].replaceChildren();
-    for (const candidate of item.options) {
+    const mode = getProsodyGameMode(state.mode);
+    const candidates = mode.kind === "true-false"
+      ? [{ value: "true", label: "صحيح" }, { value: "false", label: "خطأ" }]
+      : item.options;
+    for (const candidate of candidates) {
       let cls = "prosody-quiz-option";
       if (answer && candidate.value === answer.chosen) cls += answer.isCorrect ? " is-correct" : " is-wrong";
       else if (answer && !answer.isCorrect && candidate.value === item.correct) cls += " is-correct";
@@ -147,7 +159,7 @@ function mountProsodyQuiz() {
     n["quiz-accuracy"].textContent = accuracy.toLocaleString("ar") + "٪";
     n["quiz-answered"].textContent = answers.length.toLocaleString("ar") + " / ٢٠";
   }
-  function render() { renderStages(); renderNavigation(); renderQuestion(); renderStats(); }
+  function render() { renderModes(); renderStages(); renderNavigation(); renderQuestion(); renderStats(); }
   function open(opened) {
     panel.hidden = !opened; toggle.setAttribute("aria-expanded",String(opened));
     if (opened) { render(); panel.scrollIntoView({behavior:"smooth",block:"start"}); }
@@ -156,7 +168,7 @@ function mountProsodyQuiz() {
   function answer(value) {
     const item = current();
     if (state.answers.has(item.id)) return;
-    const isCorrect = value === item.correct;
+    const isCorrect = getProsodyGameMode(state.mode).kind === "true-false" ? value === "true" : value === item.correct;
     state.answers.set(item.id,{chosen:value,isCorrect}); state.explained.add(item.id);
     if (isCorrect) { state.points += 10; rhythm(item.rhythm); } else beat("o");
     render();
@@ -164,6 +176,13 @@ function mountProsodyQuiz() {
 
   toggle.addEventListener("click",() => open(panel.hidden));
   n["quiz-close"].addEventListener("click",() => open(false));
+  n["quiz-modes"].addEventListener("click",event => {
+    const button = event.target.closest("button[data-mode]");
+    if (!button) return;
+    state.mode = button.dataset.mode; state.stage = 0;
+    state.id = visible()[0]?.id ?? 1;
+    render();
+  });
   n["quiz-stages"].addEventListener("click",event => {
     const button = event.target.closest("button[data-stage]");
     if (!button) return;
@@ -198,7 +217,7 @@ function mountProsodyQuiz() {
   });
   n["quiz-reset"].addEventListener("click",() => {
     if (!window.confirm("ستُمسح إجابات الجولة ونقاطها. هل تريد إعادة البدء؟")) return;
-    state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0; render();
+    state.mode = "foundation"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0; render();
   });
   render();
 }
