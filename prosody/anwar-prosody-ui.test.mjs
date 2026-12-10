@@ -123,17 +123,30 @@ test("binary scansion stays on one compact bold line without oversized digit chi
 });
 
 
-test("letter-by-letter learning is connected to scanner trace and the play control", async () => {
-  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  const html = await readFile(new URL("index.html", root), "utf8");
-  const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
-  assert.ok(ui.includes('import { buildLetterScansion, LETTER_SCANSION_EXAMPLES }'));
-  assert.ok(ui.includes("renderLetterLearning(card, analysis, item.index === 0)"));
-  assert.ok(ui.includes("connectLetterPlayback(playButton, tokens, status, exampleCount)"));
-  assert.ok(html.includes(".letter-learning-track"));
-  assert.ok(html.includes(".letter-token.is-active"));
-  assert.ok(learning.includes('unit.reason === "tanween-nun"'));
-  assert.ok(learning.includes("isSilentPluralAlif"));
+
+test("the letter guide is replaced by an independent sixteen-level jigsaw",async()=>{
+ const ui=await readFile(new URL("anwar-prosody-ui.js",root),"utf8");
+ const html=await readFile(new URL("index.html",root),"utf8");
+ const game=await readFile(new URL("anwar-prosody-jigsaw.js",root),"utf8");
+ const learning=await readFile(new URL("anwar-prosody-letter-learning.js",root),"utf8");
+ assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
+ assert.ok(ui.includes('import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js"'));
+ assert.ok(ui.includes("mountProsodyJigsaw();"));
+ assert.doesNotMatch(ui,/renderLetterLearning|LETTER_SCANSION_EXAMPLES|connectLetterPlayback/u);
+ assert.ok(html.includes('id="prosody-jigsaw"'));
+ assert.ok(html.includes('id="jigsaw-levels"'));
+ assert.ok(html.includes(".jigsaw-card-toggle{"));
+  assert.ok(html.includes(".jigsaw-board{"));
+  assert.ok(game.includes("function renderCard(level)"));
+  assert.ok(html.includes('id="jigsaw-progress-fill"'));
+  assert.doesNotMatch(html,/id="jigsaw-active-mode"|class="jigsaw-workspace"/u);
+ assert.doesNotMatch(html,/class="letter-learning"/u);
+ const workspaceEnd=html.indexOf("</main>");
+ assert.ok(html.indexOf('id="prosody-jigsaw"')>workspaceEnd,"the jigsaw occupies full width outside the split analyzer workspace");
+ assert.ok(html.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));
+
+ assert.ok(learning.includes('unit.reason === "tanween-nun"'));
+ assert.ok(learning.includes("isSilentPluralAlif"));
 });
 
 test("bird click feedback stays local and adds no misplaced bird icon controls", async () => {
@@ -155,7 +168,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v490"));
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v493"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -204,10 +217,11 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-10-v490"));
+  assert.ok(sw.includes("anwar-shell-2026-12-10-v493"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-jigsaw.js'"));
   assert.ok(sw.includes("'./prosody/meters/index.js'"));
   assert.ok(sw.includes("'./prosody/meters/primitives.js'"));
   for (const meter of [
@@ -236,9 +250,10 @@ test("matched meter scansion uses the accepted ishba reading for both binary and
   assert.match(ui, /selectPreferredDisplayParse\(firstCandidate\.ajuz\?\.parses\)/u);
   assert.match(ui, /selectedReading\.trace \|\| analysis\[side\]\.trace/u);
   assert.match(ui, /prepareMeterDisplayAnalysis\(report\.verses\[0\]\?\.analysis, report\.meterKey\)/u);
-  assert.match(ui, /renderLetterLearning\(card, analysis, item\.index === 0\)/u);
+  assert.match(ui, /buildLetterScansion\(hemistichAnalysis\)/u);
   assert.match(ui, /foot\.footKey === "mafailun" && foot\.rule === "القبض" && foot\.actualName/u);
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.match(html, /\.letter-example-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
-  assert.match(html, /\.letter-token-bits\{[^}]*direction:rtl;unicode-bidi:isolate/u);
+  assert.match(html, /\.live-token-bits\{[^}]*direction:ltr/u);
+  assert.match(html, /\.live-token-glyph\{/u);
+  assert.doesNotMatch(html, /\.letter-example-bits\{|\.letter-token-bits\{/u);
 });
