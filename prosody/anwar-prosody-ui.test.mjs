@@ -134,8 +134,9 @@ test("the letter guide is replaced by an independent sixteen-level jigsaw",async
  assert.doesNotMatch(ui,/renderLetterLearning|LETTER_SCANSION_EXAMPLES|connectLetterPlayback/u);
  assert.ok(html.includes('id="prosody-jigsaw"'));
  assert.ok(html.includes('id="jigsaw-levels"'));
- assert.ok(html.includes('class="jigsaw-card-toggle"'));
-  assert.ok(html.includes('class="jigsaw-board"'));
+ assert.ok(html.includes(".jigsaw-card-toggle{"));
+  assert.ok(html.includes(".jigsaw-board{"));
+  assert.ok(ui.includes("function renderCard(level)"));
   assert.ok(html.includes('id="jigsaw-progress-fill"'));
   assert.doesNotMatch(html,/id="jigsaw-active-mode"|class="jigsaw-workspace"/u);
  assert.doesNotMatch(html,/class="letter-learning"/u);
