@@ -24,6 +24,8 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.ok(html.indexOf('id="meter-library-toggle"') < html.indexOf('<main class="workspace">'));
   assert.ok(html.indexOf('id="meter-library"') > html.indexOf('class="prosody-icon-tools"'));
   assert.ok(html.indexOf('id="meter-library"') < html.indexOf('<main class="workspace">'));
+  assert.match(html, /id="live-sadr-track"/u);
+  assert.match(html, /id="live-ajuz-track"/u);
   assert.doesNotMatch(html, /prosody-jigsaw|jigsaw-levels|لعبة البحور/u);
 
   assert.match(html, /id="broken-detector"/u);
