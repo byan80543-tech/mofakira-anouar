@@ -129,7 +129,7 @@ function mountProsodyQuiz() {
     for (const candidate of candidates) {
       let cls = "prosody-quiz-option";
       if (answer && candidate.value === answer.chosen) cls += answer.isCorrect ? " is-correct" : " is-wrong";
-      else if (answer && !answer.isCorrect && candidate.value === item.correct) cls += " is-correct";
+      else if (answer && !answer.isCorrect && candidate.value === (mode.kind === "true-false" ? "true" : item.correct)) cls += " is-correct";
       const button = make("button",cls,candidate.label);
       button.type = "button"; button.dataset.value = candidate.value; button.disabled = Boolean(answer);
       n["quiz-options"].append(button);
@@ -157,7 +157,7 @@ function mountProsodyQuiz() {
     const accuracy = answers.length ? Math.round(correct / answers.length * 100) : 0;
     n["quiz-points"].textContent = state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent = accuracy.toLocaleString("ar") + "٪";
-    n["quiz-answered"].textContent = answers.length.toLocaleString("ar") + " / ٢٠";
+    n["quiz-answered"].textContent = answers.length.toLocaleString("ar") + " / " + PROSODY_GAME_MODES.find(mode => mode.id === state.mode).questionIds.length.toLocaleString("ar");
   }
   function render() { renderModes(); renderStages(); renderNavigation(); renderQuestion(); renderStats(); }
   function open(opened) {
