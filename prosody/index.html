@@ -242,6 +242,96 @@
     @media(max-width:760px){.prosody-quiz-panel{width:calc(100% - 30px)}}
     @media(max-width:480px){.prosody-quiz-modes{grid-template-columns:1fr 1fr}.prosody-quiz-mode{min-height:76px;padding:9px}.prosody-game-source-list{grid-template-columns:1fr}.prosody-quiz-panel{width:calc(100% - 20px);padding:13px 11px}.prosody-quiz-header{align-items:flex-start}.prosody-quiz-header h2{font-size:1rem}.prosody-quiz-stats>div{padding:8px 4px}.prosody-quiz-stats strong{font-size:.9rem}.prosody-quiz-stages{grid-template-columns:1fr 1fr}.prosody-quiz-stage:first-child{grid-column:1/-1;min-height:53px}.prosody-quiz-stage{min-height:59px;padding:7px}.prosody-quiz-stage strong{font-size:.72rem}.prosody-quiz-options{grid-template-columns:1fr}.prosody-quiz-footer{align-items:flex-start;flex-direction:column}.prosody-quiz-actions{width:100%}.prosody-quiz-action{flex:1 1 auto}}
 
+
+    /* Differentiated learning labs */
+    .prosody-game-class-bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .prosody-game-class-bin{display:grid;gap:5px;min-height:78px;padding:12px;border:1px solid #dfe8e2;border-radius:12px;background:#fff;color:#385747;text-align:center}
+    .prosody-game-class-bin strong{font-size:.9rem}
+    .prosody-game-class-bin small{color:#78877e;font-size:.72rem;line-height:1.5}
+    .prosody-game-class-bin:disabled{opacity:.55;cursor:not-allowed}
+    .prosody-classify-unit.is-selected,.prosody-game-match-name.is-selected{border-color:#b48a3e;background:#fbf6e9;box-shadow:inset 0 0 0 1px #b48a3e}
+    .prosody-classify-unit.is-complete,.prosody-game-match-pattern.is-matched,.prosody-game-match-name.is-matched{border-color:#7eaa91;background:#eef7f0;color:#285b40}
+    .prosody-game-match-board{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(190px,.85fr);gap:12px}
+    .prosody-game-match-patterns,.prosody-game-match-names{display:grid;gap:7px}
+    .prosody-game-match-pattern,.prosody-game-match-name{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:47px;padding:8px;border:1px solid #dfe8e2;border-radius:10px;background:#fff;color:#385747}
+    .prosody-game-match-pattern{flex-wrap:wrap}
+    .prosody-game-match-pattern small{width:100%;color:#78877e;font-size:.68rem}
+    .prosody-game-match-name{font-weight:850}
+    .prosody-game-match-pattern:disabled,.prosody-game-match-name:disabled{opacity:.7;cursor:default}
+
+    /* Independent sixteen-meter jigsaw laboratory */
+    .jigsaw-museum{display:grid;gap:13px;margin-top:10px}
+    .jigsaw-museum-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .jigsaw-museum-stat{display:grid;gap:4px;min-width:0;padding:11px 8px;border:1px solid #e1eae5;border-radius:12px;background:#f8fbf9;text-align:center}
+    .jigsaw-museum-stat small{color:#75867d;font-size:.7rem}
+    .jigsaw-museum-stat strong{overflow-wrap:anywhere;color:#21493b;font-size:.92rem}
+    .jigsaw-museum-progress{display:grid;gap:6px}
+    .jigsaw-progress-track{height:9px;overflow:hidden;border-radius:99px;background:#e7eee9}
+    .jigsaw-progress-fill{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7da891,#c5a45a);transition:width .25s ease}
+    .jigsaw-museum-progress p,.jigsaw-rank-note{margin:0;color:#718278;font-size:.75rem;line-height:1.6}
+    .jigsaw-toggle-levels{justify-self:start;padding:9px 14px;border:1px solid #cbdacf;border-radius:10px;background:#fff;color:#315b48;font-weight:800}
+    .jigsaw-toggle-levels:hover{background:#f2f8f4;border-color:#93b49d}
+    .jigsaw-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .jigsaw-levels[hidden]{display:none!important}
+    .jigsaw-card{display:grid;align-content:start;gap:11px;min-width:0;padding:13px;border:1px solid #dfe8e2;border-radius:15px;background:#fff;box-shadow:0 3px 12px rgba(35,68,52,.045)}
+    .jigsaw-card.is-complete{border-color:#93b9a0;background:linear-gradient(180deg,#f8fcf8,#fff)}
+    .jigsaw-card-header{display:grid;gap:8px}
+    .jigsaw-card-heading-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    .jigsaw-card-heading{display:grid;gap:3px;min-width:0}
+    .jigsaw-level-number{color:#a08040;font-size:.68rem;font-weight:850}
+    .jigsaw-level-name{margin:0;color:#24483b;font-size:1rem;font-weight:900}
+    .jigsaw-level-form{color:#77877d;font-size:.7rem}
+    .jigsaw-card-toggle{display:flex;align-items:center;gap:7px;max-width:48%;min-width:0;padding:7px 9px;border:1px solid #dce7df;border-radius:9px;background:#f8fbf8;color:#476353}
+    .jigsaw-refresh{font-size:1rem}
+    .jigsaw-toggle-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
+    .jigsaw-complete-mark{justify-self:start;padding:4px 8px;border-radius:20px;background:#edf7ef;color:#2d6948;font-size:.7rem;font-weight:850}
+    .jigsaw-board{display:grid;gap:9px;padding:10px;border:1px solid #e6ece7;border-radius:12px;background:#f8fbf9}
+    .jigsaw-board-row{display:grid;gap:6px}
+    .jigsaw-side-label{color:#8a7445;font-size:.71rem;font-weight:850}
+    .jigsaw-board-track{display:grid;grid-template-columns:repeat(var(--feet-count,3),minmax(0,1fr));gap:5px;min-width:0}
+    .jigsaw-slot{display:grid;align-content:center;min-width:0;min-height:66px;padding:3px;border:1px dashed #bdcfc3;border-radius:9px;background:#fff}
+    .jigsaw-slot.is-drop-target{border:2px solid #b48a3e;background:#fcf7e9}
+    .jigsaw-piece-tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .jigsaw-tray-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+    .jigsaw-tray-title{color:#476353;font-size:.75rem}
+    .jigsaw-tray-hint{color:#89978e;font-size:.65rem}
+    .jigsaw-tray-empty{grid-column:1/-1;color:#87958b;font-size:.72rem;text-align:center}
+    .jigsaw-piece{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:56px;padding:7px 4px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#365747;text-align:center;touch-action:pan-y;cursor:grab}
+    .jigsaw-piece:disabled{opacity:.62;cursor:default}
+    .jigsaw-piece-main{max-width:100%;overflow-wrap:anywhere;font-size:.75rem;font-weight:900}
+    .jigsaw-piece-sub{max-width:100%;overflow-wrap:anywhere;color:#7b8b81;font: .65rem ui-monospace,monospace;direction:ltr}
+    .jigsaw-piece.is-selected{border-color:#b48a3e;background:#fbf5e7;box-shadow:inset 0 0 0 1px #b48a3e}
+    .jigsaw-piece.is-distractor{border-style:dashed;border-color:#c8b98f}
+    .jigsaw-piece.is-dragging{opacity:.28}
+    .jigsaw-drag-ghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);opacity:.92;box-shadow:0 12px 30px rgba(20,50,35,.18)}
+    .jigsaw-card-footer{display:grid;gap:8px}
+    .jigsaw-card-feedback{margin:0;padding:8px 10px;border:1px solid #e2eae4;border-radius:9px;background:#f8fbf9;color:#586f61;font-size:.71rem;line-height:1.65}
+    .jigsaw-card-feedback[data-tone="success"]{border-color:#9dc2a6;background:#f0f8f1;color:#2f6745}
+    .jigsaw-card-feedback[data-tone="warning"]{border-color:#d8cba8;background:#fbf7ed;color:#765e31}
+    .jigsaw-card-actions{display:flex;justify-content:flex-end;gap:7px}
+    .jigsaw-card-reset,.jigsaw-card-check{padding:7px 10px;border:1px solid #dbe5de;border-radius:8px;background:#fff;color:#476353;font-size:.7rem;font-weight:800}
+    .jigsaw-card-check{border-color:#a8c2af;background:#f0f7f1;color:#2e6246}
+    .jigsaw-card-actions button:disabled{opacity:.5;cursor:not-allowed}
+    #prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats{display:none}
+    @media(max-width:980px){
+      .jigsaw-levels{grid-template-columns:1fr}
+      .prosody-game-match-board{grid-template-columns:1fr}
+    }
+    @media(max-width:560px){
+      .prosody-game-class-bins{grid-template-columns:1fr}
+      .prosody-game-class-bin{min-height:58px}
+      .jigsaw-museum-stats{gap:5px}
+      .jigsaw-museum-stat{padding:8px 4px}
+      .jigsaw-museum-stat strong{font-size:.8rem}
+      .jigsaw-card{padding:10px}
+      .jigsaw-board-track{gap:3px}
+      .jigsaw-slot{min-height:58px;padding:2px}
+      .jigsaw-piece-tray{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .jigsaw-card-heading-row{align-items:flex-start}
+      .jigsaw-card-toggle{max-width:42%;padding:6px}
+      .jigsaw-tray-hint{max-width:48%;text-align:left}
+      .prosody-game-match-pattern,.prosody-game-match-name{min-height:43px}
+    }
   </style>
 </head>
 <body>

@@ -1,11 +1,25 @@
 export const PROSODY_GAME_MODES = Object.freeze([
-  Object.freeze({id:"foundation",title:"تمييز الصوت",subtitle:"الحركة والسكون في مقاطع قصيرة",kind:"choice",questionIds:Object.freeze([1,2,3,4,5])}),
-  Object.freeze({id:"structures",title:"بناء الأسباب والأوتاد",subtitle:"حلّل البنية الصوتية قبل تسمية التفعيلة",kind:"choice",questionIds:Object.freeze([6,7,8,9,10,11,12,13,14,15])}),
-  Object.freeze({id:"feet",title:"مختبر التفعيلات",subtitle:"اكتشف مم تتكون التفعيلة",kind:"choice",questionIds:Object.freeze([16,17,18,19,20])}),
-  Object.freeze({id:"comprehensive",title:"المسار الشامل",subtitle:"تدرّج من الحرف إلى التفعيلة",kind:"choice",questionIds:Object.freeze(Array.from({length:20},(_,i)=>i+1))}),
-  Object.freeze({id:"true-false",title:"تحدي صح أم خطأ",subtitle:"اختبر فهم القاعدة بصيغة حكم سريع",kind:"true-false",questionIds:Object.freeze(Array.from({length:20},(_,i)=>i+1))}),
-  Object.freeze({id:"composition",title:"لعبة تركيب التفعيلات",subtitle:"ابنِ التفعيلة من الأسباب والأوتاد في ترتيبها الصحيح",kind:"composition",questionIds:Object.freeze([])}),
-  Object.freeze({id:"verse-grid",title:"شبكة تقطيع الشواهد",subtitle:"أعد بناء الوزن رمزًا بعد رمز في بيت شعري كامل",kind:"verse-grid",questionIds:Object.freeze([])})
+  Object.freeze({id:"foundation",title:"نبض الحرف",subtitle:"ميّز الحركة والسكون في مقاطع قصيرة",kind:"choice",questionIds:Object.freeze([1,2,3,4,5])}),
+  Object.freeze({id:"structures",title:"تصنيف البنية",subtitle:"صنّف السبب والوتد والفاصلة من شكلها الصوتي",kind:"classify",questionIds:Object.freeze([])}),
+  Object.freeze({id:"feet",title:"مطابقة التفعيلات",subtitle:"صل الاسم بالتتابع الصحيح للحركات والسكنات",kind:"match",questionIds:Object.freeze([])}),
+  Object.freeze({id:"comprehensive",title:"المسار الشامل",subtitle:"تدرّج في أسئلة العلم من الرمز إلى التفعيلة",kind:"choice",questionIds:Object.freeze(Array.from({length:20},(_,i)=>i+1))}),
+  Object.freeze({id:"true-false",title:"ميزان الأحكام",subtitle:"احكم على عبارة عروضية ثم راجع تعليلها",kind:"true-false",questionIds:Object.freeze(Array.from({length:10},(_,i)=>i+1))}),
+  Object.freeze({id:"composition",title:"تركيب التفعيلات",subtitle:"ابنِ التفعيلة من وحداتها بالترتيب",kind:"composition",questionIds:Object.freeze([])}),
+  Object.freeze({id:"verse-grid",title:"شبكة الشواهد",subtitle:"أعد بناء الوزن رمزًا بعد رمز في بيت شعري",kind:"verse-grid",questionIds:Object.freeze([])}),
+  Object.freeze({id:"jigsaw",title:"أحجية البحور",subtitle:"رتّب تفعيلات الصدر والعجز وأصلح القطع المبعثرة",kind:"jigsaw",questionIds:Object.freeze([])})
+]);
+
+export const PROSODY_GAME_TRUE_FALSE = Object.freeze([
+  Object.freeze({id:1,stage:1,statement:"الحرف المفتوح حرف متحرك، ويرمز إليه بالشرطة المائلة (/).",correct:"true",rhythm:Object.freeze(["/"]),explanation:"الحرف المفتوح متحرك؛ فالفتحة حركة قصيرة، ويرمز إلى الحرف المتحرك بالشرطة المائلة."}),
+  Object.freeze({id:2,stage:1,statement:"الحرف الساكن يرمز إليه بالشرطة المائلة (/).",correct:"false",rhythm:Object.freeze(["o"]),explanation:"يرمز إلى الساكن بالدائرة (o)، أما الشرطة المائلة (/) فللمتحرك."}),
+  Object.freeze({id:3,stage:2,statement:"السبب الخفيف يتكون من متحرك يتلوه ساكن.",correct:"true",rhythm:Object.freeze(["/","o"]),explanation:"بنية السبب الخفيف متحرك ثم ساكن: (/ o)."}),
+  Object.freeze({id:4,stage:2,statement:"السبب الثقيل يتكون من متحرك ثم ساكن.",correct:"false",rhythm:Object.freeze(["/","/"]),explanation:"السبب الثقيل متحركان متتابعان: (/ /)، أما متحرك يتلوه ساكن فهو السبب الخفيف."}),
+  Object.freeze({id:5,stage:2,statement:"الوتد المجموع متحركان يتلوهما ساكن.",correct:"true",rhythm:Object.freeze(["/","/","o"]),explanation:"الوتد المجموع يتألف من متحركين يعقبهما ساكن: (/ / o)."}),
+  Object.freeze({id:6,stage:2,statement:"الوتد المفروق متحرك ثم ساكن ثم متحرك.",correct:"true",rhythm:Object.freeze(["/","o","/"]),explanation:"ترتيبه: متحرك، فساكن، فمتحرك: (/ o /)."}),
+  Object.freeze({id:7,stage:3,statement:"الفاصلة الصغرى ثلاثة متحركات يليها ساكن.",correct:"true",rhythm:Object.freeze(["/","/","/","o"]),explanation:"الفاصلة الصغرى أربعة أحرف: ثلاثة متحركة يعقبها ساكن."}),
+  Object.freeze({id:8,stage:3,statement:"الفاصلة الكبرى ثلاثة متحركات يليها ساكن.",correct:"false",rhythm:Object.freeze(["/","/","/","/","o"]),explanation:"الفاصلة الكبرى خمسة أحرف: أربعة متحركة يعقبها ساكن، لا ثلاثة."}),
+  Object.freeze({id:9,stage:4,statement:"فعولن تتكون من وتد مجموع يتبعه سبب خفيف.",correct:"true",rhythm:Object.freeze(["/","/","o","/","o"]),explanation:"تتألف فعولن من الوتد المجموع (/ / o) ثم السبب الخفيف (/ o)."}),
+  Object.freeze({id:10,stage:4,statement:"مستفعلن تتكون من سبب ثقيل وسبب خفيف.",correct:"false",rhythm:Object.freeze(["/","o","/","o","/","/","o"]),explanation:"في هذا التحليل التعليمي تتكون مستفعلن من سببين خفيفين يتلوهما وتد مجموع."})
 ]);
 
 export const PROSODY_GAME_SOURCES = Object.freeze([
@@ -31,7 +45,9 @@ export const PROSODY_GAME_COMPONENTS = Object.freeze([
   Object.freeze({id:"sabab-khafif",title:"سبب خفيف",family:"سبب",pattern:Object.freeze(["/","o"]),description:"متحرك يتلوه ساكن."}),
   Object.freeze({id:"sabab-thaqil",title:"سبب ثقيل",family:"سبب",pattern:Object.freeze(["/","/"]),description:"متحركان متتابعان."}),
   Object.freeze({id:"watad-majmu",title:"وتد مجموع",family:"وتد",pattern:Object.freeze(["/","/","o"]),description:"متحركان يتلوهما ساكن."}),
-  Object.freeze({id:"watad-mafruq",title:"وتد مفروق",family:"وتد",pattern:Object.freeze(["/","o","/"]),description:"متحرك، فساكن، فمتحرك."})
+  Object.freeze({id:"watad-mafruq",title:"وتد مفروق",family:"وتد",pattern:Object.freeze(["/","o","/"]),description:"متحرك، فساكن، فمتحرك."}),
+  Object.freeze({id:"fasila-sughra",title:"فاصلة صغرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","o"]),description:"ثلاثة متحركات يليها ساكن."}),
+  Object.freeze({id:"fasila-kubra",title:"فاصلة كبرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","/","o"]),description:"أربعة متحركات يليها ساكن."})
 ]);
 
 const part = (id, componentId) => Object.freeze({id,componentId});

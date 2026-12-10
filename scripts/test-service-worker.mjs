@@ -87,7 +87,9 @@ assert.equal(store.get(absolute('./update-notice-v2.css'))?.body,'cached:./updat
 assert.equal(store.get(absolute('./prosody/index.html'))?.body,'cached:./prosody/index.html','install precaches the independent prosody entry file');
 assert.equal(store.get(absolute('./prosody/'))?.body,'cached:./prosody/','install precaches the canonical trailing-slash route without an index.html redirect');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-ui.js'))?.body,'cached:./prosody/anwar-prosody-ui.js','install precaches the external prosody interface');
-assert.equal(store.has(absolute('./prosody/anwar-prosody-jigsaw.js')),false,'the removed jigsaw game module is no longer cached by the prosody page');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-jigsaw.js'))?.body,'cached:./prosody/anwar-prosody-jigsaw.js','install precaches the jigsaw module opened from the prosody game museum');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-quiz.js'))?.body,'cached:./prosody/anwar-prosody-quiz.js','install precaches the independent game museum controller');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-game-atlas.js'))?.body,'cached:./prosody/anwar-prosody-game-atlas.js','install precaches the game knowledge atlas');
 assert.equal(store.get(absolute('./prosody/anwar-meter-grammar.js'))?.body,'cached:./prosody/anwar-meter-grammar.js','install precaches source-backed meter rules');
 assert.equal(store.get(absolute('./prosody/anwar-tashkeel.js'))?.body,'cached:./prosody/anwar-tashkeel.js','install precaches the local tashkeel controller');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-evidence.js'))?.body,'cached:./prosody/anwar-prosody-evidence.js','install precaches the documented poetry witnesses');
