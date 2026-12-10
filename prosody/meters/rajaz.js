@@ -16,12 +16,12 @@ export const METER_DATA = Object.freeze({
     arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
     darb: { mustafilun: ["الخبن", "الطي", "الخبل", "القطع"] }
   },
-  rajaz-majzu: {
+  "rajaz-majzu": {
     hashw: { mustafilun: ["الخبن", "الطي", "الخبل"] },
     arud: { mustafilun: ["الخبن", "الطي", "الخبل"] },
     darb: { mustafilun: ["الخبن", "الطي", "الخبل"] }
   },
-  rajaz-manhuk: {
+  "rajaz-manhuk": {
     arud: { mustafilun: ["الخبن", "الطي"] },
     darb: { mustafilun: ["الخبن", "الطي"] }
   }
@@ -57,7 +57,7 @@ export const METER_DATA = Object.freeze({
       }
     }
   },
-  rajaz-majzu: {
+  "rajaz-majzu": {
     hashw: {
       mustafilun: {
         "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73"],
@@ -80,7 +80,7 @@ export const METER_DATA = Object.freeze({
       }
     }
   },
-  rajaz-manhuk: {
+  "rajaz-manhuk": {
     arud: {
       mustafilun: {
         "الخبن": ["ateeq-rajaz-zihafat-and-forms-p72-73", "qistas-rajaz-four-forms"],

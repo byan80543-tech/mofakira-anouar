@@ -16,7 +16,7 @@ export const METER_DATA = Object.freeze({
   }
 }),
   formRuleLicenses: Object.freeze({
-  wafir-majzu: {
+  "wafir-majzu": {
     // Opening-foot variants are source-listed; endings remain narrower.
     hashw: { mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"] },
     arud: { mafaalatun: ["العصب"] },
@@ -30,7 +30,7 @@ export const METER_DATA = Object.freeze({
   adjacentFootPolicies: Object.freeze({}),
   requiredFootRules: Object.freeze({}),
   ruleEvidence: Object.freeze({
-  wafir-majzu: {
+  "wafir-majzu": {
     hashw: { mafaalatun: {
       "العصب": ["qistas-wafir-hashw-and-endings"],
       "العقل": ["qistas-wafir-hashw-and-endings"],

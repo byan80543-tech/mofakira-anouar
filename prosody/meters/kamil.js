@@ -13,7 +13,7 @@ export const METER_DATA = Object.freeze({
   }
 }),
   formRuleLicenses: Object.freeze({
-  kamil-majzu: {
+  "kamil-majzu": {
     hashw: { mutafailun: ["الإضمار", "الوقص", "الخزل"] },
     arud: { mutafailun: ["الإضمار"] },
     darb: {
@@ -40,7 +40,7 @@ export const METER_DATA = Object.freeze({
   kamil: {
     hashw: { mutafailun: { "الإضمار": ["qistas-kamil-structures"] } }
   },
-  kamil-majzu: {
+  "kamil-majzu": {
     hashw: {
       mutafailun: {
         "الإضمار": ["ahda-kamil-tam-and-majzu-p40"],
