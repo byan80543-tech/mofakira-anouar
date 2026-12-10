@@ -115,7 +115,7 @@ function mountProsodyQuiz() {
   }
   function renderQuestion() {
     const item = current(), stage = PROSODY_QUIZ_STAGES.find(value => value.id === item.stage);
-    const answer = state.answers.get(item.id);
+    const answer = state.answers.get(item.id), mode = getProsodyGameMode(state.mode);
     n["quiz-stage-tag"].textContent = stage.label + " · السؤال " + item.id + " من ٢٠";
     n["quiz-stimulus"].textContent = item.stimulus;
     n["quiz-prompt"].textContent = mode.kind === "true-false"
@@ -179,7 +179,7 @@ function mountProsodyQuiz() {
   n["quiz-modes"].addEventListener("click",event => {
     const button = event.target.closest("button[data-mode]");
     if (!button) return;
-    state.mode = button.dataset.mode; state.stage = 0;
+    state.mode = button.dataset.mode; state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
     state.id = visible()[0]?.id ?? 1;
     render();
   });
