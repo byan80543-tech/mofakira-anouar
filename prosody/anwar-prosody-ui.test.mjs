@@ -17,9 +17,25 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="poem-text"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
+  assert.match(html, /id="meter-library-toggle"[^>]*aria-controls="meter-library"/u);
+  assert.match(html, /id="meter-library"[^>]*hidden/u);
+  assert.ok(html.indexOf('id="meter-library-toggle"') < html.indexOf('class="hero live-weight-hero"'));
+  assert.ok(html.indexOf('id="meter-library"') < html.indexOf('class="hero live-weight-hero"'));
+
   assert.match(html, /id="broken-detector"/u);
   assert.match(html, /id="auto-detect"/u);
   assert.doesNotMatch(html, /id="sadr"|id="ajuz"/u);
+});
+
+test("the official meter catalogue opens independently above the live analysis wall", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.match(html, /id="meter-library-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="meter-library"/u);
+  assert.match(html, /class="card meter-library-drawer" id="meter-library"[^>]*hidden/u);
+  assert.match(html, /id="jigsaw-toggle-levels"/u);
+  assert.match(html, /استعراض البحور الستة عشر/u);
+  assert.match(ui, /function setMeterLibraryExpanded/u);
+  assert.match(ui, /a\[href="#meter-library"\]/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
@@ -168,7 +184,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v494"));
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v495"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
