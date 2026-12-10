@@ -275,8 +275,10 @@ function mountProsodyQuiz() {
     const answer = state.answers.get(item.id), mode = getProsodyGameMode(state.mode);
     n["quiz-stage-tag"].textContent = stage.label + " · السؤال " + item.id + " من ٢٠";
     n["quiz-stimulus"].textContent = item.stimulus;
+    const statementIsTrue = item.id % 2 === 0;
+    const statementOption = item.options.find(option => option.value === (statementIsTrue ? item.correct : item.options.find(option => option.value !== item.correct).value));
     n["quiz-prompt"].textContent = mode.kind === "true-false"
-      ? "الحكم: " + item.stimulus + " = " + item.options.find(option => option.value === item.correct).label + "؛ هل هذا صحيح؟"
+      ? "الحكم: " + item.stimulus + " = " + statementOption.label + "؛ هل هذا صحيح؟"
       : item.prompt;
     n["quiz-options"].replaceChildren();
     const candidates = mode.kind === "true-false"
@@ -285,7 +287,7 @@ function mountProsodyQuiz() {
     for (const candidate of candidates) {
       let cls = "prosody-quiz-option";
       if (answer && candidate.value === answer.chosen) cls += answer.isCorrect ? " is-correct" : " is-wrong";
-      else if (answer && !answer.isCorrect && candidate.value === (mode.kind === "true-false" ? "true" : item.correct)) cls += " is-correct";
+      else if (answer && !answer.isCorrect && candidate.value === (mode.kind === "true-false" ? (item.id % 2 === 0 ? "true" : "false") : item.correct)) cls += " is-correct";
       const button = make("button",cls,candidate.label);
       button.type = "button"; button.dataset.value = candidate.value; button.disabled = Boolean(answer);
       n["quiz-options"].append(button);
@@ -337,7 +339,7 @@ function mountProsodyQuiz() {
   function answer(value) {
     const item = current();
     if (state.answers.has(item.id)) return;
-    const isCorrect = getProsodyGameMode(state.mode).kind === "true-false" ? value === "true" : value === item.correct;
+    const isCorrect = getProsodyGameMode(state.mode).kind === "true-false" ? value === (item.id % 2 === 0 ? "true" : "false") : value === item.correct;
     state.answers.set(item.id,{chosen:value,isCorrect}); state.explained.add(item.id);
     if (isCorrect) { state.points += 10; rhythm(item.rhythm); } else beat("o");
     render();
