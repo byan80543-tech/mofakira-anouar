@@ -23,12 +23,12 @@ const LEVEL_TIERS = Object.freeze([
 // تختار الأحجية صورة تدريب موثقة لكل نهاية، وتستخرج اسمها ونمطها من
 // مصفوفة العروض الخاصة بالبحر. لا تُخزّن اللعبة أنماطًا عروضية مستقلة عن المحرك.
 const JIGSAW_ENDING_RULES = Object.freeze({
-  tawil: Object.freeze({ sadr: "القبض", ajuz: "القبض" }),
-  basit: Object.freeze({ sadr: "الخبن", ajuz: "الخبن" }),
-  ramal: Object.freeze({ sadr: "الحذف", ajuz: "الحذف" }),
-  saree: Object.freeze({ sadr: "الطي والكسف", ajuz: "الطي والكسف" }),
-  munsarih: Object.freeze({ sadr: "الطي", ajuz: "الطي" }),
-  muqtadib: Object.freeze({ sadr: "الطي", ajuz: "الطي" })
+  tawil: Object.freeze({ arud: "القبض", darb: "القبض" }),
+  basit: Object.freeze({ arud: "الخبن", darb: "الخبن" }),
+  ramal: Object.freeze({ arud: "الحذف", darb: "الحذف" }),
+  saree: Object.freeze({ arud: "الطي والكسف", darb: "الطي والكسف" }),
+  munsarih: Object.freeze({ arud: "الطي", darb: "الطي" }),
+  muqtadib: Object.freeze({ arud: "الطي", darb: "الطي" })
 });
 const JIGSAW_SOURCE_FORM_LABELS = Object.freeze({ madid: "مجزوء" });
 
