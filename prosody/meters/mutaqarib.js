@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -102,4 +102,56 @@ export const METER_DATA = Object.freeze({
     { key: "mutaqarib-majzu", name: "مجزوء المتقارب", form: "مجزوء", feet: ["faulun", "faulun", "faulun"] }
   ]),
   witnesses: Object.freeze([])
+});
+
+
+const mutaqaribFinalRule = parse => parse?.feet?.at(-1)?.rule ?? "سالمة";
+export const METER_RUNTIME = createMeterRuntime(["mutaqarib", "mutaqarib-majzu"], {
+  addPreCompoundVariants({ meterKey, footKey, position, role, base }, add, helpers) {
+    if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu")
+        && footKey === "faulun" && position === 0 && (role === "arud" || role === "darb")) {
+      const { removePatternBit } = helpers;
+      add(removePatternBit(base, 0), "الثلم", "عَوْلُنْ");
+      if (base[4] === "0") {
+        add(removePatternBit(removePatternBit(base, 4), 0), "الثرم", "عَوْلُ");
+      }
+    }
+  },
+  addPostCompoundVariants({ meterKey, footKey, location, base }, add, helpers) {
+    if (meterKey !== "mutaqarib" && meterKey !== "mutaqarib-majzu") return;
+    if (footKey !== "faulun") return;
+    if (location === "arud" || location === "darb") {
+      add(base.slice(0, -2), "الحذف", "فَعَلْ");
+    }
+    if (meterKey === "mutaqarib" && location === "darb") {
+      const { setPatternBit } = helpers;
+      add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر", "فَعُولْ");
+      add("10", "البتر", "فَعْ");
+    }
+    if (meterKey === "mutaqarib-majzu" && (location === "arud" || location === "darb")) {
+      add("10", "البتر", "فَعْ");
+    }
+  },
+  filterVariants({ meterKey, location, variants, requiredRule }) {
+    if (requiredRule) return null;
+    if (meterKey === "mutaqarib-majzu" && location === "darb") {
+      return variants.filter(variant => ["الحذف", "البتر"].includes(variant.rule));
+    }
+    return null;
+  },
+  areCadenceParsesCompatible({ meterKey, arudParse, darbParse }) {
+    if (meterKey !== "mutaqarib-majzu") return true;
+    const arudRule = mutaqaribFinalRule(arudParse);
+    const darbRule = mutaqaribFinalRule(darbParse);
+    if (arudRule === "الحذف") return ["الحذف", "البتر"].includes(darbRule);
+    return arudRule === "البتر" && darbRule === "الحذف";
+  },
+  isFootSequenceCompatible({ meterKey, feet }) {
+    if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && feet.length >= 2) {
+      const preceding = feet.at(-2);
+      const darb = feet.at(-1);
+      if (preceding?.rule === "القبض" && ["الحذف", "البتر"].includes(darb?.rule)) return false;
+    }
+    return true;
+  }
 });
