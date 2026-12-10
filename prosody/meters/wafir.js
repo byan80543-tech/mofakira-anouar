@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -102,4 +102,28 @@ export const METER_DATA = Object.freeze({
         evidenceKind: "poem-attribution-and-text"
       }
   ])
+});
+
+
+export const METER_RUNTIME = createMeterRuntime(["wafir", "wafir-majzu"], {
+  baseVariant({ meterKey, footKey, position, count, location, getMeterRuleLicense }) {
+    if (meterKey !== "wafir" || footKey !== "faulun" || position !== count - 1) return null;
+    const license = getMeterRuleLicense(meterKey, location, footKey, "القطف");
+    return license ? { rule: "القطف", license } : null;
+  },
+  addPreCompoundVariants({ meterKey, footKey, position, count, role, base }, add, helpers) {
+    const { removePatternBit, setPatternBit } = helpers;
+    if ((meterKey === "wafir" || meterKey === "wafir-majzu")
+        && footKey === "mafaalatun" && position === 0) {
+      add(removePatternBit(base, 0), "العضب");
+      add(removePatternBit(setPatternBit(base, 4, "0"), 0), "الأقصم");
+      add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
+      add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
+    }
+    if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
+        && position === count - 1 && role === "darb") {
+      const asab = setPatternBit(base, 4, "0");
+      add(asab.slice(0, -2), "القطف");
+    }
+  }
 });
