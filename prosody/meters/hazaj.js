@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -45,4 +45,9 @@ export const METER_DATA = Object.freeze({
     { key: "hazaj", name: "الهزج", feet: ["mafailun", "mafailun"] }
   ]),
   witnesses: Object.freeze([])
+});
+
+
+export const METER_RUNTIME = createMeterRuntime(["hazaj"], {
+  allowVariant({ meterKey }) { return meterKey !== "hazaj"; }
 });

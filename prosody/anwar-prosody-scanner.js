@@ -521,7 +521,7 @@ export const FOOT_CATALOG = Object.freeze({
 });
 
 // Canonical half-line forms are owned by isolated meter modules.
-import { METER_CATALOG } from "./meters/index.js";
+import { METER_CATALOG, METER_RUNTIME_BY_KEY } from "./meters/index.js";
 export { METER_CATALOG };
 
 function removePatternBit(pattern, index) {
@@ -532,42 +532,26 @@ function setPatternBit(pattern, index, value) {
   return pattern.slice(0, index) + value + pattern.slice(index + 1);
 }
 
+
 function footVariants(footKey, position, count, meterKey, role = "unknown", learnedRules = [], options = {}) {
   const foot = FOOT_CATALOG[footKey];
-  if (!foot) return [];
+  const runtime = METER_RUNTIME_BY_KEY[meterKey];
+  if (!foot || !runtime) return [];
+
   const base = foot.pattern;
   const location = getMeterRuleLocation(position, count, role);
-  const isWafirEnding = meterKey === "wafir"
-    && footKey === "faulun" && position === count - 1;
-  const wafirEndingLicense = isWafirEnding
-    ? getMeterRuleLicense("wafir", location, "faulun", "القطف")
-    : null;
+  const context = { footKey, position, count, meterKey, role, learnedRules, options, foot, base, location };
+  const initial = runtime.baseVariant?.({ ...context, getMeterRuleLicense }) ?? null;
   const variants = [{
     pattern: base,
-    rule: wafirEndingLicense ? "القطف" : "سالمة",
+    rule: initial?.rule ?? "سالمة",
     location,
-    license: wafirEndingLicense
-      || { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
+    license: initial?.license ?? { status: "original-form", location, note: "الصورة الأصلية للتفعيلة." }
   }];
   const seen = new Set([base + "|" + variants[0].rule]);
 
   const add = (pattern, rule, actualName = null) => {
-    // The default hazaj grammar is intentionally immutable: Lamp learning
-    // cannot introduce movement changes into this meter's fixed pattern.
-    if (meterKey === "hazaj") return;
-    // Basit's internal foot positions are not interchangeable: in the full
-    // and mukhalla forms only the first مستفعلن is a ḥashw change-position.
-    if (footKey === "mustafilun") {
-      if (meterKey === "basit" && position !== 0) return;
-      if (meterKey === "basit-majzu" && position !== 0 && position !== count - 1) return;
-      if (meterKey === "basit-mukhalla" && position !== 0) return;
-      if (meterKey === "basit-majzu" && position === count - 1
-          && !["القطع", "التذييل"].includes(rule)) return;
-    }
-    // Mukhalla always ends in فعولن on both sides; no learned rule may alter it.
-    if (meterKey === "basit-mukhalla" && footKey === "faulun" && position === count - 1) return;
-    if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
-        && footKey === "mustafilun" && rule === "الطي" && role !== "arud") return;
+    if (runtime.allowVariant({ ...context, pattern, rule, actualName }) === false) return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
     if ([
       "explicitly-prohibited-by-source",
@@ -576,8 +560,6 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     ].includes(review?.status)) return;
     if (review?.status === "source-attested-needs-half-line-context" && role !== "arud") return;
     const permission = getMeterRuleLicense(meterKey, location, footKey, rule);
-    // Learned permissions are form-specific: a rule verified for the full
-    // meter must not silently authorize its majzu form, or the reverse.
     const learned = learnedRules.some(item =>
       item.meterKey === meterKey
       && (item.footKey === footKey || item.footKey === foot.name)
@@ -585,21 +567,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
       && item.change === rule
     );
     if (!permission && !learned) return;
-    actualName ??= meterKey === "ramal" && footKey === "failatun" && rule === "الخبن"
-      ? "فَعِلاتُنْ"
-      : footKey === "mafailun" && rule === "القبض"
-        ? "مفاعلن"
-        : (meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && footKey === "faulun" && rule === "القبض"
-        ? "فَعُول"
-        : (meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
-        ? (footKey === "failun" && rule === "الخبن" ? "فَعِلُنْ"
-          : footKey === "failun" && rule === "القطع" ? "فَعْلُنْ"
-            : footKey === "mustafilun" && rule === "الخبن" ? "مُتَفْعِلُنْ"
-              : footKey === "mustafilun" && rule === "الطي" ? "مُفْتَعِلُنْ"
-                : footKey === "mustafilun" && rule === "الخبل" ? "مُتَعِلُنْ"
-                  : footKey === "mustafilun" && rule === "القطع" ? "مَفْعُولُنْ"
-                    : footKey === "mustafilun" && rule === "التذييل" ? "مُسْتَفْعِلَانْ" : null)
-        : null;
+    actualName ??= runtime.actualName?.({ ...context, pattern, rule }) ?? null;
     const identity = pattern + "|" + rule;
     if (seen.has(identity)) return;
     seen.add(identity);
@@ -613,7 +581,8 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     });
   };
 
-  // Single zihaf: each candidate is checked against the meter + position table.
+  // Shared transformations are generated identically for every meter; each
+  // candidate still passes through the selected meter's explicit license.
   if (base[1] === "0") add(removePatternBit(base, 1), "الخبن");
   if (base[3] === "0") add(removePatternBit(base, 3), "الطي");
   if (base[4] === "0") add(removePatternBit(base, 4), "القبض");
@@ -623,180 +592,38 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب");
   if (base[4] === "1") add(removePatternBit(base, 4), "العقل");
 
-  // Mutadarik distinguishes khabn (فَعِلُن) from tash'ith (فَعْلُن).
-  if ((meterKey === "mutadarik" || meterKey === "mutadarik-majzu") && footKey === "failun") {
-    add(removePatternBit(base, 2), "التشعيث");
-  }
+  const helpers = { removePatternBit, setPatternBit };
+  runtime.addPreCompoundVariants(context, add, helpers);
 
-  // Wafir's kharm family is restricted to the opening foot only.
-  if ((meterKey === "wafir" || meterKey === "wafir-majzu")
-      && footKey === "mafaalatun" && position === 0) {
-    add(removePatternBit(base, 0), "العضب");
-    add(removePatternBit(setPatternBit(base, 4, "0"), 0), "الأقصم");
-    add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
-    add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
-  }
-
-  // Mutaqarib kharm is confined to the first foot of a hemistich.
-  // Sadr is the primary position; Qistas also records a minority allowance
-  // in the ibtida (the opening foot of ajuz). Later feet remain excluded.
-  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu")
-      && footKey === "faulun" && position === 0 && (role === "arud" || role === "darb")) {
-    add(removePatternBit(base, 0), "الثلم", "عَوْلُنْ");
-    if (base[4] === "0") {
-      const qabdPattern = removePatternBit(base, 4);
-      add(removePatternBit(qabdPattern, 0), "الثرم", "عَوْلُ");
-    }
-  }
-
-  // In the square (majzu) wafir, qatif is a darb form, not a general ending.
-  if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
-      && position === count - 1 && role === "darb") {
-    const asab = setPatternBit(base, 4, "0");
-    add(asab.slice(0, -2), "القطف");
-  }
-
-  // Full Ramal (المسدس): its usual arud is mahzuf. The source examples
-  // also attest deletion + khabn in the arud (فَعِلُنْ), and khabn in the
-  // darb (فَعِلاتُنْ). A sound arud is confined to verified opening tasri.
-  // Kaf is deliberately not generated for the darb.
-  if (meterKey === "ramal" && footKey === "failatun" && position === count - 1) {
-    const deleted = base.slice(0, -2);
-    if (role === "arud") {
-      add(deleted, "الحذف", "فَاعِلُنْ");
-      add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
-      if (options.allowRamalTasri === true) add(base, "سالمة", "فَاعِلَاتُنْ");
-    } else if (role === "darb") {
-      add(deleted, "الحذف", "فَاعِلُنْ");
-      add(removePatternBit(deleted, 1), "الحذف والخبن", "فَعِلُنْ");
-      add(removePatternBit(base, 1), "الخبن", "فَعِلاتُنْ");
-      const maqsur = base.slice(0, -2) + "0";
-      add(maqsur, "القصر", "فَاعِلَانْ");
-      add(removePatternBit(maqsur, 1), "القصر والخبن", "فَعِلَانْ");
-    }
-  }
-  // Ramal majzu: the arud is sound or makhbun; darb may be sound,
-  // makhbun, musabbagh (extra final silent unit), or deleted.
-  if (meterKey === "ramal-majzu" && footKey === "failatun" && position === count - 1 && role === "darb") {
-    add(base + "0", "التسبيغ", "فَاعِلَاتَانْ");
-    add(base.slice(0, -2), "الحذف", "فَاعِلُنْ");
-  }
-
-  // Full Basit: the darb's qat' is فَعْلُنْ and remains distinct from khabn.
-  if (meterKey === "basit" && footKey === "failun"
-      && position === count - 1 && role === "darb") {
-    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
-  }
-  if (meterKey === "basit" && footKey === "failun"
-      && position === count - 1 && role === "arud"
-      && options.allowBasitTasri === true) {
-    add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
-  }
-
-  // Majzu Basit: simple qat' is مستفعلْ. A separate compound ending
-  // (khabn + qat') is متفعلْ, transferred to فعولن in the mukhallaʿ.
-  if (meterKey === "basit-majzu" && footKey === "mustafilun"
-      && position === count - 1) {
-    add(base.slice(0, -2) + "0", "القطع", "مَفْعُولُنْ");
-    if (role === "darb") add(base + "0", "التذييل", "مُسْتَفْعِلَانْ");
-  }
-
-  // Full Rajaz has a separate maqtu darb: مستفعلن → مستفعلْ.
-  // It is a cadence, not a generic zihaf, and is not enabled for arud,
-  // majzu Rajaz, or the one-foot-per-half manhuk structure.
-  if (meterKey === "rajaz" && footKey === "mustafilun"
-      && position === count - 1 && role === "darb") {
-    add(base.slice(0, -2) + "0", "القطع");
-  }
-
-  // Majzu Kamil: its four darb families are sound, maqtu, mudhayyal
-  // and murafal. Arud and sound darb admit idmar; maqtu admits idmar
-  // with qat', while extended endings keep only separately attested forms.
-  if (meterKey === "kamil-majzu" && footKey === "mutafailun"
-      && position === count - 1 && role === "darb") {
-    const idmar = setPatternBit(base, 1, "0");
-    const waqs = removePatternBit(base, 1);
-    const khazl = removePatternBit(idmar, 3);
-    add(base.slice(0, -2) + "0", "القطع");
-    add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
-    add(base + "0", "التذييل");
-    add(idmar + "0", "الإضمار والتذييل");
-    add(base + "10", "الترفيل");
-    add(idmar + "10", "الإضمار والترفيل");
-    // Explicit Qistas witnesses: موقوص/مخزول with the two extended
-    // darb endings. They are deliberately generated only in square Kamil darb.
-    add(waqs + "0", "الوقص والتذييل");
-    add(khazl + "0", "الخزل والتذييل");
-    add(waqs + "10", "الوقص والترفيل");
-    add(khazl + "10", "الخزل والترفيل");
-  }
-
-  // Compound zihaf is built from its exact component positions, then licensed.
   if (base[1] === "0" && base[3] === "0") {
-    const khabal = removePatternBit(removePatternBit(base, 3), 1);
-    add(khabal, "الخبل");
+    add(removePatternBit(removePatternBit(base, 3), 1), "الخبل");
   }
   if (base[1] === "1" && base[3] === "0") {
-    const khazl = removePatternBit(setPatternBit(base, 1, "0"), 3);
-    add(khazl, "الخزل");
+    add(removePatternBit(setPatternBit(base, 1, "0"), 3), "الخزل");
   }
   if (base[1] === "0" && base[6] === "0") {
-    const shakl = removePatternBit(removePatternBit(base, 6), 1);
-    add(shakl, "الشكل");
+    add(removePatternBit(removePatternBit(base, 6), 1), "الشكل");
   }
   if (base[4] === "1" && base[6] === "0") {
-    const naqs = removePatternBit(setPatternBit(base, 4, "0"), 6);
-    add(naqs, "النقص");
+    add(removePatternBit(setPatternBit(base, 4, "0"), 6), "النقص");
   }
 
-  // Mutaqarib: distinguish the shortened foot names explicitly. This is
-  // important in the written scansion: the scanner pattern alone is not a
-  // usable explanation for a poet checking فعول / فعلْ / فعولْ / فعْ.
-  if ((meterKey === "mutaqarib" || meterKey === "mutaqarib-majzu") && footKey === "faulun") {
-    if (location === "arud" || location === "darb") {
-      add(base.slice(0, -2), "الحذف", "فَعَلْ");
-    }
-    if (meterKey === "mutaqarib" && location === "darb") {
-      add(setPatternBit(base.slice(0, -1), base.length - 2, "0"), "القصر", "فَعُولْ");
-      add("10", "البتر", "فَعْ");
-    }
-    if (meterKey === "mutaqarib-majzu" && (location === "arud" || location === "darb")) {
-      add("10", "البتر", "فَعْ");
-    }
-  }
-
-  // The long meter permits deletion in its darb: مفاعيلن → مفاعي.
-  if (location === "darb" && base.endsWith("10") && footKey !== "faulun") {
-    add(base.slice(0, -2), "الحذف");
-  }
-
-  // The majzu mutadarik has three source-described darb forms:
-  // sound, mudhayyal, and makhbun-murafal (فعلاتن).
-  if (meterKey === "mutadarik-majzu" && footKey === "failun" && location === "darb") {
-    add(base + "0", "التذييل");
-    add(removePatternBit(base, 1) + "10", "الخبن والترفيل");
-  }
+  runtime.addPostCompoundVariants(context, add, helpers);
 
   const requiredRule = METER_REQUIRED_FOOT_RULES[meterKey]?.[location]?.[footKey];
+  const interaction = METER_FOOT_VARIANT_POLICIES[meterKey]?.[location]?.[footKey];
+  const meterFiltered = runtime.filterVariants?.({ ...context, variants, requiredRule, interaction });
+  if (Array.isArray(meterFiltered)) return meterFiltered;
   if (requiredRule) {
-    let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
-    if (meterKey === "basit" && location === "arud" && options.allowBasitTasri === true) {
-      requiredRules = ["الخبن", "القطع"];
-    }
-    if (meterKey === "ramal" && location === "arud" && options.allowRamalTasri === true) {
-      requiredRules = ["الحذف", "الحذف والخبن", "سالمة"];
-    }
+    const requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
     return variants.filter(variant => requiredRules.includes(variant.rule));
   }
   if (meterKey === "mutaqarib-majzu" && location === "darb") {
     return variants.filter(variant => ["الحذف", "البتر"].includes(variant.rule));
   }
-
-  const interaction = METER_FOOT_VARIANT_POLICIES[meterKey]?.[location]?.[footKey];
   if (interaction?.mode === "exactly-one-of") {
     return variants.filter(variant => interaction.rules.includes(variant.rule));
   }
-
   return variants;
 }
 
@@ -999,62 +826,28 @@ function finalFootRule(parse) {
   return parse?.feet?.at(-1)?.rule ?? "سالمة";
 }
 
-export function areBasitFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
-  const arudRule = finalFootRule(arudParse);
-  const darbRule = finalFootRule(darbParse);
-  if (arudRule === "الخبن") return ["الخبن", "القطع"].includes(darbRule);
-  return options.allowTasri === true
-    && ["الخبن", "القطع"].includes(arudRule)
-    && arudRule === darbRule
-    && arudParse?.feet?.at(-1)?.actual === darbParse?.feet?.at(-1)?.actual;
+
+function runMeterCadenceProcessor(meterKey, arudParse, darbParse, options = {}) {
+  const processor = METER_RUNTIME_BY_KEY[meterKey];
+  return processor?.areCadenceParsesCompatible?.({
+    meterKey, arudParse, darbParse, options
+  }) ?? true;
 }
 
-export function areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse) {
-  const arudEnding = arudParse?.feet?.at(-1);
-  const darbEnding = darbParse?.feet?.at(-1);
-  const base = FOOT_CATALOG.faulun.pattern;
-  return arudParse?.feet?.length === 3
-    && darbParse?.feet?.length === 3
-    && arudEnding?.footKey === "faulun" && arudEnding.rule === "سالمة" && arudEnding.actual === base
-    && darbEnding?.footKey === "faulun" && darbEnding.rule === "سالمة" && darbEnding.actual === base;
+export function areBasitFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
+  return runMeterCadenceProcessor("basit", arudParse, darbParse, options);
 }
 export function areBasitMajzuCadenceParsesCompatible(arudParse, darbParse) {
-  const arudRule = finalFootRule(arudParse);
-  const darbRule = finalFootRule(darbParse);
-  if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
-  if (arudRule === "القطع") {
-    // The supplied lesson and Mizan al-Dhahab require matching مفعولن endings.
-    return darbRule === "القطع";
-  }
-  if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
-    return ["سالمة", "القطع", "التذييل"].includes(darbRule);
-  }
-  return false;
+  return runMeterCadenceProcessor("basit-majzu", arudParse, darbParse);
 }
-
+export function areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse) {
+  return runMeterCadenceProcessor("basit-mukhalla", arudParse, darbParse);
+}
 export function areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse) {
-  const arudRule = finalFootRule(arudParse);
-  const darbRule = finalFootRule(darbParse);
-  // The two usual pairs are deleted/deleted and deleted/abtar.
-  if (arudRule === "الحذف") return ["الحذف", "البتر"].includes(darbRule);
-  // Qistas preserves one additional six-foot form: abtar arud with deleted darb.
-  return arudRule === "البتر" && darbRule === "الحذف";
+  return runMeterCadenceProcessor("mutaqarib-majzu", arudParse, darbParse);
 }
-
 export function areRamalFullCadenceParsesCompatible(arudParse, darbParse, options = {}) {
-  const arudRule = finalFootRule(arudParse);
-  const darbRule = finalFootRule(darbParse);
-  if (arudRule === "سالمة") {
-    // Tasri restores the first arud to its original form; the darb remains
-    // free to take any independently licensed full-Ramal ending.
-    return options.allowTasri === true
-      && ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
-  }
-  if (arudRule === "الحذف") {
-    return ["سالمة", "الخبن", "القصر", "القصر والخبن", "الحذف", "الحذف والخبن"].includes(darbRule);
-  }
-  if (arudRule === "الحذف والخبن") return darbRule === "الحذف والخبن";
-  return false;
+  return runMeterCadenceProcessor("ramal", arudParse, darbParse, options);
 }
 
 export function analyzeVerse(sadrText, ajuzText, options = {}) {
@@ -1082,20 +875,11 @@ export function analyzeVerse(sadrText, ajuzText, options = {}) {
     const cadencePairs = [];
     for (const arudParse of arudCandidate.parses) {
       for (const darbParse of darbCandidate.parses) {
-        let compatible = true;
-        if (arudCandidate.key === "basit") {
-          compatible = areBasitFullCadenceParsesCompatible(arudParse, darbParse, {
-            allowTasri: allowBasitTasri
-          });
-        } else if (arudCandidate.key === "basit-majzu") {
-          compatible = areBasitMajzuCadenceParsesCompatible(arudParse, darbParse);
-        } else if (arudCandidate.key === "basit-mukhalla") {
-          compatible = areBasitMukhallaCadenceParsesCompatible(arudParse, darbParse);
-        } else if (arudCandidate.key === "mutaqarib-majzu") {
-          compatible = areMutaqaribMajzuCadenceParsesCompatible(arudParse, darbParse);
-        } else if (arudCandidate.key === "ramal") {
-          compatible = areRamalFullCadenceParsesCompatible(arudParse, darbParse, { allowTasri: allowRamalTasri });
-        }
+        const compatible = runMeterCadenceProcessor(arudCandidate.key, arudParse, darbParse, {
+          allowTasri: arudCandidate.key === "basit" ? allowBasitTasri : allowRamalTasri,
+          allowBasitTasri,
+          allowRamalTasri
+        });
         if (compatible) cadencePairs.push({ arudParse, darbParse });
       }
     }

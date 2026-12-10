@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -156,4 +156,78 @@ export const METER_DATA = Object.freeze({
         evidenceKind: "poem-attribution-and-text"
       }
   ])
+});
+
+
+const basitFinalRule = parse => parse?.feet?.at(-1)?.rule ?? "سالمة";
+export const METER_RUNTIME = createMeterRuntime(["basit", "basit-majzu", "basit-mukhalla"], {
+  allowVariant({ meterKey, footKey, position, count, role, rule }) {
+    if (footKey === "mustafilun") {
+      if ((meterKey === "basit" || meterKey === "basit-mukhalla") && position !== 0) return false;
+      if (meterKey === "basit-majzu" && position !== 0 && position !== count - 1) return false;
+      if (meterKey === "basit-majzu" && position === count - 1 && !["القطع", "التذييل"].includes(rule)) return false;
+    }
+    if (meterKey === "basit-mukhalla" && footKey === "faulun" && position === count - 1) return false;
+    if (footKey === "mustafilun" && rule === "الطي" && role !== "arud") return false;
+    return true;
+  },
+  actualName({ footKey, rule }) {
+    if (footKey === "failun" && rule === "الخبن") return "فَعِلُنْ";
+    if (footKey === "failun" && rule === "القطع") return "فَعْلُنْ";
+    if (footKey === "mustafilun" && rule === "الخبن") return "مُتَفْعِلُنْ";
+    if (footKey === "mustafilun" && rule === "الطي") return "مُفْتَعِلُنْ";
+    if (footKey === "mustafilun" && rule === "الخبل") return "مُتَعِلُنْ";
+    if (footKey === "mustafilun" && rule === "القطع") return "مَفْعُولُنْ";
+    if (footKey === "mustafilun" && rule === "التذييل") return "مُسْتَفْعِلَانْ";
+    return null;
+  },
+  addPreCompoundVariants({ meterKey, footKey, position, count, role, base, options }, add) {
+    if (meterKey === "basit" && footKey === "failun" && position === count - 1 && role === "darb") {
+      add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
+    }
+    if (meterKey === "basit" && footKey === "failun" && position === count - 1
+        && role === "arud" && options.allowBasitTasri === true) {
+      add(base.slice(0, -2) + "0", "القطع", "فَعْلُنْ");
+    }
+    if (meterKey === "basit-majzu" && footKey === "mustafilun" && position === count - 1) {
+      add(base.slice(0, -2) + "0", "القطع", "مَفْعُولُنْ");
+      if (role === "darb") add(base + "0", "التذييل", "مُسْتَفْعِلَانْ");
+    }
+  },
+  filterVariants({ meterKey, location, variants, requiredRule, options }) {
+    if (!requiredRule) return null;
+    let requiredRules = Array.isArray(requiredRule) ? requiredRule : [requiredRule];
+    if (meterKey === "basit" && location === "arud" && options.allowBasitTasri === true) {
+      requiredRules = ["الخبن", "القطع"];
+    }
+    return variants.filter(variant => requiredRules.includes(variant.rule));
+  },
+  areCadenceParsesCompatible({ meterKey, arudParse, darbParse, options }) {
+    const arudRule = basitFinalRule(arudParse);
+    const darbRule = basitFinalRule(darbParse);
+    if (meterKey === "basit") {
+      if (arudRule === "الخبن") return ["الخبن", "القطع"].includes(darbRule);
+      return options.allowTasri === true
+        && ["الخبن", "القطع"].includes(arudRule)
+        && arudRule === darbRule
+        && arudParse?.feet?.at(-1)?.actual === darbParse?.feet?.at(-1)?.actual;
+    }
+    if (meterKey === "basit-majzu") {
+      if (arudRule === "الخبن والقطع") return darbRule === "الخبن والقطع";
+      if (arudRule === "القطع") return darbRule === "القطع";
+      if (["سالمة", "الخبن", "الطي", "الخبل"].includes(arudRule)) {
+        return ["سالمة", "القطع", "التذييل"].includes(darbRule);
+      }
+      return false;
+    }
+    if (meterKey === "basit-mukhalla") {
+      const arud = arudParse?.feet?.at(-1);
+      const darb = darbParse?.feet?.at(-1);
+      const base = "11010";
+      return arudParse?.feet?.length === 3 && darbParse?.feet?.length === 3
+        && arud?.footKey === "faulun" && arud.rule === "سالمة" && arud.actual === base
+        && darb?.footKey === "faulun" && darb.rule === "سالمة" && darb.actual === base;
+    }
+    return true;
+  }
 });

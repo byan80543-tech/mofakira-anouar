@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALL_METER_DATA, METER_DATA_BY_KEY, METER_RULE_LICENSES, METER_FORM_RULE_LICENSES, METER_RULE_EVIDENCE, METER_CATALOG, PROSODY_WITNESSES } from "./meters/index.js";
+import { ALL_METER_DATA, METER_DATA_BY_KEY, METER_RUNTIME_BY_KEY, METER_RULE_LICENSES, METER_FORM_RULE_LICENSES, METER_RULE_EVIDENCE, METER_CATALOG, PROSODY_WITNESSES } from "./meters/index.js";
 
 const EXPECTED_METERS = ["tawil","madid","basit","wafir","kamil","hazaj","rajaz","ramal","saree","munsarih","khafif","mudari","muqtadib","mujtath","mutaqarib","mutadarik"];
 
@@ -37,4 +37,22 @@ test("a meter module is a separate object from every other meter module", () => 
   assert.notEqual(ramal.formPolicies, basit.formPolicies);
   assert.deepEqual(Object.keys(ramal.formPolicies), ["ramal"]);
   assert.deepEqual(Object.keys(basit.formPolicies), ["basit"]);
+});
+
+test("every catalog form dispatches only to its owning meter runtime", () => {
+  const catalogKeys = METER_CATALOG.map(item => item.key).sort();
+  assert.deepEqual(Object.keys(METER_RUNTIME_BY_KEY).sort(), catalogKeys);
+  assert.equal(new Set(Object.values(METER_RUNTIME_BY_KEY)).size, EXPECTED_METERS.length);
+  for (const meter of ALL_METER_DATA) {
+    const runtime = METER_RUNTIME_BY_KEY[meter.key];
+    assert.ok(runtime, "missing runtime for " + meter.key);
+    assert.ok(runtime.keys.includes(meter.key));
+    for (const form of meter.catalog) {
+      assert.equal(METER_RUNTIME_BY_KEY[form.key], runtime,
+        "runtime ownership leaked for " + form.key);
+    }
+    assert.equal(typeof runtime.allowVariant, "function");
+    assert.equal(typeof runtime.addPreCompoundVariants, "function");
+    assert.equal(typeof runtime.addPostCompoundVariants, "function");
+  }
 });

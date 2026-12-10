@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -102,4 +102,26 @@ export const METER_DATA = Object.freeze({
     { key: "kamil-majzu", name: "مجزوء الكامل", form: "مجزوء", feet: ["mutafailun", "mutafailun"] }
   ]),
   witnesses: Object.freeze([])
+});
+
+
+export const METER_RUNTIME = createMeterRuntime(["kamil", "kamil-majzu"], {
+  addPreCompoundVariants({ meterKey, footKey, position, count, role, base }, add, helpers) {
+    if (meterKey !== "kamil-majzu" || footKey !== "mutafailun"
+        || position !== count - 1 || role !== "darb") return;
+    const { removePatternBit, setPatternBit } = helpers;
+    const idmar = setPatternBit(base, 1, "0");
+    const waqs = removePatternBit(base, 1);
+    const khazl = removePatternBit(idmar, 3);
+    add(base.slice(0, -2) + "0", "القطع");
+    add(idmar.slice(0, -2) + "0", "الإضمار والقطع");
+    add(base + "0", "التذييل");
+    add(idmar + "0", "الإضمار والتذييل");
+    add(base + "10", "الترفيل");
+    add(idmar + "10", "الإضمار والترفيل");
+    add(waqs + "0", "الوقص والتذييل");
+    add(khazl + "0", "الخزل والتذييل");
+    add(waqs + "10", "الوقص والترفيل");
+    add(khazl + "10", "الخزل والترفيل");
+  }
 });

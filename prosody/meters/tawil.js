@@ -1,4 +1,4 @@
-import { cadence, cadenceForm } from "./primitives.js";
+import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
@@ -61,4 +61,16 @@ export const METER_DATA = Object.freeze({
         evidenceKind: "poem-attribution-and-text"
       }
   ])
+});
+
+
+export const METER_RUNTIME = createMeterRuntime(["tawil"], {
+  actualName({ footKey, rule }) {
+    return footKey === "mafailun" && rule === "القبض" ? "مفاعلن" : null;
+  },
+  addPostCompoundVariants({ meterKey, location, base, footKey }, add) {
+    if (meterKey === "tawil" && location === "darb" && base.endsWith("10") && footKey !== "faulun") {
+      add(base.slice(0, -2), "الحذف");
+    }
+  }
 });
