@@ -1,4 +1,5 @@
-/* v497 refreshes the offline shell after the results-first prosody layout and deferred dashboard.
+/* v498 refreshes the offline shell after the final prosody layout and cache-freshness validation.
+ * v497 refreshes the offline shell after the results-first prosody layout and deferred dashboard.
  * v496 is finalized after the prosody icon row, hidden official meter catalogue, and jigsaw removal were committed.
  * v493 refreshes the full-width sixteen-card jigsaw layout and keeps the offline shell coherent after isolating meter execution handlers and updating the scanner.
  * v486 refreshes the offline shell after full Ramal scansion and source evidence corrections.
@@ -94,7 +95,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v497';
+const CACHE_NAME='anwar-shell-2026-12-10-v498';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
