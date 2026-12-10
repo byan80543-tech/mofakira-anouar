@@ -272,6 +272,15 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
   const ajuzFeet = level?.ajuzFeet || level?.feet;
   if (!sadrFeet?.length || !ajuzFeet?.length) throw new Error("لا يمكن إنشاء أحجية دون تفعيلات.");
   const expected = [...sadrFeet, ...ajuzFeet];
+  if (level.key === "basit") {
+    for (const [side, feet] of [["الصدر", sadrFeet], ["العجز", ajuzFeet]]) {
+      const ending = feet.at(-1);
+      if (normalizeFootName(ending?.name) !== normalizeFootName("فَعِلُنْ")
+          || ending?.pattern !== "1110" || ending?.cadenceRule !== "الخبن") {
+        throw new Error("نهاية البسيط في " + side + " يجب أن تكون فَعِلُنْ المخبونة، ولا تقبل فاعلن السالمة.");
+      }
+    }
+  }
   const correct = expected.map((foot, index) => ({
     id: level.key + "-piece-" + index,
     footKey: foot.footKey, name: foot.name, pattern: foot.pattern,
@@ -279,9 +288,11 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
     originalIndex: index, isDistractor: false
   }));
   const used = new Set(expected.map(foot => foot.footKey));
-  const options = shuffle(Object.entries(footCatalog).filter(([key, foot]) =>
-    !used.has(key) && foot?.name && /^[01]+$/u.test(foot.pattern || "")
-  ), random);
+  const expectedVariants = new Set(expected.map(getFootVariantKey));
+  const options = shuffle(Object.entries(footCatalog).filter(([key, foot]) => {
+    if (used.has(key) || !foot?.name || !/^[01]+$/u.test(foot.pattern || "")) return false;
+    return !expectedVariants.has(getFootVariantKey({ footKey: key, name: foot.name, pattern: foot.pattern }));
+  }), random);
   if (options.length < 2) throw new Error("يلزم تفعيلتان مشتتتان على الأقل لبناء الأحجية.");
   const distractors = options.slice(0, 2).map(([footKey, foot], index) => ({
     id: level.key + "-distractor-" + index,
