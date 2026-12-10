@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   PROSODY_MATRIX_TOKEN_SEEDS,
   createMatrixTokenDeck,
@@ -41,9 +42,7 @@ test("لا تختزل الشدة في رمز واحد داخل لوحة الحر
 });
 
 test("تركيب البحور يعرض الصدر والعجز ويتحقق من نهايتيهما مستقلتين", async () => {
-  const source = await (await import("node:fs/promises")).readFile(
-    new URL("anwar-prosody-matrix.js", import.meta.url), "utf8"
-  );
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
   assert.match(source, /item\.sadrFeet\.map/u);
   assert.match(source, /item\.ajuzFeet\.map/u);
   assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
