@@ -155,7 +155,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-10-v489"));
+  assert.ok(worker.includes("anwar-shell-2026-12-10-v490"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
 });
@@ -204,10 +204,19 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-10-v489"));
+  assert.ok(sw.includes("anwar-shell-2026-12-10-v490"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
+  assert.ok(sw.includes("'./prosody/meters/index.js'"));
+  assert.ok(sw.includes("'./prosody/meters/primitives.js'"));
+  for (const meter of [
+    "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
+    "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
+    "mutaqarib", "mutadarik"
+  ]) {
+    assert.ok(sw.includes(`'./prosody/meters/${meter}.js'`), "offline shell must precache " + meter);
+  }
 });
 
 test("meter summary and library omit defensive confidence disclaimers", async () => {
