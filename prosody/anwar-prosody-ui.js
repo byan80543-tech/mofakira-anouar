@@ -1020,6 +1020,10 @@ document.querySelectorAll(".prosody-icon-tools [data-analysis-target]").forEach(
       poemText.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!analysisOutput.hidden) {
+      document.querySelector(link.dataset.analysisTarget)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     analyzePoem(link.dataset.analysisTarget);
   });
 });
