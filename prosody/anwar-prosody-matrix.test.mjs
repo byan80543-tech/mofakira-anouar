@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  PROSODY_MATRIX_TOKEN_SEEDS,
+  createMatrixTokenDeck,
+  getMatrixFootChallenges,
+  getMatrixMeterChallenges
+} from "./anwar-prosody-matrix.js";
+
+function seededRandom(seed = 123456789) {
+  let value = seed >>> 0;
+  return () => {
+    value = (1664525 * value + 1013904223) >>> 0;
+    return value / 0x100000000;
+  };
+}
+
+test("لوحة الحروف الافتراضية تحتوي مئة قطعة ثنائية فقط بمعرّفات مستقلة", () => {
+  const deck = createMatrixTokenDeck(100, seededRandom());
+  assert.equal(deck.length, 100);
+  assert.equal(new Set(deck.map(item => item.id)).size, 100);
+  assert.ok(deck.every(item => item.symbol === "1" || item.symbol === "0"));
+  assert.ok(deck.some(item => item.symbol === "1"));
+  assert.ok(deck.some(item => item.symbol === "0"));
+  assert.ok(deck.every(item => item.glyph && item.why && item.context));
+});
+
+test("لا تختزل الشدة في رمز واحد داخل لوحة الحركة والسكون", () => {
+  const shadda = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "شَّ");
+  const doubled = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "بّ");
+  assert.equal(shadda.symbol, "mixed");
+  assert.deepEqual(shadda.decomposition.map(item => [item.glyph, item.symbol]), [["شْ","0"],["شَ","1"]]);
+  assert.equal(doubled.symbol, "mixed");
+  assert.deepEqual(doubled.decomposition.map(item => [item.glyph, item.symbol]), [["بْ","0"],["بِ","1"]]);
+});
+
+test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
+  const ra = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "رْ");
+  assert.equal(ra.symbol, "0");
+  assert.equal(ra.context, "حَرْبُ");
+  assert.match(ra.why, /علامة السكون/u);
+  assert.deepEqual(ra.decomposition.map(item => [item.glyph, item.symbol]), [
+    ["حَ","1"],["رْ","0"],["بُ","1"]
+  ]);
+});
+
+test("أمثلة حرف المد وحرف اللين تميز بين الحركة القصيرة والزمن الساكن", () => {
+  const alif = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "ا" && item.context === "بَابُ");
+  const waw = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "وْ");
+  const ya = PROSODY_MATRIX_TOKEN_SEEDS.find(item => item.glyph === "يْ");
+  assert.equal(alif.symbol, "0");
+  assert.equal(waw.symbol, "0");
+  assert.equal(ya.symbol, "0");
+  assert.match(alif.why, /حرف مد ساكن/u);
+  assert.match(ya.why, /حرف لين ساكن/u);
+});
+
+test("تحديات التفعيلات مأخوذة من سجل التفعيلات الرسمي", () => {
+  const challenges = getMatrixFootChallenges();
+  assert.equal(challenges.length, 10);
+  assert.equal(new Set(challenges.map(item => item.key)).size, 10);
+  for (const item of challenges) {
+    assert.ok(item.name);
+    assert.match(item.pattern, /^[01]+$/u);
+  }
+});
+
+test("تحديات البحور تستند إلى كتالوج البحور وتحتفظ بترتيب تفعيلاته", () => {
+  const challenges = getMatrixMeterChallenges();
+  assert.equal(challenges.length, 16);
+  assert.equal(new Set(challenges.map(item => item.key)).size, 16);
+  for (const meter of challenges) {
+    assert.ok(meter.name);
+    assert.ok(meter.feet.length > 0);
+    assert.ok(meter.feet.every(foot => foot.name && /^[01]+$/u.test(foot.pattern)));
+  }
+  const tawil = challenges.find(item => item.key === "tawil");
+  assert.deepEqual(tawil.feet.map(item => item.key), ["faulun","mafailun","faulun","mafailun"]);
+  const basit = challenges.find(item => item.key === "basit");
+  assert.deepEqual(basit.feet.map(item => item.key), ["mustafilun","failun","mustafilun","failun"]);
+});
