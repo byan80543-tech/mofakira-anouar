@@ -80,7 +80,7 @@ export function mountProsodyJigsaw(root=document.querySelector("#prosody-jigsaw"
    const open=unlocked(index,levels,progress.completed),done=progress.completed.includes(level.key),active=state.key===level.key,display=mode(level);
    const card=el("article","jigsaw-level-card palette-"+(index%4)+(done?" is-complete":"")+(active?" is-current":"")+(!open?" is-locked":""));
    const top=el("div","jigsaw-level-card-top");top.append(el("span","jigsaw-level-number","المستوى "+String(level.level).padStart(2,"0")));
-   const toggle=el("button","jigsaw-level-toggle","↻");toggle.type="button";toggle.dataset.action="toggle-mode";toggle.dataset.key=level.key;
+   const toggle=el("button","jigsaw-level-toggle","🔄");toggle.type="button";toggle.dataset.action="toggle-mode";toggle.dataset.key=level.key;
    toggle.title="تبديل عرض بحر "+level.name;toggle.setAttribute("aria-label","تبديل عرض "+level.name+" إلى "+(display==="feet"?"الرموز الرقمية":"التفعيلات"));top.append(toggle);
    const select=el("button","jigsaw-level-select");select.type="button";select.dataset.action="select-level";select.dataset.key=level.key;select.disabled=!open;select.setAttribute("aria-current",active?"step":"false");
    select.append(el("strong","jigsaw-level-name",level.name),el("span","jigsaw-level-tier",level.tier+" · "+level.form));
@@ -99,7 +99,7 @@ export function mountProsodyJigsaw(root=document.querySelector("#prosody-jigsaw"
  function renderPuzzle(){
   const level=current(),p=state.puzzle,display=mode(level);
   n["jigsaw-meter-title"].textContent="بحر "+level.name;n["jigsaw-meter-form"].textContent="المستوى "+level.level+" · "+level.tier+" · "+level.form;
-  n["jigsaw-active-mode"].textContent=display==="feet"?"↻ عرض التفعيلات":"↻ عرض الرموز";
+  n["jigsaw-active-mode"].textContent=display==="feet"?"🔄 عرض التفعيلات":"🔄 عرض الرموز";
   n["jigsaw-active-mode"].setAttribute("aria-label",display==="feet"?"تحويل اللوحة إلى الرموز الرقمية":"تحويل اللوحة إلى التفعيلات");
   n["jigsaw-puzzle-board"].replaceChildren();
   for(const [rowIndex,label] of [[0,"الصدر"],[1,"العجز"]]){
