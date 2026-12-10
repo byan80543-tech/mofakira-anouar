@@ -27,7 +27,7 @@ export const PROSODY_MATRIX_TOKEN_SEEDS = Object.freeze([
   token("سَ", "1", "سَيْرُ", "السين مفتوحة؛ والفتحة حركة قصيرة، لذلك ترمز بـ١.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
   token("يْ", "0", "سَيْرُ", "الياء هنا حرف لين ساكن بعد فتحة، وليست مكسورة؛ لذلك ترمز بـ٠.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
   token("رُ", "1", "سَيْرُ", "الراء مضمومة؛ والضمة حركة قصيرة، لذلك ترمز بـ١.", [part("سَ","1"),part("يْ","0"),part("رُ","1")]),
-  token("كِ", "1", "كِتَابٌ", "الكاف مكسورة؛ والكسرة حركة قصيرة، لذلك ترمز بـ١.", [part("كِ","1"),part("تَ","1"),part("ا","0"),part("بٌ","1")]),
+  token("كِ", "1", "كِتَابُ", "الكاف مكسورة؛ والكسرة حركة قصيرة، لذلك ترمز بـ١.", [part("كِ","1"),part("تَ","1"),part("ا","0"),part("بُ","1")]),
   token("دْ", "0", "قَدْرٌ", "الدال ساكنة بعلامة السكون، فتُغلق المقطع ولا تحمل حركة قصيرة؛ لذلك ترمز بـ٠.", [part("قَ","1"),part("دْ","0"),part("رٌ","1")]),
   token("شَّ", "mixed", "الشَّمْسُ", "الشدة تعني حرفين متماثلين: الأول ساكن والثاني متحرك بحركته الظاهرة. لا يُختزلان في رمز واحد.", [part("شْ","0"),part("شَ","1")]),
   token("بّ", "mixed", "رَبِّ", "الشدة تفك إلى بْ ثم بَ أو بُ أو بِ بحسب الحركة الظاهرة. الأول ساكن والثاني متحرك.", [part("بْ","0"),part("بِ","1")])
@@ -35,8 +35,9 @@ export const PROSODY_MATRIX_TOKEN_SEEDS = Object.freeze([
 
 export function createMatrixTokenDeck(size = 100, random = Math.random) {
   const count = Math.max(1, Math.min(400, Math.floor(Number(size) || 100)));
+  const usable = PROSODY_MATRIX_TOKEN_SEEDS.filter(item => item.symbol === "1" || item.symbol === "0");
   const deck = Array.from({ length: count }, (_, index) => {
-    const source = PROSODY_MATRIX_TOKEN_SEEDS[Math.floor(random() * PROSODY_MATRIX_TOKEN_SEEDS.length)];
+    const source = usable[Math.floor(random() * usable.length)];
     return { ...source, id: "matrix-token-" + (index + 1) };
   });
   for (let index = deck.length - 1; index > 0; index -= 1) {
