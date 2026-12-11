@@ -23,7 +23,7 @@ export function prosodySymbolState(value) {
   const symbol = normalizeProsodySymbol(value);
   if (symbol === "/") return "is-moving";
   if (symbol === "0") return "is-still";
-  if (symbol === "—") return "is-silent";
+  if (symbol === "") return "is-silent";
   return "is-unknown";
 }
 
