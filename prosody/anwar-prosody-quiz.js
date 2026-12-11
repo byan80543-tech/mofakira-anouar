@@ -48,6 +48,13 @@ function make(tag, className, text) {
   return node;
 }
 
+export const PROSODY_GAME_GROUPS = Object.freeze([
+  Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
+  Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
+  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات ومصفوفة التقطيع",modes:["jigsaw","matrix"]}),
+  Object.freeze({id:"practice",title:"التطبيق والاختبار",subtitle:"الشواهد والمسار الشامل وميزان الأحكام",modes:["verse-grid","comprehensive","true-false"]})
+  ]);
+
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
   const toggle = document.querySelector("#prosody-game-toggle");
@@ -97,12 +104,7 @@ function mountProsodyQuiz() {
   function rhythm(pattern) { pattern.forEach((symbol, i) => beat(symbol, i * .18)); }
 
 
-  export const PROSODY_GAME_GROUPS = Object.freeze([
-    Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
-    Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
-    Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات ومصفوفة التقطيع",modes:["jigsaw","matrix"]}),
-    Object.freeze({id:"practice",title:"التطبيق والاختبار",subtitle:"الشواهد والمسار الشامل وميزان الأحكام",modes:["verse-grid","comprehensive","true-false"]})
-  ]);
+
   function renderModes() {
     n["quiz-modes"].replaceChildren();
     for (const group of PROSODY_GAME_GROUPS) {
