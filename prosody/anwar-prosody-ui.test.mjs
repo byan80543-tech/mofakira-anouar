@@ -317,6 +317,6 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.ok(matrix.includes("تحديد دفعة"));
   assert.ok(quiz.includes("20261211-scroll-stable-matrix-keyboard"));
   assert.ok(!matrix.includes("matrixMeterPiece"));
-  assert.match(matrix, /previousScroll\.atBottom \? nextStage\.scrollHeight/u);
+  assert.match(matrix, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
 });
