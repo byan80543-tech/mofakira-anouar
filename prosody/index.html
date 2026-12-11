@@ -431,11 +431,13 @@
       .prosody-game-match-pattern,.prosody-game-match-name{min-height:43px}
     }
   
-    /* واجهة إدخال مختصرة: الوزن الحي ملاصق للنص ولا يزاحم مساحة الكتابة. */
+    /* ترتيب الإدخال: حالة الوزن والرموز أولًا، ثم مساحة كتابة البيت. */
     .live-weight-inline{min-width:0;max-width:100%;min-height:0;margin:10px 0 0;padding:10px 11px;border:1px solid #e0e9e3;border-radius:12px;background:#fbfdfb;color:#24483b;text-align:start;box-shadow:none;overflow-x:clip}
     .live-weight-inline:before,.live-weight-inline:after{display:none}
     .live-weight-inline .live-weight-panel{gap:7px;width:100%;max-width:100%;min-width:0;text-align:start}
-    .live-weight-inline .live-weight-head{align-items:center}
+    .live-weight-inline .live-weight-head{align-items:center;gap:10px}
+    .live-weight-inline .live-weight-footer{justify-content:flex-start;flex:1;min-width:0;white-space:nowrap}
+    .live-weight-inline #live-weight-status{white-space:nowrap}
     .live-weight-inline .live-weight-heading h1{color:#315b49;font-size:.88rem;font-weight:800}
     .live-weight-inline .live-weight-heading p{display:none}
     .live-weight-inline .live-meter-picker{color:#667b70;font-size:.72rem}
@@ -492,7 +494,7 @@
     @media(max-width:420px){.prosody-quiz-modes{grid-template-columns:1fr 1fr;gap:7px}.prosody-game-group-heading{min-height:82px;padding:9px}.prosody-game-group-count{font-size:.62rem}}
 
 
-    /* إعادة ترتيب الواجهة إلى كتابة ثم نتيجة ثم ألعاب. */
+    /* ترتيب الواجهة: الوزن الحي، كتابة البيت، ثم أقسام الميزان. */
     .workspace{grid-template-columns:minmax(0,1fr);max-width:1120px;gap:14px;margin-top:14px}
     .main-column{gap:12px}
     .input-card{padding-bottom:12px}
@@ -532,19 +534,16 @@
   <header class="site-nav" id="top"><div class="nav-inner">
     <a class="brand" href="../index.html" aria-label="العودة إلى مفكرة أنوار"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M9 27h14M7 8h18M16 4l-2 3h4l-2-3Z"/><path d="m8 9-5 9h10L8 9Zm16 0-5 9h10l-5-9ZM3 18c1 3 9 3 10 0M19 18c1 3 9 3 10 0"/><path d="M16 8h-9m9 0h9"/></svg></span><span>ميزان أنوار للعروض</span></a>
     <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الوزن المباشر</a><a href="#poem-entry">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a></nav>
-    <div class="nav-actions"><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
   </div></header>
   <main class="workspace">
     <section class="main-column" aria-label="تحليل القصيدة">
       <section class="card input-card" id="poem-entry">
-        <div class="card-heading"><h2>اكتب البيت</h2></div>
         <div class="input-body">
-          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
 
       <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
         <div class="hero-content live-weight-panel">
-          <div class="live-weight-head">
-            <div class="live-weight-heading"><h1>نتيجة الوزن</h1></div>
+          <div class="live-weight-head live-weight-overview">
+            <div class="live-weight-footer"><span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span></div>
             <label class="live-meter-picker" for="live-meter-select"><span>البحر</span><select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن"><option value="auto">كشف تلقائي</option></select></label>
           </div>
           <div class="live-weight-lanes">
@@ -557,13 +556,10 @@
               <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">يظهر تقطيع العجز هنا</span></div>
             </section>
           </div>
-          <div class="live-weight-footer">
-            <span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span>
-            <span class="live-weight-legend" aria-hidden="true"></span>
-          </div>
         </div>
       </section>
 
+          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">عرض التقطيع الكامل</button></div>
         <hr class="input-divider">

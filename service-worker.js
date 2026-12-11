@@ -1,4 +1,5 @@
-/* v540 refreshes the offline cache after the final inline-translation markup and stale action-reference cleanup.
+/* v541 refreshes the shell after moving live weight above the writing field and removing the duplicate header action.
+ * v540 refreshed the offline cache after the inline-translation markup and stale action-reference cleanup.
  * v539 embedded the live translation in the poem card and reduced the symbols.
  * v538 moved section shortcuts into one grid and bounded the live symbol strips.
  * v537 was the first complete writing-result-games workspace structure.
@@ -122,7 +123,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v540';
+const CACHE_NAME='anwar-shell-2026-12-11-v541';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
