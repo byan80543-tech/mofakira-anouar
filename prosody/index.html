@@ -457,11 +457,11 @@
     .live-weight-inline .live-weight-lanes{gap:7px}
     .live-weight-inline .live-weight-half{min-width:0;padding:6px 8px;border-color:#e3ebe5;border-radius:9px;background:#fff}
     .live-weight-inline .live-half-label{color:#718278;font-size:.68rem}
-    .live-weight-inline .live-track{flex-wrap:wrap;align-items:flex-end;overflow-x:visible;overflow-y:visible;white-space:normal;min-height:30px;max-height:none;padding:2px 0}
-    .live-weight-inline .live-word{flex-wrap:wrap;max-width:100%;white-space:normal}
-    .live-weight-inline .live-token{color:#36594a}
+    .live-weight-inline .live-track{display:flex;flex-wrap:nowrap;align-items:flex-end;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;min-width:0;min-height:30px;max-height:none;padding:2px 0}
+    .live-weight-inline .live-word{display:inline-flex;flex:0 0 auto;flex-wrap:nowrap;max-width:none;white-space:nowrap}
+    .live-weight-inline .live-token{flex:0 0 auto;max-width:none;white-space:nowrap;color:#36594a}
     .live-weight-inline .live-token-glyph{color:#36594a;font-size:.82rem}
-    .live-weight-inline .live-token-bits{overflow:visible;max-width:100%}
+    .live-weight-inline .live-token-bits{display:flex;flex-wrap:nowrap;overflow:visible;max-width:none;white-space:nowrap}
     .live-weight-inline .live-placeholder{color:#a0ada5;font-size:.72rem}
     .live-weight-inline .live-weight-footer{justify-content:flex-start;color:#7b8a81;font-size:.68rem}
     .live-weight-inline .live-weight-legend{display:none}
@@ -580,7 +580,7 @@
     </section>
     <details class="input-help">
       <summary>طريقة إدخال الأبيات</summary>
-      <p>اكتب الصدر ثم افصل العجز بعلامة «…» أو «***» أو «|»، ويمكنك كتابة الشطرين في سطرين متتاليين. اترك كل بيت في سطر مستقل عند إدخال قصيدة متعددة الأبيات.</p>
+      <p>اكتب الصدر والعجز في سطر واحد وافصل بينهما بعلامة «…» أو «***» أو «|»، أو اكتب الصدر في سطر والعجز في السطر الذي يليه. كرر الطريقة نفسها لكل بيت في القصيدة.</p>
     </details>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
