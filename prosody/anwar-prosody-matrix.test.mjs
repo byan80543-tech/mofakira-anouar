@@ -47,11 +47,12 @@ test("لا تختزل الشدة في رمز واحد داخل لوحة الحر
 
 test("تركيب البحور يعرض الصدر والعجز ويتحقق من نهايتيهما مستقلتين", async () => {
   const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
-  assert.match(source, /item\.sadrFeet\.map/u);
-  assert.match(source, /item\.ajuzFeet\.map/u);
+  assert.match(source, /getMatrixMeterLetterGroups\(item\)/u);
+  assert.match(source, /foot\.units\.forEach/u);
+  assert.match(source, /piece\.glyph === unit\.glyph/u);
+  assert.match(source, /piece\.symbol === unit\.symbol/u);
+  assert.match(source, /matrix-meter-letter-slot/u);
   assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
-  assert.match(source, /piece\.pattern === foot\.pattern/u);
-  assert.match(source, /piece\.name === foot\.name/u);
 });
 
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
