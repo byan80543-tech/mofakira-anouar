@@ -49,7 +49,7 @@ test("المكوّن المشترك هو مرجع العرض في المحلل �
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), file);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols"), file);
   }
 });
 
