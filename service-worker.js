@@ -1,4 +1,5 @@
-/* v531 refreshes the compact workspace, restored input guidance and accessible grouped game navigation.
+/* v532 refreshes the compact workspace after final module-scope game-group corrections.
+ * v531 refreshes the compact workspace, restored input guidance and accessible grouped game navigation.
  * v530 refreshes the compact live-weight workspace and grouped prosody-game navigation.
  * v529 aligns the offline shell with the verified final RTL meter output in prosody surfaces.
  * v525 refreshes the shared prosody symbol renderer after final matrix legend normalization to the offline app shell.
@@ -113,7 +114,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v531';
+const CACHE_NAME='anwar-shell-2026-12-11-v532';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
