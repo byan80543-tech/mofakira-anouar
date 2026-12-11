@@ -1339,3 +1339,26 @@ test("اللفظ الجلالي غير المضبوط في هائه لا يحص�
   assert.equal(unresolved.ready, false);
   assert.ok(unresolved.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ه"));
 });
+
+
+test("صور لفظ الجلالة غير المشكولة بالشدة والأقسام المركبة تحفظ البنية المعجمية", () => {
+  const plainInitial = scanHemistich("اللهُ", { pauseAtEnd: false });
+  const markedInitial = scanHemistich("اللَّهُ", { pauseAtEnd: false });
+  assert.equal(plainInitial.ready, true, JSON.stringify(plainInitial.issues));
+  assert.equal(markedInitial.ready, true, JSON.stringify(markedInitial.issues));
+  assert.equal(plainInitial.pattern, "10101");
+  assert.equal(markedInitial.pattern, plainInitial.pattern);
+
+  const plainConnected = scanHemistich("مِنَ اللهِ", { pauseAtEnd: false });
+  const markedConnected = scanHemistich("مِنَ اللَّهِ", { pauseAtEnd: false });
+  assert.equal(plainConnected.pattern, "110101");
+  assert.equal(markedConnected.pattern, plainConnected.pattern);
+
+  const oathTa = scanHemistich("تَاللَّهِ", { pauseAtEnd: false });
+  assert.equal(oathTa.ready, true, JSON.stringify(oathTa.issues));
+  assert.equal(oathTa.pattern, "10101");
+
+  const conjunctionAndLam = scanHemistich("وَلِلَّهِ", { pauseAtEnd: false });
+  assert.equal(conjunctionAndLam.ready, true, JSON.stringify(conjunctionAndLam.issues));
+  assert.equal(conjunctionAndLam.pattern, "110101");
+});
