@@ -151,8 +151,7 @@ const MATRIX_HARAKAT = Object.freeze({ fatha: "َ", damma: "ُ", kasra: "ِ", su
 export const MATRIX_ARABIC_MARK_OPTIONS = Object.freeze([
   { key: "fatha", label: "َ فتحة" }, { key: "damma", label: "ُ ضمة" },
   { key: "kasra", label: "ِ كسرة" }, { key: "sukun", label: "ْ سكون" },
-  { key: "madd", label: "مد" }, { key: "shadda-fatha", label: "ّ فتحة" },
-  { key: "shadda-damma", label: "ّ ضمة" }, { key: "shadda-kasra", label: "ّ كسرة" }
+  { key: "shadda", label: "ّ شدة" }, { key: "madd", label: "مد" }
 ]);
 
 export function composeMatrixMeterLetterEntry(letter, mark) {
@@ -163,15 +162,13 @@ export function composeMatrixMeterLetterEntry(letter, mark) {
     if (base === "و" || base === "ي") return [{ glyph: base + "ْ", symbol: "0" }];
     return [];
   }
-  const isShadda = String(mark || "").startsWith("shadda-");
-  const key = isShadda ? String(mark).slice(7) : mark;
-  const haraka = MATRIX_HARAKAT[key];
-  if (!haraka) return [];
-  if (isShadda) return [
+  if (mark === "shadda") return [
     { glyph: base + "ْ", symbol: "0" },
-    { glyph: base + haraka, symbol: "1" }
+    { glyph: base, symbol: "1", pendingMark: true }
   ];
-  return [{ glyph: base + haraka, symbol: key === "sukun" ? "0" : "1" }];
+  const haraka = MATRIX_HARAKAT[mark];
+  if (!haraka) return [];
+  return [{ glyph: base + haraka, symbol: mark === "sukun" ? "0" : "1" }];
 }
 
 export function getMatrixMeterCampaignProgress(meters, completedKeys = []) {
@@ -252,7 +249,7 @@ export function mountProsodyMatrix(root) {
     meterIndex: 0,
     meterGuideIndex: 0,
     meterBank: [], meterGroups: [], meterDraft: [],
-    meterActiveSlot: 0, meterKeyboardOpen: false, meterActiveMark: "fatha", 
+    meterActiveSlot: 0, meterKeyboardOpen: false, meterActiveMark: "fatha", meterPendingShadda: null, 
     meterInputMode: "direct", meterBatch: [], meterBatchHistory: [],
     meterUndoStack: [], meterPieceSequence: 0, meterSolved: false,
     meterCompletedKeys: new Set(),
@@ -277,7 +274,7 @@ export function mountProsodyMatrix(root) {
     if (!item) {
       state.meterBank = []; state.meterGroups = []; state.meterDraft = [];
       state.meterKeyboardOpen = false;
-      state.meterActiveMark = "fatha";
+      state.meterActiveMark = "fatha"; state.meterPendingShadda = null;
       state.meterBatch = []; state.meterBatchHistory = []; state.meterUndoStack = [];
       state.meterActiveSlot = 0; state.meterSolved = false; return;
     }
@@ -294,7 +291,7 @@ export function mountProsodyMatrix(root) {
     state.meterBank = [];
     state.meterDraft = Array(units.length).fill(null);
     state.meterActiveSlot = 0; state.meterKeyboardOpen = false;
-    state.meterActiveMark = "fatha"; state.meterInputMode = "direct";
+    state.meterActiveMark = "fatha"; state.meterInputMode = "direct"; state.meterPendingShadda = null;
     state.meterBatch = []; state.meterBatchHistory = []; state.meterUndoStack = [];
     state.meterPieceSequence = 0; state.meterSolved = false; state.feedback = "";
   }
@@ -320,18 +317,36 @@ export function mountProsodyMatrix(root) {
     const ids = [];
     units.forEach((unit, offset) => {
       const piece = { id: "meter-entry-" + (++state.meterPieceSequence),
-        glyph: unit.glyph, symbol: unit.symbol };
+        glyph: unit.glyph, symbol: unit.symbol, pendingMark: unit.pendingMark === true };
       state.meterBank.push(piece); state.meterDraft[startIndex + offset] = piece.id; ids.push(piece.id);
     });
     state.meterUndoStack.push({ startIndex, ids });
-    state.meterActiveSlot = findNextEmptyMeterSlot(startIndex + units.length);
-    state.feedback = ""; return true;
+    const pendingOffset = units.findIndex(unit => unit.pendingMark === true);
+    if (pendingOffset >= 0) {
+      const slotIndex = startIndex + pendingOffset;
+      state.meterPendingShadda = { slotIndex, pieceId: ids[pendingOffset] };
+      state.meterActiveSlot = slotIndex;
+      state.feedback = "أضيف الساكن الأول من الشدة؛ اختر الفتحة أو الضمة أو الكسرة لإكمال الحرف نفسه.";
+    } else {
+      state.meterActiveSlot = findNextEmptyMeterSlot(startIndex + units.length);
+    }
+    return true;
   }
 
   function clearMeterSlot(index) {
     if (index < 0 || index >= state.meterDraft.length) return;
-    invalidateSolvedMeter(); state.meterDraft[index] = null;
-    state.meterActiveSlot = index; state.feedback = "";
+    invalidateSolvedMeter();
+    const pending = state.meterPendingShadda;
+    if (pending && (index === pending.slotIndex || index === pending.slotIndex - 1)) {
+      state.meterDraft[pending.slotIndex] = null;
+      state.meterDraft[pending.slotIndex - 1] = null;
+      state.meterPendingShadda = null;
+      state.meterActiveSlot = Math.max(0, pending.slotIndex - 1);
+    } else {
+      state.meterDraft[index] = null;
+      state.meterActiveSlot = index;
+    }
+    state.feedback = "";
   }
 
   function undoMeterEntry() {
@@ -342,6 +357,9 @@ export function mountProsodyMatrix(root) {
       const index = previous.startIndex + offset;
       if (state.meterDraft[index] === id) state.meterDraft[index] = null;
     });
+    if (state.meterPendingShadda && previous.ids.includes(state.meterPendingShadda.pieceId)) {
+      state.meterPendingShadda = null;
+    }
     state.meterActiveSlot = previous.startIndex; state.feedback = "";
   }
 
@@ -608,13 +626,14 @@ export function mountProsodyMatrix(root) {
 
       const activeMark = MATRIX_ARABIC_MARK_OPTIONS.find(mark => mark.key === state.meterActiveMark);
       keyboard.append(node("div", "matrix-meter-mark-label",
-        "الحركة المختارة: " + (activeMark ? activeMark.label : "فتحة")));
+        "العلامة المختارة: " + (activeMark ? activeMark.label : "فتحة")));
       const marks = node("div", "matrix-meter-mark-grid");
       MATRIX_ARABIC_MARK_OPTIONS.forEach(mark => {
         const button = action(mark.label,
           "matrix-meter-mark-key" + (state.meterActiveMark === mark.key ? " is-active" : ""),
           "matrixMeterMark", mark.key);
         button.setAttribute("aria-pressed", String(state.meterActiveMark === mark.key));
+        button.disabled = state.meterInputMode === "batch" && mark.key === "shadda";
         marks.append(button);
       });
       keyboard.append(marks);
@@ -622,8 +641,8 @@ export function mountProsodyMatrix(root) {
       const letters = node("div", "matrix-meter-letter-grid");
       MATRIX_ARABIC_LETTERS.forEach(letter => {
         const units = composeMatrixMeterLetterEntry(letter, state.meterActiveMark);
-        const preview = state.meterActiveMark.startsWith("shadda-")
-          ? letter + "ّ" + (MATRIX_HARAKAT[state.meterActiveMark.slice(7)] || "")
+        const preview = state.meterActiveMark === "shadda"
+          ? letter + "ّ"
           : units.map(unit => unit.glyph).join("");
         const key = action(preview || letter, "matrix-meter-letter-key", "matrixMeterLetter", letter);
         key.disabled = !units.length;
@@ -635,8 +654,8 @@ export function mountProsodyMatrix(root) {
       const hamzas = node("div", "matrix-meter-special-letters");
       MATRIX_ARABIC_HAMZA_FORMS.forEach(letter => {
         const units = composeMatrixMeterLetterEntry(letter, state.meterActiveMark);
-        const preview = state.meterActiveMark.startsWith("shadda-")
-          ? letter + "ّ" + (MATRIX_HARAKAT[state.meterActiveMark.slice(7)] || "")
+        const preview = state.meterActiveMark === "shadda"
+          ? letter + "ّ"
           : units.map(unit => unit.glyph).join("");
         const key = action(preview || letter, "matrix-meter-special-key", "matrixMeterLetter", letter);
         key.disabled = !units.length;
@@ -870,19 +889,49 @@ export function mountProsodyMatrix(root) {
       state.meterKeyboardOpen = false; render(); return;
     }
     if (target.dataset.matrixMeterInputMode) {
-      state.meterInputMode = target.dataset.matrixMeterInputMode;
-      state.feedback = ""; render(); return;
+      if (state.meterPendingShadda || (target.dataset.matrixMeterInputMode === "batch" && state.meterActiveMark === "shadda")) {
+        state.feedback = "أكمل حركة الحرف المشدد في الإدخال المتتابع قبل تغيير نمط الإدخال.";
+      } else {
+        state.meterInputMode = target.dataset.matrixMeterInputMode;
+        state.feedback = "";
+      }
+      render(); return;
     }
     if (target.dataset.matrixMeterMark) {
-      state.meterActiveMark = target.dataset.matrixMeterMark;
-      state.feedback = ""; render(); return;
+      const selectedMark = target.dataset.matrixMeterMark;
+      const pending = state.meterPendingShadda;
+      if (pending) {
+        const vowel = MATRIX_HARAKAT[selectedMark];
+        const piece = state.meterBank.find(item => item.id === pending.pieceId);
+        if (piece && ["fatha", "damma", "kasra"].includes(selectedMark)) {
+          piece.glyph += vowel;
+          piece.symbol = "1";
+          piece.pendingMark = false;
+          state.meterPendingShadda = null;
+          state.meterActiveSlot = findNextEmptyMeterSlot(pending.slotIndex + 1);
+          state.meterActiveMark = selectedMark;
+          state.feedback = "اكتملت الشدة على الحرف نفسه؛ انتقل المؤشر الآن إلى الخانة التالية.";
+        } else {
+          state.feedback = "اختر فتحة أو ضمة أو كسرة لإتمام حركة الحرف المشدد أولًا.";
+        }
+      } else {
+        state.meterActiveMark = selectedMark;
+        state.feedback = "";
+      }
+      render(); return;
     }
     if (target.dataset.matrixMeterLetter) {
+      if (state.meterPendingShadda) {
+        state.feedback = "أكمل حركة الحرف المشدد قبل إدراج حرف جديد.";
+        render(); return;
+      }
       const units = composeMatrixMeterLetterEntry(target.dataset.matrixMeterLetter, state.meterActiveMark);
       if (!units.length) {
         state.feedback = state.meterActiveMark === "madd"
           ? "المد يُستخدم مع الألف أو الواو أو الياء."
-          : "تعذر تكوين هذا الحرف بالحركة المختارة.";
+          : state.meterActiveMark === "shadda"
+            ? "الشدة لا تدخل إلا مع حرف عربي، ثم تُستكمل بحركة قصيرة في الخانة نفسها."
+            : "تعذر تكوين هذا الحرف بالحركة المختارة.";
       } else if (state.meterInputMode === "batch") {
         state.meterBatch.push(units);
         state.meterBatchHistory.push(units.length);
@@ -912,7 +961,7 @@ export function mountProsodyMatrix(root) {
     if (target.dataset.matrixResetMeterInput) {
       invalidateSolvedMeter(); state.meterDraft.fill(null);
       state.meterBatch = []; state.meterBatchHistory = []; state.meterUndoStack = [];
-       state.meterActiveSlot = 0; state.feedback = "";
+       state.meterActiveSlot = 0; state.meterPendingShadda = null; state.feedback = "";
       render(); return;
     }
     if (target.dataset.matrixCheckMeter) {
@@ -921,6 +970,10 @@ export function mountProsodyMatrix(root) {
         side.feet.flatMap(foot => foot.units)
       );
       const placed = state.meterDraft.map(id => state.meterBank.find(piece => piece.id === id));
+      if (state.meterPendingShadda || placed.some(piece => piece?.pendingMark === true)) {
+        state.feedback = "أكمل حركة الحرف المشدد قبل اعتماد التقطيع.";
+        render(); return;
+      }
       state.meterSolved = expected.length === placed.length
         && placed.every(Boolean)
         && expected.every((unit, index) => {
