@@ -17,7 +17,6 @@ const poemText = document.querySelector("#poem-text");
 const results = document.querySelector("#analysis-results");
 const analyzeButton = document.querySelector("#analyze-poem");
 const scanButton = document.querySelector("#scan-poem");
-const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
 const liveMeterSelect = document.querySelector("#live-meter-select");
 const liveSadrTrack = document.querySelector("#live-sadr-track");
@@ -1021,7 +1020,6 @@ function scheduleAnalysis() {
 
 analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
 scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
-meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
 document.querySelectorAll("[data-analysis-target]").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();

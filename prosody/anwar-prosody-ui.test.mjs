@@ -15,6 +15,10 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="live-sadr-track"/u);
   assert.match(html, /id="live-ajuz-track"/u);
   assert.match(html, /id="poem-text"/u);
+  assert.ok(html.indexOf('id="live-sadr-track"') > html.indexOf('id="poem-text"'));
+  assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="analyze-poem"'));
+  assert.ok(html.indexOf('id="analyze-poem"') > html.indexOf('id="live-ajuz-track"'));
+  assert.doesNotMatch(html, /id="meter-hint"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
   assert.match(html, /id="meter-library-toggle"/u);
@@ -123,7 +127,7 @@ test("the single poem field is parsed and the automatic scan toggle controls inp
   assert.match(ui, /scheduleAnalysis/u);
   assert.match(ui, /analyzeButton\.addEventListener/u);
   assert.match(ui, /scanButton\.addEventListener/u);
-  assert.match(ui, /meterButton\.addEventListener/u);
+  assert.doesNotMatch(ui, /meterButton|#meter-hint/u);
 });
 
 test("live weight panel maps scanner trace to per-letter symbols and selected meter", async () => {
@@ -147,7 +151,9 @@ test("live weight panel maps scanner trace to per-letter symbols and selected me
   assert.ok(html.includes("overflow-x:auto"));
   assert.ok(html.includes("grid-template-columns:auto minmax(0,1fr)"));
   assert.ok(html.includes("overflow-x:clip"));
-  assert.ok(html.includes("height:32px"));
+  assert.ok(html.includes("height:27px"));
+  assert.ok(html.includes("width:21px;min-width:17px;max-width:21px"));
+  assert.ok(html.includes("height:20px"));
 });
 
 test("legacy paired-column input helper still joins an extra continuation without loss", () => {
@@ -242,7 +248,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v538"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v539"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -294,7 +300,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v538"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v539"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));

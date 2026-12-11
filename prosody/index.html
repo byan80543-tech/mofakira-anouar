@@ -441,13 +441,14 @@
     .live-weight-inline .live-meter-picker{color:#667b70;font-size:.72rem}
     .live-weight-inline .live-meter-picker select{min-width:110px;max-width:42vw;padding:5px 24px 5px 7px;border-color:#dce7e0;background:#fff;color:#315b49;font-size:.74rem}
     .live-weight-inline .live-weight-lanes{grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0}
-    .live-weight-inline .live-weight-half{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;max-width:100%;min-width:0;min-height:42px;padding:4px 8px;border-color:#e3ebe5;border-radius:9px;background:#fff}
+    .live-weight-inline .live-weight-half{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;width:100%;max-width:100%;min-width:0;min-height:38px;padding:3px 7px;border-color:#e3ebe5;border-radius:9px;background:#fff}
     .live-weight-inline .live-half-label{color:#718278;font-size:.68rem;white-space:nowrap}
-    .live-weight-inline .live-track{display:flex;flex-wrap:nowrap;align-items:center;width:100%;max-width:100%;min-width:0;height:32px;min-height:32px;max-height:32px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x;direction:rtl;padding:2px 0}
+    .live-weight-inline .live-track{display:flex;flex-wrap:nowrap;align-items:center;width:100%;max-width:100%;min-width:0;height:27px;min-height:27px;max-height:27px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x;direction:rtl;padding:2px 0}
     .live-weight-inline .live-word{display:inline-flex;flex:0 0 auto;flex-wrap:nowrap;max-width:max-content;white-space:nowrap}
     .live-weight-inline .live-token{flex:0 0 auto;max-width:max-content;white-space:nowrap;color:#36594a}
-    .live-weight-inline .live-token-glyph{color:#36594a;font-size:.82rem}
-    .live-weight-inline .live-token-bits{display:flex;flex:0 0 auto;flex-wrap:nowrap;overflow:visible;max-width:max-content;white-space:nowrap}
+    .live-weight-inline .live-token-glyph{color:#36594a;font-size:.72rem;line-height:1.25}
+    .live-weight-inline .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:17px;max-width:21px;height:20px;border-radius:5px;font-size:.76rem}
+    .live-weight-inline .live-token-bits{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:2px;overflow:visible;max-width:max-content;white-space:nowrap}
     .live-weight-inline .live-placeholder{color:#a0ada5;font-size:.72rem}
     .live-weight-inline .live-weight-footer{justify-content:flex-start;color:#7b8a81;font-size:.68rem}
     .live-weight-inline .live-weight-legend{display:none}
@@ -495,6 +496,8 @@
     .workspace{grid-template-columns:minmax(0,1fr);max-width:1120px;gap:14px;margin-top:14px}
     .main-column{gap:12px}
     .input-card{padding-bottom:12px}
+    .input-card .input-actions{justify-content:flex-start;padding-top:10px}
+    .input-card .live-weight-inline{width:100%;}
     .input-card>.card-heading{padding:12px 18px 8px}
     .input-card>.card-heading h2{font-size:.9rem}
     .input-body{padding:0 14px}
@@ -502,9 +505,9 @@
     .input-divider,.auto-row{display:none}
     .input-actions{padding:10px 14px 0;gap:7px}
     .input-actions .action-button{min-height:37px;padding:8px 11px;font-size:.79rem}
-    .live-weight-inline{margin:0;padding:12px 14px;background:#fff;border-color:#dce8e0;box-shadow:0 3px 12px rgba(24,66,49,.045)}
+    .live-weight-inline{margin:10px 0 0;padding:7px 9px;background:#fbfdfb;border-color:#e1eae5;box-shadow:none;border-radius:10px}
     .live-weight-inline .live-weight-heading h1{font-size:.95rem;color:#24483a}
-    .live-weight-inline .live-weight-half{min-height:56px}
+    .live-weight-inline .live-weight-half{min-height:38px}
     .analysis-output{display:grid;gap:10px}
     .analysis-output[hidden]{display:none!important}
     .prosody-sections{display:grid;gap:9px;margin:0 0 2px;min-width:0}
@@ -539,11 +542,6 @@
         <div class="input-body">
           <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
 
-        </div>
-        <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
-        <hr class="input-divider">
-        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
-      </section>
       <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
         <div class="hero-content live-weight-panel">
           <div class="live-weight-head">
@@ -565,6 +563,12 @@
             <span class="live-weight-legend" aria-hidden="true"></span>
           </div>
         </div>
+      </section>
+
+        </div>
+        <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">عرض التقطيع الكامل</button></div>
+        <hr class="input-divider">
+        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
       </section>
       <section class="prosody-sections" id="prosody-section-grid" aria-label="أقسام ميزان أنوار">
         <div class="prosody-sections-heading"><h2>أقسام الميزان</h2><p>ثلاثة مداخل تجمع الأدوات المتقاربة.</p></div>
