@@ -37,7 +37,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
   assert.match(html, /أربعة مسارات تجمع الأنماط المتقاربة/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
-  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:auto[^}]*min-height:46px[^}]*overflow-x:auto/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:50px[^}]*min-height:50px[^}]*max-height:50px[^}]*overflow-x:auto[^}]*overflow-y:hidden/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
   assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
@@ -151,6 +151,7 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
   assert.ok(ui.includes('node.dataset.recent = "true"'));
+  assert.ok(ui.includes('state === "silent" ? "—" : "؟"'), "silent written carriers must not be rendered as unknown symbols");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
   assert.ok(html.includes("@keyframes live-zero-arrive"));
   assert.ok(html.includes("prefers-reduced-motion:reduce"));
@@ -159,7 +160,10 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(html.includes("grid-template-columns:auto minmax(0,1fr)"));
   assert.ok(html.includes("overflow-x:clip"));
   assert.ok(html.includes("height:27px"));
-  assert.ok(html.includes("width:21px;min-width:17px;max-width:21px"));
+  assert.ok(html.includes("width:21px;min-width:21px;max-width:21px"));
+  assert.match(html, /\.live-weight-inline \.live-weight-half\{[^}]*height:60px;min-height:60px;max-height:60px;overflow:hidden/u);
+  assert.match(html, /\.live-weight-inline \.prosody-game-symbol\{flex:0 0 21px;width:21px;min-width:21px;max-width:21px/u);
+  assert.match(html, /\.scansion\.prosody-game-symbols \.prosody-game-symbol\{flex:0 0 27px;width:27px;min-width:27px;max-width:27px;height:27px/u);
   assert.ok(html.includes("height:20px"));
 
   assert.match(html, /id="live-sadr-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
@@ -172,7 +176,7 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
     "prosody-focus-sadr-track",
     "prosody-focus-ajuz-track"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing focus view element " + id);
-  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*height:auto[^}]*min-height:46px[^}]*max-height:none[^}]*overflow-y:visible/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*height:50px[^}]*min-height:50px[^}]*max-height:50px[^}]*overflow-y:hidden/u);
   assert.match(html, /\.prosody-focus-track \.prosody-game-symbol\{[^}]*width:31px[^}]*height:30px/u);
   assert.match(ui, /function syncProsodyFocusView\(force = false\)/u);
   assert.match(ui, /function openProsodyFocus\(event\)/u);
@@ -213,6 +217,7 @@ test("التقطيع يعرض كل وحدة في مربعات موحدة مع س
   assert.ok(html.includes("height:clamp(22px,7vw,29px)"));
   assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
   assert.ok(html.includes(".prosody-game-symbol.is-still{"));
+  assert.ok(html.includes(".prosody-game-symbol.is-silent{"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.ok(!html.includes(".scan-unit{"));
@@ -273,7 +278,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v547"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v548"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -325,7 +330,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v547"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v548"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -398,7 +403,7 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   ]) {
     const source = await readFile(new URL(name, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), name);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols"), name);
   }
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 1 27px"));

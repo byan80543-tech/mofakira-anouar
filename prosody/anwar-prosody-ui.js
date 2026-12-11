@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
@@ -306,7 +306,11 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      node.append(createProsodySymbolRow(bits || "؟", "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
+      // Silent written carriers (notably the tanween alif) are explicit,
+      // resolved orthographic letters. Preserve their quiet dash instead of
+      // manufacturing an unknown "؟" symbol in the live scansion.
+      const displayedBits = bits || (state === "silent" ? "—" : "؟");
+      node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
