@@ -37,7 +37,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
   assert.match(html, /أربعة مسارات تجمع الأنماط المتقاربة/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
-  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:27px[^}]*overflow-x:auto/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:auto[^}]*min-height:46px[^}]*overflow-x:auto/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
   assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
@@ -137,7 +137,7 @@ test("the single poem field is parsed and the automatic scan toggle controls inp
   assert.doesNotMatch(ui, /meterButton|#meter-hint/u);
 });
 
-test("live weight panel maps scanner trace to per-letter symbols and selected meter", async () => {
+test("live weight panel maps scanner trace to per-letter symbols and exposes a focused full-screen view", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.ok(ui.includes("scanHemistich"));
@@ -161,6 +161,24 @@ test("live weight panel maps scanner trace to per-letter symbols and selected me
   assert.ok(html.includes("height:27px"));
   assert.ok(html.includes("width:21px;min-width:17px;max-width:21px"));
   assert.ok(html.includes("height:20px"));
+
+  assert.match(html, /id="live-sadr-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
+  assert.match(html, /id="live-ajuz-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
+  assert.match(html, /id="prosody-focus-dialog"[^>]*aria-labelledby="prosody-focus-title"/u);
+  for (const id of [
+    "prosody-focus-close",
+    "prosody-focus-sadr-text",
+    "prosody-focus-ajuz-text",
+    "prosody-focus-sadr-track",
+    "prosody-focus-ajuz-track"
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing focus view element " + id);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*height:auto[^}]*min-height:46px[^}]*max-height:none[^}]*overflow-y:visible/u);
+  assert.match(html, /\.prosody-focus-track \.prosody-game-symbol\{[^}]*width:31px[^}]*height:30px/u);
+  assert.match(ui, /function syncProsodyFocusView\(force = false\)/u);
+  assert.match(ui, /function openProsodyFocus\(event\)/u);
+  assert.match(ui, /prosodyFocusDialog\.showModal\(\)/u);
+  assert.match(ui, /event\.key === "Enter" \|\| event\.key === " "/u);
+  assert.match(ui, /mirrorTrack\(liveSadrTrack, prosodyFocusSadrTrack\)/u);
 });
 
 test("legacy paired-column input helper still joins an extra continuation without loss", () => {
@@ -255,7 +273,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v543"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v545"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -307,7 +325,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v543"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v545"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));

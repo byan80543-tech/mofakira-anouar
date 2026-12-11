@@ -20,6 +20,14 @@ const scanButton = document.querySelector("#scan-poem");
 const autoDetection = document.querySelector("#auto-detect");
 const liveSadrTrack = document.querySelector("#live-sadr-track");
 const liveAjuzTrack = document.querySelector("#live-ajuz-track");
+const prosodyFocusDialog = document.querySelector("#prosody-focus-dialog");
+const prosodyFocusClose = document.querySelector("#prosody-focus-close");
+const prosodyFocusSadrText = document.querySelector("#prosody-focus-sadr-text");
+const prosodyFocusAjuzText = document.querySelector("#prosody-focus-ajuz-text");
+const prosodyFocusSadrTrack = document.querySelector("#prosody-focus-sadr-track");
+const prosodyFocusAjuzTrack = document.querySelector("#prosody-focus-ajuz-track");
+const prosodyFocusTriggers = document.querySelectorAll("[data-prosody-focus-trigger]");
+let prosodyFocusReturnTarget = null;
 const meterLibraryDrawer = document.querySelector("#meter-library");
 const meterLibraryToggle = document.querySelector("#meter-library-toggle");
 const analysisOutput = document.querySelector("#analysis-output");
@@ -310,6 +318,7 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
     fragment.append(element("span", "live-placeholder", "تظهر الرموز هنا مع الكتابة"));
   }
   container.replaceChildren(fragment);
+  syncProsodyFocusView();
 }
 
 function liveDraftHalves() {
@@ -372,6 +381,60 @@ function updateLiveWeightFromReport(report) {
   const criticalReview = display.reasoning?.criticalReview;
   renderLiveHalf(liveSadrTrack, display.sadr, criticalReview, "الصدر");
   renderLiveHalf(liveAjuzTrack, display.ajuz, criticalReview, "العجز");
+}
+
+
+function syncProsodyFocusView(force = false) {
+  if (!prosodyFocusDialog || (!force && !prosodyFocusDialog.open)) return;
+  const draft = liveDraftHalves();
+  if (prosodyFocusSadrText) {
+    prosodyFocusSadrText.textContent = draft.sadr || "يظهر الصدر هنا مع الكتابة.";
+  }
+  if (prosodyFocusAjuzText) {
+    prosodyFocusAjuzText.textContent = draft.ajuz || "يظهر العجز هنا بعد فصل الشطرين.";
+  }
+  const mirrorTrack = (source, target) => {
+    if (!source || !target) return;
+    target.replaceChildren(...Array.from(source.childNodes, node => node.cloneNode(true)));
+  };
+  mirrorTrack(liveSadrTrack, prosodyFocusSadrTrack);
+  mirrorTrack(liveAjuzTrack, prosodyFocusAjuzTrack);
+}
+
+function restoreProsodyFocusTarget() {
+  document.documentElement.classList.remove("prosody-focus-open");
+  const target = prosodyFocusReturnTarget;
+  prosodyFocusReturnTarget = null;
+  if (target?.isConnected) target.focus({ preventScroll: true });
+}
+
+function openProsodyFocus(event) {
+  if (!prosodyFocusDialog) return;
+  prosodyFocusReturnTarget = event.currentTarget;
+  syncProsodyFocusView(true);
+  document.documentElement.classList.add("prosody-focus-open");
+  try {
+    if (typeof prosodyFocusDialog.showModal === "function") {
+      prosodyFocusDialog.showModal();
+    } else {
+      prosodyFocusDialog.setAttribute("open", "");
+    }
+  } catch {
+    prosodyFocusDialog.setAttribute("open", "");
+  }
+  prosodyFocusClose?.focus({ preventScroll: true });
+}
+
+function closeProsodyFocus() {
+  if (!prosodyFocusDialog) return;
+  try {
+    if (prosodyFocusDialog.open && typeof prosodyFocusDialog.close === "function") {
+      prosodyFocusDialog.close();
+      return;
+    }
+  } catch {}
+  prosodyFocusDialog.removeAttribute("open");
+  restoreProsodyFocusTarget();
 }
 
 function syncPoemInput() {
@@ -985,6 +1048,24 @@ autoDetection.addEventListener("change", () => {
   if (autoDetection.checked && poemText.value.trim()) scheduleAnalysis();
 });
 
+
+prosodyFocusTriggers.forEach(frame => {
+  frame.addEventListener("click", openProsodyFocus);
+  frame.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openProsodyFocus(event);
+    }
+  });
+});
+prosodyFocusClose?.addEventListener("click", closeProsodyFocus);
+prosodyFocusDialog?.addEventListener("close", restoreProsodyFocusTarget);
+prosodyFocusDialog?.addEventListener("keydown", event => {
+  if (event.key === "Escape" && typeof prosodyFocusDialog.close !== "function") {
+    event.preventDefault();
+    closeProsodyFocus();
+  }
+});
 renderMeterLibrary();
 resizePoemInput();
 renderLiveDraft();
