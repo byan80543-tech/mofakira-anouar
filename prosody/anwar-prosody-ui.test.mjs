@@ -340,22 +340,3 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   assert.ok(html.includes('id="live-sadr-track"'));
   assert.ok(html.includes('id="meter-library-grid"'));
 });
-test("every prosody surface uses the shared slash-and-zero symbol component", async () => {
-  const html = await readFile(new URL("index.html", root), "utf8");
-  for (const name of [
-    "anwar-prosody-ui.js",
-    "anwar-prosody-quiz.js",
-    "anwar-prosody-matrix.js",
-    "anwar-prosody-jigsaw.js"
-  ]) {
-    const source = await readFile(new URL(name, root), "utf8");
-    assert.ok(source.includes("createProsodySymbolRow("), name);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), name);
-  }
-  assert.ok(html.includes(".prosody-game-symbol{"));
-  assert.ok(html.includes("width:27px;height:29px"));
-  assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
-  assert.ok(html.includes(".prosody-game-symbol.is-still{"));
-  assert.ok(html.includes("id=\\"live-sadr-track\\""));
-  assert.ok(html.includes("id=\\"meter-library-grid\\""));
-});
