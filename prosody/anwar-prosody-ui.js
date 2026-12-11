@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
@@ -312,7 +312,7 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (noIndependentSymbol) {
         node.dataset.noSymbol = "true";
       } else {
-        const displayedBits = bits || (state === "silent" ? "—" : "؟");
+        const displayedBits = bits || "؟";
         node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       }
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
