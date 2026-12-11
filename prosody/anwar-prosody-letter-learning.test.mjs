@@ -13,7 +13,7 @@ function tokensFor(text) {
 
 test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
   const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
-  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "01"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "10"]);
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
@@ -26,9 +26,10 @@ test("letter lesson legend uses the requested symbols and phonetic labels", () =
     ["10", "بَّ", "ساكن ومتحرك"],
     ["10", "بُّ", "ساكن ومتحرك"],
     ["10", "بِّ", "ساكن ومتحرك"],
-    ["01", "بً", "متحرك وساكن"],
-    ["01", "بٌ", "متحرك وساكن"],
-    ["01", "بٍ", "متحرك وساكن"],
+    ["10", "بً", "متحرك وساكن"],
+    ["10", "بٌ", "متحرك وساكن"],
+    ["10", "بٍ", "متحرك وساكن"],
+    ["", "ا (ألف تنوين الفتح)", "تكتب ولا تنطق ولا تقابلها علامة في سلسلة الوزن"],
     ["0", "ي", "ساكن"],
     ["0", "ى", "ساكن"],
     ["0", "ا", "ساكن"],
@@ -44,9 +45,9 @@ test("combined shadda and tanween is grouped as 010 on its single written letter
   assert.equal(tokens[0].note, "ساكن ومتحرك ثم ساكن");
 });
 
-test("letter-level shadda and each tanween form use the requested display order", () => {
+test("letter-level shadda keeps its display convention while tanween follows phonetic order", () => {
   const tokens = tokensFor("بَّ بً بٌ بٍ");
-  assert.deepEqual(tokens.map(token => token.bits), ["10", "01", "01", "01"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["10", "10", "10", "10"]);
   assert.deepEqual(tokens.map(token => token.note), [
     "ساكن ومتحرك",
     "متحرك وساكن",
@@ -76,31 +77,32 @@ test("silent plural alif is shown as written but not pronounced", () => {
   assert.equal(alif.state, "silent");
 });
 
-test("fathatan carrier alif is silent while the final tanweened consonant displays 01", () => {
+test("fathatan carrier alif is omitted while the final tanweened consonant displays its spoken 10", () => {
   for (const spelling of ["صَبْرًا", "صَبْراً"]) {
     const words = buildLetterScansion(scanHemistich(spelling, { pauseAtEnd: false })).words;
     const tokens = words[0].tokens;
     const tanweenedConsonant = tokens.at(-2);
     const carrierAlif = tokens.at(-1);
 
-    assert.equal(tanweenedConsonant.bits, "01", spelling);
+    assert.equal(tanweenedConsonant.bits, "10", spelling);
     assert.equal(tanweenedConsonant.state, "mapped", spelling);
     assert.equal(carrierAlif.letter, "ا", spelling);
-    assert.equal(carrierAlif.bits, "—", spelling);
-    assert.equal(carrierAlif.state, "silent", spelling);
+    assert.equal(carrierAlif.bits, "", spelling);
+    assert.equal(carrierAlif.state, "silent-tanween-alif", spelling);
+    assert.match(carrierAlif.note, /لا يقابله رمز صوتي مستقل/u);
   }
 });
 
-test("tanween alif behaves consistently in the middle of a multiword hemistich", () => {
+test("tanween alif behaves consistently in the middle of a multiword hemistich without adding symbols", () => {
   const words = buildLetterScansion(
     scanHemistich("صَبْرًا غَدًا عَهْدًا", { pauseAtEnd: false })
   ).words;
 
   assert.equal(words.length, 3);
   for (const word of words) {
-    assert.equal(word.tokens.at(-2).bits, "01", word.text);
-    assert.equal(word.tokens.at(-1).bits, "—", word.text);
-    assert.equal(word.tokens.at(-1).state, "silent", word.text);
+    assert.equal(word.tokens.at(-2).bits, "10", word.text);
+    assert.equal(word.tokens.at(-1).bits, "", word.text);
+    assert.equal(word.tokens.at(-1).state, "silent-tanween-alif", word.text);
   }
 });
 
@@ -148,4 +150,34 @@ test("the supplied Tawil verse shows the final letter's isha pair in Arabic disp
     assert.equal(finalLetter.text, "لِ", side);
     assert.equal(finalLetter.bits, "01", side);
   }
+});
+
+
+test("the live letter stream matches the scanner's phonetic sequence for جئت رعدا", () => {
+  for (const spelling of ["جِئْتُ رَعْدًا", "جِئْتُ رَعْداً"]) {
+    const analysis = scanHemistich(spelling, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
+    assert.equal(analysis.pattern, "1011010", spelling);
+    const tokens = buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+    const displayedBits = tokens.map(token => token.bits).filter(Boolean).join("");
+    assert.equal(displayedBits, analysis.pattern, spelling);
+    assert.equal(displayedBits, "1011010", spelling);
+    assert.deepEqual(tokens.at(-1), {
+      text: "ا",
+      letter: "ا",
+      bits: "",
+      state: "silent-tanween-alif",
+      note: "ألف تنوين الفتح رسم كتابي لا يقابله رمز صوتي مستقل في التقطيع"
+    });
+  }
+});
+
+test("pronounced non-tanween long vowels remain sakin in the live letter stream", () => {
+  const analysis = scanHemistich("قَالَ", { pauseAtEnd: false });
+  const tokens = buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+  const alif = tokens.find(token => token.letter === "ا");
+  assert.equal(analysis.pattern, "101");
+  assert.equal(alif.bits, "0");
+  assert.equal(alif.state, "mapped");
+  assert.match(alif.note, /حرف مد/u);
 });

@@ -125,8 +125,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v548 stabilizes live scansion rows and preserves the silent-carrier symbol. */
-const CACHE_NAME='anwar-shell-2026-12-11-v548';
+/* v550 refreshes the shell after the tanween lesson and phonetic scansion correction. */
+const CACHE_NAME='anwar-shell-2026-12-11-v550';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

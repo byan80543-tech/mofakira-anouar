@@ -37,6 +37,8 @@
     .live-track::-webkit-scrollbar{height:3px}.live-track::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:8px}
     .live-word{display:inline-flex;align-items:flex-end;gap:2px;flex:0 0 auto}
     .live-token{display:grid;grid-template-rows:auto auto;justify-items:center;align-items:end;min-width:0;max-width:100%;padding:2px 3px;border:1px solid transparent;border-radius:6px;color:#fff}
+    .live-token[data-no-symbol="true"]{grid-template-rows:0 auto}
+    .live-token[data-no-symbol="true"] .live-token-glyph{grid-row:2}
     .live-token-bits{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden}
     .live-token-glyph{font-size:.92rem;line-height:1.45;color:#fff}
     .live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits .prosody-game-symbol.is-still{animation:live-zero-arrive .62s ease-out}

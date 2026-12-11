@@ -306,11 +306,16 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      // Silent written carriers (notably the tanween alif) are explicit,
-      // resolved orthographic letters. Preserve their quiet dash instead of
-      // manufacturing an unknown "؟" symbol in the live scansion.
-      const displayedBits = bits || (state === "silent" ? "—" : "؟");
-      node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
+      // The tanween carrier alif remains visible as spelling, but has no
+      // independent sound unit: leave its symbol slot empty rather than
+      // inserting a dash, zero, or unknown mark into the metrical sequence.
+      const noIndependentSymbol = token.state === "silent-tanween-alif";
+      if (noIndependentSymbol) {
+        node.dataset.noSymbol = "true";
+      } else {
+        const displayedBits = bits || (state === "silent" ? "—" : "؟");
+        node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
+      }
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
