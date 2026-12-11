@@ -315,7 +315,8 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      node.append(element("span", "live-token-bits", bits || "؟"));
+      const visibleBits = /^[01]+$/u.test(bits) ? Array.from(bits).reverse().join("") : bits;
+      node.append(element("span", "live-token-bits", visibleBits || "؟"));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
@@ -487,6 +488,7 @@ function prepareMeterDisplayAnalysis(analysis, meterKey = null) {
 function renderScansion(container, analysis, matched, criticalReview, side) {
   if (!analysis?.pattern) return;
   const line = element("div", "scansion");
+  line.dir = "rtl";
   const symbols = [...analysis.pattern];
   const confirmedBreak = criticalReview?.status === "confirmed-break";
   const errorIndexes = new Set();

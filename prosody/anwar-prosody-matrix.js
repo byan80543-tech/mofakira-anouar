@@ -281,6 +281,7 @@ export function mountProsodyMatrix(root) {
     const content = node("section", "matrix-guided");
     content.append(node("div", "matrix-guided-name", item.name));
     const pattern = node("div", "matrix-pattern-row");
+    pattern.dir = "rtl";
     item.pattern.split("").forEach(bit => pattern.append(node("span", bit === "1" ? "is-moving" : "is-still", bit)));
     content.append(pattern, node("p", "matrix-guided-note", item.name + " تتكون من " + item.pattern.length.toLocaleString("ar") + " وحدات صوتية، ويقابل كل متحرك ١ وكل ساكن ٠."));
     content.append(action(state.footIndex >= feet.length - 1 ? "ابدأ الترتيب اليدوي" : "التالي", "matrix-primary", "matrixGuideFootNext", "1"));
@@ -335,6 +336,7 @@ export function mountProsodyMatrix(root) {
       const line = node("section", "matrix-guided-meter-side");
       line.append(node("strong", "matrix-meter-side-label", side.label));
       const row = node("div", "matrix-meter-row");
+      row.dir = "rtl";
       side.feet.forEach(foot => {
         const card = node("div", "matrix-meter-foot");
         card.append(node("b", "", foot.name), node("small", "", formatMatrixPatternForArabic(foot.pattern)));

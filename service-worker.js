@@ -1,4 +1,5 @@
-/* v513 refreshes the app shell after the final half-line matching and regression tests.
+/* v514 refreshes the offline app shell after Arabic-direction prosody games, classical witness data and current UI assets.
+ * v513 refreshed the app shell after the final half-line matching and regression tests.
  * v508 adds the focused prosody matrix game and full-screen game mode flow.
  * v507 forces a fresh Basit jigsaw board with a hard rule for the khabn ending and excludes duplicate wrong pieces.
  * v505 rebuilt the offline app-shell after source-bound jigsaw validation, corrected seven-book labels and cache-busted prosody modules.
@@ -102,7 +103,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-10-v513';
+const CACHE_NAME='anwar-shell-2026-12-11-v514';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

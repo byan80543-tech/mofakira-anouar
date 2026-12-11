@@ -1,3 +1,5 @@
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+
 export const PROSODY_GAME_MODES = Object.freeze([
   Object.freeze({id:"foundation",title:"نبض الحرف",subtitle:"ميّز الحركة والسكون في مقاطع قصيرة",kind:"choice",questionIds:Object.freeze([1,2,3,4,5])}),
   Object.freeze({id:"structures",title:"تصنيف البنية",subtitle:"صنّف السبب والوتد والفاصلة من شكلها الصوتي",kind:"classify",questionIds:Object.freeze([])}),
@@ -78,37 +80,240 @@ export const PROSODY_GAME_BUILD_CHALLENGES = Object.freeze([
   ],"مفاعيلن = وتد مجموع يتبعه سببان خفيفان.")
 ]);
 
-const repeatedFoot = (name, pattern) => Object.freeze({
-  name,pattern:Object.freeze(pattern)
-});
-const faulunPattern = ["/","/","o","/","o"];
+/**
+ * Original sixteen meters only. Variant labels and sub-index entries are
+ * never promoted to separate meters in the witness grid.
+ */
+export const ORIGINAL_PROSODY_METER_KEYS = Object.freeze([
+  "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
+  "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
+  "mutaqarib", "mutadarik"
+]);
 
 /**
- * The model grid is deliberately separate from the learner's answer grid.
- * It teaches the metrical template by feet, without pretending to be a
- * character-by-character phonetic trace from the production scanner.
+ * One sourced couplet by a pre-modern poet for each original meter.
+ * The game teaches the canonical foot template; it does not claim a literal
+ * phonetic scansion of the displayed poem.
  */
-export const PROSODY_GAME_VERSES = Object.freeze([
-  Object.freeze({
-    id:"irada-alhayat",
-    title:"إرادة الحياة",
-    poet:"أبو القاسم الشابي",
-    meter:"المتقارب",
-    note:"شبكة هذا التدريب تعرض قالب المتقارب: فعولن أربع مرات في كل شطر. النموذج الوزني مرجع تعليمي، وليس تقريرًا آليًا عن نطق كل حرف.",
-    hemistichs:Object.freeze([
-      Object.freeze({
-        label:"الصدر",
-        text:"إِذَا الشَّعْبُ يَوْمًا أَرَادَ الْحَيَاةَ",
-        feet:Object.freeze(Array.from({length:4},()=>repeatedFoot("فَعُولُنْ",faulunPattern)))
-      }),
-      Object.freeze({
-        label:"العجز",
-        text:"فَلَا بُدَّ أَنْ يَسْتَجِيبَ الْقَدَرْ",
-        feet:Object.freeze(Array.from({length:4},()=>repeatedFoot("فَعُولُنْ",faulunPattern)))
-      })
-    ])
+export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
+  {
+    "id": "tawil-imru-alqays",
+    "meterKey": "tawil",
+    "poet": "امرؤ القيس",
+    "title": "قفا نبك من ذكرى حبيب ومنزل",
+    "sadr": "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ",
+    "ajuz": "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ",
+    "sourceTitle": "معلقة امرئ القيس — الديوان",
+    "sourceUrl": "https://www.aldiwan.net/poem050.html"
+  },
+  {
+    "id": "madid-almuhalhil",
+    "meterKey": "madid",
+    "poet": "المهلهل بن ربيعة",
+    "title": "يا لبكر أنشروا لي كليبا",
+    "sadr": "يَا لِبَكْرٍ أَنْشِرُوا لِي كُلَيْبًا",
+    "ajuz": "يَا لِبَكْرٍ أَيْنَ أَيْنَ الْفِرَارُ",
+    "sourceTitle": "ويكي مصدر — شعر المهلهل بن ربيعة",
+    "sourceUrl": "https://ar.wikisource.org/wiki/يا_لبكر_أنشروا_لي_كليبا"
+  },
+  {
+    "id": "basit-abu-tammam",
+    "meterKey": "basit",
+    "poet": "أبو تمام",
+    "title": "السيف أصدق أنباء من الكتب",
+    "sadr": "السَّيْفُ أَصْدَقُ أَنْبَاءً مِنَ الْكُتُبِ",
+    "ajuz": "فِي حَدِّهِ الْحَدُّ بَيْنَ الْجِدِّ وَاللَّعِبِ",
+    "sourceTitle": "الموسوعة الشعرية — دائرة الثقافة والسياحة",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/1118-%D8%A7%D9%84%D8%B3%D9%8A%D9%81-%D8%A3%D8%B5%D8%AF%D9%82-%D8%A3%D9%86%D8%A8%D8%A7%D8%A1-%D9%85%D9%86-%D8%A7%D9%84%D9%83%D8%AA%D8%A8"
+  },
+  {
+    "id": "wafir-almutanabbi",
+    "meterKey": "wafir",
+    "poet": "المتنبي",
+    "title": "إذا غامرت في شرف مروم",
+    "sadr": "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
+    "ajuz": "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ",
+    "sourceTitle": "الموسوعة الشعرية — دائرة الثقافة والسياحة",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/309-%D8%A5%D8%B0%D8%A7-%D8%BA%D8%A7%D9%85%D8%B1%D8%AA-%D9%81%D9%8A-%D8%B4%D8%B1%D9%81-%D9%85%D8%B1%D9%88%D9%85"
+  },
+  {
+    "id": "kamil-sinan",
+    "meterKey": "kamil",
+    "poet": "سنان بن أبي حارثة",
+    "title": "قل للمثلم وابن هند بعده",
+    "sadr": "قُلْ لِلْمُثَلَّمِ وَابْنِ هِنْدٍ بَعْدَهُ",
+    "ajuz": "إِنْ كُنْتَ رَائِمَ عِزِّنَا فَاسْتَقْدِمِ",
+    "sourceTitle": "الأصمعيات — موسوعة جامعة أم القرى",
+    "sourceUrl": "https://uqu.edu.sa/App/Poetry/Poems/7349"
+  },
+  {
+    "id": "hazaj-alabbas",
+    "meterKey": "hazaj",
+    "poet": "العباس بن الأحنف",
+    "title": "إذا ما شئت أن تصنع",
+    "sadr": "إِذَا مَا شِئْتَ أَنْ تَصْنَعَ شَيْئًا يُعْجِبُ النَّاسَا",
+    "ajuz": "فَصَوِّرْهَا هُنَا فَوْزًا وَصَوِّرْ ثُمَّ عَبَّاسَا",
+    "sourceTitle": "خبر إنشاد العباس بن الأحنف من مجزوء الهزج — مكتبة نيويورك الرقمية",
+    "sourceUrl": "https://mc.dlib.nyu.edu/files/books/cornell_aco000739/cornell_aco000739_hi.pdf#page=199"
+  },
+  {
+    "id": "rajaz-ibn-malik",
+    "meterKey": "rajaz",
+    "poet": "ابن مالك",
+    "title": "ألفية ابن مالك",
+    "sadr": "قَالَ مُحَمَّدٌ هُوَ ابْنُ مَالِكِ",
+    "ajuz": "أَحْمَدُ رَبِّي اللَّهَ خَيْرَ مَالِكِ",
+    "sourceTitle": "ألفية ابن مالك — ويكي مصدر",
+    "sourceUrl": "https://ar.wikisource.org/wiki/ألفية_ابن_مالك"
+  },
+  {
+    "id": "ramal-ibn-alwardi",
+    "meterKey": "ramal",
+    "poet": "ابن الوردي",
+    "title": "اعتزل ذكر الأغاني والغزل",
+    "sadr": "اعْتَزِلْ ذِكْرَ الْأَغَانِي وَالْغَزَلْ",
+    "ajuz": "وَقُلِ الْفَصْلَ وَجَانِبْ مَنْ هَزَلْ",
+    "sourceTitle": "لامية ابن الوردي — ميزان العرب",
+    "sourceUrl": "https://mizanalarab.com/poem/52246"
+  },
+  {
+    "id": "saree-albusti",
+    "meterKey": "saree",
+    "poet": "أبو الفتح البستي",
+    "title": "إذا توسلت إلى حاجة",
+    "sadr": "إِذَا تَوَسَّلْتَ إِلَى حَاجَةٍ",
+    "ajuz": "فَبِالرُّشَا فَهِيَ رِشَاءُ النَّجَاحْ",
+    "sourceTitle": "ديوان أبي الفتح البستي — ميزان العرب",
+    "sourceUrl": "https://mizanalarab.com/poem/41425"
+  },
+  {
+    "id": "munsarih-alauqayli",
+    "meterKey": "munsarih",
+    "poet": "الشريف العقيلي",
+    "title": "قد فضض الجو بالغيوم وقد",
+    "sadr": "قَدْ فُضِّضَ الْجَوُّ بِالْغُيُومِ وَقَدْ",
+    "ajuz": "أُذْهِبَتِ الْأَرْضُ بِالْأَزَاهِيرِ",
+    "sourceTitle": "ديوان الشريف العقيلي — قافية",
+    "sourceUrl": "https://qafiyah.com/poems/sZiI"
+  },
+  {
+    "id": "khafif-abuduad",
+    "meterKey": "khafif",
+    "poet": "أبو دؤاد الإيادي",
+    "title": "من لعين بدمعها موليه",
+    "sadr": "مَنْ لِعَيْنٍ بِدَمْعِهَا مُولِيَّهْ",
+    "ajuz": "وَلِنَفْسٍ مِمَّا عَنَاهَا شَجِيَّهْ",
+    "sourceTitle": "ديوان أبي دؤاد الإيادي — قافية",
+    "sourceUrl": "https://qafiyah.com/poems/CQvG"
+  },
+  {
+    "id": "mudari-alabiwardi",
+    "meterKey": "mudari",
+    "poet": "الأبيوردي",
+    "title": "بدا لي على الكثيب بنعمان",
+    "sadr": "بَدَا لِي عَلَى الْكَثِيبِ",
+    "ajuz": "بِنَعْمَانَ مَا يَرُوعُ",
+    "sourceTitle": "ديوان الأبيوردي — شبكة المدارس",
+    "sourceUrl": "https://madarisweb.com/ar/deewan/poem/58030"
+  },
+  {
+    "id": "muqtadab-abu-nuwas",
+    "meterKey": "muqtadib",
+    "poet": "أبو نواس",
+    "title": "حامل الهوى تعب",
+    "sadr": "حَامِلُ الْهَوَى تَعِبُ",
+    "ajuz": "يَسْتَخِفُّهُ الطَّرَبُ",
+    "sourceTitle": "الموسوعة الشعرية — دائرة الثقافة والسياحة",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/3383-%D8%AD%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%87%D9%88%D9%89-%D8%AA%D8%B9%D8%A8",
+    "note": "الشاهد منسوب إلى أبي نواس في الموسوعة الشعرية. ناقش بعض الباحثين نسبة بعض الشواهد المقتضبية؛ لذلك لا يُعتمد وحده لتقرير قاعدة عروضية."
+  },
+  {
+    "id": "mujtath-ibn-layun",
+    "meterKey": "mujtath",
+    "poet": "ابن ليون التجيبي",
+    "title": "ذو النقص يصحب مثله",
+    "sadr": "ذُو النَّقْصِ يَصْحَبُ مِثْلَهُ",
+    "ajuz": "فَالشَّكْلُ يَأْلَفُ شَكْلَهُ",
+    "sourceTitle": "ديوان ابن ليون التجيبي — ميزان العرب",
+    "sourceUrl": "https://mizanalarab.com/poem/155664"
+  },
+  {
+    "id": "mutaqarib-alsanawbari",
+    "meterKey": "mutaqarib",
+    "poet": "الصنوبري",
+    "title": "مضيت وخلّفتني للأسى",
+    "sadr": "مَضَيْتَ وَخَلَّفْتَنِي لِلْأَسَى",
+    "ajuz": "عَدِيمَ الْعَزَاءِ فَقِيدَ الْأُسَى",
+    "sourceTitle": "ديوان الصنوبري — الديوان",
+    "sourceUrl": "https://www.aldiwan.net/poem73203.html"
+  },
+  {
+    "id": "mutadarik-alhusri",
+    "meterKey": "mutadarik",
+    "poet": "الحصري القيرواني",
+    "title": "يا ليل الصب متى غده",
+    "sadr": "يَا لَيْلَ الصَّبِّ مَتَى غَدُهُ",
+    "ajuz": "أَقِيَامُ السَّاعَةِ مَوْعِدُهُ",
+    "sourceTitle": "ديوان الحصري القيرواني — الموسوعة الشعرية",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/43920-%D9%8A%D8%A7-%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B5%D8%A8-%D9%85%D8%AA%D9%89-%D8%BA%D8%AF%D9%87",
+    "note": "شاهد مشهور في المتدارك المخْبون، وتذكره بعض المراجع في باب الخبب؛ يظل هنا شاهدًا تعليميًا ولا يغيّر قواعد البحر."
+  }
+].map(item => Object.freeze(item)));
+
+function repeatedFoot(name, pattern, footKey = null, rule = "سالمة") {
+  return Object.freeze({ name, pattern: Object.freeze(pattern), footKey, rule });
+}
+
+function binaryPatternToWitnessSymbols(pattern) {
+  const symbols = Array.from(String(pattern || ""), bit => bit === "1" ? "/" : bit === "0" ? "o" : null);
+  if (!symbols.length || symbols.some(symbol => symbol === null)) {
+    throw new Error("Invalid canonical foot pattern in the prosody catalog.");
+  }
+  return Object.freeze(symbols);
+}
+
+const originalMeterMap = new Map(METER_CATALOG.map(item => [item.key, item]));
+
+export const PROSODY_GAME_VERSES = Object.freeze(
+  ORIGINAL_PROSODY_METER_KEYS.map(meterKey => {
+    const witness = PROSODY_GAME_WITNESS_CATALOG.find(item => item.meterKey === meterKey);
+    const meter = originalMeterMap.get(meterKey);
+    if (!witness || !meter || !Array.isArray(meter.feet) || !meter.feet.length) {
+      throw new Error("A witness or original meter template is missing: " + meterKey);
+    }
+    const feet = Object.freeze(meter.feet.map((footKey, index) => {
+      const sourceFoot = FOOT_CATALOG[footKey];
+      if (!sourceFoot) throw new Error("Unknown canonical foot: " + footKey);
+      const isBasitFinal = meterKey === "basit" && index === meter.feet.length - 1;
+      const name = isBasitFinal ? "فَعِلُنْ" : sourceFoot.name;
+      const pattern = isBasitFinal
+        ? binaryPatternToWitnessSymbols("1110")
+        : binaryPatternToWitnessSymbols(sourceFoot.pattern);
+      return repeatedFoot(name, pattern, footKey, isBasitFinal ? "الخبن" : "سالمة");
+    }));
+    const defaultNote = "قالب البحر الأصلي للتدريب، وليس تقطيعًا صوتيًا حرفيًا لنص الشاهد. لا تُحوَّل صور البحر أو فهارسه إلى بحور مستقلة.";
+    return Object.freeze({
+      id: witness.id,
+      title: witness.title,
+      poet: witness.poet,
+      meter: meter.name,
+      meterKey,
+      sourceTitle: witness.sourceTitle,
+      sourceUrl: witness.sourceUrl,
+      note: witness.note || defaultNote,
+      hemistichs: Object.freeze([
+        Object.freeze({ label: "الصدر", text: witness.sadr, feet }),
+        Object.freeze({ label: "العجز", text: witness.ajuz, feet })
+      ])
+    });
   })
-]);
+);
+
+if (PROSODY_GAME_WITNESS_CATALOG.length !== ORIGINAL_PROSODY_METER_KEYS.length
+    || new Set(PROSODY_GAME_WITNESS_CATALOG.map(item => item.meterKey)).size !== ORIGINAL_PROSODY_METER_KEYS.length
+    || PROSODY_GAME_VERSES.some(item => !item.sourceUrl || !item.sourceTitle || /الشابي/u.test(item.poet))) {
+  throw new Error("The witness grid must contain one sourced classical witness for each original meter.");
+}
 
 export function getProsodyGameBuildChallenge(id) {
   return PROSODY_GAME_BUILD_CHALLENGES.find(item => item.id === id) || PROSODY_GAME_BUILD_CHALLENGES[0];

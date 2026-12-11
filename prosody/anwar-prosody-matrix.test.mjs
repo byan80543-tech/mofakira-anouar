@@ -77,6 +77,13 @@ test("تُعرض الرموز الثنائية بترتيب بصري عربي ي
   assert.equal(formatMatrixPatternForArabic("1110"), "0111");
 });
 
+test("قوالب التفعيلات والبحور في واجهة المصفوفة تبدأ بصرياً من اليمين", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /pattern\.dir = "rtl"/u);
+  assert.match(source, /row\.dir = "rtl"/u);
+  assert.match(source, /formatMatrixPatternForArabic\(foot\.pattern\)/u);
+});
+
 test("تحديات التفعيلات مأخوذة من سجل التفعيلات الرسمي", () => {
   const challenges = getMatrixFootChallenges();
   assert.equal(challenges.length, 10);

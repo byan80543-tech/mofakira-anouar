@@ -3,10 +3,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank, auditJigsawLevels,
-  JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
+  formatJigsawPatternForArabic, JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
 } from "./anwar-prosody-jigsaw.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
+
+test("numeric jigsaw patterns are visually reversed for Arabic without mutating canonical data", () => {
+  const canonical = "1010110";
+  assert.equal(formatJigsawPatternForArabic(canonical), "0110101");
+  assert.equal(canonical, "1010110");
+  assert.equal(formatJigsawPatternForArabic("1110"), "0111");
+});
+
+test("jigsaw board tracks and binary pattern text use right-to-left presentation", async () => {
+  const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.match(source, /track\.dir = "rtl"/u);
+  assert.match(source, /formatJigsawPatternForArabic\(piece\.pattern\)/u);
+  assert.match(html, /\.jigsaw-binary-pattern\{[^}]*direction:ltr/u);
+  assert.match(html, /\.jigsaw-piece-sub\{[^}]*direction:rtl/u);
+});
 
 test("the first six cards follow the supplied reference order", () => {
   assert.deepEqual(buildJigsawLevels().slice(0, 6).map(level => level.key),

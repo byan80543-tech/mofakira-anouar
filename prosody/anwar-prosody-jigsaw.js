@@ -2,6 +2,10 @@ import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
+
+export function formatJigsawPatternForArabic(pattern) {
+  return Array.from(String(pattern ?? "")).reverse().join("");
+}
 export const JIGSAW_LEVEL_KEYS = Object.freeze([
   "kamil", "tawil", "basit", "rajaz", "ramal", "wafir",
   "hazaj", "madid", "saree", "munsarih", "khafif",
@@ -389,8 +393,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     button.setAttribute("aria-label", piece.name + "، الرمز " + piece.pattern
       + (piece.isDistractor ? "، قطعة مشتتة" : "") + "؛ انقر لاختيارها ثم انقر الخانة، أو اسحبها إلى موضعها الصحيح.");
     button.append(
-      createElement("strong", "jigsaw-piece-main", mode === "binary" ? piece.pattern : piece.name),
-      createElement("small", "jigsaw-piece-sub", mode === "binary" ? piece.name : piece.pattern)
+      createElement("strong", "jigsaw-piece-main" + (mode === "binary" ? " jigsaw-binary-pattern" : ""),
+        mode === "binary" ? formatJigsawPatternForArabic(piece.pattern) : piece.name),
+      createElement("small", "jigsaw-piece-sub" + (mode !== "binary" ? " jigsaw-binary-pattern" : ""),
+        mode === "binary" ? piece.name : formatJigsawPatternForArabic(piece.pattern))
     );
     return button;
   }
@@ -419,7 +425,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.title = toggle.getAttribute("aria-label");
     toggle.append(
       createElement("span", "jigsaw-refresh", "⟳"),
-      createElement("code", "jigsaw-toggle-value", mode === "feet" ? level.feet[0].pattern : level.feet[0].name)
+      createElement("code", "jigsaw-toggle-value" + (mode === "feet" ? " jigsaw-binary-pattern" : ""),
+        mode === "feet" ? formatJigsawPatternForArabic(level.feet[0].pattern) : level.feet[0].name)
     );
     headingRow.append(heading, toggle);
     header.append(headingRow);
@@ -437,6 +444,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     for (const side of sides) {
       const row = createElement("div", "jigsaw-board-row");
       const track = createElement("div", "jigsaw-board-track");
+      track.dir = "rtl";
       track.style.setProperty("--feet-count", String(side.feet.length));
       row.append(createElement("strong", "jigsaw-side-label", side.sideName));
       for (let position = 0; position < side.feet.length; position += 1) {
