@@ -427,7 +427,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.type = "button";
     toggle.dataset.action = "toggle-mode";
     toggle.dataset.levelKey = level.key;
-    toggle.setAttribute("aria-label", "تبديل بحر " + level.name + " إلى " + (mode === "feet" ? "الرموز الرقمية" : "التفعيلات"));
+    toggle.setAttribute("aria-label", "تبديل بحر " + level.name + " إلى " + (mode === "feet" ? "الرموز" : "التفعيلات"));
     toggle.title = toggle.getAttribute("aria-label");
     const toggleValue = createElement("code", "jigsaw-toggle-value");
     if (mode === "feet") {
