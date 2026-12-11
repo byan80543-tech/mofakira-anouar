@@ -13,7 +13,7 @@ function tokensFor(text) {
 
 test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
   const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
-  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "01"]);
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "10"]);
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
