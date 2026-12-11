@@ -406,6 +406,7 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 0 27px"));
   assert.ok(html.includes("min-width:27px;max-width:27px"));
+  assert.ok(html.includes(".live-weight-inline .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:21px;max-width:21px;"));
   assert.ok(html.includes(".prosody-game-symbol.is-silent{"));
   assert.ok(html.includes("width:max-content;max-width:100%;min-width:0"));
   assert.ok(html.includes(".scansion.prosody-game-symbols{width:100%"));
