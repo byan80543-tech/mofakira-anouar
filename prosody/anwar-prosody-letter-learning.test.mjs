@@ -34,7 +34,7 @@ test("letter lesson legend uses the requested symbols and phonetic labels", () =
     ["0", "ى", "ساكن"],
     ["0", "ا", "ساكن"],
     ["1", "أ", "متحرك"],
-    ["010", "بٌّ", "ساكن ومتحرك ثم ساكن"]
+    ["01", "بُّ (مع التنوين)", "ساكن ومتحرك"]
   ]);
 });
 
@@ -103,7 +103,8 @@ test("tanween alif behaves consistently in the middle of a multiword hemistich w
   assert.equal(words.length, 3);
   for (const word of words) {
     const visible = word.tokens.filter(token => token.state !== "silent");
-    assert.equal(visible.at(-2).text, word.text.startsWith("ص") ? "رَ" : word.text.startsWith("غ") ? "دَ" : "دَ", word.text);
+    const expectedFinalLetter = word.text.startsWith("ص") ? "رَ" : word.text.startsWith("غ") ? "دَ" : "دَ";
+    assert.equal(visible.at(-2).text, expectedFinalLetter, word.text);
     assert.equal(visible.at(-2).bits, "1", word.text);
     assert.equal(visible.at(-1).text, "نْ", word.text);
     assert.equal(visible.at(-1).bits, "0", word.text);
@@ -192,14 +193,14 @@ test("pronounced non-tanween long vowels remain sakin in the live letter stream"
 });
 
 
-test("all three tanween marks keep the same moving-then-sakin phonetic order", () => {
-  for (const [spelling, expected] of [["بً", "10"], ["بٌ", "10"], ["بٍ", "10"]]) {
+test("all three tanween marks put the vowel and the spoken nūn in separate aligned tokens", () => {
+  for (const [spelling, vowelGlyph] of [["بً", "بَ"], ["بٌ", "بُ"], ["بٍ", "بِ"]]) {
     const analysis = scanHemistich(spelling, { pauseAtEnd: false });
-    const token = buildLetterScansion(analysis).words[0].tokens[0];
-    assert.equal(analysis.pattern, expected, spelling);
-    assert.equal(token.bits, expected, spelling);
-    assert.equal(token.state, "mapped", spelling);
-    assert.match(token.note, /متحرك وساكن/u);
+    const tokens = buildLetterScansion(analysis).words[0].tokens.filter(token => token.state !== "silent");
+    assert.equal(analysis.pattern, "10", spelling);
+    assert.deepEqual(tokens.map(token => token.text), [vowelGlyph, "نْ"], spelling);
+    assert.deepEqual(tokens.map(token => token.bits), ["1", "0"], spelling);
+    assert.deepEqual(tokens.map(token => token.state), ["mapped", "mapped"], spelling);
   }
 });
 
@@ -250,4 +251,14 @@ test("symbol letters follow the exact sequence for جئت رعدا جئت عصف
     "1", "0", "1", "1", "0", "1", "0"
   ]);
   assert.equal(visible.map(token => token.bits).join(""), analysis.pattern);
+});
+
+
+test("the displayed phonetic glyph count equals its symbol count with no silent carrier spacing", () => {
+  const analysis = scanHemistich("جِئْتُ رَعْدًا جِئْتُ عَصْفَا", { pauseAtEnd: false });
+  const tokens = buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+  const visible = tokens.filter(token => token.state !== "silent");
+  assert.equal(visible.length, analysis.pattern.length);
+  assert.deepEqual(visible.map(token => token.bits).join(""), analysis.pattern);
+  assert.ok(visible.every(token => token.text !== "ا" || token.bits === "0"));
 });
