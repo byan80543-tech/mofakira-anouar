@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
@@ -84,18 +85,68 @@ test("كل تركيب هندسي يساوي تسلسل أجزائه العروض
   assert.ok(PROSODY_GAME_BUILD_CHALLENGES.every(item=>item.order.length===item.parts.length));
 });
 
-test("شبكة الشاهد تعرض شطرين كاملين وأربع تفعيلات في كل شطر", () => {
-  assert.ok(PROSODY_GAME_VERSES.length>=1);
-  const verse=PROSODY_GAME_VERSES[0];
-  assert.equal(verse.hemistichs.length,2);
-  for (const hemistich of verse.hemistichs) assert.equal(hemistich.feet.length,4);
-  const flattened=verse.hemistichs.flatMap(line=>line.feet.flatMap(foot=>foot.pattern));
-  assert.equal(flattened.length,40);
-  assert.ok(flattened.every(symbol=>symbol==="/"||symbol==="o"));
-  assert.ok(verse.hemistichs.every(line=>line.text&&line.label));
-  assert.equal(verse.meter,"المتقارب");
+test("شبكة الشواهد تعرض شاهداً قديماً موثقاً لكل بحر أصلي من البحور الستة عشر", () => {
+  const expectedKeys = [
+    "tawil", "madid", "basit", "wafir", "kamil", "hazaj", "rajaz", "ramal",
+    "saree", "munsarih", "khafif", "mudari", "muqtadib", "mujtath",
+    "mutaqarib", "mutadarik"
+  ];
+  assert.equal(PROSODY_GAME_VERSES.length, 16);
+  assert.deepEqual(PROSODY_GAME_VERSES.map(verse => verse.meterKey), expectedKeys);
+  assert.equal(new Set(PROSODY_GAME_VERSES.map(verse => verse.meterKey)).size, 16);
+  assert.equal(new Set(PROSODY_GAME_VERSES.map(verse => verse.poet)).size, 16);
+
+  for (const verse of PROSODY_GAME_VERSES) {
+    const meter = METER_CATALOG.find(item => item.key === verse.meterKey);
+    assert.ok(meter, "البحر الأصلي موجود في الفهرس: " + verse.meterKey);
+    assert.ok(!verse.meterKey.includes("-"), "لا تُعرض صورة فرعية بوصفها بحراً مستقلاً");
+    assert.equal(verse.meter, meter.name);
+    assert.ok(verse.poet && verse.title && verse.sourceTitle);
+    assert.match(verse.sourceUrl, /^https:\/\//u);
+    assert.doesNotMatch(verse.poet, /الشابي/u);
+    assert.equal(verse.hemistichs.length, 2);
+
+    const expectedFeet = meter.feet.map((footKey, index) => {
+      const foot = FOOT_CATALOG[footKey];
+      assert.ok(foot, "التفعيلة من سجل التفعيلات المعتمد: " + footKey);
+      const basitFinal = verse.meterKey === "basit" && index === meter.feet.length - 1;
+      const pattern = basitFinal ? "1110" : foot.pattern;
+      return {
+        name: basitFinal ? "فَعِلُنْ" : foot.name,
+        pattern: Array.from(pattern, bit => bit === "1" ? "/" : "o").join("")
+      };
+    });
+
+    for (const hemistich of verse.hemistichs) {
+      assert.ok(hemistich.text && hemistich.label);
+      assert.equal(hemistich.feet.length, expectedFeet.length);
+      assert.deepEqual(
+        hemistich.feet.map(foot => ({ name: foot.name, pattern: foot.pattern.join("") })),
+        expectedFeet
+      );
+      assert.ok(hemistich.feet.every(foot => foot.pattern.every(symbol => symbol === "/" || symbol === "o")));
+    }
+  }
 });
 
+test("زر التالي ينتقل إلى شاهد وبحر آخر ويبدأ الجولة الجديدة من الصفر", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  assert.match(source, /data-verse-next/u);
+  assert.match(source, /state\.verseIndex=\(state\.verseIndex\+1\)%PROSODY_GAME_VERSES\.length/u);
+  assert.match(source, /state\.verseChoices=\[\];state\.verseCursor=0;state\.verseErrors=0/u);
+  assert.match(source, /const verse=currentVerse\(\)/u);
+  assert.doesNotMatch(source, /versePattern\(PROSODY_GAME_VERSES\[0\]\)/u);
+});
+
+test("ترتيب الرموز في شبكة الشواهد وشريط الرموز يبدأ من اليمين العربي", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.match(source, /row\.dir="rtl"/u);
+  assert.match(source, /n\["quiz-rhythm"\]\.dir="rtl"/u);
+  assert.match(html, /\.prosody-game-symbols\{[^}]*direction:rtl/u);
+  assert.match(html, /\.prosody-game-verse-cells\{[^}]*direction:rtl/u);
+  assert.match(html, /\.scansion\{[^}]*direction:rtl/u);
+});
 test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة الدراسة ولا تنسب قواعد للكتب غير المدروسة", () => {
   const sourceIds=PROSODY_GAME_SOURCES.map(item=>item.id);
   assert.equal(new Set(sourceIds).size,7);
