@@ -20,7 +20,8 @@ test("jigsaw board tracks and binary pattern text use right-to-left presentation
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
   assert.match(source, /track\.dir = "rtl"/u);
   assert.match(source, /formatJigsawPatternForArabic\(piece\.pattern\)/u);
-  assert.match(html, /\.jigsaw-binary-pattern\{[^}]*direction:ltr/u);
+  assert.match(source, /createProsodySymbolRow\\(visiblePattern, "jigsaw-binary-pattern"\\)/u);
+  assert.match(html, /\\.jigsaw-binary-pattern\\{[^}]*direction:rtl/u);
   assert.match(html, /\.jigsaw-piece-sub\{[^}]*direction:rtl/u);
 });
 
