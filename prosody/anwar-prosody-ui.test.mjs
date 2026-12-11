@@ -166,7 +166,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
   assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261211-arabic-symbol-order"/u);
-  assert.match(game, /import \{ mountProsodyMatrix \} from "\.\/anwar-prosody-matrix\.js\?v=20261211-arabic-keyboard-batch-entry"/u);
+  assert.match(game, /import \{ mountProsodyMatrix \} from "\.\/anwar-prosody-matrix\.js\?v=20261211-scroll-stable-matrix-keyboard"/u);
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -315,6 +315,8 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.ok(matrix.includes("لوحة الحروف العربية"));
   assert.ok(matrix.includes("إدخال متتابع"));
   assert.ok(matrix.includes("تحديد دفعة"));
-  assert.ok(quiz.includes("20261211-arabic-keyboard-batch-entry"));
+  assert.ok(quiz.includes("20261211-scroll-stable-matrix-keyboard"));
   assert.ok(!matrix.includes("matrixMeterPiece"));
+  assert.match(matrix, /previousScroll\.atBottom \? nextStage\.scrollHeight/u);
+  assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
 });
