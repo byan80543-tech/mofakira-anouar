@@ -579,26 +579,28 @@
         <hr class="input-divider">
         <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
       </section>
-                <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
-      <div class="hero-content live-weight-panel">
-        <div class="live-weight-head">
-          <div class="live-weight-heading">
-            <h1>نتيجة الوزن</h1>
+      <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
+        <div class="hero-content live-weight-panel">
+          <div class="live-weight-head">
+            <div class="live-weight-heading"><h1>نتيجة الوزن</h1></div>
+            <label class="live-meter-picker" for="live-meter-select"><span>البحر</span><select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن"><option value="auto">كشف تلقائي</option></select></label>
           </div>
-          <label class="live-meter-picker" for="live-meter-select">
-            <span>البحر</span>
-            <select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن">
-              <option value="auto">كشف تلقائي</option>
-            </select>
-          </label>
+          <div class="live-weight-lanes">
+            <section class="live-weight-half" aria-label="رموز الصدر">
+              <span class="live-half-label">الصدر</span>
+              <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span></div>
+            </section>
+            <section class="live-weight-half" aria-label="رموز العجز">
+              <span class="live-half-label">العجز</span>
+              <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">يظهر تقطيع العجز هنا</span></div>
+            </section>
+          </div>
+          <div class="live-weight-footer">
+            <span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span>
+            <span class="live-weight-legend" aria-hidden="true"></span>
+          </div>
         </div>
-        <div class="live-weight-lanes">
-          <section class="live-weight-half" aria-label="رموز الصدر">
-            <span class="live-half-label">الصدر</span>
-            <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite">
-              <span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span>
-            </div>
-          </section>
+      </section>
       <section id="analysis-output" class="analysis-output" hidden>
       <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الصدر والعجز.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
       <h2 class="section-label">العروض والتفاعيل</h2>
