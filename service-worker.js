@@ -1,4 +1,5 @@
-/* v539 embeds live symbol translation in the poem card, moves actions beneath it, removes the redundant meter button and scales live symbols down.
+/* v540 refreshes the offline cache after the final inline-translation markup and stale action-reference cleanup.
+ * v539 embedded the live translation in the poem card and reduced the symbols.
  * v538 moved section shortcuts into one grid and bounded the live symbol strips.
  * v537 was the first complete writing-result-games workspace structure.
  * v536 rebuilds the shell with the repaired live result panel markup and three-level workspace.
@@ -121,7 +122,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v539';
+const CACHE_NAME='anwar-shell-2026-12-11-v540';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
