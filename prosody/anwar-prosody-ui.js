@@ -824,7 +824,7 @@ function updateDashboard(report) {
   const text = document.querySelector("#meter-summary-text");
   banner.className = "card status-banner " + (report.meter ? "" : report.status === "insufficient-evidence" ? "warning" : "neutral");
   title.textContent = report.meter
-    ? "البحر: " + report.meter
+    ? "بحر " + report.meter + " · " + (report.needsReviewVerses > 0 || report.unmatchedVerses > 0 ? "يحتاج مراجعة" : "سليم")
     : "لم يتحدد البحر من النص الحالي";
   text.textContent = report.message;
   document.querySelector("#meter-summary-count").textContent =
