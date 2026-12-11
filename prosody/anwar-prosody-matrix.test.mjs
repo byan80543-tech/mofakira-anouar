@@ -246,3 +246,13 @@ test("إدخال المصفوفة المتتابع والدفعي يستغني �
   assert.match(source, /matrixMeterMark/u);
   assert.doesNotMatch(source, /matrixMeterPiece/u);
 });
+
+
+test("الإدخال يحافظ على موضع تمرير لوحة الحروف بعد كل ضغطة", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /const previousScroll = previousStage \? \{/u);
+  assert.match(source, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
+  assert.match(source, /requestAnimationFrame\(\(\) => \{/u);
+  assert.match(source, /scrollToKeyboard: true/u);
+  assert.match(source, /window\.scrollTo\(pageScroll\.left, pageScroll\.top\)/u);
+});
