@@ -288,11 +288,13 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
   const fragment = document.createDocumentFragment();
   let symbolIndex = 0;
   let tokenCount = 0;
-  const allTokens = (letterMap.words || []).flatMap(word => word.tokens || []);
+  const allTokens = (letterMap.words || []).flatMap(word => word.tokens || [])
+    .filter(token => token.state !== "silent");
   const latestTokenIndex = allTokens.length - 1;
   for (const word of letterMap.words || []) {
     const wordNode = element("span", "live-word");
     for (const token of word.tokens || []) {
+      if (token.state === "silent") continue;
       const bits = String(token.bits || "");
       const binary = bits.match(/[01]/gu) || [];
       const start = symbolIndex;
@@ -306,15 +308,8 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      // Any written letter whose scanner trace has no sound unit remains
-      // visible as text, but receives no cell in the phonetic symbol sequence.
-      const noIndependentSymbol = token.state === "silent";
-      if (noIndependentSymbol) {
-        node.dataset.noSymbol = "true";
-      } else {
-        const displayedBits = bits || "؟";
-        node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
-      }
+      const displayedBits = bits || "؟";
+      node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
