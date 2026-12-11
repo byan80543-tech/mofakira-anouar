@@ -1,5 +1,5 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
-import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity";
+import { PROSODY_GAME_MODES, PROSODY_GAME_GROUPS, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-grouped-games";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-rtl-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-rtl-fit";
 
@@ -50,15 +50,15 @@ function make(tag, className, text) {
 
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
-  const toggle = document.querySelector("#prosody-game-toggle");
-  if (!panel || !toggle || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-close","quiz-modes","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  const gamesGrid = document.querySelector("#prosody-games-grid");
+  if (!panel || !gamesGrid || panel.dataset.mounted === "true") return;
+  const ids = ["quiz-close","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
 
   const state = {
-    mode: "foundation", stage: 0, id: 1, answers: new Map(), explained: new Set(),
+    mode: "foundation", group: null, stage: 0, id: 1, answers: new Map(), explained: new Set(),
     points: 0, sound: true, buildIndex: 0, buildPicked: [], buildMistakes: 0,
     buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", gameFeedbackTone: "neutral",
     classificationSelectedId: null, classificationDoneIds: new Set(), classificationMistakes: 0,
@@ -98,13 +98,35 @@ function mountProsodyQuiz() {
 
 
   function renderModes() {
-    n["quiz-modes"].replaceChildren();
-    for (const mode of PROSODY_GAME_MODES) {
-      const button=make("button","prosody-quiz-mode"+(state.mode===mode.id?" is-active":""));
-      button.type="button"; button.dataset.mode=mode.id;
-      button.setAttribute("aria-pressed",String(state.mode===mode.id));
-      button.append(make("strong","",mode.title),make("small","",mode.subtitle));
-      n["quiz-modes"].append(button);
+    gamesGrid.replaceChildren();
+    for (const group of PROSODY_GAME_GROUPS) {
+      const expanded = state.group === group.id;
+      const card = make("article","prosody-game-group" + (expanded ? " is-expanded" : ""));
+      const trigger = make("button","prosody-game-group-trigger");
+      trigger.type = "button";
+      trigger.dataset.gameGroup = group.id;
+      trigger.setAttribute("aria-expanded",String(expanded));
+      trigger.append(
+        make("strong","",group.title),
+        make("small","",group.subtitle),
+        make("span","prosody-game-group-count",group.modeIds.length.toLocaleString("ar") + " تدريبات")
+      );
+      card.append(trigger);
+      if (expanded) {
+        const activities = make("div","prosody-game-group-activities");
+        for (const modeId of group.modeIds) {
+          const mode = PROSODY_GAME_MODES.find(item => item.id === modeId);
+          if (!mode) continue;
+          const button = make("button","prosody-game-activity" + (state.mode === mode.id ? " is-active" : ""));
+          button.type = "button";
+          button.dataset.mode = mode.id;
+          button.setAttribute("aria-pressed",String(state.mode === mode.id));
+          button.append(make("strong","",mode.title),make("small","",mode.subtitle));
+          activities.append(button);
+        }
+        card.append(activities);
+      }
+      gamesGrid.append(card);
     }
   }
   function renderLibrary() {
@@ -484,13 +506,13 @@ function mountProsodyQuiz() {
     state.focused = Boolean(focused);
     panel.classList.toggle("is-focused", state.focused);
     document.body.classList.toggle("prosody-game-focus-open", state.focused);
-    if (state.focused) { panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true"); }
+    if (state.focused) { panel.setAttribute("role","region"); panel.removeAttribute("aria-modal"); }
     else { panel.removeAttribute("role"); panel.removeAttribute("aria-modal"); }
   }
   function open(opened) {
-    panel.hidden = !opened; toggle.setAttribute("aria-expanded",String(opened));
+    panel.hidden = !opened;
     if (opened) { render(); panel.scrollIntoView({behavior:"smooth",block:"start"}); }
-    else { setFocused(false); toggle.focus(); }
+    else { setFocused(false); gamesGrid.querySelector("[data-mode=\"" + state.mode + "\"]")?.focus(); }
   }
   function answer(value) {
     const item = current();
@@ -501,20 +523,25 @@ function mountProsodyQuiz() {
     render();
   }
 
-  toggle.addEventListener("click",() => open(panel.hidden));
   n["quiz-close"].addEventListener("click",() => {
     if (state.focused) {
       setFocused(false); render();
-      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
+      gamesGrid.querySelector('[data-mode="'+state.mode+'"]')?.focus();
     } else open(false);
   });
   document.addEventListener("keydown",event => {
     if (event.key === "Escape" && !panel.hidden && state.focused) {
       setFocused(false); render();
-      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
+      gamesGrid.querySelector('[data-mode="'+state.mode+'"]')?.focus();
     }
   });
-  n["quiz-modes"].addEventListener("click",event => {
+  gamesGrid.addEventListener("click",event => {
+    const groupButton = event.target.closest("button[data-game-group]");
+    if (groupButton) {
+      state.group = state.group === groupButton.dataset.gameGroup ? null : groupButton.dataset.gameGroup;
+      renderModes();
+      return;
+    }
     const button = event.target.closest("button[data-mode]");
     if (!button) return;
     state.mode = button.dataset.mode; state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
@@ -524,9 +551,10 @@ function mountProsodyQuiz() {
     state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
     state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
     state.id = visible()[0]?.id ?? 1;
+    panel.hidden = false;
     setFocused(true);
     render();
-    panel.scrollTop = 0;
+    panel.scrollIntoView({behavior:"smooth",block:"start"});
   });
   n["quiz-stages"].addEventListener("click",event => {
     const button = event.target.closest("button[data-stage]");
