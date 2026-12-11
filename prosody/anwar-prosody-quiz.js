@@ -526,6 +526,21 @@ function mountProsodyQuiz() {
   }
 
   toggle.addEventListener("click",() => open(panel.hidden));
+  document.querySelector("#prosody-game-launch-grid")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-mode-launch]");
+    if (!button) return;
+    const mode = getProsodyGameMode(button.dataset.modeLaunch);
+    if (!mode) return;
+    state.mode = mode.id;
+    state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(mode.id))?.id || null;
+    state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
+    state.classificationSelectedId = null; state.classificationDoneIds.clear(); state.classificationMistakes = 0;
+    state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
+    state.verseIndex = 0; state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
+    open(true);
+  });
+
   n["quiz-close"].addEventListener("click",() => {
     if (state.focused) {
       setFocused(false); render();
