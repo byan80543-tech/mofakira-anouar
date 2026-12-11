@@ -16,8 +16,9 @@ test("كل قيم الحركة والسكون تطبع بالشرطة المائ
   assert.equal(normalizeProsodySymbol("o"), "0");
   assert.equal(normalizeProsodySymbol("O"), "0");
   assert.equal(normalizeProsodySymbol("٠"), "0");
-  assert.equal(normalizeProsodySymbol("—"), "—");
-  assert.equal(normalizeProsodySymbol("-"), "—");
+  assert.equal(normalizeProsodySymbol("—"), "");
+  assert.equal(normalizeProsodySymbol("–"), "");
+  assert.equal(normalizeProsodySymbol("-"), "");
 });
 
 test("تطبيع الأنماط يحافظ على الترتيب ولا يغير البيانات الأصلية", () => {
@@ -27,7 +28,7 @@ test("تطبيع الأنماط يحافظ على الترتيب ولا يغير
   assert.deepEqual(normalizeProsodyPattern("1010110"), ["/", "0", "/", "0", "/", "/", "0"]);
   assert.deepEqual(normalizeProsodyPattern("/ 0 · /"), ["/", "0", "/"]);
   assert.deepEqual(normalizeProsodyPattern("?"), ["؟"]);
-  assert.deepEqual(normalizeProsodyPattern("10—/"), ["/", "0", "—", "/"]);
+  assert.deepEqual(normalizeProsodyPattern("10—/-–/"), ["/", "0", "/", "/"]);
 });
 
 test("لكل رمز فئة بصرية معروفة", () => {
@@ -66,17 +67,15 @@ test("المكوّن يخرج الصفوف نفسها من الصفر والشر
   });
   globalThis.document = { createElement };
   try {
-    const row = createProsodySymbolRow(["1", "o", "0", "/", "—"]);
+    const row = createProsodySymbolRow(["1", "o", "0", "/", "—", "-", "–"]);
     assert.equal(row.dir, "rtl");
-    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/", "—"]);
+    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/"]);
     assert.deepEqual(row.children.map(cell => cell.className), [
       "prosody-game-symbol is-moving",
       "prosody-game-symbol is-still",
       "prosody-game-symbol is-still",
-      "prosody-game-symbol is-moving",
-      "prosody-game-symbol is-silent"
+      "prosody-game-symbol is-moving"
     ]);
-    assert.equal(row.children[4].attributes["aria-label"], "حرف مكتوب لا ينطق في هذا الموضع");
   } finally {
     if (originalDocument === undefined) delete globalThis.document;
     else globalThis.document = originalDocument;
