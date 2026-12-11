@@ -1,3 +1,4 @@
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-arabic-symbol-order";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-scroll-stable-matrix-keyboard";
@@ -14,26 +15,26 @@ const q = (id, stage, stimulus, prompt, options, correct, rhythm, explanation) =
   Object.freeze({ id, stage, stimulus, prompt, options: Object.freeze(options), correct, rhythm: Object.freeze(rhythm), explanation });
 
 export const PROSODY_QUIZ_QUESTIONS = Object.freeze([
-  q(1,1,"كَـ","ما التصنيف العروضي للحرف المفتوح؟",[opt("/","متحرك ( / )"),opt("o","ساكن ( o )")],"/",["/"],"الحرف المفتوح متحرك؛ لذلك يرمز إليه بالشرطة المائلة (/)."),
-  q(2,1,"مْ","ما التصنيف العروضي للحرف الذي عليه سكون؟",[opt("/","متحرك ( / )"),opt("o","ساكن ( o )")],"o",["o"],"الحرف الساكن يرمز إليه بالدائرة (o)."),
-  q(3,1,"لَا","ما رمز ألف المد في المقطع (لَا)؟",[opt("/","متحرك ( / )"),opt("o","ساكن ( o )")],"o",["/","o"],"اللام مفتوحة ومتحركة (/)، وألف المد بعدها ساكنة في التقطيع (o)."),
-  q(4,1,"قُـ","ما تصنيف الحرف المضموم؟",[opt("/","متحرك ( / )"),opt("o","ساكن ( o )")],"/",["/"],"الضمة حركة قصيرة؛ لذلك يكون الحرف المضموم متحركًا (/)."),
-  q(5,1,"بِـ","ما تصنيف الحرف المكسور؟",[opt("/","متحرك ( / )"),opt("o","ساكن ( o )")],"/",["/"],"الكسرة حركة قصيرة؛ لذلك يكون الحرف المكسور متحركًا (/)."),
-  q(6,2,"قَدْ","أي سبب تمثله البنية الصوتية لكلمة (قَدْ)؟",[opt("sabab_khafif","سبب خفيف ( / o )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_khafif",["/","o"],"القاف متحركة والدال ساكنة؛ فهذه بنية السبب الخفيف."),
-  q(7,2,"لَكَ","أي سبب تمثله البنية الصوتية لكلمة (لَكَ)؟",[opt("sabab_khafif","سبب خفيف ( / o )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"اللام والكاف متحركتان متتابعتان؛ فهذه بنية السبب الثقيل."),
-  q(8,2,"لَمْ","ما نوع السبب في كلمة (لَمْ)؟",[opt("sabab_khafif","سبب خفيف ( / o )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_khafif",["/","o"],"اللام متحركة والميم ساكنة؛ لذلك فهي سبب خفيف."),
-  q(9,2,"بِكَ","ما نوع السبب في كلمة (بِكَ)؟",[opt("sabab_khafif","سبب خفيف ( / o )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"الباء مكسورة والكاف مفتوحة؛ والحرفان متحركان، فتتكون بنية السبب الثقيل."),
-  q(10,2,"مُتَـ","ما نوع المقطع (مُتَـ) في بداية (مُتَفَاعِلُنْ)؟",[opt("sabab_khafif","سبب خفيف ( / o )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"الميم والتاء متحركان متتابعان؛ فيمثلان سببًا ثقيلًا."),
-  q(11,3,"نَعَمْ","ما البنية العروضية لكلمة (نَعَمْ)؟",[opt("watad_majmu","وتد مجموع ( / / o )"),opt("watad_mafruq","وتد مفروق ( / o / )"),opt("fasila_sughra","فاصلة صغرى ( / / / o )")],"watad_majmu",["/","/","o"],"النون والعين متحركتان، والميم ساكنة؛ وهذا هو الوتد المجموع."),
-  q(12,3,"قَامَ","ما البنية العروضية في (قَامَ)؟",[opt("watad_majmu","وتد مجموع ( / / o )"),opt("watad_mafruq","وتد مفروق ( / o / )"),opt("fasila_sughra","فاصلة صغرى ( / / / o )")],"watad_mafruq",["/","o","/"],"القاف متحركة، وألف المد ساكنة، والميم متحركة؛ وهذه بنية الوتد المفروق."),
-  q(13,3,"جَبَلٌ","ما البنية عند نطق (جَبَلٌ) في الوصل مع إظهار التنوين؟",[opt("watad_majmu","وتد مجموع ( / / o )"),opt("watad_mafruq","وتد مفروق ( / o / )"),opt("fasila_sughra","فاصلة صغرى ( / / / o )")],"fasila_sughra",["/","/","/","o"],"عند الوصل ينطق التنوين نونًا ساكنة: جَ / بَ / لُ / نْ؛ فتتكون ثلاثة متحركات يليها ساكن، وهي الفاصلة الصغرى."),
-  q(14,3,"فَعُو","ما المقطع الذي يفتتح تفعيلة (فَعُولُنْ)؟",[opt("watad_majmu","وتد مجموع ( / / o )"),opt("watad_mafruq","وتد مفروق ( / o / )"),opt("fasila_kubra","فاصلة كبرى ( / / / / o )")],"watad_majmu",["/","/","o"],"تتكون (فَعُو) من متحركين يتلوهما حرف مد ساكن؛ فهي وتد مجموع."),
-  q(15,3,"كَتَبَهُمْ","أي مصطلح يوافق البنية الصوتية لكلمة (كَتَبَهُمْ)؟",[opt("watad_majmu","وتد مجموع ( / / o )"),opt("watad_mafruq","وتد مفروق ( / o / )"),opt("fasila_kubra","فاصلة كبرى ( / / / / o )")],"fasila_kubra",["/","/","/","/","o"],"الكاف والتاء والباء والهاء متحركة، ثم الميم ساكنة: كَ / تَ / بَ / هُ / مْ؛ وهذا يحقق أربعة متحركات يليها ساكن، أي الفاصلة الكبرى."),
-  q(16,4,"فَعُولُنْ","ما البناء العروضي لتفعيلة (فَعُولُنْ)؟",[opt("faulun_pat","وتد مجموع + سبب خفيف ( / / o / o )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / o / / o / o )"),opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / o / o / / o )")],"faulun_pat",["/","/","o","/","o"],"تتكون (فَعُولُنْ) من وتد مجموع ( / / o ) يتبعه سبب خفيف ( / o )."),
-  q(17,4,"فَاعِلَاتُنْ","ما البناء العروضي لتفعيلة (فَاعِلَاتُنْ)؟",[opt("faulun_pat","وتد مجموع + سبب خفيف ( / / o / o )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / o / / o / o )"),opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / o / / o )")],"failatun_pat",["/","o","/","/","o","/","o"],"تتكون (فَاعِلَاتُنْ) من سبب خفيف، ثم وتد مجموع، ثم سبب خفيف."),
-  q(18,4,"مُسْتَفْعِلُنْ","ما البناء العروضي لتفعيلة (مُسْتَفْعِلُنْ)؟",[opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / o / o / / o )"),opt("mufaalatun_pat","وتد مجموع + سبب ثقيل + سبب خفيف ( / / o / / / o )"),opt("faulun_pat","وتد مجموع + سبب خفيف ( / / o / o )")],"mustafilun_pat",["/","o","/","o","/","/","o"],"تتكون (مُسْتَفْعِلُنْ) من سببين خفيفين يتبعهما وتد مجموع."),
-  q(19,4,"مُتَفَاعِلُنْ","ما البناء العروضي لتفعيلة (مُتَفَاعِلُنْ)؟",[opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / o / / o )"),opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / o / o / / o )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / o / / o / o )")],"mutafailun_pat",["/","/","/","o","/","/","o"],"تتكون (مُتَفَاعِلُنْ) من سبب ثقيل، ثم سبب خفيف، ثم وتد مجموع."),
-  q(20,4,"مُفَاعَلَتُنْ","ما البناء العروضي لتفعيلة (مُفَاعَلَتُنْ)؟",[opt("mufaalatun_pat","وتد مجموع + سبب ثقيل + سبب خفيف ( / / o / / / o )"),opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / o / / o )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / o / / o / o )")],"mufaalatun_pat",["/","/","o","/","/","/","o"],"تتكون (مُفَاعَلَتُنْ) من وتد مجموع، ثم سبب ثقيل، ثم سبب خفيف.")
+  q(1,1,"كَـ","ما التصنيف العروضي للحرف المفتوح؟",[opt("/","متحرك ( / )"),opt("0","ساكن ( 0 )")],"/",["/"],"الحرف المفتوح متحرك؛ لذلك يرمز إليه بالشرطة المائلة (/)."),
+  q(2,1,"مْ","ما التصنيف العروضي للحرف الذي عليه سكون؟",[opt("/","متحرك ( / )"),opt("0","ساكن ( 0 )")],"0",["0"],"الحرف الساكن يرمز إليه بالدائرة (0)."),
+  q(3,1,"لَا","ما رمز ألف المد في المقطع (لَا)؟",[opt("/","متحرك ( / )"),opt("0","ساكن ( 0 )")],"0",["/","0"],"اللام مفتوحة ومتحركة (/)، وألف المد بعدها ساكنة في التقطيع (0)."),
+  q(4,1,"قُـ","ما تصنيف الحرف المضموم؟",[opt("/","متحرك ( / )"),opt("0","ساكن ( 0 )")],"/",["/"],"الضمة حركة قصيرة؛ لذلك يكون الحرف المضموم متحركًا (/)."),
+  q(5,1,"بِـ","ما تصنيف الحرف المكسور؟",[opt("/","متحرك ( / )"),opt("0","ساكن ( 0 )")],"/",["/"],"الكسرة حركة قصيرة؛ لذلك يكون الحرف المكسور متحركًا (/)."),
+  q(6,2,"قَدْ","أي سبب تمثله البنية الصوتية لكلمة (قَدْ)؟",[opt("sabab_khafif","سبب خفيف ( / 0 )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_khafif",["/","0"],"القاف متحركة والدال ساكنة؛ فهذه بنية السبب الخفيف."),
+  q(7,2,"لَكَ","أي سبب تمثله البنية الصوتية لكلمة (لَكَ)؟",[opt("sabab_khafif","سبب خفيف ( / 0 )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"اللام والكاف متحركتان متتابعتان؛ فهذه بنية السبب الثقيل."),
+  q(8,2,"لَمْ","ما نوع السبب في كلمة (لَمْ)؟",[opt("sabab_khafif","سبب خفيف ( / 0 )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_khafif",["/","0"],"اللام متحركة والميم ساكنة؛ لذلك فهي سبب خفيف."),
+  q(9,2,"بِكَ","ما نوع السبب في كلمة (بِكَ)؟",[opt("sabab_khafif","سبب خفيف ( / 0 )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"الباء مكسورة والكاف مفتوحة؛ والحرفان متحركان، فتتكون بنية السبب الثقيل."),
+  q(10,2,"مُتَـ","ما نوع المقطع (مُتَـ) في بداية (مُتَفَاعِلُنْ)؟",[opt("sabab_khafif","سبب خفيف ( / 0 )"),opt("sabab_thaqil","سبب ثقيل ( / / )")],"sabab_thaqil",["/","/"],"الميم والتاء متحركان متتابعان؛ فيمثلان سببًا ثقيلًا."),
+  q(11,3,"نَعَمْ","ما البنية العروضية لكلمة (نَعَمْ)؟",[opt("watad_majmu","وتد مجموع ( / / 0 )"),opt("watad_mafruq","وتد مفروق ( / 0 / )"),opt("fasila_sughra","فاصلة صغرى ( / / / 0 )")],"watad_majmu",["/","/","0"],"النون والعين متحركتان، والميم ساكنة؛ وهذا هو الوتد المجموع."),
+  q(12,3,"قَامَ","ما البنية العروضية في (قَامَ)؟",[opt("watad_majmu","وتد مجموع ( / / 0 )"),opt("watad_mafruq","وتد مفروق ( / 0 / )"),opt("fasila_sughra","فاصلة صغرى ( / / / 0 )")],"watad_mafruq",["/","0","/"],"القاف متحركة، وألف المد ساكنة، والميم متحركة؛ وهذه بنية الوتد المفروق."),
+  q(13,3,"جَبَلٌ","ما البنية عند نطق (جَبَلٌ) في الوصل مع إظهار التنوين؟",[opt("watad_majmu","وتد مجموع ( / / 0 )"),opt("watad_mafruq","وتد مفروق ( / 0 / )"),opt("fasila_sughra","فاصلة صغرى ( / / / 0 )")],"fasila_sughra",["/","/","/","0"],"عند الوصل ينطق التنوين نونًا ساكنة: جَ / بَ / لُ / نْ؛ فتتكون ثلاثة متحركات يليها ساكن، وهي الفاصلة الصغرى."),
+  q(14,3,"فَعُو","ما المقطع الذي يفتتح تفعيلة (فَعُولُنْ)؟",[opt("watad_majmu","وتد مجموع ( / / 0 )"),opt("watad_mafruq","وتد مفروق ( / 0 / )"),opt("fasila_kubra","فاصلة كبرى ( / / / / 0 )")],"watad_majmu",["/","/","0"],"تتكون (فَعُو) من متحركين يتلوهما حرف مد ساكن؛ فهي وتد مجموع."),
+  q(15,3,"كَتَبَهُمْ","أي مصطلح يوافق البنية الصوتية لكلمة (كَتَبَهُمْ)؟",[opt("watad_majmu","وتد مجموع ( / / 0 )"),opt("watad_mafruq","وتد مفروق ( / 0 / )"),opt("fasila_kubra","فاصلة كبرى ( / / / / 0 )")],"fasila_kubra",["/","/","/","/","0"],"الكاف والتاء والباء والهاء متحركة، ثم الميم ساكنة: كَ / تَ / بَ / هُ / مْ؛ وهذا يحقق أربعة متحركات يليها ساكن، أي الفاصلة الكبرى."),
+  q(16,4,"فَعُولُنْ","ما البناء العروضي لتفعيلة (فَعُولُنْ)؟",[opt("faulun_pat","وتد مجموع + سبب خفيف ( / / 0 / 0 )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / 0 / / 0 / 0 )"),opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / 0 / 0 / / 0 )")],"faulun_pat",["/","/","0","/","0"],"تتكون (فَعُولُنْ) من وتد مجموع ( / / 0 ) يتبعه سبب خفيف ( / 0 )."),
+  q(17,4,"فَاعِلَاتُنْ","ما البناء العروضي لتفعيلة (فَاعِلَاتُنْ)؟",[opt("faulun_pat","وتد مجموع + سبب خفيف ( / / 0 / 0 )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / 0 / / 0 / 0 )"),opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / 0 / / 0 )")],"failatun_pat",["/","0","/","/","0","/","0"],"تتكون (فَاعِلَاتُنْ) من سبب خفيف، ثم وتد مجموع، ثم سبب خفيف."),
+  q(18,4,"مُسْتَفْعِلُنْ","ما البناء العروضي لتفعيلة (مُسْتَفْعِلُنْ)؟",[opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / 0 / 0 / / 0 )"),opt("mufaalatun_pat","وتد مجموع + سبب ثقيل + سبب خفيف ( / / 0 / / / 0 )"),opt("faulun_pat","وتد مجموع + سبب خفيف ( / / 0 / 0 )")],"mustafilun_pat",["/","0","/","0","/","/","0"],"تتكون (مُسْتَفْعِلُنْ) من سببين خفيفين يتبعهما وتد مجموع."),
+  q(19,4,"مُتَفَاعِلُنْ","ما البناء العروضي لتفعيلة (مُتَفَاعِلُنْ)؟",[opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / 0 / / 0 )"),opt("mustafilun_pat","سببان خفيفان + وتد مجموع ( / 0 / 0 / / 0 )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / 0 / / 0 / 0 )")],"mutafailun_pat",["/","/","/","0","/","/","0"],"تتكون (مُتَفَاعِلُنْ) من سبب ثقيل، ثم سبب خفيف، ثم وتد مجموع."),
+  q(20,4,"مُفَاعَلَتُنْ","ما البناء العروضي لتفعيلة (مُفَاعَلَتُنْ)؟",[opt("mufaalatun_pat","وتد مجموع + سبب ثقيل + سبب خفيف ( / / 0 / / / 0 )"),opt("mutafailun_pat","سبب ثقيل + سبب خفيف + وتد مجموع ( / / / 0 / / 0 )"),opt("failatun_pat","سبب خفيف + وتد مجموع + سبب خفيف ( / 0 / / 0 / 0 )")],"mufaalatun_pat",["/","/","0","/","/","/","0"],"تتكون (مُفَاعَلَتُنْ) من وتد مجموع، ثم سبب ثقيل، ثم سبب خفيف.")
 ]);
 
 export function getProsodyQuizQuestions(stage = 0) {
@@ -118,12 +119,7 @@ function mountProsodyQuiz() {
     n["quiz-library"].replaceChildren(summary,list); n["quiz-library"].open=wasOpen;
   }
   function renderPartPattern(pattern,className="prosody-game-symbols"){
-    const row=make("div",className); row.dir="rtl";
-    for(const symbol of pattern){
-      const bead=make("span","prosody-game-symbol "+(symbol==="/"?"is-moving":"is-still"),symbol);
-      bead.setAttribute("aria-label",symbol==="/"?"متحرك":"ساكن"); row.append(bead);
-    }
-    return row;
+    return createProsodySymbolRow(pattern,className);
   }
   function renderComposition(){
     const host=n["quiz-special-content"]; host.replaceChildren();
@@ -209,15 +205,13 @@ function mountProsodyQuiz() {
       const feet=make("div","prosody-game-feet-grid");
       line.feet.forEach(foot=>{
         const footCard=make("div","prosody-game-verse-foot"); footCard.append(make("small","",foot.name));
-        const cells=make("div","prosody-game-verse-cells");
+        const chosenSymbols=[];
         foot.pattern.forEach(()=>{
-          const chosen=state.verseChoices[cursor];
-          const cell=make("span","prosody-game-verse-cell"+(chosen?" is-filled":""),chosen||"؟");
-          if(chosen) cell.classList.add(chosen==="/"?"is-moving":"is-still");
-          cell.setAttribute("aria-label",chosen?(chosen==="/"?"متحرك":"ساكن"):"موضع لم يحدد");
-          cells.append(cell); cursor++;
+          chosenSymbols.push(state.verseChoices[cursor] || "؟");
+          cursor++;
         });
-        footCard.append(cells); feet.append(footCard);
+        footCard.append(createProsodySymbolRow(chosenSymbols,"prosody-game-verse-cells"));
+        feet.append(footCard);
       });
       half.append(feet); gridCard.append(half);
     });
@@ -225,8 +219,10 @@ function mountProsodyQuiz() {
     progress.append(make("span","","موضعك في الشاهد"),make("strong","",state.verseCursor.toLocaleString("ar")+" / "+total.toLocaleString("ar")));
     gridCard.append(progress); host.append(gridCard);
     const keys=make("div","prosody-game-symbol-keys");
-    const moving=make("button","prosody-game-key is-moving","/  متحرك"); moving.type="button"; moving.dataset.verseSymbol="/"; moving.disabled=state.verseCursor>=total;
-    const still=make("button","prosody-game-key is-still","o  ساكن"); still.type="button"; still.dataset.verseSymbol="o"; still.disabled=state.verseCursor>=total;
+    const moving=make("button","prosody-game-key"); moving.type="button"; moving.dataset.verseSymbol="/"; moving.disabled=state.verseCursor>=total;
+    moving.append(createProsodySymbolRow(["/"]),make("span","prosody-game-key-label","متحرك"));
+    const still=make("button","prosody-game-key"); still.type="button"; still.dataset.verseSymbol="0"; still.disabled=state.verseCursor>=total;
+    still.append(createProsodySymbolRow(["0"]),make("span","prosody-game-key-label","ساكن"));
     keys.append(moving,still); host.append(keys);
     const feedback=make("p","prosody-game-feedback"+(state.verseErrors?" has-mistake":""),state.verseFeedback||"ابدأ من أول موضع. لا ينتقل المؤشر إلى الرمز التالي حتى تصيب الاختيار.");
     feedback.setAttribute("aria-live","polite"); host.append(feedback);
@@ -452,12 +448,7 @@ function mountProsodyQuiz() {
     }
     n["quiz-explanation-text"].textContent = item.explanation;
     n["quiz-rhythm"].dir="rtl";
-    n["quiz-rhythm"].replaceChildren();
-    for (const symbol of item.rhythm) {
-      const bead = make("span","prosody-quiz-bead " + (symbol === "/" ? "is-moving" : "is-still"),symbol);
-      bead.setAttribute("aria-label",symbol === "/" ? "متحرك" : "ساكن");
-      n["quiz-rhythm"].append(bead);
-    }
+    n["quiz-rhythm"].replaceChildren(createProsodySymbolRow(item.rhythm,"prosody-quiz-rhythm"));
   }
   function renderStats() {
     const mode=getProsodyGameMode(state.mode);
@@ -506,7 +497,7 @@ function mountProsodyQuiz() {
     if (state.answers.has(item.id)) return;
     const isCorrect = value === item.correct;
     state.answers.set(item.id,{chosen:value,isCorrect}); state.explained.add(item.id);
-    if (isCorrect) { state.points += 10; rhythm(item.rhythm); } else beat("o");
+    if (isCorrect) { state.points += 10; rhythm(item.rhythm); } else beat("0");
     render();
   }
 
