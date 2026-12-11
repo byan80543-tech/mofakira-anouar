@@ -201,7 +201,7 @@ export function buildLetterScansion(hemistichAnalysis) {
         const isOmitted = isUnpronouncedWasl(clusters, clusterIndex, wordIndex);
 
         if (!cluster.marks.length && !allowedWithoutMarks) {
-          return {
+          return [{
             text: cluster.text,
             letter: cluster.letter,
             bits: isOmitted ? "" : "؟",
@@ -212,7 +212,7 @@ export function buildLetterScansion(hemistichAnalysis) {
 
         const match = takeClusterUnits(cluster, units, cursor);
         if (!match.units.length) {
-          return {
+          return [{
             text: cluster.text,
             letter: cluster.letter,
             bits: isOmitted ? "" : "؟",
@@ -224,7 +224,7 @@ export function buildLetterScansion(hemistichAnalysis) {
         cursor = match.cursor;
         const silent = match.units.every(unit => unit.bit === null);
         if (silent) {
-          return {
+          return [{
             text: cluster.text,
             letter: cluster.letter,
             bits: "",
@@ -291,5 +291,5 @@ export const LETTER_SCANSION_EXAMPLES = Object.freeze([
   { bits: "0", glyph: "ى", label: "ساكن" },
   { bits: "0", glyph: "ا", label: "ساكن" },
   { bits: "1", glyph: "أ", label: "متحرك" },
-  { bits: "010", glyph: "بٌّ", label: "ساكن ومتحرك ثم ساكن" }
+  { bits: "01", glyph: "بُّ (مع التنوين)", label: "ساكن ومتحرك" }
 ]);
