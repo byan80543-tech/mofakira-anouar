@@ -263,7 +263,7 @@ function element(tag, className = "", text) {
 }
 
 
-container, hemistichAnalysis, criticalReview = null, side = null) {
+function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, side = null) {
   if (!container) return;
   const letterMap = buildLetterScansion(hemistichAnalysis);
   const confirmedBreak = criticalReview?.status === "confirmed-break";
