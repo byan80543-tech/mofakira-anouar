@@ -1,4 +1,5 @@
-/* v535 rebuilds the shell for the three-level prosody workspace and visible game launch cards.
+/* v536 rebuilds the shell with the repaired live result panel markup and three-level workspace.
+ * v535 rebuilds the shell for the three-level prosody workspace and visible game launch cards.
  * v534 preserves one-line live prosody symbols and clarifies multi-verse input in the offline shell.
  * v533 rebuilds the offline shell after the last grouped-game module and cache-test alignment.
  * v532 refreshes the compact workspace after final module-scope game-group corrections.
@@ -117,7 +118,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v535';
+const CACHE_NAME='anwar-shell-2026-12-11-v536';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
