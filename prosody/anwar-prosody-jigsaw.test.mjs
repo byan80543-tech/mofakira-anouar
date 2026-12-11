@@ -18,12 +18,13 @@ test("numeric jigsaw patterns are visually reversed for Arabic without mutating 
 test("jigsaw board tracks and binary pattern tiles use right-to-left presentation", async () => {
   const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.match(source, /track\\.dir = "rtl"/u);
-  assert.match(source, /formatJigsawPatternForArabic\\(piece\\.pattern\\)/u);
+  assert.ok(source.includes('track.dir = "rtl"'));
+  assert.ok(source.includes("formatJigsawPatternForArabic(piece.pattern)"));
   assert.ok(source.includes('createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern")'));
   assert.ok(html.includes(".jigsaw-binary-pattern{direction:rtl"));
   assert.ok(html.includes(".jigsaw-piece-sub{"));
 });
+
 test("the first six cards follow the supplied reference order", () => {
   assert.deepEqual(buildJigsawLevels().slice(0, 6).map(level => level.key),
     ["kamil", "tawil", "basit", "rajaz", "ramal", "wafir"]);
