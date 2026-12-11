@@ -1,4 +1,5 @@
-/* v543 refreshes the offline shell after the live-weight controller removed the status and meter selector.
+/* v556 adds lexical Allah scansion and the manual shadda keyboard.
+ * v543 refreshes the offline shell after the live-weight controller removed the status and meter selector.
  * v542 removed the crowded live-weight status and meter-selection toolbar while preserving both symbol tracks.
  * v541 refreshed the shell after moving live weight above the writing field and removing the duplicate header action.
  * v540 refreshed the offline cache after the inline-translation markup and stale action-reference cleanup.
@@ -126,7 +127,7 @@
  */
 'use strict';
 /* v555 refreshes shell after final glyph normalization and tanween alignment. */
-const CACHE_NAME='anwar-shell-2026-12-11-v555';
+const CACHE_NAME='anwar-shell-2026-12-11-v556';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
