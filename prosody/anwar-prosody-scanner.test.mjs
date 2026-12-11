@@ -1145,6 +1145,32 @@ test("Ramal full and majzu templates recognize their distinct source-attested ca
   assert.ok(hasRule(tasriArud, "ramal", "سالمة"));
 });
 
+test("Ramal khabn, kaf, and shakl expose their named feet in both forms", () => {
+  const base = FOOT_CATALOG.failatun.pattern;
+  const khabn = base.slice(0, 1) + base.slice(2);
+  const kaf = base.slice(0, -1);
+  const shape = khabn.slice(0, -1);
+  const deleted = base.slice(0, -2);
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+
+  const fullKaf = identifyMeters(scan(kaf + base + deleted), { meter: "ramal", role: "arud" });
+  assert.ok(fullKaf.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse => parse.feet[0].actualName === "فَاعِلاتُ")
+  ));
+
+  const fullShape = identifyMeters(scan(shape + base + deleted), { meter: "ramal", role: "arud" });
+  assert.ok(fullShape.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse => parse.feet[0].actualName === "فَعِلاتُ")
+  ));
+
+  const majzuKhabn = identifyMeters(scan(base + khabn), { meter: "ramal-majzu", role: "arud" });
+  assert.ok(majzuKhabn.candidates.some(candidate =>
+    candidate.key === "ramal-majzu" && candidate.parses.some(parse =>
+      parse.feet.at(-1).rule === "الخبن" && parse.feet.at(-1).actualName === "فَعِلاتُنْ"
+    )
+  ));
+});
+
 test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () => {
   const parse = rule => ({ feet: [{ rule }] });
   const allowed = [
