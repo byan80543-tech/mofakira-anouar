@@ -55,7 +55,8 @@ export function getMatrixFootChallenges() {
 }
 
 export function formatMatrixPatternForArabic(pattern) {
-  return Array.from(String(pattern ?? "")).reverse().join("");
+  // Symbol rows are rendered with dir="rtl"; keep canonical bit order here.
+  return String(pattern ?? "");
 }
 
 export function getMatrixMeterChallenges() {
@@ -194,12 +195,12 @@ export function getMatrixMeterScansionLines(meter) {
     {
       key: "sadr",
       label: "الصدر",
-      pattern: (meter.sadrFeet || []).map(foot => formatMatrixPatternForArabic(foot.pattern)).reverse().join(" · ")
+      pattern: (meter.sadrFeet || []).map(foot => formatMatrixPatternForArabic(foot.pattern)).join(" · ")
     },
     {
       key: "ajuz",
       label: "العجز",
-      pattern: (meter.ajuzFeet || []).map(foot => formatMatrixPatternForArabic(foot.pattern)).reverse().join(" · ")
+      pattern: (meter.ajuzFeet || []).map(foot => formatMatrixPatternForArabic(foot.pattern)).join(" · ")
     }
   ];
 }
@@ -676,7 +677,7 @@ export function mountProsodyMatrix(root) {
       state.meterGroups.forEach(side => {
         const line = node("div", "matrix-solved-line");
         line.append(node("strong", "matrix-solved-side", side.label),
-          node("code", "matrix-solved-pattern", side.feet.map(foot => foot.name).join(" · ")));
+          node("code", "matrix-solved-pattern-text", side.feet.map(foot => foot.name).join(" · ")));
         result.append(line);
       });
       getMatrixMeterScansionLines(item).forEach(side => {
