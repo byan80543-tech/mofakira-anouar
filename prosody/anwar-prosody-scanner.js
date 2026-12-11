@@ -115,12 +115,158 @@ function finalMaddIndexBeforeWaslArticle(word) {
   return isLongCarrier(clusters, index) ? index : -1;
 }
 
-function scanWord(word, wordIndex, isFirstWord, options, issues) {
+
+function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options, issues) {
+  const letters = clusters.map(cluster => cluster.letter);
+  const previous = splitClusters(previousWord || "").map(cluster => cluster.letter).join("");
+  const afterVocative = previous === "يا";
+  let prefixIndex = -1;
+  let coreStart = -1;
+  let haaIndex = -1;
+  let initialMode = "none";
+  let prefixIsLām = false;
+
+  // Canonical Allah: ا + ل + ل + ه. The long ā is written with dagger alif
+  // and may be absent from plain text; the word itself licenses that madd.
+  if ((letters[0] === "ا" || letters[0] === "ٱ")
+      && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
+    initialMode = "wasl";
+    coreStart = 1;
+    haaIndex = 3;
+  } else if (letters[0] === "أ"
+      && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
+    initialMode = "qat";
+    coreStart = 1;
+    haaIndex = 3;
+  } else if (letters[0] === "ل" && letters[1] === "ل" && letters[2] === "ه") {
+    // لِلَّهِ: the prefixed lām is pronounced; the remaining geminated lām
+    // is two timing units even when its shadda is not typed.
+    prefixIndex = 0;
+    prefixIsLām = true;
+    coreStart = 1;
+    haaIndex = 2;
+  } else if (["ب", "و", "ف", "ك"].includes(letters[0])
+      && (letters[1] === "ا" || letters[1] === "ٱ")
+      && letters[2] === "ل" && letters[3] === "ل" && letters[4] === "ه") {
+    prefixIndex = 0;
+    initialMode = "prefixed-wasl";
+    coreStart = 2;
+    haaIndex = 4;
+  } else {
+    return null;
+  }
+
+  const tail = clusters.slice(haaIndex + 1);
+  if (tail.length > 1 || (tail.length === 1 && tail[0].letter !== "و")) return null;
+  const hasFinalWaw = tail.length === 1;
+  const bits = [];
+  const trace = [];
+  const events = [];
+  const emit = (bit, letter, reason) => {
+    bits.push(bit);
+    trace.push({ bit, letter, reason, wordIndex });
+  };
+
+  if (prefixIndex >= 0) {
+    const prefix = clusters[prefixIndex];
+    const vowel = prefix.marks.find(mark => SHORT_VOWELS.has(mark));
+    const tanween = prefix.marks.find(mark => TANWEEN.has(mark));
+    if (prefix.marks.includes("\u0651")) emit("0", prefix.letter, "shadda-first");
+    if (tanween) {
+      emit("1", prefix.letter, "tanween-vowel");
+      emit("0", "ن", "tanween-nun");
+    } else if (vowel) {
+      emit("1", prefix.letter, "short-vowel");
+    } else if (prefix.marks.includes("\u0652")) {
+      emit("0", prefix.letter, "sukun");
+    } else {
+      issues.push({
+        code: "MISSING_VOWEL",
+        wordIndex,
+        letter: prefix.letter,
+        message: "حركة الحرف السابق للفظ الجلالة غير مضبوطة؛ لا يمكن الجزم ببنيته الصوتية."
+      });
+    }
+  } else if (initialMode === "qat" || (initialMode === "wasl" && (isFirstWord || afterVocative))) {
+    emit("1", clusters[0].letter, initialMode === "qat" || afterVocative
+      ? "allah-hamza-qat" : "hamzat-wasl-at-start");
+  } else if (initialMode === "wasl") {
+    trace.push({ bit: null, letter: clusters[0].letter, reason: "allah-hamzat-wasl-dropped", wordIndex });
+  }
+
+  // In Allah the article's lām assimilates into the following lām. In
+  // عروض writing it is لْلَا: one still lām, one moving lām, then long ā.
+  emit("0", "ل", "allah-lam-shadda-first");
+  emit("1", "ل", "allah-lam-shadda-second");
+  emit("0", "ا", "allah-dagger-alif");
+  events.push({
+    type: "allah-lexical-assimilation",
+    wordIndex,
+    written: clusters.map(cluster => cluster.letter).join(""),
+    pronounced: "اللّاه",
+    label: "لفظ الجلالة: إدغام اللامين وإثبات مد الألف الخنجرية في التقطيع"
+  });
+
+  const haa = clusters[haaIndex];
+  const haaVowel = haa.marks.find(mark => SHORT_VOWELS.has(mark));
+  const haaSukun = haa.marks.includes("\u0652");
+  const inferredGenitive = prefixIsLām
+    || ["من", "إلى", "الى", "في", "على", "عن", "لدى", "حتى"].includes(previous);
+  if (haaVowel) {
+    emit("1", "ه", "allah-haa-vowel");
+  } else if (haaSukun) {
+    emit("0", "ه", "sukun");
+  } else if (hasFinalWaw) {
+    // At a rhyme ending the final moving hāʾ may be prolonged by wāw.
+    // The binary rhythm is /0 whether the written waw is the rhyme extension
+    // or a pronounced consonantal closure after the moving hāʾ.
+    emit("1", "ه", "allah-haa-before-waw");
+  } else if (inferredGenitive || afterVocative) {
+    emit("1", "ه", "allah-haa-contextual-vowel");
+    events.push({
+      type: "allah-case-vowel-context",
+      wordIndex,
+      label: inferredGenitive ? "كسر هاء لفظ الجلالة لوقوعه في سياق الجر" : "ضم هاء لفظ الجلالة في النداء"
+    });
+  } else {
+    issues.push({
+      code: "MISSING_VOWEL",
+      wordIndex,
+      letter: "ه",
+      message: "حركة هاء لفظ الجلالة غير محددة؛ أضف حركتها أو اكتب واو الإشباع في القافية."
+    });
+  }
+
+  if (hasFinalWaw) {
+    emit("0", "و", "allah-qafiya-waw-extension");
+    events.push({
+      type: "allah-qafiya-extension",
+      wordIndex,
+      written: "اللهو",
+      pronounced: "اللّاهُو",
+      label: "إشباع حركة الهاء في القافية بواو الإطلاق"
+    });
+  }
+
+  if (options.pauseAtEnd && !hasFinalWaw) {
+    const last = trace.at(-1);
+    if (last?.bit === "1" && (last.reason === "allah-haa-vowel" || last.reason === "allah-haa-contextual-vowel")) {
+      bits[bits.length - 1] = "0";
+      last.bit = "0";
+      last.reason = "pause-sukun";
+    }
+  }
+  return { bits, trace, events };
+}
+
+function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
   const clusters = splitClusters(word);
   const bits = [];
   const trace = [];
   const events = [];
   if (!clusters.length) return { bits, trace, events };
+  const allah = scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options, issues);
+  if (allah) return allah;
   const compactWord = clusters.map(cluster => cluster.letter).join("");
   const inferDaggerAlif = IMPLICIT_DAGGER_ALIF_WORDS.has(compactWord);
   const shortenAna = options.shortenAna === true && ANA_CONNECTED_FORMS.has(compactWord);
@@ -445,7 +591,7 @@ export function scanHemistich(input, options = {}) {
     const events = [];
 
     words.forEach((word, index) => {
-      const result = scanWord(word, index, index === 0, {
+      const result = scanWord(word, index, index === 0, words[index - 1] ?? null, {
         pauseAtEnd: options.pauseAtEnd !== false && index === words.length - 1,
         shortenAna: shortenedIndices.has(index),
         dropFinalMaddAtIndex: maddElisionByWord.get(index) ?? -1,
