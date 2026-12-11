@@ -113,8 +113,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "يا لبكر أنشروا لي كليبا",
     "sadr": "يَا لِبَكْرٍ أَنْشِرُوا لِي كُلَيْبًا",
     "ajuz": "يَا لِبَكْرٍ أَيْنَ أَيْنَ الْفِرَارُ",
-    "sourceTitle": "شاهد المديد — دليل الباحث في الشعر العربي",
-    "sourceUrl": "https://maatharah.com/poetry-guide/meters/madeed.html"
+    "sourceTitle": "ويكي مصدر — شعر المهلهل بن ربيعة",
+    "sourceUrl": "https://ar.wikisource.org/wiki/يا_لبكر_أنشروا_لي_كليبا"
   },
   {
     "id": "basit-abu-tammam",
@@ -133,8 +133,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "إذا غامرت في شرف مروم",
     "sadr": "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
     "ajuz": "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ",
-    "sourceTitle": "ديوان المتنبي — الديوان",
-    "sourceUrl": "https://www.aldiwan.net/poem10566.html"
+    "sourceTitle": "الموسوعة الشعرية — دائرة الثقافة والسياحة",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/309-%D8%A5%D8%B0%D8%A7-%D8%BA%D8%A7%D9%85%D8%B1%D8%AA-%D9%81%D9%8A-%D8%B4%D8%B1%D9%81-%D9%85%D8%B1%D9%88%D9%85"
   },
   {
     "id": "kamil-sinan",
@@ -152,9 +152,9 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "poet": "العباس بن الأحنف",
     "title": "إذا ما شئت أن تصنع",
     "sadr": "إِذَا مَا شِئْتَ أَنْ تَصْنَعَ شَيْئًا يُعْجِبُ النَّاسَا",
-    "ajuz": "وَتَدْرِي كَيْفَ مَعْشُوقٌ تَحَسَّى فِي الْهَوَى كَاسَا",
-    "sourceTitle": "ديوان العباس بن الأحنف — ميزان العرب",
-    "sourceUrl": "https://mizanalarab.com/poem/4411"
+    "ajuz": "فَصَوِّرْهَا هُنَا فَوْزًا وَصَوِّرْ ثُمَّ عَبَّاسَا",
+    "sourceTitle": "خبر إنشاد العباس بن الأحنف من مجزوء الهزج — مكتبة نيويورك الرقمية",
+    "sourceUrl": "https://mc.dlib.nyu.edu/files/books/cornell_aco000739/cornell_aco000739_hi.pdf#page=199"
   },
   {
     "id": "rajaz-ibn-malik",
@@ -173,8 +173,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "اعتزل ذكر الأغاني والغزل",
     "sadr": "اعْتَزِلْ ذِكْرَ الْأَغَانِي وَالْغَزَلْ",
     "ajuz": "وَقُلِ الْفَصْلَ وَجَانِبْ مَنْ هَزَلْ",
-    "sourceTitle": "ديوان ابن الوردي — الديوان",
-    "sourceUrl": "https://www.aldiwan.net/poem28334.html"
+    "sourceTitle": "لامية ابن الوردي — ميزان العرب",
+    "sourceUrl": "https://mizanalarab.com/poem/52246"
   },
   {
     "id": "saree-albusti",
@@ -183,8 +183,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "إذا توسلت إلى حاجة",
     "sadr": "إِذَا تَوَسَّلْتَ إِلَى حَاجَةٍ",
     "ajuz": "فَبِالرُّشَا فَهِيَ رِشَاءُ النَّجَاحْ",
-    "sourceTitle": "ديوان أبي الفتح البستي — متنبي",
-    "sourceUrl": "https://matnabi.com/poems/atha-twslt-aly-hajh"
+    "sourceTitle": "ديوان أبي الفتح البستي — ميزان العرب",
+    "sourceUrl": "https://mizanalarab.com/poem/41425"
   },
   {
     "id": "munsarih-alauqayli",
@@ -193,8 +193,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "قد فضض الجو بالغيوم وقد",
     "sadr": "قَدْ فُضِّضَ الْجَوُّ بِالْغُيُومِ وَقَدْ",
     "ajuz": "أُذْهِبَتِ الْأَرْضُ بِالْأَزَاهِيرِ",
-    "sourceTitle": "ديوان الشريف العقيلي — متنبي",
-    "sourceUrl": "https://matnabi.com/poems/qd-fdd-aljw-balghywm-wqd"
+    "sourceTitle": "ديوان الشريف العقيلي — قافية",
+    "sourceUrl": "https://qafiyah.com/poems/sZiI"
   },
   {
     "id": "khafif-abuduad",
@@ -211,10 +211,10 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "meterKey": "mudari",
     "poet": "الأبيوردي",
     "title": "بدا لي على الكثيب بنعمان",
-    "sadr": "بَدَا لِي عَلَى الْكَثِيبِ بِنُعْمَانَ مَا يَرُوعُ",
-    "ajuz": "رَعَابِيبُ مِنْ نُمَيْرٍ جَلَابِيبُهَا تَضُوعُ",
-    "sourceTitle": "ديوان الأبيوردي — ميزان العرب",
-    "sourceUrl": "https://mizanalarab.com/poem/2225"
+    "sadr": "بَدَا لِي عَلَى الْكَثِيبِ",
+    "ajuz": "بِنَعْمَانَ مَا يَرُوعُ",
+    "sourceTitle": "ديوان الأبيوردي — شبكة المدارس",
+    "sourceUrl": "https://madarisweb.com/ar/deewan/poem/58030"
   },
   {
     "id": "muqtadab-abu-nuwas",
@@ -224,7 +224,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "sadr": "حَامِلُ الْهَوَى تَعِبُ",
     "ajuz": "يَسْتَخِفُّهُ الطَّرَبُ",
     "sourceTitle": "الموسوعة الشعرية — دائرة الثقافة والسياحة",
-    "sourceUrl": "https://poetry.dct.gov.ae/poems/3383-%D8%AD%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%87%D9%88%D9%89-%D8%AA%D8%B9%D8%A8"
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/3383-%D8%AD%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%87%D9%88%D9%89-%D8%AA%D8%B9%D8%A8",
+    "note": "الشاهد منسوب إلى أبي نواس في الموسوعة الشعرية. ناقش بعض الباحثين نسبة بعض الشواهد المقتضبية؛ لذلك لا يُعتمد وحده لتقرير قاعدة عروضية."
   },
   {
     "id": "mujtath-ibn-layun",
@@ -243,8 +244,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "مضيت وخلّفتني للأسى",
     "sadr": "مَضَيْتَ وَخَلَّفْتَنِي لِلْأَسَى",
     "ajuz": "عَدِيمَ الْعَزَاءِ فَقِيدَ الْأُسَى",
-    "sourceTitle": "ديوان الصنوبري — ميزان العرب",
-    "sourceUrl": "https://mizanalarab.com/poem/75252"
+    "sourceTitle": "ديوان الصنوبري — الديوان",
+    "sourceUrl": "https://www.aldiwan.net/poem73203.html"
   },
   {
     "id": "mutadarik-alhusri",
@@ -253,8 +254,8 @@ export const PROSODY_GAME_WITNESS_CATALOG = Object.freeze([
     "title": "يا ليل الصب متى غده",
     "sadr": "يَا لَيْلَ الصَّبِّ مَتَى غَدُهُ",
     "ajuz": "أَقِيَامُ السَّاعَةِ مَوْعِدُهُ",
-    "sourceTitle": "ديوان الحصري القيرواني — الديوان",
-    "sourceUrl": "https://www.aldiwan.net/poem77117.html",
+    "sourceTitle": "ديوان الحصري القيرواني — الموسوعة الشعرية",
+    "sourceUrl": "https://poetry.dct.gov.ae/poems/43920-%D9%8A%D8%A7-%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B5%D8%A8-%D9%85%D8%AA%D9%89-%D8%BA%D8%AF%D9%87",
     "note": "شاهد مشهور في المتدارك المخْبون، وتذكره بعض المراجع في باب الخبب؛ يظل هنا شاهدًا تعليميًا ولا يغيّر قواعد البحر."
   }
 ].map(item => Object.freeze(item)));
