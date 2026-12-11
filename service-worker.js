@@ -1,4 +1,4 @@
-/* v526 corrects RTL symbol order and responsive symbol overflow in prosody surfaces.
+/* v527 refreshes the complete RTL symbol order and responsive overflow refinement in prosody surfaces.
  * v525 refreshes the shared prosody symbol renderer after final matrix legend normalization to the offline app shell.
  * v522 introduced scroll-position preservation for matrix letter entry.
  * v521 refreshed the Arabic keyboard, direct letter entry and batch mode in the prosody matrix.
@@ -111,7 +111,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v526';
+const CACHE_NAME='anwar-shell-2026-12-11-v527';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
