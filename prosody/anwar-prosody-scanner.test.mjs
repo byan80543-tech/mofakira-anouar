@@ -1362,3 +1362,24 @@ test("صور لفظ الجلالة غير المشكولة بالشدة والأ
   assert.equal(conjunctionAndLam.ready, true, JSON.stringify(conjunctionAndLam.issues));
   assert.equal(conjunctionAndLam.pattern, "110101");
 });
+
+
+test("الاستثناء في الشدة غير المشكلة خاص بلامي لفظ الجلالة", () => {
+  const allahPlain = scanHemistich("اللهُ", { pauseAtEnd: false });
+  const allahMarked = scanHemistich("اللّٰهُ", { pauseAtEnd: false });
+  assert.equal(allahPlain.ready, true, JSON.stringify(allahPlain.issues));
+  assert.equal(allahMarked.ready, true, JSON.stringify(allahMarked.issues));
+  assert.equal(allahPlain.pattern, "10101");
+  assert.equal(allahMarked.pattern, allahPlain.pattern);
+  assert.deepEqual(
+    allahMarked.trace.filter(unit => unit.reason.startsWith("allah-lam-")).map(unit => unit.bit),
+    ["0", "1"]
+  );
+
+  const ordinary = scanHemistich("بّ", { pauseAtEnd: false });
+  assert.equal(ordinary.ready, false);
+  assert.ok(ordinary.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ب"));
+  const ordinaryVocalized = scanHemistich("بَّ", { pauseAtEnd: false });
+  assert.equal(ordinaryVocalized.ready, true, JSON.stringify(ordinaryVocalized.issues));
+  assert.equal(ordinaryVocalized.pattern, "01");
+});
