@@ -151,7 +151,7 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.doesNotMatch(ui, /liveMeterSelect|liveWeightStatus|populateLiveMeterSelect/u);
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
-  assert.ok(ui.includes('node.dataset.recent = "true"'));
+  assert.ok(!ui.includes('node.dataset.recent = "true"'), "the live strip no longer pulses on every keystroke");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
   assert.ok(html.includes("@keyframes live-zero-arrive"));
   assert.ok(html.includes("prefers-reduced-motion:reduce"));
