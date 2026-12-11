@@ -248,7 +248,15 @@ export function buildLetterScansion(hemistichAnalysis) {
             ? "01"
             : phoneticBits;
         const displayText = tanweenMark
-          ? cluster.letter + cluster.marks.map(mark => mark === tanweenMark ? TANWEEN_VOWELS.get(mark) : mark).join("")
+          ? (() => {
+            const displayMarks = cluster.marks.map(mark => mark === tanweenMark ? TANWEEN_VOWELS.get(mark) : mark);
+            const shaddaIndex = displayMarks.indexOf("\u0651");
+            const vowelIndex = displayMarks.findIndex(mark => SHORT_VOWELS.has(mark));
+            if (shaddaIndex >= 0 && vowelIndex >= 0 && shaddaIndex > vowelIndex) {
+              [displayMarks[shaddaIndex], displayMarks[vowelIndex]] = [displayMarks[vowelIndex], displayMarks[shaddaIndex]];
+            }
+            return cluster.letter + displayMarks.join("");
+          })()
           : cluster.text;
         const letterToken = {
           text: displayText,
