@@ -8,11 +8,11 @@ import {
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
-test("numeric jigsaw patterns are visually reversed for Arabic without mutating canonical data", () => {
+test("numeric jigsaw patterns preserve canonical order for the shared RTL symbol row", () => {
   const canonical = "1010110";
-  assert.equal(formatJigsawPatternForArabic(canonical), "0110101");
+  assert.equal(formatJigsawPatternForArabic(canonical), "1010110");
   assert.equal(canonical, "1010110");
-  assert.equal(formatJigsawPatternForArabic("1110"), "0111");
+  assert.equal(formatJigsawPatternForArabic("1110"), "1110");
 });
 
 test("jigsaw board tracks and binary pattern tiles use right-to-left presentation", async () => {
