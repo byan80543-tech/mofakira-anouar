@@ -6,6 +6,7 @@ export function normalizeProsodySymbol(value) {
   const symbol = String(value ?? "").trim();
   if (symbol === "1" || symbol === "/" || symbol === "١") return "/";
   if (symbol === "0" || symbol === "o" || symbol === "O" || symbol === "٠") return "0";
+  if (symbol === "—" || symbol === "–" || symbol === "−") return "—";
   return "؟";
 }
 
@@ -20,6 +21,7 @@ export function prosodySymbolState(value) {
   const symbol = normalizeProsodySymbol(value);
   if (symbol === "/") return "is-moving";
   if (symbol === "0") return "is-still";
+  if (symbol === "—") return "is-silent";
   return "is-unknown";
 }
 
@@ -37,7 +39,10 @@ export function createProsodySymbolRow(pattern, className = "", options = {}) {
     cell.className = ["prosody-game-symbol", prosodySymbolState(symbol), error ? "is-error" : ""]
       .filter(Boolean).join(" ");
     cell.textContent = symbol;
-    cell.setAttribute("aria-label", symbol === "/" ? "متحرك" : symbol === "0" ? "ساكن" : "موضع غير محسوم");
+    cell.setAttribute("aria-label", symbol === "/" ? "متحرك"
+      : symbol === "0" ? "ساكن"
+        : symbol === "—" ? "حرف مكتوب لا ينطق"
+          : "موضع غير محسوم");
     row.append(cell);
   });
   return row;
