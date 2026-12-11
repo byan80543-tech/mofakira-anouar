@@ -875,7 +875,12 @@ export function mountProsodyMatrix(root) {
       prepareFoot(); render(); return;
     }
     if (target.dataset.matrixMeterSlot !== undefined) {
-      state.meterActiveSlot = Number(target.dataset.matrixMeterSlot);
+      const selectedSlot = Number(target.dataset.matrixMeterSlot);
+      if (state.meterPendingShadda && selectedSlot !== state.meterPendingShadda.slotIndex) {
+        state.feedback = "أكمل حركة الحرف المشدد قبل الانتقال إلى خانة أخرى.";
+        render(); return;
+      }
+      state.meterActiveSlot = selectedSlot;
       invalidateSolvedMeter();
       state.meterKeyboardOpen = true;  state.feedback = "";
       render({ scrollToKeyboard: true }); return;
