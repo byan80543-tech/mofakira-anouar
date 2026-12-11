@@ -17,20 +17,20 @@ test("لكل سؤال إجابة صحيحة وخيارات ونمط صوتي ص�
   for (const item of PROSODY_QUIZ_QUESTIONS) {
     assert.ok(item.options.some(candidate => candidate.value === item.correct),"السؤال "+item.id);
     assert.ok(item.rhythm.length > 0);
-    assert.ok(item.rhythm.every(symbol => symbol === "/" || symbol === "o"));
+    assert.ok(item.rhythm.every(symbol => symbol === "/" || symbol === "0"));
   }
 });
 test("التفعيلات الخمس لها الأنماط المقررة", () => {
   assert.deepEqual(PROSODY_QUIZ_QUESTIONS.slice(15).map(item => item.rhythm),[
-    ["/","/","o","/","o"],
-    ["/","o","/","/","o","/","o"],
-    ["/","o","/","o","/","/","o"],
-    ["/","/","/","o","/","/","o"],
-    ["/","/","o","/","/","/","o"]
+    ["/","/","0","/","0"],
+    ["/","0","/","/","0","/","0"],
+    ["/","0","/","0","/","/","0"],
+    ["/","/","/","0","/","/","0"],
+    ["/","/","0","/","/","/","0"]
   ]);
 });
 test("الفاصلة الكبرى أربعة متحركات يليها ساكن", () => {
-  assert.deepEqual(PROSODY_QUIZ_QUESTIONS[14].rhythm,["/","/","/","/","o"]);
+  assert.deepEqual(PROSODY_QUIZ_QUESTIONS[14].rhythm,["/","/","/","/","0"]);
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
@@ -68,9 +68,9 @@ test("كل تركيب هندسي يساوي تسلسل أجزائه العروض
   const fasilaSughra=PROSODY_GAME_COMPONENTS.find(item=>item.id==="fasila-sughra");
   const fasilaKubra=PROSODY_GAME_COMPONENTS.find(item=>item.id==="fasila-kubra");
   assert.equal(fasilaSughra.family,"فاصلة");
-  assert.deepEqual(fasilaSughra.pattern,["/","/","/","o"]);
+  assert.deepEqual(fasilaSughra.pattern,["/","/","/","0"]);
   assert.equal(fasilaKubra.family,"فاصلة");
-  assert.deepEqual(fasilaKubra.pattern,["/","/","/","/","o"]);
+  assert.deepEqual(fasilaKubra.pattern,["/","/","/","/","0"]);
   assert.equal(PROSODY_GAME_BUILD_CHALLENGES.length,6);
   for (const challenge of PROSODY_GAME_BUILD_CHALLENGES) {
     const composed=challenge.order.flatMap(id=>{
@@ -113,7 +113,7 @@ test("شبكة الشواهد تعرض شاهداً قديماً موثقاً ل
       const pattern = basitFinal ? "1110" : foot.pattern;
       return {
         name: basitFinal ? "فَعِلُنْ" : foot.name,
-        pattern: Array.from(pattern, bit => bit === "1" ? "/" : "o").join("")
+        pattern: Array.from(pattern, bit => bit === "1" ? "/" : "0").join("")
       };
     });
 
@@ -124,7 +124,7 @@ test("شبكة الشواهد تعرض شاهداً قديماً موثقاً ل
         hemistich.feet.map(foot => ({ name: foot.name, pattern: foot.pattern.join("") })),
         expectedFeet
       );
-      assert.ok(hemistich.feet.every(foot => foot.pattern.every(symbol => symbol === "/" || symbol === "o")));
+      assert.ok(hemistich.feet.every(foot => foot.pattern.every(symbol => symbol === "/" || symbol === "0")));
     }
   }
   for (const hemistich of PROSODY_GAME_VERSES.find(item => item.meterKey === "mudari").hemistichs) {
@@ -152,8 +152,8 @@ test("زر التالي ينتقل إلى شاهد وبحر آخر ويبدأ ا
 test("ترتيب الرموز في شبكة الشواهد وشريط الرموز يبدأ من اليمين العربي", async () => {
   const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.match(source, /row\.dir="rtl"/u);
-  assert.match(source, /n\["quiz-rhythm"\]\.dir="rtl"/u);
+  assert.match(source, /createProsodySymbolRow\(pattern,className\)/u);
+  assert.match(source, /n\["quiz-rhythm"\]\.dir="rtl"/u);\n  assert.match(source, /createProsodySymbolRow\(item\.rhythm,"prosody-quiz-rhythm"\)/u);
   assert.match(html, /\.prosody-game-symbols\{[^}]*direction:rtl/u);
   assert.match(html, /\.prosody-game-verse-cells\{[^}]*direction:rtl/u);
   assert.match(html, /\.scansion\{[^}]*direction:rtl/u);
@@ -175,7 +175,7 @@ test("أحكام الصح والخطأ بيانات مستقلة ذات عبار
     assert.ok(item.statement && item.explanation,"العبارة والتعليل للسؤال "+item.id);
     assert.ok(item.correct==="true"||item.correct==="false");
     assert.ok(item.rhythm.length>0);
-    assert.ok(item.rhythm.every(symbol=>symbol==="/"||symbol==="o"));
+    assert.ok(item.rhythm.every(symbol=>symbol==="/"||symbol==="0"));
   }
   assert.equal(PROSODY_GAME_TRUE_FALSE[5].correct,"true");
   assert.equal(PROSODY_GAME_TRUE_FALSE[6].correct,"true");
