@@ -6,7 +6,9 @@ import {
   createMatrixTokenDeck,
   formatMatrixPatternForArabic,
   getMatrixFootChallenges,
-  getMatrixMeterChallenges
+  getMatrixMeterChallenges,
+  getMatrixMeterCampaignProgress,
+  getMatrixMeterScansionLines
 } from "./anwar-prosody-matrix.js";
 import {
   METER_CADENCE_MATRIX,
@@ -126,4 +128,44 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
   const basitTami = METER_CADENCE_MATRIX.basit.forms.find(form => form.form === "تام");
   assert.ok(basitTami.arud.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
   assert.ok(basitTami.darb.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
+});
+
+test("تقدم تحدي البحور متسلسل ولا يعيد المتعلم إلى البحر الأول بعد إتمام المراحل", () => {
+  const meters = getMatrixMeterChallenges();
+  const empty = getMatrixMeterCampaignProgress(meters, new Set());
+  assert.deepEqual(empty, {
+    completedCount: 0,
+    totalCount: 16,
+    nextMeterIndex: 0,
+    isComplete: false
+  });
+
+  const partialKeys = new Set(meters.slice(0, 9).map(item => item.key));
+  const partial = getMatrixMeterCampaignProgress(meters, partialKeys);
+  assert.equal(partial.completedCount, 9);
+  assert.equal(partial.totalCount, 16);
+  assert.equal(partial.nextMeterIndex, 9);
+  assert.equal(partial.isComplete, false);
+
+  const complete = getMatrixMeterCampaignProgress(meters, new Set(meters.map(item => item.key)));
+  assert.equal(complete.completedCount, 16);
+  assert.equal(complete.nextMeterIndex, -1);
+  assert.equal(complete.isComplete, true);
+});
+
+test("التقطيع النهائي يعرض الصدر والعجز كسطرين مستقلين وبترتيب الرموز العربي", () => {
+  const basit = getMatrixMeterChallenges().find(item => item.key === "basit");
+  const lines = getMatrixMeterScansionLines(basit);
+  assert.deepEqual(lines.map(line => line.label), ["الصدر", "العجز"]);
+  assert.equal(lines[0].pattern, "0111 · 0110101 · 01101 · 0110101");
+  assert.equal(lines[1].pattern, "0111 · 0110101 · 01101 · 0110101");
+});
+
+test("مرحلة البحور لا تتيح الانتقال الدائري وتلغي اعتماد المستوى عند تعديل الحل", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /state\.meterCompletedKeys\.add\(item\.key\)/u);
+  assert.match(source, /state\.meterCompletedKeys\.delete\(item\.key\)/u);
+  assert.match(source, /state\.meterCampaignComplete = true/u);
+  assert.match(source, /matrixRestartMeters/u);
+  assert.doesNotMatch(source, /state\.meterIndex\s*=\s*\(state\.meterIndex\s*\+\s*1\)\s*%\s*meters\.length/u);
 });
