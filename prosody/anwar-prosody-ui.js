@@ -437,7 +437,7 @@ function closeProsodyFocus() {
   restoreProsodyFocusTarget();
 }
 
-function syncPoemInput() {function syncPoemInput() {
+function syncPoemInput() {
   const parsed = parsePoemText(poemText.value);
   return parsed;
 }
@@ -1066,7 +1066,6 @@ prosodyFocusDialog?.addEventListener("keydown", event => {
     closeProsodyFocus();
   }
 });
-renderMeterLibrary();
 renderMeterLibrary();
 resizePoemInput();
 renderLiveDraft();

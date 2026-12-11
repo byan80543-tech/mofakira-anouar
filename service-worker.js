@@ -125,8 +125,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v544 fixes live symbol-track clipping and adds frame-triggered full-screen prosody focus view. */
-const CACHE_NAME='anwar-shell-2026-12-11-v544';
+/* v545 refreshes the app shell after finalizing the prosody focus-view controller. */
+const CACHE_NAME='anwar-shell-2026-12-11-v545';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
