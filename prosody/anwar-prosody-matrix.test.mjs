@@ -6,7 +6,11 @@ import {
   createMatrixTokenDeck,
   formatMatrixPatternForArabic,
   getMatrixFootChallenges,
-  getMatrixMeterChallenges
+  getMatrixMeterChallenges,
+  getMatrixMeterCampaignProgress,
+  getMatrixMeterScansionLines,
+  getMatrixFootLetterUnits,
+  getMatrixMeterLetterGroups
 } from "./anwar-prosody-matrix.js";
 import {
   METER_CADENCE_MATRIX,
@@ -43,11 +47,12 @@ test("لا تختزل الشدة في رمز واحد داخل لوحة الحر
 
 test("تركيب البحور يعرض الصدر والعجز ويتحقق من نهايتيهما مستقلتين", async () => {
   const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
-  assert.match(source, /item\.sadrFeet\.map/u);
-  assert.match(source, /item\.ajuzFeet\.map/u);
+  assert.match(source, /getMatrixMeterLetterGroups\(item\)/u);
+  assert.match(source, /foot\.units\.forEach/u);
+  assert.match(source, /piece\.glyph === unit\.glyph/u);
+  assert.match(source, /piece\.symbol === unit\.symbol/u);
+  assert.match(source, /matrix-meter-letter-slot/u);
   assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
-  assert.match(source, /piece\.pattern === foot\.pattern/u);
-  assert.match(source, /piece\.name === foot\.name/u);
 });
 
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
@@ -126,4 +131,72 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
   const basitTami = METER_CADENCE_MATRIX.basit.forms.find(form => form.form === "تام");
   assert.ok(basitTami.arud.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
   assert.ok(basitTami.darb.some(item => item.rule === "الخبن" && item.output === "فَعِلُن"));
+});
+
+test("تقدم تحدي البحور متسلسل ولا يعيد المتعلم إلى البحر الأول بعد إتمام المراحل", () => {
+  const meters = getMatrixMeterChallenges();
+  const empty = getMatrixMeterCampaignProgress(meters, new Set());
+  assert.deepEqual(empty, {
+    completedCount: 0,
+    totalCount: 16,
+    nextMeterIndex: 0,
+    isComplete: false
+  });
+
+  const partialKeys = new Set(meters.slice(0, 9).map(item => item.key));
+  const partial = getMatrixMeterCampaignProgress(meters, partialKeys);
+  assert.equal(partial.completedCount, 9);
+  assert.equal(partial.totalCount, 16);
+  assert.equal(partial.nextMeterIndex, 9);
+  assert.equal(partial.isComplete, false);
+
+  const complete = getMatrixMeterCampaignProgress(meters, new Set(meters.map(item => item.key)));
+  assert.equal(complete.completedCount, 16);
+  assert.equal(complete.nextMeterIndex, -1);
+  assert.equal(complete.isComplete, true);
+});
+
+test("التقطيع النهائي يعرض الصدر والعجز كسطرين مستقلين وبترتيب الرموز العربي", () => {
+  const basit = getMatrixMeterChallenges().find(item => item.key === "basit");
+  const lines = getMatrixMeterScansionLines(basit);
+  assert.deepEqual(lines.map(line => line.label), ["الصدر", "العجز"]);
+  assert.equal(lines[0].pattern, "0111 · 0110101 · 01101 · 0110101");
+  assert.equal(lines[1].pattern, "0111 · 0110101 · 01101 · 0110101");
+});
+
+test("مرحلة البحور لا تتيح الانتقال الدائري وتلغي اعتماد المستوى عند تعديل الحل", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /state\.meterCompletedKeys\.add\(item\.key\)/u);
+  assert.match(source, /state\.meterCompletedKeys\.delete\(item\.key\)/u);
+  assert.match(source, /state\.meterCampaignComplete = true/u);
+  assert.match(source, /matrixRestartMeters/u);
+  assert.doesNotMatch(source, /state\.meterIndex\s*=\s*\(state\.meterIndex\s*\+\s*1\)\s*%\s*meters\.length/u);
+});
+
+test("كل تفعيلة في البحور الستة عشر تُبنى من وحدات حروف يطابق مجموعها نمط الحركة والسكون", () => {
+  for (const meter of getMatrixMeterChallenges()) {
+    const sides = getMatrixMeterLetterGroups(meter);
+    assert.deepEqual(sides.map(side => side.key), ["sadr", "ajuz"]);
+    for (const side of sides) {
+      assert.equal(side.feet.length, meter.feet.length, meter.name + " " + side.label);
+      for (const foot of side.feet) {
+        const units = getMatrixFootLetterUnits(foot);
+        assert.ok(units.length > 0, meter.name + " " + foot.name);
+        assert.equal(units.map(unit => unit.symbol).join(""), foot.pattern,
+          meter.name + " " + foot.name + " must preserve its exact pattern");
+        assert.ok(units.every(unit => unit.glyph && (unit.symbol === "1" || unit.symbol === "0")));
+      }
+    }
+  }
+});
+
+test("خاتمة البسيط المخبونة تُفكك إلى فَعِلُنْ لا فاعلن", () => {
+  const basit = getMatrixMeterChallenges().find(item => item.key === "basit");
+  for (const side of getMatrixMeterLetterGroups(basit)) {
+    const ending = side.feet.at(-1);
+    assert.equal(ending.name, "فَعِلُنْ");
+    assert.deepEqual(ending.units.map(unit => [unit.glyph, unit.symbol]), [
+      ["فَ","1"],["عِ","1"],["لُ","1"],["نْ","0"]
+    ]);
+  }
 });
