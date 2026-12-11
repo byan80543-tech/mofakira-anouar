@@ -172,8 +172,10 @@ test("التقطيع النهائي يعرض الصدر والعجز كسطري�
   const basit = getMatrixMeterChallenges().find(item => item.key === "basit");
   const lines = getMatrixMeterScansionLines(basit);
   assert.deepEqual(lines.map(line => line.label), ["الصدر", "العجز"]);
-  assert.equal(lines[0].pattern, "0111 · 0110101 · 01101 · 0110101");
-  assert.equal(lines[1].pattern, "0111 · 0110101 · 01101 · 0110101");
+  assert.equal(lines[0].pattern, basit.sadrFeet.map(foot => foot.pattern).join(" · "));
+  assert.equal(lines[1].pattern, basit.ajuzFeet.map(foot => foot.pattern).join(" · "));
+  assert.equal(lines[0].pattern, "1010110 · 10110 · 1010110 · 1110");
+  assert.equal(lines[1].pattern, "1010110 · 10110 · 1010110 · 1110");
 });
 
 test("مرحلة البحور لا تتيح الانتقال الدائري وتلغي اعتماد المستوى عند تعديل الحل", async () => {
