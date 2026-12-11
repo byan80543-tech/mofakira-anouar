@@ -159,7 +159,7 @@ test("ترتيب الرموز في شبكة الشواهد وشريط الرمو
   assert.match(html, /\.scansion\{[^}]*direction:rtl/u);
   const ui = await readFile(new URL("anwar-prosody-ui.js", import.meta.url), "utf8");
   assert.match(ui, /line\.dir = "rtl"/u);
-  assert.match(ui, /Array\.from\(bits\)\.reverse\(\)\.join\("\"\)\)/u);
+  assert.match(ui, /Array\.from\(bits\)\.reverse\(\)\.join\("\\"\)/u);
 });
 test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة الدراسة ولا تنسب قواعد للكتب غير المدروسة", () => {
   const sourceIds=PROSODY_GAME_SOURCES.map(item=>item.id);
