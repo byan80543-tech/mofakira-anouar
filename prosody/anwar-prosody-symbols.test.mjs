@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import {
   normalizeProsodySymbol,
   normalizeProsodyPattern,
-  prosodySymbolState
+  prosodySymbolState,
+  createProsodySymbolRow
 } from "./anwar-prosody-symbols.js";
 
 test("كل قيم الحركة والسكون تطبع بالشرطة المائلة والصفر", () => {
@@ -43,7 +44,35 @@ test("المكوّن المشترك هو مرجع العرض في المحلل �
     "anwar-prosody-jigsaw.js"
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
-    assert.match(source, /createProsodySymbolRow/u, file);
-    assert.match(source, /anwar-prosody-symbols\.js\?v=20261211-unified-symbol-identity/u, file);
+    assert.ok(source.includes("createProsodySymbolRow("), file);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), file);
+  }
+});
+
+test("المكوّن يخرج الصفوف نفسها من الصفر والشرطة وبالحجم المرئي الموحد", () => {
+  const originalDocument = globalThis.document;
+  const createElement = () => ({
+    className: "",
+    textContent: "",
+    dir: "",
+    children: [],
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    append(child) { this.children.push(child); }
+  });
+  globalThis.document = { createElement };
+  try {
+    const row = createProsodySymbolRow(["1", "o", "0", "/"]);
+    assert.equal(row.dir, "rtl");
+    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/"]);
+    assert.deepEqual(row.children.map(cell => cell.className), [
+      "prosody-game-symbol is-moving",
+      "prosody-game-symbol is-still",
+      "prosody-game-symbol is-still",
+      "prosody-game-symbol is-moving"
+    ]);
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
   }
 });
