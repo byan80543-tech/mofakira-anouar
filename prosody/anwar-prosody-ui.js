@@ -20,6 +20,8 @@ const scanButton = document.querySelector("#scan-poem");
 const meterButton = document.querySelector("#meter-hint");
 const autoDetection = document.querySelector("#auto-detect");
 const liveMeterSelect = document.querySelector("#live-meter-select");
+const liveWeightPanel = document.querySelector("#live-weight-panel");
+const liveWeightTitle = document.querySelector("#live-weight-title");
 const liveSadrTrack = document.querySelector("#live-sadr-track");
 const liveAjuzTrack = document.querySelector("#live-ajuz-track");
 const liveWeightStatus = document.querySelector("#live-weight-status");
@@ -28,12 +30,12 @@ const meterLibraryToggle = document.querySelector("#meter-library-toggle");
 const analysisOutput = document.querySelector("#analysis-output");
 
 function setMeterLibraryExpanded(expanded, scrollToPanel = false) {
-  if (!meterLibraryDrawer || !meterLibraryToggle) return;
+  if (!meterLibraryDrawer) return;
   meterLibraryDrawer.hidden = !expanded;
-  meterLibraryToggle.setAttribute("aria-expanded", String(expanded));
-  meterLibraryToggle.setAttribute("aria-label",
+  meterLibraryToggle?.setAttribute("aria-expanded", String(expanded));
+  meterLibraryToggle?.setAttribute("aria-label",
     expanded ? "إخفاء موسوعة البحور الستة عشر" : "فتح موسوعة البحور الستة عشر");
-  meterLibraryToggle.title = expanded ? "إخفاء موسوعة البحور الستة عشر" : "فتح موسوعة البحور الستة عشر";
+  if (meterLibraryToggle) meterLibraryToggle.title = expanded ? "إخفاء موسوعة البحور الستة عشر" : "فتح موسوعة البحور الستة عشر";
   if (scrollToPanel && expanded) meterLibraryDrawer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -345,13 +347,14 @@ function liveDraftHalves() {
 
 function renderLiveDraft() {
   lastLiveReport = null;
+  const hasText = Boolean(poemText.value.trim());
+  if (liveWeightPanel) liveWeightPanel.hidden = !hasText;
+  if (liveWeightTitle) liveWeightTitle.textContent = hasText ? "ترجمة البيت" : "وزن البيت";
   const draft = liveDraftHalves();
   renderLiveHalf(liveSadrTrack, scanHemistich(draft.sadr, { pauseAtEnd: false }));
   renderLiveHalf(liveAjuzTrack, scanHemistich(draft.ajuz, { pauseAtEnd: false }));
   if (liveWeightStatus) {
-    liveWeightStatus.textContent = poemText.value.trim()
-      ? "تُعرض الحركات المعلومة؛ ويُستكمل الضبط محليًا بعد توقف الكتابة."
-      : "1 متحرك · 0 ساكن · ؟ يحتاج إلى ضبط";
+    liveWeightStatus.textContent = hasText ? "قيد الضبط" : "—";
   }
 }
 
@@ -361,7 +364,7 @@ async function renderPartialLiveWeight(sequence) {
     renderLiveDraft();
     return;
   }
-  if (liveWeightStatus) liveWeightStatus.textContent = "جارٍ استكمال الحركات من التشكيل المحلي…";
+  if (liveWeightStatus) liveWeightStatus.textContent = "قيد الضبط";
   let task = null;
   try {
     // Serialize partial previews with the full analyzer: mobile ONNX inference
@@ -380,13 +383,8 @@ async function renderPartialLiveWeight(sequence) {
     renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }));
     renderLiveHalf(liveAjuzTrack, scanHemistich(ajuzText, { pauseAtEnd: false }));
     if (!liveWeightStatus) return;
-    if (suggestion?.changed) {
-      liveWeightStatus.textContent = "تظهر الرموز وفق تشكيل محلي أولي مقترح؛ النص الأصلي لم يتغير.";
-    } else if (suggestion?.status === "unavailable" || suggestion?.status === "partial") {
-      liveWeightStatus.textContent = "بعض الحروف تحتاج إلى ضبط؛ تظهر علامة ؟ حيث لم تثبت الحركة.";
-    } else {
-      liveWeightStatus.textContent = "تُعرض الرموز الصوتية المتاحة؛ يكتمل فحص البحر بعد إدخال الشطرين.";
-    }
+    liveWeightStatus.textContent = suggestion?.status === "unavailable" || suggestion?.status === "partial"
+      ? "يحتاج ضبطًا" : "قيد الوزن";
   } catch {
     if (sequence === analysisSequence) renderLiveDraft();
   } finally {
@@ -402,30 +400,28 @@ function updateLiveWeightFromReport(report) {
     renderLiveDraft();
     return;
   }
+  if (liveWeightPanel) liveWeightPanel.hidden = false;
   const display = prepareMeterDisplayAnalysis(analysis, report.meterKey);
   const criticalReview = display.reasoning?.criticalReview;
   renderLiveHalf(liveSadrTrack, display.sadr, criticalReview, "الصدر");
   renderLiveHalf(liveAjuzTrack, display.ajuz, criticalReview, "العجز");
 
-  if (!liveWeightStatus) return;
   const selectedKey = liveMeterSelect?.value || "auto";
-  if (selectedKey === "auto") {
-    liveWeightStatus.textContent = item.vocalization?.usedForAnalysis && item.vocalization?.changed
-      ? "ظهرت الرموز وفق تشكيل محلي مقترح؛ النص الأصلي لم يتغير."
-      : "تُعرض الرموز وفق الضبط المتاح؛ الحكم النهائي في نتيجة التحليل.";
-    return;
-  }
-  const selectedMeter = METER_CATALOG.find(meter => meter.key === selectedKey);
-  const matched = (analysis.candidates || []).some(candidate => candidate.key === selectedKey);
+  const selectedMeter = selectedKey === "auto"
+    ? METER_CATALOG.find(meter => meter.key === report.meterKey)
+    : METER_CATALOG.find(meter => meter.key === selectedKey);
+  const comparisonKey = selectedKey === "auto" ? report.meterKey : selectedKey;
+  const matched = Boolean(comparisonKey
+    && (analysis.candidates || []).some(candidate => candidate.key === comparisonKey));
   const ready = Boolean(analysis.sadr?.ready && analysis.ajuz?.ready);
-  const label = selectedMeter?.name || "البحر المختار";
-  if (matched) {
-    liveWeightStatus.textContent = "توافق أولي مع " + label + "؛ راجع نتيجة التحليل للتثبت من الصورة.";
-  } else if (ready) {
-    liveWeightStatus.textContent = "لم تسجل مطابقة مع " + label + " في هذا البيت؛ لا يُحكم بالكسر من المؤشر وحده.";
-  } else {
-    liveWeightStatus.textContent = "يستكمل المحرك ضبط الحروف قبل مقارنة " + label + ".";
+  const status = criticalReview?.status === "confirmed-break"
+    ? "يحتاج مراجعة"
+    : matched ? "سليم" : ready ? "غير مطابق" : "قيد الضبط";
+  if (liveWeightTitle) {
+    const name = selectedMeter?.name || report.meter;
+    liveWeightTitle.textContent = name ? "بحر " + name : "لم يتحدد البحر";
   }
+  if (liveWeightStatus) liveWeightStatus.textContent = status;
 }
 
 function syncPoemInput() {
