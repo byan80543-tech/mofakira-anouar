@@ -264,7 +264,7 @@ export function mountProsodyMatrix(root) {
     meterIndex: 0,
     meterGuideIndex: 0,
     meterBank: [], meterGroups: [], meterDraft: [],
-    meterActiveSlot: 0, meterKeyboardOpen: false, meterActiveMark: "fatha" 
+    meterActiveSlot: 0, meterKeyboardOpen: false, meterActiveMark: "fatha",
     meterInputMode: "direct", meterBatch: [], meterBatchHistory: [],
     meterUndoStack: [], meterPieceSequence: 0, meterSolved: false,
     meterCompletedKeys: new Set(),
