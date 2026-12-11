@@ -338,13 +338,13 @@
     .matrix-token.is-correct{border-color:#77aa89;background:#edf7ef;color:#286344}
     .matrix-token.is-wrong{border-color:#d58f8f;background:#fff1ef;color:#9a3d3d}
     .matrix-token-letter{display:block;min-width:0;line-height:1.85;padding:2px 2px 6px;font-size:1.12rem;white-space:nowrap;overflow:visible}
-    .matrix-token-result{position:static;display:block;align-self:end;line-height:1;color:#71867a;font:800 .62rem/1 ui-monospace,monospace}
+    .matrix-token-result{position:static;display:flex;align-self:end;justify-content:center;line-height:1;color:#71867a;font:800 .62rem/1 ui-monospace,monospace}
+    .matrix-token-result-row{justify-content:center;overflow:visible}
     .matrix-answer-dock{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-width:0;min-height:86px;padding:11px 13px;border:1px solid #dce7df;border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(29,65,48,.045);overflow:hidden}
     .matrix-selected-letter{min-width:54px;display:grid;place-items:center;padding:4px 2px 9px;line-height:1.8;color:#1d4c39;font-size:1.7rem}
     .matrix-answer-choices{display:flex;gap:9px}
-    .matrix-answer-key{width:58px;height:48px;border:1.5px solid;border-radius:11px;background:#fff;font-size:1.25rem;font-weight:900}
-    .matrix-answer-key.is-moving{border-color:#c9ad6c;background:#fbf5e8;color:#795e24}
-    .matrix-answer-key.is-still{border-color:#8eb7a8;background:#edf7f3;color:#28644e}
+    .matrix-answer-key{display:grid;place-items:center;width:58px;height:48px;padding:0;border:0;border-radius:11px;background:transparent}
+    .matrix-answer-key .prosody-game-symbols{overflow:visible}
     .matrix-explain{display:grid;gap:6px;min-width:0;align-content:start}
     .matrix-why{color:#355d48;font-size:.84rem}
     .matrix-why-copy{margin:0;color:#5e7568;font-size:.78rem;line-height:1.75}
@@ -366,10 +366,11 @@
     .matrix-build-slots{display:flex;gap:6px;direction:rtl;flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:4px 5px 8px}
     .matrix-build-slot{width:clamp(38px,5.5vw,58px);height:clamp(42px,6vw,60px);border:1px dashed #b9cbbf;border-radius:10px;background:#fff;color:#75877d;font:900 1.1rem ui-monospace,monospace}
     .matrix-build-slot.is-filled{border-style:solid;border-color:#84ae91;background:#eff7f0;color:#295e42}
+    .matrix-symbol-build-slot.is-filled{border:0;background:transparent;color:inherit}
+    .matrix-symbol-build-slot.is-filled .prosody-game-symbols{overflow:visible}
     .matrix-piece-bank{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;min-height:54px;padding:10px;border:1px solid #e4ebe5;border-radius:13px;background:#f8fbf8}
-    .matrix-piece{width:45px;height:42px;border:1px solid #dce7df;border-radius:9px;background:#fff;font:900 1rem ui-monospace,monospace}
-    .matrix-piece.is-moving{color:#795e24;border-color:#c9ad6c;background:#fbf5e8}
-    .matrix-piece.is-still{color:#28644e;border-color:#8eb7a8;background:#edf7f3}
+    .matrix-piece{display:grid;place-items:center;width:45px;height:42px;padding:0;border:0;border-radius:9px;background:transparent;font:900 1rem ui-monospace,monospace}
+    .matrix-piece .prosody-game-symbols{overflow:visible}
     .matrix-piece.is-selected,.matrix-meter-piece.is-selected{outline:2px solid #b8954c;outline-offset:2px}
     .matrix-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
     .matrix-feedback{margin:0;color:#65796d;font-size:.8rem;text-align:center}
