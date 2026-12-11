@@ -125,8 +125,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v554 aligns written phonetic letters one-to-one with symbols and separates the tanween nūn. */
-const CACHE_NAME='anwar-shell-2026-12-11-v554';
+/* v555 refreshes shell after final glyph normalization and tanween alignment. */
+const CACHE_NAME='anwar-shell-2026-12-11-v555';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
