@@ -62,12 +62,13 @@ function mountProsodyQuiz() {
     buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", gameFeedbackTone: "neutral",
     classificationSelectedId: null, classificationDoneIds: new Set(), classificationMistakes: 0,
     matchSelectedFootId: null, matchDoneIds: new Set(), matchMistakes: 0,
-    verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "", focused: false
+    verseIndex: 0, verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "", focused: false
   };
   let audio = null;
   const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
     ? PROSODY_GAME_TRUE_FALSE : PROSODY_QUIZ_QUESTIONS;
   const current = () => questionBank().find(item => item.id === state.id) || questionBank()[0];
+  const currentVerse = () => PROSODY_GAME_VERSES[state.verseIndex] || PROSODY_GAME_VERSES[0];
   const visible = () => {
     const mode = getProsodyGameMode(state.mode);
     return questionBank().filter(item => mode.questionIds.includes(item.id)
@@ -117,7 +118,7 @@ function mountProsodyQuiz() {
     n["quiz-library"].replaceChildren(summary,list); n["quiz-library"].open=wasOpen;
   }
   function renderPartPattern(pattern,className="prosody-game-symbols"){
-    const row=make("div",className); row.dir="ltr";
+    const row=make("div",className); row.dir="rtl";
     for(const symbol of pattern){
       const bead=make("span","prosody-game-symbol "+(symbol==="/"?"is-moving":"is-still"),symbol);
       bead.setAttribute("aria-label",symbol==="/"?"متحرك":"ساكن"); row.append(bead);
@@ -183,9 +184,13 @@ function mountProsodyQuiz() {
   function versePattern(verse){return verse.hemistichs.flatMap(line=>line.feet.flatMap(foot=>foot.pattern));}
   function renderVerseGrid(){
     const host=n["quiz-special-content"]; host.replaceChildren();
-    const verse=PROSODY_GAME_VERSES[0], expected=versePattern(verse), total=expected.length;
+    const verse=currentVerse(), expected=versePattern(verse), total=expected.length;
     const title=make("div","prosody-game-title");
-    title.append(make("span","prosody-game-kicker","قالب الشاهد الوزني"),make("h3","","أعد بناء قالب البيت"),make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter));
+    title.append(
+      make("span","prosody-game-kicker","قالب الشاهد الوزني"),
+      make("h3","","أعد بناء قالب البيت"),
+      make("p","",verse.poet+" · "+verse.title+" · بحر "+verse.meter+" · الشاهد "+(state.verseIndex+1).toLocaleString("ar")+" من "+PROSODY_GAME_VERSES.length.toLocaleString("ar"))
+    );
     host.append(title);
     const poem=make("section","prosody-game-poem");
     verse.hemistichs.forEach(line=>{
@@ -193,6 +198,9 @@ function mountProsodyQuiz() {
       row.append(make("span","prosody-game-hemistich-label",line.label),make("p","",line.text)); poem.append(row);
     });
     host.append(poem); host.append(make("p","prosody-game-note",verse.note));
+    const sourceLink=make("a","prosody-game-source-link","راجع مصدر الشاهد: "+verse.sourceTitle);
+    sourceLink.href=verse.sourceUrl; sourceLink.target="_blank"; sourceLink.rel="noopener noreferrer";
+    host.append(sourceLink);
     const gridCard=make("section","prosody-game-diagram");
     gridCard.append(make("div","prosody-game-section-heading","شبكة إجابتك · رتّب الحركة والسكون"));
     let cursor=0;
@@ -214,7 +222,7 @@ function mountProsodyQuiz() {
       half.append(feet); gridCard.append(half);
     });
     const progress=make("div","prosody-game-progress");
-    progress.append(make("span","","موضعك في البيت"),make("strong","",state.verseCursor.toLocaleString("ar")+" / "+total.toLocaleString("ar")));
+    progress.append(make("span","","موضعك في الشاهد"),make("strong","",state.verseCursor.toLocaleString("ar")+" / "+total.toLocaleString("ar")));
     gridCard.append(progress); host.append(gridCard);
     const keys=make("div","prosody-game-symbol-keys");
     const moving=make("button","prosody-game-key is-moving","/  متحرك"); moving.type="button"; moving.dataset.verseSymbol="/"; moving.disabled=state.verseCursor>=total;
@@ -235,11 +243,12 @@ function mountProsodyQuiz() {
     });
     host.append(model);
     const actions=make("div","prosody-game-actions");
-    const reset=make("button","prosody-quiz-action is-primary","إعادة تقطيع البيت"); reset.type="button"; reset.dataset.verseReset="true";
-    actions.append(reset); host.append(actions);
+    const reset=make("button","prosody-quiz-action is-secondary","إعادة الشاهد"); reset.type="button"; reset.dataset.verseReset="true";
+    const next=make("button","prosody-quiz-action is-primary","التالي"); next.type="button"; next.dataset.verseNext="true";
+    actions.append(reset,next); host.append(actions);
     if(state.verseCursor===total){
       const done=make("section","prosody-game-result");
-      done.append(make("strong","","اكتمل تقطيع البيت"),make("p","","طابقت جميع الرموز الأربعين ترتيب النموذج العروضي. أُضيفت نقاط التمرين.")); host.append(done);
+      done.append(make("strong","","اكتمل ترتيب الشاهد"),make("p","","طابقت جميع الرموز وعددها "+total.toLocaleString("ar")+" ترتيب القالب العروضي. أُضيفت نقاط التمرين.")); host.append(done);
     }
   }
   function renderClassification() {
@@ -442,6 +451,7 @@ function mountProsodyQuiz() {
       n["quiz-feedback-heading"].textContent = "شرح النمط العروضي";
     }
     n["quiz-explanation-text"].textContent = item.explanation;
+    n["quiz-rhythm"].dir="rtl";
     n["quiz-rhythm"].replaceChildren();
     for (const symbol of item.rhythm) {
       const bead = make("span","prosody-quiz-bead " + (symbol === "/" ? "is-moving" : "is-still"),symbol);
@@ -455,7 +465,7 @@ function mountProsodyQuiz() {
     const correct=answers.filter(item=>item.isCorrect).length;
     let total=0,answered=0,accuracy=0;
     if(mode.kind==="composition"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.buildCompleted;}
-    else if(mode.kind==="verse-grid"){total=versePattern(PROSODY_GAME_VERSES[0]).length;answered=state.verseCursor;}
+    else if(mode.kind==="verse-grid"){total=versePattern(currentVerse()).length;answered=state.verseCursor;}
     else if(mode.kind==="classify"){total=PROSODY_GAME_COMPONENTS.length;answered=state.classificationDoneIds.size;}
     else if(mode.kind==="match"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.matchDoneIds.size;}
     else if(mode.kind==="jigsaw"){
@@ -608,16 +618,22 @@ function mountProsodyQuiz() {
     }
     const symbolButton=event.target.closest("button[data-verse-symbol]");
     if(symbolButton&&state.mode==="verse-grid"&&!symbolButton.disabled){
-      const expected=versePattern(PROSODY_GAME_VERSES[0])[state.verseCursor];
+      const expected=versePattern(currentVerse())[state.verseCursor];
       const chosen=symbolButton.dataset.verseSymbol;
       if(chosen===expected){
         state.verseChoices[state.verseCursor]=chosen;state.verseCursor++;state.points+=1;
-        state.verseFeedback=state.verseCursor===versePattern(PROSODY_GAME_VERSES[0]).length?"أحسنت: اكتمل ترتيب الوزن في الشطرين.":"صحيح؛ انتقل إلى الموضع التالي.";
+        state.verseFeedback=state.verseCursor===versePattern(currentVerse()).length?"أحسنت: اكتمل ترتيب الوزن في الشطرين.":"صحيح؛ انتقل إلى الموضع التالي.";
       }else{state.verseErrors++;state.verseFeedback="ليس هذا الرمز في هذا الموضع. بقي المؤشر هنا؛ اختر الرمز الآخر.";}
       render();return;
     }
+    if(event.target.closest("button[data-verse-next]")&&state.mode==="verse-grid"){
+      state.verseIndex=(state.verseIndex+1)%PROSODY_GAME_VERSES.length;
+      state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;
+      state.verseFeedback="انتقلت إلى شاهد جديد من بحر "+currentVerse().meter+".";
+      render();return;
+    }
     if(event.target.closest("button[data-verse-reset]")&&state.mode==="verse-grid"){
-      state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="بدأت جولة جديدة من أول رمز.";render();
+      state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="بدأت جولة جديدة من أول رمز في هذا الشاهد.";render();
     }
   });
 
