@@ -793,6 +793,7 @@ export function mountProsodyMatrix(root) {
     }
     if (target.dataset.matrixMeterSlot !== undefined) {
       state.meterActiveSlot = Number(target.dataset.matrixMeterSlot);
+      invalidateSolvedMeter();
       state.meterKeyboardOpen = true; state.meterKeyboardLetter = null; state.feedback = "";
       render(); return;
     }
