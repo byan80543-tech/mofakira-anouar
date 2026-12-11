@@ -2,13 +2,14 @@ import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
 /**
  * Mu'aqaba in Ramal: a foot carrying kaf or shakl cannot be followed by a
- * foot carrying khabn or shakl. The policy is applied within each hemistich;
+ * foot carrying khabn, shakl, or a cadence compound that contains khabn.
+ * The policy is applied within each hemistich;
  * cross-hemistich transmission is disputed in the classical sources.
  */
 const ramalMuaqabaPolicies = pairs => Object.freeze(
   pairs.flatMap(([leftIndex, rightIndex]) =>
     ["الكف", "الشكل"].flatMap(leftRule =>
-      ["الخبن", "الشكل"].map(rightRule => Object.freeze({
+      ["الخبن", "الشكل", "الحذف والخبن", "القصر والخبن"].map(rightRule => Object.freeze({
         leftIndex,
         rightIndex,
         leftFootKey: "failatun",
