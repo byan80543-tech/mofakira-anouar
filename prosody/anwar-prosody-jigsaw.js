@@ -1,4 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
@@ -390,14 +391,19 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     button.draggable = !disabled;
     button.disabled = disabled;
     button.setAttribute("aria-pressed", selected ? "true" : "false");
-    button.setAttribute("aria-label", piece.name + "، الرمز " + piece.pattern
+    const visiblePattern = formatJigsawPatternForArabic(piece.pattern);
+    button.setAttribute("aria-label", piece.name + "، الرمز " + visiblePattern.replace(/1/gu, "/").replace(/0/gu, "0")
       + (piece.isDistractor ? "، قطعة مشتتة" : "") + "؛ انقر لاختيارها ثم انقر الخانة، أو اسحبها إلى موضعها الصحيح.");
-    button.append(
-      createElement("strong", "jigsaw-piece-main" + (mode === "binary" ? " jigsaw-binary-pattern" : ""),
-        mode === "binary" ? formatJigsawPatternForArabic(piece.pattern) : piece.name),
-      createElement("small", "jigsaw-piece-sub" + (mode !== "binary" ? " jigsaw-binary-pattern" : ""),
-        mode === "binary" ? piece.name : formatJigsawPatternForArabic(piece.pattern))
-    );
+    const main = createElement("strong", "jigsaw-piece-main" + (mode === "binary" ? " jigsaw-binary-pattern" : ""));
+    const sub = createElement("small", "jigsaw-piece-sub" + (mode !== "binary" ? " jigsaw-binary-pattern" : ""));
+    if (mode === "binary") {
+      main.append(createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern"));
+      sub.textContent = piece.name;
+    } else {
+      main.textContent = piece.name;
+      sub.append(createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern"));
+    }
+    button.append(main, sub);
     return button;
   }
 
@@ -421,13 +427,17 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.type = "button";
     toggle.dataset.action = "toggle-mode";
     toggle.dataset.levelKey = level.key;
-    toggle.setAttribute("aria-label", "تبديل بحر " + level.name + " إلى " + (mode === "feet" ? "الرموز الرقمية" : "التفعيلات"));
+    toggle.setAttribute("aria-label", "تبديل بحر " + level.name + " إلى " + (mode === "feet" ? "الرموز" : "التفعيلات"));
     toggle.title = toggle.getAttribute("aria-label");
-    toggle.append(
-      createElement("span", "jigsaw-refresh", "⟳"),
-      createElement("code", "jigsaw-toggle-value" + (mode === "feet" ? " jigsaw-binary-pattern" : ""),
-        mode === "feet" ? formatJigsawPatternForArabic(level.feet[0].pattern) : level.feet[0].name)
-    );
+    const toggleValue = createElement("code", "jigsaw-toggle-value");
+    if (mode === "feet") {
+      toggleValue.append(createProsodySymbolRow(
+        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern"
+      ));
+    } else {
+      toggleValue.textContent = level.feet[0].name;
+    }
+    toggle.append(createElement("span", "jigsaw-refresh", "⟳"), toggleValue);
     headingRow.append(heading, toggle);
     header.append(headingRow);
     if (progress.completed.includes(level.key)) header.append(createElement("span", "jigsaw-complete-mark", "✓ أُنجزت اللوحة"));

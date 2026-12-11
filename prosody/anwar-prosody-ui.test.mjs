@@ -145,15 +145,16 @@ test("matching legacy line counts remain separate verses", () => {
 });
 
 
-test("binary scansion stays on one compact bold line without oversized digit chips", async () => {
+test("التقطيع يعرض كل وحدة في مربعات موحدة مع سطر عربي قابل للتمرير", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
+  assert.ok(html.includes(".scansion{direction:rtl"));
+  assert.ok(html.includes(".prosody-game-symbols{"));
+  assert.ok(html.includes("width:27px;height:29px"));
+  assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
+  assert.ok(html.includes(".prosody-game-symbol.is-still{"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
-  assert.ok(html.includes(".scan-unit{display:inline-block;min-width:0"));
-  assert.ok(html.includes("font:700 1.05rem/1.8 ui-monospace,monospace"));
-  assert.ok(html.includes("transform:scaleX(.76)"));
-  assert.ok(html.includes("margin-inline:-.065em"));
-  assert.ok(!html.includes("font:800 .96rem/1.65 ui-monospace,monospace"));
+  assert.ok(!html.includes(".scan-unit{"));
 });
 
 
@@ -165,8 +166,8 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261211-arabic-symbol-order"/u);
-  assert.match(game, /import \{ mountProsodyMatrix \} from "\.\/anwar-prosody-matrix\.js\?v=20261211-scroll-stable-matrix-keyboard"/u);
+  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261211-unified-symbol-identity"));
+  assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-unified-symbol-identity"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -209,8 +210,9 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v523"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v525"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
   assert.ok(!worker.includes("anwar-bird-clicks.css"));
@@ -260,7 +262,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v523"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v525"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -299,7 +301,9 @@ test("matched meter scansion uses the accepted ishba reading for both binary and
   assert.match(ui, /buildLetterScansion\(hemistichAnalysis\)/u);
   assert.match(ui, /foot\.footKey === "mafailun" && foot\.rule === "القبض" && foot\.actualName/u);
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.match(html, /\.live-token-bits\{[^}]*direction:ltr/u);
+  assert.ok(html.includes(".live-token-bits{display:flex"));
+  assert.ok(html.includes(".prosody-game-symbols{display:flex"));
+  assert.ok(html.includes("direction:rtl"));
   assert.match(html, /\.live-token-glyph\{/u);
   assert.doesNotMatch(html, /\.letter-example-bits\{|\.letter-token-bits\{/u);
 });
@@ -315,8 +319,28 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.ok(matrix.includes("لوحة الحروف العربية"));
   assert.ok(matrix.includes("إدخال متتابع"));
   assert.ok(matrix.includes("تحديد دفعة"));
-  assert.ok(quiz.includes("20261211-scroll-stable-matrix-keyboard"));
+  assert.ok(quiz.includes("20261211-unified-symbol-identity"));
   assert.ok(!matrix.includes("matrixMeterPiece"));
   assert.match(matrix, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
+});
+
+test("every prosody surface uses the shared slash-and-zero symbol component", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  for (const name of [
+    "anwar-prosody-ui.js",
+    "anwar-prosody-quiz.js",
+    "anwar-prosody-matrix.js",
+    "anwar-prosody-jigsaw.js"
+  ]) {
+    const source = await readFile(new URL(name, root), "utf8");
+    assert.ok(source.includes("createProsodySymbolRow("), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), name);
+  }
+  assert.ok(html.includes(".prosody-game-symbol{"));
+  assert.ok(html.includes("width:27px;height:29px"));
+  assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
+  assert.ok(html.includes(".prosody-game-symbol.is-still{"));
+  assert.ok(html.includes('id="live-sadr-track"'));
+  assert.ok(html.includes('id="meter-library-grid"'));
 });
