@@ -23,6 +23,9 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="analysis-output" class="analysis-output" hidden/u);
   assert.match(html, /class="card indicators-disclosure"/u);
   assert.match(html, /class="input-help"/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/u);
+  assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
+  assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
   assert.doesNotMatch(html, /بيت جديد/u);
   assert.ok(html.indexOf('id="meter-library-toggle"') > html.indexOf('class="hero live-weight-hero"'));
