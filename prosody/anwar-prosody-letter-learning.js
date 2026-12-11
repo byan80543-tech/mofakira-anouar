@@ -1,6 +1,11 @@
 const ARABIC_MARK = /[\u064B-\u0652\u0670]/u;
 const SHORT_VOWELS = new Set(["\u064E", "\u064F", "\u0650"]);
 const TANWEEN_MARKS = new Set(["\u064B", "\u064C", "\u064D"]);
+const TANWEEN_VOWELS = new Map([
+  ["\u064B", "\u064E"],
+  ["\u064C", "\u064F"],
+  ["\u064D", "\u0650"]
+]);
 const SUN_LETTERS = new Set([..."تثدذرزسشصضطظلن"]);
 const ARABIC_LETTER = /\p{Script=Arabic}/u;
 
@@ -86,6 +91,9 @@ function isUnpronouncedWasl(clusters, index, wordIndex) {
 
 function describeBits(bits, units) {
   if (!bits) return "";
+  if (bits === "1" && units.some(unit => unit.reason === "tanween-vowel")) {
+    return "حركة التنوين";
+  }
   if (bits === "0" && units.some(unit => unit.reason === "long-vowel")) {
     return "حرف مد: امتداد صوتي طويل (0)";
   }
@@ -144,7 +152,6 @@ function takeClusterUnits(cluster, units, cursor) {
   const taken = [first];
   let nextCursor = cursor + 1;
   const hasShadda = cluster.marks.includes("\u0651");
-  const hasTanween = cluster.marks.some(mark => TANWEEN_MARKS.has(mark));
   const hasDaggerAlif = cluster.marks.includes("\u0670");
 
   if (hasShadda) {
@@ -159,10 +166,6 @@ function takeClusterUnits(cluster, units, cursor) {
   if (ishbaExtension?.letter === cluster.letter
       && ishbaExtension.reason === "ishba-extension") {
     taken.push(ishbaExtension);
-    nextCursor += 1;
-  }
-  if (hasTanween && units[nextCursor]?.reason === "tanween-nun") {
-    taken.push(units[nextCursor]);
     nextCursor += 1;
   }
   if (hasDaggerAlif && ["dagger-alif", "inferred-dagger-alif"].includes(units[nextCursor]?.reason)) {
@@ -190,7 +193,7 @@ export function buildLetterScansion(hemistichAnalysis) {
       const units = trace.filter(unit => unit.wordIndex === wordIndex);
       let cursor = 0;
 
-      const tokens = clusters.map((cluster, clusterIndex) => {
+      const tokens = clusters.flatMap((cluster, clusterIndex) => {
         const allowedWithoutMarks = isLongCarrier(clusters, clusterIndex)
           || isSilentPluralAlif(clusters, clusterIndex)
           || isSilentTanweenAlif(clusters, clusterIndex)
@@ -204,7 +207,7 @@ export function buildLetterScansion(hemistichAnalysis) {
             bits: isOmitted ? "" : "؟",
             state: isOmitted ? "silent" : "unresolved",
             note: isOmitted ? "حرف مكتوب لا ينطق في الوصل؛ لا يقابله رمز في سلسلة الوزن" : "تحتاج حركة الحرف إلى ضبط"
-          };
+          }];
         }
 
         const match = takeClusterUnits(cluster, units, cursor);
@@ -215,7 +218,7 @@ export function buildLetterScansion(hemistichAnalysis) {
             bits: isOmitted ? "" : "؟",
             state: isOmitted ? "silent" : "unresolved",
             note: isOmitted ? "حرف مكتوب لا ينطق في الوصل؛ لا يقابله رمز في سلسلة الوزن" : "لم يربط المحرك هذا الحرف بوحدة صوتية"
-          };
+          }];
         }
 
         cursor = match.cursor;
@@ -227,29 +230,44 @@ export function buildLetterScansion(hemistichAnalysis) {
             bits: "",
             state: "silent",
             note: describeSilentUnits(match.units)
-          };
+          }];
         }
 
         const phoneticBits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
         const shadda = cluster.marks.includes("\u0651");
         const tanweenMark = cluster.marks.find(mark => TANWEEN_MARKS.has(mark));
-        // Keep the scanner's chronological sound order. Tanween is a moving
-        // vowel followed by a sakin nūn (10); its written carrier alif is
-        // omitted from the binary stream. Only the established shadda and
-        // ishba presentation conventions below retain their own grouping.
+        // The tanween vowel belongs to the written consonant. Its nūn is a
+        // separate spoken unit and therefore receives its own glyph and cell.
+        const tanweenNunUnit = tanweenMark && units[cursor]?.reason === "tanween-nun"
+          ? units[cursor++]
+          : null;
         const hasIshbaExtension = match.units.some(unit => unit.reason === "ishba-extension");
         const bits = shadda && !tanweenMark && phoneticBits === "01"
           ? "10"
           : hasIshbaExtension && phoneticBits === "10"
             ? "01"
             : phoneticBits;
-        return {
-          text: cluster.text,
+        const displayText = tanweenMark
+          ? cluster.letter + cluster.marks.map(mark => mark === tanweenMark ? TANWEEN_VOWELS.get(mark) : mark).join("")
+          : cluster.text;
+        const letterToken = {
+          text: displayText,
           letter: cluster.letter,
           bits: bits || "؟",
           state: bits ? "mapped" : "unresolved",
           note: describeBits(bits, match.units)
         };
+        if (!tanweenNunUnit) return [letterToken];
+        return [
+          letterToken,
+          {
+            text: "نْ",
+            letter: "ن",
+            bits: tanweenNunUnit.bit === "0" ? "0" : "؟",
+            state: tanweenNunUnit.bit === "0" ? "mapped" : "unresolved",
+            note: "نون التنوين ساكنة"
+          }
+        ];
       });
 
       return { text: word, tokens };
@@ -265,10 +283,10 @@ export const LETTER_SCANSION_EXAMPLES = Object.freeze([
   { bits: "10", glyph: "بَّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بُّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بِّ", label: "ساكن ومتحرك" },
-  { bits: "10", glyph: "بً", label: "متحرك وساكن" },
-  { bits: "10", glyph: "بٌ", label: "متحرك وساكن" },
-  { bits: "10", glyph: "بٍ", label: "متحرك وساكن" },
-  { bits: "", glyph: "ا (ألف تنوين الفتح)", label: "تكتب ولا تنطق ولا تقابلها علامة في سلسلة الوزن" },
+  { bits: "1", glyph: "بَ (تنوين فتح)", label: "حركة التنوين" },
+  { bits: "1", glyph: "بُ (تنوين ضم)", label: "حركة التنوين" },
+  { bits: "1", glyph: "بِ (تنوين كسر)", label: "حركة التنوين" },
+  { bits: "0", glyph: "نْ", label: "نون التنوين ساكنة" },
   { bits: "0", glyph: "ي", label: "ساكن" },
   { bits: "0", glyph: "ى", label: "ساكن" },
   { bits: "0", glyph: "ا", label: "ساكن" },
