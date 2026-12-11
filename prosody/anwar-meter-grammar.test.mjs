@@ -110,17 +110,22 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
 });
 
-test("Ramal mu'aqaba forbids kaf/shakl before khabn/shakl in adjacent feet", () => {
+test("Ramal mu'aqaba forbids kaf/shakl before explicit or compound khabn in adjacent feet", () => {
   const makeFeet = rules => rules.map(rule => ({ footKey: "failatun", rule }));
   const forbiddenPairs = [
     ["الكف", "الخبن"],
     ["الكف", "الشكل"],
+    ["الكف", "الحذف والخبن"],
+    ["الكف", "القصر والخبن"],
     ["الشكل", "الخبن"],
-    ["الشكل", "الشكل"]
+    ["الشكل", "الشكل"],
+    ["الشكل", "الحذف والخبن"],
+    ["الشكل", "القصر والخبن"]
   ];
   const permittedPairs = [
     ["الخبن", "الكف"],
     ["الخبن", "الشكل"],
+    ["الخبن", "الحذف والخبن"],
     ["الشكل", "الكف"],
     ["سالمة", "الخبن"],
     ["سالمة", "الشكل"],
@@ -152,6 +157,16 @@ test("Ramal mu'aqaba forbids kaf/shakl before khabn/shakl in adjacent feet", () 
   assert.equal(
     areMeterFootSequenceCompatible("ramal", makeFeet(["الكف", "سالمة", "الخبن"])),
     true
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "الحذف والخبن"])),
+    false,
+    "compound deletion-plus-khabn in the arud must protect the preceding foot from kaf"
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "القصر والخبن"])),
+    false,
+    "compound qasr-plus-khabn in the darb must protect the preceding foot from kaf"
   );
 });
 
