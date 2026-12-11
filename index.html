@@ -2076,7 +2076,7 @@ dialog[open]>.float-head{display:none!important}
 </style>
 
 <link rel="stylesheet" href="./floating-panels.css?v=20261121-3">
- <link rel="stylesheet" href="./anwar-tool-center.css?v=20261206-1">
+ <link rel="stylesheet" href="./anwar-tool-center.css?v=20261211-1">
 <style id="anwar-adhkar-refinement-v1">
 /* واجهة أذكار التحصين: عمود متوازن وخانة كتابة خالية من العناوين الجانبية */
 #anwarAdhkarPage .anwar-adhkar-page-content{
@@ -3313,6 +3313,7 @@ dialog[open]>.float-head{display:none!important}
 <div class="tb">
  <button class="back" id="bk" aria-label="رجوع" title="إغلاق النافذة أو الرجوع إلى قائمة الأعمال">×</button>
  <button id="vaultLockBtn" type="button" data-encrypted="false" data-locked="false" aria-label="درع أنوار: حماية المساحات الخاصة" title="اضغط لإعداد الحماية أو قفل المساحات الخاصة"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><svg class="vault-encryption-indicator" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="vault-indicator-shield" d="M12 2.5 20 5.7v5.2c0 4.7-3.1 8.4-8 10.6-4.9-2.2-8-5.9-8-10.6V5.7Z"/><path class="vault-indicator-check" d="m8.1 11.9 2.4 2.4 5.4-5.5"/></svg></button>
+ <button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="فتح مركز أدوات أنوار" title="مركز الأدوات" aria-haspopup="dialog" aria-controls="anwarToolCenter"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  <span class="brand"><svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M70 420 Q235 320 424 60 Q405 260 70 420Z" fill="#e7c16d" stroke="#fff0bd" stroke-width="9"/><path d="M72 420 Q248 250 424 60 M155 340 L145 255 M220 276 L220 185 M292 202 L310 130 M360 132 L390 92" fill="none" stroke="#76501e" stroke-width="10" stroke-linecap="round"/></svg><span class="logo">مفكرة أنوار</span></span>
  <input id="t" maxlength="200" placeholder="عنوان الملاحظة">
  <button type="button" id="archiveBtn" class="archive-launch" aria-label="أرشيف أنوار" title="أرشيف أنوار" aria-haspopup="dialog" aria-controls="archiveDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM5 8.5v11h14v-11M9 12h6M9 15h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -3473,7 +3474,7 @@ dialog[open]>.float-head{display:none!important}
   </div><small>أدوات أنوار</small></div></div>
  </details>
  </div>
-</div><button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="فتح مركز أدوات أنوار" title="مركز أدوات أنوار"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4"/></svg><span>مركز الأدوات</span></button>
+</div>
 <div id="pg" contenteditable="true" data-ph="ابدأ الكتابة هنا… استخدم زر «بيت» لكتابة الصدر والعجز"></div><div class="empty" id="em" style="display:none">اختر عملًا أو أنشئ عملًا جديدًا</div></section>
 </main>
 <div class="st"><span>تكبير <input type="range" id="zm" min="60" max="150" value="100"></span></div>

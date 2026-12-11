@@ -93,3 +93,45 @@ body.anwar-tool-center-open{overflow:hidden!important;overscroll-behavior:none}
 .anwar-tool-stat small{font-size:10px;color:#738078}
 #pg hr.anwar-tool-page-break{border:0;border-top:1px dashed #b8c5bc;margin:22px 0}
 @media(max-width:520px){#pg table.anwar-tool-table{font-size:14px}#pg table.anwar-tool-table th,#pg table.anwar-tool-table td{padding:6px 5px}}
+
+/* The tool-center shortcut belongs beside the vault lock in the editor header,
+   never inside the writing canvas where it would consume line width. */
+.tb>#anwarToolCenterOpen{display:none!important}
+.app.ed>.tb>#anwarToolCenterOpen{
+ display:grid!important;place-items:center!important;align-self:center!important;
+ flex:0 0 38px!important;inline-size:38px!important;block-size:38px!important;
+ min-inline-size:38px!important;max-inline-size:38px!important;
+ margin:0!important;padding:0!important;
+ border:1px solid rgba(231,202,143,.72)!important;border-radius:10px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.10))!important;
+ color:#fff!important;line-height:1!important;font-size:0!important;opacity:1!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 5px rgba(0,15,35,.13)!important;
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.tb #anwarToolCenterOpen svg{
+ display:block!important;flex:none!important;
+ inline-size:22px!important;block-size:22px!important;
+ max-inline-size:22px!important;max-block-size:22px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.app.ed>.tb>#anwarToolCenterOpen:hover{
+ border-color:#f0d79e!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.16))!important;
+}
+.app.ed>.tb>#anwarToolCenterOpen:active{
+ box-shadow:inset 0 2px 5px rgba(0,15,35,.22),0 1px 2px rgba(0,15,35,.10)!important;
+}
+.app.ed>.tb>#anwarToolCenterOpen:focus-visible{
+ outline:2px solid #f4dfad!important;outline-offset:2px!important;
+}
+@media(max-width:800px){
+ .app.ed>.tb>#anwarToolCenterOpen{
+  flex:0 0 32px!important;inline-size:32px!important;block-size:34px!important;
+  min-inline-size:32px!important;max-inline-size:32px!important;
+ }
+ .app.ed>.tb #anwarToolCenterOpen{margin-inline-start:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .app.ed>.tb>#anwarToolCenterOpen{transition:none!important}
+}
