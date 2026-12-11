@@ -486,7 +486,6 @@ export function mountProsodyMatrix(root) {
         ? "إتمام التحدي" : "البحر التالي";
       content.append(
         result,
-        node("p", "matrix-feedback", "صحيح؛ اكتمل ترتيب تفعيلات الصدر والعجز وتقطيعهما."),
         action(nextLabel, "matrix-primary", "matrixNextMeter", "1")
       );
     }
