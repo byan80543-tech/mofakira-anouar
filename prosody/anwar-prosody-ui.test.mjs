@@ -320,3 +320,23 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.match(matrix, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
 });
+
+test("every prosody surface uses the shared slash-and-zero symbol component", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const files = [
+    "anwar-prosody-ui.js",
+    "anwar-prosody-quiz.js",
+    "anwar-prosody-matrix.js",
+    "anwar-prosody-jigsaw.js"
+  ];
+  for (const name of files) {
+    const source = await readFile(new URL(name, root), "utf8");
+    assert.match(source, /createProsodySymbolRow/u, name + " uses the shared symbol renderer");
+    assert.match(source, /anwar-prosody-symbols\\.js\\?v=20261211-unified-symbol-identity/u, name + " imports the same renderer version");
+  }
+  assert.match(html, /\\.prosody-game-symbol\\{[^}]*width:27px;height:29px/u);
+  assert.match(html, /\\.prosody-game-symbol\\.is-moving\\{/u);
+  assert.match(html, /\\.prosody-game-symbol\\.is-still\\{/u);
+  assert.match(html, /id="live-sadr-track"/u);
+  assert.match(html, /id="meter-library-grid"/u);
+});
