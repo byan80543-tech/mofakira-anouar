@@ -300,6 +300,8 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       const state = isError ? "error" : token.state || "unresolved";
       const node = element("span", "live-token");
       node.dataset.state = state;
+      const trailingBit = /[01]$/u.exec(bits)?.[0] || "";
+      if (trailingBit) node.dataset.trailingBit = trailingBit;
       node.title = token.note || "حرف من النص";
       node.append(createProsodySymbolRow(bits || "؟", "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
