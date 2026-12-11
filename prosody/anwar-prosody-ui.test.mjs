@@ -404,7 +404,7 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   ]) {
     const source = await readFile(new URL(name, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), name);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols"), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells"), name);
   }
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 1 27px"));
