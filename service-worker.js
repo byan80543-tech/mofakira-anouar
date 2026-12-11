@@ -1,4 +1,18 @@
-/* v529 aligns the offline shell with the verified final RTL meter output in prosody surfaces.
+/* v543 refreshes the offline shell after the live-weight controller removed the status and meter selector.
+ * v542 removed the crowded live-weight status and meter-selection toolbar while preserving both symbol tracks.
+ * v541 refreshed the shell after moving live weight above the writing field and removing the duplicate header action.
+ * v540 refreshed the offline cache after the inline-translation markup and stale action-reference cleanup.
+ * v539 embedded the live translation in the poem card and reduced the symbols.
+ * v538 moved section shortcuts into one grid and bounded the live symbol strips.
+ * v537 was the first complete writing-result-games workspace structure.
+ * v536 rebuilds the shell with the repaired live result panel markup and three-level workspace.
+ * v535 rebuilds the shell for the three-level prosody workspace and visible game launch cards.
+ * v534 preserves one-line live prosody symbols and clarifies multi-verse input in the offline shell.
+ * v533 rebuilds the offline shell after the last grouped-game module and cache-test alignment.
+ * v532 refreshes the compact workspace after final module-scope game-group corrections.
+ * v531 refreshes the compact workspace, restored input guidance and accessible grouped game navigation.
+ * v530 refreshes the compact live-weight workspace and grouped prosody-game navigation.
+ * v529 aligns the offline shell with the verified final RTL meter output in prosody surfaces.
  * v525 refreshes the shared prosody symbol renderer after final matrix legend normalization to the offline app shell.
  * v522 introduced scroll-position preservation for matrix letter entry.
  * v521 refreshed the Arabic keyboard, direct letter entry and batch mode in the prosody matrix.
@@ -111,7 +125,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v529';
+const CACHE_NAME='anwar-shell-2026-12-11-v543';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
+import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, PROSODY_GAME_GROUPS, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
@@ -49,6 +49,15 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("matrix").kind,"matrix");
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
+test("تجميع الألعاب يعرض الأنماط التسعة مرة واحدة ويحافظ على استقلالها", () => {
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","practice"]);
+  const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
+  assert.equal(groupedModes.length, 9);
+  assert.equal(new Set(groupedModes).size, 9);
+  assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,2,3]);
+});
+
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
   assert.equal(PROSODY_GAME_SOURCES.length,7);
   assert.ok(PROSODY_GAME_SOURCES.every(source => source.id && source.title && source.status && source.note));
