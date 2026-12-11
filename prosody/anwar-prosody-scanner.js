@@ -531,6 +531,12 @@ export function scanHemistich(input, options = {}) {
   const maddElisionByWord = new Map();
   for (let index = 0; index < words.length - 1; index += 1) {
     if (!startsWithWaslArticle(words[index + 1])) continue;
+    const previousLetters = splitClusters(words[index]).map(cluster => cluster.letter).join("");
+    const nextLetters = splitClusters(words[index + 1]).map(cluster => cluster.letter).join("");
+    // In vocative «يا الله» one of the attested pronunciations cuts the
+    // hamza of Allah. Preserve the long alif of «يا» in that reading;
+    // otherwise the generic hamzat-al-wasl rule would delete the vocative madd.
+    if (previousLetters === "يا" && ["الله", "ٱلله"].includes(nextLetters)) continue;
     const maddIndex = finalMaddIndexBeforeWaslArticle(words[index]);
     if (maddIndex >= 0) maddElisionByWord.set(index, maddIndex);
   }
