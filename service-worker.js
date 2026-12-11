@@ -1,4 +1,4 @@
-/* v517 adds the sequential sixteen-meter matrix campaign and final completion state.
+/* v518 refreshes the shell after the final sixteen-meter matrix campaign corrections.
  * v516 restores the full upper writing canvas and removes the artificial top gap.
  * v515 moves the tool-center shortcut beside the vault lock and restores the full writing width.
  * v514 refreshes the offline app shell after Arabic-direction prosody games, classical witness data and current UI assets.
@@ -106,7 +106,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v517';
+const CACHE_NAME='anwar-shell-2026-12-11-v518';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
