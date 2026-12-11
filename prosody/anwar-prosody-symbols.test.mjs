@@ -66,15 +66,17 @@ test("المكوّن يخرج الصفوف نفسها من الصفر والشر
   });
   globalThis.document = { createElement };
   try {
-    const row = createProsodySymbolRow(["1", "o", "0", "/"]);
+    const row = createProsodySymbolRow(["1", "o", "0", "/", "—"]);
     assert.equal(row.dir, "rtl");
-    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/"]);
+    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/", "—"]);
     assert.deepEqual(row.children.map(cell => cell.className), [
       "prosody-game-symbol is-moving",
       "prosody-game-symbol is-still",
       "prosody-game-symbol is-still",
-      "prosody-game-symbol is-moving"
+      "prosody-game-symbol is-moving",
+      "prosody-game-symbol is-silent"
     ]);
+    assert.equal(row.children[4].attributes["aria-label"], "حرف مكتوب لا ينطق في هذا الموضع");
   } finally {
     if (originalDocument === undefined) delete globalThis.document;
     else globalThis.document = originalDocument;
