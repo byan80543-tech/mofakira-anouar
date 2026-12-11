@@ -1,4 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
 
 const part = (glyph, symbol) => Object.freeze({ glyph, symbol });
 
@@ -379,7 +380,7 @@ export function mountProsodyMatrix(root) {
     const breakdown = node("div", "matrix-breakdown");
     tokenItem.decomposition.forEach(partItem => {
       const cell = node("span", "matrix-breakdown-cell" + (partItem.glyph === tokenItem.glyph ? " is-focus" : ""));
-      cell.append(node("b", "", partItem.glyph), node("small", "", partItem.symbol));
+      cell.append(node("b", "", partItem.glyph), createProsodySymbolRow([partItem.symbol], "matrix-breakdown-symbol"));
       breakdown.append(cell);
     });
     panel.append(breakdown);
@@ -390,9 +391,7 @@ export function mountProsodyMatrix(root) {
     const tokenItem = guides[state.guideIndex % guides.length];
     const content = node("section", "matrix-guided");
     content.append(node("div", "matrix-guided-letter", tokenItem.glyph));
-    const pair = node("div", "matrix-guided-pair");
-    pair.append(node("span", tokenItem.symbol === "1" ? "is-correct" : "", "١"),
-      node("span", tokenItem.symbol === "0" ? "is-correct" : "", "٠"));
+    const pair = createProsodySymbolRow(["1", "0"], "matrix-guided-pair");
     content.append(pair, feedbackPanel(tokenItem, { chosen: tokenItem.symbol }, true));
     const next = action(state.guideIndex >= guides.length - 1 ? "انتقل إلى التدريب اليدوي" : "التالي", "matrix-primary",
       "matrixGuideNext", "1");
@@ -419,7 +418,7 @@ export function mountProsodyMatrix(root) {
         "matrixToken", item.id);
       button.setAttribute("aria-label", item.glyph + (answer ? "، " + symbolName(item.symbol) : "، لم يُصنّف بعد"));
       button.append(node("span", "matrix-token-letter", item.glyph));
-      if (answer) button.append(node("small", "matrix-token-result", item.symbol));
+      if (answer) button.append(createProsodySymbolRow([item.symbol], "matrix-token-result-row"));
       board.append(button);
     });
     content.append(board);
@@ -450,9 +449,7 @@ export function mountProsodyMatrix(root) {
     const item = feet[state.footIndex % feet.length];
     const content = node("section", "matrix-guided");
     content.append(node("div", "matrix-guided-name", item.name));
-    const pattern = node("div", "matrix-pattern-row");
-    pattern.dir = "rtl";
-    item.pattern.split("").forEach(bit => pattern.append(node("span", bit === "1" ? "is-moving" : "is-still", bit)));
+    const pattern = createProsodySymbolRow(formatMatrixPatternForArabic(item.pattern), "matrix-pattern-row");
     content.append(pattern, node("p", "matrix-guided-note", item.name + " تتكون من " + item.pattern.length.toLocaleString("ar") + " وحدات صوتية، ويقابل كل متحرك ١ وكل ساكن ٠."));
     content.append(action(state.footIndex >= feet.length - 1 ? "ابدأ الترتيب اليدوي" : "التالي", "matrix-primary", "matrixGuideFootNext", "1"));
     return content;
@@ -465,16 +462,18 @@ export function mountProsodyMatrix(root) {
     const slots = node("div", "matrix-build-slots");
     state.footDraft.forEach((pieceId, index) => {
       const piece = state.footBank.find(partItem => partItem.id === pieceId);
-      const button = action(piece ? piece.value : "·", "matrix-build-slot" + (piece ? " is-filled" : ""),
+      const button = action(piece ? "" : "·", "matrix-build-slot" + (piece ? " is-filled" : ""),
         "matrixFootSlot", index);
+      if (piece) button.append(createProsodySymbolRow([piece.value]));
       button.setAttribute("aria-label", "موضع " + (index + 1).toLocaleString("ar"));
       slots.append(button);
     });
     content.append(slots);
     const bank = node("div", "matrix-piece-bank");
     state.footBank.filter(piece => !state.footDraft.includes(piece.id)).forEach(piece => {
-      const button = action(piece.value, "matrix-piece" + (state.footSelected === piece.id ? " is-selected" : "")
-        + (piece.value === "1" ? " is-moving" : " is-still"), "matrixFootPiece", piece.id);
+      const button = action("", "matrix-piece" + (state.footSelected === piece.id ? " is-selected" : ""),
+        "matrixFootPiece", piece.id);
+      button.append(createProsodySymbolRow([piece.value]));
       bank.append(button);
     });
     content.append(bank);
@@ -484,7 +483,9 @@ export function mountProsodyMatrix(root) {
     content.append(actions);
     if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
     if (state.footSolved) {
-      content.append(node("div", "matrix-solved-pattern", item.name + " · " + formatMatrixPatternForArabic(item.pattern)));
+      const solved = node("div", "matrix-solved-pattern");
+      solved.append(node("strong", "", item.name), createProsodySymbolRow(formatMatrixPatternForArabic(item.pattern)));
+      content.append(solved);
       content.append(action("التفعيلة التالية", "matrix-primary", "matrixNextFoot", "1"));
     }
     return content;
@@ -515,7 +516,8 @@ export function mountProsodyMatrix(root) {
       row.dir = "rtl";
       side.feet.forEach(foot => {
         const card = node("div", "matrix-meter-foot");
-        card.append(node("b", "", foot.name), node("small", "", formatMatrixPatternForArabic(foot.pattern)));
+        card.append(node("b", "", foot.name),
+          createProsodySymbolRow(formatMatrixPatternForArabic(foot.pattern), "matrix-meter-foot-pattern"));
         row.append(card);
       });
       line.append(row);
@@ -676,8 +678,11 @@ export function mountProsodyMatrix(root) {
       });
       getMatrixMeterScansionLines(item).forEach(side => {
         const line = node("div", "matrix-solved-line");
-        line.append(node("strong", "matrix-solved-side", side.label + " · الرموز"),
-          node("code", "matrix-solved-pattern", side.pattern)); result.append(line);
+        const patternGroup = node("div", "matrix-solved-pattern-group");
+        side.pattern.split(" · ").forEach(pattern =>
+          patternGroup.append(createProsodySymbolRow(pattern, "matrix-solved-pattern")));
+        line.append(node("strong", "matrix-solved-side", side.label + " · الرموز"), patternGroup);
+        result.append(line);
       });
       content.append(result, action(campaign.completedCount >= campaign.totalCount ? "إتمام التحدي" : "البحر التالي",
         "matrix-primary", "matrixNextMeter", "1"));
