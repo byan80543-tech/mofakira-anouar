@@ -11,8 +11,7 @@ function readStyleBlock(id) {
   assert.ok(match, 'the production editor stylesheet must exist: ' + id);
   return match[1];
 }
-const editorLayoutCss = [
-  readStyleBlock('anwar-writing-toolbar-top-v1'),
+const editorCanvasCss = [
   readStyleBlock('anwar-notesnook-editor-layout-v1'),
   readStyleBlock('anwar-editor-free-canvas-v1')
 ].join('\n');
@@ -67,16 +66,6 @@ try {
     };
   });
   await page.addStyleTag({ content: toolCenterCss });
-  await page.addStyleTag({ content: `
-    *{box-sizing:border-box}
-    html,body{width:100%;height:100%;margin:0;overflow:hidden}
-    .app.ed{position:relative;display:flex;flex-direction:column;height:100dvh;min-height:100dvh}
-    .app.ed>.tb{height:58px;min-height:58px;flex:none}
-    .app.ed>main{flex:1;min-height:0;overflow:hidden}
-    #area{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;height:100%;min-height:0;overflow:auto;padding:18px 10px}
-    #pg{width:794px;max-width:100%;min-height:1000px;padding:56px 64px;background:#fff}
-  ` });
-  await page.addStyleTag({ content: editorLayoutCss });
   await page.addScriptTag({ content: sanitizerSource });
   await page.addScriptTag({ content: toolCenterSource });
 
@@ -106,7 +95,28 @@ try {
   assert.equal(initial.launcherHasIconOnly, true, 'the topbar shortcut must use an icon rather than a text label');
   assert.equal(initial.launcherLabel, 'فتح مركز أدوات أنوار', 'the icon must remain accessible by name');
 
-  const canvas = await page.evaluate(() => {
+  const canvasPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await canvasPage.setContent(`<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>اختبار مساحة الكتابة</title></head>
+<body>
+  <div id="app" class="app ed">
+    <div class="tb"><button type="button" aria-label="شريط المفكرة">قفل</button></div>
+    <main><section id="area"><div id="pg" contenteditable="true" data-ph="ابدأ الكتابة هنا"></div></section></main>
+  </div>
+</body></html>`);
+  await canvasPage.addStyleTag({ content: `
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden}
+    .app.ed{position:relative;display:flex;flex-direction:column;height:100dvh;min-height:100dvh}
+    .app.ed>.tb{height:58px;min-height:58px;flex:none}
+    .app.ed>main{flex:1;min-height:0;overflow:hidden}
+    #area{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;height:100%;min-height:0;overflow:auto;padding:18px 10px}
+    #pg{width:794px;max-width:100%;min-height:1000px;padding:56px 64px;background:#fff}
+  ` });
+  await canvasPage.addStyleTag({ content: editorCanvasCss });
+
+  const canvas = await canvasPage.evaluate(() => {
     const area = document.getElementById('area');
     const editor = document.getElementById('pg');
     const areaRect = area.getBoundingClientRect();
@@ -130,13 +140,11 @@ try {
   assert.equal(canvas.editorTextAlign, 'right', 'Arabic writing must begin from the right edge of the page');
   assert.equal(canvas.editorWidth, canvas.areaInnerWidth, 'the writing surface must use the full available width');
 
-  await page.mouse.click(
-    Math.round((await page.locator('#pg').boundingBox()).x + (await page.locator('#pg').boundingBox()).width - 12),
-    Math.round((await page.locator('#pg').boundingBox()).y + 9)
-  );
-  await page.keyboard.type('اختبار الكتابة من أعلى المساحة');
-  assert.ok((await page.locator('#pg').innerText()).includes('اختبار الكتابة من أعلى المساحة'), 'the upper writing area must accept text at the first line');
-  await page.locator('#pg').evaluate(editor => { editor.innerHTML = '<p>مرحبا بالعالم</p>'; });
+  const canvasBox = await canvasPage.locator('#pg').boundingBox();
+  await canvasPage.mouse.click(Math.round(canvasBox.x + canvasBox.width - 12), Math.round(canvasBox.y + 9));
+  await canvasPage.keyboard.type('اختبار الكتابة من أعلى المساحة');
+  assert.ok((await canvasPage.locator('#pg').innerText()).includes('اختبار الكتابة من أعلى المساحة'), 'the upper writing area must accept text at the first line');
+  await canvasPage.close();
 
   const prosodyTool = initial.catalog.find(tool => tool.id === 'prosody-meter');
   assert.ok(prosodyTool, 'the prosody laboratory must be discoverable in the internal tool catalog');
