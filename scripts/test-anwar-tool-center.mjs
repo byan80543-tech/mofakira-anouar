@@ -7,8 +7,7 @@ const sanitizerSource = fs.readFileSync(new URL('../editor-dom-sanitizer.js', im
 const toolCenterCss = fs.readFileSync(new URL('../anwar-tool-center.css', import.meta.url), 'utf8');
 const applicationHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function readStyleBlock(id) {
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\const toolCenterCss = fs.readFileSync(new URL('../anwar-tool-center.css', import.meta.url), 'utf8');');
-  const match = applicationHtml.match(new RegExp('<style\\s+id="' + escaped + '"[^>]*>([\\s\\S]*?)<\\/style>'));
+  const match = applicationHtml.match(new RegExp('<style id="' + id + '"[^>]*>([\\s\\S]*?)</style>'));
   assert.ok(match, 'the production editor stylesheet must exist: ' + id);
   return match[1];
 }
@@ -16,7 +15,7 @@ const editorLayoutCss = [
   readStyleBlock('anwar-writing-toolbar-top-v1'),
   readStyleBlock('anwar-notesnook-editor-layout-v1'),
   readStyleBlock('anwar-editor-free-canvas-v1')
-].join('\\n');
+].join('\n');
 const browser = await chromium.launch({ headless: true });
 
 try {
