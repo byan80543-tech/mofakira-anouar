@@ -166,7 +166,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
   assert.match(game, /import \{ mountProsodyJigsaw \} from "\.\/anwar-prosody-jigsaw\.js\?v=20261211-arabic-symbol-order"/u);
-  assert.match(game, /import \{ mountProsodyMatrix \} from "\.\/anwar-prosody-matrix\.js\?v=20261211-letter-level-meter-campaign"/u);
+  assert.match(game, /import \{ mountProsodyMatrix \} from "\.\/anwar-prosody-matrix\.js\?v=20261211-arabic-keyboard-batch-entry"/u);
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
