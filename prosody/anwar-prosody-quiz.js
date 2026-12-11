@@ -97,7 +97,7 @@ function mountProsodyQuiz() {
   function rhythm(pattern) { pattern.forEach((symbol, i) => beat(symbol, i * .18)); }
 
 
-  const GAME_GROUPS = Object.freeze([
+  export const PROSODY_GAME_GROUPS = Object.freeze([
     Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
     Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
     Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات ومصفوفة التقطيع",modes:["jigsaw","matrix"]}),
@@ -105,7 +105,7 @@ function mountProsodyQuiz() {
   ]);
   function renderModes() {
     n["quiz-modes"].replaceChildren();
-    for (const group of GAME_GROUPS) {
+    for (const group of PROSODY_GAME_GROUPS) {
       const card=make("section","prosody-game-group"+(state.activeGameGroup===group.id?" is-expanded":""));
       const heading=make("button","prosody-game-group-heading",group.title);
       heading.type="button"; heading.dataset.gameGroup=group.id;
@@ -539,13 +539,15 @@ function mountProsodyQuiz() {
   n["quiz-modes"].addEventListener("click",event => {
     const groupButton = event.target.closest("button[data-game-group]");
     if (groupButton) {
-      state.activeGameGroup = groupButton.dataset.gameGroup;
+      const selectedGroup = groupButton.dataset.gameGroup;
+      state.activeGameGroup = state.activeGameGroup === selectedGroup ? null : selectedGroup;
       renderModes();
+      n["quiz-modes"].querySelector('button[data-game-group="' + selectedGroup + '"]')?.focus();
       return;
     }
     const button = event.target.closest("button[data-mode]");
     if (!button) return;
-    state.activeGameGroup = GAME_GROUPS.find(group => group.modes.includes(button.dataset.mode))?.id || state.activeGameGroup;
+    state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(button.dataset.mode))?.id || state.activeGameGroup;
     state.mode = button.dataset.mode; state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
     state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
     state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
