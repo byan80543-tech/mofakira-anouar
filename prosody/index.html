@@ -39,9 +39,7 @@
     .live-token{display:grid;grid-template-rows:auto auto;justify-items:center;align-items:end;min-width:0;max-width:100%;padding:2px 3px;border:1px solid transparent;border-radius:6px;color:#fff}
     .live-token-bits{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden}
     .live-token-glyph{font-size:.92rem;line-height:1.45;color:#fff}
-    .live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits .prosody-game-symbol.is-still{animation:live-zero-arrive .62s ease-out}
-    @keyframes live-zero-arrive{0%{transform:scale(.82);box-shadow:0 0 0 rgba(244,223,161,0)}45%{transform:scale(1.12);box-shadow:0 0 9px rgba(244,223,161,.75)}100%{transform:scale(1);box-shadow:0 0 0 rgba(244,223,161,0)}}
-    @media(prefers-reduced-motion:reduce){.live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits .prosody-game-symbol.is-still{animation:none}}
+    /* Keep the live scansion strip still; only its inner horizontal scroll may move. */
     .live-token[data-state="error"]{background:rgba(255,225,222,.16);border-color:#ffaaa3}
     .live-token[data-state="error"] .prosody-game-symbol{border-color:#ffaaa3}.live-token[data-state="error"] .live-token-glyph{color:#ffd4d0}
     .live-placeholder{align-self:center;color:#d2e6dd;font-size:.76rem}
@@ -148,10 +146,10 @@
     .prosody-game-slot>strong.is-empty{color:#9ca8a0}
     .prosody-game-slot-hint{color:#b0b9b3;font-size:.7rem}
     .prosody-game-symbols{display:flex;align-items:center;justify-content:flex-start;gap:4px;direction:rtl;flex-flow:row nowrap;width:max-content;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 2px 5px}
-    .prosody-game-symbol{display:grid;place-items:center;box-sizing:border-box;flex:0 1 27px;width:27px;min-width:19px;max-width:27px;height:clamp(22px,7vw,29px);border:1px solid #d9e5dc;border-radius:7px;background:#f5f8f5;color:#40594b;font:850 .96rem ui-monospace,monospace}
+    .prosody-game-symbol{display:grid;place-items:center;box-sizing:border-box;flex:0 0 27px;width:27px;min-width:27px;max-width:27px;height:clamp(22px,7vw,29px);border:1px solid #d9e5dc;border-radius:7px;background:#f5f8f5;color:#40594b;font:850 .96rem ui-monospace,monospace}
     .prosody-game-symbol.is-moving{border-color:#cfb779;background:#fbf5e8;color:#795e24}
     .prosody-game-symbol.is-still{border-color:#86b4a4;background:#edf7f3;color:#28644e}
-    .prosody-game-symbol.is-unknown{border-color:#c9d3cd;background:#f5f7f5;color:#89958e}
+    .prosody-game-symbol.is-unknown{border-color:#c9d3cd;background:#f5f7f5;color:#89958e}.prosody-game-symbol.is-silent{border-style:dashed;border-color:#d7dfd9;background:#fafbfa;color:#87948b;font-size:.72rem}
     .prosody-game-symbol.is-error{border-color:#c95757;background:#fff0ef;color:#9d3030;box-shadow:0 0 0 1px rgba(201,87,87,.12)}
     .scansion.prosody-game-symbols{width:100%;min-width:0;max-width:100%;margin-inline:0;justify-content:flex-start;box-sizing:border-box}
     .prosody-quiz-rhythm>.prosody-game-symbols{max-width:100%;min-width:0}
@@ -427,14 +425,14 @@
     .live-weight-inline:before,.live-weight-inline:after{display:none}
     .live-weight-inline .live-weight-panel{gap:0;width:100%;max-width:100%;min-width:0;text-align:start}
     .live-weight-inline .live-weight-lanes{grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0}
-    .live-weight-inline .live-weight-half{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;width:100%;max-width:100%;min-width:0;min-height:38px;padding:3px 7px;border-color:#e3ebe5;border-radius:9px;background:#fff}
+    .live-weight-inline .live-weight-half{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;width:100%;max-width:100%;min-width:0;height:58px;min-height:58px;max-height:58px;padding:3px 7px;border-color:#e3ebe5;border-radius:9px;background:#fff}
     .live-weight-inline .live-half-label{color:#718278;font-size:.68rem;white-space:nowrap}
-    .live-weight-inline .live-track{display:flex;flex-wrap:nowrap;align-items:flex-end;width:100%;max-width:100%;min-width:0;height:auto;min-height:46px;max-height:none;overflow-x:auto;overflow-y:visible;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x;direction:rtl;padding:5px 0 3px}
-    .live-weight-inline .live-word{display:inline-flex;flex:0 0 auto;flex-wrap:nowrap;max-width:max-content;white-space:nowrap}
-    .live-weight-inline .live-token{flex:0 0 auto;max-width:max-content;white-space:nowrap;color:#36594a}
+    .live-weight-inline .live-track{display:flex;flex-wrap:nowrap;align-items:flex-end;width:100%;max-width:100%;min-width:0;height:50px;min-height:50px;max-height:50px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x;direction:rtl;padding:3px 0}
+    .live-weight-inline .live-word{display:inline-flex;flex:0 0 auto;flex-wrap:nowrap;max-width:none;white-space:nowrap}
+    .live-weight-inline .live-token{flex:0 0 auto;max-width:none;white-space:nowrap;color:#36594a}
     .live-weight-inline .live-token-glyph{color:#36594a;font-size:.72rem;line-height:1.25}
-    .live-weight-inline .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:17px;max-width:21px;height:20px;border-radius:5px;font-size:.76rem}
-    .live-weight-inline .live-token-bits{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:2px;overflow:visible;max-width:max-content;white-space:nowrap}
+    .live-weight-inline .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:21px;max-width:21px;height:20px;border-radius:5px;font-size:.76rem}
+    .live-weight-inline .live-token-bits{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:2px;overflow:visible;max-width:none;white-space:nowrap}
     .live-weight-inline .live-placeholder{color:#a0ada5;font-size:.72rem}
 
     .live-weight-inline .live-weight-half[data-prosody-focus-trigger]{cursor:zoom-in;transition:border-color .16s,box-shadow .16s}
@@ -590,7 +588,7 @@
           </div>
         </div>
       </dialog>
-          <textarea id="poem-text"          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
+          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">عرض التقطيع الكامل</button></div>
         <hr class="input-divider">
