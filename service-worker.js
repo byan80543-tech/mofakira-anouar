@@ -1,4 +1,5 @@
-/* v559 refreshes after the final prefixed-Allah scanner syntax correction.
+/* v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
+ * v559 refreshes after the final prefixed-Allah scanner syntax correction.
  * v558 refreshes the shell after expanded Allah prefix and shadda regressions.
  * v557 rebuilds the shell after final Allah scansion and manual-shadda fixes.
  * v556 adds lexical Allah scansion and the manual shadda keyboard.
@@ -130,7 +131,7 @@
  */
 'use strict';
 /* v555 refreshes shell after final glyph normalization and tanween alignment. */
-const CACHE_NAME='anwar-shell-2026-12-11-v559';
+const CACHE_NAME='anwar-shell-2026-12-11-v560';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
