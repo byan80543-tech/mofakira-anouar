@@ -1195,6 +1195,50 @@ test("Ramal full cadence pairs follow the documented arud-to-darb matrix", () =>
   assert.equal(areRamalFullCadenceParsesCompatible(parse("الحذف"), parse("الخبن")), true);
 });
 
+test("Ramal scanner enforces mu'aqaba when khabn is combined with deletion or qasr", () => {
+  const base = FOOT_CATALOG.failatun.pattern;
+  const kaf = base.slice(0, -1);
+  const deleted = base.slice(0, -2);
+  const deletedKhabn = deleted.slice(0, 1) + deleted.slice(2);
+  const maqsur = base.slice(0, -2) + "0";
+  const maqsurKhabn = maqsur.slice(0, 1) + maqsur.slice(2);
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+
+  const forbiddenArud = identifyMeters(
+    scan(base + kaf + deletedKhabn),
+    { meter: "ramal", role: "arud" }
+  );
+  assert.equal(forbiddenArud.candidates.length, 0,
+    "a kaf foot cannot precede a deleted-and-makhbun arud");
+
+  const validArud = identifyMeters(
+    scan(base + base + deletedKhabn),
+    { meter: "ramal", role: "arud" }
+  );
+  assert.ok(validArud.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse =>
+      parse.feet.at(-1).rule === "الحذف والخبن"
+    )
+  ), "the compound arud remains valid when the previous foot is not makfuf");
+
+  const forbiddenDarb = identifyMeters(
+    scan(base + kaf + maqsurKhabn),
+    { meter: "ramal", role: "darb" }
+  );
+  assert.equal(forbiddenDarb.candidates.length, 0,
+    "a kaf foot cannot precede a maqsur-and-makhbun darb");
+
+  const validDarb = identifyMeters(
+    scan(base + base + maqsurKhabn),
+    { meter: "ramal", role: "darb" }
+  );
+  assert.ok(validDarb.candidates.some(candidate =>
+    candidate.key === "ramal" && candidate.parses.some(parse =>
+      parse.feet.at(-1).rule === "القصر والخبن"
+    )
+  ), "the compound darb remains valid when the previous foot is not makfuf");
+});
+
 test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witness", () => {
   const verse = {
     sadr: "إِنَّمَا بَدْرُ بْنُ عَمَّارٍ سَحَابُ",
