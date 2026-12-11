@@ -444,6 +444,49 @@
       .jigsaw-tray-hint{max-width:48%;text-align:left}
       .prosody-game-match-pattern,.prosody-game-match-name{min-height:43px}
     }
+
+    /* A quiet live result stays directly beneath the poem being entered. */
+    .live-weight-hero{display:grid;gap:8px;width:100%;min-width:0;max-width:100%;margin:10px 0 0;padding:9px 10px;border:1px solid #dfe8e2;border-radius:11px;background:#fff;box-shadow:none;color:#24483b}
+    .live-weight-hero[hidden]{display:none!important}
+    .live-weight-head{display:flex;align-items:center;gap:9px;min-width:0}
+    .live-weight-title{color:#24533f;font-size:.88rem;font-weight:900}
+    .live-weight-status{padding:3px 8px;border:1px solid #dce9df;border-radius:99px;background:#f4f8f5;color:#597565;font-size:.68rem;font-weight:850;white-space:nowrap}
+    .live-meter-picker{margin-inline-start:auto;min-width:0}
+    .live-meter-picker select{max-width:145px;min-width:105px;padding:5px 8px;border:1px solid #e0e9e3;border-radius:8px;background:#fbfdfb;color:#60766a;font-size:.68rem}
+    .live-weight-lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+    .live-weight-half{display:grid;gap:3px;min-width:0;padding:6px 8px;border:1px solid #edf1ee;border-radius:9px;background:#fcfdfc}
+    .live-half-label{color:#8a998f;font-size:.65rem;font-weight:800}
+    .live-track{display:flex;align-items:flex-end;flex-wrap:nowrap;gap:3px;width:100%;min-width:0;max-width:100%;min-height:34px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;direction:rtl;padding:2px 0 3px}
+    .live-track::-webkit-scrollbar{height:3px}.live-track::-webkit-scrollbar-thumb{background:#d5e2d9;border-radius:8px}
+    .live-word{display:inline-flex;align-items:flex-end;gap:2px;flex:0 0 auto}
+    .live-token{display:grid;grid-template-rows:auto auto;justify-items:center;align-items:end;min-width:0;max-width:100%;padding:1px 2px;border:1px solid transparent;border-radius:5px;color:#355747}
+    .live-token-bits{display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden}
+    .live-token-glyph{color:#355747;font-size:.9rem;line-height:1.45}
+    .live-token[data-state="error"]{background:#fff3f1;border-color:#dfa4a0}
+    .live-token[data-state="error"] .prosody-game-symbol{border-color:#d78c87}
+    .live-placeholder{align-self:center;color:#b0bab4;font-size:.72rem}
+    .analysis-details{display:grid;gap:12px;padding:11px 13px;border:1px solid #e1eae5;border-radius:13px;background:#fff}
+    .analysis-details>summary{cursor:pointer;color:#587264;font-size:.8rem;font-weight:850;list-style:none}
+    .analysis-details>summary::-webkit-details-marker{display:none}
+    .analysis-details[open]>summary{padding-bottom:8px;border-bottom:1px solid #edf1ee}
+    .prosody-game-launcher{display:grid;gap:10px;padding:14px;border:1px solid #e1eae5;border-radius:15px;background:#fff;box-shadow:0 4px 14px rgba(21,67,52,.04)}
+    .prosody-game-launcher-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .prosody-game-launcher-heading h2{margin:0;color:#29483e;font-size:.98rem;font-weight:900}
+    .prosody-game-launcher-heading span{color:#8a978f;font-size:.68rem}
+    .prosody-games-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-width:0}
+    .prosody-game-group{display:grid;gap:8px;min-width:0;padding:9px;border:1px solid #e1eae5;border-radius:11px;background:#fbfdfb}
+    .prosody-game-group.is-expanded{border-color:#a8c9b2;background:#f6faf7}
+    .prosody-game-group-trigger{display:grid;justify-items:start;gap:4px;width:100%;min-width:0;padding:5px;border:0;background:transparent;color:#315544;text-align:right}
+    .prosody-game-group-trigger strong{font-size:.83rem;font-weight:900}
+    .prosody-game-group-trigger small{color:#788a7f;font-size:.68rem;line-height:1.5}
+    .prosody-game-group-count{color:#9a8046;font-size:.65rem;font-weight:850}
+    .prosody-game-group-activities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:7px;border-top:1px solid #e5ece7}
+    .prosody-game-activity{display:grid;align-content:start;gap:4px;min-width:0;min-height:55px;padding:7px;border:1px solid #dce7e0;border-radius:8px;background:#fff;color:#496456;text-align:right}
+    .prosody-game-activity strong{font-size:.72rem;font-weight:850}
+    .prosody-game-activity small{color:#819087;font-size:.62rem;line-height:1.4}
+    .prosody-game-activity.is-active{border-color:#91b99c;background:#edf6ef;color:#28563e}
+    @media(max-width:760px){.prosody-games-grid{grid-template-columns:1fr}.prosody-game-group-activities{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:480px){.live-weight-hero{padding:8px}.live-weight-head{gap:6px}.live-weight-title{font-size:.78rem}.live-meter-picker select{max-width:105px;min-width:90px}.live-weight-lanes{gap:5px}.live-weight-half{padding:5px}.live-track{min-height:30px}.prosody-game-launcher{padding:11px}.prosody-game-group-activities{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
@@ -452,60 +495,6 @@
     <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الوزن المباشر</a><a href="#poem-entry">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a></nav>
     <div class="nav-actions"><a class="nav-action primary" href="#poem-entry">حلّل قصيدتك الآن</a></div>
   </div></header>
-  <section class="hero live-weight-hero" aria-label="الوزن المباشر">
-      <div class="hero-content live-weight-panel">
-        <div class="live-weight-head">
-          <div class="live-weight-heading">
-            <h1>الوزن المباشر</h1>
-            <p>ترجمة صوتية لحروف البيت أثناء الكتابة</p>
-          </div>
-          <label class="live-meter-picker" for="live-meter-select">
-            <span>البحر</span>
-            <select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن">
-              <option value="auto">كشف تلقائي</option>
-            </select>
-          </label>
-        </div>
-        <div class="live-weight-lanes">
-          <section class="live-weight-half" aria-label="رموز الصدر">
-            <span class="live-half-label">الصدر</span>
-            <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite">
-              <span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span>
-            </div>
-          </section>
-          <section class="live-weight-half" aria-label="رموز العجز">
-            <span class="live-half-label">العجز</span>
-            <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite">
-              <span class="live-placeholder">يظهر تقطيع العجز هنا</span>
-            </div>
-          </section>
-        </div>
-        <div class="live-weight-footer">
-          <span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span>
-          <span class="live-weight-legend">الرموز الصوتية — قبل الحكم النهائي</span>
-        </div>
-      </div>
-    </section>
-  <nav class="prosody-icon-tools" aria-label="أدوات واجهة العروض">
-    <button id="meter-library-toggle" class="tool-link tool-link-button" type="button" aria-expanded="false" aria-controls="meter-library" aria-label="فتح موسوعة البحور الرسمية الستة عشر" title="موسوعة البحور الرسمية الستة عشر"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v17H7a2.5 2.5 0 0 0-2.5 2V5.5Z"/><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3v17a2.5 2.5 0 0 0-2.5 2"/><path d="M9.5 7h6M9.5 10.5h6"/></svg></span><span class="tool-link-label">البحور الرسمية</span></button>
-    <a class="tool-link" href="#broken-detector" data-analysis-target="#broken-detector" title="تحليل مواضع الخلل"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 5h12l-3 4 3 4H6"/></svg></span><span class="tool-link-label">مراجعة الخلل</span></a>
-    <a class="tool-link" href="#scansion-summary" data-analysis-target="#scansion-summary" title="تحليل التقطيع العروضي"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 3v4M12 10v4M17 17v4"/></svg></span><span class="tool-link-label">التقطيع</span></a>
-    <button id="prosody-game-toggle" class="tool-link tool-link-button" type="button" aria-expanded="false" aria-controls="prosody-game" title="فتح لعبة العروض"><span class="tool-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M8 9v5M5.5 11.5h5M15.5 9.5h.01M17.5 13.5h.01"/></svg></span><span class="tool-link-label">لعبة العروض</span></button>
-  </nav>
-  <section class="card prosody-quiz-panel" id="prosody-game" aria-label="لعبة العروض" hidden>
-    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>اختر أسلوب التمييز الذي تريد التدرب عليه، وانتقل بين أنماط مستقلة.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button" aria-label="العودة إلى أنماط اللعب" title="العودة">‹</button></div>
-    <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابة عن</span><strong id="quiz-answered">٠ / ٢٠</strong></div></div>
-    <div id="quiz-modes" class="prosody-quiz-modes" aria-label="أقسام وأنماط اللعب"></div><details id="quiz-library" class="prosody-game-library"></details>
-    <div id="quiz-standard">
-    <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
-    <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
-    <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
-    <div id="quiz-options" class="prosody-quiz-options" aria-label="خيارات الإجابة"></div>
-    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"></div></section>
-    <div class="prosody-quiz-footer"><div class="prosody-quiz-actions"><button id="quiz-show-explanation" class="prosody-quiz-action" type="button">شرح النمط</button><button id="quiz-replay" class="prosody-quiz-action" type="button">سماع الإيقاع</button><button id="quiz-sound" class="prosody-quiz-action" type="button" aria-pressed="true">الصوت مفعّل</button><button id="quiz-reset" class="prosody-quiz-action is-primary" type="button">إعادة البدء</button></div><p>تظهر الإجابة الصحيحة بعد الاختيار أو عند طلب الشرح.</p></div>
-    </div>
-    <section id="quiz-special" class="prosody-game-special" hidden aria-live="polite"><div id="quiz-special-content"></div></section>
-  </section>
     <section class="card meter-library-drawer" id="meter-library" aria-label="موسوعة البحور الشعرية الستة عشر" hidden>
     <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>موسوعة البحور والميزان</h2></div>
     <div class="library-tools"><input id="meter-search" class="library-search" type="search" placeholder="ابحث عن بحر أو تفعيلة..." aria-label="البحث في البحور والتفاعيل"></div>
@@ -518,14 +507,34 @@
       <section class="card input-card" id="poem-entry">
         <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⚖</span>محلل الأبيات</h2></div>
         <div class="input-body">
-          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="مثال: أَنَا أَنْوَارُ أُومْلِيلِي … بُحُورُ الشِّعْرِ تَعْرِفُنِي"></textarea>
-          <details class="input-help"><summary>طريقة إدخال الأبيات</summary><p>افصل الصدر عن العجز بعلامة «…» أو «***» أو «|»، أو اكتب الشطرين في سطرين متتاليين. اترك كل بيت في سطره عند إدخال قصيدة متعددة الأبيات.</p></details>
+          <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا…"></textarea>
+          <section id="live-weight-panel" class="live-weight-hero" aria-label="وزن البيت وتقطيعه" hidden>
+            <div class="live-weight-head">
+              <strong id="live-weight-title" class="live-weight-title">وزن البيت</strong>
+              <span id="live-weight-status" class="live-weight-status">—</span>
+              <label class="live-meter-picker">
+                <select id="live-meter-select" aria-label="اختيار البحر للمقارنة">
+                  <option value="auto">كشف تلقائي</option>
+                </select>
+              </label>
+            </div>
+            <div class="live-weight-lanes">
+              <section class="live-weight-half" aria-label="تقطيع الصدر">
+                <span class="live-half-label">الصدر</span>
+                <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">—</span></div>
+              </section>
+              <section class="live-weight-half" aria-label="تقطيع العجز">
+                <span class="live-half-label">العجز</span>
+                <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">—</span></div>
+              </section>
+            </div>
+          </section>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
-        <hr class="input-divider">
-        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
+        <input id="auto-detect" type="checkbox" checked hidden>
       </section>
       <section id="analysis-output" class="analysis-output" hidden>
+      <details id="analysis-details" class="analysis-details"><summary>تفاصيل التحليل العروضي</summary>
       <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الصدر والعجز.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
       <h2 class="section-label">العروض والتفاعيل</h2>
       <div class="analysis-grid">
@@ -536,7 +545,29 @@
       </div>
       <section class="card diagnostic-summary" id="broken-detector" hidden><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
       <section id="analysis-results" class="result-list" aria-live="polite" aria-atomic="false"><div class="card empty-state">أدخل بيتا أو قصيدة ثم اختر «فحص الميزان والكسر» لعرض التقطيع والتحليل والشواهد.</div></section>
+      </details>
+      <section class="prosody-game-launcher" aria-label="مسارات ألعاب العروض">
+        <div class="prosody-game-launcher-heading">
+          <h2>ألعاب العروض</h2>
+          <span>ثلاثة مسارات تعليمية</span>
+        </div>
+        <div id="prosody-games-grid" class="prosody-games-grid" aria-label="مسارات الألعاب"></div>
       </section>
+        <section class="card prosody-quiz-panel" id="prosody-game" aria-label="لعبة العروض" hidden>
+    <div class="prosody-quiz-header"><div><h2>التدريب المختار</h2></div><button id="quiz-close" class="prosody-quiz-close" type="button" aria-label="العودة إلى أنماط اللعب" title="العودة">‹</button></div>
+    <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابة عن</span><strong id="quiz-answered">٠ / ٢٠</strong></div></div>
+<details id="quiz-library" class="prosody-game-library"></details>
+    <div id="quiz-standard">
+    <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
+    <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
+    <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
+    <div id="quiz-options" class="prosody-quiz-options" aria-label="خيارات الإجابة"></div>
+    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"></div></section>
+    <div class="prosody-quiz-footer"><div class="prosody-quiz-actions"><button id="quiz-show-explanation" class="prosody-quiz-action" type="button">شرح النمط</button><button id="quiz-replay" class="prosody-quiz-action" type="button">سماع الإيقاع</button><button id="quiz-sound" class="prosody-quiz-action" type="button" aria-pressed="true">الصوت مفعّل</button><button id="quiz-reset" class="prosody-quiz-action is-primary" type="button">إعادة البدء</button></div><p>تظهر الإجابة الصحيحة بعد الاختيار أو عند طلب الشرح.</p></div>
+    </div>
+    <section id="quiz-special" class="prosody-game-special" hidden aria-live="polite"><div id="quiz-special-content"></div></section>
+  </section>
+            </section>
       
       
     </section>
@@ -556,7 +587,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261211-rtl-fit"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261211-rtl-fit"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261211-live-result"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261211-game-groups"></script>
 </body>
 </html>
