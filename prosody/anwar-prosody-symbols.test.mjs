@@ -16,6 +16,8 @@ test("كل قيم الحركة والسكون تطبع بالشرطة المائ
   assert.equal(normalizeProsodySymbol("o"), "0");
   assert.equal(normalizeProsodySymbol("O"), "0");
   assert.equal(normalizeProsodySymbol("٠"), "0");
+  assert.equal(normalizeProsodySymbol("—"), "—");
+  assert.equal(normalizeProsodySymbol("-"), "—");
 });
 
 test("تطبيع الأنماط يحافظ على الترتيب ولا يغير البيانات الأصلية", () => {
@@ -25,6 +27,7 @@ test("تطبيع الأنماط يحافظ على الترتيب ولا يغير
   assert.deepEqual(normalizeProsodyPattern("1010110"), ["/", "0", "/", "0", "/", "/", "0"]);
   assert.deepEqual(normalizeProsodyPattern("/ 0 · /"), ["/", "0", "/"]);
   assert.deepEqual(normalizeProsodyPattern("?"), ["؟"]);
+  assert.deepEqual(normalizeProsodyPattern("10—/"), ["/", "0", "—", "/"]);
 });
 
 test("لكل رمز فئة بصرية معروفة", () => {
@@ -33,6 +36,7 @@ test("لكل رمز فئة بصرية معروفة", () => {
   assert.equal(prosodySymbolState("0"), "is-still");
   assert.equal(prosodySymbolState("o"), "is-still");
   assert.equal(prosodySymbolState("?"), "is-unknown");
+  assert.equal(prosodySymbolState("—"), "is-silent");
 });
 
 test("المكوّن المشترك هو مرجع العرض في المحلل واللعبة والمصفوفة والأحجية", async () => {
