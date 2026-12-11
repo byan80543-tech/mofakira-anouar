@@ -127,6 +127,17 @@ test("شبكة الشواهد تعرض شاهداً قديماً موثقاً ل
       assert.ok(hemistich.feet.every(foot => foot.pattern.every(symbol => symbol === "/" || symbol === "o")));
     }
   }
+  for (const hemistich of PROSODY_GAME_VERSES.find(item => item.meterKey === "mudari").hemistichs) {
+    assert.ok(hemistich.text);
+  }
+  const hazaj = PROSODY_GAME_VERSES.find(item => item.meterKey === "hazaj");
+  assert.equal(hazaj.hemistichs[1].text, "فَصَوِّرْهَا هُنَا فَوْزًا وَصَوِّرْ ثُمَّ عَبَّاسَا");
+  const mudari = PROSODY_GAME_VERSES.find(item => item.meterKey === "mudari");
+  assert.deepEqual(mudari.hemistichs.map(item => item.text), [
+    "بَدَا لِي عَلَى الْكَثِيبِ", "بِنَعْمَانَ مَا يَرُوعُ"
+  ]);
+  const muqtadib = PROSODY_GAME_VERSES.find(item => item.meterKey === "muqtadib");
+  assert.match(muqtadib.note, /نسبة بعض الشواهد/u);
 });
 
 test("زر التالي ينتقل إلى شاهد وبحر آخر ويبدأ الجولة الجديدة من الصفر", async () => {
@@ -146,6 +157,9 @@ test("ترتيب الرموز في شبكة الشواهد وشريط الرمو
   assert.match(html, /\.prosody-game-symbols\{[^}]*direction:rtl/u);
   assert.match(html, /\.prosody-game-verse-cells\{[^}]*direction:rtl/u);
   assert.match(html, /\.scansion\{[^}]*direction:rtl/u);
+  const ui = await readFile(new URL("anwar-prosody-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /line\.dir = "rtl"/u);
+  assert.match(ui, /Array\.from\(bits\)\.reverse\(\)\.join\("\"\)\)/u);
 });
 test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة الدراسة ولا تنسب قواعد للكتب غير المدروسة", () => {
   const sourceIds=PROSODY_GAME_SOURCES.map(item=>item.id);
