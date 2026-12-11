@@ -125,8 +125,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v552 omits all silent orthographic letters and filters dash sentinels globally. */
-const CACHE_NAME='anwar-shell-2026-12-11-v552';
+/* v553 separates each tanween nūn into its own aligned sound cell and removes silent glyphs. */
+const CACHE_NAME='anwar-shell-2026-12-11-v553';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
