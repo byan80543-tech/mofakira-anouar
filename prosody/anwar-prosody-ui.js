@@ -966,7 +966,6 @@ async function analyzePoem(scrollTarget) {
 
   analyzeButton.disabled = true;
   scanButton.disabled = true;
-  meterButton.disabled = true;
   results.replaceChildren(element("div", "card empty-state", "جارٍ فحص الأبيات والتشكيل محليا…"));
   try {
     const verses = parsed.verses.map(verse => [verse.sadr, verse.ajuz]);
@@ -992,7 +991,6 @@ async function analyzePoem(scrollTarget) {
     if (sequence === analysisSequence) {
       analyzeButton.disabled = false;
       scanButton.disabled = false;
-      meterButton.disabled = false;
     }
   }
 }
@@ -1004,7 +1002,6 @@ function scheduleAnalysis() {
   analysisSequence += 1;
   analyzeButton.disabled = false;
   scanButton.disabled = false;
-  meterButton.disabled = false;
   resetDashboard();
   if (!autoDetection.checked) {
     document.querySelector("#meter-summary-title").textContent = "النص تغيّر؛ أعد الفحص";

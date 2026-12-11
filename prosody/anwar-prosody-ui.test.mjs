@@ -19,6 +19,9 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="analyze-poem"'));
   assert.ok(html.indexOf('id="analyze-poem"') > html.indexOf('id="live-ajuz-track"'));
   assert.doesNotMatch(html, /id="meter-hint"/u);
+  assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="analyze-poem"'));
+  assert.ok(html.indexOf('id="analyze-poem"') > html.indexOf('id="live-ajuz-track"'));
+  assert.doesNotMatch(html, /id="meter-hint"/u);
   assert.match(html, /id="meter-summary"/u);
   assert.match(html, /id="meter-library"/u);
   assert.match(html, /id="meter-library-toggle"/u);
@@ -32,7 +35,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
   assert.match(html, /أربعة مسارات تجمع الأنماط المتقاربة/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
-  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:32px[^}]*overflow-x:auto/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:27px[^}]*overflow-x:auto/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
   assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
