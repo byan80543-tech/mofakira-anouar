@@ -8,7 +8,9 @@ import {
   getMatrixFootChallenges,
   getMatrixMeterChallenges,
   getMatrixMeterCampaignProgress,
-  getMatrixMeterScansionLines
+  getMatrixMeterScansionLines,
+  getMatrixFootLetterUnits,
+  getMatrixMeterLetterGroups
 } from "./anwar-prosody-matrix.js";
 import {
   METER_CADENCE_MATRIX,
@@ -168,4 +170,32 @@ test("مرحلة البحور لا تتيح الانتقال الدائري وت
   assert.match(source, /state\.meterCampaignComplete = true/u);
   assert.match(source, /matrixRestartMeters/u);
   assert.doesNotMatch(source, /state\.meterIndex\s*=\s*\(state\.meterIndex\s*\+\s*1\)\s*%\s*meters\.length/u);
+});
+
+test("كل تفعيلة في البحور الستة عشر تُبنى من وحدات حروف يطابق مجموعها نمط الحركة والسكون", () => {
+  for (const meter of getMatrixMeterChallenges()) {
+    const sides = getMatrixMeterLetterGroups(meter);
+    assert.deepEqual(sides.map(side => side.key), ["sadr", "ajuz"]);
+    for (const side of sides) {
+      assert.equal(side.feet.length, meter.feet.length, meter.name + " " + side.label);
+      for (const foot of side.feet) {
+        const units = getMatrixFootLetterUnits(foot);
+        assert.ok(units.length > 0, meter.name + " " + foot.name);
+        assert.equal(units.map(unit => unit.symbol).join(""), foot.pattern,
+          meter.name + " " + foot.name + " must preserve its exact pattern");
+        assert.ok(units.every(unit => unit.glyph && (unit.symbol === "1" || unit.symbol === "0")));
+      }
+    }
+  }
+});
+
+test("خاتمة البسيط المخبونة تُفكك إلى فَعِلُنْ لا فاعلن", () => {
+  const basit = getMatrixMeterChallenges().find(item => item.key === "basit");
+  for (const side of getMatrixMeterLetterGroups(basit)) {
+    const ending = side.feet.at(-1);
+    assert.equal(ending.name, "فَعِلُنْ");
+    assert.deepEqual(ending.units.map(unit => [unit.glyph, unit.symbol]), [
+      ["فَ","1"],["عِ","1"],["لُ","1"],["نْ","0"]
+    ]);
+  }
 });
