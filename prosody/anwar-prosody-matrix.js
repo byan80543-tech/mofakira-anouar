@@ -689,7 +689,18 @@ export function mountProsodyMatrix(root) {
     return state.mode === "guided" ? renderGuidedMeter() : renderMeterManual();
   }
 
-  function render() {
+  function render(options = {}) {
+    // Keep the active work position when a key press rebuilds the matrix DOM.
+    const previousStage = root.querySelector(".matrix-build-stage");
+    const previousScroll = previousStage ? {
+      top: previousStage.scrollTop,
+      left: previousStage.scrollLeft,
+      atBottom: previousStage.scrollHeight - previousStage.clientHeight - previousStage.scrollTop <= 56
+    } : null;
+    const rootScroll = { top: root.scrollTop, left: root.scrollLeft };
+    const pageScroll = typeof window !== "undefined"
+      ? { top: window.scrollY, left: window.scrollX } : null;
+
     const bar = header();
     const content = node("div", "matrix-content");
     if (state.stage === "symbols") content.append(renderSymbols());
@@ -698,6 +709,33 @@ export function mountProsodyMatrix(root) {
     root.replaceChildren(bar, content);
     if (state.stage === "feet" && !state.footBank.length) prepareFoot();
     if (state.stage === "meters" && !state.meterGroups.length) prepareMeter();
+
+    const restoreScroll = () => {
+      const nextStage = root.querySelector(".matrix-build-stage");
+      if (nextStage && previousScroll) {
+        if (options.scrollToKeyboard && state.stage === "meters" && state.mode === "manual") {
+          nextStage.scrollTop = nextStage.scrollHeight;
+        } else {
+          nextStage.scrollLeft = previousScroll.left;
+          nextStage.scrollTop = previousScroll.atBottom
+            ? nextStage.scrollHeight
+            : Math.min(previousScroll.top, Math.max(0, nextStage.scrollHeight - nextStage.clientHeight));
+        }
+      }
+      root.scrollLeft = rootScroll.left;
+      root.scrollTop = rootScroll.top;
+      if (pageScroll && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+        window.scrollTo(pageScroll.left, pageScroll.top);
+      }
+    };
+    restoreScroll();
+    // A second restoration handles mobile browser focus/layout adjustments after the click.
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        restoreScroll();
+        requestAnimationFrame(restoreScroll);
+      });
+    }
   }
 
   root.addEventListener("click", event => {
@@ -811,9 +849,13 @@ export function mountProsodyMatrix(root) {
       state.meterActiveSlot = Number(target.dataset.matrixMeterSlot);
       invalidateSolvedMeter();
       state.meterKeyboardOpen = true;  state.feedback = "";
-      render(); return;
+      render({ scrollToKeyboard: true }); return;
     }
-    if (target.dataset.matrixOpenMeterKeyboard) { state.meterKeyboardOpen = true; render(); return; }
+    if (target.dataset.matrixOpenMeterKeyboard) {
+      state.meterKeyboardOpen = true;
+      render({ scrollToKeyboard: true });
+      return;
+    }
     if (target.dataset.matrixCloseMeterKeyboard) {
       state.meterKeyboardOpen = false; render(); return;
     }
