@@ -134,7 +134,7 @@
     .prosody-quiz-option:disabled{cursor:default;opacity:1}
     .prosody-quiz-option.is-correct{border-color:#268453;background:#e5f5e9;color:#17603c}
     .prosody-quiz-option.is-wrong{border-color:#c95757;background:#fff0ef;color:#9d3030}
-    .prosody-quiz-explanation{display:grid;gap:8px;padding:13px 15px;border:1px solid #d7e5dc;border-radius:12px;background:#f6faf7}
+    .prosody-quiz-explanation{display:grid;gap:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:13px 15px;border:1px solid #d7e5dc;border-radius:12px;background:#f6faf7}
     .prosody-quiz-explanation.is-correct{border-color:#87c59e;background:#effaf2}
     .prosody-quiz-explanation.is-wrong{border-color:#e1a0a0;background:#fff5f4}
     .prosody-quiz-explanation h3{margin:0;color:#225640;font-size:.92rem}
@@ -164,7 +164,7 @@
     .prosody-game-diagram,.prosody-game-bank{display:grid;gap:12px;padding:14px;border:1px solid #dfe8e2;border-radius:14px;background:#fbfdfb}
     .prosody-game-section-heading{color:#38594b;font-size:.87rem;font-weight:850}
     .prosody-game-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .prosody-game-slot{display:grid;justify-items:center;gap:7px;min-height:105px;padding:11px 7px;border:1px dashed #bdcfc3;border-radius:12px;background:#fff;text-align:center}
+    .prosody-game-slot{display:grid;justify-items:center;gap:7px;min-width:0;max-width:100%;min-height:105px;padding:11px 7px;border:1px dashed #bdcfc3;border-radius:12px;background:#fff;text-align:center}
     .prosody-game-slot.is-filled{border-style:solid;border-color:#78a58a;background:#f2f8f3}
     .prosody-game-slot>small,.prosody-game-piece-family{color:#8a988f;font-size:.68rem;font-weight:800}
     .prosody-game-slot>strong{color:#365a49;font-size:.84rem}
@@ -181,14 +181,14 @@
     .prosody-game-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid #e5ece7;color:#78887e;font-size:.76rem}
     .prosody-game-progress strong{color:#285c47;font-variant-numeric:tabular-nums}
     .prosody-game-pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-    .prosody-game-piece{display:grid;justify-items:center;align-content:start;gap:7px;min-height:123px;padding:10px 7px;border:1px solid #d8e3dc;border-radius:12px;background:#fff;color:#385747;text-align:center}
+    .prosody-game-piece{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;max-width:100%;min-height:123px;padding:10px 7px;border:1px solid #d8e3dc;border-radius:12px;background:#fff;color:#385747;text-align:center}
     .prosody-game-piece:hover:not(:disabled){border-color:#b49a60;box-shadow:0 4px 12px rgba(52,75,61,.08);transform:translateY(-1px)}
     .prosody-game-piece:disabled{opacity:.52}
     .prosody-game-piece>strong{font-size:.78rem}
     .prosody-game-piece>small{color:#7b8b81;font-size:.67rem;line-height:1.5}
     .prosody-game-feedback{margin:0;padding:10px 12px;border:1px solid #e1e8e2;border-radius:10px;background:#f7faf7;color:#536d5e;font-size:.8rem;line-height:1.8}
     .prosody-game-feedback.has-mistake{border-color:#d9cba9;background:#fbf7ed;color:#775e2d}
-    .prosody-game-result{display:grid;gap:7px;padding:13px 15px;border:1px solid #a8c9b2;border-radius:12px;background:#f0f8f1;color:#285b40}
+    .prosody-game-result{display:grid;gap:7px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:13px 15px;border:1px solid #a8c9b2;border-radius:12px;background:#f0f8f1;color:#285b40}
     .prosody-game-result>strong{font-size:.9rem}
     .prosody-game-result p,.prosody-game-decomposition{margin:0;font-size:.8rem;line-height:1.8}
     .prosody-game-symbols.is-complete{justify-content:flex-start}
@@ -380,7 +380,7 @@
     .matrix-meter-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;gap:7px;overflow-x:hidden;overflow-y:visible;overscroll-behavior-inline:contain;scrollbar-width:thin}
     .matrix-meter-foot{display:grid;justify-items:center;gap:4px;width:100%;min-width:0;min-height:68px;padding:9px 6px;border:1px solid #dce7df;border-radius:11px;background:#fff}
     .matrix-meter-foot b{max-width:100%;color:#345b47;font-size:.78rem;line-height:1.5;white-space:nowrap}.matrix-meter-foot-pattern{width:100%;min-width:0;max-width:100%}
-    .matrix-meter-side{display:grid;gap:7px;width:100%;min-width:0}
+    .matrix-meter-side,.matrix-guided-meter-side{display:grid;gap:7px;width:100%;min-width:0}
     .matrix-meter-side-label{display:block;width:100%;color:#718477;text-align:right;font-size:.78rem;font-weight:850}
     .matrix-meter-slots{display:grid;grid-template-columns:repeat(4,minmax(56px,1fr));direction:rtl;width:100%;min-width:0;gap:7px}
     .matrix-meter-slot{min-height:58px;padding:7px;border:1px dashed #b9cbbf;border-radius:10px;background:#fff;color:#718477;font-size:.8rem;font-weight:850}
