@@ -5575,6 +5575,29 @@ dialog[open]>.float-head{display:none!important}
 }
 </style>
 
+<style id="anwar-editor-free-canvas-v1">
+/* مساحة تحرير طبيعية تبدأ أسفل الشريط مباشرة، دون فراغ علوي مصطنع أو تمركز رأسي. */
+@media(max-width:800px){
+ #app.ed #area{
+  justify-content:flex-start!important;
+  align-items:stretch!important;
+  padding:calc(72px + env(safe-area-inset-top,0px)) 22px
+    calc(142px + env(safe-area-inset-bottom,0px))!important;
+ }
+ #app.ed #pg{
+  display:block!important;
+  align-self:stretch!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:4px 0 30px!important;
+  text-align:right!important;
+  vertical-align:top!important;
+ }
+}
+</style>
+
  <script src="./anwar-bird-clicks.js?v=20261209-2" defer></script>
 </body>
 </html>
