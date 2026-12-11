@@ -126,7 +126,7 @@
  */
 'use strict';
 /* v547 refreshes the offline shell after enforcing compound-khabn mu'aqaba in Ramal. */
-const CACHE_NAME='anwar-shell-2026-12-11-v547';
+const CACHE_NAME='anwar-shell-2026-12-11-v548';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
