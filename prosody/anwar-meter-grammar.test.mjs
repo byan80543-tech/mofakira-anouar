@@ -159,7 +159,7 @@ test("Ramal shakl remains a disputed hashw-only license", () => {
   const license = getMeterRuleLicense("ramal", "hashw", "failatun", "الشكل");
   assert.ok(license);
   assert.equal(license.status, "source-disputed-contextual");
-  assert.ok(license.sourceIds.includes("al-qistas-fi-al-arud"));
+  assert.ok(license.sourceIds.includes("al-qistas-fi-ilm-al-arud"));
   assert.ok(license.sourceIds.includes("ahda-sabil"));
   assert.equal(getMeterRuleLicense("ramal", "arud", "failatun", "الشكل"), null);
   assert.equal(getMeterRuleLicense("ramal", "darb", "failatun", "الشكل"), null);
