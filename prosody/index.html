@@ -42,8 +42,8 @@
     .live-track{display:flex;align-items:flex-end;flex-wrap:nowrap;gap:3px;min-width:0;max-width:100%;min-height:46px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;direction:rtl;padding:3px 0 5px}
     .live-track::-webkit-scrollbar{height:3px}.live-track::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:8px}
     .live-word{display:inline-flex;align-items:flex-end;gap:2px;flex:0 0 auto}
-    .live-token{display:grid;grid-template-rows:auto auto;justify-items:center;align-items:end;min-width:21px;padding:2px 3px;border:1px solid transparent;border-radius:6px;color:#fff}
-    .live-token-bits{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}
+    .live-token{display:grid;grid-template-rows:auto auto;justify-items:center;align-items:end;min-width:0;max-width:100%;padding:2px 3px;border:1px solid transparent;border-radius:6px;color:#fff}
+    .live-token-bits{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden}
     .live-token-glyph{font-size:.92rem;line-height:1.45;color:#fff}
     .live-token[data-recent="true"][data-trailing-bit="0"] .live-token-bits .prosody-game-symbol.is-still{animation:live-zero-arrive .62s ease-out}
     @keyframes live-zero-arrive{0%{transform:scale(.82);box-shadow:0 0 0 rgba(244,223,161,0)}45%{transform:scale(1.12);box-shadow:0 0 9px rgba(244,223,161,.75)}100%{transform:scale(1);box-shadow:0 0 0 rgba(244,223,161,0)}}
@@ -141,7 +141,7 @@
     .prosody-quiz-explanation.is-wrong h3{color:#963e3e}
     .prosody-quiz-explanation p{margin:0;color:#455f51;font-size:.85rem;line-height:1.85}
     .prosody-quiz-rhythm-label{color:#76877d;font-size:.74rem;font-weight:750}
-    .prosody-quiz-rhythm{display:flex;flex-wrap:wrap;gap:4px}
+    .prosody-quiz-rhythm{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-width:0;overflow:hidden;gap:4px}
     .prosody-quiz-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:11px;border-top:1px solid #e6ede8}
     .prosody-quiz-actions{display:flex;flex-wrap:wrap;gap:7px}
     .prosody-quiz-action.is-primary{border-color:#d0ae5e;background:#d9b85d;color:#3d3216}
@@ -170,12 +170,14 @@
     .prosody-game-slot>strong{color:#365a49;font-size:.84rem}
     .prosody-game-slot>strong.is-empty{color:#9ca8a0}
     .prosody-game-slot-hint{color:#b0b9b3;font-size:.7rem}
-    .prosody-game-symbols{display:flex;align-items:center;justify-content:center;gap:4px;direction:rtl;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin}
-    .prosody-game-symbol{display:grid;place-items:center;flex:0 0 27px;width:27px;height:29px;border:1px solid #d9e5dc;border-radius:7px;background:#f5f8f5;color:#40594b;font:850 .96rem ui-monospace,monospace}
+    .prosody-game-symbols{display:flex;align-items:center;justify-content:flex-start;gap:4px;direction:rtl;flex-flow:row nowrap;width:max-content;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 2px 5px}
+    .prosody-game-symbol{display:grid;place-items:center;box-sizing:border-box;flex:0 1 27px;width:27px;min-width:19px;max-width:27px;height:clamp(22px,7vw,29px);border:1px solid #d9e5dc;border-radius:7px;background:#f5f8f5;color:#40594b;font:850 .96rem ui-monospace,monospace}
     .prosody-game-symbol.is-moving{border-color:#cfb779;background:#fbf5e8;color:#795e24}
     .prosody-game-symbol.is-still{border-color:#86b4a4;background:#edf7f3;color:#28644e}
     .prosody-game-symbol.is-unknown{border-color:#c9d3cd;background:#f5f7f5;color:#89958e}
     .prosody-game-symbol.is-error{border-color:#c95757;background:#fff0ef;color:#9d3030;box-shadow:0 0 0 1px rgba(201,87,87,.12)}
+    .scansion.prosody-game-symbols{width:100%;min-width:0;max-width:100%;margin-inline:0;justify-content:flex-start;box-sizing:border-box}
+    .prosody-quiz-rhythm>.prosody-game-symbols{max-width:100%;min-width:0}
     .prosody-game-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid #e5ece7;color:#78887e;font-size:.76rem}
     .prosody-game-progress strong{color:#285c47;font-variant-numeric:tabular-nums}
     .prosody-game-pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -202,7 +204,7 @@
     .prosody-game-feet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
     .prosody-game-verse-foot{display:grid;justify-items:center;gap:5px;min-width:0;padding:7px 4px;border:1px solid #e0e8e2;border-radius:9px;background:#fff}
     .prosody-game-verse-foot>small{color:#77887d;font-size:.66rem;font-weight:800}
-    .prosody-game-verse-cells{display:flex;flex-wrap:nowrap;justify-content:center;gap:4px;direction:rtl;max-width:100%;overflow-x:auto;overflow-y:hidden}
+    .prosody-game-verse-cells{display:flex;flex-flow:row nowrap;justify-content:flex-start;gap:4px;direction:rtl;width:max-content;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto;overflow-x:auto;overflow-y:hidden}
     .prosody-game-symbol-keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .prosody-game-key{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:50px;padding:7px;border:1.5px solid #d7e2da;border-radius:12px;background:#fff;font-size:.82rem;font-weight:900}
     .prosody-game-key .prosody-game-symbols{overflow:visible}
@@ -279,7 +281,7 @@
     .jigsaw-level-form{color:#77877d;font-size:.7rem}
     .jigsaw-card-toggle{display:flex;align-items:center;gap:7px;max-width:48%;min-width:0;padding:7px 9px;border:1px solid #dce7df;border-radius:9px;background:#f8fbf8;color:#476353}
     .jigsaw-refresh{font-size:1rem}
-    .jigsaw-toggle-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
+    .jigsaw-toggle-value{display:block;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
     .jigsaw-complete-mark{justify-self:start;padding:4px 8px;border-radius:20px;background:#edf7ef;color:#2d6948;font-size:.7rem;font-weight:850}
     .jigsaw-board{display:grid;gap:9px;padding:10px;border:1px solid #e6ece7;border-radius:12px;background:#f8fbf9}
     .jigsaw-board-row{display:grid;gap:6px}
@@ -294,10 +296,10 @@
     .jigsaw-tray-empty{grid-column:1/-1;color:#87958b;font-size:.72rem;text-align:center}
     .jigsaw-piece{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:56px;padding:7px 4px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#365747;text-align:center;touch-action:pan-y;cursor:grab}
     .jigsaw-piece:disabled{opacity:.62;cursor:default}
-    .jigsaw-piece-main{max-width:100%;overflow-wrap:anywhere;font-size:.75rem;font-weight:900}
-    .jigsaw-piece-sub{max-width:100%;overflow-wrap:anywhere;color:#7b8b81;font: .65rem ui-monospace,monospace;direction:rtl}
-    .jigsaw-piece-main>.prosody-game-symbols,.jigsaw-piece-sub>.prosody-game-symbols{justify-content:center}
-    .jigsaw-toggle-value>.prosody-game-symbols{justify-content:flex-start;overflow:visible}
+    .jigsaw-piece-main{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;font-size:.75rem;font-weight:900}
+    .jigsaw-piece-sub{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;color:#7b8b81;font: .65rem ui-monospace,monospace;direction:rtl}
+    .jigsaw-piece-main>.prosody-game-symbols,.jigsaw-piece-sub>.prosody-game-symbols{justify-content:flex-start;width:100%;min-width:0;max-width:100%;margin-inline:0}
+    .jigsaw-toggle-value>.prosody-game-symbols{justify-content:flex-start;width:100%;min-width:0;max-width:100%;margin-inline:0;overflow-x:auto;overflow-y:hidden}
     .jigsaw-binary-pattern{direction:rtl;unicode-bidi:isolate;text-align:center}
     .jigsaw-piece.is-selected{border-color:#b48a3e;background:#fbf5e7;box-shadow:inset 0 0 0 1px #b48a3e}
     .jigsaw-piece.is-distractor{border-style:dashed;border-color:#c8b98f}
@@ -349,7 +351,7 @@
     .matrix-why{color:#355d48;font-size:.84rem}
     .matrix-why-copy{margin:0;color:#5e7568;font-size:.78rem;line-height:1.75}
     .matrix-context{color:#8a7549;font-size:.72rem;font-weight:800}
-    .matrix-breakdown{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:3px 2px 7px}
+    .matrix-breakdown{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:3px 2px 7px}
     .matrix-breakdown-cell{display:grid;justify-items:center;flex:0 0 auto;min-width:36px;padding:5px 7px;border:1px solid #e0e9e2;border-radius:8px;background:#fbfdfb;color:#395c49}
     .matrix-breakdown-cell.is-focus{border-color:#c5a45a;background:#fff8e9}
     .matrix-breakdown-cell b{font-size:.88rem;line-height:1.8;padding:2px 0 5px}.matrix-breakdown-symbol{justify-content:center}
@@ -360,7 +362,7 @@
     .matrix-secondary{border-color:#dce7df;background:#fff;color:#526d5e}
     .matrix-guided-name{color:#1f523d;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:900}
     .matrix-guided-note{max-width:680px;margin:0;color:#62776b;text-align:center;font-size:.82rem;line-height:1.8}
-    .matrix-pattern-row{display:flex;gap:4px;direction:rtl;flex-wrap:nowrap;justify-content:flex-start;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;white-space:nowrap;padding:5px 3px 8px}
+    .matrix-pattern-row{display:flex;gap:4px;direction:rtl;flex-wrap:nowrap;justify-content:flex-start;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;white-space:nowrap;padding:5px 3px 8px}
     .matrix-build-stage{display:grid;align-content:start;justify-items:center;gap:14px;width:100%;max-height:100%;min-height:0;overflow:auto;padding:clamp(12px,3vw,28px);border:1px solid #dfe9e2;border-radius:18px;background:rgba(255,255,255,.82)}
     .matrix-build-target{color:#1e523d;font-size:clamp(1.45rem,4vw,2.1rem);font-weight:900}
     .matrix-build-slots{display:flex;gap:6px;direction:rtl;flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:4px 5px 8px}
@@ -374,10 +376,10 @@
     .matrix-piece.is-selected,.matrix-meter-piece.is-selected{outline:2px solid #b8954c;outline-offset:2px}
     .matrix-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
     .matrix-feedback{margin:0;color:#65796d;font-size:.8rem;text-align:center}
-    .matrix-solved-pattern{max-width:100%;overflow-x:auto;color:#246343;font:800 1rem ui-monospace,monospace;direction:ltr;text-align:right;white-space:nowrap;scrollbar-width:thin}
-    .matrix-meter-row{display:grid;grid-template-columns:repeat(4,minmax(76px,1fr));width:100%;min-width:0;gap:7px;overflow-x:auto;overflow-y:visible;overscroll-behavior-inline:contain;scrollbar-width:thin}
-    .matrix-meter-foot{display:grid;justify-items:center;gap:4px;min-width:76px;min-height:68px;padding:9px 6px;border:1px solid #dce7df;border-radius:11px;background:#fff}
-    .matrix-meter-foot b{max-width:100%;color:#345b47;font-size:.78rem;line-height:1.5;white-space:nowrap}.matrix-meter-foot small{display:block;width:100%;color:#8a978f;font:700 .68rem ui-monospace,monospace;direction:ltr;text-align:right;white-space:nowrap}
+    .matrix-solved-pattern-text{display:block;max-width:100%;min-width:0;overflow-x:auto;color:#246343;font:800 1rem ui-monospace,monospace;direction:rtl;text-align:right;white-space:nowrap;scrollbar-width:thin}
+    .matrix-meter-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;gap:7px;overflow-x:hidden;overflow-y:visible;overscroll-behavior-inline:contain;scrollbar-width:thin}
+    .matrix-meter-foot{display:grid;justify-items:center;gap:4px;width:100%;min-width:0;min-height:68px;padding:9px 6px;border:1px solid #dce7df;border-radius:11px;background:#fff}
+    .matrix-meter-foot b{max-width:100%;color:#345b47;font-size:.78rem;line-height:1.5;white-space:nowrap}.matrix-meter-foot-pattern{width:100%;min-width:0;max-width:100%}
     .matrix-meter-side{display:grid;gap:7px;width:100%;min-width:0}
     .matrix-meter-side-label{display:block;width:100%;color:#718477;text-align:right;font-size:.78rem;font-weight:850}
     .matrix-meter-slots{display:grid;grid-template-columns:repeat(4,minmax(56px,1fr));direction:rtl;width:100%;min-width:0;gap:7px}
@@ -385,7 +387,7 @@
     .matrix-meter-slot.is-filled{border-style:solid;border-color:#84ae91;background:#eff7f0;color:#295e42}
     .matrix-meter-bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));direction:rtl;width:100%;min-width:0;gap:7px}
     .matrix-meter-piece{display:grid;justify-items:center;gap:4px;min-width:0;min-height:64px;padding:7px;border:1px solid #dce7df;border-radius:10px;background:#fff;color:#345b47}
-    .matrix-meter-piece b{font-size:.76rem;white-space:nowrap}.matrix-meter-piece small{display:block;width:100%;font:700 .66rem ui-monospace,monospace;color:#89978f;direction:ltr;text-align:right;white-space:nowrap}
+    .matrix-meter-piece b{font-size:.76rem;white-space:nowrap}.matrix-meter-piece small{display:block;width:100%;font:700 .66rem ui-monospace,monospace;color:#89978f;direction:rtl;text-align:right;white-space:nowrap}
     .matrix-meter-piece.is-selected{border-color:#b8954c;background:#fff8eb}
     .matrix-meter-letter-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;min-width:0}
     .matrix-meter-letter-group{display:grid;gap:6px;min-width:0;padding:8px;border:1px solid #dce7df;border-radius:11px;background:#fff}
@@ -416,12 +418,12 @@
     .matrix-meter-batch-preview span.is-empty{border:0;background:transparent;color:#89978f;font-size:.72rem;font-weight:500}
 
     .matrix-solved-lines{display:grid;gap:7px;width:100%;min-width:0;padding:9px 10px;border:1px solid #e1eae4;border-radius:12px;background:#fff}
-    .matrix-solved-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;min-width:0}
+    .matrix-solved-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%}
     .matrix-solved-side{color:#718477;font-size:.74rem;white-space:nowrap}
-    .matrix-solved-pattern{display:flex;justify-content:flex-start;min-width:0;max-width:100%;overflow-x:auto;direction:rtl;scrollbar-width:thin}
-    .matrix-solved-pattern-group{display:flex;gap:5px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+    .prosody-game-symbols.matrix-solved-pattern{display:flex;justify-content:flex-start;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin-inline:0;overflow-x:auto;direction:rtl;scrollbar-width:thin}
+    .matrix-solved-pattern-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;min-width:0;width:100%;max-width:100%;overflow:hidden}
     @media(max-width:900px){.matrix-token-board{grid-template-columns:repeat(8,minmax(0,1fr))}}
-    @media(max-width:600px){#prosody-game.is-focused{padding:calc(8px + env(safe-area-inset-top)) 9px calc(9px + env(safe-area-inset-bottom))}.matrix-head{gap:6px}.matrix-tab,.matrix-mode{padding:7px 8px;font-size:.72rem;min-height:34px}.matrix-token-board{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.matrix-token{min-height:45px;font-size:1.05rem;border-radius:9px}.matrix-symbol-stage{grid-template-rows:auto minmax(0,1fr) auto}.matrix-answer-dock{grid-template-columns:45px minmax(0,1fr);gap:6px;padding:8px}.matrix-selected-letter{min-width:40px}.matrix-explain{gap:4px}.matrix-why-copy{font-size:.72rem}.matrix-breakdown-cell{min-width:31px;padding:3px 5px}.matrix-guided{gap:10px}.matrix-build-stage{padding:12px 7px}.matrix-meter-slots{grid-template-columns:repeat(4,minmax(54px,1fr))}.matrix-meter-bank{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix-meter-letter-groups{grid-template-columns:minmax(0,1fr);gap:6px}.matrix-meter-letter-group{padding:7px}.matrix-meter-letter-slot{flex-basis:32px;width:32px;height:36px;min-height:36px}.matrix-meter-foot{min-width:0;padding-inline:3px}.matrix-meter-foot b{font-size:.7rem}.matrix-meter-row{grid-template-columns:repeat(4,minmax(68px,1fr))}}
+    @media(max-width:600px){#prosody-game.is-focused{padding:calc(8px + env(safe-area-inset-top)) 9px calc(9px + env(safe-area-inset-bottom))}.matrix-head{gap:6px}.matrix-tab,.matrix-mode{padding:7px 8px;font-size:.72rem;min-height:34px}.matrix-token-board{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.matrix-token{min-height:45px;font-size:1.05rem;border-radius:9px}.matrix-symbol-stage{grid-template-rows:auto minmax(0,1fr) auto}.matrix-answer-dock{grid-template-columns:45px minmax(0,1fr);gap:6px;padding:8px}.matrix-selected-letter{min-width:40px}.matrix-explain{gap:4px}.matrix-why-copy{font-size:.72rem}.matrix-breakdown-cell{min-width:31px;padding:3px 5px}.matrix-guided{gap:10px}.matrix-build-stage{padding:12px 7px}.matrix-meter-slots{grid-template-columns:repeat(4,minmax(54px,1fr))}.matrix-meter-bank{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix-meter-letter-groups{grid-template-columns:minmax(0,1fr);gap:6px}.matrix-meter-letter-group{padding:7px}.matrix-meter-letter-slot{flex-basis:32px;width:32px;height:36px;min-height:36px}.matrix-meter-foot{min-width:0;padding-inline:3px}.matrix-meter-foot b{font-size:.7rem}.matrix-meter-row{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.matrix-solved-line{grid-template-columns:minmax(0,1fr);align-items:start;gap:5px}}
     @media(max-height:620px){.matrix-guided{gap:7px;padding:6px}.matrix-guided-letter{width:125px}.matrix-guided-note{font-size:.72rem}.matrix-symbol-stage{grid-template-rows:auto minmax(0,1fr) auto}.matrix-token{min-height:38px}}
     @media(max-width:980px){
       .jigsaw-levels{grid-template-columns:1fr}
@@ -499,7 +501,7 @@
     <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
     <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
     <div id="quiz-options" class="prosody-quiz-options" aria-label="خيارات الإجابة"></div>
-    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="ltr"></div></section>
+    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"></div></section>
     <div class="prosody-quiz-footer"><div class="prosody-quiz-actions"><button id="quiz-show-explanation" class="prosody-quiz-action" type="button">شرح النمط</button><button id="quiz-replay" class="prosody-quiz-action" type="button">سماع الإيقاع</button><button id="quiz-sound" class="prosody-quiz-action" type="button" aria-pressed="true">الصوت مفعّل</button><button id="quiz-reset" class="prosody-quiz-action is-primary" type="button">إعادة البدء</button></div><p>تظهر الإجابة الصحيحة بعد الاختيار أو عند طلب الشرح.</p></div>
     </div>
     <section id="quiz-special" class="prosody-game-special" hidden aria-live="polite"><div id="quiz-special-content"></div></section>
@@ -554,7 +556,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261211-unified-symbol-identity"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261211-unified-symbol-identity"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261211-rtl-fit"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261211-rtl-fit"></script>
 </body>
 </html>
