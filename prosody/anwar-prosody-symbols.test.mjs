@@ -16,6 +16,8 @@ test("كل قيم الحركة والسكون تطبع بالشرطة المائ
   assert.equal(normalizeProsodySymbol("o"), "0");
   assert.equal(normalizeProsodySymbol("O"), "0");
   assert.equal(normalizeProsodySymbol("٠"), "0");
+  assert.equal(normalizeProsodySymbol("—"), "—");
+  assert.equal(normalizeProsodySymbol("–"), "—");
 });
 
 test("تطبيع الأنماط يحافظ على الترتيب ولا يغير البيانات الأصلية", () => {
@@ -32,6 +34,7 @@ test("لكل رمز فئة بصرية معروفة", () => {
   assert.equal(prosodySymbolState("/"), "is-moving");
   assert.equal(prosodySymbolState("0"), "is-still");
   assert.equal(prosodySymbolState("o"), "is-still");
+  assert.equal(prosodySymbolState("—"), "is-silent");
   assert.equal(prosodySymbolState("?"), "is-unknown");
 });
 
@@ -45,7 +48,7 @@ test("المكوّن المشترك هو مرجع العرض في المحلل �
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-unified-symbol-identity"), file);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-stable-symbol-strip"), file);
   }
 });
 
@@ -62,15 +65,17 @@ test("المكوّن يخرج الصفوف نفسها من الصفر والشر
   });
   globalThis.document = { createElement };
   try {
-    const row = createProsodySymbolRow(["1", "o", "0", "/"]);
+    const row = createProsodySymbolRow(["1", "o", "0", "/", "—"]);
     assert.equal(row.dir, "rtl");
-    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/"]);
+    assert.deepEqual(row.children.map(cell => cell.textContent), ["/", "0", "0", "/", "—"]);
     assert.deepEqual(row.children.map(cell => cell.className), [
       "prosody-game-symbol is-moving",
       "prosody-game-symbol is-still",
       "prosody-game-symbol is-still",
-      "prosody-game-symbol is-moving"
+      "prosody-game-symbol is-moving",
+      "prosody-game-symbol is-silent"
     ]);
+    assert.equal(row.children.at(-1).attributes["aria-label"], "حرف مكتوب لا ينطق");
   } finally {
     if (originalDocument === undefined) delete globalThis.document;
     else globalThis.document = originalDocument;
