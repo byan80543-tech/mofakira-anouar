@@ -121,7 +121,7 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   const previous = splitClusters(previousWord || "").map(cluster => cluster.letter).join("");
   const afterVocative = previous === "يا";
   let prefixIndex = -1;
-  let coreStart = -1;
+  let secondaryPrefixIndex = -1;
   let haaIndex = -1;
   let initialMode = "none";
   let prefixIsLām = false;
@@ -131,26 +131,30 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   if ((letters[0] === "ا" || letters[0] === "ٱ")
       && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
     initialMode = "wasl";
-    coreStart = 1;
     haaIndex = 3;
   } else if (letters[0] === "أ"
       && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
     initialMode = "qat";
-    coreStart = 1;
     haaIndex = 3;
   } else if (letters[0] === "ل" && letters[1] === "ل" && letters[2] === "ه") {
     // لِلَّهِ: the prefixed lām is pronounced; the remaining geminated lām
     // is two timing units even when its shadda is not typed.
     prefixIndex = 0;
     prefixIsLām = true;
-    coreStart = 1;
     haaIndex = 2;
-  } else if (["ب", "و", "ف", "ك"].includes(letters[0])
+  } else if (["و", "ف"].includes(letters[0])
+      && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
+    // Conjunction + preposition: وَلِلَّهِ / فَلِلَّهِ.
+    prefixIndex = 0;
+    secondaryPrefixIndex = 1;
+    prefixIsLām = true;
+    haaIndex = 3;
+  } else if (["ب", "و", "ف", "ك", "ت"].includes(letters[0])
       && (letters[1] === "ا" || letters[1] === "ٱ")
       && letters[2] === "ل" && letters[3] === "ل" && letters[4] === "ه") {
+    // The tāʾ of oath is included with the attached particles.
     prefixIndex = 0;
     initialMode = "prefixed-wasl";
-    coreStart = 2;
     haaIndex = 4;
   } else {
     return null;
@@ -168,26 +172,29 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   };
 
   if (prefixIndex >= 0) {
-    const prefix = clusters[prefixIndex];
-    const vowel = prefix.marks.find(mark => SHORT_VOWELS.has(mark));
-    const tanween = prefix.marks.find(mark => TANWEEN.has(mark));
-    if (prefix.marks.includes("\u0651")) emit("0", prefix.letter, "shadda-first");
-    if (tanween) {
-      emit("1", prefix.letter, "tanween-vowel");
-      emit("0", "ن", "tanween-nun");
-    } else if (vowel) {
-      emit("1", prefix.letter, "short-vowel");
-    } else if (prefix.marks.includes("\u0652")) {
-      emit("0", prefix.letter, "sukun");
-    } else {
-      issues.push({
-        code: "MISSING_VOWEL",
-        wordIndex,
-        letter: prefix.letter,
-        message: "حركة الحرف السابق للفظ الجلالة غير مضبوطة؛ لا يمكن الجزم ببنيته الصوتية."
-      });
+    const prefixIndexes = [prefixIndex, secondaryPrefixIndex].filter(index => index >= 0);
+    for (const index of prefixIndexes) {
+      const prefix = clusters[index];
+      const vowel = prefix.marks.find(mark => SHORT_VOWELS.has(mark));
+      const tanween = prefix.marks.find(mark => TANWEEN.has(mark));
+      if (prefix.marks.includes("\u0651")) emit("0", prefix.letter, "shadda-first");
+      if (tanween) {
+        emit("1", prefix.letter, "tanween-vowel");
+        emit("0", "ن", "tanween-nun");
+      } else if (vowel) {
+        emit("1", prefix.letter, "short-vowel");
+      } else if (prefix.marks.includes("\u0652")) {
+        emit("0", prefix.letter, "sukun");
+      } else {
+        issues.push({
+          code: "MISSING_VOWEL",
+          wordIndex,
+          letter: prefix.letter,
+          message: "حركة الحرف السابق للفظ الجلالة غير مضبوطة؛ لا يمكن الجزم ببنيته الصوتية."
+        });
+      }
     }
-  } else if (initialMode === "qat" || (initialMode === "wasl" && (isFirstWord || afterVocative))) {
+  } else if (initialMode === "qat" || (initialMode === "wasl" && (isFirstWord || afterVocative)))
     emit("1", clusters[0].letter, initialMode === "qat" || afterVocative
       ? "allah-hamza-qat" : "hamzat-wasl-at-start");
   } else if (initialMode === "wasl") {
