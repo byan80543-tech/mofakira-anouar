@@ -151,7 +151,8 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
   assert.ok(ui.includes('node.dataset.recent = "true"'));
-  assert.ok(ui.includes('state === "silent" ? "—" : "؟"'), "silent written carriers must not be rendered as unknown symbols");
+  assert.ok(ui.includes('token.state === "silent-tanween-alif"'), "tanween alif must not receive a metrical symbol");
+  assert.ok(ui.includes('node.dataset.noSymbol = "true"'), "the written alif stays visible without a symbol cell");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
   assert.ok(html.includes("@keyframes live-zero-arrive"));
   assert.ok(html.includes("prefers-reduced-motion:reduce"));
