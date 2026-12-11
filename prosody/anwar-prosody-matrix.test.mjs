@@ -80,10 +80,16 @@ test("أمثلة حرف المد وحرف اللين تميز بين الحرك�
   assert.match(ya.why, /حرف لين ساكن/u);
 });
 
-test("تُعرض الرموز الثنائية بترتيب بصري عربي يبدأ من اليمين ولا تغيّر ترتيب الوزن", () => {
-  assert.equal(formatMatrixPatternForArabic("1101010"), "0101011");
-  assert.equal(formatMatrixPatternForArabic("1010110"), "0110101");
-  assert.equal(formatMatrixPatternForArabic("1110"), "0111");
+test("يحفظ نمط المصفوفة ترتيب الوزن الأصلي وتعرضه الحاوية من اليمين", () => {
+  assert.equal(formatMatrixPatternForArabic("1101010"), "1101010");
+  assert.equal(formatMatrixPatternForArabic("1010110"), "1010110");
+  assert.equal(formatMatrixPatternForArabic("1110"), "1110");
+  const lines = getMatrixMeterScansionLines({
+    sadrFeet: [{ pattern: "1010" }, { pattern: "0110" }],
+    ajuzFeet: [{ pattern: "1100" }, { pattern: "0011" }]
+  });
+  assert.equal(lines[0].pattern, "1010 · 0110");
+  assert.equal(lines[1].pattern, "1100 · 0011");
 });
 
 test("قوالب التفعيلات والبحور في واجهة المصفوفة تبدأ بصرياً من اليمين", async () => {
@@ -92,6 +98,8 @@ test("قوالب التفعيلات والبحور في واجهة المصفو�
   assert.ok(source.includes("formatMatrixPatternForArabic(foot.pattern)"));
   const shared = await readFile(new URL("anwar-prosody-symbols.js", import.meta.url), "utf8");
   assert.ok(shared.includes('row.dir = "rtl"'));
+  assert.ok(source.includes('pattern: (meter.sadrFeet || []).map(foot => formatMatrixPatternForArabic(foot.pattern)).join(" · ")'));
+  assert.ok(!source.includes('.reverse().join(" · ")'));
 });
 test("تحديات التفعيلات مأخوذة من سجل التفعيلات الرسمي", () => {
   const challenges = getMatrixFootChallenges();
