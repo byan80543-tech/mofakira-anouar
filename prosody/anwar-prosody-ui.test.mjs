@@ -149,12 +149,15 @@ test("التقطيع يعرض كل وحدة في مربعات موحدة مع س
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.ok(html.includes(".scansion{direction:rtl"));
   assert.ok(html.includes(".prosody-game-symbols{"));
-  assert.ok(html.includes("width:27px;height:29px"));
+  assert.ok(html.includes("width:27px;min-width:19px;max-width:27px"));
+  assert.ok(html.includes("height:clamp(22px,7vw,29px)"));
   assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
   assert.ok(html.includes(".prosody-game-symbol.is-still{"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.ok(!html.includes(".scan-unit{"));
+  assert.ok(!html.includes(".matrix-solved-pattern{max-width:100%;overflow-x:auto;color:#246343;font:800 1rem ui-monospace,monospace;direction:ltr"));
+  assert.ok(!html.includes('id="quiz-rhythm" class="prosody-quiz-rhythm" dir="ltr"'));
 });
 
 
