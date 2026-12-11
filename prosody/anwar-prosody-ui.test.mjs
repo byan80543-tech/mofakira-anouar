@@ -37,7 +37,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
   assert.match(html, /أربعة مسارات تجمع الأنماط المتقاربة/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
-  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:27px[^}]*overflow-x:auto/u);
+  assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:auto[^}]*min-height:46px[^}]*overflow-x:auto/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
   assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
   assert.doesNotMatch(html, /<a class="nav-action" href="\.\.\/index\.html">الرئيسية<\/a>/u);
@@ -162,8 +162,8 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(html.includes("width:21px;min-width:17px;max-width:21px"));
   assert.ok(html.includes("height:20px"));
 
-  assert.match(html, /id="live-sadr-frame"[^>]*data-prosody-focus-trigger[^>]*role="button"/u);
-  assert.match(html, /id="live-ajuz-frame"[^>]*data-prosody-focus-trigger[^>]*role="button"/u);
+  assert.match(html, /id="live-sadr-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
+  assert.match(html, /id="live-ajuz-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
   assert.match(html, /id="prosody-focus-dialog"[^>]*aria-labelledby="prosody-focus-title"/u);
   for (const id of [
     "prosody-focus-close",
