@@ -1239,6 +1239,27 @@ test("Ramal scanner enforces mu'aqaba when khabn is combined with deletion or qa
   ), "the compound darb remains valid when the previous foot is not makfuf");
 });
 
+test("مجزوء الرمل يرفض التقاء الساكنين داخل الحشو ويقبل الساكنين في نهاية الضرب المسبغ", () => {
+  const base = FOOT_CATALOG.failatun.pattern;
+  const invalidFirstFoot = base.slice(0, 3) + "0" + base.slice(4);
+  assert.match(invalidFirstFoot, /00/u, "the synthetic invalid foot contains internal 00");
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+
+  const invalid = identifyMeters(scan(invalidFirstFoot + base), {
+    meter: "ramal-majzu",
+    role: "arud"
+  });
+  assert.equal(invalid.candidates.length, 0,
+    "an internal meeting of two sakin units must not be accepted as a majzu Ramal foot");
+
+  const musabbagh = identifyMeters(scan(base + base + "0"), {
+    meter: "ramal-majzu",
+    role: "darb"
+  });
+  assert.ok(hasRule(musabbagh, "ramal-majzu", "التسبيغ"),
+    "the licensed final double-sukun of the musabbagh darb remains valid");
+});
+
 test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witness", () => {
   const verse = {
     sadr: "إِنَّمَا بَدْرُ بْنُ عَمَّارٍ سَحَابُ",

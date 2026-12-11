@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-stable-symbol-strip";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
@@ -288,8 +288,6 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
   const fragment = document.createDocumentFragment();
   let symbolIndex = 0;
   let tokenCount = 0;
-  const allTokens = (letterMap.words || []).flatMap(word => word.tokens || []);
-  const latestTokenIndex = allTokens.length - 1;
   for (const word of letterMap.words || []) {
     const wordNode = element("span", "live-word");
     for (const token of word.tokens || []) {
@@ -304,7 +302,6 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       node.dataset.state = state;
       const trailingBit = /[01]$/u.exec(bits)?.[0] || "";
       if (trailingBit) node.dataset.trailingBit = trailingBit;
-      if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
       node.append(createProsodySymbolRow(bits || "؟", "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
