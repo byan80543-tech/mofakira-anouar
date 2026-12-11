@@ -1,4 +1,5 @@
-/* v520 refreshes the shell for the integrated Arabic letter keyboard and batch entry in the prosody matrix.
+/* v521 refreshes the final integrated Arabic keyboard, one-tap letter input and batch mode in the prosody matrix.
+ * v520 refreshed the previous keyboard shell.
  * v519 introduced letter-level construction of all sixteen meters.
  * v516 restores the full upper writing canvas and removes the artificial top gap.
  * v515 moves the tool-center shortcut beside the vault lock and restores the full writing width.
@@ -107,7 +108,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v520';
+const CACHE_NAME='anwar-shell-2026-12-11-v521';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
