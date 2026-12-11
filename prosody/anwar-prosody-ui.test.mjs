@@ -153,7 +153,7 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
   assert.ok(!ui.includes('node.dataset.recent = "true"'), "the live strip no longer pulses on every keystroke");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
-  assert.ok(html.includes("@keyframes live-zero-arrive"));
+  assert.ok(!html.includes("@keyframes live-zero-arrive"), "typing must not animate or resize the live symbols");
   assert.ok(html.includes("prefers-reduced-motion:reduce"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
