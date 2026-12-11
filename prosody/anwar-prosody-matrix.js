@@ -93,6 +93,53 @@ export function getMatrixMeterChallenges() {
       && meter.ajuzFeet.every(foot => foot && /^[01]+$/.test(foot.pattern)));
 }
 
+const FOOT_LETTER_UNITS = Object.freeze({
+  faulun: [["فَ","1"],["عُ","1"],["وْ","0"],["لُ","1"],["نْ","0"]],
+  failun: [["فَ","1"],["ا","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
+  mafailun: [["مَ","1"],["فَ","1"],["ا","0"],["عِ","1"],["يْ","0"],["لُ","1"],["نْ","0"]],
+  mustafilun: [["مُ","1"],["سْ","0"],["تَ","1"],["فْ","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
+  mutafailun: [["مُ","1"],["تَ","1"],["فَ","1"],["ا","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
+  mafaalatun: [["مُ","1"],["فَ","1"],["ا","0"],["عَ","1"],["لَ","1"],["تُ","1"],["نْ","0"]],
+  mafoolatu: [["مَ","1"],["فْ","0"],["عُ","1"],["وْ","0"],["لَ","1"],["ا","0"],["تُ","1"]],
+  failatun: [["فَ","1"],["ا","0"],["عِ","1"],["لَ","1"],["ا","0"],["تُ","1"],["نْ","0"]],
+  mustafeilun: [["مُ","1"],["سْ","0"],["تَ","1"],["فْ","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
+  failatun_mafruq: [["فَ","1"],["ا","0"],["عِ","1"],["لَ","1"],["ا","0"],["تُ","1"],["نْ","0"]]
+});
+
+export function getMatrixFootLetterUnits(foot) {
+  if (!foot || !/^[01]+$/.test(String(foot.pattern || ""))) return [];
+  const isBasitKhabnEnding = foot.key === "failun"
+    && foot.name === "فَعِلُنْ"
+    && foot.pattern === "1110";
+  const raw = isBasitKhabnEnding
+    ? [["فَ","1"],["عِ","1"],["لُ","1"],["نْ","0"]]
+    : FOOT_LETTER_UNITS[foot.key];
+  if (!raw || raw.map(unit => unit[1]).join("") !== foot.pattern) return [];
+  return raw.map(([glyph, symbol], index) => Object.freeze({ glyph, symbol, index }));
+}
+
+export function getMatrixMeterLetterGroups(meter) {
+  if (!meter) return [];
+  return [
+    {
+      key: "sadr",
+      label: "الصدر",
+      feet: (meter.sadrFeet || []).map(foot => ({
+        key: foot.key, name: foot.name, pattern: foot.pattern,
+        units: getMatrixFootLetterUnits(foot)
+      }))
+    },
+    {
+      key: "ajuz",
+      label: "العجز",
+      feet: (meter.ajuzFeet || []).map(foot => ({
+        key: foot.key, name: foot.name, pattern: foot.pattern,
+        units: getMatrixFootLetterUnits(foot)
+      }))
+    }
+  ];
+}
+
 export function getMatrixMeterCampaignProgress(meters, completedKeys = []) {
   const list = Array.isArray(meters) ? meters : [];
   const completed = completedKeys instanceof Set
@@ -171,6 +218,7 @@ export function mountProsodyMatrix(root) {
     meterIndex: 0,
     meterGuideIndex: 0,
     meterBank: [],
+    meterGroups: [],
     meterDraft: [],
     meterSelected: null,
     meterSolved: false,
@@ -195,26 +243,41 @@ export function mountProsodyMatrix(root) {
     const item = meters[state.meterIndex];
     if (!item) {
       state.meterBank = [];
+      state.meterGroups = [];
       state.meterDraft = [];
       state.meterSelected = null;
       state.meterSolved = false;
       return;
     }
-    const targets = [
-      ...item.sadrFeet.map((foot, index) => ({ ...foot, slotIndex: index })),
-      ...item.ajuzFeet.map((foot, index) => ({ ...foot, slotIndex: item.sadrFeet.length + index }))
-    ];
-    state.meterBank = shuffle(targets.map((foot, index) => ({
-      ...foot,
-      id: foot.side + "-" + foot.key + "-" + index
+    let slotIndex = 0;
+    const groups = getMatrixMeterLetterGroups(item).map(side => ({
+      ...side,
+      feet: side.feet.map((foot, footIndex) => ({
+        ...foot,
+        footIndex,
+        units: foot.units.map(unit => ({
+          ...unit,
+          side: side.key,
+          sideLabel: side.label,
+          footIndex,
+          footName: foot.name,
+          slotIndex: slotIndex++
+        }))
+      }))
+    }));
+    const units = groups.flatMap(side => side.feet.flatMap(foot => foot.units));
+    state.meterGroups = groups;
+    state.meterBank = shuffle(units.map((unit, index) => ({
+      ...unit,
+      id: "meter-letter-" + index
     })));
-    state.meterDraft = Array(targets.length).fill(null);
+    state.meterDraft = Array(units.length).fill(null);
     state.meterSelected = null;
     state.meterSolved = false;
     state.feedback = "";
   }
 
-  function header() {
+    function header() {
     const bar = node("div", "matrix-head");
     const stages = node("div", "matrix-stage-tabs");
     [
@@ -410,7 +473,7 @@ export function mountProsodyMatrix(root) {
       const content = node("section", "matrix-build-stage");
       content.append(
         node("div", "matrix-build-target", "أتممت البحور الستة عشر"),
-        node("p", "matrix-guided-note", "نجحت في استخراج تفعيلات الصدر والعجز وترتيب تقطيعهما في جميع المراحل.")
+        node("p", "matrix-guided-note", "استخرجت وحدات الحروف والحركات والسواكن، وبنيت تفعيلات الصدر والعجز في جميع المراحل.")
       );
       const completed = node("div", "matrix-meter-bank");
       meters.forEach((meter, index) => {
@@ -439,31 +502,39 @@ export function mountProsodyMatrix(root) {
         + " · أُنجز " + campaign.completedCount.toLocaleString("ar"))
     );
     content.append(progress, node("div", "matrix-build-target", item.name));
-    const sides = [
-      { key: "sadr", label: "الصدر", feet: item.sadrFeet, offset: 0 },
-      { key: "ajuz", label: "العجز", feet: item.ajuzFeet, offset: item.sadrFeet.length }
-    ];
-    for (const side of sides) {
+
+    for (const side of state.meterGroups) {
       const group = node("section", "matrix-meter-side");
       group.append(node("strong", "matrix-meter-side-label", side.label));
-      const slots = node("div", "matrix-meter-slots");
-      side.feet.forEach((foot, index) => {
-        const slotIndex = side.offset + index;
-        const pieceId = state.meterDraft[slotIndex];
-        const piece = state.meterBank.find(partItem => partItem.id === pieceId);
-        const button = action(piece ? piece.name : "…", "matrix-meter-slot" + (piece ? " is-filled" : ""),
-          "matrixMeterSlot", slotIndex);
-        button.setAttribute("aria-label", side.label + "، موضع التفعيلة " + (index + 1).toLocaleString("ar"));
-        slots.append(button);
+      const feetRow = node("div", "matrix-meter-letter-groups");
+      side.feet.forEach((foot, footIndex) => {
+        const footCard = node("div", "matrix-meter-letter-group");
+        footCard.append(node("small", "matrix-meter-letter-index",
+          "التفعيلة " + (footIndex + 1).toLocaleString("ar")));
+        const slots = node("div", "matrix-meter-letter-slots");
+        foot.units.forEach((unit, unitIndex) => {
+          const pieceId = state.meterDraft[unit.slotIndex];
+          const piece = state.meterBank.find(partItem => partItem.id === pieceId);
+          const button = action(piece ? piece.glyph : "·",
+            "matrix-build-slot matrix-meter-letter-slot" + (piece ? " is-filled" : ""),
+            "matrixMeterSlot", unit.slotIndex);
+          button.setAttribute("aria-label",
+            side.label + "، التفعيلة " + (footIndex + 1).toLocaleString("ar")
+            + "، الوحدة " + (unitIndex + 1).toLocaleString("ar"));
+          slots.append(button);
+        });
+        footCard.append(slots);
+        feetRow.append(footCard);
       });
-      group.append(slots);
+      group.append(feetRow);
       content.append(group);
     }
+
     const bank = node("div", "matrix-meter-bank");
     state.meterBank.filter(piece => !state.meterDraft.includes(piece.id)).forEach(piece => {
       const button = action("", "matrix-meter-piece" + (state.meterSelected === piece.id ? " is-selected" : ""),
         "matrixMeterPiece", piece.id);
-      button.append(node("b", "", piece.name), node("small", "", formatMatrixPatternForArabic(piece.pattern)));
+      button.append(node("b", "", piece.glyph), node("small", "", piece.symbol === "1" ? "١ · متحرك" : "٠ · ساكن"));
       bank.append(button);
     });
     content.append(bank);
@@ -474,25 +545,30 @@ export function mountProsodyMatrix(root) {
     if (state.feedback) content.append(node("p", "matrix-feedback", state.feedback));
     if (state.meterSolved) {
       const result = node("div", "matrix-solved-lines");
-      getMatrixMeterScansionLines(item).forEach(side => {
+      state.meterGroups.forEach(side => {
         const line = node("div", "matrix-solved-line");
         line.append(
           node("strong", "matrix-solved-side", side.label),
+          node("code", "matrix-solved-pattern", side.feet.map(foot => foot.name).join(" · "))
+        );
+        result.append(line);
+      });
+      getMatrixMeterScansionLines(item).forEach(side => {
+        const line = node("div", "matrix-solved-line");
+        line.append(
+          node("strong", "matrix-solved-side", side.label + " · الرموز"),
           node("code", "matrix-solved-pattern", side.pattern)
         );
         result.append(line);
       });
       const nextLabel = campaign.completedCount >= campaign.totalCount
         ? "إتمام التحدي" : "البحر التالي";
-      content.append(
-        result,
-        action(nextLabel, "matrix-primary", "matrixNextMeter", "1")
-      );
+      content.append(result, action(nextLabel, "matrix-primary", "matrixNextMeter", "1"));
     }
     return content;
   }
 
-  function renderMeters() {
+    function renderMeters() {
     return state.mode === "guided" ? renderGuidedMeter() : renderMeterManual();
   }
 
@@ -639,18 +715,15 @@ export function mountProsodyMatrix(root) {
     }
     if (target.dataset.matrixCheckMeter) {
       const item = meters[state.meterIndex];
-      const expected = [
-        ...item.sadrFeet.map(foot => ({ ...foot, side: "sadr" })),
-        ...item.ajuzFeet.map(foot => ({ ...foot, side: "ajuz" }))
-      ];
+      const expected = state.meterGroups.flatMap(side =>
+        side.feet.flatMap(foot => foot.units)
+      );
       const placed = state.meterDraft.map(id => state.meterBank.find(piece => piece.id === id));
-      state.meterSolved = expected.every((foot, index) => {
+      state.meterSolved = expected.every((unit, index) => {
         const piece = placed[index];
         return piece
-          && piece.key === foot.key
-          && piece.name === foot.name
-          && piece.pattern === foot.pattern
-          && piece.rule === foot.rule;
+          && piece.glyph === unit.glyph
+          && piece.symbol === unit.symbol;
       });
       if (state.meterSolved) state.meterCompletedKeys.add(item.key);
       else state.meterCompletedKeys.delete(item.key);
