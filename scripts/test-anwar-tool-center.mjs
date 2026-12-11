@@ -5,6 +5,18 @@ import fs from 'node:fs';
 const toolCenterSource = fs.readFileSync(new URL('../anwar-tool-center.js', import.meta.url), 'utf8');
 const sanitizerSource = fs.readFileSync(new URL('../editor-dom-sanitizer.js', import.meta.url), 'utf8');
 const toolCenterCss = fs.readFileSync(new URL('../anwar-tool-center.css', import.meta.url), 'utf8');
+const applicationHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+function readStyleBlock(id) {
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\const toolCenterCss = fs.readFileSync(new URL('../anwar-tool-center.css', import.meta.url), 'utf8');');
+  const match = applicationHtml.match(new RegExp('<style\\s+id="' + escaped + '"[^>]*>([\\s\\S]*?)<\\/style>'));
+  assert.ok(match, 'the production editor stylesheet must exist: ' + id);
+  return match[1];
+}
+const editorLayoutCss = [
+  readStyleBlock('anwar-writing-toolbar-top-v1'),
+  readStyleBlock('anwar-notesnook-editor-layout-v1'),
+  readStyleBlock('anwar-editor-free-canvas-v1')
+].join('\\n');
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -56,6 +68,16 @@ try {
     };
   });
   await page.addStyleTag({ content: toolCenterCss });
+  await page.addStyleTag({ content: `
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden}
+    .app.ed{position:relative;display:flex;flex-direction:column;height:100dvh;min-height:100dvh}
+    .app.ed>.tb{height:58px;min-height:58px;flex:none}
+    .app.ed>main{flex:1;min-height:0;overflow:hidden}
+    #area{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;height:100%;min-height:0;overflow:auto;padding:18px 10px}
+    #pg{width:794px;max-width:100%;min-height:1000px;padding:56px 64px;background:#fff}
+  ` });
+  await page.addStyleTag({ content: editorLayoutCss });
   await page.addScriptTag({ content: sanitizerSource });
   await page.addScriptTag({ content: toolCenterSource });
 
@@ -84,6 +106,39 @@ try {
   assert.equal(initial.launcherHeight, 34, 'the mobile shortcut must match the lock control height');
   assert.equal(initial.launcherHasIconOnly, true, 'the topbar shortcut must use an icon rather than a text label');
   assert.equal(initial.launcherLabel, 'فتح مركز أدوات أنوار', 'the icon must remain accessible by name');
+
+  const canvas = await page.evaluate(() => {
+    const area = document.getElementById('area');
+    const editor = document.getElementById('pg');
+    const areaRect = area.getBoundingClientRect();
+    const editorRect = editor.getBoundingClientRect();
+    const areaStyle = getComputedStyle(area);
+    const editorStyle = getComputedStyle(editor);
+    return {
+      topGap: Math.round(editorRect.top - areaRect.top),
+      areaTopPadding: areaStyle.paddingTop,
+      editorDisplay: editorStyle.display,
+      editorAlignSelf: editorStyle.alignSelf,
+      editorTextAlign: editorStyle.textAlign,
+      editorWidth: Math.round(editorRect.width),
+      areaInnerWidth: Math.round(areaRect.width - parseFloat(areaStyle.paddingLeft) - parseFloat(areaStyle.paddingRight))
+    };
+  });
+  assert.ok(canvas.topGap <= 100, 'the writing canvas must start near the top instead of leaving a large empty band');
+  assert.equal(canvas.areaTopPadding, '72px', 'the mobile editor must reserve only the compact header clearance above the page');
+  assert.equal(canvas.editorDisplay, 'block', 'the writing surface must use normal text flow, not a centered layout');
+  assert.equal(canvas.editorAlignSelf, 'stretch', 'the writing surface must span the full available frame width');
+  assert.equal(canvas.editorTextAlign, 'right', 'Arabic writing must begin from the right edge of the page');
+  assert.equal(canvas.editorWidth, canvas.areaInnerWidth, 'the writing surface must use the full available width');
+
+  await page.mouse.click(
+    Math.round((await page.locator('#pg').boundingBox()).x + (await page.locator('#pg').boundingBox()).width - 12),
+    Math.round((await page.locator('#pg').boundingBox()).y + 9)
+  );
+  await page.keyboard.type('اختبار الكتابة من أعلى المساحة');
+  assert.ok((await page.locator('#pg').innerText()).includes('اختبار الكتابة من أعلى المساحة'), 'the upper writing area must accept text at the first line');
+  await page.locator('#pg').evaluate(editor => { editor.innerHTML = '<p>مرحبا بالعالم</p>'; });
+
   const prosodyTool = initial.catalog.find(tool => tool.id === 'prosody-meter');
   assert.ok(prosodyTool, 'the prosody laboratory must be discoverable in the internal tool catalog');
   assert.equal(prosodyTool.mode, 'page', 'the prosody tool must launch its standalone local page');
