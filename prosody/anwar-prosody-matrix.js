@@ -372,8 +372,8 @@ export function mountProsodyMatrix(root) {
     const question = guided
       ? "لماذا هذا الحرف " + symbolName(tokenItem.symbol) + "؟"
       : answer.chosen === tokenItem.symbol
-        ? "لماذا اخترت " + (answer.chosen === "1" ? "١؟" : "٠؟")
-        : "لماذا الرمز الصحيح " + (tokenItem.symbol === "1" ? "١؟" : "٠؟");
+        ? "لماذا اخترت " + (answer.chosen === "1" ? "/؟" : "0؟")
+        : "لماذا الرمز الصحيح " + (tokenItem.symbol === "1" ? "/؟" : "0؟");
     panel.append(node("strong", "matrix-why", question));
     panel.append(node("p", "matrix-why-copy", tokenItem.why));
     panel.append(node("div", "matrix-context", "المثال: " + tokenItem.context));
@@ -429,8 +429,11 @@ export function mountProsodyMatrix(root) {
       dock.append(node("strong", "matrix-selected-letter", selected.glyph));
       if (!answer) {
         const choices = node("div", "matrix-answer-choices");
-        choices.append(action("١", "matrix-answer-key is-moving", "matrixSymbolAnswer", "1"),
-          action("٠", "matrix-answer-key is-still", "matrixSymbolAnswer", "0"));
+        const moving = action("", "matrix-answer-key", "matrixSymbolAnswer", "1");
+        moving.append(createProsodySymbolRow(["1"]));
+        const still = action("", "matrix-answer-key", "matrixSymbolAnswer", "0");
+        still.append(createProsodySymbolRow(["0"]));
+        choices.append(moving, still);
         dock.append(choices);
       } else {
         dock.append(feedbackPanel(selected, answer));
@@ -450,7 +453,7 @@ export function mountProsodyMatrix(root) {
     const content = node("section", "matrix-guided");
     content.append(node("div", "matrix-guided-name", item.name));
     const pattern = createProsodySymbolRow(formatMatrixPatternForArabic(item.pattern), "matrix-pattern-row");
-    content.append(pattern, node("p", "matrix-guided-note", item.name + " تتكون من " + item.pattern.length.toLocaleString("ar") + " وحدات صوتية، ويقابل كل متحرك ١ وكل ساكن ٠."));
+    content.append(pattern, node("p", "matrix-guided-note", item.name + " تتكون من " + item.pattern.length.toLocaleString("ar") + " وحدات صوتية؛ يرمز إلى المتحرك بـ / وإلى الساكن بـ 0."));
     content.append(action(state.footIndex >= feet.length - 1 ? "ابدأ الترتيب اليدوي" : "التالي", "matrix-primary", "matrixGuideFootNext", "1"));
     return content;
   }
@@ -462,7 +465,7 @@ export function mountProsodyMatrix(root) {
     const slots = node("div", "matrix-build-slots");
     state.footDraft.forEach((pieceId, index) => {
       const piece = state.footBank.find(partItem => partItem.id === pieceId);
-      const button = action(piece ? "" : "·", "matrix-build-slot" + (piece ? " is-filled" : ""),
+      const button = action(piece ? "" : "·", "matrix-build-slot matrix-symbol-build-slot" + (piece ? " is-filled" : ""),
         "matrixFootSlot", index);
       if (piece) button.append(createProsodySymbolRow([piece.value]));
       button.setAttribute("aria-label", "موضع " + (index + 1).toLocaleString("ar"));
