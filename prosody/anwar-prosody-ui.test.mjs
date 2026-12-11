@@ -22,7 +22,10 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="meter-library"[^>]*hidden/u);
   assert.match(html, /id="analysis-output" class="analysis-output" hidden/u);
   assert.match(html, /class="card indicators-disclosure"/u);
-  assert.match(html, /class="input-help"/u);
+  assert.doesNotMatch(html, /class="input-help"/u);
+  assert.match(html, /id="prosody-game-launch-grid"/u);
+  for (const title of ["أحجية البحور","أنماط الإيقاع","شبكة الشواهد","مصفوفة التقطيع"]) assert.ok(html.includes(title));
+  assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
   assert.match(html, /\.live-weight-inline \.live-track\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
   assert.match(html, /\.live-weight-inline \.live-token-bits\{[^}]*flex-wrap:nowrap/u);
