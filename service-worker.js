@@ -1,4 +1,5 @@
-/* v515 moves the tool-center shortcut beside the vault lock and restores the full writing width.
+/* v516 restores the full upper writing canvas and removes the artificial top gap.
+ * v515 moves the tool-center shortcut beside the vault lock and restores the full writing width.
  * v514 refreshes the offline app shell after Arabic-direction prosody games, classical witness data and current UI assets.
  * v513 refreshed the app shell after the final half-line matching and regression tests.
  * v508 adds the focused prosody matrix game and full-screen game mode flow.
@@ -104,7 +105,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v515';
+const CACHE_NAME='anwar-shell-2026-12-11-v516';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
