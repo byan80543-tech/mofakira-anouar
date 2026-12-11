@@ -110,6 +110,76 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
 });
 
+test("Ramal mu'aqaba forbids kaf/shakl before explicit or compound khabn in adjacent feet", () => {
+  const makeFeet = rules => rules.map(rule => ({ footKey: "failatun", rule }));
+  const forbiddenPairs = [
+    ["الكف", "الخبن"],
+    ["الكف", "الشكل"],
+    ["الكف", "الحذف والخبن"],
+    ["الكف", "القصر والخبن"],
+    ["الشكل", "الخبن"],
+    ["الشكل", "الشكل"],
+    ["الشكل", "الحذف والخبن"],
+    ["الشكل", "القصر والخبن"]
+  ];
+  const permittedPairs = [
+    ["الخبن", "الكف"],
+    ["الخبن", "الشكل"],
+    ["الخبن", "الحذف والخبن"],
+    ["الشكل", "الكف"],
+    ["سالمة", "الخبن"],
+    ["سالمة", "الشكل"],
+    ["الكف", "سالمة"]
+  ];
+
+  for (const meterKey of ["ramal", "ramal-majzu"]) {
+    for (const [left, right] of forbiddenPairs) {
+      assert.equal(
+        areMeterFootSequenceCompatible(meterKey, makeFeet([left, right])),
+        false,
+        meterKey + ": " + left + " / " + right
+      );
+    }
+    for (const [left, right] of permittedPairs) {
+      assert.equal(
+        areMeterFootSequenceCompatible(meterKey, makeFeet([left, right])),
+        true,
+        meterKey + ": " + left + " / " + right
+      );
+    }
+  }
+
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "الخبن"])),
+    false,
+    "the same rule must be enforced between the second and third feet of full Ramal"
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["الكف", "سالمة", "الخبن"])),
+    true
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "الحذف والخبن"])),
+    false,
+    "compound deletion-plus-khabn in the arud must protect the preceding foot from kaf"
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "القصر والخبن"])),
+    false,
+    "compound qasr-plus-khabn in the darb must protect the preceding foot from kaf"
+  );
+});
+
+test("Ramal shakl remains a disputed hashw-only license", () => {
+  const license = getMeterRuleLicense("ramal", "hashw", "failatun", "الشكل");
+  assert.ok(license);
+  assert.equal(license.status, "source-disputed-contextual");
+  assert.ok(license.sourceIds.includes("al-qistas-fi-ilm-al-arud"));
+  assert.ok(license.sourceIds.includes("ahda-sabil"));
+  assert.equal(getMeterRuleLicense("ramal", "arud", "failatun", "الشكل"), null);
+  assert.equal(getMeterRuleLicense("ramal", "darb", "failatun", "الشكل"), null);
+});
+
 test("explicitly prohibited changes are not licensed", () => {
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
@@ -480,7 +550,8 @@ test("Ramal cadence matrix separates full and square endings", () => {
   const majzu = getMeterCadenceMatrixEntry("ramal-majzu", "مجزوء")[0];
   assert.ok(full.arud.some(item => item.rule === "الحذف" && item.output === "فاعلن"));
   assert.ok(full.arud.some(item => item.status === "first-verse-only"));
-  assert.ok(full.darb.some(item => item.rule === "القصر" && item.output === "فاعلان"));
+  assert.ok(full.darb.some(item => item.rule === "القصر" && item.output === "فاعلاتْ (فاعلانْ)"));
+  assert.ok(full.darb.some(item => item.rule === "القصر والخبن" && item.output === "فَعِلاتْ (فَعِلانْ)"));
   assert.ok(majzu.arud.some(item => item.rule === "الخبن"));
   assert.ok(majzu.darb.some(item => item.rule === "التسبيغ" && item.output === "فاعلاتان"));
   assert.ok(majzu.darb.some(item => item.rule === "الحذف" && item.output === "فاعلن"));

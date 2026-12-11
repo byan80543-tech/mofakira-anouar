@@ -1,5 +1,27 @@
 import { cadence, cadenceForm, createMeterRuntime } from "./primitives.js";
 
+/**
+ * Mu'aqaba in Ramal: a foot carrying kaf or shakl cannot be followed by a
+ * foot carrying khabn, shakl, or a cadence compound that contains khabn.
+ * The policy is applied within each hemistich;
+ * cross-hemistich transmission is disputed in the classical sources.
+ */
+const ramalMuaqabaPolicies = pairs => Object.freeze(
+  pairs.flatMap(([leftIndex, rightIndex]) =>
+    ["الكف", "الشكل"].flatMap(leftRule =>
+      ["الخبن", "الشكل", "الحذف والخبن", "القصر والخبن"].map(rightRule => Object.freeze({
+        leftIndex,
+        rightIndex,
+        leftFootKey: "failatun",
+        rightFootKey: "failatun",
+        leftRule,
+        rightRule,
+        evidenceIds: Object.freeze(["qistas-ramal-structures"])
+      }))
+    )
+  )
+);
+
 /** قواعد هذا البحر وصوره وتوثيقه؛ لا يحتوي ملف بحر آخر. */
 export const METER_DATA = Object.freeze({
   key: "ramal",
@@ -30,7 +52,10 @@ export const METER_DATA = Object.freeze({
   ramal: { tajzia: "permissible", defaultForm: "تام أو مجزوء" }
 }),
   footVariantPolicies: Object.freeze({}),
-  adjacentFootPolicies: Object.freeze({}),
+  adjacentFootPolicies: Object.freeze({
+    ramal: ramalMuaqabaPolicies([[0, 1], [1, 2]]),
+    "ramal-majzu": ramalMuaqabaPolicies([[0, 1]])
+  }),
   requiredFootRules: Object.freeze({
   ramal: { arud: { failatun: ["الحذف", "الحذف والخبن"] } },
   "ramal-majzu": {
@@ -72,7 +97,18 @@ export const METER_DATA = Object.freeze({
     } }
   }
 }),
-  reviewQueue: Object.freeze([]),
+  reviewQueue: Object.freeze([
+    Object.freeze({
+      meterKey: "ramal",
+      location: "hashw",
+      footKey: "failatun",
+      rule: "الشكل",
+      status: "source-disputed-contextual",
+      sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
+      evidenceIds: ["qistas-ramal-structures", "ahda-ramal-full-and-majzu-cadences"],
+      note: "يورد القسطاس صورة المشكول في شواهد حشو الرمل ويشرح المعاقبة، بينما ينقل أهدى سبيل خلافًا في الجمع بين الخبن والكف ولا يدرج الشكل ضمن الصور التي يعتمدها. لذلك يبقى الشكل مرخصًا في الحشو وحده بوصفه صورة مختلفًا فيها، ولا يعمم على العروض أو الضرب."
+    })
+  ]),
   cadenceMatrix: Object.freeze({
   ramal: Object.freeze({
     name: "الرمل", sourceStatus: "source-attested-pending-specialist-review",
@@ -87,19 +123,19 @@ export const METER_DATA = Object.freeze({
         [
           cadence("محذوف", "فاعلن", "الحذف"),
           cadence("مخبون", "فَعِلاتُنْ", "الخبن"),
-          cadence("مقصور", "فاعلان", "القصر"),
-          cadence("مقصور مخبون", "فَعِلانْ", "القصر والخبن"),
+          cadence("مقصور", "فاعلاتْ (فاعلانْ)", "القصر"),
+          cadence("مقصور مخبون", "فَعِلاتْ (فَعِلانْ)", "القصر والخبن"),
           cadence("صحيح", "فاعلاتن"),
           cadence("محذوف مخبون", "فَعِلُنْ", "الحذف والخبن")
         ],
         [
           "العروض القياسية في التام محذوفة، وترد محذوفة مخبونة؛ ولا تقبل العروض الصحيحة إلا في تصريع المطلع مع ضرب صحيح.",
-          "أضرب التام: صحيح، ومخبون، ومحذوف مثل العروض، ومقصور يجوز فيه الخبن. ويجوز خبن العروض المحذوفة؛ فإذا جاءت صورة الحذف والخبن في العروض لزمها الضرب المحذوف المخبون. الخبن يدخل جميع أجزاء الرمل، أما الكف فلا يدخل الضرب مطلقًا."
+          "أضرب التام: صحيح، ومخبون، ومحذوف مثل العروض، ومقصور يجوز فيه الخبن. صورة القصر هي فاعلاتْ، وتُنقل اصطلاحًا إلى فاعلانْ؛ والمقصور المخبون فَعِلاتْ ويُنقل إلى فَعِلانْ. ويجوز خبن العروض المحذوفة؛ فإذا جاءت صورة الحذف والخبن في العروض لزمها الضرب المحذوف المخبون. الخبن يدخل جميع أجزاء الرمل، أما الكف فلا يدخل الضرب مطلقًا."
         ]),
       cadenceForm("مجزوء",
         [cadence("صحيحة", "فاعلاتن"), cadence("مخبونة", "فعلاتن", "الخبن")],
         [cadence("صحيح", "فاعلاتن"), cadence("مخبون", "فعلاتن", "الخبن"), cadence("مسبغ", "فاعلاتان", "التسبيغ"), cadence("محذوف", "فاعلن", "الحذف")],
-        ["المربع: فاعلاتن مرتان في كل شطر. يذكر القسطاس صورًا مزاحفة متعددة، بينما يفصل عتيق ثلاثة أضرب للمجزوء؛ أبقينا التسبيغ والحذف مضبوطين في الضرب."])
+        ["المربع: فاعلاتن مرتان في كل شطر. العروض القياسية صحيحة، ويجوز خبنها في بعض النقول. الأضرب القياسية: الصحيح، والمسبغ، والمحذوف. وتُسجل رواية العروض المحذوفة مع الضرب المحذوف في خانة الشواذ فقط، ولا تُفعّل قالبًا قياسيًا."])
     ])
   })
 }),
@@ -114,8 +150,12 @@ export const METER_DATA = Object.freeze({
 const ramalFinalRule = parse => parse?.feet?.at(-1)?.rule ?? "سالمة";
 export const METER_RUNTIME = createMeterRuntime(["ramal", "ramal-majzu"], {
   actualName({ meterKey, footKey, rule }) {
-    return meterKey === "ramal" && footKey === "failatun" && rule === "الخبن"
-      ? "فَعِلاتُنْ" : null;
+    if (!["ramal", "ramal-majzu"].includes(meterKey) || footKey !== "failatun") return null;
+    return ({
+      "الخبن": "فَعِلاتُنْ",
+      "الكف": "فَاعِلاتُ",
+      "الشكل": "فَعِلاتُ"
+    })[rule] ?? null;
   },
   addPreCompoundVariants({ meterKey, footKey, position, count, role, base, options }, add, helpers) {
     const { removePatternBit } = helpers;
