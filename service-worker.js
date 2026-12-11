@@ -1,4 +1,5 @@
-/* v542 removes the crowded live-weight status and meter-selection toolbar while preserving both symbol tracks.
+/* v543 refreshes the offline shell after the live-weight controller removed the status and meter selector.
+ * v542 removed the crowded live-weight status and meter-selection toolbar while preserving both symbol tracks.
  * v541 refreshed the shell after moving live weight above the writing field and removing the duplicate header action.
  * v540 refreshed the offline cache after the inline-translation markup and stale action-reference cleanup.
  * v539 embedded the live translation in the poem card and reduced the symbols.
@@ -124,7 +125,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v542';
+const CACHE_NAME='anwar-shell-2026-12-11-v543';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
