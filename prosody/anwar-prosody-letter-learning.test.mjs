@@ -68,12 +68,12 @@ test("the chosen ishba reading maps its final 10 onto the final written letter",
   assert.match(finalLetter.note, /إشباع حركة الروي.*ترتيب العرض العربي/u);
 });
 
-test("silent plural alif is shown as written but not pronounced", () => {
+test("silent plural alif remains visible in spelling but adds no symbol", () => {
   const tokens = tokensFor("تَذْهَبُوا");
   const waw = tokens.find(token => token.letter === "و");
   const alif = tokens.find(token => token.letter === "ا");
   assert.equal(waw.bits, "0");
-  assert.equal(alif.bits, "—");
+  assert.equal(alif.bits, "");
   assert.equal(alif.state, "silent");
 });
 
@@ -88,8 +88,8 @@ test("fathatan carrier alif is omitted while the final tanweened consonant displ
     assert.equal(tanweenedConsonant.state, "mapped", spelling);
     assert.equal(carrierAlif.letter, "ا", spelling);
     assert.equal(carrierAlif.bits, "", spelling);
-    assert.equal(carrierAlif.state, "silent-tanween-alif", spelling);
-    assert.match(carrierAlif.note, /لا يقابله رمز صوتي مستقل/u);
+    assert.equal(carrierAlif.state, "silent", spelling);
+    assert.match(carrierAlif.note, /ألف تنوين الفتح مكتوبة ولا تنطق/u);
   }
 });
 
@@ -102,7 +102,7 @@ test("tanween alif behaves consistently in the middle of a multiword hemistich w
   for (const word of words) {
     assert.equal(word.tokens.at(-2).bits, "10", word.text);
     assert.equal(word.tokens.at(-1).bits, "", word.text);
-    assert.equal(word.tokens.at(-1).state, "silent-tanween-alif", word.text);
+    assert.equal(word.tokens.at(-1).state, "silent", word.text);
   }
 });
 
@@ -112,7 +112,9 @@ test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
   const lam = tokens.find(token => token.letter === "ل");
   const sheen = tokens.find(token => token.letter === "ش");
   assert.equal(alif.state, "silent");
+  assert.equal(alif.bits, "");
   assert.equal(lam.state, "silent");
+  assert.equal(lam.bits, "");
   assert.equal(sheen.bits, "10");
 });
 
@@ -166,8 +168,8 @@ test("the live letter stream matches the scanner's phonetic sequence for جئت 
       text: "ا",
       letter: "ا",
       bits: "",
-      state: "silent-tanween-alif",
-      note: "ألف تنوين الفتح رسم كتابي لا يقابله رمز صوتي مستقل في التقطيع"
+      state: "silent",
+      note: "ألف تنوين الفتح مكتوبة ولا تنطق؛ لا رمز مستقل لها في سلسلة الوزن"
     });
   }
 });
@@ -180,4 +182,47 @@ test("pronounced non-tanween long vowels remain sakin in the live letter stream"
   assert.equal(alif.bits, "0");
   assert.equal(alif.state, "mapped");
   assert.match(alif.note, /حرف مد/u);
+});
+
+
+test("all three tanween marks keep the same moving-then-sakin phonetic order", () => {
+  for (const [spelling, expected] of [["بً", "10"], ["بٌ", "10"], ["بٍ", "10"]]) {
+    const analysis = scanHemistich(spelling, { pauseAtEnd: false });
+    const token = buildLetterScansion(analysis).words[0].tokens[0];
+    assert.equal(analysis.pattern, expected, spelling);
+    assert.equal(token.bits, expected, spelling);
+    assert.equal(token.state, "mapped", spelling);
+    assert.match(token.note, /متحرك وساكن/u);
+  }
+});
+
+test("every null-bit orthographic carrier is omitted from the symbol stream", () => {
+  const plural = tokensFor("تَذْهَبُوا").find(token => token.letter === "ا");
+  assert.equal(plural.bits, "");
+  assert.equal(plural.state, "silent");
+
+  const waslWords = buildLetterScansion(
+    scanHemistich("وَالشَّمْسُ", { pauseAtEnd: false })
+  ).words;
+  const waslTokens = waslWords.flatMap(word => word.tokens);
+  assert.ok(waslTokens.filter(token => token.state === "silent").every(token => token.bits === ""));
+
+  const madd = buildLetterScansion(
+    scanHemistich("فِي الدَّفْتَرِ", { pauseAtEnd: false })
+  ).words[0].tokens.find(token => token.letter === "ي");
+  assert.equal(madd?.state, "silent");
+  assert.equal(madd?.bits, "");
+});
+
+test("the shortened connected reading of أنا omits its elided alif without a dash", () => {
+  const analysis = scanHemistich("أَنَا كَذَا", { pauseAtEnd: false });
+  const reading = analysis.readings.find(item =>
+    item.phoneticChanges?.some(change => change.type === "shortened-ana-alif")
+  );
+  assert.ok(reading);
+  const tokens = buildLetterScansion({ ...analysis, trace: reading.trace }).words[0].tokens;
+  const alif = tokens.at(-1);
+  assert.equal(alif.letter, "ا");
+  assert.equal(alif.state, "silent");
+  assert.equal(alif.bits, "");
 });
