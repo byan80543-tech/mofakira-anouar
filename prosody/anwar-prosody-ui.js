@@ -1022,7 +1022,7 @@ function scheduleAnalysis() {
 analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
 scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
 meterButton.addEventListener("click", () => analyzePoem("#meter-detail"));
-document.querySelectorAll(".prosody-icon-tools [data-analysis-target]").forEach(link => {
+document.querySelectorAll("[data-analysis-target]").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();
     if (!poemText.value.trim()) {

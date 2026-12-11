@@ -1,4 +1,5 @@
-/* v537 is the final offline shell for the complete writing-result-games workspace structure.
+/* v538 moves section shortcuts into one grid, consolidates similar game entry paths and bounds live symbol strips.
+ * v537 was the first complete writing-result-games workspace structure.
  * v536 rebuilds the shell with the repaired live result panel markup and three-level workspace.
  * v535 rebuilds the shell for the three-level prosody workspace and visible game launch cards.
  * v534 preserves one-line live prosody symbols and clarifies multi-verse input in the offline shell.
@@ -119,7 +120,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v537';
+const CACHE_NAME='anwar-shell-2026-12-11-v538';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
