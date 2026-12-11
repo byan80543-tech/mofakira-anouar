@@ -1382,4 +1382,11 @@ test("الاستثناء في الشدة غير المشكلة خاص بلامي
   const ordinaryVocalized = scanHemistich("بَّ", { pauseAtEnd: false });
   assert.equal(ordinaryVocalized.ready, true, JSON.stringify(ordinaryVocalized.issues));
   assert.equal(ordinaryVocalized.pattern, "01");
+
+  for (const text of ["بًّ", "بٌّ", "بٍّ"]) {
+    const tanween = scanHemistich(text, { pauseAtEnd: false });
+    assert.equal(tanween.ready, true, text + ": " + JSON.stringify(tanween.issues));
+    assert.equal(tanween.pattern, "010", text);
+    assert.deepEqual(tanween.trace.slice(-3).map(unit => unit.bit), ["0", "1", "0"]);
+  }
 });
