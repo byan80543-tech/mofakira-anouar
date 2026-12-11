@@ -316,8 +316,7 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      const visibleBits = /^[01]+$/u.test(bits) ? Array.from(bits).reverse().join("") : bits;
-      node.append(createProsodySymbolRow(visibleBits || "؟", "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
+      node.append(createProsodySymbolRow(bits || "؟", "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
