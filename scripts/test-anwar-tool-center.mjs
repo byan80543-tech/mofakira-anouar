@@ -13,8 +13,11 @@ try {
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><base href="https://example.test/mofakira-anouar/"><title>اختبار مركز أدوات أنوار</title></head>
 <body>
-  <div id="app" class="app">
-    <div class="tb"><button type="button" id="ordinaryTopButton">زر علوي</button></div>
+  <div id="app" class="app ed">
+    <div class="tb">
+      <button type="button" id="vaultLockBtn" aria-label="قفل المفكرة"></button>
+      <button id="anwarToolCenterOpen" type="button" class="anwar-tool-center-launch" aria-label="فتح مركز أدوات أنوار" title="مركز الأدوات" aria-haspopup="dialog" aria-controls="anwarToolCenter"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4"/></svg></button>
+    </div>
     <main>
       <section id="area">
         <div id="rib" class="rib">
@@ -28,7 +31,6 @@ try {
             </details>
           </div>
         </div>
-        <button id="anwarToolCenterOpen" type="button" class="anwar-tool-center-launch">مركز الأدوات</button>
         <div id="pg" contenteditable="true"><p>مرحبا بالعالم</p></div>
       </section>
     </main>
@@ -57,15 +59,31 @@ try {
   await page.addScriptTag({ content: sanitizerSource });
   await page.addScriptTag({ content: toolCenterSource });
 
-  const initial = await page.evaluate(() => ({
-    launcherInsideEditor: !!document.querySelector('#area #anwarToolCenterOpen'),
-    launcherInTopbar: !!document.querySelector('.tb #anwarToolCenterOpen'),
-    catalog: window.AnwarToolCenter.getCatalog(),
-    prosodyUrl: window.AnwarToolCenter.getToolPageUrl('prosody-meter')
-  }));
+  const initial = await page.evaluate(() => {
+    const launcher = document.getElementById('anwarToolCenterOpen');
+    const bounds = launcher.getBoundingClientRect();
+    return {
+      launcherInsideEditor: !!document.querySelector('#area #anwarToolCenterOpen'),
+      launcherInTopbar: !!document.querySelector('.tb>#anwarToolCenterOpen'),
+      launcherNextToLock: launcher.previousElementSibling?.id === 'vaultLockBtn',
+      launcherDisplay: getComputedStyle(launcher).display,
+      launcherWidth: Math.round(bounds.width),
+      launcherHeight: Math.round(bounds.height),
+      launcherHasIconOnly: !!launcher.querySelector('svg') && !launcher.querySelector('span'),
+      launcherLabel: launcher.getAttribute('aria-label'),
+      catalog: window.AnwarToolCenter.getCatalog(),
+      prosodyUrl: window.AnwarToolCenter.getToolPageUrl('prosody-meter')
+    };
+  });
 
-  assert.equal(initial.launcherInsideEditor, true, 'tool center access must live inside the writing workspace');
-  assert.equal(initial.launcherInTopbar, false, 'tool center must not occupy the crowded top toolbar');
+  assert.equal(initial.launcherInsideEditor, false, 'the editor canvas must remain free of the tool-center launcher');
+  assert.equal(initial.launcherInTopbar, true, 'tool center access must live in the top toolbar');
+  assert.equal(initial.launcherNextToLock, true, 'the tool-center icon must sit directly beside the vault lock');
+  assert.equal(initial.launcherDisplay, 'grid', 'the icon must be visible while editing');
+  assert.equal(initial.launcherWidth, 32, 'the mobile shortcut must remain compact');
+  assert.equal(initial.launcherHeight, 34, 'the mobile shortcut must match the lock control height');
+  assert.equal(initial.launcherHasIconOnly, true, 'the topbar shortcut must use an icon rather than a text label');
+  assert.equal(initial.launcherLabel, 'فتح مركز أدوات أنوار', 'the icon must remain accessible by name');
   const prosodyTool = initial.catalog.find(tool => tool.id === 'prosody-meter');
   assert.ok(prosodyTool, 'the prosody laboratory must be discoverable in the internal tool catalog');
   assert.equal(prosodyTool.mode, 'page', 'the prosody tool must launch its standalone local page');
