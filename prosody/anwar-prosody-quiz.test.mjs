@@ -233,3 +233,14 @@ test("لوحة الموسوعة تتضمن حالات الواجهة المست�
   ]) assert.ok(html.includes(selector),"تنسيق الواجهة: "+selector);
   assert.ok(html.includes("grid-template-columns:1fr"));
 });
+
+
+test("سؤال التنوين يوضح أن ألف تنوين الفتح مكتوبة ولا تضيف رمزًا إلى الوزن", () => {
+  const item = PROSODY_QUIZ_QUESTIONS.find(question => question.id === 13);
+  assert.ok(item);
+  assert.equal(item.stimulus, "جَبَلًا");
+  assert.deepEqual(item.rhythm, ["/", "/", "/", "0"]);
+  assert.match(item.explanation, /ألف التنوين مكتوبة/u);
+  assert.match(item.explanation, /لا تقابل علامة مستقلة/u);
+  assert.match(item.explanation, /نونًا ساكنة/u);
+});
