@@ -212,7 +212,7 @@ test("التقطيع يعرض كل وحدة في مربعات موحدة مع س
   assert.ok(html.includes(".prosody-game-symbols{"));
   assert.ok(html.includes(".prosody-game-slot{display:grid;justify-items:center;gap:7px;min-width:0"));
   assert.ok(html.includes(".prosody-game-piece{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0"));
-  assert.ok(html.includes("width:27px;min-width:19px;max-width:27px"));
+  assert.ok(html.includes("width:27px;min-width:27px;max-width:27px"));
   assert.ok(html.includes("height:clamp(22px,7vw,29px)"));
   assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
   assert.ok(html.includes(".prosody-game-symbol.is-still{"));
