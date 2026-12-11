@@ -329,7 +329,6 @@ function renderLiveDraft() {
   const draft = liveDraftHalves();
   renderLiveHalf(liveSadrTrack, scanHemistich(draft.sadr, { pauseAtEnd: false }));
   renderLiveHalf(liveAjuzTrack, scanHemistich(draft.ajuz, { pauseAtEnd: false }));
-  }
 }
 
 async function renderPartialLiveWeight(sequence) {
@@ -355,7 +354,7 @@ async function renderPartialLiveWeight(sequence) {
     const ajuzText = suggestion?.suggestedAjuz || draft.ajuz;
     renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }));
     renderLiveHalf(liveAjuzTrack, scanHemistich(ajuzText, { pauseAtEnd: false }));
-
+  } catch {
     if (sequence === analysisSequence) renderLiveDraft();
   } finally {
     if (task && partialTashkeelPromise === task) partialTashkeelPromise = null;
@@ -375,7 +374,7 @@ function updateLiveWeightFromReport(report) {
   renderLiveHalf(liveAjuzTrack, display.ajuz, criticalReview, "العجز");
 }
 
-
+function syncPoemInput() {
   const parsed = parsePoemText(poemText.value);
   return parsed;
 }
@@ -981,7 +980,7 @@ document.querySelectorAll("[data-analysis-target]").forEach(link => {
   });
 });
 poemText.addEventListener("input", scheduleAnalysis);
-
+autoDetection.addEventListener("change", () => {
   window.clearTimeout(analysisTimer);
   if (autoDetection.checked && poemText.value.trim()) scheduleAnalysis();
 });
