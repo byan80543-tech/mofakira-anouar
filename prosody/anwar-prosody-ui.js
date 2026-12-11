@@ -306,10 +306,9 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      // The tanween carrier alif remains visible as spelling, but has no
-      // independent sound unit: leave its symbol slot empty rather than
-      // inserting a dash, zero, or unknown mark into the metrical sequence.
-      const noIndependentSymbol = token.state === "silent-tanween-alif";
+      // Any written letter whose scanner trace has no sound unit remains
+      // visible as text, but receives no cell in the phonetic symbol sequence.
+      const noIndependentSymbol = token.state === "silent";
       if (noIndependentSymbol) {
         node.dataset.noSymbol = "true";
       } else {
