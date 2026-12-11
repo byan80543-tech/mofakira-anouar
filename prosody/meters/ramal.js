@@ -103,7 +103,7 @@ export const METER_DATA = Object.freeze({
       footKey: "failatun",
       rule: "الشكل",
       status: "source-disputed-contextual",
-      sourceIds: ["al-qistas-fi-al-arud", "ahda-sabil"],
+      sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
       evidenceIds: ["qistas-ramal-structures", "ahda-ramal-full-and-majzu-cadences"],
       note: "يورد القسطاس صورة المشكول في شواهد حشو الرمل ويشرح المعاقبة، بينما ينقل أهدى سبيل خلافًا في الجمع بين الخبن والكف ولا يدرج الشكل ضمن الصور التي يعتمدها. لذلك يبقى الشكل مرخصًا في الحشو وحده بوصفه صورة مختلفًا فيها، ولا يعمم على العروض أو الضرب."
     })
