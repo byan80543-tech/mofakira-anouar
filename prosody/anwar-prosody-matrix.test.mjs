@@ -10,7 +10,11 @@ import {
   getMatrixMeterCampaignProgress,
   getMatrixMeterScansionLines,
   getMatrixFootLetterUnits,
-  getMatrixMeterLetterGroups
+  getMatrixMeterLetterGroups,
+  MATRIX_ARABIC_LETTERS,
+  MATRIX_ARABIC_HAMZA_FORMS,
+  MATRIX_ARABIC_MARK_OPTIONS,
+  composeMatrixMeterLetterEntry
 } from "./anwar-prosody-matrix.js";
 import {
   METER_CADENCE_MATRIX,
@@ -52,7 +56,7 @@ test("تركيب البحور يعرض الصدر والعجز ويتحقق من
   assert.match(source, /piece\.glyph === unit\.glyph/u);
   assert.match(source, /piece\.symbol === unit\.symbol/u);
   assert.match(source, /matrix-meter-letter-slot/u);
-  assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
+  assert.match(source, /راجع الحروف والحركات والسواكن في مواضعها/u);
 });
 
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
@@ -199,4 +203,46 @@ test("خاتمة البسيط المخبونة تُفكك إلى فَعِلُن�
       ["فَ","1"],["عِ","1"],["لُ","1"],["نْ","0"]
     ]);
   }
+});
+
+
+test("لوحة التحدي توفر الأبجدية العربية مرتبة وتقبل الحروف الخاصة", () => {
+  assert.equal(MATRIX_ARABIC_LETTERS.length, 28);
+  assert.equal(new Set(MATRIX_ARABIC_LETTERS).size, 28);
+  assert.equal(MATRIX_ARABIC_LETTERS[0], "ا");
+  assert.equal(MATRIX_ARABIC_LETTERS.at(-1), "ي");
+  assert.deepEqual(MATRIX_ARABIC_HAMZA_FORMS, ["ء","أ","إ","ؤ","ئ","ى"]);
+  assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "sukun"));
+  assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "madd"));
+});
+
+test("تركيب الحروف يميز الحركة والسكون والمد والشدة إلى وحدات عروضية", () => {
+  assert.deepEqual(composeMatrixMeterLetterEntry("ف", "fatha"), [
+    { glyph: "فَ", symbol: "1" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ن", "sukun"), [
+    { glyph: "نْ", symbol: "0" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ا", "madd"), [
+    { glyph: "ا", symbol: "0" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("و", "madd"), [
+    { glyph: "وْ", symbol: "0" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda-fatha"), [
+    { glyph: "بْ", symbol: "0" },
+    { glyph: "بَ", symbol: "1" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "madd"), []);
+  assert.deepEqual(composeMatrixMeterLetterEntry("x", "fatha"), []);
+});
+
+test("إدخال المصفوفة المتتابع والدفعي يستغني عن بنك القطع السفلي", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /matrixMeterInputMode/u);
+  assert.match(source, /matrixApplyMeterBatch/u);
+  assert.match(source, /state\.meterBatch\.flat\(\)/u);
+  assert.match(source, /state\.meterActiveSlot = findNextEmptyMeterSlot/u);
+  assert.match(source, /matrixMeterMark/u);
+  assert.doesNotMatch(source, /matrixMeterPiece/u);
 });
