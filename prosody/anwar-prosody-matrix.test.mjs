@@ -56,7 +56,7 @@ test("تركيب البحور يعرض الصدر والعجز ويتحقق من
   assert.match(source, /piece\.glyph === unit\.glyph/u);
   assert.match(source, /piece\.symbol === unit\.symbol/u);
   assert.match(source, /matrix-meter-letter-slot/u);
-  assert.match(source, /راجع ترتيب التفعيلات في الصدر والعجز/u);
+  assert.match(source, /راجع الحروف والحركات والسواكن في مواضعها/u);
 });
 
 test("مثال حرب يفكك الحرف المفتوح والساكن والمضموم تفكيكًا ثابتًا", () => {
