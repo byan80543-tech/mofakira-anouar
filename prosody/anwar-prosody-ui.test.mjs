@@ -151,7 +151,9 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
   assert.ok(ui.includes('node.dataset.recent = "true"'));
-  assert.ok(ui.includes('token.state === "silent-tanween-alif"'), "tanween alif must not receive a metrical symbol");
+  assert.ok(ui.includes('token.state === "silent"'), "all written silent letters must be omitted from the metrical symbol stream");
+  assert.ok(ui.includes('const displayedBits = bits || "؟"'), "the live renderer must not synthesize a dash for silent letters");
+  assert.ok(!ui.includes('state === "silent" ? "—"'));
   assert.ok(ui.includes('node.dataset.noSymbol = "true"'), "the written alif stays visible without a symbol cell");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
   assert.ok(html.includes("@keyframes live-zero-arrive"));
@@ -218,7 +220,7 @@ test("التقطيع يعرض كل وحدة في مربعات موحدة مع س
   assert.ok(html.includes("height:clamp(22px,7vw,29px)"));
   assert.ok(html.includes(".prosody-game-symbol.is-moving{"));
   assert.ok(html.includes(".prosody-game-symbol.is-still{"));
-  assert.ok(html.includes(".prosody-game-symbol.is-silent{"));
+  assert.ok(!html.includes(".prosody-game-symbol.is-silent{"));
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.ok(!html.includes(".scan-unit{"));
@@ -279,7 +281,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v550"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v552"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -331,7 +333,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v550"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v552"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -404,7 +406,7 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   ]) {
     const source = await readFile(new URL(name, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), name);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols"), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells"), name);
   }
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 1 27px"));

@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-silent-carrier-fixed-symbols";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
@@ -306,14 +306,13 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (trailingBit) node.dataset.trailingBit = trailingBit;
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
-      // The tanween carrier alif remains visible as spelling, but has no
-      // independent sound unit: leave its symbol slot empty rather than
-      // inserting a dash, zero, or unknown mark into the metrical sequence.
-      const noIndependentSymbol = token.state === "silent-tanween-alif";
+      // Any written letter whose scanner trace has no sound unit remains
+      // visible as text, but receives no cell in the phonetic symbol sequence.
+      const noIndependentSymbol = token.state === "silent";
       if (noIndependentSymbol) {
         node.dataset.noSymbol = "true";
       } else {
-        const displayedBits = bits || (state === "silent" ? "—" : "؟");
+        const displayedBits = bits || "؟";
         node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       }
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));

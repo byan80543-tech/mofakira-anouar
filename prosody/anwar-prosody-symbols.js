@@ -6,9 +6,9 @@ export function normalizeProsodySymbol(value) {
   const symbol = String(value ?? "").trim();
   if (symbol === "1" || symbol === "/" || symbol === "١") return "/";
   if (symbol === "0" || symbol === "o" || symbol === "O" || symbol === "٠") return "0";
-  // A silent written carrier (such as the tanween alif in «صَبْرًا») is
-  // not an unresolved syllable and must never be displayed as a question mark.
-  if (symbol === "—" || symbol === "–" || symbol === "-") return "—";
+  // Silent written letters have no cell in the phonetic sequence. If a caller
+  // accidentally passes a dash sentinel, drop it rather than drawing a symbol.
+  if (symbol === "—" || symbol === "–" || symbol === "-") return "";
   return "؟";
 }
 
@@ -16,14 +16,14 @@ export function normalizeProsodyPattern(pattern) {
   const source = Array.isArray(pattern)
     ? pattern
     : Array.from(String(pattern ?? "").replace(/[\s·،]/gu, ""));
-  return source.map(normalizeProsodySymbol);
+  return source.map(normalizeProsodySymbol).filter(symbol => symbol !== "");
 }
 
 export function prosodySymbolState(value) {
   const symbol = normalizeProsodySymbol(value);
   if (symbol === "/") return "is-moving";
   if (symbol === "0") return "is-still";
-  if (symbol === "—") return "is-silent";
+  if (symbol === "") return "is-silent";
   return "is-unknown";
 }
 
