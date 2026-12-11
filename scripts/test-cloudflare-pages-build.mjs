@@ -86,7 +86,11 @@ try {
     .map(match => match[1]);
   assert.ok(localImports.length > 0, "prosody browser entry point must declare local modules");
   for (const specifier of localImports) {
-    const sourceModule = path.resolve(path.dirname(prosodyUiPath), specifier);
+    // Cache-busting query/hash fragments are URL metadata, not filesystem
+    // path components. Resolve the underlying module path while preserving
+    // the original specifier in any diagnostic.
+    const modulePath = specifier.split(/[?#]/u, 1)[0];
+    const sourceModule = path.resolve(path.dirname(prosodyUiPath), modulePath);
     const relativeModule = path.relative(root, sourceModule);
     assert.ok(!relativeModule.startsWith("..") && !path.isAbsolute(relativeModule),
       "prosody import must remain inside the repository: " + specifier);
