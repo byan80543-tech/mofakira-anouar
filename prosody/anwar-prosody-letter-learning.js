@@ -120,6 +120,23 @@ function describeBits(bits, units) {
   return "تتابع صوتي: " + bits;
 }
 
+function describeSilentUnits(units) {
+  const reasons = new Set(units.map(unit => unit.reason));
+  if (reasons.has("silent-tanween-alif")) {
+    return "ألف تنوين الفتح مكتوبة ولا تنطق؛ لا رمز مستقل لها في سلسلة الوزن";
+  }
+  if (reasons.has("silent-alif-al-fariqa")) {
+    return "ألف الجماعة الفارقة مكتوبة ولا تنطق؛ لا رمز مستقل لها في الوزن";
+  }
+  if (reasons.has("madd-dropped-before-wasl-article")) {
+    return "حرف المد محذوف في الوصل قبل همزة الوصل؛ لا رمز له في هذه القراءة";
+  }
+  if (reasons.has("ana-alif-dropped-in-wasl")) {
+    return "ألف «أنا» مقصورة في قراءة الوصل؛ لا رمز مستقل لها";
+  }
+  return "حرف مكتوب لا ينطق في هذا الموضع؛ لا يقابله رمز في سلسلة الوزن";
+}
+
 function takeClusterUnits(cluster, units, cursor) {
   const first = units[cursor];
   if (!first || first.letter !== cluster.letter) return { units: [], cursor };
@@ -184,9 +201,9 @@ export function buildLetterScansion(hemistichAnalysis) {
           return {
             text: cluster.text,
             letter: cluster.letter,
-            bits: isOmitted ? "—" : "؟",
+            bits: isOmitted ? "" : "؟",
             state: isOmitted ? "silent" : "unresolved",
-            note: isOmitted ? "لا ينطق في الوصل" : "تحتاج حركة الحرف إلى ضبط"
+            note: isOmitted ? "حرف مكتوب لا ينطق في الوصل؛ لا يقابله رمز في سلسلة الوزن" : "تحتاج حركة الحرف إلى ضبط"
           };
         }
 
@@ -195,26 +212,25 @@ export function buildLetterScansion(hemistichAnalysis) {
           return {
             text: cluster.text,
             letter: cluster.letter,
-            bits: isOmitted ? "—" : "؟",
+            bits: isOmitted ? "" : "؟",
             state: isOmitted ? "silent" : "unresolved",
-            note: isOmitted ? "لا ينطق في الوصل" : "لم يربط المحرك هذا الحرف بوحدة صوتية"
+            note: isOmitted ? "حرف مكتوب لا ينطق في الوصل؛ لا يقابله رمز في سلسلة الوزن" : "لم يربط المحرك هذا الحرف بوحدة صوتية"
           };
         }
 
         cursor = match.cursor;
-        const silentTanweenAlif = match.units.some(unit => unit.reason === "silent-tanween-alif");
-        if (silentTanweenAlif) {
+        const silent = match.units.every(unit => unit.bit === null);
+        if (silent) {
           return {
             text: cluster.text,
             letter: cluster.letter,
             bits: "",
-            state: "silent-tanween-alif",
-            note: "ألف تنوين الفتح رسم كتابي لا يقابله رمز صوتي مستقل في التقطيع"
+            state: "silent",
+            note: describeSilentUnits(match.units)
           };
         }
 
         const phoneticBits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
-        const silent = match.units.every(unit => unit.bit === null);
         const shadda = cluster.marks.includes("\u0651");
         const tanweenMark = cluster.marks.find(mark => TANWEEN_MARKS.has(mark));
         // Keep the scanner's chronological sound order. Tanween is a moving
@@ -230,11 +246,9 @@ export function buildLetterScansion(hemistichAnalysis) {
         return {
           text: cluster.text,
           letter: cluster.letter,
-          bits: silent ? "—" : bits || "؟",
-          state: silent ? "silent" : bits ? "mapped" : "unresolved",
-          note: silent
-            ? "حرف مكتوب لا يُنطق"
-            : describeBits(bits, match.units)
+          bits: bits || "؟",
+          state: bits ? "mapped" : "unresolved",
+          note: describeBits(bits, match.units)
         };
       });
 
