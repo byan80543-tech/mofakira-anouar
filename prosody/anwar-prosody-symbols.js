@@ -12,7 +12,7 @@ export function normalizeProsodySymbol(value) {
 export function normalizeProsodyPattern(pattern) {
   const source = Array.isArray(pattern)
     ? pattern
-    : Array.from(String(pattern ?? "").replace(/[\\s·،]/gu, ""));
+    : Array.from(String(pattern ?? "").replace(/[\s·،]/gu, ""));
   return source.map(normalizeProsodySymbol);
 }
 
@@ -25,7 +25,7 @@ export function prosodySymbolState(value) {
 
 export function createProsodySymbolRow(pattern, className = "", options = {}) {
   const row = document.createElement("div");
-  const extraClasses = String(className || "").split(/\\s+/u).filter(Boolean)
+  const extraClasses = String(className || "").split(/\s+/u).filter(Boolean)
     .filter(name => name !== "prosody-game-symbols");
   row.className = ["prosody-game-symbols", ...extraClasses].join(" ");
   row.dir = "rtl";
