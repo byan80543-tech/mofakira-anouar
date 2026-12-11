@@ -1,4 +1,5 @@
-/* v522 preserves the matrix keyboard and viewport scroll positions after every letter tap.
+/* v523 rebuilds the offline shell after the final scroll-stable matrix keyboard update.
+ * v522 introduced scroll-position preservation for matrix letter entry.
  * v521 refreshed the Arabic keyboard, direct letter entry and batch mode in the prosody matrix.
  * v520 refreshed the previous keyboard shell.
  * v519 introduced letter-level construction of all sixteen meters.
@@ -109,7 +110,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v522';
+const CACHE_NAME='anwar-shell-2026-12-11-v523';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
