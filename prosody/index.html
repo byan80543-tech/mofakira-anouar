@@ -488,6 +488,20 @@
       .status-banner .status-title{font-size:.9rem}
     }
 
+  
+    .prosody-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+    .prosody-game-group{min-width:0;border:1px solid #e1eae5;border-radius:13px;background:#fff;overflow:hidden}
+    .prosody-game-group.is-expanded{border-color:#9bbdac;background:#fbfdfb}
+    .prosody-game-group-heading{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;width:100%;min-height:76px;padding:11px 12px;border:0;background:transparent;color:#315545;text-align:right;font:inherit;font-weight:850;cursor:pointer}
+    .prosody-game-group-heading>small{grid-column:1;color:#819087;font-size:.7rem;font-weight:500;line-height:1.5}
+    .prosody-game-group-count{grid-column:2;grid-row:1/3;align-self:center;padding:4px 7px;border-radius:8px;background:#f0f6f2;color:#668071;font-size:.68rem;font-weight:750;white-space:nowrap}
+    .prosody-game-group-choices{display:grid;grid-template-columns:1fr;gap:6px;padding:0 8px 8px}
+    .prosody-game-group-choices .prosody-quiz-mode{min-height:0;padding:9px 10px;border-radius:9px}
+    .prosody-game-group-choices .prosody-quiz-mode strong{font-size:.82rem}
+    .prosody-game-group-choices .prosody-quiz-mode small{font-size:.7rem}
+    .prosody-game-group-heading:focus-visible{outline:3px solid rgba(40,135,103,.22);outline-offset:-3px}
+    @media(max-width:420px){.prosody-quiz-modes{grid-template-columns:1fr 1fr;gap:7px}.prosody-game-group-heading{min-height:82px;padding:9px}.prosody-game-group-count{font-size:.62rem}}
+
   </style>
 </head>
 <body>
