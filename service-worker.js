@@ -125,8 +125,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v547 refreshes the offline shell after enforcing compound-khabn mu'aqaba in Ramal. */
-const CACHE_NAME='anwar-shell-2026-12-11-v547';
+/* v548 fixes fixed-size live scansion lanes and silent-letter symbol rendering. */
+const CACHE_NAME='anwar-shell-2026-12-11-v548';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
