@@ -224,6 +224,8 @@ test("لوحة التحدي توفر الأبجدية العربية مرتبة 
   assert.deepEqual(MATRIX_ARABIC_HAMZA_FORMS, ["ء","أ","إ","ؤ","ئ","ى"]);
   assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "sukun"));
   assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "madd"));
+  assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "shadda"));
+  assert.ok(!MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key.startsWith("shadda-")));
 });
 
 test("تركيب الحروف يميز الحركة والسكون والمد والشدة إلى وحدات عروضية", () => {
@@ -239,10 +241,13 @@ test("تركيب الحروف يميز الحركة والسكون والمد و
   assert.deepEqual(composeMatrixMeterLetterEntry("و", "madd"), [
     { glyph: "وْ", symbol: "0" }
   ]);
-  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda-fatha"), [
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda"), [
     { glyph: "بْ", symbol: "0" },
-    { glyph: "بَ", symbol: "1" }
+    { glyph: "ب", symbol: "1", pendingMark: true }
   ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda-fatha"), []);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda-damma"), []);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "shadda-kasra"), []);
   assert.deepEqual(composeMatrixMeterLetterEntry("ب", "madd"), []);
   assert.deepEqual(composeMatrixMeterLetterEntry("x", "fatha"), []);
 });
@@ -265,4 +270,16 @@ test("الإدخال يحافظ على موضع تمرير لوحة الحروف
   assert.match(source, /requestAnimationFrame\(\(\) => \{/u);
   assert.match(source, /scrollToKeyboard: true/u);
   assert.match(source, /window\.scrollTo\(pageScroll\.left, pageScroll\.top\)/u);
+});
+
+
+test("الشدة إدخال يدوي على مرحلتين وتستكمل الحركة في الخانة الثانية لا في الحرف التالي", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /meterPendingShadda/u);
+  assert.match(source, /piece\.glyph \+= vowel/u);
+  assert.match(source, /piece\.pendingMark = false/u);
+  assert.match(source, /state\.meterActiveSlot = findNextEmptyMeterSlot\(pending\.slotIndex \+ 1\)/u);
+  assert.match(source, /أكمل حركة الحرف المشدد قبل إدراج حرف جديد/u);
+  assert.match(source, /أكمل حركة الحرف المشدد قبل اعتماد التقطيع/u);
+  assert.match(source, /button\.disabled = state\.meterInputMode === "batch" && mark\.key === "shadda"/u);
 });

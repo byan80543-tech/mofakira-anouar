@@ -212,7 +212,7 @@ test("شبكة الشاهد تصف نفسها بأنها بناء لقالب ا�
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
   assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261211-rtl-fit"));
-  assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-rtl-fit"));
+  assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-manual-shadda"));
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
