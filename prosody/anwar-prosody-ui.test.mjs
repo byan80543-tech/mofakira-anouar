@@ -237,7 +237,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
   assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261211-rtl-fit"));
-  assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-manual-shadda"));
+  assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -389,7 +389,7 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.ok(matrix.includes("لوحة الحروف العربية"));
   assert.ok(matrix.includes("إدخال متتابع"));
   assert.ok(matrix.includes("تحديد دفعة"));
-  assert.ok(quiz.includes("anwar-prosody-matrix.js?v=20261211-manual-shadda"));
+  assert.ok(quiz.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.ok(!matrix.includes("matrixMeterPiece"));
   assert.match(matrix, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
