@@ -1,4 +1,4 @@
-/* v523 rebuilds the offline shell after the final scroll-stable matrix keyboard update.
+/* v524 adds the shared prosody symbol renderer to the offline app shell.
  * v522 introduced scroll-position preservation for matrix letter entry.
  * v521 refreshed the Arabic keyboard, direct letter entry and batch mode in the prosody matrix.
  * v520 refreshed the previous keyboard shell.
@@ -110,7 +110,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v523';
+const CACHE_NAME='anwar-shell-2026-12-11-v524';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -122,6 +122,7 @@ const SHELL_ASSETS=[
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
+ './prosody/anwar-prosody-symbols.js',
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
  './prosody/anwar-prosody-matrix.js',
