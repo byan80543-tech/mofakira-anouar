@@ -1,4 +1,5 @@
-/* v525 refreshes the shared prosody symbol renderer after final matrix legend normalization to the offline app shell.
+/* v529 aligns the offline shell with the verified final RTL meter output in prosody surfaces.
+ * v525 refreshes the shared prosody symbol renderer after final matrix legend normalization to the offline app shell.
  * v522 introduced scroll-position preservation for matrix letter entry.
  * v521 refreshed the Arabic keyboard, direct letter entry and batch mode in the prosody matrix.
  * v520 refreshed the previous keyboard shell.
@@ -110,7 +111,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-const CACHE_NAME='anwar-shell-2026-12-11-v525';
+const CACHE_NAME='anwar-shell-2026-12-11-v529';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',

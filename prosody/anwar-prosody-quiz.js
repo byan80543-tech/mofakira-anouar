@@ -1,7 +1,7 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity";
-import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-unified-symbol-identity";
-import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-unified-symbol-identity";
+import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-rtl-fit";
+import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-rtl-fit";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },

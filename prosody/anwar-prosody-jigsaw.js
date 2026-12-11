@@ -5,7 +5,8 @@ import { METER_CADENCE_MATRIX } from "./meters/index.js";
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
 
 export function formatJigsawPatternForArabic(pattern) {
-  return Array.from(String(pattern ?? "")).reverse().join("");
+  // The shared symbol row supplies RTL layout; do not reverse the sound sequence.
+  return String(pattern ?? "");
 }
 export const JIGSAW_LEVEL_KEYS = Object.freeze([
   "kamil", "tawil", "basit", "rajaz", "ramal", "wafir",

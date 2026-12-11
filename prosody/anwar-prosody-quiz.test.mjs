@@ -161,7 +161,8 @@ test("ترتيب الرموز في شبكة الشواهد وشريط الرمو
   assert.ok(html.includes(".scansion{direction:rtl"));
   const ui = await readFile(new URL("anwar-prosody-ui.js", import.meta.url), "utf8");
   assert.ok(ui.includes('symbolLine.dir = "rtl"'));
-  assert.ok(ui.includes('Array.from(bits).reverse().join("")'));
+  assert.ok(!ui.includes('Array.from(bits).reverse().join("")'));
+  assert.ok(html.includes('id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"'));
 });
 
 test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة الدراسة ولا تنسب قواعد للكتب غير المدروسة", () => {
@@ -201,8 +202,8 @@ test("شبكة الشاهد تصف نفسها بأنها بناء لقالب ا�
 
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261211-unified-symbol-identity"));
-  assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-unified-symbol-identity"));
+  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261211-rtl-fit"));
+  assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-rtl-fit"));
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
