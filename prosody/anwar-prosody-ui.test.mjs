@@ -209,7 +209,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-11-v519"))
+  assert.ok(worker.includes("anwar-shell-2026-12-11-v520"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -260,7 +260,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-11-v519"));
+  assert.ok(sw.includes("anwar-shell-2026-12-11-v520"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -302,4 +302,19 @@ test("matched meter scansion uses the accepted ishba reading for both binary and
   assert.match(html, /\.live-token-bits\{[^}]*direction:ltr/u);
   assert.match(html, /\.live-token-glyph\{/u);
   assert.doesNotMatch(html, /\.letter-example-bits\{|\.letter-token-bits\{/u);
+});
+
+
+test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإدخالًا دفعيًا", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const matrix = await readFile(new URL("anwar-prosody-matrix.js", root), "utf8");
+  const quiz = await readFile(new URL("anwar-prosody-quiz.js", root), "utf8");
+  assert.ok(html.includes(".matrix-meter-keyboard"));
+  assert.ok(html.includes(".matrix-meter-letter-grid"));
+  assert.ok(html.includes(".matrix-meter-mark-grid"));
+  assert.ok(matrix.includes("لوحة الحروف العربية"));
+  assert.ok(matrix.includes("إدخال متتابع"));
+  assert.ok(matrix.includes("تحديد دفعة"));
+  assert.ok(quiz.includes("20261211-arabic-keyboard-batch-entry"));
+  assert.ok(!matrix.includes("matrixMeterPiece"));
 });
