@@ -105,9 +105,6 @@ function describeBits(bits, units) {
   if (bits === "10" && units.some(unit => unit.reason === "shadda-first")) {
     return "ساكن ومتحرك";
   }
-  if (bits === "01" && units.some(unit => unit.reason === "tanween-nun")) {
-    return "متحرك وساكن";
-  }
   if (bits === "01" && units.some(unit => unit.reason === "shadda-first")) {
     return "ساكن ومتحرك";
   }
@@ -205,21 +202,31 @@ export function buildLetterScansion(hemistichAnalysis) {
         }
 
         cursor = match.cursor;
+        const silentTanweenAlif = match.units.some(unit => unit.reason === "silent-tanween-alif");
+        if (silentTanweenAlif) {
+          return {
+            text: cluster.text,
+            letter: cluster.letter,
+            bits: "",
+            state: "silent-tanween-alif",
+            note: "ألف تنوين الفتح رسم كتابي لا يقابله رمز صوتي مستقل في التقطيع"
+          };
+        }
+
         const phoneticBits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
         const silent = match.units.every(unit => unit.bit === null);
         const shadda = cluster.marks.includes("\u0651");
         const tanweenMark = cluster.marks.find(mark => TANWEEN_MARKS.has(mark));
-        // The letter guide is read with the Arabic grapheme: keep the engine's
-        // binary trace intact, but present the paired marks in their requested
-        // letter-level order. Whole-hemistich meter matching is unaffected.
+        // Keep the scanner's chronological sound order. Tanween is a moving
+        // vowel followed by a sakin nūn (10); its written carrier alif is
+        // omitted from the binary stream. Only the established shadda and
+        // ishba presentation conventions below retain their own grouping.
         const hasIshbaExtension = match.units.some(unit => unit.reason === "ishba-extension");
         const bits = shadda && !tanweenMark && phoneticBits === "01"
           ? "10"
-          : tanweenMark && phoneticBits === "10"
+          : hasIshbaExtension && phoneticBits === "10"
             ? "01"
-            : hasIshbaExtension && phoneticBits === "10"
-              ? "01"
-              : phoneticBits;
+            : phoneticBits;
         return {
           text: cluster.text,
           letter: cluster.letter,
@@ -244,9 +251,10 @@ export const LETTER_SCANSION_EXAMPLES = Object.freeze([
   { bits: "10", glyph: "بَّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بُّ", label: "ساكن ومتحرك" },
   { bits: "10", glyph: "بِّ", label: "ساكن ومتحرك" },
-  { bits: "01", glyph: "بً", label: "متحرك وساكن" },
-  { bits: "01", glyph: "بٌ", label: "متحرك وساكن" },
-  { bits: "01", glyph: "بٍ", label: "متحرك وساكن" },
+  { bits: "10", glyph: "بً", label: "متحرك وساكن" },
+  { bits: "10", glyph: "بٌ", label: "متحرك وساكن" },
+  { bits: "10", glyph: "بٍ", label: "متحرك وساكن" },
+  { bits: "", glyph: "ا (ألف تنوين الفتح)", label: "تكتب ولا تنطق ولا تقابلها علامة في سلسلة الوزن" },
   { bits: "0", glyph: "ي", label: "ساكن" },
   { bits: "0", glyph: "ى", label: "ساكن" },
   { bits: "0", glyph: "ا", label: "ساكن" },
