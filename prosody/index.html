@@ -504,6 +504,34 @@
     .prosody-game-group-heading:focus-visible{outline:3px solid rgba(40,135,103,.22);outline-offset:-3px}
     @media(max-width:420px){.prosody-quiz-modes{grid-template-columns:1fr 1fr;gap:7px}.prosody-game-group-heading{min-height:82px;padding:9px}.prosody-game-group-count{font-size:.62rem}}
 
+
+    /* إعادة ترتيب الواجهة إلى كتابة ثم نتيجة ثم ألعاب. */
+    .workspace{grid-template-columns:minmax(0,1fr);max-width:1120px;gap:14px;margin-top:14px}
+    .main-column{gap:12px}
+    .input-card{padding-bottom:12px}
+    .input-card>.card-heading{padding:12px 18px 8px}
+    .input-card>.card-heading h2{font-size:.9rem}
+    .input-body{padding:0 14px}
+    .poem-input{min-height:104px;height:112px;resize:vertical;padding:12px 14px;line-height:1.9;font-size:1.18rem}
+    .input-divider,.auto-row{display:none}
+    .input-actions{padding:10px 14px 0;gap:7px}
+    .input-actions .action-button{min-height:37px;padding:8px 11px;font-size:.79rem}
+    .live-weight-inline{margin:0;padding:12px 14px;background:#fff;border-color:#dce8e0;box-shadow:0 3px 12px rgba(24,66,49,.045)}
+    .live-weight-inline .live-weight-heading h1{font-size:.95rem;color:#24483a}
+    .live-weight-inline .live-weight-half{min-height:56px}
+    .analysis-output{display:grid;gap:10px}
+    .analysis-output[hidden]{display:none!important}
+    .prosody-game-launch{display:grid;gap:12px;padding:16px;border:1px solid #e1eae5;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(24,66,49,.04)}
+    .prosody-game-launch-heading h2{margin:0;color:#263f37;font-size:1rem}
+    .prosody-game-launch-heading p{margin:4px 0 0;color:#839087;font-size:.76rem}
+    .prosody-game-launch-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+    .prosody-game-launch-card{display:grid;align-content:start;justify-items:start;gap:6px;min-width:0;min-height:112px;padding:12px;border:1px solid #e0e9e3;border-radius:12px;background:linear-gradient(145deg,#fff,#f8fbf9);color:#29483b;text-align:right;cursor:pointer;transition:border-color .16s,transform .16s,background .16s}
+    .prosody-game-launch-card:hover,.prosody-game-launch-card:focus-visible{border-color:#8bb39d;background:#f4f9f5;transform:translateY(-1px);outline:none}
+    .prosody-game-launch-number{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#edf4ef;color:#668473;font-size:.68rem;font-weight:800;direction:ltr}
+    .prosody-game-launch-card strong{font-size:.88rem;line-height:1.4}
+    .prosody-game-launch-card small{color:#87948b;font-size:.72rem;line-height:1.5}
+    .side-column{width:100%}
+    @media(max-width:700px){.prosody-game-launch-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-game-launch-card{min-height:100px;padding:10px}.workspace{padding:0 12px;margin-top:10px}.input-body{padding:0 11px}.input-actions{padding-inline:11px}}
   </style>
 </head>
 <body>
@@ -542,14 +570,20 @@
   <main class="workspace">
     <section class="main-column" aria-label="تحليل القصيدة">
       <section class="card input-card" id="poem-entry">
-        <div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">⚖</span>محلل الأبيات</h2></div>
+        <div class="card-heading"><h2>اكتب البيت</h2></div>
         <div class="input-body">
           <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
-          <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
+
+        </div>
+        <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
+        <hr class="input-divider">
+        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
+      </section>
+                <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
       <div class="hero-content live-weight-panel">
         <div class="live-weight-head">
           <div class="live-weight-heading">
-            <h1>الوزن أثناء الكتابة</h1>
+            <h1>نتيجة الوزن</h1>
           </div>
           <label class="live-meter-picker" for="live-meter-select">
             <span>البحر</span>
@@ -565,28 +599,6 @@
               <span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span>
             </div>
           </section>
-          <section class="live-weight-half" aria-label="رموز العجز">
-            <span class="live-half-label">العجز</span>
-            <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite">
-              <span class="live-placeholder">يظهر تقطيع العجز هنا</span>
-            </div>
-          </section>
-        </div>
-        <div class="live-weight-footer">
-          <span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span>
-          <span class="live-weight-legend" aria-hidden="true"></span>
-        </div>
-      </div>
-    </section>
-    <details class="input-help">
-      <summary>طريقة إدخال الأبيات</summary>
-      <p>اكتب الصدر والعجز في سطر واحد وافصل بينهما بعلامة «…» أو «***» أو «|»، أو اكتب الصدر في سطر والعجز في السطر الذي يليه. كرر الطريقة نفسها لكل بيت في القصيدة.</p>
-    </details>
-        </div>
-        <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">التقطيع العروضي</button><button id="meter-hint" class="action-button" type="button">تحديد البحر</button></div>
-        <hr class="input-divider">
-        <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
-      </section>
       <section id="analysis-output" class="analysis-output" hidden>
       <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الصدر والعجز.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
       <h2 class="section-label">العروض والتفاعيل</h2>
@@ -601,6 +613,15 @@
       </section>
       
       
+      <section class="prosody-game-launch" id="prosody-game-launch-grid" aria-label="الألعاب التعليمية">
+        <div class="prosody-game-launch-heading"><h2>الألعاب التعليمية</h2><p>اختر لعبة وابدأ التدريب مباشرة.</p></div>
+        <div class="prosody-game-launch-cards">
+          <button class="prosody-game-launch-card" type="button" data-mode-launch="jigsaw"><span class="prosody-game-launch-number">01</span><strong>أحجية البحور</strong><small>تركيب التفعيلات</small></button>
+          <button class="prosody-game-launch-card" type="button" data-mode-launch="foundation"><span class="prosody-game-launch-number">02</span><strong>أنماط الإيقاع</strong><small>تمييز الحركة والسكون</small></button>
+          <button class="prosody-game-launch-card" type="button" data-mode-launch="verse-grid"><span class="prosody-game-launch-number">03</span><strong>شبكة الشواهد</strong><small>التعلم من الأبيات</small></button>
+          <button class="prosody-game-launch-card" type="button" data-mode-launch="matrix"><span class="prosody-game-launch-number">04</span><strong>مصفوفة التقطيع</strong><small>تحليل الرموز</small></button>
+        </div>
+      </section>
     </section>
     <aside class="side-column" aria-label="تفاصيل مؤشرات الوزن">
       <details class="card indicators-disclosure">
