@@ -110,6 +110,61 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
 });
 
+test("Ramal mu'aqaba forbids kaf/shakl before khabn/shakl in adjacent feet", () => {
+  const makeFeet = rules => rules.map(rule => ({ footKey: "failatun", rule }));
+  const forbiddenPairs = [
+    ["الكف", "الخبن"],
+    ["الكف", "الشكل"],
+    ["الشكل", "الخبن"],
+    ["الشكل", "الشكل"]
+  ];
+  const permittedPairs = [
+    ["الخبن", "الكف"],
+    ["الخبن", "الشكل"],
+    ["الشكل", "الكف"],
+    ["سالمة", "الخبن"],
+    ["سالمة", "الشكل"],
+    ["الكف", "سالمة"]
+  ];
+
+  for (const meterKey of ["ramal", "ramal-majzu"]) {
+    for (const [left, right] of forbiddenPairs) {
+      assert.equal(
+        areMeterFootSequenceCompatible(meterKey, makeFeet([left, right])),
+        false,
+        meterKey + ": " + left + " / " + right
+      );
+    }
+    for (const [left, right] of permittedPairs) {
+      assert.equal(
+        areMeterFootSequenceCompatible(meterKey, makeFeet([left, right])),
+        true,
+        meterKey + ": " + left + " / " + right
+      );
+    }
+  }
+
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["سالمة", "الكف", "الخبن"])),
+    false,
+    "the same rule must be enforced between the second and third feet of full Ramal"
+  );
+  assert.equal(
+    areMeterFootSequenceCompatible("ramal", makeFeet(["الكف", "سالمة", "الخبن"])),
+    true
+  );
+});
+
+test("Ramal shakl remains a disputed hashw-only license", () => {
+  const license = getMeterRuleLicense("ramal", "hashw", "failatun", "الشكل");
+  assert.ok(license);
+  assert.equal(license.status, "source-disputed-contextual");
+  assert.ok(license.sourceIds.includes("al-qistas-fi-al-arud"));
+  assert.ok(license.sourceIds.includes("ahda-sabil"));
+  assert.equal(getMeterRuleLicense("ramal", "arud", "failatun", "الشكل"), null);
+  assert.equal(getMeterRuleLicense("ramal", "darb", "failatun", "الشكل"), null);
+});
+
 test("explicitly prohibited changes are not licensed", () => {
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الطي"), null);
   assert.equal(getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الخبل"), null);
