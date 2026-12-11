@@ -1,3 +1,4 @@
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-unified-symbol-identity";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js";
@@ -316,7 +317,7 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
       if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
       node.title = token.note || "حرف من النص";
       const visibleBits = /^[01]+$/u.test(bits) ? Array.from(bits).reverse().join("") : bits;
-      node.append(element("span", "live-token-bits", visibleBits || "؟"));
+      node.append(createProsodySymbolRow(visibleBits || "؟", "live-token-bits"));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
       symbolIndex += binary.length;
@@ -510,11 +511,9 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
     }
   }
 
-  symbols.forEach((symbol, index) => {
-    const state = confirmedBreak && errorIndexes.has(index) ? " error" : matched ? " good" : "";
-    line.append(element("span", "scan-unit" + state, symbol));
-  });
-  container.append(line);
+  const symbolLine = createProsodySymbolRow(symbols, "scansion", { errorIndexes });
+  symbolLine.dir = "rtl";
+  container.append(symbolLine);
 
   if (confirmedBreak && brokenWordIndexes.size) {
     const words = analysis.words || (analysis.normalized || "").split(/\s+/u);
@@ -677,6 +676,16 @@ function renderMeterLibrary() {
     const copy = element("div", "meter-tile-copy");
     copy.append(element("strong", "", meter.name));
     copy.append(element("span", "", form + " · " + footNames.join(" / ")));
+    const patterns = element("div", "meter-tile-patterns");
+    for (const footKey of meter.feet) {
+      const foot = FOOT_CATALOG[footKey];
+      if (!foot?.pattern) continue;
+      const footPattern = element("div", "meter-tile-foot-pattern");
+      footPattern.append(element("small", "", foot.name));
+      footPattern.append(createProsodySymbolRow(foot.pattern));
+      patterns.append(footPattern);
+    }
+    if (patterns.childElementCount) copy.append(patterns);
     tile.append(copy);
 
     const play = element("button", "meter-play", "▶");
