@@ -724,7 +724,8 @@ export function mountProsodyMatrix(root) {
       }
       root.scrollLeft = rootScroll.left;
       root.scrollTop = rootScroll.top;
-      if (pageScroll && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      if (pageScroll && typeof window !== "undefined" && typeof window.scrollTo === "function"
+        && (window.scrollX !== pageScroll.left || window.scrollY !== pageScroll.top)) {
         window.scrollTo(pageScroll.left, pageScroll.top);
       }
     };
