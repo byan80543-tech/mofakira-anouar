@@ -274,8 +274,8 @@ export function mountProsodyMatrix(root) {
     const item = meters[state.meterIndex];
     if (!item) {
       state.meterBank = []; state.meterGroups = []; state.meterDraft = [];
-      state.meterKeyboardOpen = false; 
-    state.meterActiveMark = "fatha";
+      state.meterKeyboardOpen = false;
+      state.meterActiveMark = "fatha";
       state.meterBatch = []; state.meterBatchHistory = []; state.meterUndoStack = [];
       state.meterActiveSlot = 0; state.meterSolved = false; return;
     }
@@ -292,7 +292,7 @@ export function mountProsodyMatrix(root) {
     state.meterBank = [];
     state.meterDraft = Array(units.length).fill(null);
     state.meterActiveSlot = 0; state.meterKeyboardOpen = false;
-     state.meterInputMode = "direct";
+    state.meterActiveMark = "fatha"; state.meterInputMode = "direct";
     state.meterBatch = []; state.meterBatchHistory = []; state.meterUndoStack = [];
     state.meterPieceSequence = 0; state.meterSolved = false; state.feedback = "";
   }
