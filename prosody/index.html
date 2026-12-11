@@ -30,12 +30,6 @@
     .live-weight-hero{min-height:0;padding:13px 14px 15px;text-align:start}
     .live-weight-hero:before,.live-weight-hero:after{opacity:.42}
     .live-weight-panel{width:min(100%,1180px);display:grid;gap:10px;text-align:start}
-    .live-weight-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
-    .live-weight-heading h1{margin:0;color:#fff;font-size:clamp(1.05rem,2.3vw,1.35rem);font-weight:850;letter-spacing:0}
-    .live-weight-heading p{margin:3px 0 0;color:#d7ebe2;font-size:.76rem;line-height:1.6}
-    .live-meter-picker{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:#e7f2ed;font-size:.8rem;font-weight:750}
-    .live-meter-picker select{max-width:min(44vw,230px);min-width:135px;border:1px solid rgba(255,255,255,.28);border-radius:9px;padding:8px 28px 8px 10px;background:rgba(255,255,255,.96);color:#174c3d;font:inherit;font-size:.8rem;outline:none}
-    .live-meter-picker select:focus-visible{outline:3px solid rgba(244,223,161,.55);outline-offset:2px}
     .live-weight-lanes{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-width:0}
     .live-weight-half{min-width:0;padding:8px 10px 7px;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.09)}
     .live-half-label{display:block;margin-bottom:3px;color:#e6f1ec;font-size:.72rem;font-weight:800}
@@ -51,9 +45,6 @@
     .live-token[data-state="error"]{background:rgba(255,225,222,.16);border-color:#ffaaa3}
     .live-token[data-state="error"] .prosody-game-symbol{border-color:#ffaaa3}.live-token[data-state="error"] .live-token-glyph{color:#ffd4d0}
     .live-placeholder{align-self:center;color:#d2e6dd;font-size:.76rem}
-    .live-weight-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e0eee7;font-size:.72rem;line-height:1.6}
-    .live-weight-legend{color:#c3dbd0}
-    @media(max-width:480px){.live-weight-hero{padding:11px 10px 12px}.live-weight-panel{gap:8px}.live-weight-head{align-items:flex-start}.live-weight-heading h1{font-size:1.03rem}.live-weight-heading p{font-size:.69rem}.live-meter-picker{gap:5px;font-size:.72rem}.live-meter-picker select{min-width:116px;max-width:43vw;padding:7px 5px;font-size:.73rem}.live-weight-lanes{grid-template-columns:1fr;gap:6px}.live-weight-half{padding:6px 8px}.live-track{min-height:41px}.live-weight-footer{font-size:.67rem;align-items:flex-start}.live-weight-legend{max-width:45%;text-align:left}}
 
   
     
@@ -431,17 +422,10 @@
       .prosody-game-match-pattern,.prosody-game-match-name{min-height:43px}
     }
   
-    /* ترتيب الإدخال: حالة الوزن والرموز أولًا، ثم مساحة كتابة البيت. */
-    .live-weight-inline{min-width:0;max-width:100%;min-height:0;margin:10px 0 0;padding:10px 11px;border:1px solid #e0e9e3;border-radius:12px;background:#fbfdfb;color:#24483b;text-align:start;box-shadow:none;overflow-x:clip}
+    /* رموز الصدر والعجز تسبق مساحة الكتابة بلا شريط حالة إضافي. */
+    .live-weight-inline{min-width:0;max-width:100%;min-height:0;margin:0;padding:10px 11px;border:1px solid #e0e9e3;border-radius:12px;background:#fbfdfb;color:#24483b;text-align:start;box-shadow:none;overflow-x:clip}
     .live-weight-inline:before,.live-weight-inline:after{display:none}
-    .live-weight-inline .live-weight-panel{gap:7px;width:100%;max-width:100%;min-width:0;text-align:start}
-    .live-weight-inline .live-weight-head{align-items:center;gap:10px}
-    .live-weight-inline .live-weight-footer{justify-content:flex-start;flex:1;min-width:0;white-space:nowrap}
-    .live-weight-inline #live-weight-status{white-space:nowrap}
-    .live-weight-inline .live-weight-heading h1{color:#315b49;font-size:.88rem;font-weight:800}
-    .live-weight-inline .live-weight-heading p{display:none}
-    .live-weight-inline .live-meter-picker{color:#667b70;font-size:.72rem}
-    .live-weight-inline .live-meter-picker select{min-width:110px;max-width:42vw;padding:5px 24px 5px 7px;border-color:#dce7e0;background:#fff;color:#315b49;font-size:.74rem}
+    .live-weight-inline .live-weight-panel{gap:0;width:100%;max-width:100%;min-width:0;text-align:start}
     .live-weight-inline .live-weight-lanes{grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0}
     .live-weight-inline .live-weight-half{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;width:100%;max-width:100%;min-width:0;min-height:38px;padding:3px 7px;border-color:#e3ebe5;border-radius:9px;background:#fff}
     .live-weight-inline .live-half-label{color:#718278;font-size:.68rem;white-space:nowrap}
@@ -452,8 +436,6 @@
     .live-weight-inline .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:17px;max-width:21px;height:20px;border-radius:5px;font-size:.76rem}
     .live-weight-inline .live-token-bits{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:2px;overflow:visible;max-width:max-content;white-space:nowrap}
     .live-weight-inline .live-placeholder{color:#a0ada5;font-size:.72rem}
-    .live-weight-inline .live-weight-footer{justify-content:flex-start;color:#7b8a81;font-size:.68rem}
-    .live-weight-inline .live-weight-legend{display:none}
     .input-help{margin:6px 2px 0;color:#78877f;font-size:.72rem;line-height:1.65}
     .input-help summary{width:max-content;max-width:100%;cursor:pointer;color:#667b70;font-weight:700}
     .input-help p{margin:5px 0 0;overflow-wrap:anywhere}
@@ -504,6 +486,7 @@
     .input-card>.card-heading h2{font-size:.9rem}
     .input-body{padding:0 14px}
     .poem-input{min-height:104px;height:112px;resize:vertical;padding:12px 14px;line-height:1.9;font-size:1.18rem}
+    .input-body > .poem-input{margin-top:12px}
     .input-divider,.auto-row{display:none}
     .input-actions{padding:10px 14px 0;gap:7px}
     .input-actions .action-button{min-height:37px;padding:8px 11px;font-size:.79rem}
@@ -542,10 +525,6 @@
 
       <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
         <div class="hero-content live-weight-panel">
-          <div class="live-weight-head live-weight-overview">
-            <div class="live-weight-footer"><span id="live-weight-status">/ متحرك · 0 ساكن · ؟ يحتاج إلى ضبط</span></div>
-            <label class="live-meter-picker" for="live-meter-select"><span>البحر</span><select id="live-meter-select" aria-label="اختر البحر لمراقبة الوزن"><option value="auto">كشف تلقائي</option></select></label>
-          </div>
           <div class="live-weight-lanes">
             <section class="live-weight-half" aria-label="رموز الصدر">
               <span class="live-half-label">الصدر</span>
@@ -634,7 +613,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261211-compact-workspace"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261211-no-weight-toolbar"></script>
   <script type="module" src="./anwar-prosody-quiz.js?v=20261211-game-groups"></script>
 </body>
 </html>
