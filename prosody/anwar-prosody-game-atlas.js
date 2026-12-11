@@ -14,15 +14,15 @@ export const PROSODY_GAME_MODES = Object.freeze([
 
 export const PROSODY_GAME_TRUE_FALSE = Object.freeze([
   Object.freeze({id:1,stage:1,statement:"الحرف المفتوح حرف متحرك، ويرمز إليه بالشرطة المائلة (/).",correct:"true",rhythm:Object.freeze(["/"]),explanation:"الحرف المفتوح متحرك؛ فالفتحة حركة قصيرة، ويرمز إلى الحرف المتحرك بالشرطة المائلة."}),
-  Object.freeze({id:2,stage:1,statement:"الحرف الساكن يرمز إليه بالشرطة المائلة (/).",correct:"false",rhythm:Object.freeze(["o"]),explanation:"يرمز إلى الساكن بالدائرة (o)، أما الشرطة المائلة (/) فللمتحرك."}),
-  Object.freeze({id:3,stage:2,statement:"السبب الخفيف يتكون من متحرك يتلوه ساكن.",correct:"true",rhythm:Object.freeze(["/","o"]),explanation:"بنية السبب الخفيف متحرك ثم ساكن: (/ o)."}),
+  Object.freeze({id:2,stage:1,statement:"الحرف الساكن يرمز إليه بالشرطة المائلة (/).",correct:"false",rhythm:Object.freeze(["0"]),explanation:"يرمز إلى الساكن بالدائرة (0)، أما الشرطة المائلة (/) فللمتحرك."}),
+  Object.freeze({id:3,stage:2,statement:"السبب الخفيف يتكون من متحرك يتلوه ساكن.",correct:"true",rhythm:Object.freeze(["/","0"]),explanation:"بنية السبب الخفيف متحرك ثم ساكن: (/ 0)."}),
   Object.freeze({id:4,stage:2,statement:"السبب الثقيل يتكون من متحرك ثم ساكن.",correct:"false",rhythm:Object.freeze(["/","/"]),explanation:"السبب الثقيل متحركان متتابعان: (/ /)، أما متحرك يتلوه ساكن فهو السبب الخفيف."}),
-  Object.freeze({id:5,stage:2,statement:"الوتد المجموع متحركان يتلوهما ساكن.",correct:"true",rhythm:Object.freeze(["/","/","o"]),explanation:"الوتد المجموع يتألف من متحركين يعقبهما ساكن: (/ / o)."}),
-  Object.freeze({id:6,stage:2,statement:"الوتد المفروق متحرك ثم ساكن ثم متحرك.",correct:"true",rhythm:Object.freeze(["/","o","/"]),explanation:"ترتيبه: متحرك، فساكن، فمتحرك: (/ o /)."}),
-  Object.freeze({id:7,stage:3,statement:"الفاصلة الصغرى ثلاثة متحركات يليها ساكن.",correct:"true",rhythm:Object.freeze(["/","/","/","o"]),explanation:"الفاصلة الصغرى أربعة أحرف: ثلاثة متحركة يعقبها ساكن."}),
-  Object.freeze({id:8,stage:3,statement:"الفاصلة الكبرى ثلاثة متحركات يليها ساكن.",correct:"false",rhythm:Object.freeze(["/","/","/","/","o"]),explanation:"الفاصلة الكبرى خمسة أحرف: أربعة متحركة يعقبها ساكن، لا ثلاثة."}),
-  Object.freeze({id:9,stage:4,statement:"فعولن تتكون من وتد مجموع يتبعه سبب خفيف.",correct:"true",rhythm:Object.freeze(["/","/","o","/","o"]),explanation:"تتألف فعولن من الوتد المجموع (/ / o) ثم السبب الخفيف (/ o)."}),
-  Object.freeze({id:10,stage:4,statement:"مستفعلن تتكون من سبب ثقيل وسبب خفيف.",correct:"false",rhythm:Object.freeze(["/","o","/","o","/","/","o"]),explanation:"في هذا التحليل التعليمي تتكون مستفعلن من سببين خفيفين يتلوهما وتد مجموع."})
+  Object.freeze({id:5,stage:2,statement:"الوتد المجموع متحركان يتلوهما ساكن.",correct:"true",rhythm:Object.freeze(["/","/","0"]),explanation:"الوتد المجموع يتألف من متحركين يعقبهما ساكن: (/ / 0)."}),
+  Object.freeze({id:6,stage:2,statement:"الوتد المفروق متحرك ثم ساكن ثم متحرك.",correct:"true",rhythm:Object.freeze(["/","0","/"]),explanation:"ترتيبه: متحرك، فساكن، فمتحرك: (/ 0 /)."}),
+  Object.freeze({id:7,stage:3,statement:"الفاصلة الصغرى ثلاثة متحركات يليها ساكن.",correct:"true",rhythm:Object.freeze(["/","/","/","0"]),explanation:"الفاصلة الصغرى أربعة أحرف: ثلاثة متحركة يعقبها ساكن."}),
+  Object.freeze({id:8,stage:3,statement:"الفاصلة الكبرى ثلاثة متحركات يليها ساكن.",correct:"false",rhythm:Object.freeze(["/","/","/","/","0"]),explanation:"الفاصلة الكبرى خمسة أحرف: أربعة متحركة يعقبها ساكن، لا ثلاثة."}),
+  Object.freeze({id:9,stage:4,statement:"فعولن تتكون من وتد مجموع يتبعه سبب خفيف.",correct:"true",rhythm:Object.freeze(["/","/","0","/","0"]),explanation:"تتألف فعولن من الوتد المجموع (/ / 0) ثم السبب الخفيف (/ 0)."}),
+  Object.freeze({id:10,stage:4,statement:"مستفعلن تتكون من سبب ثقيل وسبب خفيف.",correct:"false",rhythm:Object.freeze(["/","0","/","0","/","/","0"]),explanation:"في هذا التحليل التعليمي تتكون مستفعلن من سببين خفيفين يتلوهما وتد مجموع."})
 ]);
 
 export const PROSODY_GAME_SOURCES = Object.freeze([
@@ -45,12 +45,12 @@ export function getProsodyGameMode(id) {
  * the meter engine's rules; each foot is decomposed into its classical units.
  */
 export const PROSODY_GAME_COMPONENTS = Object.freeze([
-  Object.freeze({id:"sabab-khafif",title:"سبب خفيف",family:"سبب",pattern:Object.freeze(["/","o"]),description:"متحرك يتلوه ساكن."}),
+  Object.freeze({id:"sabab-khafif",title:"سبب خفيف",family:"سبب",pattern:Object.freeze(["/","0"]),description:"متحرك يتلوه ساكن."}),
   Object.freeze({id:"sabab-thaqil",title:"سبب ثقيل",family:"سبب",pattern:Object.freeze(["/","/"]),description:"متحركان متتابعان."}),
-  Object.freeze({id:"watad-majmu",title:"وتد مجموع",family:"وتد",pattern:Object.freeze(["/","/","o"]),description:"متحركان يتلوهما ساكن."}),
-  Object.freeze({id:"watad-mafruq",title:"وتد مفروق",family:"وتد",pattern:Object.freeze(["/","o","/"]),description:"متحرك، فساكن، فمتحرك."}),
-  Object.freeze({id:"fasila-sughra",title:"فاصلة صغرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","o"]),description:"ثلاثة متحركات يليها ساكن."}),
-  Object.freeze({id:"fasila-kubra",title:"فاصلة كبرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","/","o"]),description:"أربعة متحركات يليها ساكن."})
+  Object.freeze({id:"watad-majmu",title:"وتد مجموع",family:"وتد",pattern:Object.freeze(["/","/","0"]),description:"متحركان يتلوهما ساكن."}),
+  Object.freeze({id:"watad-mafruq",title:"وتد مفروق",family:"وتد",pattern:Object.freeze(["/","0","/"]),description:"متحرك، فساكن، فمتحرك."}),
+  Object.freeze({id:"fasila-sughra",title:"فاصلة صغرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","0"]),description:"ثلاثة متحركات يليها ساكن."}),
+  Object.freeze({id:"fasila-kubra",title:"فاصلة كبرى",family:"فاصلة",pattern:Object.freeze(["/","/","/","/","0"]),description:"أربعة متحركات يليها ساكن."})
 ]);
 
 const part = (id, componentId) => Object.freeze({id,componentId});
@@ -60,22 +60,22 @@ const buildChallenge = (id, foot, pattern, parts, explanation) => Object.freeze(
 });
 
 export const PROSODY_GAME_BUILD_CHALLENGES = Object.freeze([
-  buildChallenge("faulun","فَعُولُنْ",["/","/","o","/","o"],[
+  buildChallenge("faulun","فَعُولُنْ",["/","/","0","/","0"],[
     part("a","watad-majmu"),part("b","sabab-khafif")
   ],"فعولن = وتد مجموع يتبعه سبب خفيف."),
-  buildChallenge("failatun","فَاعِلَاتُنْ",["/","o","/","/","o","/","o"],[
+  buildChallenge("failatun","فَاعِلَاتُنْ",["/","0","/","/","0","/","0"],[
     part("a","sabab-khafif"),part("b","watad-majmu"),part("c","sabab-khafif")
   ],"فاعلاتن = سبب خفيف، ثم وتد مجموع، ثم سبب خفيف."),
-  buildChallenge("mustafilun","مُسْتَفْعِلُنْ",["/","o","/","o","/","/","o"],[
+  buildChallenge("mustafilun","مُسْتَفْعِلُنْ",["/","0","/","0","/","/","0"],[
     part("a","sabab-khafif"),part("b","sabab-khafif"),part("c","watad-majmu")
   ],"مستفعلن = سببان خفيفان يتلوهما وتد مجموع."),
-  buildChallenge("mutafailun","مُتَفَاعِلُنْ",["/","/","/","o","/","/","o"],[
+  buildChallenge("mutafailun","مُتَفَاعِلُنْ",["/","/","/","0","/","/","0"],[
     part("a","sabab-thaqil"),part("b","sabab-khafif"),part("c","watad-majmu")
   ],"متفاعلن = سبب ثقيل، ثم سبب خفيف، ثم وتد مجموع."),
-  buildChallenge("mufaalatun","مُفَاعَلَتُنْ",["/","/","o","/","/","/","o"],[
+  buildChallenge("mufaalatun","مُفَاعَلَتُنْ",["/","/","0","/","/","/","0"],[
     part("a","watad-majmu"),part("b","sabab-thaqil"),part("c","sabab-khafif")
   ],"مفاعلتن = وتد مجموع، ثم سبب ثقيل، ثم سبب خفيف."),
-  buildChallenge("mafailun","مَفَاعِيلُنْ",["/","/","o","/","o","/","o"],[
+  buildChallenge("mafailun","مَفَاعِيلُنْ",["/","/","0","/","0","/","0"],[
     part("a","watad-majmu"),part("b","sabab-khafif"),part("c","sabab-khafif")
   ],"مفاعيلن = وتد مجموع يتبعه سببان خفيفان.")
 ]);
@@ -265,7 +265,7 @@ function repeatedFoot(name, pattern, footKey = null, rule = "سالمة") {
 }
 
 function binaryPatternToWitnessSymbols(pattern) {
-  const symbols = Array.from(String(pattern || ""), bit => bit === "1" ? "/" : bit === "0" ? "o" : null);
+  const symbols = Array.from(String(pattern || ""), bit => bit === "1" ? "/" : bit === "0" ? "0" : null);
   if (!symbols.length || symbols.some(symbol => symbol === null)) {
     throw new Error("Invalid canonical foot pattern in the prosody catalog.");
   }
