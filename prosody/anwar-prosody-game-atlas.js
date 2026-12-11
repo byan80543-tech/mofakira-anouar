@@ -12,6 +12,27 @@ export const PROSODY_GAME_MODES = Object.freeze([
   Object.freeze({id:"matrix",title:"مصفوفة التقطيع",subtitle:"ميّز الحركة والسكون، ثم ابنِ التفعيلات والبحور",kind:"matrix",questionIds:Object.freeze([])})
 ]);
 
+export const PROSODY_GAME_GROUPS = Object.freeze([
+  Object.freeze({
+    id:"rhythm",
+    title:"أساسيات الإيقاع",
+    subtitle:"من الرمز إلى البنية والتفعيلة",
+    modeIds:Object.freeze(["foundation","structures","feet","comprehensive","true-false"])
+  }),
+  Object.freeze({
+    id:"building",
+    title:"بناء التفعيلة والبيت",
+    subtitle:"ركّب الوحدات ثم أعد بناء الشاهد",
+    modeIds:Object.freeze(["composition","verse-grid"])
+  }),
+  Object.freeze({
+    id:"meters",
+    title:"مختبر البحور",
+    subtitle:"أحجية البحور ومصفوفة التقطيع",
+    modeIds:Object.freeze(["jigsaw","matrix"])
+  })
+]);
+
 export const PROSODY_GAME_TRUE_FALSE = Object.freeze([
   Object.freeze({id:1,stage:1,statement:"الحرف المفتوح حرف متحرك، ويرمز إليه بالشرطة المائلة (/).",correct:"true",rhythm:Object.freeze(["/"]),explanation:"الحرف المفتوح متحرك؛ فالفتحة حركة قصيرة، ويرمز إلى الحرف المتحرك بالشرطة المائلة."}),
   Object.freeze({id:2,stage:1,statement:"الحرف الساكن يرمز إليه بالشرطة المائلة (/).",correct:"false",rhythm:Object.freeze(["0"]),explanation:"يرمز إلى الساكن بالدائرة (0)، أما الشرطة المائلة (/) فللمتحرك."}),
