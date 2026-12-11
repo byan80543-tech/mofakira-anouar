@@ -381,8 +381,12 @@ const vaultLockButton=html.indexOf('id="vaultLockBtn"');
 const editorArea=html.indexOf('<section id="area">');
 const editorPage=html.indexOf('<div id="pg" contenteditable="true"');
 const topToolbar=html.slice(html.indexOf('<div class="tb">'),html.indexOf('<div id="palettePanel"'));
-const launcherBesideLock=/id="vaultLockBtn"[^>]*>[\\s\\S]*?<\\/button>\\s*<button[^>]*id="anwarToolCenterOpen"/.test(topToolbar);
-ok(toolCenterLauncher>0 && vaultLockButton>0 && launcherBesideLock && !html.slice(editorArea,editorPage).includes('anwarToolCenterOpen'),'tool center launcher sits beside the vault lock in the top navigation and is absent from the writing canvas');
+const lockOpening=topToolbar.lastIndexOf('<button',topToolbar.indexOf('id="vaultLockBtn"'));
+const lockClosing=topToolbar.indexOf('</button>',topToolbar.indexOf('id="vaultLockBtn"'));
+const launcherOpening=topToolbar.lastIndexOf('<button',topToolbar.indexOf('id="anwarToolCenterOpen"'));
+const launcherBesideLock=lockOpening>=0 && lockClosing>=0 && launcherOpening>lockOpening
+  && topToolbar.slice(lockClosing+'</button>'.length,launcherOpening).trim()==='';
+ok(toolCenterLauncher>0 && vaultLockButton>0 && topToolbar.includes('id="anwarToolCenterOpen"') && launcherBesideLock && !html.slice(editorArea,editorPage).includes('anwarToolCenterOpen'),'tool center launcher sits beside the vault lock in the top navigation and is absent from the writing canvas');
 ok(toolCenterSource.includes("function restoreEditorSelection()") && toolCenterSource.includes("function tableAtSelection()") && toolCenterSource.includes("function manageSelectedTable(action)") && toolCenterSource.includes("function applyLineSpacing(value)"),'document tools restore the editor caret and operate on selected paragraphs and tables');
 ok(editorDomSanitizer.includes("'TABLE', 'THEAD', 'TBODY', 'TFOOT'") && editorDomSanitizer.includes("'TR', 'TH', 'TD', 'CAPTION'") && appCore.includes("'TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','CAPTION'"),'safe native tables survive live and saved-note sanitization');
 ok(!html.includes('id="transcriptTool"') && !html.includes('id="transcriptAudioFile"') && !html.includes('id="transcriptGenerate"') && !html.includes('anwar-transcript-editor-v1') && !appCore.includes('async function transcribeAudioFile()') && !appCore.includes('function parseCaptionFile') && !appCore.includes('function formatTranscriptText'),'the audio-to-text panel, caption importer and transcript editor have been removed from the active notebook');
