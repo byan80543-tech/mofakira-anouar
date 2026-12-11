@@ -194,7 +194,7 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
         });
       }
     }
-  } else if (initialMode === "qat" || (initialMode === "wasl" && (isFirstWord || afterVocative)))
+  } else if (initialMode === "qat" || (initialMode === "wasl" && (isFirstWord || afterVocative))) {
     emit("1", clusters[0].letter, initialMode === "qat" || afterVocative
       ? "allah-hamza-qat" : "hamzat-wasl-at-start");
   } else if (initialMode === "wasl") {
