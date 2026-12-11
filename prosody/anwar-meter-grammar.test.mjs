@@ -535,7 +535,8 @@ test("Ramal cadence matrix separates full and square endings", () => {
   const majzu = getMeterCadenceMatrixEntry("ramal-majzu", "مجزوء")[0];
   assert.ok(full.arud.some(item => item.rule === "الحذف" && item.output === "فاعلن"));
   assert.ok(full.arud.some(item => item.status === "first-verse-only"));
-  assert.ok(full.darb.some(item => item.rule === "القصر" && item.output === "فاعلان"));
+  assert.ok(full.darb.some(item => item.rule === "القصر" && item.output === "فاعلاتْ (فاعلانْ)"));
+  assert.ok(full.darb.some(item => item.rule === "القصر والخبن" && item.output === "فَعِلاتْ (فَعِلانْ)"));
   assert.ok(majzu.arud.some(item => item.rule === "الخبن"));
   assert.ok(majzu.darb.some(item => item.rule === "التسبيغ" && item.output === "فاعلاتان"));
   assert.ok(majzu.darb.some(item => item.rule === "الحذف" && item.output === "فاعلن"));
