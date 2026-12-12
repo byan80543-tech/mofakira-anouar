@@ -131,7 +131,7 @@
  */
 'use strict';
 /* v555 refreshes shell after final glyph normalization and tanween alignment. */
-const CACHE_NAME='anwar-shell-2026-12-11-v561';
+const CACHE_NAME='anwar-shell-2026-12-12-v562';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
