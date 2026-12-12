@@ -93,9 +93,66 @@ export function decodeTashkeelLabels(text, labels, existingMarks = []) {
  * Build a bounded n-best list from per-character model logits.
  * Scores are mean log-probabilities and poet-entered marks are preserved.
  */
+const COMPLETE_TASHKEEL_LABELS = Object.freeze([
+  2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15
+]);
+const EMPTY_TASHKEEL_LABELS = Object.freeze([0, 1]);
+
+function labelHasVowel(label, vowel) {
+  if (vowel === "fatha") return [2, 7, 10, 13].includes(label);
+  if (vowel === "damma") return [3, 8, 11, 14].includes(label);
+  if (vowel === "kasra") return [4, 9, 12, 15].includes(label);
+  return false;
+}
+
+function isWordBoundary(char) {
+  return !char || /[\s،؛:,.!?؟()[\]{}«»]/u.test(char);
+}
+
+/**
+ * A blank model tag is valid only where Arabic orthography can omit a mark:
+ * word-initial plain alif, a long-vowel carrier after its matching vowel, or
+ * the silent alif of the plural. Other consonants must receive a vowel,
+ * sukun, or a complete shadda+vowel/tanween tag.
+ *
+ * The decision is path-aware: the previous letter's selected tag is used, so
+ * e.g. a yā' is left bare only when the current candidate actually gives the
+ * preceding consonant a kasra.
+ */
+function mayRemainUnmarked(prepared, labels, index) {
+  const characters = prepared.characters;
+  const current = characters[index];
+  const previous = characters[index - 1];
+  const previousLabel = labels[index - 1];
+  const beforePreviousLabel = labels[index - 2];
+  const atWordStart = index === 0 || isWordBoundary(previous);
+
+  if (current === "ا" && atWordStart) return true;
+  if (current === "ا" && labelHasVowel(previousLabel, "fatha")) return true;
+  if (current === "ا" && previous === "و"
+      && labelHasVowel(beforePreviousLabel, "damma")) return true;
+  if (current === "ى" && labelHasVowel(previousLabel, "fatha")) return true;
+  if (current === "و" && labelHasVowel(previousLabel, "damma")) return true;
+  if (current === "ي" && labelHasVowel(previousLabel, "kasra")) return true;
+  return false;
+}
+
+function allowedTashkeelLabels(prepared, labels, index) {
+  return mayRemainUnmarked(prepared, labels, index)
+    ? [...EMPTY_TASHKEEL_LABELS, ...COMPLETE_TASHKEEL_LABELS]
+    : COMPLETE_TASHKEEL_LABELS;
+}
+
+/**
+ * Build a bounded n-best list from per-character model logits.
+ * Scores are mean log-probabilities and poet-entered marks are preserved.
+ * Blank/O tags are filtered for ordinary consonants because they make the
+ * strict prosody scanner stop with MISSING_VOWEL. They remain available for
+ * orthographically licensed long-vowel and wasl positions.
+ */
 export function buildTashkeelCandidates(prepared, logits, options = {}) {
   const limit = Math.max(1, Math.min(8, Number(options.limit) || 5));
-  const beamWidth = Math.max(limit, Math.min(64, Number(options.beamWidth) || 12));
+  const beamWidth = Math.max(limit, Math.min(64, Number(options.beamWidth) || 24));
   const characters = prepared?.characters ?? [];
   const existingMarks = prepared?.existingMarks ?? [];
   if (!Array.isArray(characters) || logits?.length !== characters.length * 16) {
@@ -107,7 +164,8 @@ export function buildTashkeelCandidates(prepared, logits, options = {}) {
   for (let index = 0; index < characters.length; index += 1) {
     const char = characters[index];
     const offset = index * 16;
-    let choices = [0];
+    let logProbabilities = null;
+
     if (ARABIC_LETTER_RE.test(char) && !existingMarks[index]) {
       let maxLogit = Number.NEGATIVE_INFINITY;
       for (let label = 0; label < 16; label += 1) {
@@ -120,15 +178,21 @@ export function buildTashkeelCandidates(prepared, logits, options = {}) {
         expSum += Math.exp(Number(logits[offset + label]) - maxLogit);
       }
       const logNormalizer = maxLogit + Math.log(expSum);
-      choices = Array.from({ length: 16 }, (_, label) => ({
-        label,
-        logProbability: Number(logits[offset + label]) - logNormalizer
-      })).sort((a, b) => b.logProbability - a.logProbability).slice(0, 3);
+      logProbabilities = Array.from({ length: 16 }, (_, label) =>
+        Number(logits[offset + label]) - logNormalizer
+      );
       scoredPositions += 1;
     }
 
     const next = [];
     for (const path of beam) {
+      const choices = logProbabilities
+        ? allowedTashkeelLabels(prepared, path.labels, index)
+          .map(label => ({ label, logProbability: logProbabilities[label] }))
+          .sort((a, b) => b.logProbability - a.logProbability)
+          .slice(0, 3)
+        : [0];
+
       for (const choice of choices) {
         next.push({
           labels: [...path.labels, typeof choice === "number" ? choice : choice.label],
