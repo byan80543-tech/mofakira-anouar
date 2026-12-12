@@ -80,6 +80,14 @@ function geminatedLam(cluster) {
   return result;
 }
 
+function longCarrierAfter(cluster) {
+  // If the poet already used a dagger alif on the preceding consonant,
+  // it already represents this long vowel; do not insert a second alif.
+  return cluster.marks.includes(DAGGER_ALIF)
+    ? [cloneCluster(cluster)]
+    : [cloneCluster(cluster), longAlif()];
+}
+
 function longAlif() {
   return { letter: "ا", marks: [] };
 }
@@ -192,14 +200,14 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     const haa = withDefaultVowel(clusters[0], FATHA);
     const dhal = withDefaultVowel(clusters[1], FATHA);
     const finalAlif = cloneCluster(clusters[2]);
-    return { id: "hadha", source: word, text: renderClusters([haa, longAlif(), dhal, finalAlif]) };
+    return { id: "hadha", source: word, text: renderClusters([...longCarrierAfter(haa), dhal, finalAlif]) };
   }
 
   if (letters === "هذه") {
     const haa = withDefaultVowel(clusters[0], FATHA);
     const dhal = withDefaultVowel(clusters[1], KASRA);
     const finalHaa = withDefaultVowel(clusters[2], KASRA);
-    return { id: "hadhihi", source: word, text: renderClusters([haa, longAlif(), dhal, finalHaa]) };
+    return { id: "hadhihi", source: word, text: renderClusters([...longCarrierAfter(haa), dhal, finalHaa]) };
   }
 
   if (letters === "هؤلاء") {
@@ -211,7 +219,7 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     return {
       id: "haulaa",
       source: word,
-      text: renderClusters([haa, longAlif(), hamzaWaw, lam, finalAlif, hamza])
+      text: renderClusters([...longCarrierAfter(haa), hamzaWaw, lam, finalAlif, hamza])
     };
   }
 
@@ -219,7 +227,7 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     const dhal = withDefaultVowel(clusters[0], FATHA);
     const lam = withDefaultVowel(clusters[1], KASRA);
     const kaf = withDefaultVowel(clusters[2], FATHA);
-    return { id: "dhalika", source: word, text: renderClusters([dhal, longAlif(), lam, kaf]) };
+    return { id: "dhalika", source: word, text: renderClusters([...longCarrierAfter(dhal), lam, kaf]) };
   }
 
   if (letters === "لكن") {
@@ -232,7 +240,7 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
   if (letters === "طه") {
     const taa = withDefaultVowel(clusters[0], FATHA);
     const haa = withDefaultVowel(clusters[1], FATHA);
-    return { id: "taha", source: word, text: renderClusters([taa, longAlif(), haa, longAlif()]) };
+    return { id: "taha", source: word, text: renderClusters([...longCarrierAfter(taa), haa, longAlif()]) };
   }
 
   if (["الرحمن", "ٱلرحمن"].includes(letters)) {
