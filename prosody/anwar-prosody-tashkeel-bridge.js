@@ -156,19 +156,29 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
       try {
         const candidates = typeof engine.diacritizeCandidates === "function"
-          ? await engine.diacritizeCandidates(original, { limit: 4 })
+          ? await engine.diacritizeCandidates(original, { limit: 6 })
           : [{ text: await engine.diacritize(original), score: 0 }];
         candidateSets[side] = (Array.isArray(candidates) ? candidates : [])
           .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
-          .slice(0, 4)
-          .map(candidate => {
+          .slice(0, 6)
+          .map((candidate, candidateIndex) => {
             const text = mergeExplicitMarks(original, candidate.text);
-            return text === null ? null : { ...candidate, text };
+            return text === null ? null : { ...candidate, text, rank: candidateIndex + 1 };
           })
           .filter(Boolean);
-        const proposed = candidateSets[side][0]?.text;
+
+        // Do not let one incomplete top-ranked path veto every complete path
+        // in the bounded n-best list. Select the highest-ranked candidate that
+        // actually satisfies the scanner's completeness contract.
+        const highestComplete = candidateSets[side].find(candidate =>
+          isCompleteProposal(original, candidate.text)
+        );
+        const selected = highestComplete ?? candidateSets[side][0];
+        const proposed = selected?.text;
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
+          result[side === "sadr" ? "selectedSadrRank" : "selectedAjuzRank"] = selected.rank ?? 1;
+          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side][0]?.text ?? proposed;
           result.changed ||= proposed !== original;
         } else {
           result.status = "partial";
