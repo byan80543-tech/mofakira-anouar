@@ -131,7 +131,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v568';
+const CACHE_NAME='anwar-shell-2026-12-12-v569';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
