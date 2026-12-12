@@ -6,6 +6,7 @@ import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROS
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
+import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
   assert.equal(PROSODY_QUIZ_STAGES.length,4);
@@ -35,7 +36,7 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,10);
+  assert.equal(PROSODY_GAME_MODES.length,11);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
@@ -45,18 +46,20 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("feet").kind,"match");
   assert.equal(getProsodyGameMode("true-false").kind,"true-false");
   assert.deepEqual(getProsodyGameMode("true-false").questionIds,[1,2,3,4,5,6,7,8,9,10]);
+  assert.equal(getProsodyGameMode("meter-identify").kind,"meter-identify");
+  assert.deepEqual(getProsodyGameMode("meter-identify").questionIds,[]);
   assert.equal(getProsodyGameMode("jigsaw").kind,"jigsaw");
   assert.deepEqual(getProsodyGameMode("jigsaw").questionIds,[]);
   assert.equal(getProsodyGameMode("matrix").kind,"matrix");
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
-test("تجميع الألعاب يعرض الأنماط التسعة مرة واحدة ويحافظ على استقلالها", () => {
+test("تجميع الألعاب يعرض الأنماط الإحدى عشرة مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","practice"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
-  assert.equal(groupedModes.length, 10);
+  assert.equal(groupedModes.length, 11);
   assert.equal(new Set(groupedModes).size, 10);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,3,3]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,3]);
 });
 
 test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
@@ -91,6 +94,71 @@ test("مداخل البحور الستة عشر تعرض تفعيلات فهرس
     assert.ok(item.quiz.choices.some(choice => choice.id === item.id));
   }
   assert.ok(PROSODY_GLOSSARY_METERS.every(item => !item.key.includes("-")));
+});
+
+test("تحدي استنتاج البحور يغطي البحور الأصلية وصورها الست والعشرين من فهرس المحرك", () => {
+  assert.equal(PROSODY_METER_IDENTIFY_METERS.length, 16);
+  assert.deepEqual(PROSODY_METER_IDENTIFY_METERS.map(item => item.key), ORIGINAL_PROSODY_METER_KEYS);
+  assert.equal(PROSODY_METER_IDENTIFY_CHALLENGES.length, METER_CATALOG.length);
+  assert.equal(PROSODY_METER_IDENTIFY_CHALLENGES.length, 26);
+  assert.equal(new Set(PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.id)).size, 26);
+  assert.deepEqual(
+    PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.id),
+    METER_CATALOG.map(item => item.key)
+  );
+  const patterns = PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.pattern.join(""));
+  assert.equal(new Set(patterns).size, patterns.length, "لا تتكرر أسئلة التقطيع بين الصور الست والعشرين");
+  for (const challenge of PROSODY_METER_IDENTIFY_CHALLENGES) {
+    const catalog = METER_CATALOG.find(item => item.key === challenge.id);
+    assert.ok(catalog);
+    assert.equal(challenge.meterKey, ORIGINAL_PROSODY_METER_KEYS.find(key =>
+      catalog.key === key || catalog.key.startsWith(key + "-")
+    ));
+    assert.ok(PROSODY_METER_IDENTIFY_METERS.some(item => item.key === challenge.meterKey));
+    assert.deepEqual(challenge.pattern, challenge.feet.flatMap(foot => foot.pattern));
+    assert.ok(challenge.pattern.length > 0);
+    assert.ok(challenge.pattern.every(symbol => symbol === "/" || symbol === "0"));
+    assert.ok(challenge.feet.every(foot => foot.name && foot.key));
+    assert.equal(challenge.form, catalog.form || "الصورة الأصلية");
+    assert.deepEqual(challenge.feet.map(foot => foot.key), catalog.feet.map((key,index) =>
+      challenge.id === "basit" && index === catalog.feet.length - 1
+        ? "basit-final-faalun" : key
+    ));
+  }
+  const basit = getProsodyMeterIdentifyChallenge("basit");
+  assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
+  assert.deepEqual(basit.feet.at(-1).pattern, ["/","/","/","0"]);
+});
+
+test("بنك التفعيلات يعرض الأسماء فقط ويتيح إعادة التفعيلة عند بناء التكرارات", () => {
+  assert.deepEqual(
+    PROSODY_METER_IDENTIFY_FOOT_BANK.map(item => item.key).filter(key => key !== "basit-final-faalun").sort(),
+    Object.keys(FOOT_CATALOG).sort()
+  );
+  assert.equal(PROSODY_METER_IDENTIFY_FOOT_BANK.length, 11);
+  assert.ok(PROSODY_METER_IDENTIFY_FOOT_BANK.every(item => item.name && !("pattern" in item)));
+  const bank = createProsodyMeterFootBank(() => 0);
+  assert.equal(bank.length, 11);
+  assert.deepEqual(new Set(bank.map(item => item.key)), new Set(PROSODY_METER_IDENTIFY_FOOT_BANK.map(item => item.key)));
+  const deck = createProsodyMeterChallengeDeck(() => 0);
+  assert.equal(deck.length, 26);
+  assert.deepEqual(new Set(deck), new Set(PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.id)));
+});
+
+test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع رموز التفعيلات في بنك الاختيار", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.match(source, /createProsodySymbolRow\(challenge\.pattern,"meter-identify-pattern"/u);
+  assert.match(source, /button=make\("button","meter-identify-foot",foot\.name\)/u);
+  assert.match(source, /button\.dataset\.meterFoot=foot\.key/u);
+  assert.match(source, /challenge\.feet\.map\(foot=>foot\.name\)/u);
+  assert.match(source, /correctMeter&&correctFeet/u);
+  assert.match(html, /id="prosody-game" aria-label="ألعاب العروض"/u);
+  assert.doesNotMatch(html, /id="prosody-game-toggle"/u);
+  assert.doesNotMatch(html, /id="quiz-close"/u);
+  assert.match(html, /\.meter-identify-pattern[\s\S]*?overflow-x:auto/u);
+  assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
+  assert.match(html, /20261212-meter-identify/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -273,7 +341,9 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
-  assert.match(source,/setFocused\(true\)/u);
+  assert.match(source,/button\.dataset\.mode===state\.mode/u);
+  assert.match(source,/function renderMeterIdentify\(\)/u);
+  assert.match(source,/createProsodyMeterChallengeDeck\(\)/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
   assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
