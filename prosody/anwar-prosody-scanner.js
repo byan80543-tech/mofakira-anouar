@@ -148,7 +148,9 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
 
   // Canonical Allah: ا + ل + ل + ه. The long ā is written with dagger alif
   // and may be absent from plain text; the word itself licenses that madd.
-  if ((letters[0] === "ا" || letters[0] === "ٱ")
+  if (exactArudiForm) {
+    // The exact user-supplied form above already defines all lexical positions.
+  } else if ((letters[0] === "ا" || letters[0] === "ٱ")
       && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
     initialMode = "wasl";
     haaIndex = 3;
