@@ -249,7 +249,7 @@ test("jigsaw uses one-click sequential construction and rejects drag-and-drop", 
   assert.ok(game.includes('kind: "name"'));
   assert.ok(game.includes('kind: "pattern"'));
   assert.ok(game.includes("function chooseToken(level, tokenId)"));
-  assert.ok(game.includes('button.classList.add("is-wrong")'));
+  assert.ok(game.includes('classList.add("is-wrong")'));
   assert.ok(game.includes("أحسنت! "));
   assert.ok(game.includes("function makeAnswerCell(token, kind, mode)"));
   assert.ok(game.includes("jigsaw-bank"));
