@@ -58,7 +58,9 @@ test("jigsaw bank is fully visible, centered, and free of redundant guidance lab
   const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
   assert.ok(source.includes('createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز")'));
-  assert.doesNotMatch(source, /jigsaw-side-label|jigsaw-tray-hint|قم ببناء تفعيلات بحر|انقر حروف التفعيلة/u);
+  assert.doesNotMatch(source, /jigsaw-side-label|jigsaw-tray-hint|قم ببناء تفعيلات بحر|انقر حروف التفعيلة|ابدأ بحروف التفعيلة/u);
+  assert.ok(source.includes('sub.textContent = "×" + token.count;'));
+  assert.ok(source.includes('feedback: ""'));
   assert.ok(source.includes('row.setAttribute("aria-label", side.sideName + "؛ "'));
   const finalLayout = html.slice(html.lastIndexOf("/* أحجية البحور: بنك ظاهر كامل"));
   assert.ok(finalLayout.includes(".jigsaw-work-frame{grid-template-rows:auto auto;"));
@@ -67,6 +69,7 @@ test("jigsaw bank is fully visible, centered, and free of redundant guidance lab
   assert.ok(finalLayout.includes(".jigsaw-piece-tray{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));"));
   assert.ok(finalLayout.includes("height:auto;max-height:none;overflow:visible;"));
   assert.ok(finalLayout.includes(".jigsaw-museum{width:100%;max-width:1120px;margin-inline:auto;"));
+  assert.ok(finalLayout.includes(".jigsaw-card-feedback:empty{display:none}"));
 });
 
 test("the first six cards follow the supplied reference order", () => {
