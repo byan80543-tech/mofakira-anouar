@@ -133,10 +133,10 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v582 groups related prosody games into five learning stations and adds tap-to-enlarge symbol focus. */
+/* v583 follows the final grouped-game assets and refreshes symbol focus and nested activity grids. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v582';
+const CACHE_NAME='anwar-shell-2026-12-12-v583';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
