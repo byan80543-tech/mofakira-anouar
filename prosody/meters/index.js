@@ -52,7 +52,7 @@ const reviewOrder = ["wafir-majzu|darb|mafaalatun|القطف","hazaj|hashw|mafai
 const reviewSignature = item => item.meterKey + "|" + item.location + "|" + item.footKey + "|" + item.rule;
 const allReviews = ALL_METER_DATA.flatMap(item => item.reviewQueue);
 export const METER_RULE_REVIEW_QUEUE = Object.freeze(allReviews.slice().sort((a, b) => reviewOrder.indexOf(reviewSignature(a)) - reviewOrder.indexOf(reviewSignature(b))));
-const catalogOrder = ["tawil","madid","basit","basit-majzu","basit-mukhalla","wafir","wafir-majzu","kamil","kamil-majzu","hazaj","rajaz","rajaz-majzu","rajaz-manhuk","ramal","ramal-majzu","saree","munsarih","khafif","mudari","muqtadib","mujtath","mutaqarib","mutaqarib-majzu","mutadarik","mutadarik-majzu"];
+const catalogOrder = ["tawil","madid","basit","basit-majzu","basit-mukhalla","wafir","wafir-majzu","kamil","kamil-majzu","hazaj","rajaz","rajaz-majzu","rajaz-manhuk","ramal","ramal-majzu","saree","munsarih","khafif","khafif-majzu","mudari","muqtadib","mujtath","mutaqarib","mutaqarib-majzu","mutadarik","mutadarik-majzu"];
 export const METER_CATALOG = Object.freeze(ALL_METER_DATA.flatMap(item => item.catalog).slice().sort((a, b) => catalogOrder.indexOf(a.key) - catalogOrder.indexOf(b.key)));
 const witnessOrder = ["tawil-imru-alqays","basit-abu-tammam","wafir-almutanabbi"];
 export const PROSODY_WITNESSES = Object.freeze(ALL_METER_DATA.flatMap(item => item.witnesses).slice().sort((a, b) => witnessOrder.indexOf(a.id) - witnessOrder.indexOf(b.id)));
