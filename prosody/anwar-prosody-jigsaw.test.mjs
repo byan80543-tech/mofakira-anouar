@@ -65,23 +65,22 @@ test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
   }
 });
 
-test("Basit puzzle pieces require فَعِلُنْ at both endings and never force سالم فاعلن", () => {
+test("Basit jigsaw exposes the documented فَعِلُنْ name and pattern tokens at both endings", () => {
   const level = buildJigsawLevels().find(item => item.key === "basit");
   const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => 0);
-  for (const side of [level.sadrFeet, level.ajuzFeet]) {
-    const target = puzzle.pieces[Object.keys(puzzle.pieces).find(id =>
-      !puzzle.pieces[id].isDistractor && puzzle.pieces[id].footKey === side.at(-1).footKey
-      && puzzle.pieces[id].name === side.at(-1).name
-      && puzzle.pieces[id].pattern === side.at(-1).pattern
-      && puzzle.pieces[id].originalIndex === (side === level.sadrFeet ? level.sadrFeet.length - 1 : level.sadrFeet.length * 2 - 1)
-    )];
-    assert.ok(target);
-    assert.equal(target.name, "فَعِلُنْ");
-    assert.equal(target.pattern, "1110");
+  const sadrIndex = level.sadrFeet.length - 1;
+  const ajuzIndex = level.sadrFeet.length + level.ajuzFeet.length - 1;
+  for (const index of [sadrIndex, ajuzIndex]) {
+    const nameToken = puzzle.pieces["basit-piece-" + index + "-name"];
+    const patternToken = puzzle.pieces["basit-piece-" + index + "-pattern"];
+    assert.equal(nameToken.value, "فَعِلُنْ");
+    assert.equal(patternToken.value, "1110");
+    assert.equal(nameToken.isDistractor, false);
+    assert.equal(patternToken.isDistractor, false);
   }
-  assert.equal(Object.values(puzzle.pieces).some(piece => piece.isDistractor && piece.name === "فاعلن"), false);
+  assert.equal(Object.values(puzzle.pieces).some(token =>
+    token.isDistractor && token.kind === "name" && token.value === "فاعلن"), false);
 });
-
 
 test("Ramal tam shows the deleted ending used by its default board", () => {
   const level = buildJigsawLevels().find(item => item.key === "ramal");
