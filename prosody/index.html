@@ -502,6 +502,47 @@
     .prosody-game-group-choices .prosody-quiz-mode{min-height:0;padding:9px 10px;border-radius:9px}
     .prosody-game-group-choices .prosody-quiz-mode strong{font-size:.82rem}
     .prosody-game-group-choices .prosody-quiz-mode small{font-size:.7rem}
+
+    .prosody-glossary-shell{display:grid;gap:12px;min-width:0}
+    .prosody-glossary-toolbar{display:grid;gap:8px;padding:11px;border:1px solid #e1eae5;border-radius:12px;background:#fbfdfb}
+    .prosody-glossary-search{width:100%;min-width:0;border:1px solid #dce7e0;border-radius:9px;padding:10px 12px;background:#fff;color:#304b3e;font:inherit;font-size:.84rem}
+    .prosody-glossary-search:focus{outline:2px solid rgba(40,135,103,.2);border-color:#69a78d}
+    .prosody-glossary-filters{display:flex;flex-wrap:wrap;gap:6px}
+    .prosody-glossary-filter{border:1px solid #dce7e0;border-radius:8px;background:#fff;color:#61766a;padding:7px 10px;font:inherit;font-size:.74rem;font-weight:750}
+    .prosody-glossary-filter.is-active{border-color:#4b8d70;background:#edf5f0;color:#174f3b}
+    .prosody-glossary-layout{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);align-items:start;gap:10px;min-width:0}
+    .prosody-glossary-list{display:grid;gap:6px;max-height:490px;min-width:0;overflow:auto;padding:2px;overscroll-behavior:contain}
+    .prosody-glossary-item{display:grid;gap:3px;width:100%;min-width:0;padding:9px 10px;border:1px solid #e1eae5;border-radius:9px;background:#fff;color:#355548;text-align:right;font:inherit;cursor:pointer}
+    .prosody-glossary-item strong{font-size:.82rem;overflow-wrap:anywhere}
+    .prosody-glossary-item small{color:#819087;font-size:.68rem;line-height:1.5}
+    .prosody-glossary-item.is-active{border-color:#4b8d70;background:#f0f7f2;box-shadow:inset 0 0 0 1px #4b8d70}
+    .prosody-glossary-detail{display:grid;gap:9px;min-width:0;padding:14px;border:1px solid #dfe8e2;border-radius:12px;background:#fff}
+    .prosody-glossary-category{color:#977a41;font-size:.71rem;font-weight:850}
+    .prosody-glossary-detail h4{margin:0;color:#244b3b;font-size:1.05rem}
+    .prosody-glossary-definition,.prosody-glossary-related,.prosody-glossary-caution,.prosody-glossary-notation{margin:0;color:#52695d;font-size:.81rem;line-height:1.85}
+    .prosody-glossary-section-label{color:#38594b;font-size:.78rem;font-weight:850}
+    .prosody-glossary-meter-feet{display:grid;gap:7px}
+    .prosody-glossary-meter-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e6ede8;border-radius:9px;background:#f9fcfa}
+    .prosody-glossary-foot-name{color:#345747;font-size:.84rem;font-weight:850}
+    .prosody-glossary-foot-pattern{justify-content:flex-start;direction:rtl;min-width:0}
+    .prosody-glossary-notation{font-size:.7rem;color:#819087}
+    .prosody-glossary-caution{padding:8px 10px;border-radius:8px;background:#f8f8f4;color:#777b6e;font-size:.73rem}
+    .prosody-glossary-challenge{display:grid;gap:8px;padding:11px;border:1px solid #e5dfc9;border-radius:10px;background:#fffdf7}
+    .prosody-glossary-challenge>p{margin:0;color:#59685e;font-size:.78rem;line-height:1.7}
+    .prosody-glossary-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+    .prosody-glossary-answer{min-width:0;padding:8px 9px;border:1px solid #dce7e0;border-radius:8px;background:#fff;color:#3c594b;font:inherit;font-size:.75rem;font-weight:800;overflow-wrap:anywhere}
+    .prosody-glossary-answer:disabled{opacity:1}
+    .prosody-glossary-answer.is-correct{border-color:#70b38d;background:#e8f6ec;color:#17603c}
+    .prosody-glossary-answer.is-wrong{border-color:#d98c8c;background:#fff0ef;color:#9c3535}
+    .prosody-glossary-feedback{margin:0;padding:7px 9px;border-radius:8px;font-size:.75rem;line-height:1.7}
+    .prosody-glossary-feedback.is-correct{background:#eff8f1;color:#236744}
+    .prosody-glossary-feedback.is-wrong{background:#fff3f2;color:#963e3e}
+    .prosody-glossary-empty{padding:12px;color:#829087;font-size:.78rem;line-height:1.7}
+    .prosody-glossary-attribution{margin:0;padding-top:8px;border-top:1px solid #edf1ee;color:#839087;font-size:.68rem;line-height:1.8}
+    .prosody-glossary-attribution a{color:#527a65;text-decoration:underline;text-underline-offset:2px}
+    @media(max-width:760px){.prosody-glossary-layout{grid-template-columns:minmax(0,1fr)}.prosody-glossary-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:250px}.prosody-glossary-item{min-height:58px}.prosody-glossary-detail{padding:11px}}
+    @media(max-width:380px){.prosody-glossary-list{grid-template-columns:minmax(0,1fr)}.prosody-glossary-meter-foot{grid-template-columns:minmax(0,1fr)}}
+
     .prosody-game-group-heading:focus-visible{outline:3px solid rgba(40,135,103,.22);outline-offset:-3px}
     @media(max-width:420px){.prosody-quiz-modes{grid-template-columns:1fr 1fr;gap:7px}.prosody-game-group-heading{min-height:82px;padding:9px}.prosody-game-group-count{font-size:.62rem}}
 
@@ -681,6 +722,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261212-live-tashkeel-preview"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261211-game-groups"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261212-glossary-game"></script>
 </body>
 </html>

@@ -51,3 +51,4 @@ jobs:
           node --check anwar-meter-grammar.js
           node --check anwar-prosody-engine.js
           node --check anwar-prosody-scanner.js
+          node --check anwar-prosody-glossary.js
