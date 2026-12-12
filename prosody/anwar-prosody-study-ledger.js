@@ -171,7 +171,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["meters", "positions", "zihafat", "ilal"],
     meterKey: "khafif",
     claim: "يعرض المصدر الخفيف التام على فاعلاتن مستفع لن فاعلاتن، ويجيز الخبن في فاعلاتن ومستفع لن في الحشو والعروض والضرب، ويذكر التشعيث في فاعلاتن بالضرب ويقل في الحشو والعروض، ويذكر الكف في فاعلاتن مع وصفه بالقبح والشذوذ، وينص على امتناع الطي في مستفع لن.",
-    scope: { form: "تام", hashw: { failatun: ["الخبن", "الكف"], mustafeilun: ["الخبن"] }, arud: { failatun: ["الخبن"], tashith: "في عروض البيت المصرع فقط" }, darb: { failatun: ["الخبن", "التشعيث"] }, prohibited: { mustafeilun: ["الطي"] }, rare: ["الكف في فاعلاتن"] },
+    scope: { form: "تام", hashw: { failatun: ["الخبن", "الكف", "التشعيث"], mustafeilun: ["الخبن"] }, arud: { failatun: ["الخبن", "الكف", "التشعيث"], tashith: "نادر، ويقيده القسطاس بسياق التصريع" }, darb: { failatun: ["الخبن", "الكف", "التشعيث"] }, prohibited: { mustafeilun: ["الطي", "الخبل"] }, rare: ["الكف في فاعلاتن قبيح شاذ", "التشعيث في الحشو والعروض نادر"] },
     sourceUrls: [ateeq],
     evidence: "باب الخفيف التام، شرح الزحافات والأعاريض والأضرب.",
     reviewStatus: "source-attested-pending-specialist-review",
