@@ -82,7 +82,7 @@ export const METER_DATA = Object.freeze({
         },
         mustafeilun: {
           "الخبن": ["ateeq-khafif-full-forms-p99-100"],
-          "الكف": ["ahda-khafif-muaqaba-between-middle-and-final"]
+          "الكف": ["ahda-khafif-muaqaba-between-middle-and-final", "qistas-khafif-no-tayy-in-mustafeilun"]
         }
       },
       arud: {
@@ -242,6 +242,7 @@ export const METER_RUNTIME = createMeterRuntime(["khafif", "khafif-majzu"], {
     if (footKey === "mustafeilun") {
       return ({
         "الخبن": "متفعِ لن",
+        "الكف": "مستفعِلُ",
         "الخبن والقصر": "متفع لْ (فعولن)"
       })[rule] ?? null;
     }
