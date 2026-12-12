@@ -262,3 +262,51 @@ test("the displayed phonetic glyph count equals its symbol count with no silent 
   assert.deepEqual(visible.map(token => token.bits).join(""), analysis.pattern);
   assert.ok(visible.every(token => token.text !== "ا" || token.bits === "0"));
 });
+
+
+test("لام لفظ الجلالة غير المشكلة تُعرض حرفين 0/ بلا فتحة أو كسرة، مع فصل مد الألف", () => {
+  const cases = [
+    "اللهُ",
+    "اللّٰهُ",
+    "مِنَ اللهِ",
+    "بِاللَّهِ",
+    "وَلِلَّهِ",
+    "تَاللَّهِ"
+  ];
+
+  for (const spelling of cases) {
+    const analysis = scanHemistich(spelling, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, spelling + ": " + JSON.stringify(analysis.issues));
+
+    const words = buildLetterScansion(analysis).words;
+    const tokens = words.flatMap(word => word.tokens);
+    const geminatedLam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
+    assert.ok(geminatedLam, spelling + ": expected a lexical Allah-lam token");
+    assert.equal(geminatedLam.text, "لّ", spelling);
+    assert.equal(geminatedLam.bits, "10", spelling);
+    assert.equal(geminatedLam.state, "mapped", spelling);
+
+    const madd = tokens.find(token => token.note.includes("الألف الخنجرية في لفظ الجلالة"));
+    assert.ok(madd, spelling + ": expected the implicit dagger-alif unit");
+    assert.equal(madd.bits, "0", spelling);
+    assert.equal(madd.state, "mapped", spelling);
+
+    const visibleBits = tokens
+      .filter(token => token.state !== "silent")
+      .map(token => token.bits)
+      .filter(bits => /^[01]+$/u.test(bits))
+      .join("");
+    assert.equal(visibleBits, analysis.pattern, spelling);
+  }
+});
+
+test("غياب حركة لام الجلالة لا يمنع ربط 0/ حتى عندما تبقى حركة الهاء غير محسومة", () => {
+  const analysis = scanHemistich("الله", { pauseAtEnd: false });
+  assert.equal(analysis.ready, false);
+  assert.ok(analysis.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ه"));
+  const tokens = buildLetterScansion(analysis).words[0].tokens;
+  const lam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
+  assert.ok(lam);
+  assert.equal(lam.bits, "10");
+  assert.equal(lam.state, "mapped");
+});
