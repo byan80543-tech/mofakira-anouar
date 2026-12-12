@@ -70,6 +70,7 @@ test("a licensed morphology package requires attribution, review and page proven
     id: "camel-morph-pilot",
     source: {
       id: "camel-morph-msa-v1",
+      version: "v1.0",
       license: "CC-BY-4.0",
       attribution: "CAMeL Morph MSA v1.0 © 2024 NYU Abu Dhabi, CC BY 4.0."
     },
@@ -91,6 +92,7 @@ test("unreviewed or rights-unverified datasets cannot enter the live linguistic 
     id: "unreviewed-dia2",
     source: {
       id: "dia2-tashkeela-gold",
+      version: "2026",
       license: "Apache-2.0",
       attribution: "DIA2 Arabic diacritized corpus."
     },
@@ -114,6 +116,7 @@ test("the importer rejects a vocalized record that changes the source letters", 
     id: "bad-letters",
     source: {
       id: "camel-morph-msa-v1",
+      version: "v1.0",
       license: "CC-BY-4.0",
       attribution: "CAMeL Morph MSA v1.0 attribution."
     },
