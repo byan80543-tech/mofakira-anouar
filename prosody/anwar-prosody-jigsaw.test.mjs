@@ -197,9 +197,8 @@ test("every board groups repeated letters and symbols into a counted mixed bank"
     }
     assert.equal(puzzle.cells.length, expectedCount);
     assert.equal(puzzle.cells.every(cell => cell.letters.length === 0 && cell.symbols.length === 0), true);
-    assert.equal(puzzle.sequence.length, [...level.sadrFeet, ...level.ajuzFeet].reduce((sum, foot) =>
-      sum + Array.from(foot.name.normalize("NFD")).filter(char => !/\\p{M}/u.test(char)).length
-        + foot.pattern.length, 0));
+    assert.equal(puzzle.sequence.length,
+      [...usedCounts.values()].reduce((sum, count) => sum + count, 0));
     assert.equal(tokens.length, puzzle.tray.length);
     assert.equal(new Set(puzzle.tray).size, puzzle.tray.length);
     assert.equal(puzzle.sequence[0].kind, "letter");
