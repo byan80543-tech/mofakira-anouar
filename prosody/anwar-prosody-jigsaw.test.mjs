@@ -236,13 +236,13 @@ test("base foot spellings still match the canonical scanner catalogue", () => {
 test("jigsaw supports stable tap-to-place on touch and drag on desktop", async () => {
   const game = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.match(game, /if \\(event\\.pointerType !== "mouse"\\) return;/u);
-  assert.match(game, /if \\(piece && slot\\)/u);
-  assert.match(game, /تم اختيار القطعة\\. انقر الخانة التي تريد ملأها/u);
-  assert.match(game, /jigsaw-interaction-hint/u);
-  assert.match(game, /startX: event\\.clientX, startY: event\\.clientY, moved: false/u);
-  assert.match(html, /touch-action:manipulation/u);
-  assert.match(html, /\\.jigsaw-interaction-hint\\{/u);
+  assert.ok(game.includes('if (event.pointerType !== "mouse") return;'));
+  assert.ok(game.includes("if (piece && slot)"));
+  assert.ok(game.includes("تم اختيار القطعة. انقر الخانة التي تريد ملأها."));
+  assert.ok(game.includes("jigsaw-interaction-hint"));
+  assert.ok(game.includes("startX: event.clientX, startY: event.clientY, moved: false"));
+  assert.ok(html.includes("touch-action:manipulation"));
+  assert.ok(html.includes(".jigsaw-interaction-hint{"));
 });
 
 test("rank thresholds remain monotonic and bounded", () => {
