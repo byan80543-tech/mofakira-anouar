@@ -1,4 +1,4 @@
-/* v571 refreshes the app shell after the final tashkeel decoder change.
+/* v572 refreshes the shell after wiring the local tashkeel preview into live typing.
  * v570 filters incomplete tashkeel tags and selects the highest-ranked complete local reading.
  * v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
  * v559 refreshes after the final prefixed-Allah scanner syntax correction.
@@ -133,7 +133,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v571';
+const CACHE_NAME='anwar-shell-2026-12-12-v572';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -159,7 +159,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261212-vocalized-feet',
+ './prosody/anwar-prosody-ui.js?v=20261212-live-tashkeel-preview',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-voices.js',

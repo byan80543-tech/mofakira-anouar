@@ -54,6 +54,7 @@ document.querySelectorAll('a[href="#meter-library"]').forEach(link => {
   });
 });
 let partialTashkeelPromise = null;
+let partialTashkeelTimer = 0;
 let analysisTimer = 0;
 let analysisSequence = 0;
 const meterVoiceClips = new Map();
@@ -362,8 +363,11 @@ async function renderPartialLiveWeight(sequence) {
     const prepared = await task;
     if (sequence !== analysisSequence) return;
     const suggestion = prepared.suggestions?.[0];
-    const sadrText = suggestion?.suggestedSadr || draft.sadr;
-    const ajuzText = suggestion?.suggestedAjuz || draft.ajuz;
+    // Never display a half-formed model path as if it were a complete reading.
+    // The raw draft remains visible until both halves pass scanner completeness.
+    const canUseSuggestion = suggestion?.usedForAnalysis === true;
+    const sadrText = canUseSuggestion ? suggestion.suggestedSadr : draft.sadr;
+    const ajuzText = canUseSuggestion ? suggestion.suggestedAjuz : draft.ajuz;
     renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }));
     renderLiveHalf(liveAjuzTrack, scanHemistich(ajuzText, { pauseAtEnd: false }));
   } catch {
@@ -963,6 +967,8 @@ function clearForInputIssue(message) {
 
 async function analyzePoem(scrollTarget) {
   window.clearTimeout(analysisTimer);
+  window.clearTimeout(partialTashkeelTimer);
+  partialTashkeelTimer = 0;
   analysisOutput.hidden = true;
   document.querySelector("#broken-detector").hidden = true;
   const parsed = syncPoemInput();
@@ -1012,7 +1018,14 @@ function scheduleAnalysis() {
   renderLiveDraft();
   resizePoemInput();
   window.clearTimeout(analysisTimer);
-  analysisSequence += 1;
+  window.clearTimeout(partialTashkeelTimer);
+  const previewSequence = ++analysisSequence;
+  // The live strip must use the same local diacritizer as the full analysis.
+  // Debounce inference so a model pass is not started for every keystroke.
+  partialTashkeelTimer = window.setTimeout(() => {
+    partialTashkeelTimer = 0;
+    void renderPartialLiveWeight(previewSequence);
+  }, 500);
   analyzeButton.disabled = false;
   scanButton.disabled = false;
   resetDashboard();
