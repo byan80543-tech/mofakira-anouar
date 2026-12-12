@@ -9,7 +9,8 @@ export const PROSODY_GAME_MODES = Object.freeze([
   Object.freeze({id:"composition",title:"تركيب التفعيلات",subtitle:"ابنِ التفعيلة من وحداتها بالترتيب",kind:"composition",questionIds:Object.freeze([])}),
   Object.freeze({id:"verse-grid",title:"شبكة الشواهد",subtitle:"أعد بناء الوزن رمزًا بعد رمز في بيت شعري",kind:"verse-grid",questionIds:Object.freeze([])}),
   Object.freeze({id:"jigsaw",title:"أحجية البحور",subtitle:"رتّب تفعيلات الصدر والعجز وأصلح القطع المبعثرة",kind:"jigsaw",questionIds:Object.freeze([])}),
-  Object.freeze({id:"matrix",title:"مصفوفة التقطيع",subtitle:"ميّز الحركة والسكون، ثم ابنِ التفعيلات والبحور",kind:"matrix",questionIds:Object.freeze([])})
+  Object.freeze({id:"matrix",title:"مصفوفة التقطيع",subtitle:"ميّز الحركة والسكون، ثم ابنِ التفعيلات والبحور",kind:"matrix",questionIds:Object.freeze([])}),
+  Object.freeze({id:"dictionary",title:"المعجم التطبيقي",subtitle:"تعرّف المصطلحات والتفعيلات والبحور ثم اختبر فهمك",kind:"glossary",questionIds:Object.freeze([])})
 ]);
 
 export const PROSODY_GAME_TRUE_FALSE = Object.freeze([
