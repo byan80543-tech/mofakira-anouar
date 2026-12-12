@@ -35,7 +35,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /class="prosody-sections" id="prosody-section-grid" aria-label="أقسام ميزان أنوار"/u);
   assert.match(html, /التقطيع ومراجعة الخلل/u);
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
-  assert.match(html, /اختر لعبة من الشريط وابدأ التحدي مباشرة/u);
+  assert.match(html, /اختر مجالا، ثم نشاطا؛ واضغط أي رمز صغير لمعاينته مكبّرا/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
   assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:50px[^}]*min-height:50px[^}]*max-height:50px[^}]*overflow-x:auto[^}]*overflow-y:hidden/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
@@ -118,30 +118,37 @@ test("the official meter catalogue is a section card in the unified sections gri
 });
 
 
-test("ألعاب العروض ظاهرة مباشرة وتنتقل بينها عبر شريط أفقي مسطح", async () => {
+test("ألعاب العروض مجمعة في خمسة مجالات وتعرض أنشطة المجال المختار فقط", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   const game = await readFile(new URL("anwar-prosody-quiz.js", root), "utf8");
-  assert.doesNotMatch(html, /id="prosody-game-toggle"|id="quiz-close"/u);
-  assert.match(html, /<section class="card prosody-quiz-panel" id="prosody-game" aria-label="ألعاب العروض">/u);
-  assert.match(html, /id="quiz-modes" class="prosody-quiz-modes"/u);
-  assert.match(html, /#quiz-modes\.prosody-quiz-modes\{display:flex;flex-wrap:nowrap/u);
-  assert.match(game, /function renderModes\(\)[\s\S]*?for\(const mode of PROSODY_GAME_MODES\)/u);
-  assert.match(game, /button\.dataset\.mode=mode\.id/u);
-  assert.match(game, /function renderMeterIdentify\(\)/u);
-  assert.match(game, /meter-identify-pattern/u);
-  assert.match(game, /meter-identify-meters/u);
-  assert.match(game, /meter-identify-bank/u);
-  assert.match(game, /meter-identify-composer/u);
-  assert.match(game, /meter-identify-check/u);
-  assert.match(game, /correctMeter&&correctFeet/u);
-  assert.doesNotMatch(game, /button\[data-game-group\]/u);
-  for (const group of ["letters", "feet", "meters", "practice"]) {
-    assert.ok(game.includes('id:"' + group + '"'), "missing game family " + group);
+  assert.match(html, /id="quiz-modes" class="prosody-game-groups"/u);
+  assert.match(html, /id="quiz-activities" class="prosody-game-activities"/u);
+  assert.match(game, /function renderModes\(\)[\s\S]*?for \(const group of PROSODY_GAME_GROUPS\)/u);
+  assert.match(game, /function renderActivities\(\)/u);
+  assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
+  assert.match(game, /button\.dataset\.mode = mode\.id/u);
+  assert.match(game, /host\.hidden = modes\.length < 2/u);
+  for (const group of ["letters", "feet", "meters", "verses", "assessment"]) {
+    assert.ok(game.includes('id:"' + group + '"'), "missing learning station " + group);
   }
   assert.ok(game.includes('modes:["foundation","structures"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
   assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
-  assert.ok(game.includes('modes:["verse-grid","comprehensive","true-false"]'));
+  assert.ok(game.includes('modes:["verse-grid"]'));
+  assert.ok(game.includes('modes:["comprehensive","true-false"]'));
+  assert.doesNotMatch(game, /button\[data-game-group\]/u);
+});
+
+test("small prosody symbols open an accessible enlarged focus view without changing their frame geometry", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const game = await readFile(new URL("anwar-prosody-quiz.js", root), "utf8");
+  assert.match(game, /function prepareGameSymbolFocus\(\)/u);
+  assert.match(game, /new MutationObserver\(prepareGameSymbolFocus\)/u);
+  assert.match(game, /symbolFocus\.open\(cell\)/u);
+  assert.match(game, /aria-modal/iu);
+  assert.match(game, /event\.stopPropagation\(\)/u);
+  assert.match(html, /\.prosody-symbol-focus-layer\{position:fixed;inset:0/u);
+  assert.match(html, /\.prosody-symbol-focus-glyph\{[^}]*width:104px;height:104px/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
@@ -394,12 +401,13 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-12-v581"));
+  assert.ok(sw.includes("anwar-shell-2026-12-12-v582"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261212-meter-identify'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261212-grouped-game-stations-focus-symbols'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-glossary.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-game-atlas.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-jigsaw.js'"));
