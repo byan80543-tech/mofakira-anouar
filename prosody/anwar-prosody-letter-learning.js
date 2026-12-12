@@ -233,6 +233,20 @@ export function buildLetterScansion(hemistichAnalysis) {
       let cursor = 0;
 
       const tokens = clusters.flatMap((cluster, clusterIndex) => {
+        // In connected speech the lexical scanner records a null trace entry
+        // for dropped hamzat al-wasl. Consume it so the two lām units stay aligned.
+        if (allahRoles && clusterIndex === 0
+            && units[cursor]?.reason === "allah-hamzat-wasl-dropped") {
+          cursor += 1;
+          return [{
+            text: cluster.text,
+            letter: cluster.letter,
+            bits: "",
+            state: "silent",
+            note: "همزة الوصل في لفظ الجلالة ساقطة في درج الكلام؛ لا رمز مستقل لها"
+          }];
+        }
+
         // In «الله» the first written lām is assimilated and has no separate
         // timing unit. Do not ask the poet to vocalize it.
         if (allahRoles?.assimilatedLamIndex === clusterIndex) {
@@ -299,6 +313,7 @@ export function buildLetterScansion(hemistichAnalysis) {
         const allowedWithoutMarks = isLongCarrier(clusters, clusterIndex)
           || isSilentPluralAlif(clusters, clusterIndex)
           || isSilentTanweenAlif(clusters, clusterIndex)
+          || (allahRoles && clusterIndex === 0 && ["ا", "ٱ", "أ"].includes(cluster.letter))
           || (cluster.letter === "ا" && clusterIndex === 0 && wordIndex === 0);
         const isOmitted = isUnpronouncedWasl(clusters, clusterIndex, wordIndex);
 
