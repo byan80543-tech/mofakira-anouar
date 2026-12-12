@@ -1,4 +1,5 @@
-/* v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
+/* v570 filters incomplete tashkeel tags and selects the highest-ranked complete local reading.
+ * v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
  * v559 refreshes after the final prefixed-Allah scanner syntax correction.
  * v558 refreshes the shell after expanded Allah prefix and shadda regressions.
  * v557 rebuilds the shell after final Allah scansion and manual-shadda fixes.
@@ -131,7 +132,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v569';
+const CACHE_NAME='anwar-shell-2026-12-12-v570';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
