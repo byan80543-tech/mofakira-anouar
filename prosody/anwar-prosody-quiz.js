@@ -52,15 +52,16 @@ function make(tag, className, text) {
 
 export const PROSODY_GAME_GROUPS = Object.freeze([
   Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
-  Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
-  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"استنتاج البحور وتركيب أوزانها والمعجم التطبيقي",modes:["meter-identify","jigsaw","matrix","dictionary"]}),
-  Object.freeze({id:"practice",title:"التطبيق والاختبار",subtitle:"الشواهد والمسار الشامل وميزان الأحكام",modes:["verse-grid","comprehensive","true-false"]})
-  ]);
+  Object.freeze({id:"feet",title:"التفعيلات",subtitle:"مطابقة الوحدات وتركيب التفعيلة",modes:["feet","composition"]}),
+  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"اكتشاف البحر وبناء صورته وتحليل تقطيعه",modes:["meter-identify","jigsaw","matrix","dictionary"]}),
+  Object.freeze({id:"verses",title:"الشواهد الشعرية",subtitle:"تطبيق الوزن على أبيات الشعراء",modes:["verse-grid"]}),
+  Object.freeze({id:"assessment",title:"اختبر فهمك",subtitle:"أسئلة متدرجة وميزان الأحكام",modes:["comprehensive","true-false"]})
+]);
 
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
   if (!panel || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-modes","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  const ids = ["quiz-modes","quiz-activities","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
@@ -78,6 +79,97 @@ function mountProsodyQuiz() {
     meterFeedback: "", meterFeedbackTone: "neutral", meterAttemptedIds: new Set(), meterCorrectIds: new Set(),
     focused: false
   };
+
+  const symbolFocus = (() => {
+    const layer = make("div", "prosody-symbol-focus-layer");
+    layer.hidden = true;
+    const dialog = make("section", "prosody-symbol-focus-card");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "prosody-symbol-focus-title");
+    const heading = make("div", "prosody-symbol-focus-heading");
+    const title = make("strong", "", "معاينة مكبّرة للرمز");
+    title.id = "prosody-symbol-focus-title";
+    const close = make("button", "prosody-symbol-focus-close", "إغلاق");
+    close.type = "button";
+    close.setAttribute("aria-label", "إغلاق معاينة الرمز");
+    const glyph = make("span", "prosody-symbol-focus-glyph", "؟");
+    glyph.setAttribute("aria-hidden", "true");
+    const meaning = make("strong", "prosody-symbol-focus-meaning", "رمز غير محسوم");
+    const note = make("p", "prosody-symbol-focus-note", "اضغط على أي رمز صغير لقراءته بحجم أوضح.");
+    heading.append(title, close);
+    dialog.append(heading, glyph, meaning, note);
+    layer.append(dialog);
+    document.body.append(layer);
+    let returnFocus = null;
+    function closeDialog() {
+      layer.hidden = true;
+      if (returnFocus && returnFocus.isConnected) {
+        try { returnFocus.focus({preventScroll:true}); } catch { returnFocus.focus(); }
+      }
+      returnFocus = null;
+    }
+    close.addEventListener("click", closeDialog);
+    layer.addEventListener("click", event => {
+      if (event.target === layer) closeDialog();
+    });
+    document.addEventListener("keydown", event => {
+      if (!layer.hidden && event.key === "Escape") {
+        event.preventDefault();
+        closeDialog();
+      }
+    });
+    return {
+      open(cell) {
+        const symbol = String(cell.textContent || "").trim();
+        returnFocus = cell.closest("button, a, [role='button']") || cell;
+        glyph.textContent = symbol || "؟";
+        glyph.className = "prosody-symbol-focus-glyph " +
+          (symbol === "/" ? "is-moving" : symbol === "0" ? "is-still" : "is-unknown");
+        meaning.textContent = symbol === "/" ? "حرف متحرك ( / )"
+          : symbol === "0" ? "حرف ساكن ( 0 )" : "رمز غير محسوم ( ؟ )";
+        note.textContent = symbol === "/"
+          ? "يمثل الحرف الذي يحمل حركة قصيرة: فتحة أو ضمة أو كسرة."
+          : symbol === "0"
+            ? "يمثل الحرف الساكن، ويدخل كذلك في مواضع حروف المد عند التقطيع."
+            : "لم يكتمل تحديد الرمز في هذا الموضع.";
+        layer.hidden = false;
+        close.focus();
+      }
+    };
+  })();
+
+  function prepareGameSymbolFocus() {
+    for (const cell of panel.querySelectorAll(".prosody-game-symbol")) {
+      if (cell.closest(".matrix-answer-key")) continue;
+      if (cell.dataset.focusReady === "true") continue;
+      cell.dataset.focusReady = "true";
+      if (!cell.closest("button, a, [role='button']")) {
+        cell.tabIndex = 0;
+        cell.setAttribute("role", "button");
+      }
+      const symbol = String(cell.textContent || "").trim();
+      const name = symbol === "/" ? "متحرك" : symbol === "0" ? "ساكن" : "رمز غير محسوم";
+      cell.setAttribute("aria-label", name + "؛ اضغط لتكبير الرمز");
+      cell.title = "اضغط لتكبير الرمز";
+    }
+  }
+
+  const symbolFocusObserver = new MutationObserver(prepareGameSymbolFocus);
+  symbolFocusObserver.observe(panel, {childList:true,subtree:true});
+  panel.addEventListener("click", event => {
+    const cell = event.target.closest?.(".prosody-game-symbol");
+    if (!cell || !panel.contains(cell)) return;
+    if (cell.closest(".matrix-answer-key")) return;
+    symbolFocus.open(cell);
+  }, true);
+  panel.addEventListener("keydown", event => {
+    const cell = event.target.closest?.(".prosody-game-symbol");
+    if (!cell || !panel.contains(cell) || (event.key !== "Enter" && event.key !== " ")) return;
+    if (cell.closest(".matrix-answer-key")) return;
+    symbolFocus.open(cell);
+  }, true);
+
   let audio = null;
   const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
     ? PROSODY_GAME_TRUE_FALSE : PROSODY_QUIZ_QUESTIONS;
@@ -112,14 +204,35 @@ function mountProsodyQuiz() {
 
 
   function renderModes() {
-    const host=n["quiz-modes"];
+    const host = n["quiz-modes"];
     host.replaceChildren();
-    for(const mode of PROSODY_GAME_MODES){
-      const button=make("button","prosody-game-tab"+(state.mode===mode.id?" is-active":""),mode.title);
-      button.type="button";
-      button.dataset.mode=mode.id;
-      button.title=mode.subtitle;
-      button.setAttribute("aria-pressed",String(state.mode===mode.id));
+    for (const group of PROSODY_GAME_GROUPS) {
+      const active = state.activeGameGroup === group.id;
+      const button = make("button", "prosody-game-tab" + (active ? " is-active" : ""));
+      button.type = "button";
+      button.dataset.gameGroup = group.id;
+      button.setAttribute("aria-pressed", String(active));
+      button.append(make("strong", "", group.title), make("small", "", group.subtitle));
+      host.append(button);
+    }
+  }
+
+  function renderActivities() {
+    const host = n["quiz-activities"];
+    host.replaceChildren();
+    const group = PROSODY_GAME_GROUPS.find(item => item.id === state.activeGameGroup);
+    const modes = group?.modes || [];
+    host.hidden = modes.length < 2;
+    if (host.hidden) return;
+    host.setAttribute("aria-label", "أنشطة مجال " + group.title);
+    for (const modeId of modes) {
+      const mode = getProsodyGameMode(modeId);
+      const active = state.mode === mode.id;
+      const button = make("button", "prosody-game-activity" + (active ? " is-active" : ""), mode.title);
+      button.type = "button";
+      button.dataset.mode = mode.id;
+      button.title = mode.subtitle;
+      button.setAttribute("aria-pressed", String(active));
       host.append(button);
     }
   }
@@ -756,10 +869,11 @@ function mountProsodyQuiz() {
   }
   function render() {
     panel.dataset.activeMode=state.mode;
-    renderModes(); renderLibrary(); renderSpecial();
+    renderModes(); renderActivities(); renderLibrary(); renderSpecial();
     const kind=getProsodyGameMode(state.mode).kind;
     if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
+    prepareGameSymbolFocus();
   }
   function answer(value) {
     const item = current();
@@ -770,24 +884,41 @@ function mountProsodyQuiz() {
     render();
   }
 
-  n["quiz-modes"].addEventListener("click",event => {
-    const button=event.target.closest("button[data-mode]");
-    if(!button||button.dataset.mode===state.mode) return;
-    state.mode=button.dataset.mode;
-    state.activeGameGroup=PROSODY_GAME_GROUPS.find(group=>group.modes.includes(state.mode))?.id||null;
-    state.stage=0;state.answers.clear();state.explained.clear();state.points=0;
-    state.buildIndex=0;state.buildPicked=[];state.buildMistakes=0;state.buildCompleted=0;state.buildDoneIds.clear();
-    state.gameFeedback="";state.gameFeedbackTone="neutral";
-    state.classificationSelectedId=null;state.classificationDoneIds.clear();state.classificationMistakes=0;
-    state.matchSelectedFootId=null;state.matchDoneIds.clear();state.matchMistakes=0;
-    state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="";
-    if(getProsodyGameMode(state.mode).kind==="meter-identify"){
-      state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);
-      state.meterChallengeIndex=-1;
+  function activateMode(modeId) {
+    if (!PROSODY_GAME_MODES.some(mode => mode.id === modeId) || modeId === state.mode) return;
+    state.mode = modeId;
+    state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(state.mode))?.id || null;
+    state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
+    state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
+    state.classificationSelectedId = null; state.classificationDoneIds.clear(); state.classificationMistakes = 0;
+    state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
+    state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
+    if (getProsodyGameMode(state.mode).kind === "meter-identify") {
+      state.meterChallengeDeck = createProsodyMeterChallengeDeck(Math.random, state.meterChallengeId);
+      state.meterChallengeIndex = -1;
       beginMeterIdentifyQuestion();
     }
-    state.id=visible()[0]?.id??1;
+    state.id = visible()[0]?.id ?? 1;
     render();
+  }
+
+  n["quiz-modes"].addEventListener("click", event => {
+    const button = event.target.closest("button[data-game-group]");
+    if (!button) return;
+    const group = PROSODY_GAME_GROUPS.find(item => item.id === button.dataset.gameGroup);
+    if (!group) return;
+    const firstMode = group.modes.includes(state.mode) ? state.mode : group.modes[0];
+    if (firstMode === state.mode) {
+      state.activeGameGroup = group.id;
+      render();
+      return;
+    }
+    activateMode(firstMode);
+  });
+  n["quiz-activities"].addEventListener("click", event => {
+    const button = event.target.closest("button[data-mode]");
+    if (button) activateMode(button.dataset.mode);
   });
   n["quiz-stages"].addEventListener("click",event => {
     const button = event.target.closest("button[data-stage]");
