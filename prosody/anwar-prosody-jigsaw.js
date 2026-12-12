@@ -404,30 +404,54 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (state) { state.feedback = message; state.tone = tone; }
   }
 
-  function makePiece(piece, mode, selected, disabled) {
-    const button = createElement("button", "jigsaw-piece"
-      + (mode === "binary" ? " is-binary" : "")
-      + (piece.isDistractor ? " is-distractor" : "")
-      + (selected ? " is-selected" : ""));
+  function makePiece(token, mode, disabled, wrong = false) {
+    const button = createElement("button", "jigsaw-piece jigsaw-token is-" + token.kind
+      + (wrong ? " is-wrong" : ""));
     button.type = "button";
-    button.dataset.pieceId = piece.id;
-    button.draggable = !disabled && typeof PointerEvent === "undefined";
+    button.dataset.pieceId = token.id;
+    button.draggable = false;
     button.disabled = disabled;
-    button.setAttribute("aria-pressed", selected ? "true" : "false");
-    const visiblePattern = formatJigsawPatternForArabic(piece.pattern);
-    button.setAttribute("aria-label", piece.name + "، الرمز " + visiblePattern.replace(/1/gu, "/").replace(/0/gu, "0")
-      + (piece.isDistractor ? "، قطعة مشتتة" : "") + "؛ انقر لاختيارها ثم انقر الخانة، أو اسحبها إلى موضعها الصحيح.");
-    const main = createElement("strong", "jigsaw-piece-main" + (mode === "binary" ? " jigsaw-binary-pattern" : ""));
-    const sub = createElement("small", "jigsaw-piece-sub" + (mode !== "binary" ? " jigsaw-binary-pattern" : ""));
-    if (mode === "binary") {
-      main.append(createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern"));
-      sub.textContent = piece.name;
+    button.setAttribute("aria-pressed", "false");
+    const label = token.kind === "name" ? "تفعيلة " : "رمز التقطيع ";
+    const readablePattern = String(token.value).replace(/1/gu, "/").replace(/0/gu, "0");
+    button.setAttribute("aria-label", label + (token.kind === "pattern" ? readablePattern : token.value));
+
+    const main = createElement("strong", "jigsaw-piece-main"
+      + (token.kind === "pattern" ? " jigsaw-binary-pattern" : ""));
+    const sub = createElement("small", "jigsaw-piece-sub");
+    if (token.kind === "pattern") {
+      if (mode === "feet") {
+        main.append(createProsodySymbolRow(formatJigsawPatternForArabic(token.value), "jigsaw-binary-pattern"));
+      } else {
+        main.textContent = readablePattern;
+      }
+      sub.textContent = "رموز";
     } else {
-      main.textContent = piece.name;
-      sub.append(createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern"));
+      main.textContent = token.value;
+      sub.textContent = "تفعيلة";
     }
     button.append(main, sub);
     return button;
+  }
+
+  function makeAnswerCell(token, kind, mode) {
+    const cell = createElement("div", "jigsaw-answer-token jigsaw-answer-" + kind
+      + (token ? " is-filled" : ""));
+    const label = createElement("small", "jigsaw-answer-label",
+      kind === "name" ? "التفعيلة" : "التقطيع");
+    const value = createElement("strong", "jigsaw-answer-value");
+    if (!token) {
+      value.textContent = kind === "name" ? "اختر التفعيلة" : "اختر الرموز";
+      value.classList.add("is-empty");
+    } else if (kind === "pattern" && mode === "feet") {
+      value.append(createProsodySymbolRow(formatJigsawPatternForArabic(token.value), "jigsaw-binary-pattern"));
+    } else {
+      value.textContent = kind === "pattern"
+        ? String(token.value).replace(/1/gu, "/").replace(/0/gu, "0")
+        : token.value;
+    }
+    cell.append(label, value);
+    return cell;
   }
 
   function renderCard(level) {
@@ -450,7 +474,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.type = "button";
     toggle.dataset.action = "toggle-mode";
     toggle.dataset.levelKey = level.key;
-    toggle.setAttribute("aria-label", "تبديل بحر " + level.name + " إلى " + (mode === "feet" ? "الرموز" : "التفعيلات"));
+    toggle.setAttribute("aria-label", "تبديل عرض رموز بحر " + level.name);
     toggle.title = toggle.getAttribute("aria-label");
     const toggleValue = createElement("code", "jigsaw-toggle-value");
     if (mode === "feet") {
@@ -458,16 +482,25 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
         formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern"
       ));
     } else {
-      toggleValue.textContent = level.feet[0].name;
+      toggleValue.textContent = String(level.feet[0].pattern).replace(/1/gu, "/").replace(/0/gu, "0");
     }
     toggle.append(createElement("span", "jigsaw-refresh", "⟳"), toggleValue);
     headingRow.append(heading, toggle);
     header.append(headingRow);
-    if (progress.completed.includes(level.key)) header.append(createElement("span", "jigsaw-complete-mark", "✓ أُنجزت اللوحة"));
+    if (puzzle.solved) header.append(createElement("span", "jigsaw-complete-mark", "✓ أُنجزت اللوحة"));
     card.append(header);
 
-    const board = createElement("div", "jigsaw-board");
-    board.setAttribute("aria-label", "لوحة بحر " + level.name);
+    const frame = createElement("div", "jigsaw-work-frame");
+    const board = createElement("section", "jigsaw-board");
+    board.setAttribute("aria-label", "منطقة بناء تفعيلات بحر " + level.name);
+    const boardHeading = createElement("div", "jigsaw-board-heading");
+    boardHeading.append(
+      createElement("strong", "jigsaw-board-title", "منطقة البناء"),
+      createElement("small", "jigsaw-board-instruction",
+        "ابنِ كل تفعيلة باسمها ثم برمزها، بدءًا من الصدر وصولًا إلى العجز.")
+    );
+    board.append(boardHeading);
+
     const sadrFeet = level.sadrFeet || level.feet;
     const ajuzFeet = level.ajuzFeet || level.feet;
     const sides = [
@@ -482,55 +515,62 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       row.append(createElement("strong", "jigsaw-side-label", side.sideName));
       for (let position = 0; position < side.feet.length; position += 1) {
         const slotIndex = side.start + position;
-        const pieceId = puzzle.slots[slotIndex];
-        const slot = createElement("div", "jigsaw-slot");
-        slot.dataset.slotIndex = String(slotIndex);
-        slot.setAttribute("aria-label", side.sideName + "، التفعيلة " + (position + 1));
-        if (pieceId) slot.append(makePiece(puzzle.pieces[pieceId], mode, puzzle.selectedId === pieceId, puzzle.solved));
-        track.append(slot);
+        const answer = puzzle.cells[slotIndex];
+        const footCard = createElement("article", "jigsaw-foot-answer");
+        footCard.append(createElement("span", "jigsaw-foot-position", "التفعيلة " + (position + 1)));
+        const nameToken = answer.nameId ? puzzle.pieces[answer.nameId] : null;
+        const patternToken = answer.patternId ? puzzle.pieces[answer.patternId] : null;
+        footCard.append(
+          makeAnswerCell(nameToken, "name", mode),
+          makeAnswerCell(patternToken, "pattern", mode)
+        );
+        track.append(footCard);
       }
       row.append(track);
       board.append(row);
     }
-    card.append(board);
 
-    const interactionHint = createElement("p", "jigsaw-interaction-hint",
-      "طريقة النقل: انقر قطعة ثم اختر الخانة، أو اسحب القطعة مباشرة إلى موضعها. انقر القطعة المحددة مرة أخرى لإلغاء الاختيار.");
-    card.append(interactionHint);
-
+    const bank = createElement("section", "jigsaw-bank");
     const trayHeading = createElement("div", "jigsaw-tray-heading");
     trayHeading.append(
-      createElement("strong", "jigsaw-tray-title", "قطع الاستبدال"),
-      createElement("small", "jigsaw-tray-hint", "استخدمها لإزالة القطع غير الموافقة")
+      createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"),
+      createElement("small", "jigsaw-tray-hint",
+        "انقر الاختيار الصحيح؛ سينتقل تلقائيًا إلى موضعه.")
     );
-    card.append(trayHeading);
-
+    bank.append(trayHeading);
     const tray = createElement("div", "jigsaw-piece-tray");
-    tray.setAttribute("aria-label", "قطع التفعيلات المتاحة");
-    if (!puzzle.tray.length) tray.append(createElement("span", "jigsaw-tray-empty", "لم تبق قطع خارج اللوحة."));
-    else for (const pieceId of puzzle.tray) {
-      tray.append(makePiece(puzzle.pieces[pieceId], mode, puzzle.selectedId === pieceId, puzzle.solved));
+    tray.setAttribute("aria-label", "بنك التفعيلات ورموز التقطيع المختلطة");
+    if (!puzzle.tray.length) {
+      tray.append(createElement("span", "jigsaw-tray-empty", "اكتمل البناء؛ أحسنت."));
+    } else {
+      for (const tokenId of puzzle.tray) {
+        const token = puzzle.pieces[tokenId];
+        tray.append(makePiece(token, mode, puzzle.solved, puzzle.wrongTokenId === tokenId));
+      }
     }
-    card.append(tray);
+    bank.append(tray);
+    frame.append(board, bank);
+    card.append(frame);
 
     const footer = createElement("footer", "jigsaw-card-footer");
     const note = createElement("p", "jigsaw-card-feedback", state.feedback);
     note.dataset.tone = state.tone;
     note.setAttribute("aria-live", "polite");
+    note.setAttribute("role", "status");
     const actions = createElement("div", "jigsaw-card-actions");
+    const step = createElement("span", "jigsaw-step-count",
+      puzzle.solved ? "اكتمل البناء" : "الخطوة " + Math.min(puzzle.nextStep + 1, puzzle.sequence.length) + " من " + puzzle.sequence.length);
     const reset = createElement("button", "jigsaw-card-reset", "إعادة الخلط");
-    const check = createElement("button", "jigsaw-card-check", "تحقق من الحل");
-    reset.type = "button"; check.type = "button";
-    reset.dataset.action = "reset-puzzle"; check.dataset.action = "check-puzzle";
-    reset.dataset.levelKey = level.key; check.dataset.levelKey = level.key;
-    reset.disabled = false; check.disabled = puzzle.solved;
-    actions.append(reset, check);
+    reset.type = "button";
+    reset.dataset.action = "reset-puzzle";
+    reset.dataset.levelKey = level.key;
+    actions.append(step, reset);
     footer.append(note, actions);
     card.append(footer);
     return card;
   }
 
-  function renderOne(key) {
+  function renderOne(key) {  function renderOne(key) {
     const level = levels.find(item => item.key === key);
     if (!level) return;
     const active = document.activeElement;
