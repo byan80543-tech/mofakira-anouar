@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, PROSODY_GAME_GROUPS, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
-import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, ORIGINAL_PROSODY_METER_KEYS, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 
 test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
@@ -34,7 +35,7 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,9);
+  assert.equal(PROSODY_GAME_MODES.length,10);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
@@ -52,10 +53,66 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
 test("تجميع الألعاب يعرض الأنماط التسعة مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","practice"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
-  assert.equal(groupedModes.length, 9);
-  assert.equal(new Set(groupedModes).size, 9);
+  assert.equal(groupedModes.length, 10);
+  assert.equal(new Set(groupedModes).size, 10);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,2,3]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,3,3]);
+});
+
+test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
+  assert.ok(PROSODY_GLOSSARY_ITEMS.length >= 40);
+  assert.ok(PROSODY_GLOSSARY_ITEMS.every(item =>
+    item.id && item.title && item.definition && item.quiz?.prompt
+    && item.quiz.answerId === item.id
+    && item.quiz.choices.length === 3
+    && new Set(item.quiz.choices.map(choice => choice.id)).size === 3
+    && item.quiz.choices.some(choice => choice.id === item.id)
+  ));
+  assert.equal(getProsodyGlossaryItem("term-bayt").title, "البيت");
+  assert.ok(PROSODY_GLOSSARY_SOURCES.some(source => source.url === "https://mizanalarab.com/glossary"));
+  assert.ok(PROSODY_GLOSSARY_SOURCES.some(source => source.url === "https://mizanalarab.com/meters"));
+});
+
+test("مداخل البحور الستة عشر تعرض تفعيلات فهرس أنوار نفسها دون ترقية المجزوء إلى بحر مستقل", () => {
+  assert.deepEqual(PROSODY_GLOSSARY_METERS.map(item => item.key), ORIGINAL_PROSODY_METER_KEYS);
+  assert.equal(PROSODY_GLOSSARY_METERS.length, 16);
+  for (const item of PROSODY_GLOSSARY_METERS) {
+    const canonical = METER_CATALOG.find(meter => meter.key === item.key);
+    assert.ok(canonical, "البحر مسجل في محرك أنوار: " + item.key);
+    assert.equal(item.title, canonical.name);
+    assert.equal(item.feet.length, canonical.feet.length);
+    assert.deepEqual(item.feet.map(foot => foot.key), canonical.feet);
+    for (const foot of item.feet) {
+      const sourceFoot = FOOT_CATALOG[foot.key];
+      assert.ok(sourceFoot, "التفعيلة مسجلة: " + foot.key);
+      assert.equal(foot.name, sourceFoot.name);
+      assert.deepEqual(foot.pattern, Array.from(sourceFoot.pattern, bit => bit === "1" ? "/" : "0"));
+    }
+    assert.ok(item.quiz.choices.some(choice => choice.id === item.id));
+  }
+  assert.ok(PROSODY_GLOSSARY_METERS.every(item => !item.key.includes("-")));
+});
+
+test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
+  assert.deepEqual(PROSODY_GLOSSARY_FEET.map(item => item.key).sort(), Object.keys(FOOT_CATALOG).sort());
+  for (const item of PROSODY_GLOSSARY_FEET) {
+    const canonical = FOOT_CATALOG[item.key];
+    assert.equal(item.title, canonical.name);
+    assert.deepEqual(item.pattern, Array.from(canonical.pattern, bit => bit === "1" ? "/" : "0"));
+    assert.ok(item.pattern.every(symbol => symbol === "/" || symbol === "0"));
+  }
+});
+
+test("واجهة المعجم جزء من اللعبة وتفصل الشرح عن أحكام المحرك", async () => {
+  assert.equal(getProsodyGameMode("dictionary").kind, "glossary");
+  assert.ok(PROSODY_GAME_GROUPS.find(group => group.id === "meters").modes.includes("dictionary"));
+  const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.match(source, /function renderGlossary\(\)/u);
+  assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
+  assert.match(source, /data-glossary-answer/u);
+  assert.match(html, /\.prosody-glossary-layout/u);
+  assert.match(html, /20261212-glossary-game/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
