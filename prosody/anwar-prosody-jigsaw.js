@@ -405,7 +405,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   const themes = ["parchment", "desert", "sea", "oasis", "sunset", "royal"];
   const states = new Map(levels.map(level => [level.key, {
     puzzle: createJigsawPuzzle(level),
-    feedback: "ابدأ باسم التفعيلة الأولى في الصدر، ثم اختر رمزها.",
+    feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
     tone: "neutral"
   }]));
   root.dataset.mounted = "true";
@@ -508,9 +508,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     board.setAttribute("aria-label", "منطقة بناء تفعيلات بحر " + level.name);
     const boardHeading = createElement("div", "jigsaw-board-heading");
     boardHeading.append(
-      createElement("strong", "jigsaw-board-title", "منطقة البناء"),
+      createElement("strong", "jigsaw-board-title", "قم ببناء تفعيلات بحر " + level.name + " مع تقطيعاتها."),
       createElement("small", "jigsaw-board-instruction",
-        "اختر الحروف لتكوين اسم التفعيلة، ثم الرموز لتكوين وزنها، من الصدر إلى العجز.")
+        "انقر حروف التفعيلة ثم رموزها بالتتابع من الصدر إلى العجز.")
     );
     board.append(boardHeading);
 
@@ -546,7 +546,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     trayHeading.append(
       createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"),
       createElement("small", "jigsaw-tray-hint",
-        "انقر الاختيار الصحيح؛ سينتقل تلقائيًا إلى موضعه.")
+        "انقر كل حرف أو رمز؛ سيظهر مباشرة في مكانه بالأعلى.")
     );
     bank.append(trayHeading);
     const tray = createElement("div", "jigsaw-piece-tray");
@@ -700,7 +700,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (action?.dataset.action === "reset-puzzle") {
       states.set(key, {
         puzzle: createJigsawPuzzle(level),
-        feedback: "ابدأ باسم التفعيلة الأولى في الصدر، ثم اختر رمزها.",
+        feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
         tone: "neutral"
       });
       renderOne(key);
