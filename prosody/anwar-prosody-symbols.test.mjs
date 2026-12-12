@@ -50,7 +50,8 @@ test("المحلل واللعبة والمصفوفة والأحجية تستخد
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale"), file);
+    const symbolModuleVersion = file === "anwar-prosody-jigsaw.js" ? "official-symbol-cells-manual-scale" : "official-pattern-text";
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-" + symbolModuleVersion), file);
   }
 });
 
