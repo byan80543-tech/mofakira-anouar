@@ -644,16 +644,15 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (!puzzle || !token || puzzle.solved || !puzzle.tray.includes(tokenId)) return;
 
     const expected = puzzle.sequence[puzzle.nextStep];
-    const correct = Boolean(expected && !token.isDistractor
+    const correct = Boolean(expected
       && token.kind === expected.kind
-      && token.originalIndex === expected.index
       && token.value === expected.value);
 
     if (!correct) {
       puzzle.attempts += 1;
       puzzle.wrongTokenId = tokenId;
       setFeedback(level.key,
-        "هذا ليس الاختيار المطلوب الآن. ابدأ باسم التفعيلة ثم رموزها، وتابع ترتيب الصدر والعجز.",
+        "هذا الحرف أو الرمز غير صحيح في هذا الموضع. تابع بناء التفعيلة بالترتيب.",
         "warning");
       renderOne(level.key);
       const wrongButton = [...nodes["jigsaw-levels"].querySelectorAll("[data-piece-id]")]
@@ -667,14 +666,14 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     }
 
     const cell = puzzle.cells[expected.index];
-    const cellKey = expected.kind === "name" ? "nameId" : "patternId";
-    if (!cell || cell[cellKey]) return;
-    cell[cellKey] = tokenId;
+    if (!cell) return;
+    if (expected.kind === "letter") cell.letters.push(token.value);
+    else cell.symbols.push(expected.rawValue);
     puzzle.tray = puzzle.tray.filter(id => id !== tokenId);
     puzzle.nextStep += 1;
     puzzle.wrongTokenId = null;
 
-    const progressText = expected.kind === "name" ? "اسم التفعيلة" : "رمز التقطيع";
+    const progressText = expected.kind === "letter" ? "الحرف" : "الرمز";
     setFeedback(level.key, "أحسنت! " + progressText + " صحيح.", "success");
     if (puzzle.nextStep >= puzzle.sequence.length) {
       finishPuzzle(level);
