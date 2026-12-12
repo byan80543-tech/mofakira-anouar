@@ -53,10 +53,9 @@ const challenges = METER_CATALOG.map(meter => {
 export const PROSODY_METER_IDENTIFY_METERS = BASE_METERS;
 export const PROSODY_METER_IDENTIFY_CHALLENGES = Object.freeze(challenges);
 
-const footBank = Object.values(FOOT_CATALOG).map((foot, index) => {
-  const key = Object.keys(FOOT_CATALOG)[index];
-  return Object.freeze({ key, name: foot.name });
-});
+const footBank = Object.entries(FOOT_CATALOG).map(([key, foot]) =>
+  Object.freeze({ key, name: foot.name })
+);
 footBank.push(Object.freeze({ key: BASIT_FINAL_KEY, name: BASIT_FINAL_FOOT.name }));
 export const PROSODY_METER_IDENTIFY_FOOT_BANK = Object.freeze(footBank);
 
