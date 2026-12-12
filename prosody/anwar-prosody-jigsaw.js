@@ -428,7 +428,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (state) { state.feedback = message; state.tone = tone; }
   }
 
-  function makePiece(token, mode, disabled, wrong = false) {
+  function makePiece(token, disabled, wrong = false) {
     const button = createElement("button", "jigsaw-piece jigsaw-token is-" + token.kind
       + (wrong ? " is-wrong" : ""));
     button.type = "button";
@@ -436,45 +436,34 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     button.draggable = false;
     button.disabled = disabled;
     button.setAttribute("aria-pressed", "false");
-    const label = token.kind === "name" ? "تفعيلة " : "رمز التقطيع ";
-    const readablePattern = String(token.value).replace(/1/gu, "/").replace(/0/gu, "0");
-    button.setAttribute("aria-label", label + (token.kind === "pattern" ? readablePattern : token.value));
-
-    const main = createElement("strong", "jigsaw-piece-main"
-      + (token.kind === "pattern" ? " jigsaw-binary-pattern" : ""));
+    button.setAttribute("aria-label",
+      (token.kind === "letter" ? "حرف " : "رمز ") + token.value);
+    const main = createElement("strong", "jigsaw-piece-main");
     const sub = createElement("small", "jigsaw-piece-sub");
-    if (token.kind === "pattern") {
-      if (mode === "feet") {
-        main.append(createProsodySymbolRow(formatJigsawPatternForArabic(token.value), "jigsaw-binary-pattern"));
-      } else {
-        main.textContent = readablePattern;
-      }
-      sub.textContent = "رموز";
-    } else {
-      main.textContent = token.value;
-      sub.textContent = "تفعيلة";
-    }
+    main.textContent = token.value;
+    sub.textContent = token.kind === "letter" ? "حرف" : "رمز";
     button.append(main, sub);
     return button;
   }
 
-  function makeAnswerCell(token, kind, mode) {
+  function makeAnswerCell(value, kind, mode) {
+    const hasValue = Boolean(value);
     const cell = createElement("div", "jigsaw-answer-token jigsaw-answer-" + kind
-      + (token ? " is-filled" : ""));
+      + (hasValue ? " is-filled" : ""));
     const label = createElement("small", "jigsaw-answer-label",
       kind === "name" ? "التفعيلة" : "التقطيع");
-    const value = createElement("strong", "jigsaw-answer-value");
-    if (!token) {
-      value.textContent = kind === "name" ? "اختر التفعيلة" : "اختر الرموز";
-      value.classList.add("is-empty");
+    const output = createElement("strong", "jigsaw-answer-value");
+    if (!hasValue) {
+      output.textContent = kind === "name" ? "ابنِ الاسم" : "ابنِ الرموز";
+      output.classList.add("is-empty");
     } else if (kind === "pattern" && mode === "feet") {
-      value.append(createProsodySymbolRow(formatJigsawPatternForArabic(token.value), "jigsaw-binary-pattern"));
+      output.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"));
     } else {
-      value.textContent = kind === "pattern"
-        ? String(token.value).replace(/1/gu, "/").replace(/0/gu, "0")
-        : token.value;
+      output.textContent = kind === "pattern"
+        ? String(value).replace(/1/gu, "/").replace(/0/gu, "0")
+        : value;
     }
-    cell.append(label, value);
+    cell.append(label, output);
     return cell;
   }
 
@@ -521,7 +510,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     boardHeading.append(
       createElement("strong", "jigsaw-board-title", "منطقة البناء"),
       createElement("small", "jigsaw-board-instruction",
-        "ابنِ كل تفعيلة باسمها ثم برمزها، بدءًا من الصدر وصولًا إلى العجز.")
+        "اختر الحروف لتكوين اسم التفعيلة، ثم الرموز لتكوين وزنها، من الصدر إلى العجز.")
     );
     board.append(boardHeading);
 
@@ -542,11 +531,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
         const answer = puzzle.cells[slotIndex];
         const footCard = createElement("article", "jigsaw-foot-answer");
         footCard.append(createElement("span", "jigsaw-foot-position", "التفعيلة " + (position + 1)));
-        const nameToken = answer.nameId ? puzzle.pieces[answer.nameId] : null;
-        const patternToken = answer.patternId ? puzzle.pieces[answer.patternId] : null;
         footCard.append(
-          makeAnswerCell(nameToken, "name", mode),
-          makeAnswerCell(patternToken, "pattern", mode)
+          makeAnswerCell(answer.letters.join(""), "name", mode),
+          makeAnswerCell(answer.symbols.join(""), "pattern", mode)
         );
         track.append(footCard);
       }
@@ -569,7 +556,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     } else {
       for (const tokenId of puzzle.tray) {
         const token = puzzle.pieces[tokenId];
-        tray.append(makePiece(token, mode, puzzle.solved, puzzle.wrongTokenId === tokenId));
+        tray.append(makePiece(token, puzzle.solved, puzzle.wrongTokenId === tokenId));
       }
     }
     bank.append(tray);
