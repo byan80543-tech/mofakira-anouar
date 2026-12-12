@@ -81,6 +81,24 @@ test("long poem text and scansion symbols stay inside fixed page bounds", async 
     "long input must scroll and wrap inside the writing field");
 });
 
+test("symbol cells keep their full size and long patterns scroll inside their own frames", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.match(html, /\.prosody-game-symbols\{[^}]*width:100%[^}]*max-width:100%[^}]*min-width:0[^}]*overflow-x:auto[^}]*overflow-y:hidden/u,
+    "symbol rows must stay inside their available width and scroll internally");
+  assert.match(html, /\.prosody-game-symbol\{[^}]*flex:0 0 clamp\(25px,2vw,29px\)[^}]*width:clamp\(25px,2vw,29px\)[^}]*min-width:clamp\(25px,2vw,29px\)/u,
+    "symbol cells must not shrink until they are cut or disappear");
+  assert.match(html, /\.matrix-answer-key \.prosody-game-symbols,[\s\S]*?padding:0;[\s\S]*?overflow:visible/u,
+    "compact answer keys must keep their complete symbols visible");
+  assert.match(html, /\.meter-identify-pattern\{[^}]*width:100%[^}]*max-width:100%[^}]*min-width:0/u,
+    "the blind scansion pattern must occupy its frame without widening the page");
+  assert.match(html, /\.prosody-quiz-panel\{[^}]*left:50%;[^}]*transform:translateX\(-50%\);[^}]*width:100vw;[^}]*max-width:none/u,
+    "the game panel must break out of the editor's narrower content column");
+  assert.match(html, /@media\(max-width:480px\)\{[\s\S]*?\.prosody-quiz-panel\{[\s\S]*?width:100vw/u,
+    "the full-bleed game layout must remain full width on phones");
+  assert.match(html, /\.workspace\{[^}]*max-width:1120px/u,
+    "the poem editor layout must remain independent of the full-width game canvas");
+});
+
 test("the official meter catalogue is a section card in the unified sections grid", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
@@ -324,7 +342,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v580"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v581"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -376,7 +394,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-12-v580"));
+  assert.ok(sw.includes("anwar-shell-2026-12-12-v581"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -453,7 +471,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v580"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v581"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
