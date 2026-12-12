@@ -17,8 +17,10 @@ export const LINGUISTIC_SOURCE_CATALOG = Object.freeze([
     title: "شواهد شعرية تراثية — مجموعة الاختبار الأولية",
     kind: "public-domain-poetry",
     license: "public-domain-underlying-work",
+    sourceUrl: "https://uqu.edu.sa/en/App/Poetry/Poems/116516",
+    sourceVersion: "ديوان المتنبي بشرح أبي البقاء العكبري (التبيان)، الجزء الرابع",
     runtimeEligible: true,
-    attribution: "نسبة الشاهد إلى قائله مع إحالة موضع النص؛ لا تُنسخ شروح الطبعات الحديثة.",
+    attribution: "أبو الطيب المتنبي؛ ديوانه بشرح أبي البقاء العكبري، التبيان، ج 4، ص 119. استُخدم متن البيت التراثي فقط.",
     status: "pilot"
   },
   {
@@ -197,6 +199,9 @@ function buildWordEvidence(records) {
         next: normalizeArabicBase(sourceWords[i + 1] ?? ""),
         recordId: record.id,
         sourceId: record.sourceId,
+        sourceTitle: SOURCE_BY_ID.get(record.sourceId)?.title ?? record.sourceId,
+        sourceUrl: SOURCE_BY_ID.get(record.sourceId)?.sourceUrl ?? "",
+        attribution: SOURCE_BY_ID.get(record.sourceId)?.attribution ?? "",
         locator: record.locator
       };
       if (!index.has(base)) index.set(base, []);
@@ -236,6 +241,9 @@ export function createLinguisticLibrary({ records = [] } = {}) {
         word: candidateWords[i],
         recordId: match.recordId,
         sourceId: match.sourceId,
+        sourceTitle: match.sourceTitle,
+        sourceUrl: match.sourceUrl,
+        attribution: match.attribution,
         locator: match.locator,
         basis: contextMatch ? "attested-word-and-context" : "attested-word-form"
       });
@@ -284,6 +292,7 @@ export const LINGUISTIC_PILOT_WITNESSES = Object.freeze([
     id: "mutanabbi-ifaghamarta-sadr",
     kind: "witness",
     sourceId: PILOT_SOURCE.id,
+    sourceVersion: "ديوان المتنبي بشرح التبيان، ج 4",
     sourceText: "إذا غامرت في شرف مروم",
     vocalizedText: "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
     locator: { type: "printed-page", page: 119 },
