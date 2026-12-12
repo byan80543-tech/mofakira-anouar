@@ -9,6 +9,7 @@
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
 import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-phonetic-lexemes";
+import { PROSODY_FOOT_VOCALIZATIONS } from "./anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -722,16 +723,16 @@ export function scanHemistich(input, options = {}) {
 }
 // The ten classical feet and their canonical binary patterns.
 export const FOOT_CATALOG = Object.freeze({
-  faulun: { name: "فعولن", pattern: "11010", endingUnit: "sabab_khafif" },
-  failun: { name: "فاعلن", pattern: "10110", endingUnit: "watad_majmu" },
-  mafailun: { name: "مفاعيلن", pattern: "1101010", endingUnit: "sabab_khafif" },
-  mustafilun: { name: "مستفعلن", pattern: "1010110", endingUnit: "watad_majmu" },
-  mutafailun: { name: "متفاعلن", pattern: "1110110", endingUnit: "watad_majmu" },
-  mafaalatun: { name: "مفاعلتن", pattern: "1101110", endingUnit: "sabab_khafif" },
-  mafoolatu: { name: "مفعولاتُ", pattern: "1010101", endingUnit: "watad_mafruq" },
-  failatun: { name: "فاعلاتن", pattern: "1011010", endingUnit: "sabab_khafif" },
-  mustafeilun: { name: "مستفعِ لن", pattern: "1010110", endingUnit: "sabab_khafif" },
-  failatun_mafruq: { name: "فاعِ لاتن", pattern: "1011010", endingUnit: "sabab_khafif" }
+  faulun: { name: "فعولن", vocalized: PROSODY_FOOT_VOCALIZATIONS.faulun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.faulun.segmentation, pattern: "11010", endingUnit: "sabab_khafif" },
+  failun: { name: "فاعلن", vocalized: PROSODY_FOOT_VOCALIZATIONS.failun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.failun.segmentation, pattern: "10110", endingUnit: "watad_majmu" },
+  mafailun: { name: "مفاعيلن", vocalized: PROSODY_FOOT_VOCALIZATIONS.mafailun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mafailun.segmentation, pattern: "1101010", endingUnit: "sabab_khafif" },
+  mustafilun: { name: "مستفعلن", vocalized: PROSODY_FOOT_VOCALIZATIONS.mustafilun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mustafilun.segmentation, pattern: "1010110", endingUnit: "watad_majmu" },
+  mutafailun: { name: "متفاعلن", vocalized: PROSODY_FOOT_VOCALIZATIONS.mutafailun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mutafailun.segmentation, pattern: "1110110", endingUnit: "watad_majmu" },
+  mafaalatun: { name: "مفاعلتن", vocalized: PROSODY_FOOT_VOCALIZATIONS.mafaalatun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mafaalatun.segmentation, pattern: "1101110", endingUnit: "sabab_khafif" },
+  mafoolatu: { name: "مفعولاتُ", vocalized: PROSODY_FOOT_VOCALIZATIONS.mafoolatu.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mafoolatu.segmentation, pattern: "1010101", endingUnit: "watad_mafruq" },
+  failatun: { name: "فاعلاتن", vocalized: PROSODY_FOOT_VOCALIZATIONS.failatun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.failatun.segmentation, pattern: "1011010", endingUnit: "sabab_khafif" },
+  mustafeilun: { name: "مستفعِ لن", vocalized: PROSODY_FOOT_VOCALIZATIONS.mustafeilun.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.mustafeilun.segmentation, pattern: "1010110", endingUnit: "sabab_khafif" },
+  failatun_mafruq: { name: "فاعِ لاتن", vocalized: PROSODY_FOOT_VOCALIZATIONS.failatun_mafruq.vocalized, segmentation: PROSODY_FOOT_VOCALIZATIONS.failatun_mafruq.segmentation, pattern: "1011010", endingUnit: "sabab_khafif" }
 });
 
 // Canonical half-line forms are owned by isolated meter modules.
