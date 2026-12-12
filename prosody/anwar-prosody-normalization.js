@@ -257,7 +257,7 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "taha") {
     const taa = withDefaultVowel(clusters[0], FATHA);
     const haa = withDefaultVowel(clusters[1], FATHA);
-    return { id: "taha", source: word, text: renderClusters([...longCarrierAfter(taa), haa, longAlif()]) };
+    return { id: "taha", source: word, text: renderClusters([...longCarrierAfter(taa), ...longCarrierAfter(haa)]) };
   }
 
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "ar-rahman") {
