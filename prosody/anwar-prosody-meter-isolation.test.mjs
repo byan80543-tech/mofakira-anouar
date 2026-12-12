@@ -24,9 +24,9 @@ test("meter-owned rule tables do not contain another meter keys", () => {
 
 test("registry preserves existing public meter families and variant counts", () => {
   assert.equal(Object.keys(METER_RULE_LICENSES).length, 16);
-  assert.equal(Object.keys(METER_FORM_RULE_LICENSES).length, 12);
-  assert.equal(Object.keys(METER_RULE_EVIDENCE).length, 23);
-  assert.equal(METER_CATALOG.length, 25);
+  assert.equal(Object.keys(METER_FORM_RULE_LICENSES).length, 14);
+  assert.equal(Object.keys(METER_RULE_EVIDENCE).length, 24);
+  assert.equal(METER_CATALOG.length, 26);
   assert.equal(PROSODY_WITNESSES.length, 3);
 });
 

@@ -6,12 +6,12 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.11.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.12.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
   { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 80-82)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 54-56)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 54-56)", "الخفيف التام والمجزوء: الأعاريض والأضرب والتشعيث (ص 62-63)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -171,9 +171,28 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["meters", "positions", "zihafat", "ilal"],
     meterKey: "khafif",
     claim: "يعرض المصدر الخفيف التام على فاعلاتن مستفع لن فاعلاتن، ويجيز الخبن في فاعلاتن ومستفع لن في الحشو والعروض والضرب، ويذكر التشعيث في فاعلاتن بالضرب ويقل في الحشو والعروض، ويذكر الكف في فاعلاتن مع وصفه بالقبح والشذوذ، وينص على امتناع الطي في مستفع لن.",
-    scope: { form: "تام", hashw: { failatun: ["الخبن", "الكف"], mustafeilun: ["الخبن"] }, arud: { failatun: ["الخبن"], tashith: "في عروض البيت المصرع فقط" }, darb: { failatun: ["الخبن", "التشعيث"] }, prohibited: { mustafeilun: ["الطي"] }, rare: ["الكف في فاعلاتن"] },
+    scope: { form: "تام", hashw: { failatun: ["الخبن", "الكف", "التشعيث"], mustafeilun: ["الخبن"] }, arud: { failatun: ["الخبن", "الكف", "التشعيث"], tashith: "نادر، ويقيده القسطاس بسياق التصريع" }, darb: { failatun: ["الخبن", "الكف", "التشعيث"] }, prohibited: { mustafeilun: ["الطي", "الخبل"] }, rare: ["الكف في فاعلاتن قبيح شاذ", "التشعيث في الحشو والعروض نادر"] },
     sourceUrls: [ateeq],
     evidence: "باب الخفيف التام، شرح الزحافات والأعاريض والأضرب.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-khafif-full-and-majzu-cadences",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-pages", from: 62, to: 63, section: "البحر الخفيف" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "khafif",
+    claim: "يفصل المصدر ثلاثة أعاريض للخفيف وخمسة أضرب: عروض صحيحة تامة لها ضرب صحيح أو محذوف، وعروض محذوفة لها ضرب محذوف مثلها، وعروض مجزوءة صحيحة لها ضرب صحيح أو مخبون مقصور. ويذكر تشعيث الضرب الأول للعروض الأولى بحذف عين فاعلاتن إلى فالاتن المنقولة إلى مفعولن. كما ينقل صورة أبي العتاهية المجزوءة المخبونة المقصورة على سبيل الإضافة الخاصة، فلا تُعمم ضمن الصور القياسية.",
+    scope: {
+      forms: ["تام", "مجزوء"],
+      full: { arud: ["صحيحة", "محذوفة"], darb: ["صحيح", "محذوف"] },
+      majzu: { arud: ["صحيحة"], darb: ["صحيح", "مخبون مقصور"] },
+      tashith: { position: "darb", sourceForm: "العروض الأولى الصحيحة" },
+      exceptional: "الصورة المنسوبة إلى أبي العتاهية لا تُفعّل قاعدةً عامة."
+    },
+    sourceUrls: [ahda],
+    evidence: "باب البحر الخفيف، ص 62-63: صور الأعاريض والأضرب وتنبيه التشعيث وصورة أبي العتاهية.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },

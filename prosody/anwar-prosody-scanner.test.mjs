@@ -26,12 +26,15 @@ test("catalog covers sixteen classical meters and exposes distinct majzu forms i
           : item.key
   ));
   assert.equal(meterFamilies.size, 16);
-  assert.equal(METER_CATALOG.length, 25);
+  assert.equal(METER_CATALOG.length, 26);
   assert.equal(METER_CATALOG.find(item => item.key === "wafir-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "kamil-majzu")?.form, "مجزوء");
   assert.equal(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.form, "مجزوء");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "rajaz-majzu")?.feet, ["mustafilun", "mustafilun"]);
   assert.equal(METER_CATALOG.find(item => item.key === "basit-majzu")?.form, "مجزوء");
+  assert.equal(METER_CATALOG.find(item => item.key === "khafif")?.form, "تام");
+  assert.equal(METER_CATALOG.find(item => item.key === "khafif-majzu")?.form, "مجزوء");
+  assert.deepEqual(METER_CATALOG.find(item => item.key === "khafif-majzu")?.feet, ["failatun", "mustafeilun"]);
   assert.deepEqual(METER_CATALOG.find(item => item.key === "basit-majzu")?.feet, ["mustafilun", "failun", "mustafilun"]);
   assert.equal(METER_CATALOG.find(item => item.key === "ramal-majzu")?.form, "مجزوء");
   assert.deepEqual(METER_CATALOG.find(item => item.key === "ramal-majzu")?.feet, ["failatun", "failatun"]);
@@ -416,6 +419,86 @@ test("khafif rejects mu'aqaba violations at both adjacent boundaries and ignores
 });
 
 
+
+test("Khafif recognizes full and majzu templates with their sourced final forms", () => {
+  const a = FOOT_CATALOG.failatun.pattern;
+  const b = FOOT_CATALOG.mustafeilun.pattern;
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+  const khabnB = b.slice(0, 1) + b.slice(2);
+  const khabnMaqsurB = khabnB.slice(0, -2) + "0";
+  const kaffA = a.slice(0, -1);
+
+  const full = identifyMeters(scan(a + b + a), { meter: "khafif", role: "arud" });
+  assert.ok(full.candidates.some(candidate => candidate.key === "khafif"));
+
+  for (const role of ["arud", "darb"]) {
+    const sound = identifyMeters(scan(a + b), { meter: "khafif-majzu", role });
+    assert.ok(sound.candidates.some(candidate => candidate.key === "khafif-majzu"), role + " sound majzu");
+
+    const makhbun = identifyMeters(scan(a + khabnB), { meter: "khafif-majzu", role });
+    assert.ok(makhbun.candidates.some(candidate =>
+      candidate.key === "khafif-majzu"
+      && candidate.parses.some(parse => parse.feet.at(-1).rule === "الخبن")
+    ), role + " makhbun majzu");
+  }
+
+  const makhbunMaqsur = identifyMeters(scan(a + khabnMaqsurB), {
+    meter: "khafif-majzu", role: "darb"
+  });
+  assert.ok(makhbunMaqsur.candidates.some(candidate =>
+    candidate.key === "khafif-majzu"
+    && candidate.parses.some(parse => parse.feet.at(-1).rule === "الخبن والقصر")
+  ));
+
+  const maqsurInArud = identifyMeters(scan(a + khabnMaqsurB), {
+    meter: "khafif-majzu", role: "arud"
+  });
+  assert.equal(maqsurInArud.candidates.length, 0, "khabn-plus-qasr is a darb form, not an arud form");
+
+  const forbiddenMuAqaba = identifyMeters(scan(kaffA + khabnB), {
+    meter: "khafif-majzu", role: "arud"
+  });
+  assert.equal(forbiddenMuAqaba.candidates.length, 0);
+
+  const kaffB = b.slice(0, -1);
+  const permittedMiddleKaf = identifyMeters(scan(a + kaffB + a), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(permittedMiddleKaf.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet[1].rule === "الكف")
+  ), "middle Mustafeilun kaf is permitted when adjacent Fāʿilātun is not makhbūn");
+
+  const forbiddenKafBeforeFaulun = identifyMeters(scan(kaffA + khabnMaqsurB), {
+    meter: "khafif-majzu", role: "darb"
+  });
+  assert.equal(forbiddenKafBeforeFaulun.candidates.length, 0);
+
+  const tashithHashw = a.slice(0, 2) + a.slice(3);
+  const rareHashwTashith = identifyMeters(scan(tashithHashw + b + a), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(rareHashwTashith.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet[0].rule === "التشعيث")
+  ), "Ateeq's rare hashw tashith remains discoverable");
+
+  const rareKafArud = identifyMeters(scan(a + b + kaffA), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(rareKafArud.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet.at(-1).rule === "الكف")
+  ), "the rare but source-recorded kaf is not erased from arud");
+
+  const rareKafDarb = identifyMeters(scan(a + b + kaffA), {
+    meter: "khafif", role: "darb"
+  });
+  assert.ok(rareKafDarb.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet.at(-1).rule === "الكف")
+  ), "the rare but source-recorded kaf is not erased from darb");
+});
 
 test("full Basit changes only its first Mustafilun; the third foot stays salim in both halves", () => {
   const base = FOOT_CATALOG.mustafilun.pattern;
