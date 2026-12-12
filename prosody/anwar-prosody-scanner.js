@@ -135,9 +135,9 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
       && letters[0] === "ا"
       && letters[1] === "ل"
       && letters[2] === "ل"
-      && clusters[2].marks.includes("\\u0652")
+      && clusters[2].marks.includes("ْ")
       && letters[3] === "ا"
-      && clusters[3].marks.includes("\\u064E")
+      && clusters[3].marks.includes("َ")
       && letters[4] === "ا"
       && clusters[4].marks.length === 0
       && letters[5] === "ه") {
