@@ -157,12 +157,12 @@ test("an empty model output cannot silently become a successful unchanged propos
 
 
 test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
-  const referenceSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ";
-  const referenceAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ";
-  const sourceSadr = "إذَا غامرت في شرف مروم";
-  const sourceAjuz = "فلا تقنع بما دون النجوم";
-  const topSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٌ";
-  const topAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومُ";
+  const referenceSadr = "فَطَعْمُ المَوْتِ فِي أَمْرٍ صَغِيرٍ";
+  const referenceAjuz = "كَطَعْمِ المَوْتِ فِي أَمْرٍ عَظِيمِ";
+  const sourceSadr = "فطعم الموت في أمر صغير";
+  const sourceAjuz = "كطعم الموت في أمر عظيم";
+  const topSadr = "فَطَعْمُ المَوْتِ فِي أَمْرٍ صَغِيرٌ";
+  const topAjuz = "كَطَعْمِ المَوْتِ فِي أَمْرٍ عَظِيمُ";
   const result = await prepareVersesWithTashkeel(
     [[sourceSadr, sourceAjuz]],
     async () => ({
