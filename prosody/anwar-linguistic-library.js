@@ -125,14 +125,6 @@ export function tokenizeArabicWords(value) {
   return String(value ?? "").normalize("NFC").match(ARABIC_WORDS) ?? [];
 }
 
-function sourceFor(sourceId) {
-  const source = SOURCE_BY_ID.get(sourceId);
-  if (!source || !source.runtimeEligible) {
-    throw new TypeError("مصدر المكتبة غير معتمد للاستخدام التشغيلي.");
-  }
-  return source;
-}
-
 function validateLocator(locator) {
   if (!locator || typeof locator !== "object") return false;
   if (locator.type === "printed-page") return Number.isInteger(locator.page) && locator.page > 0;
@@ -223,8 +215,12 @@ export function createLinguisticLibrary({ records = [] } = {}) {
     const sourceWords = tokenizeArabicWords(sourceText);
     const evidence = [];
     let rawScore = 0;
+    if (candidateWords.length !== sourceWords.length) {
+      return { score: 0, evidence: [], matchedWords: 0, candidateWords: candidateWords.length };
+    }
     for (let i = 0; i < candidateWords.length; i += 1) {
       const base = normalizeArabicBase(candidateWords[i]);
+      if (base !== normalizeArabicBase(sourceWords[i])) continue;
       const attestations = index.get(base) ?? [];
       if (!attestations.length) continue;
       const vocalized = normalizeVocalizedWord(candidateWords[i]);
