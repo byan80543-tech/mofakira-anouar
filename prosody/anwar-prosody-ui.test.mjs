@@ -52,7 +52,8 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="live-ajuz-track"/u);
   assert.doesNotMatch(html, /id="prosody-game-toggle"/u);
   assert.match(html, /<section class="card prosody-quiz-panel" id="prosody-game" aria-label="ألعاب العروض">/u);
-  assert.match(html, /id="quiz-modes" class="prosody-quiz-modes"/u);
+  assert.match(html, /id="quiz-modes" class="prosody-game-groups"/u);
+  assert.match(html, /id="quiz-activities" class="prosody-game-activities"/u);
   assert.match(html, /id="quiz-special" class="prosody-game-special" hidden/u);
 
   assert.match(html, /id="broken-detector"/u);
@@ -136,7 +137,7 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
-  assert.doesNotMatch(game, /button\[data-game-group\]/u);
+  assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
 });
 
 test("small prosody symbols open an accessible enlarged focus view without changing their frame geometry", async () => {
@@ -349,7 +350,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v581"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v582"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -479,7 +480,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v581"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v582"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
