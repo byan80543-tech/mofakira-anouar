@@ -802,9 +802,9 @@
     .prosody-game-tab small{color:#87958c;font-size:.68rem;font-weight:600;line-height:1.5}
     .prosody-game-tab.is-active{border-color:#4b8d70;background:#edf5f0;color:#174f3b;box-shadow:inset 0 0 0 1px #4b8d70}
     .prosody-game-tab.is-active small{color:#547765}
-    .prosody-game-activities{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;padding:0 1px 7px;border-bottom:1px solid #edf1ee;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin}
+    .prosody-game-activities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));align-items:stretch;gap:7px;min-width:0;max-width:100%;padding:0 1px 7px;border-bottom:1px solid #edf1ee;box-sizing:border-box}
     .prosody-game-activities[hidden]{display:none!important}
-    .prosody-game-activity{flex:0 0 auto;min-height:38px;padding:7px 12px;border:1px solid #e0e9e3;border-radius:9px;background:#fff;color:#62786b;font:inherit;font-size:.74rem;font-weight:800;white-space:nowrap;cursor:pointer}
+    .prosody-game-activity{width:100%;min-width:0;min-height:38px;padding:7px 10px;border:1px solid #e0e9e3;border-radius:9px;background:#fff;color:#62786b;font:inherit;font-size:.74rem;font-weight:800;white-space:normal;overflow-wrap:anywhere;text-align:center;cursor:pointer}
     .prosody-game-activity.is-active{border-color:#8eb7a0;background:#f0f7f2;color:#20563e;box-shadow:inset 0 0 0 1px #c6dfcf}
     .prosody-game-tab:focus-visible,.prosody-game-activity:focus-visible{outline:3px solid rgba(40,135,103,.2);outline-offset:2px}
     .prosody-game-symbol[data-focus-ready="true"]{cursor:zoom-in}
@@ -821,7 +821,7 @@
     .prosody-symbol-focus-meaning{color:#254b39;font-size:1rem}
     .prosody-symbol-focus-note{max-width:28ch;margin:0;color:#718278;font-size:.8rem;line-height:1.8}
     @media(max-width:900px){.prosody-game-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:600px){.prosody-game-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prosody-game-tab{min-height:66px;padding:8px}.prosody-game-tab strong{font-size:.76rem}.prosody-game-tab small{font-size:.63rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 10px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
+    @media(max-width:600px){.prosody-game-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prosody-game-tab{min-height:66px;padding:8px}.prosody-game-tab strong{font-size:.76rem}.prosody-game-tab small{font-size:.63rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 8px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
 
   </style>
 </head>
