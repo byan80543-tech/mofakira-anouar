@@ -52,3 +52,5 @@ jobs:
           node --check anwar-prosody-engine.js
           node --check anwar-prosody-scanner.js
           node --check anwar-prosody-glossary.js
+          node --check anwar-prosody-meter-challenge.js
+          node --check anwar-prosody-quiz.js
