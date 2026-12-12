@@ -131,7 +131,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v567';
+const CACHE_NAME='anwar-shell-2026-12-12-v569';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -150,12 +150,14 @@ const SHELL_ASSETS=[
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261212-phonetic-lexemes',
+ './prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet',
  './prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes',
+ './prosody/anwar-prosody-foot-vocalization.js',
+ './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261212-phonetic-lexemes',
+ './prosody/anwar-prosody-ui.js?v=20261212-vocalized-feet',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-voices.js',
