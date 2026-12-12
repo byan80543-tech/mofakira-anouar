@@ -8,7 +8,7 @@
  */
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
-import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-normalization-dictionary";
+import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-allah-exact-form";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
