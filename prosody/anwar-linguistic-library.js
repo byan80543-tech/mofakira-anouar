@@ -44,9 +44,54 @@ export const LINGUISTIC_SOURCE_CATALOG = Object.freeze([
     status: "candidate-source-under-provenance-review"
   },
   {
-    id: "classical-grammar-books",
-    title: "مصادر النحو والصرف والإملاء التراثية",
-    kind: "grammar-morphology-orthography",
+    id: "nahw-alfiyya-ibn-malik",
+    title: "ألفية ابن مالك",
+    author: "ابن مالك",
+    kind: "classical-grammar",
+    license: "public-domain-text-edition-review-required",
+    runtimeEligible: false,
+    status: "awaiting-scan-and-edition-review"
+  },
+  {
+    id: "nahw-sharh-ibn-aqil",
+    title: "شرح ابن عقيل على ألفية ابن مالك",
+    author: "ابن عقيل",
+    kind: "classical-grammar",
+    license: "public-domain-text-edition-review-required",
+    runtimeEligible: false,
+    status: "awaiting-scan-and-edition-review"
+  },
+  {
+    id: "nahw-mughni-al-labib",
+    title: "مغني اللبيب عن كتب الأعاريب",
+    author: "ابن هشام الأنصاري",
+    kind: "classical-grammar",
+    license: "public-domain-text-edition-review-required",
+    runtimeEligible: false,
+    status: "awaiting-scan-and-edition-review"
+  },
+  {
+    id: "sarf-shadha-al-arf",
+    title: "شذا العرف في فن الصرف",
+    author: "أحمد الحملاوي",
+    kind: "classical-morphology",
+    license: "public-domain-text-edition-review-required",
+    runtimeEligible: false,
+    status: "awaiting-scan-and-edition-review"
+  },
+  {
+    id: "lexicon-lisan-al-arab",
+    title: "لسان العرب",
+    author: "ابن منظور",
+    kind: "classical-lexicon",
+    license: "public-domain-text-edition-review-required",
+    runtimeEligible: false,
+    status: "awaiting-scan-and-edition-review"
+  },
+  {
+    id: "classical-orthography-books",
+    title: "مصادر الإملاء والرسم العربي",
+    kind: "orthography",
     license: "per-title-review-required",
     runtimeEligible: false,
     status: "awaiting-title-and-edition-review"
@@ -96,6 +141,10 @@ function validateLocator(locator) {
       && locator.from > 0 && locator.to >= locator.from;
   }
   if (locator.type === "poem-id") return typeof locator.id === "string" && locator.id.trim().length > 0;
+  if (locator.type === "dataset-record") {
+    return typeof locator.id === "string" && locator.id.trim().length > 0
+      && typeof locator.version === "string" && locator.version.trim().length > 0;
+  }
   return false;
 }
 
@@ -107,6 +156,8 @@ export function validateLinguisticPackage(pkg) {
   const source = SOURCE_BY_ID.get(pkg?.source?.id);
   if (!source || !source.runtimeEligible) errors.push("مصدر الحزمة غير معتمد للتشغيل.");
   if (source && pkg?.source?.license !== source.license) errors.push("ترخيص الحزمة لا يطابق سجل المصدر.");
+  if (!pkg?.id || typeof pkg.id !== "string") errors.push("معرّف حزمة المكتبة مفقود.");
+  if (!pkg?.source?.version || typeof pkg.source.version !== "string") errors.push("إصدار المصدر غير موثق.");
   if (source && (!pkg?.source?.attribution || pkg.source.attribution.trim().length < 8)) {
     errors.push("بيان الإسناد إلى المصدر ناقص.");
   }
@@ -331,8 +382,21 @@ export async function importLinguisticPackage(pkg) {
 }
 
 export async function rankTashkeelCandidates(candidates, sourceText) {
-  const library = await getDefaultLinguisticLibrary();
-  return library.rankCandidates(candidates, sourceText);
+  try {
+    const library = await getDefaultLinguisticLibrary();
+    return library.rankCandidates(candidates, sourceText);
+  } catch {
+    // A damaged/unavailable local evidence store must never disable the
+    // existing private diacritizer or block a poet from seeing its candidates.
+    return (Array.isArray(candidates) ? candidates : []).map((candidate, index) => ({
+      ...candidate,
+      modelScore: Number.isFinite(Number(candidate?.score)) ? Number(candidate.score) : 0,
+      linguisticScore: 0,
+      linguisticEvidence: [],
+      matchedWords: 0,
+      originalRank: index + 1
+    }));
+  }
 }
 
 export function resetLinguisticLibraryForTests() {
