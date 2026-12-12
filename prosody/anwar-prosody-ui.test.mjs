@@ -280,7 +280,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v567"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v568"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -401,14 +401,17 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261212-phonetic-lexemes"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261212-phonetic-lexemes"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261212-vocalized-feet"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
+  assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("anwar-shell-2026-12-12-v567"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-phonetic-lexemes"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"));
 });
 
