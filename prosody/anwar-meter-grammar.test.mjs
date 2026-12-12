@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_STUDY_ENTRIES } from "./anwar-prosody-study-ledger.js";
+import { METER_RUNTIME as KHAFIF_RUNTIME } from "./meters/khafif.js";
 import {
   METER_RULE_LICENSES,
   METER_FORM_POLICIES,
@@ -108,6 +109,53 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الكف", "الخبن")), false);
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("الكف", "سالمة", "الخبن")), true);
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
+});
+
+test("Khafif licenses distinguish full endings from the independent majzu form", () => {
+  assert.ok(getMeterRuleLicense("khafif", "arud", "failatun", "الحذف"));
+  assert.ok(getMeterRuleLicense("khafif", "darb", "failatun", "الحذف"));
+  assert.ok(getMeterRuleLicense("khafif", "darb", "failatun", "التشعيث"));
+  assert.equal(getMeterRuleLicense("khafif", "arud", "failatun", "التشعيث").status, "source-attested-needs-half-line-context");
+  assert.equal(getMeterRuleLicense("khafif", "hashw", "failatun", "الشكل"), null);
+
+  assert.ok(getMeterRuleLicense("khafif-majzu", "hashw", "failatun", "الكف"));
+  assert.ok(getMeterRuleLicense("khafif-majzu", "arud", "mustafeilun", "الخبن"));
+  assert.ok(getMeterRuleLicense("khafif-majzu", "darb", "mustafeilun", "الخبن والقصر"));
+  assert.equal(getMeterRuleLicense("khafif-majzu", "arud", "mustafeilun", "الكف"), null);
+  assert.equal(getMeterRuleLicense("khafif-majzu", "darb", "mustafeilun", "الطي"), null);
+  assert.equal(getMeterCadenceMatrixEntry("khafif-majzu", "مجزوء").length, 1);
+  assert.equal(KHAFIF_RUNTIME.keys.includes("khafif-majzu"), true);
+});
+
+test("Khafif cadence compatibility binds deleted arud and majzu endings", () => {
+  const parse = rule => ({ feet: [{ footKey: "failatun", rule }] });
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif", arudParse: parse("الحذف"), darbParse: parse("سالمة"), options: {}
+  }), false);
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif", arudParse: parse("الحذف"), darbParse: parse("الحذف"), options: {}
+  }), true);
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif", arudParse: parse("التشعيث"), darbParse: parse("سالمة"), options: {}
+  }), false);
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif", arudParse: parse("التشعيث"), darbParse: parse("سالمة"),
+    options: { allowKhafifTasri: true }
+  }), true);
+
+  const majzuParse = rule => ({ feet: [{ footKey: "mustafeilun", rule }] });
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif-majzu", arudParse: majzuParse("سالمة"),
+    darbParse: majzuParse("الخبن والقصر"), options: {}
+  }), true);
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif-majzu", arudParse: majzuParse("الخبن"),
+    darbParse: majzuParse("الخبن"), options: {}
+  }), true);
+  assert.equal(KHAFIF_RUNTIME.areCadenceParsesCompatible({
+    meterKey: "khafif-majzu", arudParse: majzuParse("الخبن"),
+    darbParse: majzuParse("الخبن والقصر"), options: {}
+  }), false);
 });
 
 test("Ramal mu'aqaba forbids kaf/shakl before explicit or compound khabn in adjacent feet", () => {
