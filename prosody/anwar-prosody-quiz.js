@@ -122,7 +122,7 @@ function mountProsodyQuiz() {
     return {
       open(cell) {
         const symbol = String(cell.textContent || "").trim();
-        returnFocus = cell;
+        returnFocus = cell.closest("button, a, [role='button']") || cell;
         glyph.textContent = symbol || "؟";
         glyph.className = "prosody-symbol-focus-glyph " +
           (symbol === "/" ? "is-moving" : symbol === "0" ? "is-still" : "is-unknown");
