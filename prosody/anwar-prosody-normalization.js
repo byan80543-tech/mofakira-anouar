@@ -107,9 +107,18 @@ function longAlif() {
   return { letter: "ا", marks: [] };
 }
 
+const ALLAH_EXACT_ARUDI_FORM = "اللْاَاهُ";
+
 function normalizeAllahWord(word, wordIndex, previousWord) {
   const clusters = splitClusters(word);
   const letters = lettersOf(clusters);
+  if (letters === "الله") {
+    return {
+      text: ALLAH_EXACT_ARUDI_FORM,
+      id: "allah",
+      source: word
+    };
+  }
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id !== "allah") return null;
   let prefix = [];
   let geminatedIndex = -1;

@@ -8,7 +8,7 @@
  */
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
-import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-normalization-dictionary";
+import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-allah-exact-form";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -126,10 +126,31 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   let haaIndex = -1;
   let initialMode = "none";
   let prefixIsLām = false;
+  let exactArudiForm = false;
+
+  // The exact teacher-supplied form: اللْاَاهُ
+  // The first written lām is assimilated and silent; the next lām is sakin,
+  // followed by a fatha-bearing alif, a long alif, and the moving hā'.
+  if (letters.length === 6
+      && letters[0] === "ا"
+      && letters[1] === "ل"
+      && letters[2] === "ل"
+      && clusters[2].marks.includes("ْ")
+      && letters[3] === "ا"
+      && clusters[3].marks.includes("َ")
+      && letters[4] === "ا"
+      && clusters[4].marks.length === 0
+      && letters[5] === "ه") {
+    initialMode = "wasl";
+    haaIndex = 5;
+    exactArudiForm = true;
+  }
 
   // Canonical Allah: ا + ل + ل + ه. The long ā is written with dagger alif
   // and may be absent from plain text; the word itself licenses that madd.
-  if ((letters[0] === "ا" || letters[0] === "ٱ")
+  if (exactArudiForm) {
+    // The exact user-supplied form above already defines all lexical positions.
+  } else if ((letters[0] === "ا" || letters[0] === "ٱ")
       && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
     initialMode = "wasl";
     haaIndex = 3;
@@ -202,11 +223,17 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
     trace.push({ bit: null, letter: clusters[0].letter, reason: "allah-hamzat-wasl-dropped", wordIndex });
   }
 
-  // In Allah the article's lām assimilates into the following lām. In
-  // عروض writing it is لْلَا: one still lām, one moving lām, then long ā.
-  emit("0", "ل", "allah-lam-shadda-first");
-  emit("1", "ل", "allah-lam-shadda-second");
-  emit("0", "ا", "allah-dagger-alif");
+  if (exactArudiForm) {
+    emit("0", "ل", "allah-exact-form-lam-sukun");
+    emit("1", "ا", "allah-exact-form-fatha-alif");
+    emit("0", "ا", "allah-exact-form-long-alif");
+  } else {
+    // Legacy lexical forms remain supported for attached and explicitly
+    // different spellings; the standalone spelling above is handled exactly.
+    emit("0", "ل", "allah-lam-shadda-first");
+    emit("1", "ل", "allah-lam-shadda-second");
+    emit("0", "ا", "allah-dagger-alif");
+  }
   events.push({
     type: "allah-lexical-assimilation",
     wordIndex,

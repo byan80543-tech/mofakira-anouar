@@ -49,6 +49,21 @@ function splitGraphemes(word) {
 function getAllahScansionRoles(clusters) {
   const letters = clusters.map(cluster => cluster.letter);
 
+  // Exact canonical writing supplied for this lexical exception:
+  // اللْاَاهُ. Only the first article lām is silent in the visible sequence.
+  if (letters.length === 6
+      && letters[0] === "ا"
+      && letters[1] === "ل"
+      && letters[2] === "ل"
+      && clusters[2].marks.includes("ْ")
+      && letters[3] === "ا"
+      && clusters[3].marks.includes("َ")
+      && letters[4] === "ا"
+      && clusters[4].marks.length === 0
+      && letters[5] === "ه") {
+    return { assimilatedLamIndex: 1, exactAllahForm: true };
+  }
+
   // Standalone Allah: the article lām is assimilated into the following
   // geminated lām. The geminated lām carries both 0/ units without a typed
   // fatḥa, ḍamma, kasra, or even an explicit shadda.
