@@ -36,13 +36,29 @@ export function calculateProsodySymbolFitScale(
   return Math.max(floor, Math.min(1, available / requiredWidth));
 }
 
+function getConstrainedAncestorWidth(row) {
+  let ancestor = row.parentElement;
+  while (ancestor) {
+    const style = getComputedStyle(ancestor);
+    if (/^(auto|scroll|hidden|clip)$/u.test(style.overflowX)) {
+      const padding = (Number.parseFloat(style.paddingLeft) || 0)
+        + (Number.parseFloat(style.paddingRight) || 0);
+      const width = Math.max(0, ancestor.clientWidth - padding);
+      if (width > 0) return width;
+    }
+    ancestor = ancestor.parentElement;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
 function observeResponsiveSymbolRow(row) {
   row.setAttribute("data-prosody-symbol-fit", "pending");
   if (typeof ResizeObserver !== "function") return;
 
   const observer = new ResizeObserver(entries => {
     const entry = entries.find(item => item.target === row);
-    const availableWidth = Number(entry?.contentRect?.width || 0);
+    const measuredWidth = Number(entry?.contentRect?.width || 0);
+    const availableWidth = Math.min(measuredWidth, getConstrainedAncestorWidth(row));
     if (availableWidth <= 0) return;
 
     const cells = Array.from(row.children).filter(cell =>
