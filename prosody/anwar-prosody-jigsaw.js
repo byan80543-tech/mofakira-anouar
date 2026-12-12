@@ -389,7 +389,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       + (selected ? " is-selected" : ""));
     button.type = "button";
     button.dataset.pieceId = piece.id;
-    button.draggable = !disabled;
+    button.draggable = !disabled && typeof PointerEvent === "undefined";
     button.disabled = disabled;
     button.setAttribute("aria-pressed", selected ? "true" : "false");
     const visiblePattern = formatJigsawPatternForArabic(piece.pattern);
@@ -471,6 +471,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       board.append(row);
     }
     card.append(board);
+
+    const interactionHint = createElement("p", "jigsaw-interaction-hint",
+      "طريقة النقل: انقر قطعة ثم اختر الخانة، أو اسحب القطعة مباشرة إلى موضعها. انقر القطعة المحددة مرة أخرى لإلغاء الاختيار.");
+    card.append(interactionHint);
 
     const trayHeading = createElement("div", "jigsaw-tray-heading");
     trayHeading.append(
@@ -622,23 +626,28 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       return;
     }
 
-    // Physical pointer input is handled by drag-and-drop. Keep click placement
-    // only for keyboard activation (detail === 0) as an accessible fallback.
-    if (event.detail !== 0) return;
     const slot = target.closest("[data-slot-index]");
     const piece = target.closest("[data-piece-id]");
+
+    // Touch and keyboard both use the same dependable select-then-place path.
+    // A selected piece can fill an empty slot or replace the piece in an occupied slot.
     if (piece && slot) {
-      if (puzzle.selectedId) placeSelected(level, Number(slot.dataset.slotIndex));
-      else {
-        puzzle.selectedId = piece.dataset.pieceId;
-        setFeedback(key, "اختر موضعًا آخر لنقل القطعة، أو قطعة استبدال لإصلاح اللوحة.");
+      if (puzzle.selectedId && puzzle.selectedId !== piece.dataset.pieceId) {
+        placeSelected(level, Number(slot.dataset.slotIndex));
+      } else {
+        puzzle.selectedId = puzzle.selectedId === piece.dataset.pieceId ? null : piece.dataset.pieceId;
+        setFeedback(key, puzzle.selectedId
+          ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
+          : "أُلغيت إشارة القطعة.");
       }
       renderOne(key);
       return;
     }
     if (piece) {
       puzzle.selectedId = puzzle.selectedId === piece.dataset.pieceId ? null : piece.dataset.pieceId;
-      setFeedback(key, puzzle.selectedId ? "اختر موضع التفعيلة التي تريد استبدالها." : "أُلغيت إشارة القطعة.");
+      setFeedback(key, puzzle.selectedId
+        ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
+        : "أُلغيت إشارة القطعة.");
       renderOne(key);
       return;
     }
@@ -662,6 +671,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
   nodes["jigsaw-levels"].addEventListener("pointerdown", event => {
     if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+    // Touch and stylus use tap-to-place, avoiding browser scroll/drag conflicts.
+    if (event.pointerType !== "mouse") return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest("[data-action]")) return;
     const piece = target.closest("[data-piece-id]");
