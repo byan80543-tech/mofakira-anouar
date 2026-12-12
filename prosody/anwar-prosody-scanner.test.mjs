@@ -1352,3 +1352,21 @@ test("التطبيع لا يمدد الكلمات خارج مفردات القا
   assert.equal(ordinaryVocalized.ready, true, JSON.stringify(ordinaryVocalized.issues));
   assert.equal(ordinaryVocalized.pattern, "01");
 });
+
+
+test("القاموس لا يكرر الألف إذا كانت الألف الخنجرية مكتوبة بالفعل", () => {
+  const cases = [
+    ["هٰذا", "هَٰذَا", "1010"],
+    ["هٰذه", "هَٰذِهِ", "1011"],
+    ["ذٰلك", "ذَٰلِكَ", "1011"],
+    ["طٰه", "طَٰهَا", "1010"],
+    ["هٰؤلاء", "هَٰؤُلَاءِ", "101101"]
+  ];
+  for (const [source, normalized, expected] of cases) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, normalized, source);
+    assert.equal(analysis.pattern, expected, source);
+    assert.equal(analysis.trace.filter(unit => unit.reason === "long-vowel").length, 0, source);
+  }
+});
