@@ -1,4 +1,4 @@
-/* v577 keeps long poem text and scansion symbols inside fixed page bounds and repairs the poem input markup.
+/* v578 adds the in-game prosody glossary to the offline shell; v577 keeps long poem text and scansion symbols inside fixed page bounds and repairs the poem input markup.
  * v573 adds the independent linguistic evidence library to local tashkeel candidate ranking.
  * v570 filters incomplete tashkeel tags and selects the highest-ranked complete local reading.
  * v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
@@ -134,7 +134,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v577';
+const CACHE_NAME='anwar-shell-2026-12-12-v578';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -146,6 +146,8 @@ const SHELL_ASSETS=[
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
+ './prosody/anwar-prosody-quiz.js?v=20261212-glossary-game',
+ './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-symbols.js',
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
