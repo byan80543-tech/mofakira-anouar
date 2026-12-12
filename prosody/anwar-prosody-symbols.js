@@ -66,7 +66,10 @@ function observeResponsivePatternText(node) {
     const availableWidth = Number(entry?.contentRect?.width || 0);
     if (availableWidth <= 0) return;
 
-    const baseFontSize = Number.parseFloat(getComputedStyle(node).fontSize) || 16;
+    if (!node.dataset.basePatternFontSize) {
+      node.dataset.basePatternFontSize = String(Number.parseFloat(getComputedStyle(node).fontSize) || 16);
+    }
+    const baseFontSize = Number(node.dataset.basePatternFontSize) || 16;
     const size = calculateProsodyPatternFontSize(
       availableWidth,
       Array.from(node.textContent || "").length,
