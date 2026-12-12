@@ -38,15 +38,15 @@ export const METER_DATA = Object.freeze({
   ruleLicenses: Object.freeze({
     khafif: {
       hashw: {
-        failatun: ["الخبن", "الكف"],
+        failatun: ["الخبن", "الكف", "التشعيث"],
         mustafeilun: ["الخبن", "الكف"]
       }
     }
   }),
   formRuleLicenses: Object.freeze({
     khafif: {
-      arud: { failatun: ["الخبن", "الحذف", "التشعيث"] },
-      darb: { failatun: ["الخبن", "الحذف", "التشعيث"] }
+      arud: { failatun: ["الخبن", "الكف", "الحذف", "التشعيث"] },
+      darb: { failatun: ["الخبن", "الكف", "الحذف", "التشعيث"] }
     },
     "khafif-majzu": {
       hashw: { failatun: ["الخبن", "الكف"] },
@@ -64,8 +64,8 @@ export const METER_DATA = Object.freeze({
   }),
   requiredFootRules: Object.freeze({
     khafif: {
-      arud: { failatun: ["سالمة", "الخبن", "الحذف"] },
-      darb: { failatun: ["سالمة", "الخبن", "الحذف", "التشعيث"] }
+      arud: { failatun: ["سالمة", "الخبن", "الكف", "الحذف"] },
+      darb: { failatun: ["سالمة", "الخبن", "الكف", "الحذف", "التشعيث"] }
     },
     "khafif-majzu": {
       arud: { mustafeilun: ["سالمة", "الخبن"] },
@@ -77,7 +77,8 @@ export const METER_DATA = Object.freeze({
       hashw: {
         failatun: {
           "الخبن": ["ateeq-khafif-full-forms-p99-100"],
-          "الكف": ["ateeq-khafif-full-forms-p99-100"]
+          "الكف": ["ateeq-khafif-full-forms-p99-100"],
+          "التشعيث": ["ateeq-khafif-full-forms-p99-100"]
         },
         mustafeilun: {
           "الخبن": ["ateeq-khafif-full-forms-p99-100"],
@@ -87,15 +88,17 @@ export const METER_DATA = Object.freeze({
       arud: {
         failatun: {
           "الخبن": ["ateeq-khafif-full-forms-p99-100"],
-          "الحذف": ["ateeq-khafif-full-forms-p99-100"],
-          "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"]
+          "الكف": ["ateeq-khafif-full-forms-p99-100"],
+          "الحذف": ["ahda-khafif-full-and-majzu-cadences", "ateeq-khafif-full-forms-p99-100"],
+          "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun", "ahda-khafif-full-and-majzu-cadences"]
         }
       },
       darb: {
         failatun: {
           "الخبن": ["ateeq-khafif-full-forms-p99-100"],
-          "الحذف": ["ateeq-khafif-full-forms-p99-100"],
-          "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun"]
+          "الكف": ["ateeq-khafif-full-forms-p99-100"],
+          "الحذف": ["ahda-khafif-full-and-majzu-cadences", "ateeq-khafif-full-forms-p99-100"],
+          "التشعيث": ["qistas-khafif-no-tayy-in-mustafeilun", "ahda-khafif-full-and-majzu-cadences"]
         }
       }
     },
@@ -176,6 +179,7 @@ export const METER_DATA = Object.freeze({
       sourceStatus: "source-attested-pending-scan-cross-check",
       evidenceIds: [
         "ateeq-khafif-full-forms-p99-100",
+        "ahda-khafif-full-and-majzu-cadences",
         "ateeq-khafif-majzu-p102",
         "qistas-khafif-no-tayy-in-mustafeilun",
         "ahda-khafif-muaqaba-between-middle-and-final"
@@ -185,18 +189,20 @@ export const METER_DATA = Object.freeze({
           [
             cadence("صحيحة", "فاعلاتن"),
             cadence("مخبونة", "فعلاتن", "الخبن"),
+            cadence("مكفوفة نادرة", "فاعلاتُ", "الكف"),
             cadence("مشعثة في تصريع المطلع", "فالاتن (مفعولن)", "التشعيث", "first-verse-only")
           ],
           [
             cadence("صحيح", "فاعلاتن"),
             cadence("مخبون", "فعلاتن", "الخبن"),
             cadence("محذوف", "فاعلن", "الحذف"),
+            cadence("مكفوف", "فاعلاتُ", "الكف"),
             cadence("مشعث", "فالاتن (مفعولن)", "التشعيث")
           ],
           [
             "الحذف في العروض يقتضي الحذف في الضرب.",
-            "تشعيث العروض مشروط بتصريع المطلع؛ أما تشعيث الضرب فمذكور في مصدر الخفيف.",
-            "الخبن في فاعلاتن ومستفعِ لن، والكف في فاعلاتن قبيح أو نادر، والمعاقبة تمنع اجتماع الحذفين المتجاورين."
+            "التشعيث يقع في الضرب، ويقل في الحشو والعروض؛ ولا يفعّل في العروض إلا مع التصريع الموثق عند اختلاف المصادر.",
+            "الكف في فاعلاتن قبيح شاذ، والتشعيث في الحشو نادر؛ والمعاقبة تمنع اجتماع الحذفين المتجاورين."
           ]),
         cadenceForm("تام",
           [cadence("محذوفة", "فاعلن", "الحذف")],
@@ -243,6 +249,11 @@ export const METER_RUNTIME = createMeterRuntime(["khafif", "khafif-majzu"], {
   },
   addPreCompoundVariants({ meterKey, footKey, position, count, role, base, options }, add, helpers) {
     if (meterKey === "khafif" && footKey === "failatun"
+        && position !== count - 1) {
+      const rareTashith = base.slice(0, 2) + base.slice(3);
+      add(rareTashith, "التشعيث", "فالاتن (مفعولن)");
+    }
+    if (meterKey === "khafif" && footKey === "failatun"
         && position === count - 1 && (role === "arud" || role === "darb")) {
       add(base.slice(0, -2), "الحذف", "فاعلن");
     }
@@ -267,7 +278,7 @@ export const METER_RUNTIME = createMeterRuntime(["khafif", "khafif-majzu"], {
   filterVariants({ meterKey, location, variants, options }) {
     if (meterKey === "khafif" && location === "arud" && options.allowKhafifTasri === true) {
       return variants.filter(variant =>
-        ["سالمة", "الخبن", "الحذف", "التشعيث"].includes(variant.rule)
+        ["سالمة", "الخبن", "الكف", "الحذف", "التشعيث"].includes(variant.rule)
       );
     }
     return null;
@@ -278,8 +289,8 @@ export const METER_RUNTIME = createMeterRuntime(["khafif", "khafif-majzu"], {
     if (meterKey === "khafif") {
       if (arudRule === "الحذف") return darbRule === "الحذف";
       if (arudRule === "التشعيث") return options.allowKhafifTasri === true;
-      return ["سالمة", "الخبن"].includes(arudRule)
-        && ["سالمة", "الخبن", "الحذف", "التشعيث"].includes(darbRule);
+      return ["سالمة", "الخبن", "الكف"].includes(arudRule)
+        && ["سالمة", "الخبن", "الكف", "الحذف", "التشعيث"].includes(darbRule);
     }
     if (meterKey === "khafif-majzu") {
       if (arudRule === "سالمة") return ["سالمة", "الخبن والقصر"].includes(darbRule);
