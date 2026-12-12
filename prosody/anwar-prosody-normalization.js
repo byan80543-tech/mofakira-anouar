@@ -250,6 +250,7 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     const lam = withDefaultVowel(clusters[0], FATHA);
     const kaf = withDefaultVowel(clusters[1], KASRA);
     const noon = cloneCluster(clusters[2]);
+    if (!hasCaseMark(noon) && !noon.marks.includes(SHADDA)) noon.marks.push(SUKUN);
     return { id: "lakin", source: word, text: renderClusters([lam, longAlif(), kaf, noon]) };
   }
 
