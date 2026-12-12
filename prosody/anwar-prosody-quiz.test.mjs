@@ -54,12 +54,12 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
 test("تجميع الألعاب يعرض الأنماط الإحدى عشرة مرة واحدة ويحافظ على استقلالها", () => {
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","practice"]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","verses","assessment"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
   assert.equal(groupedModes.length, 11);
   assert.equal(new Set(groupedModes).size, 11);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,3]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,1,2]);
 });
 
 test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
@@ -161,7 +161,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.doesNotMatch(html, /id="quiz-close"/u);
   assert.match(html, /\.meter-identify-pattern[\s\S]*?overflow-x:auto/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261212-meter-identify/u);
+  assert.match(html, /20261212-grouped-game-stations-focus-symbols/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -183,7 +183,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261212-meter-identify/u);
+  assert.match(html, /20261212-grouped-game-stations-focus-symbols/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
@@ -344,7 +344,9 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
-  assert.match(source,/button\.dataset\.mode===state\.mode/u);
+  assert.match(source,/function activateMode\(modeId\)/u);
+  assert.match(source,/button\.dataset\.gameGroup/u);
+  assert.match(source,/function renderActivities\(\)/u);
   assert.match(source,/function renderMeterIdentify\(\)/u);
   assert.match(source,/createProsodyMeterChallengeDeck\(/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
