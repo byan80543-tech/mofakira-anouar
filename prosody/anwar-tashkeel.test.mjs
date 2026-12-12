@@ -92,6 +92,15 @@ test("the decoder leaves yā' unmarked only when a preceding kasra licenses it a
   assert.equal(scan.pattern, "11010");
 });
 
+test("explicit poet-supplied fatha also licenses an unmarked long alif", () => {
+  const prepared = prepareTashkeelInput("بَا ت");
+  const logits = new Float32Array(prepared.characters.length * 16).fill(-12);
+  logits[16] = 12;
+  logits[3 * 16 + 2] = 12;
+  const candidate = buildTashkeelCandidates(prepared, logits, { limit: 1 })[0];
+  assert.equal(candidate.text, "بَا تَ");
+});
+
 test("the decoder preserves an unmarked long alif after a fatha", () => {
   const prepared = prepareTashkeelInput("با");
   const logits = new Float32Array(prepared.characters.length * 16).fill(-12);
