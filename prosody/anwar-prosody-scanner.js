@@ -324,7 +324,15 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
   const hasInitialAl = clusters[0]?.letter === "ا" && clusters[1]?.letter === "ل";
   const hasPrefixedWasl = ["و", "ف", "ب", "ك"].includes(clusters[0]?.letter)
     && clusters[1]?.letter === "ا"
-    && clusters[1]?.marks.length === 0;
+    && clusters[1]?.marks.length === 0
+    // Do not mistake ordinary «فَا...» words (e.g. فَاعِلُنْ) for a
+    // conjunction/preposition followed by hamzat al-wasl. The next consonant
+    // must show a recognizable wasl onset: article lām, sukun, or shadda.
+    && (
+      clusters[2]?.letter === "ل"
+      || clusters[2]?.marks.includes("\u0652")
+      || clusters[2]?.marks.includes("\u0651")
+    );
 
   // A prefixed conjunction/preposition is pronounced, while the following
   // hamzat al-wasl is dropped in connected speech (e.g. وَالشَّمْس، بِالْقَمَر،
