@@ -169,7 +169,10 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           .filter(Boolean);
         // Linguistic evidence may reorder model alternatives, but it never
         // creates a reading and never consults the meter to decide grammar.
-        const linguisticallyRanked = await rankTashkeelCandidates(validatedCandidates, original);
+        const rankCandidates = typeof options.rankCandidates === "function"
+          ? options.rankCandidates
+          : rankTashkeelCandidates;
+        const linguisticallyRanked = await rankCandidates(validatedCandidates, original);
         candidateSets[side] = linguisticallyRanked.map((candidate, candidateIndex) => ({
           ...candidate,
           rank: candidateIndex + 1
