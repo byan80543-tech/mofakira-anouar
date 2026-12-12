@@ -22,6 +22,12 @@ test("all canonical prosodic feet carry complete vocalization and preserve their
   }
 });
 
+test("fa'ilun keeps its long alif instead of being mistaken for prefixed hamzat al-wasl", () => {
+  const scan = scanHemistich("فَاعِلُنْ", { pauseAtEnd: false });
+  assert.equal(scan.ready, true, JSON.stringify(scan.issues));
+  assert.equal(scan.pattern, "10110");
+});
+
 test("every meter form in the sixteen-family catalog resolves every foot to its vocalized reference", () => {
   assert.equal(PROSODY_METER_FOOT_TEMPLATES.length, METER_CATALOG.length);
   const families = new Set(METER_CATALOG.map(meter =>
