@@ -262,22 +262,27 @@
     .jigsaw-refresh{font-size:1rem}
     .jigsaw-toggle-value{display:block;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
     .jigsaw-complete-mark{justify-self:start;padding:4px 8px;border-radius:20px;background:#edf7ef;color:#2d6948;font-size:.7rem;font-weight:850}
-    .jigsaw-work-frame{display:grid;grid-template-rows:minmax(250px,1.08fr) minmax(220px,.92fr);gap:8px;min-height:490px;max-height:620px}
-    .jigsaw-board{display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);gap:6px;min-height:0;overflow:hidden;padding:8px;border:1px solid #e6ece7;border-radius:12px;background:#f8fbf9}
+    .jigsaw-work-frame{display:grid;grid-template-rows:minmax(390px,1.2fr) minmax(210px,.8fr);gap:8px;min-height:620px;max-height:780px}
+    .jigsaw-board{display:grid;grid-template-rows:auto repeat(2,minmax(0,1fr));gap:8px;min-height:390px;overflow:visible;padding:9px;border:1px solid #e6ece7;border-radius:12px;background:#f8fbf9}
     .jigsaw-board-heading{display:grid;gap:2px}
     .jigsaw-board-title{color:#315b48;font-size:.78rem}
     .jigsaw-board-instruction{color:#75867d;font-size:.64rem;line-height:1.45}
-    .jigsaw-board-row{display:grid;grid-template-rows:auto minmax(0,1fr);gap:3px;min-width:0;min-height:0}
-    .jigsaw-side-label{color:#8a7445;font-size:.65rem;font-weight:850}
-    .jigsaw-board-track{display:grid;grid-template-columns:repeat(var(--feet-count,3),minmax(0,1fr));gap:4px;min-width:0;min-height:0;direction:rtl}
-    .jigsaw-foot-answer{display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);gap:3px;min-width:0;min-height:0;padding:4px;border:1px solid #e1eae5;border-radius:8px;background:#fff}
-    .jigsaw-foot-position{color:#8a7445;font-size:.56rem;font-weight:850}
-    .jigsaw-answer-token{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:0;padding:2px;border:1px dashed #bdcfc3;border-radius:6px;background:#fff}
-    .jigsaw-answer-token.is-filled{border:1px solid #a7c7ae;background:#eff7f0;color:#2e6745}
-    .jigsaw-answer-label{color:#85948a;font-size:.51rem}
-    .jigsaw-answer-value{display:block;max-width:100%;overflow:hidden;overflow-wrap:anywhere;color:#365747;font-size:.65rem;text-align:center}
-    .jigsaw-answer-value.is-empty{color:#a3ada6;font-size:.55rem;font-weight:500}
-    .jigsaw-answer-value>.prosody-game-symbols{justify-content:center;max-width:100%;margin:0;padding:0;gap:1px}
+    .jigsaw-side-board{display:grid;grid-template-rows:auto minmax(62px,1fr) minmax(62px,1fr);gap:6px;min-width:0;min-height:0;padding:7px 8px;border:1px solid #e1eae5;border-radius:10px;background:#fff}
+    .jigsaw-side-board-sadr{border-color:#d0e0f0;background:#f6faff}
+    .jigsaw-side-board-ajuz{border-color:#d5e5cf;background:#f8fcf5}
+    .jigsaw-side-label{color:#54718d;font-size:.76rem;font-weight:900}
+    .jigsaw-side-board-ajuz .jigsaw-side-label{color:#52774b}
+    .jigsaw-answer-token{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:8px;min-width:0;min-height:62px;padding:7px 10px;border:1.5px dashed #bdcfc3;border-radius:9px;background:#fff}
+    .jigsaw-answer-token.is-filled{border-style:solid;border-color:#a7c7ae;background:#eff7f0;color:#2e6745}
+    .jigsaw-answer-label{color:#85948a;font-size:.68rem;font-weight:850;text-align:center}
+    .jigsaw-answer-value{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 9px;min-width:0;max-width:100%;overflow:visible;color:#365747;font-size:.92rem;font-weight:850;text-align:center;direction:rtl;unicode-bidi:isolate}
+    .jigsaw-answer-value.is-empty{color:#a3ada6;font-size:.64rem;font-weight:500}
+    .jigsaw-answer-part{display:inline-flex;align-items:center;justify-content:center;min-width:0;max-width:100%;font-size:.96rem;white-space:nowrap}
+    .jigsaw-answer-part.is-empty{color:#a3ada6;font-size:.66rem;font-weight:500}
+    .jigsaw-answer-divider{color:#a69b83;font-size:.8rem;padding-inline:1px}
+    .jigsaw-answer-pattern .jigsaw-answer-value{font-family:ui-monospace,monospace;letter-spacing:.04em}
+    .jigsaw-answer-part>.prosody-game-symbols{display:flex;flex-flow:row wrap;align-items:center;justify-content:center;width:auto;max-width:100%;min-width:0;margin:0;padding:0;gap:2px;overflow:visible}
+    .jigsaw-answer-part>.prosody-game-symbols .prosody-game-symbol{flex:0 0 21px;width:21px;min-width:21px;max-width:21px;height:22px}
     .jigsaw-bank{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0;overflow:hidden;padding:8px;border:1px solid #e5d9bd;border-radius:12px;background:#fbf6eb}
     .jigsaw-tray-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
     .jigsaw-tray-title{color:#476353;font-size:.75rem}
@@ -423,12 +428,13 @@
       .jigsaw-museum-stat{padding:8px 4px}
       .jigsaw-museum-stat strong{font-size:.8rem}
       .jigsaw-card{padding:9px}
-      .jigsaw-work-frame{grid-template-rows:minmax(245px,1.08fr) minmax(215px,.92fr);min-height:475px;max-height:560px}
-      .jigsaw-board{padding:6px;gap:4px}
-      .jigsaw-board-track{gap:3px}
-      .jigsaw-foot-answer{padding:3px;gap:2px}
-      .jigsaw-answer-token{padding:1px}
-      .jigsaw-answer-value{font-size:.58rem}
+      .jigsaw-work-frame{grid-template-rows:minmax(410px,1.25fr) minmax(205px,.75fr);min-height:630px;max-height:800px}
+      .jigsaw-board{padding:6px;gap:6px}
+      .jigsaw-side-board{grid-template-rows:auto minmax(70px,1fr) minmax(70px,1fr);gap:5px;padding:6px}
+      .jigsaw-answer-token{grid-template-columns:72px minmax(0,1fr);gap:5px;min-height:68px;padding:6px}
+      .jigsaw-answer-value{font-size:.84rem}
+      .jigsaw-answer-part{font-size:.88rem}
+      .jigsaw-answer-part>.prosody-game-symbols .prosody-game-symbol{flex-basis:19px;width:19px;min-width:19px;max-width:19px;height:21px}
       .jigsaw-piece-tray{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
       .jigsaw-piece{min-height:42px;padding:3px 1px}
       .jigsaw-piece-main{font-size:.95rem}

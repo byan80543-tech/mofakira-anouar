@@ -2,7 +2,7 @@ import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261212-glossary-game";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
-import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-rtl-fit";
+import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261212-full-hemistich-frames";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([

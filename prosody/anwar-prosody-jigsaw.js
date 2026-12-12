@@ -450,23 +450,33 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     return button;
   }
 
-  function makeAnswerCell(value, kind, mode) {
-    const hasValue = Boolean(value);
+  function makeAnswerCell(values, kind, mode) {
+    const parts = Array.isArray(values) ? values : [values];
+    const hasValue = parts.some(Boolean);
     const cell = createElement("div", "jigsaw-answer-token jigsaw-answer-" + kind
       + (hasValue ? " is-filled" : ""));
     const label = createElement("small", "jigsaw-answer-label",
-      kind === "name" ? "التفعيلة" : "التقطيع");
-    const output = createElement("strong", "jigsaw-answer-value");
-    if (!hasValue) {
-      output.textContent = kind === "name" ? "ابنِ الاسم" : "ابنِ الرموز";
-      output.classList.add("is-empty");
-    } else if (kind === "pattern" && mode === "feet") {
-      output.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"));
-    } else {
-      output.textContent = kind === "pattern"
-        ? String(value).replace(/1/gu, "/").replace(/0/gu, "0")
-        : value;
-    }
+      kind === "name" ? "التفعيلات كاملة" : "رموز التقطيع كاملة");
+    const output = createElement("div", "jigsaw-answer-value" + (hasValue ? "" : " is-empty"));
+    output.dir = "rtl";
+
+    parts.forEach((value, index) => {
+      if (index) output.append(createElement("span", "jigsaw-answer-divider", "|"));
+      const part = createElement("div", "jigsaw-answer-part" + (value ? "" : " is-empty"));
+      part.setAttribute("aria-label",
+        (kind === "name" ? "التفعيلة " : "تقطيع التفعيلة ") + (index + 1));
+      if (!value) {
+        part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "الرموز " + (index + 1);
+      } else if (kind === "pattern" && mode === "feet") {
+        part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"));
+      } else {
+        part.textContent = kind === "pattern"
+          ? String(value).replace(/1/gu, "/").replace(/0/gu, "0")
+          : value;
+      }
+      output.append(part);
+    });
+
     cell.append(label, output);
     return cell;
   }
@@ -521,27 +531,22 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const sadrFeet = level.sadrFeet || level.feet;
     const ajuzFeet = level.ajuzFeet || level.feet;
     const sides = [
-      { sideName: "الصدر", feet: sadrFeet, start: 0 },
-      { sideName: "العجز", feet: ajuzFeet, start: sadrFeet.length }
+      { sideKey: "sadr", sideName: "الصدر", feet: sadrFeet, start: 0 },
+      { sideKey: "ajuz", sideName: "العجز", feet: ajuzFeet, start: sadrFeet.length }
     ];
     for (const side of sides) {
-      const row = createElement("div", "jigsaw-board-row");
-      const track = createElement("div", "jigsaw-board-track");
-      track.dir = "rtl";
-      track.style.setProperty("--feet-count", String(side.feet.length));
+      const row = createElement("section", "jigsaw-side-board jigsaw-side-board-" + side.sideKey);
+      row.dir = "rtl";
+      row.setAttribute("aria-label", side.sideName + "؛ التفعيلات وتقطيعها كاملًا");
       row.append(createElement("strong", "jigsaw-side-label", side.sideName));
-      for (let position = 0; position < side.feet.length; position += 1) {
-        const slotIndex = side.start + position;
-        const answer = puzzle.cells[slotIndex];
-        const footCard = createElement("article", "jigsaw-foot-answer");
-        footCard.append(createElement("span", "jigsaw-foot-position", "التفعيلة " + (position + 1)));
-        footCard.append(
-          makeAnswerCell(answer.letters.join(""), "name", mode),
-          makeAnswerCell(answer.symbols.join(""), "pattern", mode)
-        );
-        track.append(footCard);
-      }
-      row.append(track);
+
+      const answers = side.feet.map((_, position) => puzzle.cells[side.start + position]);
+      const names = answers.map(answer => answer.letters.join(""));
+      const patterns = answers.map(answer => answer.symbols.join(""));
+      row.append(
+        makeAnswerCell(names, "name", mode),
+        makeAnswerCell(patterns, "pattern", mode)
+      );
       board.append(row);
     }
 
