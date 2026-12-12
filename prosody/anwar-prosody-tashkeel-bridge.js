@@ -189,6 +189,9 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.originalRank === 1)?.text ?? proposed;
           result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
           result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
+          result.selectionBasis = selected.linguisticEvidence?.length
+            ? "attested-linguistic-evidence"
+            : "model-rank";
           result.changed ||= proposed !== original;
         } else {
           result.status = "partial";
