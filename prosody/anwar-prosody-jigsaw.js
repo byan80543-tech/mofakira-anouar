@@ -556,14 +556,6 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const frame = createElement("div", "jigsaw-work-frame");
     const board = createElement("section", "jigsaw-board");
     board.setAttribute("aria-label", "منطقة بناء تفعيلات بحر " + level.name);
-    const boardHeading = createElement("div", "jigsaw-board-heading");
-    boardHeading.append(
-      createElement("strong", "jigsaw-board-title", "قم ببناء تفعيلات بحر " + level.name + " مع تقطيعاتها."),
-      createElement("small", "jigsaw-board-instruction",
-        "انقر حروف التفعيلة ثم رموزها بالتتابع من الصدر إلى العجز.")
-    );
-    board.append(boardHeading);
-
     const sadrFeet = level.sadrFeet || level.feet;
     const ajuzFeet = level.ajuzFeet || level.feet;
     const sides = [
@@ -577,7 +569,6 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       row.dir = "rtl";
       row.setAttribute("aria-label", side.sideName + "؛ "
         + (kind === "name" ? "التفعيلات" : "رموز التقطيع"));
-      row.append(createElement("strong", "jigsaw-side-label", side.sideName));
 
       const answers = side.feet.map((_, position) => puzzle.cells[side.start + position]);
       if (kind === "name") {
@@ -600,11 +591,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
     const bank = createElement("section", "jigsaw-bank");
     const trayHeading = createElement("div", "jigsaw-tray-heading");
-    trayHeading.append(
-      createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"),
-      createElement("small", "jigsaw-tray-hint",
-        "أسفل كل بطاقة رصيدها؛ كل نقرة تستهلك قطعة وتضيفها إلى البناء.")
-    );
+    trayHeading.append(createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"));
     bank.append(trayHeading);
     const tray = createElement("div", "jigsaw-piece-tray");
     tray.setAttribute("aria-label", "بنك التفعيلات ورموز التقطيع المختلطة");
