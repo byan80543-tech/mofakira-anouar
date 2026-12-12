@@ -89,7 +89,7 @@ function isLongCarrier(clusters, index) {
 
 function startsWithWaslArticle(word) {
   const clusters = splitClusters(word);
-  return clusters[0]?.letter === "ا"
+  return ["ا", "ٱ"].includes(clusters[0]?.letter)
     && clusters[0].marks.length === 0
     && clusters[1]?.letter === "ل";
 }
