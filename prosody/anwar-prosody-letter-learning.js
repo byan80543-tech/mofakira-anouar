@@ -91,7 +91,7 @@ function getAllahScansionRoles(clusters) {
   const trailingLetters = letters.slice(haaIndex + 1);
   if (normalizedLamIndex >= 0
       && letters[normalizedLamIndex] === "ل"
-      && clusters[normalizedLamIndex].marks.includes("\\u0651")
+      && clusters[normalizedLamIndex].marks.includes("\u0651")
       && SHORT_VOWELS.has(clusters[normalizedLamIndex].marks.find(mark => SHORT_VOWELS.has(mark)))
       && letters[normalizedMaddIndex] === "ا"
       && (trailingLetters.length === 0
@@ -264,7 +264,7 @@ export function buildLetterScansion(hemistichAnalysis) {
               && secondUnit?.reason === "short-vowel" && secondUnit.bit === "1") {
             cursor += 2;
             return [{
-              text: cluster.letter + "\\u0651",
+              text: cluster.letter + "\u0651",
               letter: cluster.letter,
               bits: "10",
               state: "mapped",
@@ -272,7 +272,7 @@ export function buildLetterScansion(hemistichAnalysis) {
             }];
           }
           return [{
-            text: cluster.letter + "\\u0651",
+            text: cluster.letter + "\u0651",
             letter: cluster.letter,
             bits: "؟",
             state: "unresolved",
