@@ -111,6 +111,17 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
 });
 
+test("Khafif middle Mustafeilun kaf has an exact vocalized display name", () => {
+  assert.equal(
+    KHAFIF_RUNTIME.actualName({ meterKey: "khafif", footKey: "mustafeilun", rule: "الكف" }),
+    "مستفعِلُ"
+  );
+  assert.deepEqual(
+    getMeterRuleLicense("khafif", "hashw", "mustafeilun", "الكف").evidenceIds,
+    ["ahda-khafif-muaqaba-between-middle-and-final", "qistas-khafif-no-tayy-in-mustafeilun"]
+  );
+});
+
 test("Khafif keeps rare but source-attested kaf and hashw tashith candidates", () => {
   assert.ok(getMeterRuleLicense("khafif", "hashw", "failatun", "التشعيث"));
   assert.ok(getMeterRuleLicense("khafif", "arud", "failatun", "الكف"));
