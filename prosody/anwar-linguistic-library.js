@@ -176,6 +176,14 @@ export function validateLinguisticPackage(pkg) {
       if (!validateLocator(record.locator)) {
         errors.push(`موضع الشاهد أو الصفحة غير موثق عند الموضع ${index}.`);
       }
+      if (record.kind === "lexeme"
+          && (!record.lemma || !record.root || !record.partOfSpeech)) {
+        errors.push(`السجل الصرفي يفتقد الlemma أو الجذر أو نوع الكلمة عند الموضع ${index}.`);
+      }
+      if (record.kind === "lexeme" && record.features !== undefined
+          && (!record.features || typeof record.features !== "object" || Array.isArray(record.features))) {
+        errors.push(`خصائص التحليل الصرفي غير صالحة عند الموضع ${index}.`);
+      }
       if (record.reviewStatus !== "reviewed") {
         errors.push(`السجل غير مراجع ولا يمكن تشغيله عند الموضع ${index}.`);
       }
@@ -202,7 +210,11 @@ function buildWordEvidence(records) {
         sourceTitle: SOURCE_BY_ID.get(record.sourceId)?.title ?? record.sourceId,
         sourceUrl: SOURCE_BY_ID.get(record.sourceId)?.sourceUrl ?? "",
         attribution: SOURCE_BY_ID.get(record.sourceId)?.attribution ?? "",
-        locator: record.locator
+        locator: record.locator,
+        lemma: record.lemma ?? "",
+        root: record.root ?? "",
+        partOfSpeech: record.partOfSpeech ?? "",
+        features: record.features ?? null
       };
       if (!index.has(base)) index.set(base, []);
       index.get(base).push(item);
@@ -245,6 +257,10 @@ export function createLinguisticLibrary({ records = [] } = {}) {
         sourceUrl: match.sourceUrl,
         attribution: match.attribution,
         locator: match.locator,
+        lemma: match.lemma,
+        root: match.root,
+        partOfSpeech: match.partOfSpeech,
+        features: match.features,
         basis: contextMatch ? "attested-word-and-context" : "attested-word-form"
       });
     }
