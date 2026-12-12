@@ -843,6 +843,19 @@
     @media(max-width:900px){.prosody-game-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:600px){.prosody-game-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prosody-game-tab{min-height:66px;padding:8px}.prosody-game-tab strong{font-size:.76rem}.prosody-game-tab small{font-size:.63rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 8px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
 
+  
+    /* Preserve the official slash/zero artwork; scale cell geometry and glyph together only when needed. */
+    .prosody-game-symbols[data-prosody-symbol-fit="ready"]{
+      gap:calc(var(--anwar-prosody-symbol-gap) * var(--anwar-prosody-symbol-scale));
+    }
+    .prosody-game-symbols[data-prosody-symbol-fit="ready"]>.prosody-game-symbol{
+      flex:0 0 calc(var(--anwar-prosody-symbol-width) * var(--anwar-prosody-symbol-scale));
+      width:calc(var(--anwar-prosody-symbol-width) * var(--anwar-prosody-symbol-scale));
+      min-width:0;
+      max-width:none;
+      height:calc(var(--anwar-prosody-symbol-height) * var(--anwar-prosody-symbol-scale));
+      font-size:calc(var(--anwar-prosody-symbol-font-size) * var(--anwar-prosody-symbol-scale));
+    }
   </style>
 </head>
 <body>
