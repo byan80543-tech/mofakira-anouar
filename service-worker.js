@@ -133,10 +133,10 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v585 rebuilds the offline shell after the full-hemistich Jigsaw board redesign. */
+/* v586 rebuilds the offline shell after the final full-hemistich Jigsaw layout update. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v585';
+const CACHE_NAME='anwar-shell-2026-12-12-v586';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
