@@ -381,7 +381,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   const themes = ["parchment", "desert", "sea", "oasis", "sunset", "royal"];
   const states = new Map(levels.map(level => [level.key, {
     puzzle: createJigsawPuzzle(level),
-    feedback: "بدّل القطع المشتتة، ثم رتّب التفعيلات في الصدر والعجز.",
+    feedback: "ابدأ باسم التفعيلة الأولى في الصدر، ثم اختر رمزها.",
     tone: "neutral"
   }]));
   root.dataset.mounted = "true";
@@ -588,6 +588,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (focusedPieceId) {
       focusTarget = [...newCard.querySelectorAll("[data-piece-id]")]
         .find(node => node.dataset.pieceId === focusedPieceId) || null;
+      if (!focusTarget) {
+        focusTarget = newCard.querySelector(".jigsaw-piece-tray [data-piece-id]")
+          || newCard.querySelector(".jigsaw-card-reset");
+      }
     }
     if (!focusTarget && focusedAction) {
       focusTarget = [...newCard.querySelectorAll("[data-action]")]
@@ -603,49 +607,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     updateStats();
   }
 
-  function placeSelected(level, slotIndex) {
-    const puzzle = states.get(level.key).puzzle;
-    const selectedId = puzzle.selectedId;
-    if (!selectedId || puzzle.solved) return false;
-    const sourceSlot = puzzle.slots.indexOf(selectedId);
-    const destinationId = puzzle.slots[slotIndex];
-    if (sourceSlot === slotIndex) {
-      puzzle.selectedId = null;
-      return true;
-    }
-    if (sourceSlot >= 0) {
-      puzzle.slots[sourceSlot] = destinationId;
-      puzzle.slots[slotIndex] = selectedId;
-    } else {
-      const trayIndex = puzzle.tray.indexOf(selectedId);
-      if (trayIndex < 0) return false;
-      puzzle.tray.splice(trayIndex, 1);
-      if (destinationId) puzzle.tray.push(destinationId);
-      puzzle.slots[slotIndex] = selectedId;
-    }
-    puzzle.selectedId = null;
-    setFeedback(level.key, "انتقلت القطعة. راجع ترتيب الشطرين قبل التحقق.");
-    return true;
-  }
-
-  function verify(level) {
+  function finishPuzzle(level) {
     const state = states.get(level.key);
     const puzzle = state.puzzle;
-    const sadrFeet = level.sadrFeet || level.feet;
-    const ajuzFeet = level.ajuzFeet || level.feet;
-    const expected = [...sadrFeet, ...ajuzFeet];
-    const wrongIndex = puzzle.slots.findIndex((id, index) =>
-      !id || puzzle.pieces[id]?.variantKey !== getFootVariantKey(expected[index])
-    );
-    if (wrongIndex >= 0) {
-      puzzle.attempts += 1;
-      const inSadr = wrongIndex < sadrFeet.length;
-      const position = inSadr ? wrongIndex + 1 : wrongIndex - sadrFeet.length + 1;
-      setFeedback(level.key, "راجع التفعيلة رقم " + position
-        + " في " + (inSadr ? "الصدر" : "العجز") + "؛ لا توافق موضعها.", "warning");
-      renderOne(level.key);
-      return;
-    }
     if (puzzle.solved) return;
     puzzle.solved = true;
     const repeated = progress.completed.includes(level.key);
@@ -656,10 +620,56 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     }
     const saved = repeated || saveProgress(progress);
     setFeedback(level.key, repeated
-      ? "حل صحيح. أُنجز هذا البحر سابقًا، فلا تتكرر نقاطه."
-      : saved ? "أحسنت. أُنجز بحر " + level.name + "؛ حصلت على " + earned + " نقطة."
-      : "الحل صحيح، لكن تعذر حفظ النقاط على هذا الجهاز.", saved ? "success" : "warning");
+      ? "أحسنت! اكتمل بناء البحر. أُنجز سابقًا فلا تتكرر نقاطه."
+      : saved ? "أحسنت! اكتمل بناء بحر " + level.name + "؛ حصلت على " + earned + " نقطة."
+      : "اكتمل البناء، لكن تعذر حفظ النقاط على هذا الجهاز.", saved ? "success" : "warning");
     renderOne(level.key);
+  }
+
+  function chooseToken(level, tokenId) {
+    const state = states.get(level.key);
+    const puzzle = state?.puzzle;
+    const token = puzzle?.pieces[tokenId];
+    if (!puzzle || !token || puzzle.solved || !puzzle.tray.includes(tokenId)) return;
+
+    const expected = puzzle.sequence[puzzle.nextStep];
+    const correct = Boolean(expected && !token.isDistractor
+      && token.kind === expected.kind
+      && token.originalIndex === expected.index
+      && token.value === expected.value);
+
+    if (!correct) {
+      puzzle.attempts += 1;
+      puzzle.wrongTokenId = tokenId;
+      setFeedback(level.key,
+        "هذا ليس الاختيار المطلوب الآن. ابدأ باسم التفعيلة ثم رموزها، وتابع ترتيب الصدر والعجز.",
+        "warning");
+      renderOne(level.key);
+      const wrongButton = [...nodes["jigsaw-levels"].querySelectorAll("[data-piece-id]")]
+        .find(node => node.dataset.pieceId === tokenId);
+      wrongButton?.classList.add("is-wrong");
+      globalThis.setTimeout?.(() => {
+        if (puzzle.wrongTokenId === tokenId) puzzle.wrongTokenId = null;
+        wrongButton?.classList.remove("is-wrong");
+      }, 620);
+      return;
+    }
+
+    const cell = puzzle.cells[expected.index];
+    const cellKey = expected.kind === "name" ? "nameId" : "patternId";
+    if (!cell || cell[cellKey]) return;
+    cell[cellKey] = tokenId;
+    puzzle.tray = puzzle.tray.filter(id => id !== tokenId);
+    puzzle.nextStep += 1;
+    puzzle.wrongTokenId = null;
+
+    const progressText = expected.kind === "name" ? "اسم التفعيلة" : "رمز التقطيع";
+    setFeedback(level.key, "أحسنت! " + progressText + " صحيح.", "success");
+    if (puzzle.nextStep >= puzzle.sequence.length) {
+      finishPuzzle(level);
+    } else {
+      renderOne(level.key);
+    }
   }
 
   nodes["jigsaw-levels"].addEventListener("click", event => {
@@ -669,7 +679,6 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const key = card?.dataset.levelKey;
     const level = levels.find(item => item.key === key);
     if (!level) return;
-    const puzzle = states.get(key).puzzle;
     const action = target.closest("[data-action]");
 
     if (action?.dataset.action === "toggle-mode") {
@@ -679,202 +688,19 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       return;
     }
     if (action?.dataset.action === "reset-puzzle") {
-      states.set(key, { puzzle: createJigsawPuzzle(level), feedback: "أُعيد خلط القطع. أعد ترتيب الصدر والعجز.", tone: "neutral" });
+      states.set(key, {
+        puzzle: createJigsawPuzzle(level),
+        feedback: "ابدأ باسم التفعيلة الأولى في الصدر، ثم اختر رمزها.",
+        tone: "neutral"
+      });
       renderOne(key);
       return;
     }
-    if (action?.dataset.action === "check-puzzle") {
-      verify(level);
-      return;
+
+    const tokenButton = target.closest("[data-piece-id]");
+    if (tokenButton && !tokenButton.disabled) {
+      chooseToken(level, tokenButton.dataset.pieceId);
     }
-
-    const slot = target.closest("[data-slot-index]");
-    const piece = target.closest("[data-piece-id]");
-
-    // Touch and keyboard both use the same dependable select-then-place path.
-    // A selected piece can fill an empty slot or replace the piece in an occupied slot.
-    if (piece && slot) {
-      if (puzzle.selectedId && puzzle.selectedId !== piece.dataset.pieceId) {
-        placeSelected(level, Number(slot.dataset.slotIndex));
-      } else {
-        puzzle.selectedId = puzzle.selectedId === piece.dataset.pieceId ? null : piece.dataset.pieceId;
-        setFeedback(key, puzzle.selectedId
-          ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
-          : "أُلغيت إشارة القطعة.");
-      }
-      renderOne(key);
-      return;
-    }
-    if (piece) {
-      puzzle.selectedId = puzzle.selectedId === piece.dataset.pieceId ? null : piece.dataset.pieceId;
-      setFeedback(key, puzzle.selectedId
-        ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
-        : "أُلغيت إشارة القطعة.");
-      renderOne(key);
-      return;
-    }
-    if (slot && puzzle.selectedId) {
-      placeSelected(level, Number(slot.dataset.slotIndex));
-      renderOne(key);
-    }
-  });
-
-  let activePointerDrag = null;
-  let dragGhost = null;
-  let dropHover = null;
-
-  function clearPointerDrag() {
-    if (dragGhost) dragGhost.remove();
-    if (dropHover) dropHover.classList.remove("is-drop-target");
-    dragGhost = null;
-    dropHover = null;
-    activePointerDrag = null;
-  }
-
-  nodes["jigsaw-levels"].addEventListener("pointerdown", event => {
-    if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
-    // Touch and stylus use tap-to-place, avoiding browser scroll/drag conflicts.
-    if (event.pointerType !== "mouse") return;
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target || target.closest("[data-action]")) return;
-    const piece = target.closest("[data-piece-id]");
-    const slot = target.closest("[data-slot-index]");
-    const card = (piece || slot)?.closest(".jigsaw-card");
-    if (!card) return;
-    const key = card.dataset.levelKey;
-    const state = states.get(key);
-    const level = levels.find(item => item.key === key);
-    if (!state || !level || state.puzzle.solved) return;
-
-    // A tap on an empty slot places the already selected piece immediately.
-    if (!piece) {
-      if (slot && state.puzzle.selectedId) {
-        event.preventDefault();
-        placeSelected(level, Number(slot.dataset.slotIndex));
-        renderOne(key);
-      }
-      return;
-    }
-    if (piece.disabled) return;
-
-    event.preventDefault();
-    activePointerDrag = {
-      pointerId: event.pointerId, levelKey: key, pieceId: piece.dataset.pieceId,
-      startX: event.clientX, startY: event.clientY, moved: false
-    };
-    piece.classList.add("is-dragging");
-    dragGhost = piece.cloneNode(true);
-    dragGhost.classList.add("jigsaw-drag-ghost");
-    dragGhost.removeAttribute("data-piece-id");
-    dragGhost.removeAttribute("aria-pressed");
-    dragGhost.setAttribute("aria-hidden", "true");
-    dragGhost.disabled = true;
-    dragGhost.draggable = false;
-    dragGhost.style.width = Math.max(68, piece.getBoundingClientRect().width) + "px";
-    dragGhost.style.left = event.clientX + "px";
-    dragGhost.style.top = event.clientY + "px";
-    document.body.append(dragGhost);
-    try { nodes["jigsaw-levels"].setPointerCapture(event.pointerId); } catch {}
-  });
-
-  nodes["jigsaw-levels"].addEventListener("pointermove", event => {
-    if (!activePointerDrag || event.pointerId !== activePointerDrag.pointerId) return;
-    if (!activePointerDrag.moved) {
-      const dx = event.clientX - activePointerDrag.startX;
-      const dy = event.clientY - activePointerDrag.startY;
-      if (Math.hypot(dx, dy) < 8) return;
-      activePointerDrag.moved = true;
-    }
-    event.preventDefault();
-    if (dragGhost) {
-      dragGhost.style.left = event.clientX + "px";
-      dragGhost.style.top = event.clientY + "px";
-    }
-    const underPointer = document.elementFromPoint(event.clientX, event.clientY);
-    const slot = underPointer instanceof Element ? underPointer.closest("[data-slot-index]") : null;
-    const card = slot?.closest(".jigsaw-card");
-    const validSlot = card?.dataset.levelKey === activePointerDrag.levelKey ? slot : null;
-    if (dropHover !== validSlot) {
-      if (dropHover) dropHover.classList.remove("is-drop-target");
-      dropHover = validSlot;
-      if (dropHover) dropHover.classList.add("is-drop-target");
-    }
-  });
-
-  function finishPointerDrag(event, shouldDrop) {
-    if (!activePointerDrag || event.pointerId !== activePointerDrag.pointerId) return;
-    const drag = activePointerDrag;
-    const underPointer = shouldDrop ? document.elementFromPoint(event.clientX, event.clientY) : null;
-    const slot = underPointer instanceof Element ? underPointer.closest("[data-slot-index]") : null;
-    const card = slot?.closest(".jigsaw-card");
-    const validSlot = card?.dataset.levelKey === drag.levelKey ? slot : null;
-    const state = states.get(drag.levelKey);
-    const level = levels.find(item => item.key === drag.levelKey);
-    const piece = nodes["jigsaw-levels"].querySelector('[data-piece-id="' + drag.pieceId + '"]');
-    piece?.classList.remove("is-dragging");
-    clearPointerDrag();
-    if (!state || !level || state.puzzle.solved) return;
-
-    // A short tap selects a piece. Tapping an occupied slot with a selection swaps it.
-    if (!drag.moved) {
-      if (!shouldDrop) return;
-      const tappedSlot = piece?.closest("[data-slot-index]");
-      if (tappedSlot && state.puzzle.selectedId && state.puzzle.selectedId !== drag.pieceId) {
-        placeSelected(level, Number(tappedSlot.dataset.slotIndex));
-      } else {
-        state.puzzle.selectedId = state.puzzle.selectedId === drag.pieceId ? null : drag.pieceId;
-        setFeedback(level.key, state.puzzle.selectedId
-          ? "تم اختيار القطعة. انقر الخانة التي تريد ملأها."
-          : "أُلغيت إشارة القطعة.");
-      }
-      renderOne(level.key);
-      return;
-    }
-
-    if (!shouldDrop || !validSlot) return;
-    state.puzzle.selectedId = drag.pieceId;
-    placeSelected(level, Number(validSlot.dataset.slotIndex));
-    renderOne(level.key);
-  }
-
-  nodes["jigsaw-levels"].addEventListener("pointerup", event => finishPointerDrag(event, true));
-  nodes["jigsaw-levels"].addEventListener("pointercancel", event => finishPointerDrag(event, false));
-  nodes["jigsaw-levels"].addEventListener("lostpointercapture", event => {
-    if (activePointerDrag && event.pointerId === activePointerDrag.pointerId) {
-      const piece = nodes["jigsaw-levels"].querySelector('[data-piece-id="' + activePointerDrag.pieceId + '"]');
-      piece?.classList.remove("is-dragging");
-      clearPointerDrag();
-    }
-  });
-
-  nodes["jigsaw-levels"].addEventListener("dragstart", event => {
-    const piece = event.target instanceof Element ? event.target.closest("[data-piece-id]") : null;
-    const card = piece?.closest(".jigsaw-card");
-    if (!piece || !card || !event.dataTransfer) return;
-    const state = states.get(card.dataset.levelKey);
-    if (!state || state.puzzle.solved) return;
-    state.puzzle.selectedId = piece.dataset.pieceId;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", card.dataset.levelKey + "::" + piece.dataset.pieceId);
-  });
-  nodes["jigsaw-levels"].addEventListener("dragover", event => {
-    if (event.target instanceof Element && event.target.closest("[data-slot-index]")) event.preventDefault();
-  });
-  nodes["jigsaw-levels"].addEventListener("drop", event => {
-    const slot = event.target instanceof Element ? event.target.closest("[data-slot-index]") : null;
-    const card = slot?.closest(".jigsaw-card");
-    if (!slot || !card) return;
-    const level = levels.find(item => item.key === card.dataset.levelKey);
-    const state = level ? states.get(level.key) : null;
-    if (!level || !state || state.puzzle.solved) return;
-    event.preventDefault();
-    const payload = event.dataTransfer?.getData("text/plain") || "";
-    const separator = payload.indexOf("::");
-    if (separator < 0 || payload.slice(0, separator) !== level.key) return;
-    const draggedId = payload.slice(separator + 2);
-    if (draggedId && state.puzzle.pieces[draggedId]) state.puzzle.selectedId = draggedId;
-    placeSelected(level, Number(slot.dataset.slotIndex));
-    renderOne(level.key);
   });
 
   const levelsToggle = nodes["jigsaw-toggle-levels"];
