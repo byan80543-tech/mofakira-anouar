@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   normalizeProsodySymbol,
+  calculateProsodySymbolFitScale,
   normalizeProsodyPattern,
   prosodySymbolState,
   createProsodySymbolRow
@@ -50,7 +51,7 @@ test("المكوّن المشترك هو مرجع العرض في المحلل �
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells"), file);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit"), file);
   }
 });
 
@@ -80,4 +81,25 @@ test("المكوّن يخرج الصفوف نفسها من الصفر والشر
     if (originalDocument === undefined) delete globalThis.document;
     else globalThis.document = originalDocument;
   }
+});
+
+
+test("حجم الرموز يبقى أصلياً عند الاتساع ويتقلص تناسبياً عند ضيق المستطيل", () => {
+  assert.equal(calculateProsodySymbolFitScale(700, 20, 27, 4), 1);
+  assert.ok(Math.abs(calculateProsodySymbolFitScale(400, 20, 27, 4) - (400 / 616)) < 0.000001);
+  assert.equal(calculateProsodySymbolFitScale(200, 20, 27, 4), 0.55);
+  assert.equal(calculateProsodySymbolFitScale(700, 1, 27, 4), 1);
+});
+
+test("المكوّن المشترك يربط التصغير بالصف من دون استبدال رموز الحركة والسكون", async () => {
+  const source = await readFile(new URL("anwar-prosody-symbols.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
+  assert.ok(source.includes("new ResizeObserver"));
+  assert.ok(source.includes("data-prosody-symbol-fit"));
+  assert.ok(source.includes("MIN_RESPONSIVE_SYMBOL_SCALE = 0.55"));
+  assert.ok(html.includes('.prosody-game-symbols[data-prosody-symbol-fit="ready"]'));
+  assert.ok(html.includes("font-size:calc(var(--anwar-prosody-symbol-font-size) * var(--anwar-prosody-symbol-scale))"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v588"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit"));
 });
