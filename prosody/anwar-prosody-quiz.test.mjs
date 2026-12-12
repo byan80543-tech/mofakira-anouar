@@ -57,7 +57,7 @@ test("تجميع الألعاب يعرض الأنماط الإحدى عشرة م
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","practice"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
   assert.equal(groupedModes.length, 11);
-  assert.equal(new Set(groupedModes).size, 10);
+  assert.equal(new Set(groupedModes).size, 11);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,3]);
 });
