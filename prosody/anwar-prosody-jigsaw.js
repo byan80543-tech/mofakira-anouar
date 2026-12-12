@@ -570,7 +570,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     return card;
   }
 
-  function renderOne(key) {  function renderOne(key) {
+  function renderOne(key) {
     const level = levels.find(item => item.key === key);
     if (!level) return;
     const active = document.activeElement;
