@@ -5,9 +5,7 @@ import {
   normalizeProsodySymbol,
   normalizeProsodyPattern,
   prosodySymbolState,
-  createProsodySymbolRow,
-  calculateProsodyPatternFontSize,
-  createResponsiveProsodyPatternText
+  createProsodySymbolRow
 } from "./anwar-prosody-symbols.js";
 
 test("كل قيم الحركة والسكون تطبع بالشرطة المائلة والصفر", () => {
@@ -42,21 +40,19 @@ test("لكل رمز فئة بصرية معروفة", () => {
   assert.equal(prosodySymbolState("—"), "is-silent");
 });
 
-test("المحلل واللعبة والمصفوفة تستخدم خلايا الرموز، والأحجية تستخدم السطر الرسمي المتصل", async () => {
+test("المحلل واللعبة والمصفوفة والأحجية تستخدم خلايا الرموز الرسمية نفسها", async () => {
   const root = new URL("./", import.meta.url);
   for (const file of [
     "anwar-prosody-ui.js",
     "anwar-prosody-quiz.js",
-    "anwar-prosody-matrix.js"
+    "anwar-prosody-matrix.js",
+    "anwar-prosody-jigsaw.js"
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-official-pattern-text"), file);
+    const symbolModuleVersion = file === "anwar-prosody-jigsaw.js" ? "official-symbol-cells-manual-scale" : "official-pattern-text";
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-" + symbolModuleVersion), file);
   }
-  const jigsaw = await readFile(new URL("anwar-prosody-jigsaw.js", root), "utf8");
-  assert.ok(jigsaw.includes("createResponsiveProsodyPatternText("));
-  assert.ok(jigsaw.includes("anwar-prosody-symbols.js?v=20261212-official-pattern-text"));
-  assert.doesNotMatch(jigsaw, /createProsodySymbolRow/u);
 });
 
 test("المكوّن يخرج الصفوف نفسها من الصفر والشرطة وبالحجم المرئي الموحد", () => {
@@ -88,43 +84,10 @@ test("المكوّن يخرج الصفوف نفسها من الصفر والشر
 });
 
 
-test("السطر الرسمي يحتفظ بحجمه الأصلي ثم يصغر فقط عند تجاوز عرض إطاره", () => {
-  assert.equal(calculateProsodyPatternFontSize(260, 20, 16), 16);
-  assert.ok(Math.abs(calculateProsodyPatternFontSize(150, 20, 16) - 11.71875) < 0.000001);
-  assert.equal(calculateProsodyPatternFontSize(90, 20, 16), 11.5);
-  assert.equal(calculateProsodyPatternFontSize(260, 1, 16), 16);
-});
-
-test("السطر الرسمي يطبع الشرطة والصفر كنص متصل ولا ينشئ خلايا دائرية", () => {
-  const originalDocument = globalThis.document;
-  const createElement = () => ({
-    className: "",
-    textContent: "",
-    dir: "",
-    attributes: {},
-    dataset: {},
-    style: { fontSize: "" },
-    setAttribute(name, value) { this.attributes[name] = value; }
-  });
-  globalThis.document = { createElement };
-  try {
-    const node = createResponsiveProsodyPatternText("1010/٠", "jigsaw-binary-pattern", {
-      ariaLabel: "تقطيع الصدر"
-    });
-    assert.equal(node.textContent, "/0/0/0");
-    assert.equal(node.dir, "rtl");
-    assert.ok(node.className.includes("prosody-pattern-text"));
-    assert.ok(node.className.includes("jigsaw-binary-pattern"));
-    assert.equal(node.attributes["aria-label"], "تقطيع الصدر");
-  } finally {
-    if (originalDocument === undefined) delete globalThis.document;
-    else globalThis.document = originalDocument;
-  }
-});
-
-test("خلايا اللعب المنفردة لا تحمل آلية تصغير عامة، وسطر البيت له آلية مستقلة", async () => {
+test("تحتفظ خلايا الرموز المستقلة بحجمها الأصلي ولا تفرض تصغيرا تلقائيا عاما", async () => {
   const source = await readFile(new URL("anwar-prosody-symbols.js", import.meta.url), "utf8");
-  assert.ok(source.includes("createResponsiveProsodyPatternText"));
-  assert.ok(source.includes("normalizeProsodyPattern(pattern).join(\"\")"));
+  assert.ok(source.includes("createProsodySymbolRow"));
+  assert.ok(source.includes("prosody-game-symbol"));
   assert.doesNotMatch(source, /data-prosody-symbol-fit|MIN_RESPONSIVE_SYMBOL_SCALE/u);
 });
+

@@ -906,6 +906,222 @@
       font-weight:700;
     }
     .jigsaw-tray-hint{color:#756d5c}
+  
+    /* أحجية البحور: إعادة خلايا الرموز الرسمية مع تحكم يدوي بالحجم. */
+    .jigsaw-museum,
+    .jigsaw-levels,
+    .jigsaw-card,
+    .jigsaw-work-frame,
+    .jigsaw-board,
+    .jigsaw-bank{width:100%;min-width:0;max-width:100%}
+    .jigsaw-museum{margin-inline:auto}
+    .jigsaw-levels{justify-items:stretch;margin-inline:auto}
+    .jigsaw-card{justify-self:stretch}
+    .jigsaw-work-frame{justify-items:stretch;max-height:none}
+    .jigsaw-board,.jigsaw-bank{justify-self:stretch}
+    .jigsaw-answer-pattern .jigsaw-answer-token{
+      position:relative;
+      padding-inline:36px;
+    }
+    .jigsaw-answer-pattern .jigsaw-answer-value{
+      display:block;
+      width:100%;
+      min-width:0;
+      overflow:hidden;
+    }
+    .jigsaw-answer-pattern .jigsaw-answer-part{
+      display:block;
+      flex:1 1 auto;
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:thin;
+      -webkit-overflow-scrolling:touch;
+    }
+    .jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols{
+      display:flex;
+      flex-flow:row nowrap;
+      align-items:center;
+      justify-content:flex-start;
+      width:max-content;
+      min-width:0;
+      max-width:none;
+      margin:0;
+      padding:4px 2px;
+      gap:calc(4px * var(--jigsaw-symbol-scale,1));
+      overflow:visible;
+    }
+    .jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols>.prosody-game-symbol{
+      flex:0 0 calc(27px * var(--jigsaw-symbol-scale,1));
+      width:calc(27px * var(--jigsaw-symbol-scale,1));
+      min-width:calc(27px * var(--jigsaw-symbol-scale,1));
+      max-width:calc(27px * var(--jigsaw-symbol-scale,1));
+      height:calc(27px * var(--jigsaw-symbol-scale,1));
+      border-radius:calc(7px * var(--jigsaw-symbol-scale,1));
+      font-size:calc(.96rem * var(--jigsaw-symbol-scale,1));
+    }
+    .jigsaw-symbol-scale-control{
+      position:absolute;
+      top:50%;
+      z-index:1;
+      display:grid;
+      place-items:center;
+      width:27px;
+      height:27px;
+      padding:0;
+      transform:translateY(-50%);
+      border:0;
+      border-radius:50%;
+      background:transparent;
+      color:#547565;
+      font-size:1.15rem;
+      font-weight:700;
+      line-height:1;
+      opacity:.38;
+      cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .jigsaw-symbol-scale-control.is-shrink{inset-inline-start:4px}
+    .jigsaw-symbol-scale-control.is-restore{inset-inline-end:4px}
+    .jigsaw-symbol-scale-control:hover,
+    .jigsaw-symbol-scale-control:focus-visible{
+      opacity:.95;
+      background:rgba(219,232,222,.5);
+      outline:1px solid rgba(84,117,101,.35);
+    }
+    .jigsaw-piece-tray{
+      grid-template-columns:repeat(8,minmax(0,1fr));
+      justify-items:stretch;
+      align-content:start;
+    }
+    .jigsaw-piece{min-width:0;min-height:54px;padding:5px 4px}
+    .jigsaw-piece-main{
+      display:block;
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      min-height:1.65em;
+      overflow:visible;
+      overflow-wrap:normal;
+      white-space:normal;
+      font-size:.9rem;
+      line-height:1.65;
+    }
+    .jigsaw-piece-sub{
+      display:block;
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      overflow:visible;
+      overflow-wrap:normal;
+      white-space:nowrap;
+      color:#75664f;
+      font-size:.64rem;
+      font-weight:750;
+      line-height:1.3;
+    }
+    .jigsaw-piece-main>.prosody-game-symbols{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:auto;
+      min-width:0;
+      max-width:100%;
+      margin:0 auto;
+      padding:0;
+      gap:0;
+      overflow:visible;
+    }
+    .jigsaw-piece-main>.prosody-game-symbols>.prosody-game-symbol{
+      flex:0 0 27px;
+      width:27px;
+      min-width:27px;
+      max-width:27px;
+      height:27px;
+    }
+    /* مساحة الميزان والأحجية تمتد بعرض الشاشة وتبقى محاذاة إلى المنتصف. */
+    .workspace{
+      width:100%;
+      max-width:none;
+      margin-inline:auto;
+      padding-inline:clamp(10px,2.2vw,28px);
+    }
+    .main-column,.side-column{width:100%;min-width:0}
+    .prosody-quiz-panel{
+      position:static;
+      inset-inline:auto;
+      left:auto;
+      transform:none;
+      width:100%;
+      max-width:100%;
+      min-width:0;
+      margin-inline:0;
+      box-sizing:border-box;
+    }
+    @media(max-width:760px){
+      .jigsaw-levels{grid-template-columns:1fr}
+      .jigsaw-piece-tray{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+      .jigsaw-piece{min-height:55px}
+    }
+    @media(max-width:560px){
+      .jigsaw-answer-pattern .jigsaw-answer-token{padding-inline:31px}
+      .jigsaw-symbol-scale-control{width:24px;height:24px;font-size:1.05rem}
+      .jigsaw-symbol-scale-control.is-shrink{inset-inline-start:2px}
+      .jigsaw-symbol-scale-control.is-restore{inset-inline-end:2px}
+      .jigsaw-piece-tray{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+      .jigsaw-piece{min-height:56px;padding:5px 3px}
+      .jigsaw-piece-main{font-size:.96rem}
+      .jigsaw-piece-sub{font-size:.66rem}
+    }
+  
+  
+    .jigsaw-toggle-value>.prosody-game-symbols{
+      display:flex;
+      flex-flow:row nowrap;
+      align-items:center;
+      justify-content:flex-start;
+      width:max-content;
+      max-width:100%;
+      min-width:0;
+      margin:0;
+      padding:0;
+      gap:2px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:none;
+    }
+    .jigsaw-toggle-value>.prosody-game-symbols>.prosody-game-symbol{
+      flex:0 0 17px;
+      width:17px;
+      min-width:17px;
+      max-width:17px;
+      height:18px;
+      border-radius:5px;
+      font-size:.72rem;
+    }
+
+  
+    /* أقسام الميزان تبقى في محور الصفحة ومتوازنة، بينما تظل مساحة اللعبة ممتدة. */
+    .prosody-sections{
+      width:100%;
+      max-width:1180px;
+      margin-inline:auto;
+      align-self:center;
+      box-sizing:border-box;
+    }
+    .prosody-sections-heading,
+    .prosody-section-grid{
+      width:100%;
+      min-width:0;
+      box-sizing:border-box;
+    }
+    .prosody-section-grid{
+      justify-content:center;
+      align-content:stretch;
+    }
+
   </style>
 </head>
 <body>

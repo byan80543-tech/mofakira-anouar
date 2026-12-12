@@ -2,11 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank, auditJigsawLevels,
+  buildJigsawLevels, createJigsawPuzzle, calculateJigsawRank, auditJigsawLevels, stepJigsawSymbolScale,
   formatJigsawPatternForArabic, JIGSAW_LEVEL_KEYS, JIGSAW_RANKS
 } from "./anwar-prosody-jigsaw.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
+
+test("manual jigsaw symbol scaling changes only by a bounded tenth", () => {
+  assert.equal(stepJigsawSymbolScale(1, -1), 0.9);
+  assert.equal(stepJigsawSymbolScale(0.7, -1), 0.6);
+  assert.equal(stepJigsawSymbolScale(0.6, -1), 0.6);
+  assert.equal(stepJigsawSymbolScale(0.9, 1), 1);
+  assert.equal(stepJigsawSymbolScale(1, 1), 1);
+  assert.equal(stepJigsawSymbolScale(Number.NaN, -1), 0.9);
+});
 
 test("numeric jigsaw patterns preserve canonical order for the shared RTL symbol row", () => {
   const canonical = "1010110";
@@ -23,16 +32,18 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(source.includes('makeSideRow(side, "name")'));
   assert.ok(source.includes('makeSideRow(side, "pattern")'));
   assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
-  assert.ok(source.includes('createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
-  assert.ok(source.includes('createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
-  assert.ok(source.includes('createResponsiveProsodyPatternText(\n      formatJigsawPatternForArabic(level.feet[0].pattern)'));
-  assert.doesNotMatch(source, /createProsodySymbolRow/u, "all jigsaw patterns use one continuous official symbol line");
-  assert.doesNotMatch(source, /createProsodySymbolRow/u, "the hemistich uses one official text line instead of empty per-letter cells");
+  assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
+  assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
+  assert.ok(source.includes('createProsodySymbolRow(\n      formatJigsawPatternForArabic(level.feet[0].pattern)'));
+  assert.ok(source.includes("createProsodySymbolRow("));
+  assert.doesNotMatch(source, /createResponsiveProsodyPatternText/u);
   assert.ok(html.includes(".jigsaw-answer-group{"));
   assert.ok(html.includes(".jigsaw-answer-row{"));
   assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part"));
-  assert.ok(html.includes(".prosody-pattern-text{"));
+  assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols{"));
   assert.ok(html.includes(".jigsaw-answer-name .jigsaw-answer-value"));
+  assert.ok(html.includes(".jigsaw-symbol-scale-control"));
+  assert.ok(html.includes(".workspace{") && html.includes("max-width:none;") && html.includes("transform:none;"));
   assert.ok(html.includes("flex-flow:row nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.doesNotMatch(source, /jigsaw-foot-answer|jigsaw-side-board/u);

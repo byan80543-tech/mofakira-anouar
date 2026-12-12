@@ -1,5 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
-import { createResponsiveProsodyPatternText } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
@@ -7,6 +7,13 @@ export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
 export function formatJigsawPatternForArabic(pattern) {
   // The shared symbol row supplies RTL layout; do not reverse the sound sequence.
   return String(pattern ?? "");
+}
+
+export function stepJigsawSymbolScale(current = 1, direction = 0) {
+  const scale = Number(current);
+  const base = Number.isFinite(scale) ? scale : 1;
+  const step = Math.sign(Number(direction) || 0) * 0.1;
+  return Number(Math.max(0.6, Math.min(1, base + step)).toFixed(1));
 }
 export const JIGSAW_LEVEL_KEYS = Object.freeze([
   "kamil", "tawil", "basit", "rajaz", "ramal", "wafir",
@@ -410,7 +417,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   const states = new Map(levels.map(level => [level.key, {
     puzzle: createJigsawPuzzle(level),
     feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
-    tone: "neutral"
+    tone: "neutral",
+    symbolScale: 1
   }]));
   root.dataset.mounted = "true";
 
@@ -444,7 +452,11 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       (token.kind === "letter" ? "حرف " : "رمز ") + token.value + "، المتبقي " + token.count);
     const main = createElement("strong", "jigsaw-piece-main");
     const sub = createElement("small", "jigsaw-piece-sub");
-    main.textContent = token.value;
+    if (token.kind === "symbol") {
+      main.append(createProsodySymbolRow(token.value, "jigsaw-bank-symbol", { ariaLabel: "رمز " + token.value }));
+    } else {
+      main.textContent = token.value;
+    }
     sub.textContent = (token.kind === "letter" ? "حرف" : "رمز") + " ×" + token.count;
     button.append(main, sub);
     return button;
@@ -469,7 +481,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       if (!value) {
         part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
       } else if (kind === "pattern") {
-        part.append(createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
+        part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", {
+          ariaLabel: "رموز التقطيع"
+        }));
       } else {
         part.textContent = value;
       }
@@ -477,6 +491,19 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     });
 
     cell.append(output);
+    if (kind === "pattern") {
+      const shrink = createElement("button", "jigsaw-symbol-scale-control is-shrink", "−");
+      shrink.type = "button";
+      shrink.dataset.action = "scale-symbols-down";
+      shrink.title = "تصغير رموز التقطيع";
+      shrink.setAttribute("aria-label", "تصغير رموز التقطيع");
+      const restore = createElement("button", "jigsaw-symbol-scale-control is-restore", "+");
+      restore.type = "button";
+      restore.dataset.action = "scale-symbols-up";
+      restore.title = "تكبير رموز التقطيع إلى حجمها الأصلي";
+      restore.setAttribute("aria-label", "تكبير رموز التقطيع إلى حجمها الأصلي");
+      cell.append(shrink, restore);
+    }
     return cell;
   }
 
@@ -487,6 +514,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const card = createElement("article", "jigsaw-card theme-" + themes[(level.level - 1) % themes.length]
       + (progress.completed.includes(level.key) ? " is-complete" : ""));
     card.dataset.levelKey = level.key;
+    card.style.setProperty("--jigsaw-symbol-scale", String(state.symbolScale ?? 1));
 
     const header = createElement("header", "jigsaw-card-header");
     const headingRow = createElement("div", "jigsaw-card-heading-row");
@@ -503,7 +531,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.setAttribute("aria-label", "تبديل عرض رموز بحر " + level.name);
     toggle.title = toggle.getAttribute("aria-label");
     const toggleValue = createElement("code", "jigsaw-toggle-value");
-    toggleValue.append(createResponsiveProsodyPatternText(
+    toggleValue.append(createProsodySymbolRow(
       formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
       { ariaLabel: "نمط التفعيلة الأولى" }
     ));
@@ -709,6 +737,13 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (!level) return;
     const action = target.closest("[data-action]");
 
+    if (action?.dataset.action === "scale-symbols-down" || action?.dataset.action === "scale-symbols-up") {
+      const state = states.get(key);
+      const direction = action.dataset.action === "scale-symbols-down" ? -1 : 1;
+      state.symbolScale = stepJigsawSymbolScale(state.symbolScale, direction);
+      renderOne(key);
+      return;
+    }
     if (action?.dataset.action === "toggle-mode") {
       progress.modes[key] = (progress.modes[key] || "feet") === "feet" ? "binary" : "feet";
       saveProgress(progress);
@@ -719,7 +754,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       states.set(key, {
         puzzle: createJigsawPuzzle(level),
         feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
-        tone: "neutral"
+        tone: "neutral",
+        symbolScale: states.get(key)?.symbolScale ?? 1
       });
       renderOne(key);
       return;
