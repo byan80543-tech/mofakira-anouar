@@ -102,7 +102,7 @@ export const LINGUISTIC_SOURCE_CATALOG = Object.freeze([
 
 const SOURCE_BY_ID = new Map(LINGUISTIC_SOURCE_CATALOG.map(source => [source.id, source]));
 const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/gu;
-const ARABIC_WORDS = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]+/gu;
+const ARABIC_WORDS = /(?:[\u0621-\u063A\u0641-\u064A\u0671-\u06D3][\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]*)+/gu;
 const TATWEEL = /\u0640/gu;
 
 export function normalizeArabicBase(value) {
@@ -178,7 +178,7 @@ export function validateLinguisticPackage(pkg) {
       }
       if (record.kind === "lexeme"
           && (!record.lemma || !record.root || !record.partOfSpeech)) {
-        errors.push(`السجل الصرفي يفتقد الlemma أو الجذر أو نوع الكلمة عند الموضع ${index}.`);
+        errors.push(`السجل الصرفي يفتقد اللِّمّة أو الجذر أو نوع الكلمة عند الموضع ${index}.`);
       }
       if (record.kind === "lexeme" && record.features !== undefined
           && (!record.features || typeof record.features !== "object" || Array.isArray(record.features))) {
