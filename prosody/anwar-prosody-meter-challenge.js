@@ -59,11 +59,15 @@ const footBank = Object.entries(FOOT_CATALOG).map(([key, foot]) =>
 footBank.push(Object.freeze({ key: BASIT_FINAL_KEY, name: BASIT_FINAL_FOOT.name }));
 export const PROSODY_METER_IDENTIFY_FOOT_BANK = Object.freeze(footBank);
 
-export function createProsodyMeterChallengeDeck(random = Math.random) {
+export function createProsodyMeterChallengeDeck(random = Math.random, previousId = null) {
   const deck = PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.id);
   for (let index = deck.length - 1; index > 0; index -= 1) {
     const target = Math.floor(random() * (index + 1));
     [deck[index], deck[target]] = [deck[target], deck[index]];
+  }
+  if (deck.length > 1 && previousId && deck[0] === previousId) {
+    const target = 1 + Math.floor(random() * (deck.length - 1));
+    [deck[0], deck[target]] = [deck[target], deck[0]];
   }
   return deck;
 }
