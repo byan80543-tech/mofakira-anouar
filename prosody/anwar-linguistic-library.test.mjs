@@ -35,6 +35,9 @@ test("an exact attested classical reading outranks a higher model-score alternat
   assert.ok(ranked[0].linguisticScore > ranked[1].linguisticScore);
   assert.ok(ranked[0].linguisticEvidence.some(item => item.word === "مَرُومٍ"));
   assert.equal(ranked[0].modelScore, -0.18);
+  assert.equal(ranked[0].linguisticEvidence[0].sourceTitle,
+    "شواهد شعرية تراثية — مجموعة الاختبار الأولية");
+  assert.match(ranked[0].linguisticEvidence[0].sourceUrl, /uqu\.edu\.sa/u);
 });
 
 test("the library also uses neighboring words when confirming an attested form", () => {
@@ -130,4 +133,14 @@ test("the importer rejects a vocalized record that changes the source letters", 
     }]
   };
   assert.equal(validateLinguisticPackage(pkg).valid, false);
+});
+
+test("a matching vocabulary bag in the wrong word order is not treated as context evidence", () => {
+  const library = createLinguisticLibrary({ records: LINGUISTIC_PILOT_WITNESSES });
+  const result = library.scoreCandidate(
+    "فِي شَرَفٍ غَامَرْتَ إِذَا مَرُومٍ",
+    "إذا غامرت في شرف مروم"
+  );
+  assert.equal(result.score, 0);
+  assert.equal(result.matchedWords, 0);
 });
