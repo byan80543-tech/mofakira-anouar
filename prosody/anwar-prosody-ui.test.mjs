@@ -147,7 +147,8 @@ test("small prosody symbols open an accessible enlarged focus view without chang
   assert.match(game, /new MutationObserver\(prepareGameSymbolFocus\)/u);
   assert.match(game, /symbolFocus\.open\(cell\)/u);
   assert.match(game, /aria-modal/iu);
-  assert.match(game, /event\.stopPropagation\(\)/u);
+  assert.doesNotMatch(game, /event\.stopPropagation\(\)/u);
+  assert.match(game, /if \(cell\.closest\("\.matrix-answer-key"\)\) return/u);
   assert.match(html, /\.prosody-symbol-focus-layer\{position:fixed;inset:0/u);
   assert.match(html, /\.prosody-symbol-focus-glyph\{[^}]*width:104px;height:104px/u);
   assert.match(game, /cell\.closest\("\.matrix-answer-key"\)/u);
