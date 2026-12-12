@@ -82,7 +82,11 @@ test("a licensed morphology package requires attribution, review and page proven
       kind: "lexeme",
       sourceText: "كتب",
       vocalizedText: "كَتَبَ",
-      locator: { type: "printed-page", page: 1 },
+      lemma: "كَتَبَ",
+      root: "ك ت ب",
+      partOfSpeech: "verb",
+      features: { aspect: "perfect", person: "3", gender: "masculine", number: "singular" },
+      locator: { type: "dataset-record", id: "camel-morph-verb-kataba", version: "v1.0" },
       reviewStatus: "reviewed"
     }]
   };
@@ -143,4 +147,26 @@ test("a matching vocabulary bag in the wrong word order is not treated as contex
   );
   assert.equal(result.score, 0);
   assert.equal(result.matchedWords, 0);
+});
+
+test("morphological features remain attached to lexical evidence", () => {
+  const library = createLinguisticLibrary({
+    records: [{
+      id: "kataba-morph",
+      kind: "lexeme",
+      sourceId: "camel-morph-msa-v1",
+      sourceText: "كتب",
+      vocalizedText: "كَتَبَ",
+      lemma: "كَتَبَ",
+      root: "ك ت ب",
+      partOfSpeech: "verb",
+      features: { aspect: "perfect" },
+      locator: { type: "dataset-record", id: "kataba", version: "v1.0" },
+      reviewStatus: "reviewed"
+    }]
+  });
+  const result = library.scoreCandidate("كَتَبَ", "كتب");
+  assert.equal(result.evidence[0].root, "ك ت ب");
+  assert.equal(result.evidence[0].partOfSpeech, "verb");
+  assert.equal(result.evidence[0].features.aspect, "perfect");
 });
