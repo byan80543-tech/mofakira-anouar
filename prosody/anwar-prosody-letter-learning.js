@@ -46,6 +46,44 @@ function splitGraphemes(word) {
   return clusters;
 }
 
+function getAllahScansionRoles(clusters) {
+  const letters = clusters.map(cluster => cluster.letter);
+
+  // Standalone Allah: the article lām is assimilated into the following
+  // geminated lām. The geminated lām carries both 0/ units without a typed
+  // fatḥa, ḍamma, kasra, or even an explicit shadda.
+  if ((letters[0] === "ا" || letters[0] === "ٱ" || letters[0] === "أ")
+      && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
+    return { assimilatedLamIndex: 1, geminatedLamIndex: 2 };
+  }
+
+  // Prepositional lām in «لله»: the second written lām is the geminated one.
+  if (letters[0] === "ل" && letters[1] === "ل" && letters[2] === "ه") {
+    return { geminatedLamIndex: 1 };
+  }
+
+  // «ولله» / «فلله»: the lām after the conjunction is a separate prefix;
+  // the following lām is the geminated lām of the divine name.
+  if (["و", "ف"].includes(letters[0])
+      && letters[1] === "ل" && letters[2] === "ل" && letters[3] === "ه") {
+    return { geminatedLamIndex: 2 };
+  }
+
+  // «بالله» / «والله» / «فالله» / «كالله» / «تالله»: the wasl alif and
+  // the assimilated article lām are silent; the final lām is geminated.
+  if (["ب", "و", "ف", "ك", "ت"].includes(letters[0])
+      && ["ا", "ٱ"].includes(letters[1])
+      && letters[2] === "ل" && letters[3] === "ل" && letters[4] === "ه") {
+    return {
+      waslAlifIndex: 1,
+      assimilatedLamIndex: 2,
+      geminatedLamIndex: 3
+    };
+  }
+
+  return null;
+}
+
 function isLongCarrier(clusters, index) {
   const current = clusters[index];
   const previous = clusters[index - 1];
@@ -191,12 +229,91 @@ export function buildLetterScansion(hemistichAnalysis) {
     words: words.map((word, wordIndex) => {
       const clusters = splitGraphemes(word);
       const units = trace.filter(unit => unit.wordIndex === wordIndex);
+      const allahRoles = getAllahScansionRoles(clusters);
       let cursor = 0;
 
       const tokens = clusters.flatMap((cluster, clusterIndex) => {
+        // In connected speech the lexical scanner records a null trace entry
+        // for dropped hamzat al-wasl. Consume it so the two lām units stay aligned.
+        if (allahRoles && clusterIndex === 0
+            && units[cursor]?.reason === "allah-hamzat-wasl-dropped") {
+          cursor += 1;
+          return [{
+            text: cluster.text,
+            letter: cluster.letter,
+            bits: "",
+            state: "silent",
+            note: "همزة الوصل في لفظ الجلالة ساقطة في درج الكلام؛ لا رمز مستقل لها"
+          }];
+        }
+
+        // In «الله» the first written lām is assimilated and has no separate
+        // timing unit. Do not ask the poet to vocalize it.
+        if (allahRoles?.assimilatedLamIndex === clusterIndex) {
+          return [{
+            text: cluster.text,
+            letter: cluster.letter,
+            bits: "",
+            state: "silent",
+            note: "لام التعريف في لفظ الجلالة مدغمة في اللام التالية؛ لا رمز مستقل لها"
+          }];
+        }
+
+        // The second written lām represents the geminate: one sakin unit
+        // followed by one moving unit (0/). This is lexical to Allah alone.
+        if (allahRoles?.geminatedLamIndex === clusterIndex) {
+          const firstLamUnit = units[cursor];
+          const secondLamUnit = units[cursor + 1];
+          if (firstLamUnit?.reason === "allah-lam-shadda-first"
+              && firstLamUnit.bit === "0"
+              && secondLamUnit?.reason === "allah-lam-shadda-second"
+              && secondLamUnit.bit === "1") {
+            cursor += 2;
+            const maddUnit = units[cursor]?.reason === "allah-dagger-alif"
+              ? units[cursor++]
+              : null;
+            const lamToken = {
+              text: cluster.letter + "\u0651",
+              letter: cluster.letter,
+              bits: "10",
+              state: "mapped",
+              note: "لام لفظ الجلالة: حرفان عروضيا، ساكن ثم متحرك (0/)"
+            };
+            if (!maddUnit) return [lamToken];
+            return [
+              lamToken,
+              {
+                text: "ا",
+                letter: "ا",
+                bits: maddUnit.bit === "0" ? "0" : "؟",
+                state: maddUnit.bit === "0" ? "mapped" : "unresolved",
+                note: "الألف الخنجرية في لفظ الجلالة: مد ساكن (0)"
+              }
+            ];
+          }
+          return [{
+            text: cluster.letter + "\u0651",
+            letter: cluster.letter,
+            bits: "؟",
+            state: "unresolved",
+            note: "تعذر ربط وحدتي لام لفظ الجلالة بأثر التقطيع"
+          }];
+        }
+
+        if (allahRoles?.waslAlifIndex === clusterIndex) {
+          return [{
+            text: cluster.text,
+            letter: cluster.letter,
+            bits: "",
+            state: "silent",
+            note: "ألف الوصل في لفظ الجلالة ساقطة في درج الكلام؛ لا رمز مستقل لها"
+          }];
+        }
+
         const allowedWithoutMarks = isLongCarrier(clusters, clusterIndex)
           || isSilentPluralAlif(clusters, clusterIndex)
           || isSilentTanweenAlif(clusters, clusterIndex)
+          || (allahRoles && clusterIndex === 0 && ["ا", "ٱ", "أ"].includes(cluster.letter))
           || (cluster.letter === "ا" && clusterIndex === 0 && wordIndex === 0);
         const isOmitted = isUnpronouncedWasl(clusters, clusterIndex, wordIndex);
 
