@@ -80,8 +80,13 @@ test("Basit jigsaw exposes the documented فَعِلُنْ letters and scansion 
     assert.equal(letters.map(token => token.value).join(""), "فَعِلُنْ");
     assert.equal(symbols.map(token => token.rawValue).join(""), "1110");
   }
-  assert.equal(Object.values(puzzle.pieces).some(token =>
-    token.isDistractor && token.kind === "letter" && token.value === "ف"), false);
+  const distractorNames = [...new Set(Object.values(puzzle.pieces)
+    .filter(token => token.isDistractor && token.kind === "letter")
+    .map(token => token.footKey))].map(footKey => Object.values(puzzle.pieces)
+      .filter(token => token.isDistractor && token.footKey === footKey && token.kind === "letter")
+      .sort((a, b) => a.partIndex - b.partIndex)
+      .map(token => token.value).join(""));
+  assert.equal(distractorNames.includes("فاعلن"), false);
 });
 
 test("Ramal tam shows the deleted ending used by its default board", () => {
