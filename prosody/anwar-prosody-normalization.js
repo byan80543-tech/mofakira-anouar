@@ -62,7 +62,12 @@ function hasCaseMark(cluster) {
 
 function withDefaultVowel(cluster, vowel) {
   const result = cloneCluster(cluster);
-  if (!hasCaseMark(result)) result.marks.push(vowel);
+  if (!hasCaseMark(result)) {
+    const hasDaggerAlif = result.marks.includes(DAGGER_ALIF);
+    result.marks = result.marks.filter(mark => mark !== DAGGER_ALIF);
+    result.marks.push(vowel);
+    if (hasDaggerAlif) result.marks.push(DAGGER_ALIF);
+  }
   return result;
 }
 
