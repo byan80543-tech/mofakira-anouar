@@ -796,8 +796,8 @@
 
   
     /* خمسة مجالات تعليمية، مع إظهار أنشطة المجال المختار فقط. */
-    .prosody-game-groups{display:flex;align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0;padding:2px 1px 8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;scroll-snap-type:x proximity;box-sizing:border-box}
-    .prosody-game-tab{display:flex;flex:0 0 clamp(150px,19vw,220px);flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:70px;padding:10px 12px;border:1px solid #dce7e0;border-radius:11px;background:#fff;color:#536e60;font:inherit;text-align:right;white-space:normal;scroll-snap-align:start;cursor:pointer}
+    .prosody-game-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0;padding:2px 1px 8px;box-sizing:border-box}
+    .prosody-game-tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;min-width:0;min-height:74px;padding:10px 11px;border:1px solid #dce7e0;border-radius:11px;background:#fff;color:#536e60;font:inherit;text-align:right;white-space:normal;cursor:pointer}
     .prosody-game-tab strong{font-size:.82rem;font-weight:850;line-height:1.45}
     .prosody-game-tab small{color:#87958c;font-size:.68rem;font-weight:600;line-height:1.5}
     .prosody-game-tab.is-active{border-color:#4b8d70;background:#edf5f0;color:#174f3b;box-shadow:inset 0 0 0 1px #4b8d70}
@@ -820,7 +820,8 @@
     .prosody-symbol-focus-glyph.is-unknown{border-color:#d2d9d4;background:#f6f7f6;color:#7d8981}
     .prosody-symbol-focus-meaning{color:#254b39;font-size:1rem}
     .prosody-symbol-focus-note{max-width:28ch;margin:0;color:#718278;font-size:.8rem;line-height:1.8}
-    @media(max-width:600px){.prosody-game-tab{flex-basis:146px;min-height:64px;padding:9px}.prosody-game-tab strong{font-size:.78rem}.prosody-game-tab small{font-size:.64rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 10px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
+    @media(max-width:900px){.prosody-game-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:600px){.prosody-game-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prosody-game-tab{min-height:66px;padding:8px}.prosody-game-tab strong{font-size:.76rem}.prosody-game-tab small{font-size:.63rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 10px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
 
   </style>
 </head>
