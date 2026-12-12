@@ -145,6 +145,15 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes("function renderLiveDraft()"));
   assert.ok(ui.includes("async function renderPartialLiveWeight(sequence)"));
   assert.ok(ui.includes("prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]])"));
+  assert.ok(ui.includes("const canUseSuggestion = suggestion?.usedForAnalysis === true"),
+    "live preview must only render a complete diacritized candidate");
+  const scheduleStart = ui.indexOf("function scheduleAnalysis()");
+  const scheduleEnd = ui.indexOf("analyzeButton.addEventListener", scheduleStart);
+  const schedule = ui.slice(scheduleStart, scheduleEnd);
+  assert.match(schedule, /renderPartialLiveWeight\(previewSequence\)/u,
+    "typing must schedule local diacritization for the live symbol strip");
+  assert.ok(schedule.indexOf("renderPartialLiveWeight") < schedule.indexOf("if (!autoDetection.checked)"),
+    "the live strip remains helpful even when automatic full analysis is disabled");
   assert.ok(ui.includes("const item = report?.verses?.at(-1)"));
   assert.ok(ui.includes("function updateLiveWeightFromReport(report)"));
   assert.doesNotMatch(ui, /liveMeterSelect|liveWeightStatus|populateLiveMeterSelect/u);
