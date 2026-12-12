@@ -32,6 +32,8 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(source.includes('makeSideRow(side, "name")'));
   assert.ok(source.includes('makeSideRow(side, "pattern")'));
   assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
+  assert.ok(source.includes('createElement("span", "jigsaw-answer-foot-group")'));
+  assert.ok(source.includes("index < parts.length - 1"), "a separator belongs to the preceding foot group and never floats alone");
   assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
   assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
   assert.ok(source.includes('createProsodySymbolRow(\n      formatJigsawPatternForArabic(level.feet[0].pattern)'));
@@ -42,6 +44,8 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part"));
   assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols{"));
   assert.ok(html.includes(".jigsaw-answer-name .jigsaw-answer-value"));
+  assert.ok(html.includes(".jigsaw-answer-foot-group{"));
+  assert.ok(html.includes(".jigsaw-tray-hint{"));
   assert.ok(html.includes(".jigsaw-symbol-scale-control"));
   assert.ok(html.includes(".workspace{") && html.includes("max-width:none;") && html.includes("transform:none;"));
   assert.ok(html.includes("flex-flow:row nowrap"));
