@@ -142,6 +142,12 @@ export function getMeterAestheticNote({ meterKey, footKey, rule, role, footPosit
   if (meterKey === "basit" && footKey === "failun" && rule === "القطع" && role === "darb") {
     return "قيد القافية: الضرب المقطوع فَعْلُنْ لا يستعمل في البسيط التام إلا مردفًا؛ يجب أن يسبق الروي حرف مد أو لين. والقطع علة لازمة في أضرب القصيدة.";
   }
+  if (meterKey === "khafif" && footKey === "failatun" && rule === "الكف") {
+    return "تنبيه عروضي: الكف في فاعلاتن منقول في المصدر مع وصفه بالقبح والشذوذ؛ يُحفظ احتمالًا نادرًا موثقًا ولا يُسوّى بالصور الشائعة.";
+  }
+  if (meterKey === "khafif" && footKey === "failatun" && rule === "التشعيث") {
+    return "تنبيه عروضي: التشعيث في الخفيف أشهر في الضرب، ونقله عتيق نادرًا في الحشو والعروض؛ لذلك لا يعني ظهوره في الحشو أنه صورة شائعة.";
+  }
   if ((meterKey === "basit" || meterKey === "basit-majzu" || meterKey === "basit-mukhalla")
       && footKey === "mustafilun" && rule === "الخبل") {
     return "تنبيه ذوقي: الخبل من زحافات مستفعلن الأولى في هذا الباب، وهو قبيح ومستثقل في الاستعمال؛ الأفضل اجتنابه، ولا يُحكم على البيت بالكسر لمجرد وروده.";
