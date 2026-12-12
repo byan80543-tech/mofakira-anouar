@@ -547,6 +547,77 @@
     @media(max-width:420px){.prosody-quiz-modes{grid-template-columns:1fr 1fr;gap:7px}.prosody-game-group-heading{min-height:82px;padding:9px}.prosody-game-group-count{font-size:.62rem}}
 
 
+    /* شريط ألعاب ثابت؛ الانتقال بين الألعاب لا يفتح صفحات أو قوائم وسيطة. */
+    .prosody-quiz-panel{display:grid;gap:9px;margin-top:12px;padding:13px}
+    .prosody-quiz-header{padding:0;border:0}
+    .prosody-quiz-header h2{margin:0;color:#244b3c;font-size:1.05rem}
+    .prosody-quiz-header p{margin:3px 0 0;color:#829188;font-size:.74rem}
+    #quiz-modes.prosody-quiz-modes{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0;max-width:100%;margin:0;padding:2px 1px 6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+    .prosody-game-tab{flex:0 0 auto;min-height:38px;padding:7px 12px;border:1px solid #dce7e0;border-radius:9px;background:#fff;color:#536e60;font:inherit;font-size:.76rem;font-weight:800;white-space:nowrap;cursor:pointer}
+    .prosody-game-tab.is-active{border-color:#4b8d70;background:#edf5f0;color:#174f3b;box-shadow:inset 0 0 0 1px #4b8d70}
+    .prosody-quiz-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    .prosody-quiz-meta .prosody-quiz-stats{flex:1;margin:0}
+    .prosody-quiz-meta .prosody-game-library{flex:0 0 auto;margin:0}
+    .prosody-quiz-panel #quiz-standard[hidden]{display:none!important}
+    .prosody-quiz-panel #quiz-special{min-height:0}
+    .prosody-quiz-panel #quiz-special-content{min-width:0;max-width:100%}
+
+    .meter-identify-shell{display:grid;gap:9px;min-width:0;color:#294b3d}
+    .meter-identify-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    .meter-identify-prompt{display:grid;gap:2px;min-width:0}
+    .meter-identify-kicker,.meter-identify-label{color:#9b7a3d;font-size:.7rem;font-weight:850}
+    .meter-identify-prompt h3{margin:0;color:#254b3b;font-size:1rem}
+    .meter-identify-progress{flex:0 0 auto;padding:5px 9px;border:1px solid #e5eadf;border-radius:8px;background:#fbfcf8;color:#748477;font-size:.7rem;font-weight:800;direction:ltr}
+    .meter-identify-layout{display:grid;grid-template-columns:minmax(230px,.82fr) minmax(0,1.5fr);align-items:stretch;gap:9px;min-width:0}
+    .meter-identify-meters-panel,.meter-identify-question,.meter-identify-bank-panel,.meter-identify-composer-panel{display:grid;align-content:start;gap:7px;min-width:0;padding:10px;border:1px solid #e0e9e3;border-radius:11px;background:#fff}
+    .meter-identify-meters-panel h4,.meter-identify-bank-panel h4,.meter-identify-composer-head h4{margin:0;color:#38594a;font-size:.79rem;font-weight:850}
+    .meter-identify-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+    .meter-identify-meter{display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;padding:5px 3px;border:1px solid #e4e9e3;border-radius:8px;background:#fbfcfa;color:#38584a;font:inherit;font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer}
+    .meter-identify-meter.is-selected{border-color:#b8924e;background:#fbf5e8;color:#705522;box-shadow:inset 0 0 0 1px #b8924e}
+    .meter-identify-meter.is-correct{border-color:#6dad82;background:#eaf6ed;color:#24663e}
+    .meter-identify-meter:disabled,.meter-identify-foot:disabled,.meter-identify-chip:disabled{opacity:1;cursor:default}
+    .meter-identify-work{display:grid;grid-template-rows:auto auto minmax(110px,auto);gap:8px;min-width:0}
+    .meter-identify-question{background:#f8fbf8}
+    .meter-identify-pattern{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:3px;min-width:0;max-width:100%;min-height:60px;padding:8px 10px;overflow-x:auto;overflow-y:hidden;border:1px solid #cfdfd2;border-radius:9px;background:#fff;direction:rtl;scrollbar-width:thin}
+    .meter-identify-pattern .prosody-game-symbol{flex:0 0 auto}
+    .meter-identify-help,.meter-identify-bank-hint{margin:0;color:#7a897f;font-size:.7rem;line-height:1.6}
+    .meter-identify-bank-panel{background:#fcfdfb}
+    .meter-identify-bank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0}
+    .meter-identify-foot{min-width:0;min-height:39px;padding:5px 3px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#436250;font:inherit;font-size:.72rem;font-weight:850;white-space:nowrap;cursor:pointer}
+    .meter-identify-foot:active{background:#edf5f0;border-color:#6b9d7e}
+    .meter-identify-composer-panel{background:#fffdf8;border-color:#e8dfca}
+    .meter-identify-composer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    .meter-identify-selected-name{min-width:0;color:#97783e;font-size:.68rem;font-weight:750;overflow-wrap:anywhere}
+    .meter-identify-composer{display:flex;align-items:center;gap:6px;min-height:54px;min-width:0;padding:7px;border:1px dashed #d8c99f;border-radius:9px;background:#fff;overflow-x:auto;overflow-y:hidden;direction:rtl;scrollbar-width:thin}
+    .meter-identify-empty{color:#a2a99f;font-size:.72rem;white-space:nowrap}
+    .meter-identify-chip{flex:0 0 auto;min-height:37px;padding:6px 11px;border:1px solid #b7ccb9;border-radius:7px;background:#edf6ee;color:#315d40;font:inherit;font-size:.75rem;font-weight:850;white-space:nowrap;cursor:pointer}
+    .meter-identify-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .meter-identify-actions button{min-height:37px;padding:7px 12px;border:1px solid #d7e2da;border-radius:8px;background:#fff;color:#506d5b;font:inherit;font-size:.72rem;font-weight:850}
+    .meter-identify-actions .meter-identify-check,.meter-identify-actions .meter-identify-next{border-color:#477f61;background:#1c684b;color:#fff}
+    .meter-identify-actions .meter-identify-secondary{margin-inline-start:auto}
+    .meter-identify-feedback{margin:0;padding:8px 10px;border:1px solid #dce8de;border-radius:8px;font-size:.74rem;font-weight:750;line-height:1.7}
+    .meter-identify-feedback.is-correct{border-color:#9bc9a4;background:#edf8ef;color:#21643c}
+    .meter-identify-feedback.is-wrong{border-color:#e0aaaa;background:#fff0ef;color:#9c3838}
+    .meter-identify-feedback.is-warning{border-color:#e4d5aa;background:#fff9e9;color:#886b2c}
+    @media(max-width:740px){
+      .meter-identify-layout{grid-template-columns:minmax(0,1fr)}
+      .meter-identify-meters{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .meter-identify-work{grid-template-rows:auto auto auto}
+      .meter-identify-bank{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .prosody-quiz-meta{align-items:flex-start;flex-direction:column}
+    }
+    @media(max-width:420px){
+      .prosody-quiz-panel{padding:9px}
+      #quiz-modes.prosody-quiz-modes{gap:5px}
+      .prosody-game-tab{min-height:35px;padding:6px 9px;font-size:.7rem}
+      .meter-identify-layout{gap:7px}
+      .meter-identify-meters{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+      .meter-identify-meter{min-height:36px;font-size:.67rem}
+      .meter-identify-bank{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+      .meter-identify-foot{min-height:36px;font-size:.7rem}
+      .meter-identify-composer{min-height:48px}
+    }
+
     /* ترتيب الواجهة: الوزن الحي، كتابة البيت، ثم أقسام الميزان. */
     .workspace{grid-template-columns:minmax(0,1fr);max-width:1120px;gap:14px;margin-top:14px}
     .main-column{gap:12px}
@@ -663,17 +734,16 @@
             <span class="prosody-section-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 3v4M12 10v4M17 17v4"/></svg></span>
             <span class="prosody-section-card-copy"><strong>التقطيع ومراجعة الخلل</strong><small>رموز الصدر والعجز ومواضع الاختلاف</small></span>
           </a>
-          <button id="prosody-game-toggle" class="prosody-section-card" type="button" aria-expanded="false" aria-controls="prosody-game" title="فتح مسارات لعبة العروض">
-            <span class="prosody-section-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M8 9v5M5.5 11.5h5M15.5 9.5h.01M17.5 13.5h.01"/></svg></span>
-            <span class="prosody-section-card-copy"><strong>لعبة العروض</strong><small>أربعة مسارات تجمع الأنماط المتقاربة</small></span>
-          </button>
         </div>
       </section>
-  <section class="card prosody-quiz-panel" id="prosody-game" aria-label="لعبة العروض" hidden>
-    <div class="prosody-quiz-header"><div><h2>لعبة العروض</h2><p>اختر أحد المسارات الأربعة؛ يضم كل مسار أنماطًا متقاربة في هدفها التعليمي.</p></div><button id="quiz-close" class="prosody-quiz-close" type="button" aria-label="العودة إلى أنماط اللعب" title="العودة">‹</button></div>
-    <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابة عن</span><strong id="quiz-answered">٠ / ٢٠</strong></div></div>
-    <div id="quiz-modes" class="prosody-quiz-modes" aria-label="أقسام وأنماط اللعب"></div><details id="quiz-library" class="prosody-game-library"></details>
-    <div id="quiz-standard">
+  <section class="card prosody-quiz-panel" id="prosody-game" aria-label="ألعاب العروض">
+    <div class="prosody-quiz-header"><div><h2>ألعاب العروض</h2><p>اختر لعبة من الشريط وابدأ التحدي مباشرة.</p></div></div>
+    <div id="quiz-modes" class="prosody-quiz-modes" aria-label="التنقل بين ألعاب العروض"></div>
+    <div class="prosody-quiz-meta">
+      <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابات</span><strong id="quiz-answered">٠ / ٢٦</strong></div></div>
+      <details id="quiz-library" class="prosody-game-library"></details>
+    </div>
+    <div id="quiz-standard" hidden>
     <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
     <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
     <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
@@ -722,6 +792,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261212-live-tashkeel-preview"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261212-glossary-game"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261212-meter-identify"></script>
 </body>
 </html>
