@@ -511,7 +511,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
         { ariaLabel: "نمط التفعيلة الأولى" }
       ));
     } else {
-      toggleValue.textContent = String(level.feet[0].pattern).replace(/1/gu, "/").replace(/0/gu, "0");
+      toggleValue.append(createResponsiveProsodyPatternText(
+        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
+        { ariaLabel: "نمط التفعيلة الأولى" }
+      ));
     }
     toggle.append(createElement("span", "jigsaw-refresh", "⟳"), toggleValue);
     headingRow.append(heading, toggle);
