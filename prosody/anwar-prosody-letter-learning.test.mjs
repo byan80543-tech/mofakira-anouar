@@ -282,7 +282,7 @@ test("لفظ الجلالة يعرض بالرسم المحدد اللْاَاه�
     assert.equal(visibleLams[0].text, "لْ", item.source);
     assert.equal(visibleLams[0].bits, "0", item.source);
 
-    const fathaAlif = tokens.find(token => token.letter === "ا" && token.bits === "1");
+    const fathaAlif = tokens.find(token => token.letter === "ا" && token.bits === "1" && token.text.includes("َ"));
     assert.ok(fathaAlif, item.source + ": the alif carrying fatha must be one moving unit");
     assert.equal(fathaAlif.text, "اَ", item.source);
 
