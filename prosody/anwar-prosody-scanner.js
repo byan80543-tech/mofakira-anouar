@@ -8,6 +8,7 @@
  */
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
+import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-normalization-dictionary";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -528,21 +529,32 @@ function traceForEnding(baseTrace, ending) {
 }
 
 export function scanHemistich(input, options = {}) {
-  const normalized = normalizeProsodyInput(input);
+  const sourceNormalized = normalizeProsodyInput(input);
+  const preprocessing = preprocessProsodyExceptions(sourceNormalized);
+  const normalized = preprocessing.text;
   if (!normalized) {
-    return { normalized, pattern: "", readings: [], trace: [], issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }], ready: false };
+    return {
+      normalized,
+      sourceNormalized,
+      normalizationChanges: preprocessing.changes,
+      pattern: "",
+      readings: [],
+      trace: [],
+      issues: [{ code: "EMPTY", message: "أدخل شطرًا شعريًا." }],
+      ready: false
+    };
   }
-  const words = normalized.split(" ");
+  const sourceWords = sourceNormalized.split(" ");
+  const words = preprocessing.words;
   // In connected speech, a final madd carrier is elided before the article's
   // hamzat al-wasl when the two sukun would otherwise meet across words.
   const maddElisionByWord = new Map();
   for (let index = 0; index < words.length - 1; index += 1) {
-    if (!startsWithWaslArticle(words[index + 1])) continue;
+    if (!startsWithWaslArticle(sourceWords[index + 1])) continue;
+    // The normalization stage may already shorten «يا» before Allah. In that
+    // case the working word has no final madd carrier to elide.
     const previousLetters = splitClusters(words[index]).map(cluster => cluster.letter).join("");
-    const nextLetters = splitClusters(words[index + 1]).map(cluster => cluster.letter).join("");
-    // In vocative «يا الله» one of the attested pronunciations cuts the
-    // hamza of Allah. Preserve the long alif of «يا» in that reading;
-    // otherwise the generic hamzat-al-wasl rule would delete the vocative madd.
+    const nextLetters = splitClusters(sourceWords[index + 1]).map(cluster => cluster.letter).join("");
     if (previousLetters === "يا" && ["الله", "ٱلله"].includes(nextLetters)) continue;
     const maddIndex = finalMaddIndexBeforeWaslArticle(words[index]);
     if (maddIndex >= 0) maddElisionByWord.set(index, maddIndex);
@@ -578,6 +590,8 @@ export function scanHemistich(input, options = {}) {
   if (2 ** anaWordIndices.length > maxVariants) {
     return {
       normalized,
+      sourceNormalized,
+      normalizationChanges: preprocessing.changes,
       words,
       pattern: "",
       readings: [],
@@ -656,6 +670,8 @@ export function scanHemistich(input, options = {}) {
 
   return {
     normalized,
+    sourceNormalized,
+    normalizationChanges: preprocessing.changes,
     words,
     pattern: variants.basePattern ?? "",
     readings: uniqueReadings,
