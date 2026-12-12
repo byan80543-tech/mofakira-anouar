@@ -451,22 +451,23 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   }
 
   function makeAnswerCell(values, kind, mode) {
-    const parts = Array.isArray(values) ? values : [values];
+    const sourceParts = Array.isArray(values) ? values : [values];
+    // Keep all scansion symbols in one uninterrupted line for the hemistich.
+    const parts = kind === "pattern" ? [sourceParts.join("")] : sourceParts;
     const hasValue = parts.some(Boolean);
     const cell = createElement("div", "jigsaw-answer-token jigsaw-answer-" + kind
       + (hasValue ? " is-filled" : ""));
-    const label = createElement("small", "jigsaw-answer-label",
-      kind === "name" ? "التفعيلات كاملة" : "رموز التقطيع كاملة");
+    cell.setAttribute("aria-label", kind === "name" ? "تفعيلات الشطر" : "رموز تقطيع الشطر");
     const output = createElement("div", "jigsaw-answer-value" + (hasValue ? "" : " is-empty"));
     output.dir = "rtl";
 
     parts.forEach((value, index) => {
-      if (index) output.append(createElement("span", "jigsaw-answer-divider", "|"));
+      if (index && kind === "name") output.append(createElement("span", "jigsaw-answer-divider", "|"));
       const part = createElement("div", "jigsaw-answer-part" + (value ? "" : " is-empty"));
       part.setAttribute("aria-label",
-        (kind === "name" ? "التفعيلة " : "تقطيع التفعيلة ") + (index + 1));
+        kind === "name" ? "التفعيلة " + (index + 1) : "رموز التقطيع");
       if (!value) {
-        part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "الرموز " + (index + 1);
+        part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
       } else if (kind === "pattern" && mode === "feet") {
         part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"));
       } else {
@@ -477,7 +478,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       output.append(part);
     });
 
-    cell.append(label, output);
+    cell.append(output);
     return cell;
   }
 
@@ -534,21 +535,33 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       { sideKey: "sadr", sideName: "الصدر", feet: sadrFeet, start: 0 },
       { sideKey: "ajuz", sideName: "العجز", feet: ajuzFeet, start: sadrFeet.length }
     ];
-    for (const side of sides) {
-      const row = createElement("section", "jigsaw-side-board jigsaw-side-board-" + side.sideKey);
+
+    function makeSideRow(side, kind) {
+      const row = createElement("div", "jigsaw-answer-row jigsaw-answer-row-" + kind
+        + " jigsaw-answer-row-" + side.sideKey);
       row.dir = "rtl";
-      row.setAttribute("aria-label", side.sideName + "؛ التفعيلات وتقطيعها كاملًا");
+      row.setAttribute("aria-label", side.sideName + "؛ "
+        + (kind === "name" ? "التفعيلات" : "رموز التقطيع"));
       row.append(createElement("strong", "jigsaw-side-label", side.sideName));
 
       const answers = side.feet.map((_, position) => puzzle.cells[side.start + position]);
-      const names = answers.map(answer => answer.letters.join(""));
-      const patterns = answers.map(answer => answer.symbols.join(""));
-      row.append(
-        makeAnswerCell(names, "name", mode),
-        makeAnswerCell(patterns, "pattern", mode)
-      );
-      board.append(row);
+      if (kind === "name") {
+        row.append(makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode));
+      } else {
+        row.append(makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode));
+      }
+      return row;
     }
+
+    const namesGroup = createElement("section", "jigsaw-answer-group jigsaw-answer-group-names");
+    namesGroup.append(createElement("strong", "jigsaw-answer-group-title", "التفعيلات"));
+    for (const side of sides) namesGroup.append(makeSideRow(side, "name"));
+
+    const patternsGroup = createElement("section", "jigsaw-answer-group jigsaw-answer-group-patterns");
+    patternsGroup.append(createElement("strong", "jigsaw-answer-group-title", "رموز التقطيع"));
+    for (const side of sides) patternsGroup.append(makeSideRow(side, "pattern"));
+
+    board.append(namesGroup, patternsGroup);
 
     const bank = createElement("section", "jigsaw-bank");
     const trayHeading = createElement("div", "jigsaw-tray-heading");
