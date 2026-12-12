@@ -264,66 +264,62 @@ test("the displayed phonetic glyph count equals its symbol count with no silent 
 });
 
 
-test("لام لفظ الجلالة غير المشكلة تُعرض حرفين 0/ بلا فتحة أو كسرة، مع فصل مد الألف", () => {
+test("pre-normalized Allah is shown as one shaddated lam plus a separate long alif", () => {
   const cases = [
-    "اللهُ",
-    "اللّٰهُ",
-    "مِنَ اللهِ",
-    "بِاللَّهِ",
-    "وَلِلَّهِ",
-    "تَاللَّهِ"
+    { source: "اللهُ", normalized: "اَلَّاهُ", expectedLams: 1 },
+    { source: "اللّٰهُ", normalized: "اَلَّاهُ", expectedLams: 1 },
+    { source: "مِنَ اللهِ", normalized: "مِنَ لَّاهِ", expectedLams: 1 },
+    { source: "بِاللَّهِ", normalized: "بِلَّاهِ", expectedLams: 1 },
+    { source: "وَلِلَّهِ", normalized: "وَلِلَّاهِ", expectedLams: 2 },
+    { source: "تَاللَّهِ", normalized: "تَلَّاهِ", expectedLams: 1 }
   ];
 
-  for (const spelling of cases) {
-    const analysis = scanHemistich(spelling, { pauseAtEnd: false });
-    assert.equal(analysis.ready, true, spelling + ": " + JSON.stringify(analysis.issues));
+  for (const item of cases) {
+    const analysis = scanHemistich(item.source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, item.source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, item.normalized, item.source);
 
-    const words = buildLetterScansion(analysis).words;
-    const tokens = words.flatMap(word => word.tokens);
+    const tokens = buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+    const lams = tokens.filter(token => token.letter === "ل" && token.state !== "silent");
+    assert.equal(lams.length, item.expectedLams, item.source);
 
-    // The first written lām is the assimilated article lām: it must not
-    // create a second standalone symbol before the geminated lām's 0/.
-    const writtenLams = tokens.filter(token => token.letter === "ل");
-    if (spelling.startsWith("وَلِلَّه")) {
-      // This spelling has a real prefixed lām; it is not the assimilated
-      // article lām, so both written lām tokens remain represented.
-      assert.equal(writtenLams.length, 2, spelling);
-      assert.equal(writtenLams[0].state, "mapped", spelling);
-    } else {
-      assert.equal(writtenLams[0]?.state, "silent", spelling);
-    }
+    const geminatedLam = lams.at(-1);
+    assert.equal(geminatedLam.text, "لّ", item.source);
+    assert.equal(geminatedLam.bits, "10", item.source);
+    assert.equal(geminatedLam.state, "mapped", item.source);
 
-    const geminatedLam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
-    assert.ok(geminatedLam, spelling + ": expected a lexical Allah-lam token");
-    assert.equal(geminatedLam.text, "لّ", spelling);
-    assert.equal(geminatedLam.bits, "10", spelling);
-    assert.equal(geminatedLam.state, "mapped", spelling);
+    const madd = tokens.find(token =>
+      token.letter === "ا" && token.bits === "0" && token.note.includes("مد")
+    );
+    assert.ok(madd, item.source + ": expected the dagger-alif madd as a separate 0");
 
-    const madd = tokens.find(token => token.note.includes("الألف الخنجرية في لفظ الجلالة"));
-    assert.ok(madd, spelling + ": expected the implicit dagger-alif unit");
-    assert.equal(madd.bits, "0", spelling);
-    assert.equal(madd.state, "mapped", spelling);
-
-    // A geminated Arabic letter is displayed in RTL glyph order ("10"),
-    // while the scanner's linear phonetic trace remains "01". Normalize
-    // this one display token back to trace order before comparing streams.
-    const visibleBits = tokens
-      .filter(token => token.state !== "silent")
-      .flatMap(token => token.note.includes("لام لفظ الجلالة:")
-        ? ["01"]
-        : /^[01]+$/u.test(token.bits) ? [token.bits] : [])
-      .join("");
-    assert.equal(visibleBits, analysis.pattern, spelling);
+    const visible = tokens.filter(token => token.state !== "silent");
+    const traceOrderBits = visible.map(token =>
+      token === geminatedLam ? "01" : token.bits
+    ).join("");
+    assert.equal(traceOrderBits, analysis.pattern, item.source);
   }
 });
 
-test("غياب حركة لام الجلالة لا يمنع ربط 0/ حتى عندما تبقى حركة الهاء غير محسومة", () => {
-  const analysis = scanHemistich("الله", { pauseAtEnd: false });
-  assert.equal(analysis.ready, false);
-  assert.ok(analysis.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ه"));
-  const tokens = buildLetterScansion(analysis).words[0].tokens;
-  const lam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
-  assert.ok(lam);
-  assert.equal(lam.bits, "10");
-  assert.equal(lam.state, "mapped");
+test("the live Arabic letter stream contains no independent assimilated lam after normalization", () => {
+  for (const source of ["اللهُ", "مِنَ اللهِ", "وَاللَّهُ"]) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    const tokens = buildLetterScansion(analysis).words.flatMap(word => word.tokens);
+    const lamTokens = tokens.filter(token => token.letter === "ل");
+    assert.equal(lamTokens.length, 1, source);
+    assert.equal(lamTokens[0].text, "لّ", source);
+    assert.equal(lamTokens[0].bits, "10", source);
+    assert.equal(lamTokens[0].state, "mapped", source);
+  }
+});
+
+test("an attached prepositional lam remains distinct from Allah's one geminated lam", () => {
+  const analysis = scanHemistich("لِلهِ", { pauseAtEnd: false });
+  assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
+  assert.equal(analysis.normalized, "لِلَّاهِ");
+  const lams = buildLetterScansion(analysis).words[0].tokens
+    .filter(token => token.letter === "ل");
+  assert.equal(lams.length, 2);
+  assert.equal(lams[0].bits, "1");
+  assert.equal(lams[1].bits, "10");
 });

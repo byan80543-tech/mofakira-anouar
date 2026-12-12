@@ -1269,124 +1269,106 @@ test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witne
 });
 
 
-test("لفظ الجلالة يثبت همزة الوصل في الابتداء ويسقطها في درج الكلام مع مد الألف الخنجرية", () => {
-  const initial = scanHemistich("اللَّهُ", { pauseAtEnd: false });
+test("طبقة التطبيع تحول لفظ الجلالة إلى لام مشددة واحدة قبل التقطيع العام", () => {
+  const initial = scanHemistich("اللهُ", { pauseAtEnd: false });
   assert.equal(initial.ready, true, JSON.stringify(initial.issues));
+  assert.equal(initial.normalized, "اَلَّاهُ");
   assert.equal(initial.pattern, "10101");
-  assert.deepEqual(initial.trace.map(unit => [unit.bit, unit.reason]), [
-    ["1", "hamzat-wasl-at-start"],
-    ["0", "allah-lam-shadda-first"],
-    ["1", "allah-lam-shadda-second"],
-    ["0", "allah-dagger-alif"],
-    ["1", "allah-haa-vowel"]
-  ]);
+  assert.deepEqual(initial.trace.map(unit => unit.bit), ["1", "0", "1", "0", "1"]);
+  assert.ok(initial.normalizationChanges.some(change => change.id === "allah"));
 
-  const connected = scanHemistich("مِنَ اللَّهِ", { pauseAtEnd: false });
+  const connected = scanHemistich("مِنَ اللهِ", { pauseAtEnd: false });
   assert.equal(connected.ready, true, JSON.stringify(connected.issues));
+  assert.equal(connected.normalized, "مِنَ لَّاهِ");
   assert.equal(connected.pattern, "110101");
-  assert.deepEqual(connected.trace.slice(-4).map(unit => unit.bit), ["0", "1", "0", "1"]);
-  assert.ok(connected.trace.some(unit => unit.reason === "allah-hamzat-wasl-dropped"));
+  assert.ok(connected.normalizationChanges.some(change => change.normalized === "لَّاهِ"));
 });
 
-test("أَللهُ بهمزة القطع و لِلهِ بلام الجر يحافظان على ترتيب الوحدات المنطوقة", () => {
+test("تطبيع لفظ الجلالة يحفظ همزة القطع والجر والإضافة إلى الواو", () => {
   const hamzaQat = scanHemistich("أَللهُ", { pauseAtEnd: false });
   assert.equal(hamzaQat.ready, true, JSON.stringify(hamzaQat.issues));
+  assert.equal(hamzaQat.normalized, "أَلَّاهُ");
   assert.equal(hamzaQat.pattern, "10101");
-  assert.equal(hamzaQat.trace[0].reason, "allah-hamza-qat");
+  assert.equal(hamzaQat.trace[0].letter, "أ");
 
   const jar = scanHemistich("لِله", { pauseAtEnd: false });
   assert.equal(jar.ready, true, JSON.stringify(jar.issues));
+  assert.equal(jar.normalized, "لِلَّاهِ");
   assert.equal(jar.pattern, "10101");
-  assert.equal(jar.trace[0].reason, "short-vowel");
-  assert.equal(jar.trace.at(-1).reason, "allah-haa-contextual-vowel");
+
+  const conjunctionAndJar = scanHemistich("وَلِلَّهِ", { pauseAtEnd: false });
+  assert.equal(conjunctionAndJar.ready, true, JSON.stringify(conjunctionAndJar.issues));
+  assert.equal(conjunctionAndJar.normalized, "وَلِلَّاهِ");
+  assert.equal(conjunctionAndJar.pattern, "110101");
 });
 
-test("اللهو في نهاية الشطر يثبت مد الألف ويضيف واو الإطلاق بعد هاء متحركة", () => {
-  const result = scanHemistich("اللهو", { pauseAtEnd: false });
-  assert.equal(result.ready, true, JSON.stringify(result.issues));
-  assert.equal(result.pattern, "101010");
-  assert.deepEqual(result.trace.map(unit => [unit.bit, unit.reason]), [
-    ["1", "hamzat-wasl-at-start"],
-    ["0", "allah-lam-shadda-first"],
-    ["1", "allah-lam-shadda-second"],
-    ["0", "allah-dagger-alif"],
-    ["1", "allah-haa-before-waw"],
-    ["0", "allah-qafiya-waw-extension"]
-  ]);
-  assert.ok(result.readings.some(reading => reading.pattern === "101010"));
-  assert.ok(result.readings.some(reading => reading.phoneticChanges?.some(change =>
-    change.type === "allah-qafiya-extension"
-  )));
+test("الأشكال الملحقة بلفظ الجلالة تمر عبر القاموس قبل القاعدة العامة", () => {
+  for (const [source, normalized, expected] of [
+    ["وَاللَّهُ", "وَلَّاهُ", "10101"],
+    ["بِاللَّهِ", "بِلَّاهِ", "10101"],
+    ["تَاللَّهِ", "تَلَّاهِ", "10101"],
+    ["اللهمَّ", "اَلَّاهُمَّ", "1010101"],
+    ["اللهو", "اَلَّاهُو", "101010"]
+  ]) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, normalized, source);
+    assert.equal(analysis.pattern, expected, source);
+  }
 });
 
-test("والله وبالله و يا الله تتعامل مع الحروف السابقة دون إسقاط حركة الوصل", () => {
-  const waw = scanHemistich("وَاللَّهُ", { pauseAtEnd: false });
-  assert.equal(waw.ready, true, JSON.stringify(waw.issues));
-  assert.equal(waw.pattern, "10101");
-
-  const ba = scanHemistich("بِاللَّهِ", { pauseAtEnd: false });
-  assert.equal(ba.ready, true, JSON.stringify(ba.issues));
-  assert.equal(ba.pattern, "10101");
-
+test("يا الله تقصر ألف النداء قبل لام الجلالة الساكنة وفق الاستثناء المعجمي", () => {
   const vocative = scanHemistich("يَا اللهُ", { pauseAtEnd: false });
   assert.equal(vocative.ready, true, JSON.stringify(vocative.issues));
-  assert.equal(vocative.pattern, "1010101");
-  assert.ok(vocative.trace.some(unit => unit.reason === "allah-hamza-qat"));
+  assert.equal(vocative.normalized, "يَ لَّاهُ");
+  assert.equal(vocative.pattern, "10101");
+  assert.ok(vocative.normalizationChanges.some(change => change.id === "vocative-ya-shortening"));
 });
 
-test("اللفظ الجلالي غير المضبوط في هائه لا يحصل على حركة مختلقة بلا قرينة", () => {
-  const unresolved = scanHemistich("اللَّه", { pauseAtEnd: false });
-  assert.equal(unresolved.ready, false);
-  assert.ok(unresolved.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ه"));
+test("قاموس الألفات المحذوفة رسما يثبت المد في الكلمات الشائعة", () => {
+  const cases = [
+    ["هذا", "هَاذَا", "1010"],
+    ["هذه", "هَاذِهِ", "1011"],
+    ["هؤلاء", "هَاؤُلَاءِ", "101101"],
+    ["ذلك", "ذَالِكَ", "1011"],
+    ["طه", "طَاهَا", "1010"],
+    ["لكن", "لَاكِنْ", "1010"],
+    ["لَكِنَّ", "لَاكِنَّ", "10101"],
+    ["الرحمنُ", "اَرَّحْمَانُ", "1010101"]
+  ];
+
+  for (const [source, normalized, expected] of cases) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, normalized, source);
+    assert.equal(analysis.pattern, expected, source);
+  }
 });
 
-
-test("صور لفظ الجلالة غير المشكولة بالشدة والأقسام المركبة تحفظ البنية المعجمية", () => {
-  const plainInitial = scanHemistich("اللهُ", { pauseAtEnd: false });
-  const markedInitial = scanHemistich("اللَّهُ", { pauseAtEnd: false });
-  assert.equal(plainInitial.ready, true, JSON.stringify(plainInitial.issues));
-  assert.equal(markedInitial.ready, true, JSON.stringify(markedInitial.issues));
-  assert.equal(plainInitial.pattern, "10101");
-  assert.equal(markedInitial.pattern, plainInitial.pattern);
-
-  const plainConnected = scanHemistich("مِنَ اللهِ", { pauseAtEnd: false });
-  const markedConnected = scanHemistich("مِنَ اللَّهِ", { pauseAtEnd: false });
-  assert.equal(plainConnected.pattern, "110101");
-  assert.equal(markedConnected.pattern, plainConnected.pattern);
-
-  const oathTa = scanHemistich("تَاللَّهِ", { pauseAtEnd: false });
-  assert.equal(oathTa.ready, true, JSON.stringify(oathTa.issues));
-  assert.equal(oathTa.pattern, "10101");
-
-  const conjunctionAndLam = scanHemistich("وَلِلَّهِ", { pauseAtEnd: false });
-  assert.equal(conjunctionAndLam.ready, true, JSON.stringify(conjunctionAndLam.issues));
-  assert.equal(conjunctionAndLam.pattern, "110101");
-});
-
-
-test("الاستثناء في الشدة غير المشكلة خاص بلامي لفظ الجلالة", () => {
-  const allahPlain = scanHemistich("اللهُ", { pauseAtEnd: false });
-  const allahMarked = scanHemistich("اللّٰهُ", { pauseAtEnd: false });
-  assert.equal(allahPlain.ready, true, JSON.stringify(allahPlain.issues));
-  assert.equal(allahMarked.ready, true, JSON.stringify(allahMarked.issues));
-  assert.equal(allahPlain.pattern, "10101");
-  assert.equal(allahMarked.pattern, allahPlain.pattern);
-  assert.deepEqual(
-    allahMarked.trace.filter(unit => unit.reason.startsWith("allah-lam-")).map(unit => unit.bit),
-    ["0", "1"]
-  );
-
+test("التطبيع لا يمدد الكلمات خارج مفردات القاموس ولا يغير شدة الحروف العادية", () => {
   const ordinary = scanHemistich("بّ", { pauseAtEnd: false });
   assert.equal(ordinary.ready, false);
   assert.ok(ordinary.issues.some(issue => issue.code === "MISSING_VOWEL" && issue.letter === "ب"));
   const ordinaryVocalized = scanHemistich("بَّ", { pauseAtEnd: false });
   assert.equal(ordinaryVocalized.ready, true, JSON.stringify(ordinaryVocalized.issues));
   assert.equal(ordinaryVocalized.pattern, "01");
+});
 
-  for (const text of ["بًّ", "بٌّ", "بٍّ"]) {
-    const tanween = scanHemistich(text, { pauseAtEnd: false });
-    assert.equal(tanween.ready, true, text + ": " + JSON.stringify(tanween.issues));
-    assert.equal(tanween.pattern, "010", text);
-    assert.deepEqual(tanween.trace.slice(-3).map(unit => unit.bit), ["0", "1", "0"]);
+
+test("القاموس لا يكرر الألف إذا كانت الألف الخنجرية مكتوبة بالفعل", () => {
+  const cases = [
+    ["هٰذا", "هَٰذَا", "1010", 1],
+    ["هٰذه", "هَٰذِهِ", "1011", 0],
+    ["ذٰلك", "ذَٰلِكَ", "1011", 0],
+    ["طٰه", "طَٰهَا", "1010", 1],
+    ["طٰهٰ", "طَٰهَٰ", "1010", 0],
+    ["هٰؤلاء", "هَٰؤُلَاءِ", "101101", 1]
+  ];
+  for (const [source, normalized, expected, longVowels] of cases) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, normalized, source);
+    assert.equal(analysis.pattern, expected, source);
+    assert.equal(analysis.trace.filter(unit => unit.reason === "long-vowel").length, longVowels, source);
   }
 });

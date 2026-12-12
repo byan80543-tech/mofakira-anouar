@@ -130,8 +130,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v555 refreshes shell after final glyph normalization and tanween alignment. */
-const CACHE_NAME='anwar-shell-2026-12-12-v562';
+/* v565 finalizes the normalized prosody module graph after its cache-version freshness audit. */
+const CACHE_NAME='anwar-shell-2026-12-12-v565';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -150,6 +150,7 @@ const SHELL_ASSETS=[
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
+ './prosody/anwar-prosody-normalization.js?v=20261212-normalization-dictionary',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
