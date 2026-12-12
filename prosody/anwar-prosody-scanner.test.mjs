@@ -1269,7 +1269,7 @@ test("Ramal sound arud is enabled only for the first-verse Mutanabbi tasri witne
 });
 
 
-test("طبقة التطبيع تحول لفظ الجلالة إلى لام مشددة واحدة قبل التقطيع العام", () => {
+test("طبقة التطبيع تحول لفظ الجلالة إلى رسمه العروضي المحدد قبل التقطيع العام", () => {
   const initial = scanHemistich("اللهُ", { pauseAtEnd: false });
   assert.equal(initial.ready, true, JSON.stringify(initial.issues));
   assert.equal(initial.normalized, "اللْاَاهُ");
@@ -1281,7 +1281,7 @@ test("طبقة التطبيع تحول لفظ الجلالة إلى لام مش�
   assert.equal(connected.ready, true, JSON.stringify(connected.issues));
   assert.equal(connected.normalized, "مِنَ اللْاَاهُ");
   assert.equal(connected.pattern, "110101");
-  assert.ok(connected.normalizationChanges.some(change => change.normalized === "لَّاهِ"));
+  assert.ok(connected.normalizationChanges.some(change => change.normalized === "اللْاَاهُ"));
 });
 
 test("الرسم العروضي المحدد للفظ الجلالة يبقى حرفيا دون إضافة أو حذف", () => {
@@ -1336,7 +1336,7 @@ test("الأشكال الملحقة بلفظ الجلالة تمر عبر الق
 test("يا الله تقصر ألف النداء قبل لام الجلالة الساكنة وفق الاستثناء المعجمي", () => {
   const vocative = scanHemistich("يَا اللهُ", { pauseAtEnd: false });
   assert.equal(vocative.ready, true, JSON.stringify(vocative.issues));
-  assert.equal(vocative.normalized, "يَ لَّاهُ");
+  assert.equal(vocative.normalized, "يَ اللْاَاهُ");
   assert.equal(vocative.pattern, "10101");
   assert.ok(vocative.normalizationChanges.some(change => change.id === "vocative-ya-shortening"));
 });
