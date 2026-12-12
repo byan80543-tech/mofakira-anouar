@@ -514,7 +514,7 @@ function mountProsodyQuiz() {
 
   function beginMeterIdentifyQuestion(){
     if(state.meterChallengeIndex+1>=state.meterChallengeDeck.length){
-      state.meterChallengeDeck=createProsodyMeterChallengeDeck();
+      state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);
       state.meterChallengeIndex=-1;
     }
     state.meterChallengeIndex++;
@@ -782,7 +782,7 @@ function mountProsodyQuiz() {
     state.matchSelectedFootId=null;state.matchDoneIds.clear();state.matchMistakes=0;
     state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="";
     if(getProsodyGameMode(state.mode).kind==="meter-identify"){
-      state.meterChallengeDeck=createProsodyMeterChallengeDeck();
+      state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);
       state.meterChallengeIndex=-1;
       beginMeterIdentifyQuestion();
     }
@@ -1015,7 +1015,7 @@ function mountProsodyQuiz() {
     state.classificationSelectedId = null; state.classificationDoneIds = new Set(); state.classificationMistakes = 0;
     state.matchSelectedFootId = null; state.matchDoneIds = new Set(); state.matchMistakes = 0;
     state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
-    state.meterChallengeDeck=createProsodyMeterChallengeDeck();state.meterChallengeIndex=-1;state.meterAttemptedIds=new Set();state.meterCorrectIds=new Set();beginMeterIdentifyQuestion();render();
+    state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);state.meterChallengeIndex=-1;state.meterAttemptedIds=new Set();state.meterCorrectIds=new Set();beginMeterIdentifyQuestion();render();
   });
   render();
 }
