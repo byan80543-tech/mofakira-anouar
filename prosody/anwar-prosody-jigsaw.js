@@ -304,13 +304,35 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
     id: level.key + "-distractor-" + index,
     footKey, name: foot.name, pattern: foot.pattern,
     variantKey: getFootVariantKey({ footKey, name: foot.name, pattern: foot.pattern }),
-    originalIndex: expected.length + index, isDistractor: true
+    originalIndex: -1, isDistractor: true
   }));
-  const shuffledCorrect = shuffle(correct, random);
-  const tray = shuffledCorrect.slice(0, 2).map(piece => piece.id);
-  const slots = shuffle([...shuffledCorrect.slice(2), ...distractors], random).map(piece => piece.id);
-  const pieces = Object.fromEntries([...correct, ...distractors].map(piece => [piece.id, piece]));
-  return { pieces, slots, tray, selectedId: null, attempts: 0, solved: false };
+  const tokens = [...correct, ...distractors].flatMap(foot => [
+    {
+      id: foot.id + "-name", footKey: foot.footKey, kind: "name",
+      value: foot.name, originalIndex: foot.originalIndex,
+      isDistractor: foot.isDistractor
+    },
+    {
+      id: foot.id + "-pattern", footKey: foot.footKey, kind: "pattern",
+      value: foot.pattern, originalIndex: foot.originalIndex,
+      isDistractor: foot.isDistractor
+    }
+  ]);
+  const sequence = expected.flatMap((foot, index) => [
+    Object.freeze({ index, kind: "name", value: foot.name }),
+    Object.freeze({ index, kind: "pattern", value: foot.pattern })
+  ]);
+  const pieces = Object.fromEntries(tokens.map(token => [token.id, Object.freeze(token)]));
+  return {
+    pieces,
+    cells: expected.map(() => ({ nameId: null, patternId: null })),
+    tray: shuffle(tokens, random).map(token => token.id),
+    sequence,
+    nextStep: 0,
+    attempts: 0,
+    solved: false,
+    wrongTokenId: null
+  };
 }
 
 function createElement(tag, className = "", text) {
