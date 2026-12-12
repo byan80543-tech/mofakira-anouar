@@ -186,33 +186,44 @@ test("the game uses documented tām and mujzūʾ form labels rather than generic
   assert.equal(byKey.get("munsarih").form, "تام");
 });
 
-test("all boards contain two correct replacements and two distinct distractors", () => {
+test("every board begins with an empty paired answer frame and a mixed bank of names and patterns", () => {
   for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .37);
-    const count = level.sadrFeet.length + level.ajuzFeet.length;
-    const used = new Set([...level.sadrFeet, ...level.ajuzFeet].map(foot => foot.footKey));
-    assert.equal(puzzle.slots.length, count);
-    assert.equal(puzzle.tray.length, 2);
-    assert.equal(new Set([...puzzle.slots, ...puzzle.tray]).size, count + 2);
-    assert.equal(puzzle.slots.filter(id => puzzle.pieces[id].isDistractor).length, 2);
-    assert.equal(puzzle.tray.filter(id => !puzzle.pieces[id].isDistractor).length, 2);
-    for (const id of puzzle.slots.filter(pieceId => puzzle.pieces[pieceId].isDistractor)) {
-      assert.equal(used.has(puzzle.pieces[id].footKey), false);
+    const expectedCount = level.sadrFeet.length + level.ajuzFeet.length;
+    const tokens = Object.values(puzzle.pieces);
+    const correct = tokens.filter(token => !token.isDistractor);
+    const distractors = tokens.filter(token => token.isDistractor);
+    assert.equal(puzzle.cells.length, expectedCount);
+    assert.equal(puzzle.cells.every(cell => cell.nameId === null && cell.patternId === null), true);
+    assert.equal(correct.length, expectedCount * 2);
+    assert.equal(distractors.length, 4);
+    assert.equal(puzzle.tray.length, expectedCount * 2 + 4);
+    assert.equal(new Set(puzzle.tray).size, puzzle.tray.length);
+    assert.equal(puzzle.sequence.length, expectedCount * 2);
+    assert.deepEqual(puzzle.sequence.slice(0, 4).map(step => [step.index, step.kind]),
+      [[0, "name"], [0, "pattern"], [1, "name"], [1, "pattern"]]);
+    for (const tokenId of puzzle.tray) assert.ok(puzzle.pieces[tokenId]);
+    for (const token of distractors) {
+      const used = new Set([...level.sadrFeet, ...level.ajuzFeet].map(foot => foot.footKey));
+      assert.equal(used.has(token.footKey), false);
     }
-    for (const id of puzzle.tray) assert.equal(puzzle.pieces[id].isDistractor, false);
   }
 });
 
-test("every puzzle preserves different foot labels and patterns in its expected pieces", () => {
-  const levels = buildJigsawLevels();
-  for (const level of levels) {
+test("each expected foot is split into a name token and a separate scansion token", () => {
+  for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .41);
     const expected = [...level.sadrFeet, ...level.ajuzFeet];
-    const correct = Object.values(puzzle.pieces).filter(piece => !piece.isDistractor);
-    assert.equal(correct.length, expected.length);
-    for (const foot of expected) {
-      assert.ok(correct.some(piece => piece.footKey === foot.footKey
-        && piece.name === foot.name && piece.pattern === foot.pattern));
+    for (let index = 0; index < expected.length; index += 1) {
+      const foot = expected[index];
+      const nameToken = puzzle.pieces[level.key + "-piece-" + index + "-name"];
+      const patternToken = puzzle.pieces[level.key + "-piece-" + index + "-pattern"];
+      assert.equal(nameToken.kind, "name");
+      assert.equal(nameToken.value, foot.name);
+      assert.equal(nameToken.originalIndex, index);
+      assert.equal(patternToken.kind, "pattern");
+      assert.equal(patternToken.value, foot.pattern);
+      assert.equal(patternToken.originalIndex, index);
     }
   }
 });
@@ -233,16 +244,22 @@ test("base foot spellings still match the canonical scanner catalogue", () => {
   }
 });
 
-test("jigsaw supports stable tap-to-place on touch and drag on desktop", async () => {
+test("jigsaw uses one-click sequential construction and rejects drag-and-drop", async () => {
   const game = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.ok(game.includes('if (event.pointerType !== "mouse") return;'));
-  assert.ok(game.includes("if (piece && slot)"));
-  assert.ok(game.includes("تم اختيار القطعة. انقر الخانة التي تريد ملأها."));
-  assert.ok(game.includes("jigsaw-interaction-hint"));
-  assert.ok(game.includes("startX: event.clientX, startY: event.clientY, moved: false"));
-  assert.ok(html.includes("touch-action:manipulation"));
-  assert.ok(html.includes(".jigsaw-interaction-hint{"));
+  assert.ok(game.includes('kind: "name"'));
+  assert.ok(game.includes('kind: "pattern"'));
+  assert.ok(game.includes("function chooseToken(level, tokenId)"));
+  assert.ok(game.includes('button.classList.add("is-wrong")'));
+  assert.ok(game.includes("أحسنت! "));
+  assert.ok(game.includes("function makeAnswerCell(token, kind, mode)"));
+  assert.ok(game.includes("jigsaw-bank"));
+  assert.ok(!game.includes('addEventListener("pointerdown"'));
+  assert.ok(!game.includes('addEventListener("dragstart"'));
+  assert.ok(!game.includes("activePointerDrag"));
+  assert.ok(html.includes(".jigsaw-work-frame{"));
+  assert.ok(html.includes(".jigsaw-piece.is-wrong{"));
+  assert.ok(html.includes("jigsaw-error-flash"));
 });
 
 test("rank thresholds remain monotonic and bounded", () => {
