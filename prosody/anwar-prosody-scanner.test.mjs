@@ -464,6 +464,31 @@ test("Khafif recognizes full and majzu templates with their sourced final forms"
     meter: "khafif-majzu", role: "darb"
   });
   assert.equal(forbiddenKafBeforeFaulun.candidates.length, 0);
+
+  const tashithHashw = a.slice(0, 2) + a.slice(3);
+  const rareHashwTashith = identifyMeters(scan(tashithHashw + b + a), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(rareHashwTashith.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet[0].rule === "التشعيث")
+  ), "Ateeq's rare hashw tashith remains discoverable");
+
+  const rareKafArud = identifyMeters(scan(a + b + kaffA), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(rareKafArud.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet.at(-1).rule === "الكف")
+  ), "the rare but source-recorded kaf is not erased from arud");
+
+  const rareKafDarb = identifyMeters(scan(a + b + kaffA), {
+    meter: "khafif", role: "darb"
+  });
+  assert.ok(rareKafDarb.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet.at(-1).rule === "الكف")
+  ), "the rare but source-recorded kaf is not erased from darb");
 });
 
 test("full Basit changes only its first Mustafilun; the third foot stays salim in both halves", () => {
