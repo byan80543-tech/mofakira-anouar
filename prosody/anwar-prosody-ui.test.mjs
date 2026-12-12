@@ -324,7 +324,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v579"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v580"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -376,7 +376,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-12-v579"));
+  assert.ok(sw.includes("anwar-shell-2026-12-12-v580"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -453,7 +453,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v579"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v580"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
