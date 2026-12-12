@@ -360,7 +360,7 @@ test("لوحة الموسوعة تتضمن حالات الواجهة المست�
   const html=await readFile(new URL("index.html",import.meta.url),"utf8");
   for(const selector of [
     ".prosody-game-class-bins",".prosody-game-match-board",".jigsaw-levels",
-    ".jigsaw-levels[hidden]",".jigsaw-card",".jigsaw-work-frame",".jigsaw-side-board",".jigsaw-answer-token",".jigsaw-bank",".jigsaw-piece.is-wrong",
+    ".jigsaw-levels[hidden]",".jigsaw-card",".jigsaw-work-frame",".jigsaw-answer-group",".jigsaw-answer-row",".jigsaw-answer-token",".jigsaw-bank",".jigsaw-piece.is-wrong",
     '#prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats'
   ]) assert.ok(html.includes(selector),"تنسيق الواجهة: "+selector);
   assert.ok(html.includes("grid-template-columns:1fr"));
