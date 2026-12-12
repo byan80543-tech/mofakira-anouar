@@ -280,6 +280,19 @@ test("لام لفظ الجلالة غير المشكلة تُعرض حرفين 0
 
     const words = buildLetterScansion(analysis).words;
     const tokens = words.flatMap(word => word.tokens);
+
+    // The first written lām is the assimilated article lām: it must not
+    // create a second standalone symbol before the geminated lām's 0/.
+    const writtenLams = tokens.filter(token => token.letter === "ل");
+    if (spelling.startsWith("وَلِلَّه")) {
+      // This spelling has a real prefixed lām; it is not the assimilated
+      // article lām, so both written lām tokens remain represented.
+      assert.equal(writtenLams.length, 2, spelling);
+      assert.equal(writtenLams[0].state, "mapped", spelling);
+    } else {
+      assert.equal(writtenLams[0]?.state, "silent", spelling);
+    }
+
     const geminatedLam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
     assert.ok(geminatedLam, spelling + ": expected a lexical Allah-lam token");
     assert.equal(geminatedLam.text, "لّ", spelling);
