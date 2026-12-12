@@ -15,19 +15,20 @@ test("numeric jigsaw patterns preserve canonical order for the shared RTL symbol
   assert.equal(formatJigsawPatternForArabic("1110"), "1110");
 });
 
-test("each hemistich is shown in two wide RTL lanes for complete feet and scansion", async () => {
+test("jigsaw groups both feet lines before the two continuous scansion lines", async () => {
   const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.ok(source.includes('row.dir = "rtl"'));
-  assert.ok(source.includes('makeAnswerCell(names, "name", mode)'));
-  assert.ok(source.includes('makeAnswerCell(patterns, "pattern", mode)'));
-  assert.ok(source.includes("formatJigsawPatternForArabic(value)"));
+  assert.ok(source.includes('createElement("strong", "jigsaw-answer-group-title", "التفعيلات")'));
+  assert.ok(source.includes('createElement("strong", "jigsaw-answer-group-title", "رموز التقطيع")'));
+  assert.ok(source.includes('makeSideRow(side, "name")'));
+  assert.ok(source.includes('makeSideRow(side, "pattern")'));
+  assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
   assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern")'));
-  assert.ok(html.includes(".jigsaw-side-board{"));
-  assert.ok(html.includes(".jigsaw-answer-token{"));
-  assert.ok(html.includes(".jigsaw-answer-part>.prosody-game-symbols{"));
-  assert.ok(html.includes("flex-flow:row wrap"));
-  assert.doesNotMatch(source, /jigsaw-foot-answer/u);
+  assert.ok(html.includes(".jigsaw-answer-group{"));
+  assert.ok(html.includes(".jigsaw-answer-row{"));
+  assert.ok(html.includes("flex-flow:row nowrap"));
+  assert.ok(html.includes("overflow-x:auto"));
+  assert.doesNotMatch(source, /jigsaw-foot-answer|jigsaw-side-board/u);
 });
 
 test("the first six cards follow the supplied reference order", () => {
@@ -270,8 +271,8 @@ test("jigsaw uses one-click letter-and-symbol construction and rejects drag-and-
   assert.ok(game.includes("cell.letters.push(token.value)"));
   assert.ok(game.includes("cell.symbols.push(expected.rawValue)"));
   assert.ok(game.includes("jigsaw-bank"));
-  assert.ok(game.includes('makeAnswerCell(names, "name", mode)'));
-  assert.ok(game.includes('makeAnswerCell(patterns, "pattern", mode)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode)'));
   assert.doesNotMatch(game, /jigsaw-foot-answer/u);
   assert.ok(!game.includes('addEventListener("pointerdown"'));
   assert.ok(!game.includes('addEventListener("dragstart"'));
