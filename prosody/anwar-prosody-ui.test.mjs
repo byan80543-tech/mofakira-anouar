@@ -355,7 +355,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v584"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v585"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
