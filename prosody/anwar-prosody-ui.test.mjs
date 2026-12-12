@@ -395,6 +395,16 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);
 });
 
+test("the pre-scansion normalization dictionary is versioned and precached", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", root), "utf8");
+  const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261212-normalization-dictionary"));
+  assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-normalization-dictionary"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v563"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-normalization-dictionary"));
+});
+
 test("every prosody surface uses the shared slash-and-zero symbol component", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   for (const name of [
