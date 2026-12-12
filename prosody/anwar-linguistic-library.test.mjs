@@ -46,7 +46,7 @@ test("the library also uses neighboring words when confirming an attested form",
     "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ",
     "فلا تقنع بما دون النجوم"
   );
-  assert.equal(result.matchedWords, 6);
+  assert.equal(result.matchedWords, 5);
   assert.ok(result.evidence.some(item => item.basis === "attested-word-and-context"));
 });
 
