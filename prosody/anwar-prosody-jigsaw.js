@@ -1,5 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit";
+import { createResponsiveProsodyPatternText } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
@@ -469,11 +469,11 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       if (!value) {
         part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
       } else if (kind === "pattern" && mode === "feet") {
-        part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"));
+        part.append(createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
+      } else if (kind === "pattern") {
+        part.append(createResponsiveProsodyPatternText(value, "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
       } else {
-        part.textContent = kind === "pattern"
-          ? String(value).replace(/1/gu, "/").replace(/0/gu, "0")
-          : value;
+        part.textContent = value;
       }
       output.append(part);
     });
@@ -506,8 +506,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.title = toggle.getAttribute("aria-label");
     const toggleValue = createElement("code", "jigsaw-toggle-value");
     if (mode === "feet") {
-      toggleValue.append(createProsodySymbolRow(
-        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern"
+      toggleValue.append(createResponsiveProsodyPatternText(
+        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
+        { ariaLabel: "نمط التفعيلة الأولى" }
       ));
     } else {
       toggleValue.textContent = String(level.feet[0].pattern).replace(/1/gu, "/").replace(/0/gu, "0");
