@@ -143,6 +143,9 @@ test("بنك التفعيلات يعرض الأسماء فقط ويتيح إعا
   const deck = createProsodyMeterChallengeDeck(() => 0);
   assert.equal(deck.length, 26);
   assert.deepEqual(new Set(deck), new Set(PROSODY_METER_IDENTIFY_CHALLENGES.map(item => item.id)));
+  const previousId = PROSODY_METER_IDENTIFY_CHALLENGES[0].id;
+  const reshuffled = createProsodyMeterChallengeDeck(() => 0, previousId);
+  assert.notEqual(reshuffled[0], previousId, "تجنب تكرار سؤال الجولة السابقة في بداية الجولة الجديدة");
 });
 
 test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع رموز التفعيلات في بنك الاختيار", async () => {
