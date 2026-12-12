@@ -23,9 +23,14 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(source.includes('makeSideRow(side, "name")'));
   assert.ok(source.includes('makeSideRow(side, "pattern")'));
   assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
-  assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern")'));
+  assert.ok(source.includes('createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
+  assert.ok(source.includes('createResponsiveProsodyPatternText(value, "jigsaw-binary-pattern"'));
+  assert.doesNotMatch(source, /createProsodySymbolRow/u, "the hemistich uses one official text line instead of empty per-letter cells");
   assert.ok(html.includes(".jigsaw-answer-group{"));
   assert.ok(html.includes(".jigsaw-answer-row{"));
+  assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part"));
+  assert.ok(html.includes(".prosody-pattern-text{"));
+  assert.ok(html.includes(".jigsaw-answer-name .jigsaw-answer-value"));
   assert.ok(html.includes("flex-flow:row nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.doesNotMatch(source, /jigsaw-foot-answer|jigsaw-side-board/u);
