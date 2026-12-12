@@ -65,28 +65,21 @@ test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
   }
 });
 
-test("Basit jigsaw exposes the documented فَعِلُنْ letters and scansion symbols at both endings", () => {
+test("Basit jigsaw preserves the documented فَعِلُنْ letters and 1110 scansion at both endings", () => {
   const level = buildJigsawLevels().find(item => item.key === "basit");
   const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => 0);
   const sadrIndex = level.sadrFeet.length - 1;
   const ajuzIndex = level.sadrFeet.length + level.ajuzFeet.length - 1;
   for (const index of [sadrIndex, ajuzIndex]) {
-    const letters = Object.values(puzzle.pieces)
-      .filter(token => !token.isDistractor && token.originalIndex === index && token.kind === "letter")
+    const letters = puzzle.sequence.filter(step => step.index === index && step.kind === "letter")
       .sort((a, b) => a.partIndex - b.partIndex);
-    const symbols = Object.values(puzzle.pieces)
-      .filter(token => !token.isDistractor && token.originalIndex === index && token.kind === "symbol")
+    const symbols = puzzle.sequence.filter(step => step.index === index && step.kind === "symbol")
       .sort((a, b) => a.partIndex - b.partIndex);
-    assert.equal(letters.map(token => token.value).join(""), "فَعِلُنْ");
-    assert.equal(symbols.map(token => token.rawValue).join(""), "1110");
+    assert.equal(letters.map(step => step.value).join(""), "فَعِلُنْ");
+    assert.equal(symbols.map(step => step.rawValue).join(""), "1110");
   }
-  const distractorNames = [...new Set(Object.values(puzzle.pieces)
-    .filter(token => token.isDistractor && token.kind === "letter")
-    .map(token => token.footKey))].map(footKey => Object.values(puzzle.pieces)
-      .filter(token => token.isDistractor && token.footKey === footKey && token.kind === "letter")
-      .sort((a, b) => a.partIndex - b.partIndex)
-      .map(token => token.value).join(""));
-  assert.equal(distractorNames.includes("فاعلن"), false);
+  assert.equal(Object.values(puzzle.pieces).some(token =>
+    token.kind === "name" && token.value === "فاعلن"), false);
 });
 
 test("Ramal tam shows the deleted ending used by its default board", () => {
@@ -192,46 +185,55 @@ test("the game uses documented tām and mujzūʾ form labels rather than generic
   assert.equal(byKey.get("munsarih").form, "تام");
 });
 
-test("every board begins empty with a mixed bank of individual letters and symbols", () => {
+test("every board groups repeated letters and symbols into a counted mixed bank", () => {
   for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .37);
     const expectedCount = level.sadrFeet.length + level.ajuzFeet.length;
     const tokens = Object.values(puzzle.pieces);
-    const correct = tokens.filter(token => !token.isDistractor);
-    const distractors = tokens.filter(token => token.isDistractor);
+    const usedCounts = new Map();
+    for (const step of puzzle.sequence) {
+      const key = step.kind + "|" + step.value;
+      usedCounts.set(key, (usedCounts.get(key) || 0) + 1);
+    }
     assert.equal(puzzle.cells.length, expectedCount);
     assert.equal(puzzle.cells.every(cell => cell.letters.length === 0 && cell.symbols.length === 0), true);
-    assert.equal(correct.length, puzzle.sequence.length);
-    assert.ok(correct.some(token => token.kind === "letter"));
-    assert.ok(correct.some(token => token.kind === "symbol"));
-    assert.equal(puzzle.tray.length, tokens.length);
+    assert.equal(puzzle.sequence.length, [...level.sadrFeet, ...level.ajuzFeet].reduce((sum, foot) =>
+      sum + Array.from(foot.name.normalize("NFD")).filter(char => !/\\p{M}/u.test(char)).length
+        + foot.pattern.length, 0));
+    assert.equal(tokens.length, puzzle.tray.length);
     assert.equal(new Set(puzzle.tray).size, puzzle.tray.length);
     assert.equal(puzzle.sequence[0].kind, "letter");
-    const firstFootLetterCount = correct.filter(token => token.originalIndex === 0 && token.kind === "letter").length;
+    const firstFootLetterCount = puzzle.sequence.filter(step => step.index === 0 && step.kind === "letter").length;
     assert.ok(firstFootLetterCount > 0);
     assert.ok(puzzle.sequence.slice(0, firstFootLetterCount).every(step => step.kind === "letter"));
     assert.equal(puzzle.sequence[firstFootLetterCount].kind, "symbol");
-    assert.equal(new Set(distractors.map(token => token.footKey)).size, 2);
-    const used = new Set([...level.sadrFeet, ...level.ajuzFeet].map(foot => foot.footKey));
-    for (const token of distractors) assert.equal(used.has(token.footKey), false);
+    for (const [key, count] of usedCounts) {
+      const [kind, value] = key.split("|");
+      const token = tokens.find(item => item.kind === kind && item.value === value);
+      assert.ok(token);
+      assert.equal(token.count, count);
+      assert.equal(token.isDistractor, false);
+    }
+    const expectedKeys = new Set(usedCounts.keys());
+    for (const token of tokens.filter(item => item.isDistractor)) {
+      assert.equal(expectedKeys.has(token.kind + "|" + token.value), false);
+    }
     for (const tokenId of puzzle.tray) assert.ok(puzzle.pieces[tokenId]);
   }
 });
 
-test("every expected tafeela is split into its Arabic graphemes followed by individual scansion marks", () => {
+test("every expected tafeela remains in source order as letters followed by individual scansion marks", () => {
   for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .41);
     const expected = [...level.sadrFeet, ...level.ajuzFeet];
     for (let index = 0; index < expected.length; index += 1) {
       const foot = expected[index];
-      const letters = Object.values(puzzle.pieces)
-        .filter(token => !token.isDistractor && token.originalIndex === index && token.kind === "letter")
+      const letters = puzzle.sequence.filter(step => step.index === index && step.kind === "letter")
         .sort((a, b) => a.partIndex - b.partIndex);
-      const symbols = Object.values(puzzle.pieces)
-        .filter(token => !token.isDistractor && token.originalIndex === index && token.kind === "symbol")
+      const symbols = puzzle.sequence.filter(step => step.index === index && step.kind === "symbol")
         .sort((a, b) => a.partIndex - b.partIndex);
-      assert.equal(letters.map(token => token.value).join(""), foot.name);
-      assert.equal(symbols.map(token => token.rawValue).join(""), foot.pattern);
+      assert.equal(letters.map(step => step.value).join(""), foot.name);
+      assert.equal(symbols.map(step => step.rawValue).join(""), foot.pattern);
     }
   }
 });
