@@ -462,7 +462,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
     parts.forEach((value, index) => {
       if (index) output.append(createElement("span", "jigsaw-answer-divider", "|"));
-      const part = createElement("span", "jigsaw-answer-part" + (value ? "" : " is-empty"));
+      const part = createElement("div", "jigsaw-answer-part" + (value ? "" : " is-empty"));
       part.setAttribute("aria-label",
         (kind === "name" ? "التفعيلة " : "تقطيع التفعيلة ") + (index + 1));
       if (!value) {
