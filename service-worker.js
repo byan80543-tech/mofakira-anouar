@@ -133,6 +133,7 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
+/* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
