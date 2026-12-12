@@ -441,11 +441,11 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     button.disabled = disabled;
     button.setAttribute("aria-pressed", "false");
     button.setAttribute("aria-label",
-      (token.kind === "letter" ? "حرف " : "رمز ") + token.value);
+      (token.kind === "letter" ? "حرف " : "رمز ") + token.value + "، المتبقي " + token.count);
     const main = createElement("strong", "jigsaw-piece-main");
     const sub = createElement("small", "jigsaw-piece-sub");
     main.textContent = token.value;
-    sub.textContent = token.kind === "letter" ? "حرف" : "رمز";
+    sub.textContent = (token.kind === "letter" ? "حرف" : "رمز") + " ×" + token.count;
     button.append(main, sub);
     return button;
   }
@@ -550,7 +550,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     trayHeading.append(
       createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"),
       createElement("small", "jigsaw-tray-hint",
-        "انقر كل حرف أو رمز؛ سيظهر مباشرة في مكانه بالأعلى.")
+        "الحروف المكررة تحمل عددها؛ كل نقرة تستهلك واحدة وتبني الأعلى.")
     );
     bank.append(trayHeading);
     const tray = createElement("div", "jigsaw-piece-tray");
@@ -645,7 +645,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     const state = states.get(level.key);
     const puzzle = state?.puzzle;
     const token = puzzle?.pieces[tokenId];
-    if (!puzzle || !token || puzzle.solved || !puzzle.tray.includes(tokenId)) return;
+    if (!puzzle || !token || token.count < 1 || puzzle.solved || !puzzle.tray.includes(tokenId)) return;
 
     const expected = puzzle.sequence[puzzle.nextStep];
     const correct = Boolean(expected
@@ -673,7 +673,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (!cell) return;
     if (expected.kind === "letter") cell.letters.push(token.value);
     else cell.symbols.push(expected.rawValue);
-    puzzle.tray = puzzle.tray.filter(id => id !== tokenId);
+    token.count -= 1;
+    if (token.count === 0) puzzle.tray = puzzle.tray.filter(id => id !== tokenId);
     puzzle.nextStep += 1;
     puzzle.wrongTokenId = null;
 
