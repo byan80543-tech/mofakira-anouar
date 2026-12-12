@@ -131,8 +131,10 @@ test("restores explicit and implicit dagger alif in the fully vocalized word إ�
   assert.equal(implicit.ready, true);
   assert.equal(implicit.pattern, "11010");
   assert.equal(implicit.pattern, explicit.pattern);
-  assert.ok(implicit.trace.some(unit => unit.reason === "inferred-dagger-alif" && unit.bit === "0"));
-  assert.ok(explicit.trace.some(unit => unit.reason === "dagger-alif" && unit.bit === "0"));
+  assert.equal(implicit.normalized, "إِلَاهِي");
+  assert.equal(explicit.normalized, "إِلَاهِي");
+  assert.ok(implicit.trace.some(unit => unit.reason === "long-vowel" && unit.letter === "ا" && unit.bit === "0"));
+  assert.ok(explicit.trace.some(unit => unit.reason === "long-vowel" && unit.letter === "ا" && unit.bit === "0"));
 });
 
 test("recognizes the supplied إلهي verse as majzu wafir after internal phonetic restoration", () => {
@@ -1349,8 +1351,26 @@ test("قاموس الألفات المحذوفة رسما يثبت المد في
     ["ذلك", "ذَالِكَ", "1011"],
     ["طه", "طَاهَا", "1010"],
     ["لكن", "لَاكِنْ", "1010"],
-    ["لَكِنَّ", "لَاكِنَّ", "10101"],
-    ["الرحمنُ", "اَرَّحْمَانُ", "1010101"]
+    ["لَكِنَّ", "لَاكِنْنَ", "10101"],
+    ["الرحمنُ", "الرْرَحْمَانُ", "1010101"]
+  ];
+
+  for (const [source, normalized, expected] of cases) {
+    const analysis = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    assert.equal(analysis.normalized, normalized, source);
+    assert.equal(analysis.pattern, expected, source);
+  }
+});
+
+
+test("يعتمد التقطيع الصيغ الصوتية المصححة للكلمات الخمس", () => {
+  const cases = [
+    ["ذَيَّاكَ", "ذَيْيَاكَ", "10101"],
+    ["إلهي", "إِلَاهِي", "11010"],
+    ["كذلك", "كَذَالِكَ", "11011"],
+    ["لكنَّ", "لَاكِنْنَ", "10101"],
+    ["الرحمن", "الرْرَحْمَانُ", "1010101"]
   ];
 
   for (const [source, normalized, expected] of cases) {

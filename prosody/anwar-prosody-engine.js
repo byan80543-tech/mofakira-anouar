@@ -14,7 +14,7 @@ import {
   analyzeVerse as scanAnalyzeVerse,
   FOOT_CATALOG,
   METER_CATALOG
-} from "./anwar-prosody-scanner.js?v=20261212-allah-exact-form";
+} from "./anwar-prosody-scanner.js?v=20261212-phonetic-lexemes";
 import { getMeterAestheticNote, PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
 import { assessVerseMeterForm, buildProsodyCritique } from "./anwar-prosody-mentor.js";
 

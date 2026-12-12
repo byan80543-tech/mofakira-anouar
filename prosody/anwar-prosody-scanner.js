@@ -8,7 +8,7 @@
  */
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
-import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-allah-exact-form";
+import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261212-phonetic-lexemes";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,
@@ -75,6 +75,18 @@ function splitClusters(word) {
     }
   }
   return result;
+}
+
+function hasExplicitSplitGemination(clusters, index) {
+  const first = clusters[index];
+  const second = clusters[index + 1];
+  return Boolean(
+    first
+    && second
+    && first.letter === second.letter
+    && first.marks.includes("\u0652")
+    && second.marks.some(mark => SHORT_VOWELS.has(mark) || TANWEEN.has(mark))
+  );
 }
 
 function isLongCarrier(clusters, index) {
@@ -341,7 +353,7 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
 
     start = 2;
     if (clusters[2]?.letter === "ل" && clusters[3] && SUN_LETTERS.has(clusters[3].letter)) {
-      if (!clusters[3].marks.includes("\u0651")) {
+      if (!clusters[3].marks.includes("\u0651") && !hasExplicitSplitGemination(clusters, 3)) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
       start = 3;
@@ -349,7 +361,7 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
   } else if (hasInitialAl) {
     const next = clusters[2];
     if (next && SUN_LETTERS.has(next.letter)) {
-      if (!next.marks.includes("\u0651")) {
+      if (!next.marks.includes("\u0651") && !hasExplicitSplitGemination(clusters, 2)) {
         issues.push({ code: "SOLAR_SHADDA_MISSING", wordIndex, message: "لام التعريف الشمسية تحتاج إلى ضبط الشدة للتحليل الدقيق." });
       }
       // Keep the initial hamza only at the beginning of the hemistich.
