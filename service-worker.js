@@ -133,9 +133,10 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
+/* v582 groups related prosody games into five learning stations and adds tap-to-enlarge symbol focus. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v581';
+const CACHE_NAME='anwar-shell-2026-12-12-v582';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -148,6 +149,7 @@ const SHELL_ASSETS=[
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261212-meter-identify',
+ './prosody/anwar-prosody-quiz.js?v=20261212-grouped-game-stations-focus-symbols',
  './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
  './prosody/anwar-prosody-symbols.js',
