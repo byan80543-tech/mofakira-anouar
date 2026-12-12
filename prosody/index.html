@@ -1102,6 +1102,26 @@
       font-size:.72rem;
     }
 
+  
+    /* أقسام الميزان تبقى في محور الصفحة ومتوازنة، بينما تظل مساحة اللعبة ممتدة. */
+    .prosody-sections{
+      width:100%;
+      max-width:1180px;
+      margin-inline:auto;
+      align-self:center;
+      box-sizing:border-box;
+    }
+    .prosody-sections-heading,
+    .prosody-section-grid{
+      width:100%;
+      min-width:0;
+      box-sizing:border-box;
+    }
+    .prosody-section-grid{
+      justify-content:center;
+      align-content:stretch;
+    }
+
   </style>
 </head>
 <body>
