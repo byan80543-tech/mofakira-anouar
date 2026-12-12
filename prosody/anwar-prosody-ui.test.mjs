@@ -154,6 +154,7 @@ test("small prosody symbols open an accessible enlarged focus view without chang
   assert.match(game, /cell\.closest\("\.matrix-answer-key"\)/u);
   assert.match(html, /\.prosody-game-groups\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
   assert.match(html, /@media\(max-width:600px\)\{\.prosody-game-groups\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(html, /\.prosody-game-activities\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,132px\),1fr\)\)/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
