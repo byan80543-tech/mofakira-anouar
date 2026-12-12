@@ -1161,7 +1161,30 @@
     .jigsaw-tray-heading{align-items:flex-start;gap:8px 12px}
     .jigsaw-tray-title{flex:0 0 auto}
     .jigsaw-tray-hint{flex:1 1 12rem;max-width:34ch;text-align:start;line-height:1.55}
-</style>
+    
+    /* أحجية البحور: بنك ظاهر كامل ومحاذاة متوازنة بلا تمرير داخلي أو تسميات جانبية. */
+    .jigsaw-museum{width:100%;max-width:1120px;margin-inline:auto;box-sizing:border-box}
+    .jigsaw-levels{width:100%;max-width:1120px;margin-inline:auto;justify-items:stretch}
+    .jigsaw-card,.jigsaw-work-frame,.jigsaw-board,.jigsaw-bank{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+    .jigsaw-work-frame{grid-template-rows:auto auto;align-content:start;min-height:0;height:auto;max-height:none}
+    .jigsaw-board{grid-template-rows:auto auto;align-content:start;min-height:0;height:auto;overflow:visible}
+    .jigsaw-answer-row{grid-template-columns:minmax(0,1fr);min-height:64px}
+    .jigsaw-side-label{display:none}
+    .jigsaw-answer-token{width:100%;box-sizing:border-box}
+    .jigsaw-bank{grid-template-rows:auto auto;align-content:start;min-height:0;height:auto;overflow:visible}
+    .jigsaw-tray-heading{justify-content:center;align-items:center}
+    .jigsaw-tray-hint{display:none!important}
+    .jigsaw-piece-tray{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));grid-auto-rows:minmax(54px,auto);align-content:start;justify-items:stretch;min-height:0;height:auto;max-height:none;overflow:visible;overscroll-behavior:auto;padding:2px}
+    @media(max-width:560px){
+      .jigsaw-levels{grid-template-columns:minmax(0,1fr)}
+      .jigsaw-card{padding:9px}
+      .jigsaw-work-frame{grid-template-rows:auto auto;min-height:0;max-height:none}
+      .jigsaw-board{min-height:0;padding:7px;gap:8px}
+      .jigsaw-answer-row{grid-template-columns:minmax(0,1fr);min-height:62px}
+      .jigsaw-piece-tray{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:4px}
+      .jigsaw-piece{min-height:52px}
+    }
+  .jigsaw-card-feedback:empty{display:none}\n  </style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
