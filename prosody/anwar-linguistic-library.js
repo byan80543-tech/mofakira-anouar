@@ -242,7 +242,7 @@ export function createLinguisticLibrary({ records = [] } = {}) {
     }
     // Evidence is intentionally capped: a small seed corpus must not overpower
     // a modern model's full-sentence prediction or force a reading by meter.
-    const score = Math.min(0.5, rawScore * 0.08);
+    const score = Math.min(0.9, rawScore * 0.12);
     return { score, evidence, matchedWords: evidence.length, candidateWords: candidateWords.length };
   }
 
