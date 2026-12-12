@@ -138,7 +138,7 @@
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v596';
+const CACHE_NAME='anwar-shell-2026-12-12-v597';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -162,6 +162,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-jigsaw.js?v=20261212-official-pattern-text',
  './prosody/anwar-prosody-jigsaw.js?v=20261212-official-symbol-cells-manual-scale',
  './prosody/anwar-prosody-jigsaw.js?v=20261212-foot-label-groups',
+ './prosody/anwar-prosody-jigsaw.js?v=20261212-full-bank-layout',
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
