@@ -18,7 +18,7 @@ test("all canonical prosodic feet carry complete vocalization and preserve their
 
     const scan = scanHemistich(foot.vocalized, { pauseAtEnd: false });
     assert.equal(scan.ready, true, `${foot.key}: ${JSON.stringify(scan.issues)}`);
-    assert.equal(scan.pattern, foot.pattern, foot.key);
+    assert.equal(scan.pattern, foot.pattern, `${foot.key}: ${JSON.stringify(scan)}`);
   }
 });
 
