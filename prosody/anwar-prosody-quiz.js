@@ -1,6 +1,7 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261212-glossary-game";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity";
+import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-rtl-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
 
@@ -52,27 +53,30 @@ function make(tag, className, text) {
 export const PROSODY_GAME_GROUPS = Object.freeze([
   Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
   Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
-  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات والمعجم التطبيقي ومصفوفة التقطيع",modes:["jigsaw","matrix","dictionary"]}),
+  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"استنتاج البحور وتركيب أوزانها والمعجم التطبيقي",modes:["meter-identify","jigsaw","matrix","dictionary"]}),
   Object.freeze({id:"practice",title:"التطبيق والاختبار",subtitle:"الشواهد والمسار الشامل وميزان الأحكام",modes:["verse-grid","comprehensive","true-false"]})
   ]);
 
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
-  const toggle = document.querySelector("#prosody-game-toggle");
-  if (!panel || !toggle || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-close","quiz-modes","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  if (!panel || panel.dataset.mounted === "true") return;
+  const ids = ["quiz-modes","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
 
   const state = {
-    mode: "foundation", activeGameGroup: "letters", stage: 0, id: 1, answers: new Map(), explained: new Set(),
+    mode: "meter-identify", activeGameGroup: "meters", stage: 0, id: 1, answers: new Map(), explained: new Set(),
     points: 0, sound: true, buildIndex: 0, buildPicked: [], buildMistakes: 0,
     buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", gameFeedbackTone: "neutral",
     classificationSelectedId: null, classificationDoneIds: new Set(), classificationMistakes: 0,
     matchSelectedFootId: null, matchDoneIds: new Set(), matchMistakes: 0,
     verseIndex: 0, verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "",
-    glossaryFilter: "all", glossarySearch: "", glossarySelectedId: "term-bayt", glossaryResults: new Map(), focused: false
+    glossaryFilter: "all", glossarySearch: "", glossarySelectedId: "term-bayt", glossaryResults: new Map(),
+    meterChallengeDeck: [], meterChallengeIndex: -1, meterChallengeId: null,
+    meterFootBank: [], meterSelectedKey: null, meterPickedFeet: [],
+    meterFeedback: "", meterFeedbackTone: "neutral", meterAttemptedIds: new Set(), meterCorrectIds: new Set(),
+    focused: false
   };
   let audio = null;
   const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
@@ -108,31 +112,18 @@ function mountProsodyQuiz() {
 
 
   function renderModes() {
-    n["quiz-modes"].replaceChildren();
-    for (const group of PROSODY_GAME_GROUPS) {
-      const card=make("section","prosody-game-group"+(state.activeGameGroup===group.id?" is-expanded":""));
-      const heading=make("button","prosody-game-group-heading",group.title);
-      heading.type="button"; heading.dataset.gameGroup=group.id;
-      heading.setAttribute("aria-expanded",String(state.activeGameGroup===group.id));
-      heading.append(make("small","",group.subtitle));
-      const count=make("span","prosody-game-group-count",group.modes.length.toLocaleString("ar")+" ألعاب");
-      heading.append(count); card.append(heading);
-      if(state.activeGameGroup===group.id){
-        const choices=make("div","prosody-game-group-choices");
-        for(const id of group.modes){
-          const mode=PROSODY_GAME_MODES.find(item=>item.id===id);
-          if(!mode) continue;
-          const button=make("button","prosody-quiz-mode"+(state.mode===mode.id?" is-active":""));
-          button.type="button"; button.dataset.mode=mode.id;
-          button.setAttribute("aria-pressed",String(state.mode===mode.id));
-          button.append(make("strong","",mode.title),make("small","",mode.subtitle));
-          choices.append(button);
-        }
-        card.append(choices);
-      }
-      n["quiz-modes"].append(card);
+    const host=n["quiz-modes"];
+    host.replaceChildren();
+    for(const mode of PROSODY_GAME_MODES){
+      const button=make("button","prosody-game-tab"+(state.mode===mode.id?" is-active":""),mode.title);
+      button.type="button";
+      button.dataset.mode=mode.id;
+      button.title=mode.subtitle;
+      button.setAttribute("aria-pressed",String(state.mode===mode.id));
+      host.append(button);
     }
   }
+
   function renderLibrary() {
     const wasOpen=n["quiz-library"].open;
     const summary=make("summary","","مصادر العلم السبعة · حالة الدراسة");
@@ -521,10 +512,132 @@ function mountProsodyQuiz() {
     host.append(shell);
   }
 
+  function beginMeterIdentifyQuestion(){
+    if(state.meterChallengeIndex+1>=state.meterChallengeDeck.length){
+      state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);
+      state.meterChallengeIndex=-1;
+    }
+    state.meterChallengeIndex++;
+    state.meterChallengeId=state.meterChallengeDeck[state.meterChallengeIndex];
+    state.meterFootBank=createProsodyMeterFootBank();
+    state.meterSelectedKey=null;
+    state.meterPickedFeet=[];
+    state.meterFeedback="";
+    state.meterFeedbackTone="neutral";
+  }
+
+  function renderMeterIdentify(){
+    const host=n["quiz-special-content"];
+    host.replaceChildren();
+    if(!state.meterChallengeId) beginMeterIdentifyQuestion();
+    const challenge=getProsodyMeterIdentifyChallenge(state.meterChallengeId);
+    const shell=make("div","meter-identify-shell");
+    const header=make("div","meter-identify-head");
+    const prompt=make("div","meter-identify-prompt");
+    prompt.append(
+      make("span","meter-identify-kicker","تحدي استنتاج البحر"),
+      make("h3","","اختر البحر الذي يوافق هذا التقطيع")
+    );
+    const progress=make("span","meter-identify-progress",
+      (state.meterChallengeIndex+1).toLocaleString("ar")+" / "+PROSODY_METER_IDENTIFY_CHALLENGES.length.toLocaleString("ar")
+    );
+    header.append(prompt,progress);
+    shell.append(header);
+
+    const body=make("div","meter-identify-layout");
+    const meterPanel=make("section","meter-identify-meters-panel");
+    meterPanel.append(make("h4","","اختر اسم البحر"));
+    const meters=make("div","meter-identify-meters");
+    for(const meter of PROSODY_METER_IDENTIFY_METERS){
+      const button=make("button","meter-identify-meter"+(state.meterSelectedKey===meter.key?" is-selected":"")+
+        (state.meterFeedbackTone==="correct"&&state.meterSelectedKey===meter.key?" is-correct":""));
+      button.type="button";
+      button.dataset.meterChoice=meter.key;
+      button.textContent=meter.name;
+      button.setAttribute("aria-pressed",String(state.meterSelectedKey===meter.key));
+      button.disabled=state.meterFeedbackTone==="correct";
+      meters.append(button);
+    }
+    meterPanel.append(meters);
+    body.append(meterPanel);
+
+    const work=make("div","meter-identify-work");
+    const question=make("section","meter-identify-question");
+    question.append(make("span","meter-identify-label","التقطيع المعروض"));
+    const pattern=createProsodySymbolRow(challenge.pattern,"meter-identify-pattern",{ariaLabel:"تقطيع متصل دون تقسيم التفعيلات"});
+    pattern.setAttribute("dir","rtl");
+    question.append(pattern);
+    question.append(make("p","meter-identify-help","استخرج البحر من تسلسل الحركات والسكنات، ثم اختر تفعيلاته بالترتيب."));
+    work.append(question);
+
+    const bankPanel=make("section","meter-identify-bank-panel");
+    bankPanel.append(make("h4","","بنك التفعيلات"));
+    bankPanel.append(make("p","meter-identify-bank-hint","اختر التفعيلات من الأسماء أدناه؛ لا تظهر رموزها هنا."));
+    const bank=make("div","meter-identify-bank");
+    for(const foot of state.meterFootBank){
+      const button=make("button","meter-identify-foot",foot.name);
+      button.type="button";
+      button.dataset.meterFoot=foot.key;
+      button.disabled=state.meterFeedbackTone==="correct";
+      bank.append(button);
+    }
+    bankPanel.append(bank);
+    work.append(bankPanel);
+
+    const composer=make("section","meter-identify-composer-panel");
+    const composerHead=make("div","meter-identify-composer-head");
+    composerHead.append(make("h4","","رتّب التفعيلات"));
+    const selectedMeter=PROSODY_METER_IDENTIFY_METERS.find(item=>item.key===state.meterSelectedKey);
+    composerHead.append(make("span","meter-identify-selected-name",
+      selectedMeter?"البحر المختار: "+selectedMeter.name:"لم تختر البحر بعد"
+    ));
+    composer.append(composerHead);
+    const composerRow=make("div","meter-identify-composer");
+    if(!state.meterPickedFeet.length){
+      composerRow.append(make("span","meter-identify-empty","انقر على التفعيلات لتكوين الوزن"));
+    }else{
+      state.meterPickedFeet.forEach((key,index)=>{
+        const foot=PROSODY_METER_IDENTIFY_FOOT_BANK.find(item=>item.key===key);
+        const chip=make("button","meter-identify-chip",foot?.name||key);
+        chip.type="button";
+        chip.dataset.meterRemove=String(index);
+        chip.title="إزالة هذه التفعيلة";
+        chip.disabled=state.meterFeedbackTone==="correct";
+        composerRow.append(chip);
+      });
+    }
+    composer.append(composerRow);
+
+    const actions=make("div","meter-identify-actions");
+    const clear=make("button","meter-identify-secondary","مسح التفعيلات");
+    clear.type="button";clear.dataset.meterClear="true";
+    clear.disabled=!state.meterPickedFeet.length||state.meterFeedbackTone==="correct";
+    const check=make("button","meter-identify-check","تحقق من الإجابة");
+    check.type="button";check.dataset.meterCheck="true";
+    check.disabled=state.meterFeedbackTone==="correct";
+    actions.append(clear,check);
+    if(state.meterFeedbackTone==="correct"){
+      const next=make("button","meter-identify-next","السؤال التالي");
+      next.type="button";next.dataset.meterNext="true";
+      actions.append(next);
+    }
+    composer.append(actions);
+    if(state.meterFeedback){
+      const feedback=make("p","meter-identify-feedback is-"+state.meterFeedbackTone,state.meterFeedback);
+      feedback.setAttribute("role","status");
+      composer.append(feedback);
+    }
+    work.append(composer);
+    body.append(work);
+    shell.append(body);
+    host.append(shell);
+  }
+
   function renderSpecial(){
     const kind=getProsodyGameMode(state.mode).kind;
-    const active=["classify","match","composition","verse-grid","jigsaw","matrix","glossary"].includes(kind);
-    n["quiz-standard"].hidden=active; n["quiz-special"].hidden=!active;
+    const active=["classify","match","composition","verse-grid","jigsaw","matrix","glossary","meter-identify"].includes(kind);
+    n["quiz-standard"].hidden=active;
+    n["quiz-special"].hidden=!active;
     if(!active) return;
     if(kind==="classify") renderClassification();
     else if(kind==="match") renderMatching();
@@ -533,6 +646,7 @@ function mountProsodyQuiz() {
     else if(kind==="jigsaw") renderJigsaw();
     else if(kind==="matrix") renderMatrix();
     else if(kind==="glossary") renderGlossary();
+    else if(kind==="meter-identify") renderMeterIdentify();
   }
 
   function renderStages() {
@@ -617,6 +731,11 @@ function mountProsodyQuiz() {
       const correctGlossary=[...state.glossaryResults.values()].filter(result=>result.correct).length;
       accuracy=answered?Math.round(correctGlossary/answered*100):0;
     }
+    else if(mode.kind==="meter-identify"){
+      total=PROSODY_METER_IDENTIFY_CHALLENGES.length;
+      answered=state.meterAttemptedIds.size;
+      accuracy=answered?Math.round(state.meterCorrectIds.size/answered*100):0;
+    }
     else if(mode.kind==="composition"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.buildCompleted;}
     else if(mode.kind==="verse-grid"){total=versePattern(currentVerse()).length;answered=state.verseCursor;}
     else if(mode.kind==="classify"){total=PROSODY_GAME_COMPONENTS.length;answered=state.classificationDoneIds.size;}
@@ -629,7 +748,7 @@ function mountProsodyQuiz() {
         state.points=Number.isFinite(saved?.score)?saved.score:0;
       }catch{answered=0;}
     }else{total=visible().length;answered=answers.length;}
-    if(mode.kind!=="glossary") accuracy=total?Math.round(answered/total*100):0;
+    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify") accuracy=total?Math.round(answered/total*100):0;
     if(mode.kind==="choice"||mode.kind==="true-false") accuracy=answers.length?Math.round(correct/answers.length*100):0;
     n["quiz-points"].textContent=state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
@@ -642,18 +761,6 @@ function mountProsodyQuiz() {
     if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
   }
-  function setFocused(focused) {
-    state.focused = Boolean(focused);
-    panel.classList.toggle("is-focused", state.focused);
-    document.body.classList.toggle("prosody-game-focus-open", state.focused);
-    if (state.focused) { panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true"); }
-    else { panel.removeAttribute("role"); panel.removeAttribute("aria-modal"); }
-  }
-  function open(opened) {
-    panel.hidden = !opened; toggle.setAttribute("aria-expanded",String(opened));
-    if (opened) { render(); panel.scrollIntoView({behavior:"smooth",block:"start"}); }
-    else { setFocused(false); toggle.focus(); }
-  }
   function answer(value) {
     const item = current();
     if (state.answers.has(item.id)) return;
@@ -663,56 +770,24 @@ function mountProsodyQuiz() {
     render();
   }
 
-  toggle.addEventListener("click",() => open(panel.hidden));
-  document.querySelector("#prosody-game-launch-grid")?.addEventListener("click", event => {
-    const button = event.target.closest("button[data-mode-launch]");
-    if (!button) return;
-    const mode = getProsodyGameMode(button.dataset.modeLaunch);
-    if (!mode) return;
-    state.mode = mode.id;
-    state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(mode.id))?.id || null;
-    state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
-    state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
-    state.classificationSelectedId = null; state.classificationDoneIds.clear(); state.classificationMistakes = 0;
-    state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
-    state.verseIndex = 0; state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
-    open(true);
-  });
-
-  n["quiz-close"].addEventListener("click",() => {
-    if (state.focused) {
-      setFocused(false); render();
-      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
-    } else open(false);
-  });
-  document.addEventListener("keydown",event => {
-    if (event.key === "Escape" && !panel.hidden && state.focused) {
-      setFocused(false); render();
-      n["quiz-modes"].querySelector('[data-mode="'+state.mode+'"]')?.focus();
-    }
-  });
   n["quiz-modes"].addEventListener("click",event => {
-    const groupButton = event.target.closest("button[data-game-group]");
-    if (groupButton) {
-      const selectedGroup = groupButton.dataset.gameGroup;
-      state.activeGameGroup = state.activeGameGroup === selectedGroup ? null : selectedGroup;
-      renderModes();
-      n["quiz-modes"].querySelector('button[data-game-group="' + selectedGroup + '"]')?.focus();
-      return;
+    const button=event.target.closest("button[data-mode]");
+    if(!button||button.dataset.mode===state.mode) return;
+    state.mode=button.dataset.mode;
+    state.activeGameGroup=PROSODY_GAME_GROUPS.find(group=>group.modes.includes(state.mode))?.id||null;
+    state.stage=0;state.answers.clear();state.explained.clear();state.points=0;
+    state.buildIndex=0;state.buildPicked=[];state.buildMistakes=0;state.buildCompleted=0;state.buildDoneIds.clear();
+    state.gameFeedback="";state.gameFeedbackTone="neutral";
+    state.classificationSelectedId=null;state.classificationDoneIds.clear();state.classificationMistakes=0;
+    state.matchSelectedFootId=null;state.matchDoneIds.clear();state.matchMistakes=0;
+    state.verseChoices=[];state.verseCursor=0;state.verseErrors=0;state.verseFeedback="";
+    if(getProsodyGameMode(state.mode).kind==="meter-identify"){
+      state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);
+      state.meterChallengeIndex=-1;
+      beginMeterIdentifyQuestion();
     }
-    const button = event.target.closest("button[data-mode]");
-    if (!button) return;
-    state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(button.dataset.mode))?.id || state.activeGameGroup;
-    state.mode = button.dataset.mode; state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
-    state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
-    state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
-    state.classificationSelectedId = null; state.classificationDoneIds.clear(); state.classificationMistakes = 0;
-    state.matchSelectedFootId = null; state.matchDoneIds.clear(); state.matchMistakes = 0;
-    state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
-    state.id = visible()[0]?.id ?? 1;
-    setFocused(true);
+    state.id=visible()[0]?.id??1;
     render();
-    panel.scrollTop = 0;
   });
   n["quiz-stages"].addEventListener("click",event => {
     const button = event.target.closest("button[data-stage]");
@@ -737,6 +812,66 @@ function mountProsodyQuiz() {
   });
 
   n["quiz-special-content"].addEventListener("click",event => {
+    if(state.mode==="meter-identify"){
+      const meterChoice=event.target.closest("button[data-meter-choice]");
+      if(meterChoice&&state.meterFeedbackTone!=="correct"){
+        state.meterSelectedKey=meterChoice.dataset.meterChoice;
+        state.meterFeedback="";
+        state.meterFeedbackTone="neutral";
+        render();return;
+      }
+      const footChoice=event.target.closest("button[data-meter-foot]");
+      if(footChoice&&state.meterFeedbackTone!=="correct"){
+        state.meterPickedFeet.push(footChoice.dataset.meterFoot);
+        state.meterFeedback="";
+        state.meterFeedbackTone="neutral";
+        render();return;
+      }
+      const removeFoot=event.target.closest("button[data-meter-remove]");
+      if(removeFoot&&state.meterFeedbackTone!=="correct"){
+        state.meterPickedFeet.splice(Number(removeFoot.dataset.meterRemove),1);
+        state.meterFeedback="";
+        state.meterFeedbackTone="neutral";
+        render();return;
+      }
+      if(event.target.closest("button[data-meter-clear]")&&state.meterFeedbackTone!=="correct"){
+        state.meterPickedFeet=[];
+        state.meterFeedback="";
+        state.meterFeedbackTone="neutral";
+        render();return;
+      }
+      if(event.target.closest("button[data-meter-check]")){
+        const challenge=getProsodyMeterIdentifyChallenge(state.meterChallengeId);
+        if(!state.meterSelectedKey||!state.meterPickedFeet.length){
+          state.meterFeedback="اختر البحر ثم أضف تفعيلاته بالترتيب قبل التحقق.";
+          state.meterFeedbackTone="warning";
+          render();return;
+        }
+        const correctMeter=state.meterSelectedKey===challenge.meterKey;
+        const expected=challenge.feet.map(foot=>foot.key);
+        const correctFeet=expected.length===state.meterPickedFeet.length
+          && expected.every((key,index)=>key===state.meterPickedFeet[index]);
+        state.meterAttemptedIds.add(challenge.id);
+        if(correctMeter&&correctFeet){
+          state.meterCorrectIds.add(challenge.id);
+          state.points+=10;
+          const feetText=challenge.feet.map(foot=>foot.name).join("  ·  ");
+          state.meterFeedback="إجابة صحيحة! البحر: "+challenge.meterName+
+            (challenge.form&&challenge.form!=="تام"&&challenge.form!=="أساس"?" — "+challenge.form:"")+
+            ". التفعيلات: "+feetText+".";
+          state.meterFeedbackTone="correct";
+        }else{
+          state.meterFeedback="ليست الإجابة المطابقة بعد. راجع البحر وترتيب التفعيلات وحاول مرة أخرى.";
+          state.meterFeedbackTone="wrong";
+        }
+        render();return;
+      }
+      if(event.target.closest("button[data-meter-next]")){
+        beginMeterIdentifyQuestion();
+        render();return;
+      }
+      return;
+    }
     const glossaryFilter=event.target.closest("button[data-glossary-filter]");
     if(glossaryFilter&&state.mode==="dictionary"){
       state.glossaryFilter=glossaryFilter.dataset.glossaryFilter;
@@ -873,13 +1008,14 @@ function mountProsodyQuiz() {
   });
   n["quiz-reset"].addEventListener("click",() => {
     if (!window.confirm("ستُمسح إجابات الجولة ونقاطها. هل تريد إعادة البدء؟")) return;
-    state.mode = "foundation"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.mode = "meter-identify"; state.activeGameGroup="meters"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
     state.glossaryFilter="all";state.glossarySearch="";state.glossarySelectedId="term-bayt";state.glossaryResults.clear();
     state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds = new Set();
     state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
     state.classificationSelectedId = null; state.classificationDoneIds = new Set(); state.classificationMistakes = 0;
     state.matchSelectedFootId = null; state.matchDoneIds = new Set(); state.matchMistakes = 0;
-    state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = ""; render();
+    state.verseChoices = []; state.verseCursor = 0; state.verseErrors = 0; state.verseFeedback = "";
+    state.meterChallengeDeck=createProsodyMeterChallengeDeck(Math.random,state.meterChallengeId);state.meterChallengeIndex=-1;state.meterAttemptedIds=new Set();state.meterCorrectIds=new Set();beginMeterIdentifyQuestion();render();
   });
   render();
 }
