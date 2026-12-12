@@ -271,8 +271,8 @@ test("jigsaw uses one-click letter-and-symbol construction and rejects drag-and-
   assert.ok(game.includes("cell.letters.push(token.value)"));
   assert.ok(game.includes("cell.symbols.push(expected.rawValue)"));
   assert.ok(game.includes("jigsaw-bank"));
-  assert.ok(game.includes('makeAnswerCell(names, "name", mode)'));
-  assert.ok(game.includes('makeAnswerCell(patterns, "pattern", mode)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode)'));
   assert.doesNotMatch(game, /jigsaw-foot-answer/u);
   assert.ok(!game.includes('addEventListener("pointerdown"'));
   assert.ok(!game.includes('addEventListener("dragstart"'));
