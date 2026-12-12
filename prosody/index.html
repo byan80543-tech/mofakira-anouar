@@ -844,18 +844,71 @@
     @media(max-width:600px){.prosody-game-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prosody-game-tab{min-height:66px;padding:8px}.prosody-game-tab strong{font-size:.76rem}.prosody-game-tab small{font-size:.63rem}.prosody-game-activities{gap:5px}.prosody-game-activity{min-height:36px;padding:7px 8px;font-size:.71rem}.prosody-symbol-focus-card{padding:14px}.prosody-symbol-focus-glyph{width:96px;height:96px}}
 
   
-    /* Preserve the official slash/zero artwork; scale cell geometry and glyph together only when needed. */
-    .prosody-game-symbols[data-prosody-symbol-fit="ready"]{
-      gap:calc(var(--anwar-prosody-symbol-gap) * var(--anwar-prosody-symbol-scale));
+
+    /* The jigsaw answer shows the official uninterrupted slash/zero text, not one framed cell per character. */
+    .jigsaw-answer-pattern .jigsaw-answer-value{
+      overflow-x:hidden;
+      overflow-y:hidden;
+      align-items:center;
     }
-    .prosody-game-symbols[data-prosody-symbol-fit="ready"]>.prosody-game-symbol{
-      flex:0 0 calc(var(--anwar-prosody-symbol-width) * var(--anwar-prosody-symbol-scale));
-      width:calc(var(--anwar-prosody-symbol-width) * var(--anwar-prosody-symbol-scale));
+    .jigsaw-answer-pattern .jigsaw-answer-part{
+      display:block;
+      flex:1 1 100%;
+      width:100%;
       min-width:0;
-      max-width:none;
-      height:calc(var(--anwar-prosody-symbol-height) * var(--anwar-prosody-symbol-scale));
-      font-size:calc(var(--anwar-prosody-symbol-font-size) * var(--anwar-prosody-symbol-scale));
+      max-width:100%;
+      overflow:hidden;
     }
+    .prosody-pattern-text{
+      display:block;
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      overflow-x:auto;
+      overflow-y:hidden;
+      white-space:nowrap;
+      direction:rtl;
+      unicode-bidi:isolate;
+      text-align:center;
+      color:#315f49;
+      font:850 1rem/1.5 ui-monospace,monospace;
+      letter-spacing:.02em;
+      scrollbar-width:thin;
+      overscroll-behavior-inline:contain;
+      -webkit-overflow-scrolling:touch;
+    }
+    .jigsaw-toggle-value>.prosody-pattern-text{font-size:.72rem;text-align:right}
+    .jigsaw-answer-name .jigsaw-answer-value{
+      flex-wrap:wrap;
+      justify-content:space-evenly;
+      align-content:center;
+      gap:2px 5px;
+      overflow-x:hidden;
+      overflow-y:hidden;
+    }
+    .jigsaw-answer-name .jigsaw-answer-part{
+      flex:0 1 auto;
+      max-width:100%;
+      white-space:normal;
+      overflow-wrap:normal;
+    }
+    .jigsaw-answer-value.is-empty{
+      color:#657c6b;
+      font-size:.78rem;
+      font-weight:750;
+    }
+    .jigsaw-answer-part.is-empty{
+      color:#657c6b;
+      font-size:.78rem;
+      font-weight:750;
+      line-height:1.5;
+    }
+    .jigsaw-piece-sub{
+      color:#75664f;
+      font-size:.62rem;
+      font-weight:700;
+    }
+    .jigsaw-tray-hint{color:#756d5c}
   </style>
 </head>
 <body>
