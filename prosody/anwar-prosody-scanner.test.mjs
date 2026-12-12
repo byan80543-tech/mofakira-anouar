@@ -460,6 +460,15 @@ test("Khafif recognizes full and majzu templates with their sourced final forms"
   });
   assert.equal(forbiddenMuAqaba.candidates.length, 0);
 
+  const kaffB = b.slice(0, -1);
+  const permittedMiddleKaf = identifyMeters(scan(a + kaffB + a), {
+    meter: "khafif", role: "arud"
+  });
+  assert.ok(permittedMiddleKaf.candidates.some(candidate =>
+    candidate.key === "khafif"
+    && candidate.parses.some(parse => parse.feet[1].rule === "الكف")
+  ), "middle Mustafeilun kaf is permitted when adjacent Fāʿilātun is not makhbūn");
+
   const forbiddenKafBeforeFaulun = identifyMeters(scan(kaffA + khabnMaqsurB), {
     meter: "khafif-majzu", role: "darb"
   });
