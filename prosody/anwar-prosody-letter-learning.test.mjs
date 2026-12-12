@@ -284,16 +284,10 @@ test("لام لفظ الجلالة غير المشكلة تُعرض حرفين 0
     // The first written lām is the assimilated article lām: it must not
     // create a second standalone symbol before the geminated lām's 0/.
     const writtenLams = tokens.filter(token => token.letter === "ل");
-    const expectedFirstLamIndex = spelling.startsWith("مِنَ الله")
-      ? -1
-      : spelling.startsWith("بِاللَّه") || spelling.startsWith("تَاللَّه")
-        ? 2
-        : spelling.startsWith("وَلِلَّه")
-          ? 1
-          : 1;
-    if (expectedFirstLamIndex >= 0) {
-      assert.equal(writtenLams[expectedFirstLamIndex]?.state, "silent", spelling);
-    }
+    const assimilatedLamIndex = spelling.startsWith("وَلِلَّه")
+      ? 1 // the initial conjunction and prefixed lām are separate.
+      : 0;
+    assert.equal(writtenLams[assimilatedLamIndex]?.state, "silent", spelling);
 
     const geminatedLam = tokens.find(token => token.note.includes("لام لفظ الجلالة:"));
     assert.ok(geminatedLam, spelling + ": expected a lexical Allah-lam token");
