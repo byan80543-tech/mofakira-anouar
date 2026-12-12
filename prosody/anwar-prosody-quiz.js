@@ -748,7 +748,7 @@ function mountProsodyQuiz() {
         state.points=Number.isFinite(saved?.score)?saved.score:0;
       }catch{answered=0;}
     }else{total=visible().length;answered=answers.length;}
-    if(mode.kind!=="glossary") accuracy=total?Math.round(answered/total*100):0;
+    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify") accuracy=total?Math.round(answered/total*100):0;
     if(mode.kind==="choice"||mode.kind==="true-false") accuracy=answers.length?Math.round(correct/answers.length*100):0;
     n["quiz-points"].textContent=state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
