@@ -1,4 +1,5 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells";
+import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261212-glossary-game";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261211-rtl-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
@@ -51,7 +52,7 @@ function make(tag, className, text) {
 export const PROSODY_GAME_GROUPS = Object.freeze([
   Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
   Object.freeze({id:"feet",title:"بناء التفعيلات",subtitle:"المطابقة والتركيب من اللبنات",modes:["feet","composition"]}),
-  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات ومصفوفة التقطيع",modes:["jigsaw","matrix"]}),
+  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"ترتيب التفعيلات والمعجم التطبيقي ومصفوفة التقطيع",modes:["jigsaw","matrix","dictionary"]}),
   Object.freeze({id:"practice",title:"التطبيق والاختبار",subtitle:"الشواهد والمسار الشامل وميزان الأحكام",modes:["verse-grid","comprehensive","true-false"]})
   ]);
 
@@ -70,7 +71,8 @@ function mountProsodyQuiz() {
     buildCompleted: 0, buildDoneIds: new Set(), gameFeedback: "", gameFeedbackTone: "neutral",
     classificationSelectedId: null, classificationDoneIds: new Set(), classificationMistakes: 0,
     matchSelectedFootId: null, matchDoneIds: new Set(), matchMistakes: 0,
-    verseIndex: 0, verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "", focused: false
+    verseIndex: 0, verseChoices: [], verseCursor: 0, verseErrors: 0, verseFeedback: "",
+    glossaryFilter: "all", glossarySearch: "", glossarySelectedId: "term-bayt", glossaryResults: new Map(), focused: false
   };
   let audio = null;
   const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
@@ -389,9 +391,139 @@ function mountProsodyQuiz() {
     if(!mountProsodyMatrix(root)) host.append(make("p","prosody-game-feedback has-mistake","تعذر تهيئة اللعبة؛ لم تتأثر بقية الأنماط."));
   }
 
+  function renderGlossary(){
+    const host=n["quiz-special-content"];
+    host.replaceChildren();
+    const shell=make("div","prosody-glossary-shell");
+    const intro=make("div","prosody-game-title");
+    intro.append(
+      make("span","prosody-game-kicker","معجم داخل مسار اللعب"),
+      make("h3","","المعجم التطبيقي للعروض"),
+      make("p","","تصفّح المفاهيم، وافحص بناء التفعيلات، ثم اختبر فهمك بسؤال قصير لكل مدخل.")
+    );
+    shell.append(intro);
+
+    const toolbar=make("div","prosody-glossary-toolbar");
+    const search=make("input","prosody-glossary-search");
+    search.type="search";
+    search.placeholder="ابحث عن مصطلح أو تفعيلة أو بحر...";
+    search.setAttribute("aria-label","البحث في المعجم العروضي");
+    search.dataset.glossarySearch="true";
+    search.value=state.glossarySearch;
+    toolbar.append(search);
+    const filters=make("div","prosody-glossary-filters");
+    const filterOptions=[
+      ["all","الكل"],["term","المصطلحات"],["foot","التفعيلات"],["meter","البحور"]
+    ];
+    for(const [value,label] of filterOptions){
+      const button=make("button","prosody-glossary-filter"+(state.glossaryFilter===value?" is-active":""),label);
+      button.type="button";
+      button.dataset.glossaryFilter=value;
+      button.setAttribute("aria-pressed",String(state.glossaryFilter===value));
+      filters.append(button);
+    }
+    toolbar.append(filters);
+    shell.append(toolbar);
+
+    const normalizedSearch=state.glossarySearch.trim().toLocaleLowerCase("ar");
+    const visibleItems=PROSODY_GLOSSARY_ITEMS.filter(item=>{
+      const matchesFilter=state.glossaryFilter==="all"||item.kind===state.glossaryFilter;
+      const searchable=[item.title,item.definition,item.related,item.patternText||"",...(item.feet||[]).map(foot=>foot.name)].join(" ").toLocaleLowerCase("ar");
+      return matchesFilter&&(!normalizedSearch||searchable.includes(normalizedSearch));
+    });
+    if(!visibleItems.some(item=>item.id===state.glossarySelectedId)){
+      state.glossarySelectedId=visibleItems[0]?.id||null;
+    }
+    const layout=make("div","prosody-glossary-layout");
+    const list=make("div","prosody-glossary-list");
+    list.setAttribute("aria-label","مداخل المعجم");
+    if(!visibleItems.length){
+      list.append(make("p","prosody-glossary-empty","لا توجد نتائج مطابقة. جرّب كلمة أخرى."));
+    }
+    for(const item of visibleItems){
+      const button=make("button","prosody-glossary-item"+(item.id===state.glossarySelectedId?" is-active":""));
+      button.type="button";
+      button.dataset.glossaryItem=item.id;
+      button.setAttribute("aria-pressed",String(item.id===state.glossarySelectedId));
+      button.append(
+        make("strong","",item.title),
+        make("small","",item.category+" · "+(item.kind==="meter"?(item.patternText||"ترتيب التفعيلات"):item.related))
+      );
+      list.append(button);
+    }
+    layout.append(list);
+
+    const detail=make("section","prosody-glossary-detail");
+    const item=getProsodyGlossaryItem(state.glossarySelectedId);
+    if(!item||!visibleItems.some(value=>value.id===item.id)){
+      detail.append(make("p","prosody-glossary-empty","اختر مدخلًا من القائمة لعرض شرحه."));
+    }else{
+      detail.append(
+        make("span","prosody-glossary-category",item.category),
+        make("h4","",item.title),
+        make("p","prosody-glossary-definition",item.definition)
+      );
+      if(item.kind==="meter"){
+        detail.append(make("strong","prosody-glossary-section-label","ترتيب التفعيلات في الصورة الأساس"));
+        const feet=make("div","prosody-glossary-meter-feet");
+        for(const foot of item.feet){
+          const row=make("div","prosody-glossary-meter-foot");
+          row.append(make("span","prosody-glossary-foot-name",foot.name));
+          if(foot.pattern?.length) row.append(createProsodySymbolRow(foot.pattern,"prosody-glossary-foot-pattern"));
+          feet.append(row);
+        }
+        detail.append(feet);
+        detail.append(make("p","prosody-glossary-caution","هذا ترتيب تعليمي للصورة الأساس؛ أما الحكم على البيت فيراعي صور البحر والزحافات والعلل والعَروض والضرب."));
+      }else if(item.pattern?.length){
+        detail.append(make("strong","prosody-glossary-section-label","النمط الصوتي"));
+        detail.append(createProsodySymbolRow(item.pattern,"prosody-glossary-foot-pattern"));
+        detail.append(make("p","prosody-glossary-notation","/ متحرك · 0 ساكن"));
+      }
+      if(item.related) detail.append(make("p","prosody-glossary-related","مرتبط بـ: "+item.related));
+
+      const challenge=make("section","prosody-glossary-challenge");
+      challenge.append(
+        make("strong","prosody-glossary-section-label","اختبر فهمك"),
+        make("p","",item.quiz.prompt)
+      );
+      const previous=state.glossaryResults.get(item.id);
+      const choices=make("div","prosody-glossary-choices");
+      for(const choice of item.quiz.choices){
+        let cls="prosody-glossary-answer";
+        if(previous&&choice.id===item.quiz.answerId) cls+=" is-correct";
+        else if(previous&&choice.id===previous.chosen&&!previous.correct) cls+=" is-wrong";
+        const button=make("button",cls,choice.label);
+        button.type="button";
+        button.dataset.glossaryAnswer=choice.id;
+        button.disabled=Boolean(previous);
+        choices.append(button);
+      }
+      challenge.append(choices);
+      if(previous){
+        const correctChoice=item.quiz.choices.find(choice=>choice.id===item.quiz.answerId);
+        const feedback=make("p","prosody-glossary-feedback"+(previous.correct?" is-correct":" is-wrong"),
+          previous.correct?"إجابة صحيحة؛ أُضيفت ١٠ نقاط.":"ليست الإجابة الصحيحة. الصواب: "+(correctChoice?.label||item.title)+".");
+        challenge.append(feedback);
+      }
+      detail.append(challenge);
+    }
+    layout.append(detail);
+    shell.append(layout);
+
+    const attribution=make("p","prosody-glossary-attribution","صيغت شروح أنوار بأسلوب تعليمي مستقل، واستُعين بالمعجم وفهرس البحور للمراجعة العامة. قواعد المحرك مستقلة ومرجعها سجل أنوار العلمي.");
+    for(const source of PROSODY_GLOSSARY_SOURCES){
+      const link=document.createElement("a");
+      link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";
+      link.textContent=source.title;
+      attribution.append(document.createTextNode(" · "),link);
+    }
+    shell.append(attribution);
+    host.append(shell);
+  }
+
   function renderSpecial(){
     const kind=getProsodyGameMode(state.mode).kind;
-    const active=["classify","match","composition","verse-grid","jigsaw","matrix"].includes(kind);
+    const active=["classify","match","composition","verse-grid","jigsaw","matrix","glossary"].includes(kind);
     n["quiz-standard"].hidden=active; n["quiz-special"].hidden=!active;
     if(!active) return;
     if(kind==="classify") renderClassification();
@@ -400,6 +532,7 @@ function mountProsodyQuiz() {
     else if(kind==="verse-grid") renderVerseGrid();
     else if(kind==="jigsaw") renderJigsaw();
     else if(kind==="matrix") renderMatrix();
+    else if(kind==="glossary") renderGlossary();
   }
 
   function renderStages() {
@@ -479,7 +612,12 @@ function mountProsodyQuiz() {
     const answers=[...state.answers.values()];
     const correct=answers.filter(item=>item.isCorrect).length;
     let total=0,answered=0,accuracy=0;
-    if(mode.kind==="composition"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.buildCompleted;}
+    if(mode.kind==="glossary"){
+      total=PROSODY_GLOSSARY_ITEMS.length;answered=state.glossaryResults.size;
+      const correctGlossary=[...state.glossaryResults.values()].filter(result=>result.correct).length;
+      accuracy=answered?Math.round(correctGlossary/answered*100):0;
+    }
+    else if(mode.kind==="composition"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.buildCompleted;}
     else if(mode.kind==="verse-grid"){total=versePattern(currentVerse()).length;answered=state.verseCursor;}
     else if(mode.kind==="classify"){total=PROSODY_GAME_COMPONENTS.length;answered=state.classificationDoneIds.size;}
     else if(mode.kind==="match"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.matchDoneIds.size;}
@@ -491,7 +629,7 @@ function mountProsodyQuiz() {
         state.points=Number.isFinite(saved?.score)?saved.score:0;
       }catch{answered=0;}
     }else{total=visible().length;answered=answers.length;}
-    accuracy=total?Math.round(answered/total*100):0;
+    if(mode.kind!=="glossary") accuracy=total?Math.round(answered/total*100):0;
     if(mode.kind==="choice"||mode.kind==="true-false") accuracy=answers.length?Math.round(correct/answers.length*100):0;
     n["quiz-points"].textContent=state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
@@ -587,7 +725,43 @@ function mountProsodyQuiz() {
     const button = event.target.closest("button[data-question]");
     if (button) { state.id = Number(button.dataset.question); render(); }
   });
+  n["quiz-special-content"].addEventListener("input",event=>{
+    const search=event.target.closest("input[data-glossary-search]");
+    if(!search||state.mode!=="dictionary") return;
+    const position=search.selectionStart;
+    state.glossarySearch=search.value;
+    renderGlossary();
+    const restored=n["quiz-special-content"].querySelector("input[data-glossary-search]");
+    restored?.focus();
+    if(Number.isInteger(position)) restored?.setSelectionRange(position,position);
+  });
+
   n["quiz-special-content"].addEventListener("click",event => {
+    const glossaryFilter=event.target.closest("button[data-glossary-filter]");
+    if(glossaryFilter&&state.mode==="dictionary"){
+      state.glossaryFilter=glossaryFilter.dataset.glossaryFilter;
+      const next=PROSODY_GLOSSARY_ITEMS.find(item=>
+        (state.glossaryFilter==="all"||item.kind===state.glossaryFilter)
+        && [item.title,item.definition,item.related,item.patternText||"",...(item.feet||[]).map(foot=>foot.name)].join(" ").toLocaleLowerCase("ar").includes(state.glossarySearch.trim().toLocaleLowerCase("ar"))
+      );
+      state.glossarySelectedId=next?.id||null;
+      render();return;
+    }
+    const glossaryItem=event.target.closest("button[data-glossary-item]");
+    if(glossaryItem&&state.mode==="dictionary"){
+      state.glossarySelectedId=glossaryItem.dataset.glossaryItem;
+      render();return;
+    }
+    const glossaryAnswer=event.target.closest("button[data-glossary-answer]");
+    if(glossaryAnswer&&state.mode==="dictionary"){
+      const item=getProsodyGlossaryItem(state.glossarySelectedId);
+      if(!item||state.glossaryResults.has(item.id)) return;
+      const chosen=glossaryAnswer.dataset.glossaryAnswer;
+      const correct=chosen===item.quiz.answerId;
+      state.glossaryResults.set(item.id,{chosen,correct});
+      if(correct) state.points+=10;
+      render();return;
+    }
     const classifyUnit=event.target.closest("button[data-classify-unit]");
     if(classifyUnit&&state.mode==="structures"&&!classifyUnit.disabled){
       state.classificationSelectedId=classifyUnit.dataset.classifyUnit;
@@ -700,6 +874,7 @@ function mountProsodyQuiz() {
   n["quiz-reset"].addEventListener("click",() => {
     if (!window.confirm("ستُمسح إجابات الجولة ونقاطها. هل تريد إعادة البدء؟")) return;
     state.mode = "foundation"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.glossaryFilter="all";state.glossarySearch="";state.glossarySelectedId="term-bayt";state.glossaryResults.clear();
     state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds = new Set();
     state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
     state.classificationSelectedId = null; state.classificationDoneIds = new Set(); state.classificationMistakes = 0;
