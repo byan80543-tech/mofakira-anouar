@@ -81,6 +81,27 @@ function getAllahScansionRoles(clusters) {
     };
   }
 
+  // Canonical pre-scansion spelling: one written shaddated lām followed
+  // by an explicit long alif. The internal fatha feeds the scanner, but the
+  // visible letter token deliberately shows only the shadda, with the madd
+  // alif rendered as its own 0 cell.
+  const haaIndex = letters.indexOf("ه");
+  const normalizedLamIndex = haaIndex >= 2 ? haaIndex - 2 : -1;
+  const normalizedMaddIndex = haaIndex >= 1 ? haaIndex - 1 : -1;
+  const trailingLetters = letters.slice(haaIndex + 1);
+  if (normalizedLamIndex >= 0
+      && letters[normalizedLamIndex] === "ل"
+      && clusters[normalizedLamIndex].marks.includes("\\u0651")
+      && SHORT_VOWELS.has(clusters[normalizedLamIndex].marks.find(mark => SHORT_VOWELS.has(mark)))
+      && letters[normalizedMaddIndex] === "ا"
+      && (trailingLetters.length === 0
+        || (trailingLetters.length === 1 && ["و", "م"].includes(trailingLetters[0])))) {
+    return {
+      normalizedGeminatedLamIndex: normalizedLamIndex,
+      normalizedMaddIndex
+    };
+  }
+
   return null;
 }
 
@@ -233,6 +254,46 @@ export function buildLetterScansion(hemistichAnalysis) {
       let cursor = 0;
 
       const tokens = clusters.flatMap((cluster, clusterIndex) => {
+        // The normalized lexical lām has one grapheme but two timing units.
+        // Hide the internally-added fatha from the glyph and show the madd
+        // separately on the following alif cell.
+        if (allahRoles?.normalizedGeminatedLamIndex === clusterIndex) {
+          const firstUnit = units[cursor];
+          const secondUnit = units[cursor + 1];
+          if (firstUnit?.reason === "shadda-first" && firstUnit.bit === "0"
+              && secondUnit?.reason === "short-vowel" && secondUnit.bit === "1") {
+            cursor += 2;
+            return [{
+              text: cluster.letter + "\\u0651",
+              letter: cluster.letter,
+              bits: "10",
+              state: "mapped",
+              note: "لام لفظ الجلالة: حرف واحد في الرسم، وحرفان في الوزن (0/)"
+            }];
+          }
+          return [{
+            text: cluster.letter + "\\u0651",
+            letter: cluster.letter,
+            bits: "؟",
+            state: "unresolved",
+            note: "تعذر ربط وحدتي لام لفظ الجلالة بأثر التقطيع"
+          }];
+        }
+
+        if (allahRoles?.normalizedMaddIndex === clusterIndex) {
+          const maddUnit = units[cursor];
+          if (maddUnit?.reason === "long-vowel" && maddUnit.bit === "0") {
+            cursor += 1;
+            return [{
+              text: "ا",
+              letter: "ا",
+              bits: "0",
+              state: "mapped",
+              note: "الألف المدية المثبتة في تطبيع لفظ الجلالة: مد ساكن (0)"
+            }];
+          }
+        }
+
         // In connected speech the lexical scanner records a null trace entry
         // for dropped hamzat al-wasl. Consume it so the two lām units stay aligned.
         if (allahRoles && clusterIndex === 0
