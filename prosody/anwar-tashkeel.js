@@ -117,7 +117,7 @@ function selectedLetterHasVowel(prepared, labels, index, vowel) {
 }
 
 function isWordBoundary(char) {
-  return !char || /[\s،؛:,.!?؟()[\]{}«»]/u.test(char);
+  return !char || /\s/u.test(char) || "،؛:,.!?؟()[]{}«»".includes(char);
 }
 
 /**
@@ -134,8 +134,6 @@ function mayRemainUnmarked(prepared, labels, index) {
   const characters = prepared.characters;
   const current = characters[index];
   const previous = characters[index - 1];
-  const previousLabel = labels[index - 1];
-  const beforePreviousLabel = labels[index - 2];
   const atWordStart = index === 0 || isWordBoundary(previous);
 
   if (current === "ا" && atWordStart) return true;
