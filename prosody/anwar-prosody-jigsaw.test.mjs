@@ -22,7 +22,7 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(source.includes('createElement("strong", "jigsaw-answer-group-title", "رموز التقطيع")'));
   assert.ok(source.includes('makeSideRow(side, "name")'));
   assert.ok(source.includes('makeSideRow(side, "pattern")'));
-  assert.ok(source.includes("sourceParts.join("")"), "all scansion symbols for one hemistich must form one line");
+  assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
   assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern")'));
   assert.ok(html.includes(".jigsaw-answer-group{"));
   assert.ok(html.includes(".jigsaw-answer-row{"));
