@@ -27,7 +27,10 @@ export const PROSODY_NORMALIZATION_DICTIONARY = Object.freeze([
   { id: "hadhihi", forms: ["هذه"], normalized: "هَاذِهِ" },
   { id: "haulaa", forms: ["هؤلاء"], normalized: "هَاؤُلَاءِ" },
   { id: "dhalika", forms: ["ذلك"], normalized: "ذَالِكَ" },
-  { id: "lakin", forms: ["لكن"], normalized: "لَاكِن" },
+  { id: "kadhalika", forms: ["كذلك"] },
+  { id: "dhayyaka", forms: ["ذياك"] },
+  { id: "ilahi", forms: ["إلهي"] },
+  { id: "lakin", forms: ["لكن"] },
   { id: "ar-rahman", forms: ["الرحمن", "ٱلرحمن"], mode: "solar-assimilation-and-madd" },
   { id: "taha", forms: ["طه"], normalized: "طَاهَا" }
 ]);
@@ -248,6 +251,47 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     };
   }
 
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "kadhalika") {
+    const kafPrefix = withDefaultVowel(clusters[0], FATHA);
+    const dhal = withDefaultVowel(clusters[1], FATHA);
+    const lam = withDefaultVowel(clusters[2], KASRA);
+    const kaf = withDefaultVowel(clusters[3], FATHA);
+    return {
+      id: "kadhalika",
+      source: word,
+      text: renderClusters([kafPrefix, dhal, longAlif(), lam, kaf])
+    };
+  }
+
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "dhayyaka") {
+    const dhal = withDefaultVowel(clusters[0], FATHA);
+    const firstYa = cloneCluster(clusters[1]);
+    firstYa.marks = firstYa.marks.filter(mark =>
+      !CASE_MARKS.has(mark) && mark !== SHADDA && mark !== DAGGER_ALIF
+    );
+    firstYa.marks.push(SUKUN);
+    const secondYa = { letter: "ي", marks: [FATHA] };
+    const alif = cloneCluster(clusters[2]);
+    const kaf = withDefaultVowel(clusters[3], FATHA);
+    return {
+      id: "dhayyaka",
+      source: word,
+      text: renderClusters([dhal, firstYa, secondYa, alif, kaf])
+    };
+  }
+
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "ilahi") {
+    const hamza = withDefaultVowel(clusters[0], KASRA);
+    const lam = fixedVowel(clusters[1], FATHA);
+    const haa = withDefaultVowel(clusters[2], KASRA);
+    const ya = cloneCluster(clusters[3]);
+    return {
+      id: "ilahi",
+      source: word,
+      text: renderClusters([hamza, lam, longAlif(), haa, ya])
+    };
+  }
+
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "dhalika") {
     const dhal = withDefaultVowel(clusters[0], FATHA);
     const lam = withDefaultVowel(clusters[1], KASRA);
@@ -259,7 +303,20 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     const lam = withDefaultVowel(clusters[0], FATHA);
     const kaf = withDefaultVowel(clusters[1], KASRA);
     const noon = cloneCluster(clusters[2]);
-    if (!hasCaseMark(noon) && !noon.marks.includes(SHADDA)) noon.marks.push(SUKUN);
+    if (noon.marks.includes(SHADDA)) {
+      const firstNoon = cloneCluster(noon);
+      firstNoon.marks = firstNoon.marks.filter(mark =>
+        !CASE_MARKS.has(mark) && mark !== SHADDA && mark !== DAGGER_ALIF
+      );
+      firstNoon.marks.push(SUKUN);
+      const secondNoon = { letter: "ن", marks: [FATHA] };
+      return {
+        id: "lakin",
+        source: word,
+        text: renderClusters([lam, longAlif(), kaf, firstNoon, secondNoon])
+      };
+    }
+    if (!hasCaseMark(noon)) noon.marks.push(SUKUN);
     return { id: "lakin", source: word, text: renderClusters([lam, longAlif(), kaf, noon]) };
   }
 
@@ -270,16 +327,24 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
   }
 
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "ar-rahman") {
-    const showInitialAlif = wordIndex === 0;
-    const raa = fixedVowel(clusters[2], FATHA);
-    if (!raa.marks.includes(SHADDA)) raa.marks.unshift(SHADDA);
-    const haa = withDefaultVowel(clusters[3], SUKUN);
-    const meem = fixedVowel(clusters[4], FATHA);
-    const noon = cloneCluster(clusters[5]);
-    const result = [];
-    if (showInitialAlif) result.push({ letter: "ا", marks: [FATHA] });
-    result.push(raa, haa, meem, longAlif(), noon);
-    return { id: "ar-rahman", source: word, text: renderClusters(result) };
+    // Keep the article and express solar-letter gemination as two explicit rāʾs:
+    // the first is sākin and the second carries the vowel (الرْرَحْمَانُ).
+    const alif = { letter: "ا", marks: [] };
+    const lam = { letter: "ل", marks: [] };
+    const firstRaa = cloneCluster(clusters[2]);
+    firstRaa.marks = firstRaa.marks.filter(mark =>
+      !CASE_MARKS.has(mark) && mark !== SHADDA && mark !== DAGGER_ALIF
+    );
+    firstRaa.marks.push(SUKUN);
+    const secondRaa = { letter: "ر", marks: [FATHA] };
+    const haa = fixedVowel(clusters[3], SUKUN);
+    const meem = withDefaultVowel(clusters[4], FATHA);
+    const noon = withDefaultVowel(clusters[5], DAMMA);
+    return {
+      id: "ar-rahman",
+      source: word,
+      text: renderClusters([alif, lam, firstRaa, secondRaa, haa, meem, longAlif(), noon])
+    };
   }
 
   return null;
