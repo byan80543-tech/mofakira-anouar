@@ -22,7 +22,7 @@ const ARABIC_LETTER = /^\p{Script=Arabic}$/u;
 const GENITIVE_PREPOSITIONS = new Set(["من", "إلى", "الى", "في", "على", "عن", "لدى", "حتى"]);
 
 export const PROSODY_NORMALIZATION_DICTIONARY = Object.freeze([
-  { id: "allah", forms: ["الله", "ٱلله", "اللهم", "لله", "ولله", "فلله", "بالله", "والله", "فالله", "كالله", "تالله"], mode: "contextual-phonetic" },
+  { id: "allah", forms: ["الله", "ٱلله", "أَلله", "اللهم", "أَللهم", "واللهم", "باللهم", "فللهم", "اللهو", "لله", "ولله", "فلله", "بالله", "والله", "فالله", "كالله", "تالله"], mode: "contextual-phonetic" },
   { id: "hadha", forms: ["هذا"], normalized: "هَاذَا" },
   { id: "hadhihi", forms: ["هذه"], normalized: "هَاذِهِ" },
   { id: "haulaa", forms: ["هؤلاء"], normalized: "هَاؤُلَاءِ" },
@@ -31,6 +31,16 @@ export const PROSODY_NORMALIZATION_DICTIONARY = Object.freeze([
   { id: "ar-rahman", forms: ["الرحمن", "ٱلرحمن"], mode: "solar-assimilation-and-madd" },
   { id: "taha", forms: ["طه"], normalized: "طَاهَا" }
 ]);
+
+function stripArabicMarks(value) {
+  return [...String(value ?? "")].filter(character => !MARKS.has(character)).join("");
+}
+
+const DICTIONARY_ENTRY_BY_FORM = new Map(
+  PROSODY_NORMALIZATION_DICTIONARY.flatMap(entry =>
+    entry.forms.map(form => [stripArabicMarks(form), entry])
+  )
+);
 
 function splitClusters(word) {
   const clusters = [];
@@ -100,6 +110,7 @@ function longAlif() {
 function normalizeAllahWord(word, wordIndex, previousWord) {
   const clusters = splitClusters(word);
   const letters = lettersOf(clusters);
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id !== "allah") return null;
   let prefix = [];
   let geminatedIndex = -1;
   let haaIndex = -1;
@@ -201,21 +212,21 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
   const clusters = splitClusters(word);
   const letters = lettersOf(clusters);
 
-  if (letters === "هذا") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "hadha") {
     const haa = withDefaultVowel(clusters[0], FATHA);
     const dhal = withDefaultVowel(clusters[1], FATHA);
     const finalAlif = cloneCluster(clusters[2]);
     return { id: "hadha", source: word, text: renderClusters([...longCarrierAfter(haa), dhal, finalAlif]) };
   }
 
-  if (letters === "هذه") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "hadhihi") {
     const haa = withDefaultVowel(clusters[0], FATHA);
     const dhal = withDefaultVowel(clusters[1], KASRA);
     const finalHaa = withDefaultVowel(clusters[2], KASRA);
     return { id: "hadhihi", source: word, text: renderClusters([...longCarrierAfter(haa), dhal, finalHaa]) };
   }
 
-  if (letters === "هؤلاء") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "haulaa") {
     const haa = withDefaultVowel(clusters[0], FATHA);
     const hamzaWaw = withDefaultVowel(clusters[1], DAMMA);
     const lam = withDefaultVowel(clusters[2], FATHA);
@@ -228,27 +239,27 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     };
   }
 
-  if (letters === "ذلك") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "dhalika") {
     const dhal = withDefaultVowel(clusters[0], FATHA);
     const lam = withDefaultVowel(clusters[1], KASRA);
     const kaf = withDefaultVowel(clusters[2], FATHA);
     return { id: "dhalika", source: word, text: renderClusters([...longCarrierAfter(dhal), lam, kaf]) };
   }
 
-  if (letters === "لكن") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "lakin") {
     const lam = withDefaultVowel(clusters[0], FATHA);
     const kaf = withDefaultVowel(clusters[1], KASRA);
     const noon = cloneCluster(clusters[2]);
     return { id: "lakin", source: word, text: renderClusters([lam, longAlif(), kaf, noon]) };
   }
 
-  if (letters === "طه") {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "taha") {
     const taa = withDefaultVowel(clusters[0], FATHA);
     const haa = withDefaultVowel(clusters[1], FATHA);
     return { id: "taha", source: word, text: renderClusters([...longCarrierAfter(taa), haa, longAlif()]) };
   }
 
-  if (["الرحمن", "ٱلرحمن"].includes(letters)) {
+  if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "ar-rahman") {
     const showInitialAlif = wordIndex === 0;
     const raa = fixedVowel(clusters[2], FATHA);
     if (!raa.marks.includes(SHADDA)) raa.marks.unshift(SHADDA);
