@@ -19,8 +19,8 @@ test("jigsaw board tracks and binary pattern tiles use right-to-left presentatio
   const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
   assert.ok(source.includes('track.dir = "rtl"'));
-  assert.ok(source.includes("formatJigsawPatternForArabic(piece.pattern)"));
-  assert.ok(source.includes('createProsodySymbolRow(visiblePattern, "jigsaw-binary-pattern")'));
+  assert.ok(source.includes("formatJigsawPatternForArabic(value)"));
+  assert.ok(source.includes('createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern")'));
   assert.ok(html.includes(".jigsaw-binary-pattern{direction:rtl"));
   assert.ok(html.includes(".jigsaw-piece-sub{"));
 });
@@ -65,23 +65,22 @@ test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
   }
 });
 
-test("Basit puzzle pieces require فَعِلُنْ at both endings and never force سالم فاعلن", () => {
+test("Basit jigsaw preserves the documented فَعِلُنْ letters and 1110 scansion at both endings", () => {
   const level = buildJigsawLevels().find(item => item.key === "basit");
   const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => 0);
-  for (const side of [level.sadrFeet, level.ajuzFeet]) {
-    const target = puzzle.pieces[Object.keys(puzzle.pieces).find(id =>
-      !puzzle.pieces[id].isDistractor && puzzle.pieces[id].footKey === side.at(-1).footKey
-      && puzzle.pieces[id].name === side.at(-1).name
-      && puzzle.pieces[id].pattern === side.at(-1).pattern
-      && puzzle.pieces[id].originalIndex === (side === level.sadrFeet ? level.sadrFeet.length - 1 : level.sadrFeet.length * 2 - 1)
-    )];
-    assert.ok(target);
-    assert.equal(target.name, "فَعِلُنْ");
-    assert.equal(target.pattern, "1110");
+  const sadrIndex = level.sadrFeet.length - 1;
+  const ajuzIndex = level.sadrFeet.length + level.ajuzFeet.length - 1;
+  for (const index of [sadrIndex, ajuzIndex]) {
+    const letters = puzzle.sequence.filter(step => step.index === index && step.kind === "letter")
+      .sort((a, b) => a.partIndex - b.partIndex);
+    const symbols = puzzle.sequence.filter(step => step.index === index && step.kind === "symbol")
+      .sort((a, b) => a.partIndex - b.partIndex);
+    assert.equal(letters.map(step => step.value).join(""), "فَعِلُنْ");
+    assert.equal(symbols.map(step => step.rawValue).join(""), "1110");
   }
-  assert.equal(Object.values(puzzle.pieces).some(piece => piece.isDistractor && piece.name === "فاعلن"), false);
+  assert.equal(Object.values(puzzle.pieces).some(token =>
+    token.kind === "name" && token.value === "فاعلن"), false);
 });
-
 
 test("Ramal tam shows the deleted ending used by its default board", () => {
   const level = buildJigsawLevels().find(item => item.key === "ramal");
@@ -186,33 +185,54 @@ test("the game uses documented tām and mujzūʾ form labels rather than generic
   assert.equal(byKey.get("munsarih").form, "تام");
 });
 
-test("all boards contain two correct replacements and two distinct distractors", () => {
+test("every board groups repeated letters and symbols into a counted mixed bank", () => {
   for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .37);
-    const count = level.sadrFeet.length + level.ajuzFeet.length;
-    const used = new Set([...level.sadrFeet, ...level.ajuzFeet].map(foot => foot.footKey));
-    assert.equal(puzzle.slots.length, count);
-    assert.equal(puzzle.tray.length, 2);
-    assert.equal(new Set([...puzzle.slots, ...puzzle.tray]).size, count + 2);
-    assert.equal(puzzle.slots.filter(id => puzzle.pieces[id].isDistractor).length, 2);
-    assert.equal(puzzle.tray.filter(id => !puzzle.pieces[id].isDistractor).length, 2);
-    for (const id of puzzle.slots.filter(pieceId => puzzle.pieces[pieceId].isDistractor)) {
-      assert.equal(used.has(puzzle.pieces[id].footKey), false);
+    const expectedCount = level.sadrFeet.length + level.ajuzFeet.length;
+    const tokens = Object.values(puzzle.pieces);
+    const usedCounts = new Map();
+    for (const step of puzzle.sequence) {
+      const key = step.kind + "|" + step.value;
+      usedCounts.set(key, (usedCounts.get(key) || 0) + 1);
     }
-    for (const id of puzzle.tray) assert.equal(puzzle.pieces[id].isDistractor, false);
+    assert.equal(puzzle.cells.length, expectedCount);
+    assert.equal(puzzle.cells.every(cell => cell.letters.length === 0 && cell.symbols.length === 0), true);
+    assert.equal(puzzle.sequence.length,
+      [...usedCounts.values()].reduce((sum, count) => sum + count, 0));
+    assert.equal(tokens.length, puzzle.tray.length);
+    assert.equal(new Set(puzzle.tray).size, puzzle.tray.length);
+    assert.equal(puzzle.sequence[0].kind, "letter");
+    const firstFootLetterCount = puzzle.sequence.filter(step => step.index === 0 && step.kind === "letter").length;
+    assert.ok(firstFootLetterCount > 0);
+    assert.ok(puzzle.sequence.slice(0, firstFootLetterCount).every(step => step.kind === "letter"));
+    assert.equal(puzzle.sequence[firstFootLetterCount].kind, "symbol");
+    for (const [key, count] of usedCounts) {
+      const [kind, value] = key.split("|");
+      const token = tokens.find(item => item.kind === kind && item.value === value);
+      assert.ok(token);
+      assert.equal(token.count, count);
+      assert.equal(token.isDistractor, false);
+    }
+    const expectedKeys = new Set(usedCounts.keys());
+    for (const token of tokens.filter(item => item.isDistractor)) {
+      assert.equal(expectedKeys.has(token.kind + "|" + token.value), false);
+    }
+    for (const tokenId of puzzle.tray) assert.ok(puzzle.pieces[tokenId]);
   }
 });
 
-test("every puzzle preserves different foot labels and patterns in its expected pieces", () => {
-  const levels = buildJigsawLevels();
-  for (const level of levels) {
+test("every expected tafeela remains in source order as letters followed by individual scansion marks", () => {
+  for (const level of buildJigsawLevels()) {
     const puzzle = createJigsawPuzzle(level, FOOT_CATALOG, () => .41);
     const expected = [...level.sadrFeet, ...level.ajuzFeet];
-    const correct = Object.values(puzzle.pieces).filter(piece => !piece.isDistractor);
-    assert.equal(correct.length, expected.length);
-    for (const foot of expected) {
-      assert.ok(correct.some(piece => piece.footKey === foot.footKey
-        && piece.name === foot.name && piece.pattern === foot.pattern));
+    for (let index = 0; index < expected.length; index += 1) {
+      const foot = expected[index];
+      const letters = puzzle.sequence.filter(step => step.index === index && step.kind === "letter")
+        .sort((a, b) => a.partIndex - b.partIndex);
+      const symbols = puzzle.sequence.filter(step => step.index === index && step.kind === "symbol")
+        .sort((a, b) => a.partIndex - b.partIndex);
+      assert.equal(letters.map(step => step.value).join(""), foot.name);
+      assert.equal(symbols.map(step => step.rawValue).join(""), foot.pattern);
     }
   }
 });
@@ -233,13 +253,24 @@ test("base foot spellings still match the canonical scanner catalogue", () => {
   }
 });
 
-test("pointer taps select a piece and a second tap fills or replaces the chosen slot", async () => {
+test("jigsaw uses one-click letter-and-symbol construction and rejects drag-and-drop", async () => {
   const game = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
-  assert.match(game, /startX: event\.clientX, startY: event\.clientY, moved: false/u);
-  assert.match(game, /if \(!drag\.moved\)/u);
-  assert.match(game, /تم اختيار القطعة\. انقر الخانة التي تريد ملأها/u);
-  assert.match(game, /if \(slot && state\.puzzle\.selectedId\)/u);
-  assert.match(game, /انقر لاختيارها ثم انقر الخانة/u);
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.ok(game.includes('kind: "letter"'));
+  assert.ok(game.includes('kind: "symbol"'));
+  assert.ok(game.includes("function chooseToken(level, tokenId)"));
+  assert.ok(game.includes('classList.add("is-wrong")'));
+  assert.ok(game.includes("أحسنت! "));
+  assert.ok(game.includes("function makeAnswerCell(value, kind, mode)"));
+  assert.ok(game.includes("cell.letters.push(token.value)"));
+  assert.ok(game.includes("cell.symbols.push(expected.rawValue)"));
+  assert.ok(game.includes("jigsaw-bank"));
+  assert.ok(!game.includes('addEventListener("pointerdown"'));
+  assert.ok(!game.includes('addEventListener("dragstart"'));
+  assert.ok(!game.includes("activePointerDrag"));
+  assert.ok(html.includes(".jigsaw-work-frame{"));
+  assert.ok(html.includes(".jigsaw-piece.is-wrong{"));
+  assert.ok(html.includes("jigsaw-error-flash"));
 });
 
 test("rank thresholds remain monotonic and bounded", () => {
