@@ -468,10 +468,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
         kind === "name" ? "التفعيلة " + (index + 1) : "رموز التقطيع");
       if (!value) {
         part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
-      } else if (kind === "pattern" && mode === "feet") {
-        part.append(createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
       } else if (kind === "pattern") {
-        part.append(createResponsiveProsodyPatternText(value, "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
+        part.append(createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", { ariaLabel: "رموز التقطيع" }));
       } else {
         part.textContent = value;
       }
@@ -505,17 +503,10 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     toggle.setAttribute("aria-label", "تبديل عرض رموز بحر " + level.name);
     toggle.title = toggle.getAttribute("aria-label");
     const toggleValue = createElement("code", "jigsaw-toggle-value");
-    if (mode === "feet") {
-      toggleValue.append(createResponsiveProsodyPatternText(
-        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
-        { ariaLabel: "نمط التفعيلة الأولى" }
-      ));
-    } else {
-      toggleValue.append(createResponsiveProsodyPatternText(
-        formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
-        { ariaLabel: "نمط التفعيلة الأولى" }
-      ));
-    }
+    toggleValue.append(createResponsiveProsodyPatternText(
+      formatJigsawPatternForArabic(level.feet[0].pattern), "jigsaw-binary-pattern",
+      { ariaLabel: "نمط التفعيلة الأولى" }
+    ));
     toggle.append(createElement("span", "jigsaw-refresh", "⟳"), toggleValue);
     headingRow.append(heading, toggle);
     header.append(headingRow);
