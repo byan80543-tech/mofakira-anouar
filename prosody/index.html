@@ -1122,7 +1122,46 @@
       align-content:stretch;
     }
 
-  </style>
+  
+
+    /* Prevent foot labels and separators from splitting across wrapped lines. */
+    .jigsaw-answer-name .jigsaw-answer-value{
+      display:flex;
+      flex-flow:row wrap;
+      align-items:center;
+      justify-content:center;
+      align-content:center;
+      gap:3px 6px;
+      width:100%;
+      min-width:0;
+      overflow-x:hidden;
+      overflow-y:hidden;
+    }
+    .jigsaw-answer-foot-group{
+      display:inline-flex;
+      flex:0 1 auto;
+      align-items:center;
+      justify-content:center;
+      gap:4px;
+      min-width:0;
+      max-width:100%;
+      white-space:nowrap;
+    }
+    .jigsaw-answer-name .jigsaw-answer-part{
+      display:inline-flex;
+      flex:0 1 auto;
+      align-items:center;
+      max-width:100%;
+      white-space:nowrap;
+      overflow-wrap:normal;
+    }
+    .jigsaw-answer-foot-group .jigsaw-answer-divider{display:inline-flex;flex:0 0 auto;align-items:center}
+
+    /* Keep the bank explanation aligned and readable beside its title. */
+    .jigsaw-tray-heading{align-items:flex-start;gap:8px 12px}
+    .jigsaw-tray-title{flex:0 0 auto}
+    .jigsaw-tray-hint{flex:1 1 12rem;max-width:34ch;text-align:start;line-height:1.55}
+</style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
