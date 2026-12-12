@@ -111,6 +111,18 @@ test("khafif mu'aqaba is enforced across both documented adjacent foot pairs", (
   assert.equal(areMeterFootSequenceCompatible("khafif", feet("سالمة", "الخبن", "سالمة")), true);
 });
 
+test("Khafif keeps rare but source-attested kaf and hashw tashith candidates", () => {
+  assert.ok(getMeterRuleLicense("khafif", "hashw", "failatun", "التشعيث"));
+  assert.ok(getMeterRuleLicense("khafif", "arud", "failatun", "الكف"));
+  assert.ok(getMeterRuleLicense("khafif", "darb", "failatun", "الكف"));
+  assert.match(getMeterAestheticNote({
+    meterKey: "khafif", footKey: "failatun", rule: "الكف", role: "darb", footPosition: 3
+  }), /القبح والشذوذ/u);
+  assert.match(getMeterAestheticNote({
+    meterKey: "khafif", footKey: "failatun", rule: "التشعيث", role: "arud", footPosition: 1
+  }), /نادر/u);
+});
+
 test("Khafif licenses distinguish full endings from the independent majzu form", () => {
   assert.ok(getMeterRuleLicense("khafif", "arud", "failatun", "الحذف"));
   assert.ok(getMeterRuleLicense("khafif", "darb", "failatun", "الحذف"));
