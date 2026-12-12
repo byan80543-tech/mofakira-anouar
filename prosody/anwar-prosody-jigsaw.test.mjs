@@ -24,7 +24,9 @@ test("jigsaw groups both feet lines before the two continuous scansion lines", a
   assert.ok(source.includes('makeSideRow(side, "pattern")'));
   assert.ok(source.includes('sourceParts.join("")'), "all scansion symbols for one hemistich must form one line");
   assert.ok(source.includes('createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
-  assert.ok(source.includes('createResponsiveProsodyPatternText(value, "jigsaw-binary-pattern"'));
+  assert.ok(source.includes('createResponsiveProsodyPatternText(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern"'));
+  assert.ok(source.includes('createResponsiveProsodyPatternText(\n      formatJigsawPatternForArabic(level.feet[0].pattern)'));
+  assert.doesNotMatch(source, /createProsodySymbolRow/u, "all jigsaw patterns use one continuous official symbol line");
   assert.doesNotMatch(source, /createProsodySymbolRow/u, "the hemistich uses one official text line instead of empty per-letter cells");
   assert.ok(html.includes(".jigsaw-answer-group{"));
   assert.ok(html.includes(".jigsaw-answer-row{"));
