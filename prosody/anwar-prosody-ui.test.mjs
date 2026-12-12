@@ -311,7 +311,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261212-full-hemistich-frames"));
+  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261212-grouped-feet-before-scansion"));
   assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
