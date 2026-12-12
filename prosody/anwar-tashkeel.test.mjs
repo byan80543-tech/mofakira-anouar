@@ -7,6 +7,7 @@ import {
   decodeTashkeelLabels,
   buildTashkeelCandidates
 } from "./anwar-tashkeel.js";
+import { scanHemistich } from "./anwar-prosody-scanner.js";
 
 test("normalizes variants and removes invisible characters and tatweel", () => {
   const result = prepareTashkeelInput("ٱلْكِتَابُـ ﻻ\u200B");
@@ -61,6 +62,46 @@ test("n-best diacritization never changes a poet-entered mark", () => {
   const candidates = buildTashkeelCandidates(prepared, logits, { limit: 4 });
   assert.ok(candidates.length > 0);
   assert.ok(candidates.every(item => item.text.startsWith("بَ")));
+});
+
+test("ordinary consonants cannot keep blank tags when the model proposes them", () => {
+  const prepared = prepareTashkeelInput("ب");
+  const logits = new Float32Array(16).fill(-8);
+  logits[0] = 12;
+  logits[1] = 11;
+  logits[6] = 10;
+  logits[2] = 9;
+  logits[3] = 8;
+  logits[4] = 7;
+  const candidates = buildTashkeelCandidates(prepared, logits, { limit: 3, beamWidth: 8 });
+  assert.deepEqual(candidates.map(item => item.text), ["بَ", "بُ", "بِ"]);
+});
+
+test("the decoder leaves yā' unmarked only when a preceding kasra licenses it as madd", () => {
+  const prepared = prepareTashkeelInput("فيعني");
+  const expectedLabels = [2, 2, 5, 4, 0];
+  const logits = new Float32Array(prepared.characters.length * 16).fill(-12);
+  expectedLabels.forEach((label, index) => {
+    logits[index * 16 + label] = 12;
+  });
+
+  const candidate = buildTashkeelCandidates(prepared, logits, { limit: 1, beamWidth: 24 })[0];
+  assert.equal(candidate.text, "فَيَعْنِي");
+  const scan = scanHemistich(candidate.text, { pauseAtEnd: false });
+  assert.equal(scan.ready, true, JSON.stringify(scan.issues));
+  assert.equal(scan.pattern, "11010");
+});
+
+test("the decoder preserves an unmarked long alif after a fatha", () => {
+  const prepared = prepareTashkeelInput("با");
+  const logits = new Float32Array(prepared.characters.length * 16).fill(-12);
+  logits[2] = 12;
+  logits[16] = 12;
+  const candidate = buildTashkeelCandidates(prepared, logits, { limit: 1 })[0];
+  assert.equal(candidate.text, "بَا");
+  const scan = scanHemistich(candidate.text, { pauseAtEnd: false });
+  assert.equal(scan.ready, true, JSON.stringify(scan.issues));
+  assert.equal(scan.pattern, "10");
 });
 
 test("n-best diacritization rejects malformed logits and caps the candidate count", () => {
