@@ -474,8 +474,8 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     output.dir = "rtl";
 
     parts.forEach((value, index) => {
-      if (index && kind === "name") output.append(createElement("span", "jigsaw-answer-divider", "|"));
-      const part = createElement("div", "jigsaw-answer-part" + (value ? "" : " is-empty"));
+      const part = createElement(kind === "name" ? "span" : "div",
+        "jigsaw-answer-part" + (value ? "" : " is-empty"));
       part.setAttribute("aria-label",
         kind === "name" ? "التفعيلة " + (index + 1) : "رموز التقطيع");
       if (!value) {
@@ -487,7 +487,19 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       } else {
         part.textContent = value;
       }
-      output.append(part);
+
+      if (kind === "name") {
+        // Keep a foot name and its separator in one wrapping unit. A separator
+        // can no longer fall onto the next line by itself on narrow screens.
+        const group = createElement("span", "jigsaw-answer-foot-group");
+        group.append(part);
+        if (index < parts.length - 1) {
+          group.append(createElement("span", "jigsaw-answer-divider", "|"));
+        }
+        output.append(group);
+      } else {
+        output.append(part);
+      }
     });
 
     cell.append(output);
@@ -591,7 +603,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     trayHeading.append(
       createElement("strong", "jigsaw-tray-title", "بنك الحروف والرموز"),
       createElement("small", "jigsaw-tray-hint",
-        "الحروف المكررة تحمل عددها؛ كل نقرة تستهلك واحدة وتبني الأعلى.")
+        "أسفل كل بطاقة رصيدها؛ كل نقرة تستهلك قطعة وتضيفها إلى البناء.")
     );
     bank.append(trayHeading);
     const tray = createElement("div", "jigsaw-piece-tray");
