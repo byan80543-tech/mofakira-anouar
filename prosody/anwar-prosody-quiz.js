@@ -141,10 +141,13 @@ function mountProsodyQuiz() {
 
   function prepareGameSymbolFocus() {
     for (const cell of panel.querySelectorAll(".prosody-game-symbol")) {
+      if (cell.closest(".matrix-answer-key")) continue;
       if (cell.dataset.focusReady === "true") continue;
       cell.dataset.focusReady = "true";
-      cell.tabIndex = 0;
-      cell.setAttribute("role", "button");
+      if (!cell.closest("button, a, [role='button']")) {
+        cell.tabIndex = 0;
+        cell.setAttribute("role", "button");
+      }
       const symbol = String(cell.textContent || "").trim();
       const name = symbol === "/" ? "متحرك" : symbol === "0" ? "ساكن" : "رمز غير محسوم";
       cell.setAttribute("aria-label", name + "؛ اضغط لتكبير الرمز");
@@ -157,15 +160,13 @@ function mountProsodyQuiz() {
   panel.addEventListener("click", event => {
     const cell = event.target.closest?.(".prosody-game-symbol");
     if (!cell || !panel.contains(cell)) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (cell.closest(".matrix-answer-key")) return;
     symbolFocus.open(cell);
   }, true);
   panel.addEventListener("keydown", event => {
     const cell = event.target.closest?.(".prosody-game-symbol");
     if (!cell || !panel.contains(cell) || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (cell.closest(".matrix-answer-key")) return;
     symbolFocus.open(cell);
   }, true);
 
