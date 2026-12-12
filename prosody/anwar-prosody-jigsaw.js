@@ -416,7 +416,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
   const themes = ["parchment", "desert", "sea", "oasis", "sunset", "royal"];
   const states = new Map(levels.map(level => [level.key, {
     puzzle: createJigsawPuzzle(level),
-    feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
+    feedback: "",
     tone: "neutral",
     symbolScale: 1
   }]));
@@ -457,7 +457,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     } else {
       main.textContent = token.value;
     }
-    sub.textContent = (token.kind === "letter" ? "حرف" : "رمز") + " ×" + token.count;
+    sub.textContent = "×" + token.count;
     button.append(main, sub);
     return button;
   }
@@ -752,7 +752,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     if (action?.dataset.action === "reset-puzzle") {
       states.set(key, {
         puzzle: createJigsawPuzzle(level),
-        feedback: "ابدأ بحروف التفعيلة الأولى في الصدر، ثم رموزها.",
+        feedback: "",
         tone: "neutral",
         symbolScale: states.get(key)?.symbolScale ?? 1
       });
