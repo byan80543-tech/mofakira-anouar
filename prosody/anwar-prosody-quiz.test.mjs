@@ -339,7 +339,7 @@ test("شبكة الشاهد تصف نفسها بأنها بناء لقالب ا�
 
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261211-rtl-fit"));
+  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261212-full-hemistich-frames"));
   assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -360,7 +360,7 @@ test("لوحة الموسوعة تتضمن حالات الواجهة المست�
   const html=await readFile(new URL("index.html",import.meta.url),"utf8");
   for(const selector of [
     ".prosody-game-class-bins",".prosody-game-match-board",".jigsaw-levels",
-    ".jigsaw-levels[hidden]",".jigsaw-card",".jigsaw-work-frame",".jigsaw-board-track",".jigsaw-bank",".jigsaw-piece.is-wrong",
+    ".jigsaw-levels[hidden]",".jigsaw-card",".jigsaw-work-frame",".jigsaw-side-board",".jigsaw-answer-token",".jigsaw-bank",".jigsaw-piece.is-wrong",
     '#prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats'
   ]) assert.ok(html.includes(selector),"تنسيق الواجهة: "+selector);
   assert.ok(html.includes("grid-template-columns:1fr"));
