@@ -311,7 +311,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261212-official-symbol-cells-manual-scale"));
+  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261212-foot-label-groups"));
   assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
@@ -355,7 +355,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v595"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v596"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
