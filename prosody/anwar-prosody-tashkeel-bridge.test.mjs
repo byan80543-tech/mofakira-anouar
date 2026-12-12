@@ -104,6 +104,30 @@ test("an incomplete non-empty model output is not passed to the meter scanner", 
   assert.match(result.suggestions[0].message, /لم يُستخدم/u);
 });
 
+test("the bridge selects the first complete candidate when the top-ranked reading is incomplete", async () => {
+  const source = [["فيعني", "مُتَفَاعِلُنْ"]];
+  const topIncomplete = "فَيعْنِي";
+  const completeAlternative = "فَيَعْنِي";
+  const result = await prepareVersesWithTashkeel(
+    source,
+    async () => ({
+      revision: "test-complete-candidate-selection",
+      async diacritizeCandidates() {
+        return [
+          { text: topIncomplete, score: -0.1 },
+          { text: completeAlternative, score: -0.2 }
+        ];
+      }
+    })
+  );
+
+  assert.equal(result.suggestions[0].modelTopSadr, topIncomplete);
+  assert.equal(result.suggestions[0].suggestedSadr, completeAlternative);
+  assert.equal(result.suggestions[0].selectedSadrRank, 2);
+  assert.equal(result.suggestions[0].usedForAnalysis, true);
+  assert.deepEqual(result.verses, [[completeAlternative, source[0][1]]]);
+});
+
 test("a complete proposal is rejected atomically if the other hemistich remains incomplete", async () => {
   const source = [["مُتَفَاعِلُنْ", "كتب الشاعر"]];
   const result = await prepareVersesWithTashkeel(source, async () => ({
