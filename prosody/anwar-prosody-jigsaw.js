@@ -273,6 +273,18 @@ function shuffle(items, random = Math.random) {
   return result;
 }
 
+function splitJigsawLetters(value) {
+  const units = [];
+  for (const character of String(value ?? "").normalize("NFD")) {
+    if (/\p{M}/u.test(character) && units.length) {
+      units[units.length - 1] += character;
+    } else {
+      units.push(character);
+    }
+  }
+  return units.map(unit => unit.normalize("NFC")).filter(Boolean);
+}
+
 export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = Math.random) {
   const sadrFeet = level?.sadrFeet || level?.feet;
   const ajuzFeet = level?.ajuzFeet || level?.feet;
@@ -287,10 +299,10 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
       }
     }
   }
+
   const correct = expected.map((foot, index) => ({
     id: level.key + "-piece-" + index,
     footKey: foot.footKey, name: foot.name, pattern: foot.pattern,
-    variantKey: getFootVariantKey(foot),
     originalIndex: index, isDistractor: false
   }));
   const used = new Set(expected.map(foot => foot.footKey));
@@ -303,29 +315,41 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
   const distractors = options.slice(0, 2).map(([footKey, foot], index) => ({
     id: level.key + "-distractor-" + index,
     footKey, name: foot.name, pattern: foot.pattern,
-    variantKey: getFootVariantKey({ footKey, name: foot.name, pattern: foot.pattern }),
     originalIndex: -1, isDistractor: true
   }));
-  const tokens = [...correct, ...distractors].flatMap(foot => [
-    {
-      id: foot.id + "-name", footKey: foot.footKey, kind: "name",
-      value: foot.name, originalIndex: foot.originalIndex,
+
+  const makeTokens = foot => [
+    ...splitJigsawLetters(foot.name).map((value, partIndex) => ({
+      id: foot.id + "-letter-" + partIndex,
+      footKey: foot.footKey,
+      kind: "letter",
+      value,
+      originalIndex: foot.originalIndex,
+      partIndex,
       isDistractor: foot.isDistractor
-    },
-    {
-      id: foot.id + "-pattern", footKey: foot.footKey, kind: "pattern",
-      value: foot.pattern, originalIndex: foot.originalIndex,
+    })),
+    ...Array.from(foot.pattern).map((rawValue, partIndex) => ({
+      id: foot.id + "-symbol-" + partIndex,
+      footKey: foot.footKey,
+      kind: "symbol",
+      value: rawValue === "1" ? "/" : "0",
+      rawValue,
+      originalIndex: foot.originalIndex,
+      partIndex,
       isDistractor: foot.isDistractor
-    }
-  ]);
+    }))
+  ];
+  const tokens = [...correct, ...distractors].flatMap(makeTokens);
   const sequence = expected.flatMap((foot, index) => [
-    Object.freeze({ index, kind: "name", value: foot.name }),
-    Object.freeze({ index, kind: "pattern", value: foot.pattern })
+    ...splitJigsawLetters(foot.name).map((value, partIndex) =>
+      Object.freeze({ index, kind: "letter", partIndex, value })),
+    ...Array.from(foot.pattern).map((rawValue, partIndex) =>
+      Object.freeze({ index, kind: "symbol", partIndex, value: rawValue === "1" ? "/" : "0", rawValue }))
   ]);
   const pieces = Object.fromEntries(tokens.map(token => [token.id, Object.freeze(token)]));
   return {
     pieces,
-    cells: expected.map(() => ({ nameId: null, patternId: null })),
+    cells: expected.map(() => ({ letters: [], symbols: [] })),
     tray: shuffle(tokens, random).map(token => token.id),
     sequence,
     nextStep: 0,
