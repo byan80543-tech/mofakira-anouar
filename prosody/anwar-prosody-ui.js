@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261212-vocalized-feet";

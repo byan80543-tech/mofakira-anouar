@@ -1,106 +1,9 @@
 /**
  * Shared visual identity for every prosody movement/silence symbol.
  * Canonical data remains binary ("1"/"0"); only the presentation is normalized.
- *
- * Rows keep their normal, approved symbol size whenever it fits. A ResizeObserver
- * reduces the complete symbol cells proportionally only when their row is narrower
- * than the symbols require. Very long sequences retain their own horizontal scroll
- * after reaching the readable lower scale.
  */
-const MIN_RESPONSIVE_SYMBOL_SCALE = 0.55;
-
-export function calculateProsodySymbolFitScale(
-  availableWidth,
-  symbolCount,
-  symbolWidth,
-  gap = 0,
-  minimumScale = MIN_RESPONSIVE_SYMBOL_SCALE
-) {
-  const available = Number(availableWidth);
-  const count = Math.floor(Number(symbolCount));
-  const width = Number(symbolWidth);
-  const spacing = Math.max(0, Number(gap) || 0);
-  const floor = Number.isFinite(Number(minimumScale))
-    ? Math.max(0.1, Math.min(1, Number(minimumScale)))
-    : MIN_RESPONSIVE_SYMBOL_SCALE;
-
-  if (!Number.isFinite(available) || available <= 0 ||
-      !Number.isFinite(count) || count <= 0 ||
-      !Number.isFinite(width) || width <= 0) {
-    return 1;
-  }
-
-  const requiredWidth = count * width + Math.max(0, count - 1) * spacing;
-  if (requiredWidth <= available) return 1;
-
-  return Math.max(floor, Math.min(1, available / requiredWidth));
-}
-
-function getConstrainedAncestorWidth(row) {
-  let ancestor = row.parentElement;
-  while (ancestor) {
-    const style = getComputedStyle(ancestor);
-    if (/^(auto|scroll|hidden|clip)$/u.test(style.overflowX)) {
-      const padding = (Number.parseFloat(style.paddingLeft) || 0)
-        + (Number.parseFloat(style.paddingRight) || 0);
-      const width = Math.max(0, ancestor.clientWidth - padding);
-      if (width > 0) return width;
-    }
-    ancestor = ancestor.parentElement;
-  }
-  return Number.POSITIVE_INFINITY;
-}
-
-function observeResponsiveSymbolRow(row) {
-  row.setAttribute("data-prosody-symbol-fit", "pending");
-  if (typeof ResizeObserver !== "function") return;
-
-  const observer = new ResizeObserver(entries => {
-    const entry = entries.find(item => item.target === row);
-    const measuredWidth = Number(entry?.contentRect?.width || 0);
-    const availableWidth = Math.min(measuredWidth, getConstrainedAncestorWidth(row));
-    if (availableWidth <= 0) return;
-
-    const cells = Array.from(row.children).filter(cell =>
-      cell.classList?.contains("prosody-game-symbol")
-    );
-    if (!cells.length) {
-      observer.disconnect();
-      return;
-    }
-
-    const rowStyle = getComputedStyle(row);
-    const cellStyle = getComputedStyle(cells[0]);
-    const previousScale = Math.max(
-      0.1,
-      Number.parseFloat(row.style.getPropertyValue("--anwar-prosody-symbol-scale")) || 1
-    );
-
-    // Divide by the previous scale so repeated resize observations never compound
-    // the reduction (and still follow media-query changes to the original cell size).
-    const baseWidth = (Number.parseFloat(cellStyle.width) || 27) / previousScale;
-    const baseHeight = (Number.parseFloat(cellStyle.height) || baseWidth) / previousScale;
-    const baseFontSize = (Number.parseFloat(cellStyle.fontSize) || 15) / previousScale;
-    const computedGap = Number.parseFloat(rowStyle.columnGap);
-    const baseGap = (Number.isFinite(computedGap) ? computedGap : 0) / previousScale;
-
-    const scale = calculateProsodySymbolFitScale(
-      availableWidth,
-      cells.length,
-      baseWidth,
-      baseGap
-    );
-
-    row.style.setProperty("--anwar-prosody-symbol-width", baseWidth + "px");
-    row.style.setProperty("--anwar-prosody-symbol-height", baseHeight + "px");
-    row.style.setProperty("--anwar-prosody-symbol-font-size", baseFontSize + "px");
-    row.style.setProperty("--anwar-prosody-symbol-gap", baseGap + "px");
-    row.style.setProperty("--anwar-prosody-symbol-scale", String(scale));
-    row.setAttribute("data-prosody-symbol-fit", "ready");
-  });
-
-  observer.observe(row);
-}
+const PATTERN_TEXT_MIN_FONT_SIZE = 11.5;
+const PATTERN_GLYPH_WIDTH_EM = 0.64;
 
 export function normalizeProsodySymbol(value) {
   const symbol = String(value ?? "").trim();
@@ -127,6 +30,72 @@ export function prosodySymbolState(value) {
   return "is-unknown";
 }
 
+/**
+ * Compute a font size for the continuous official slash/zero line.
+ * The regular font size is retained unless the complete pattern would exceed
+ * its own frame. The lower bound remains readable; the line itself can scroll
+ * internally in the exceptional case of an unusually long custom pattern.
+ */
+export function calculateProsodyPatternFontSize(
+  availableWidth,
+  symbolCount,
+  baseFontSize = 16,
+  minimumFontSize = PATTERN_TEXT_MIN_FONT_SIZE,
+  glyphWidthEm = PATTERN_GLYPH_WIDTH_EM
+) {
+  const width = Number(availableWidth);
+  const count = Math.max(0, Math.floor(Number(symbolCount)));
+  const base = Number(baseFontSize);
+  const minimum = Number(minimumFontSize);
+  const glyph = Number(glyphWidthEm);
+  if (!Number.isFinite(width) || width <= 0 ||
+      !Number.isFinite(count) || count <= 0 ||
+      !Number.isFinite(base) || base <= 0 ||
+      !Number.isFinite(glyph) || glyph <= 0) return base > 0 ? base : 16;
+
+  const floor = Number.isFinite(minimum) ? Math.max(8, Math.min(base, minimum)) : PATTERN_TEXT_MIN_FONT_SIZE;
+  const requiredWidth = count * base * glyph;
+  if (requiredWidth <= width) return base;
+  return Math.max(floor, Math.min(base, base * width / requiredWidth));
+}
+
+function observeResponsivePatternText(node) {
+  if (typeof ResizeObserver !== "function") return;
+  const observer = new ResizeObserver(entries => {
+    const entry = entries.find(item => item.target === node);
+    const availableWidth = Number(entry?.contentRect?.width || 0);
+    if (availableWidth <= 0) return;
+
+    if (!node.dataset.basePatternFontSize) {
+      node.dataset.basePatternFontSize = String(Number.parseFloat(getComputedStyle(node).fontSize) || 16);
+    }
+    const baseFontSize = Number(node.dataset.basePatternFontSize) || 16;
+    const size = calculateProsodyPatternFontSize(
+      availableWidth,
+      Array.from(node.textContent || "").length,
+      baseFontSize
+    );
+    node.style.fontSize = size + "px";
+    node.setAttribute("data-pattern-fit", "ready");
+  });
+  observer.observe(node);
+}
+
+/**
+ * Render a complete, uninterrupted official pattern as real text, not one
+ * framed tile per character. It scales only inside its own measured frame.
+ */
+export function createResponsiveProsodyPatternText(pattern, className = "", options = {}) {
+  const node = document.createElement("span");
+  const extraClasses = String(className || "").split(/\s+/u).filter(Boolean);
+  node.className = ["prosody-pattern-text", ...extraClasses].join(" ");
+  node.dir = "rtl";
+  node.textContent = normalizeProsodyPattern(pattern).join("");
+  if (options.ariaLabel) node.setAttribute("aria-label", options.ariaLabel);
+  observeResponsivePatternText(node);
+  return node;
+}
+
 export function createProsodySymbolRow(pattern, className = "", options = {}) {
   const row = document.createElement("div");
   const extraClasses = String(className || "").split(/\s+/u).filter(Boolean)
@@ -144,7 +113,5 @@ export function createProsodySymbolRow(pattern, className = "", options = {}) {
     cell.setAttribute("aria-label", symbol === "/" ? "متحرك" : symbol === "0" ? "ساكن" : symbol === "—" ? "حرف مكتوب لا ينطق في هذا الموضع" : "موضع غير محسوم");
     row.append(cell);
   });
-
-  observeResponsiveSymbolRow(row);
   return row;
 }

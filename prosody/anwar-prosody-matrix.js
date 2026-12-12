@@ -1,5 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 
 const part = (glyph, symbol) => Object.freeze({ glyph, symbol });
 
