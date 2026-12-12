@@ -5,6 +5,7 @@
  */
 import { analyzeVerse, inspectVocalization } from "./anwar-prosody-engine.js";
 import { createLocalTashkeelEngine } from "./anwar-tashkeel.js";
+import { rankTashkeelCandidates } from "./anwar-linguistic-library.js";
 
 function needsDiacritization(text) {
   return Boolean(String(text ?? "").trim()) && !inspectVocalization(String(text)).ready;
@@ -158,14 +159,24 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         const candidates = typeof engine.diacritizeCandidates === "function"
           ? await engine.diacritizeCandidates(original, { limit: 6 })
           : [{ text: await engine.diacritize(original), score: 0 }];
-        candidateSets[side] = (Array.isArray(candidates) ? candidates : [])
+        const validatedCandidates = (Array.isArray(candidates) ? candidates : [])
           .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
           .slice(0, 6)
-          .map((candidate, candidateIndex) => {
+          .map(candidate => {
             const text = mergeExplicitMarks(original, candidate.text);
-            return text === null ? null : { ...candidate, text, rank: candidateIndex + 1 };
+            return text === null ? null : { ...candidate, text };
           })
           .filter(Boolean);
+        // Linguistic evidence may reorder model alternatives, but it never
+        // creates a reading and never consults the meter to decide grammar.
+        const rankCandidates = typeof options.rankCandidates === "function"
+          ? options.rankCandidates
+          : rankTashkeelCandidates;
+        const linguisticallyRanked = await rankCandidates(validatedCandidates, original);
+        candidateSets[side] = linguisticallyRanked.map((candidate, candidateIndex) => ({
+          ...candidate,
+          rank: candidateIndex + 1
+        }));
 
         // Do not let one incomplete top-ranked path veto every complete path
         // in the bounded n-best list. Select the highest-ranked candidate that
@@ -178,7 +189,12 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
           result[side === "sadr" ? "selectedSadrRank" : "selectedAjuzRank"] = selected.rank ?? 1;
-          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side][0]?.text ?? proposed;
+          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.originalRank === 1)?.text ?? proposed;
+          result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
+          result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
+          result.selectionBasis = selected.linguisticEvidence?.length
+            ? "attested-linguistic-evidence"
+            : "model-rank";
           result.changed ||= proposed !== original;
         } else {
           result.status = "partial";

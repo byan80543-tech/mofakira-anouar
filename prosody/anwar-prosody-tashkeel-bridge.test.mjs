@@ -156,7 +156,7 @@ test("an empty model output cannot silently become a successful unchanged propos
 });
 
 
-test("meter-guided alternatives surface a lower-ranked reading without replacing the model's top proposal", async () => {
+test("meter-guided alternatives surface a lower-ranked reading without replacing the model top proposal", async () => {
   const referenceSadr = "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ";
   const referenceAjuz = "فَلَا تَقْنَعْ بِمَا دُونَ النُّجُومِ";
   const sourceSadr = "إذَا غامرت في شرف مروم";
@@ -181,7 +181,8 @@ test("meter-guided alternatives surface a lower-ranked reading without replacing
               { text: referenceAjuz, score: -0.2 }
             ];
       }
-    })
+    }),
+    { rankCandidates: candidates => candidates }
   );
 
   assert.equal(result.verses[0][0], topSadr);

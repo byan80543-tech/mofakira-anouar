@@ -1,4 +1,5 @@
-/* v572 refreshes the shell after wiring the local tashkeel preview into live typing.
+/* v574 rebuilds the offline shell after the linguistic library and tashkeel bridge updates.
+ * v573 adds the independent linguistic evidence library to local tashkeel candidate ranking.
  * v570 filters incomplete tashkeel tags and selects the highest-ranked complete local reading.
  * v560 scopes implicit unmarked shadda to Allah's lams and makes other shadda entry atomic with an explicit vowel.
  * v559 refreshes after the final prefixed-Allah scanner syntax correction.
@@ -133,7 +134,7 @@
  */
 'use strict';
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v572';
+const CACHE_NAME='anwar-shell-2026-12-12-v574';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -168,6 +169,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-poem-layout.js',
  './prosody/anwar-tashkeel.js',
  './prosody/anwar-prosody-tashkeel-bridge.js',
+ './prosody/anwar-linguistic-library.js',
  './prosody/anwar-prosody-evidence.js',
  './prosody/anwar-prosody-learning.js',
  './prosody/anwar-prosody-runtime-learning.js',
