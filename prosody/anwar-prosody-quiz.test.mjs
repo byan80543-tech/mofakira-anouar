@@ -183,7 +183,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261212-glossary-game/u);
+  assert.match(html, /20261212-meter-identify/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
@@ -346,7 +346,7 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
   assert.match(source,/button\.dataset\.mode===state\.mode/u);
   assert.match(source,/function renderMeterIdentify\(\)/u);
-  assert.match(source,/createProsodyMeterChallengeDeck\(\)/u);
+  assert.match(source,/createProsodyMeterChallengeDeck\(/u);
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
   assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
