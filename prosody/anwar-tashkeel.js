@@ -98,11 +98,22 @@ const COMPLETE_TASHKEEL_LABELS = Object.freeze([
 ]);
 const EMPTY_TASHKEEL_LABELS = Object.freeze([0, 1]);
 
-function labelHasVowel(label, vowel) {
+function labelHasVowel(label, vowel, existingMarks = "") {
+  if (vowel === "fatha" && (existingMarks.includes("\u064E") || existingMarks.includes("\u064B"))) return true;
+  if (vowel === "damma" && (existingMarks.includes("\u064F") || existingMarks.includes("\u064C"))) return true;
+  if (vowel === "kasra" && (existingMarks.includes("\u0650") || existingMarks.includes("\u064D"))) return true;
   if (vowel === "fatha") return [2, 7, 10, 13].includes(label);
   if (vowel === "damma") return [3, 8, 11, 14].includes(label);
   if (vowel === "kasra") return [4, 9, 12, 15].includes(label);
   return false;
+}
+
+function selectedLetterHasVowel(prepared, labels, index, vowel) {
+  return labelHasVowel(
+    labels[index],
+    vowel,
+    prepared.existingMarks[index] ?? ""
+  );
 }
 
 function isWordBoundary(char) {
@@ -128,12 +139,12 @@ function mayRemainUnmarked(prepared, labels, index) {
   const atWordStart = index === 0 || isWordBoundary(previous);
 
   if (current === "ا" && atWordStart) return true;
-  if (current === "ا" && labelHasVowel(previousLabel, "fatha")) return true;
+  if (current === "ا" && selectedLetterHasVowel(prepared, labels, index - 1, "fatha")) return true;
   if (current === "ا" && previous === "و"
-      && labelHasVowel(beforePreviousLabel, "damma")) return true;
-  if (current === "ى" && labelHasVowel(previousLabel, "fatha")) return true;
-  if (current === "و" && labelHasVowel(previousLabel, "damma")) return true;
-  if (current === "ي" && labelHasVowel(previousLabel, "kasra")) return true;
+      && selectedLetterHasVowel(prepared, labels, index - 2, "damma")) return true;
+  if (current === "ى" && selectedLetterHasVowel(prepared, labels, index - 1, "fatha")) return true;
+  if (current === "و" && selectedLetterHasVowel(prepared, labels, index - 1, "damma")) return true;
+  if (current === "ي" && selectedLetterHasVowel(prepared, labels, index - 1, "kasra")) return true;
   return false;
 }
 
