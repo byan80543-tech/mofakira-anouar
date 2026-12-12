@@ -1,5 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261211-no-silent-symbol-cells";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const JIGSAW_STORAGE_KEY = "anwar-prosody-jigsaw-v2";
