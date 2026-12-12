@@ -130,8 +130,8 @@
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
 'use strict';
-/* v565 finalizes the normalized prosody module graph after its cache-version freshness audit. */
-const CACHE_NAME='anwar-shell-2026-12-12-v565';
+/* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
+const CACHE_NAME='anwar-shell-2026-12-12-v566';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -150,11 +150,14 @@ const SHELL_ASSETS=[
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-normalization.js?v=20261212-normalization-dictionary',
+ './prosody/anwar-prosody-scanner.js?v=20261212-allah-exact-form',
+ './prosody/anwar-prosody-normalization.js?v=20261212-allah-exact-form',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
+ './prosody/anwar-prosody-ui.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-letter-learning.js',
+ './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-voices.js',
  './prosody/anwar-poem-input.js',
  './prosody/anwar-poem-text.js',
