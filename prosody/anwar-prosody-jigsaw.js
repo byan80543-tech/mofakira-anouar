@@ -300,11 +300,38 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
     }
   }
 
-  const correct = expected.map((foot, index) => ({
-    id: level.key + "-piece-" + index,
-    footKey: foot.footKey, name: foot.name, pattern: foot.pattern,
-    originalIndex: index, isDistractor: false
-  }));
+  const sequence = expected.flatMap((foot, index) => [
+    ...splitJigsawLetters(foot.name).map((value, partIndex) =>
+      Object.freeze({ index, kind: "letter", partIndex, value })),
+    ...Array.from(foot.pattern).map((rawValue, partIndex) =>
+      Object.freeze({ index, kind: "symbol", partIndex, value: rawValue === "1" ? "/" : "0", rawValue }))
+  ]);
+
+  const inventory = new Map();
+  let nextId = 0;
+  function addInventoryToken(kind, value, rawValue, isDistractor) {
+    const key = kind + "\u0000" + value;
+    const existing = inventory.get(key);
+    if (existing) {
+      if (!isDistractor && existing.isDistractor) {
+        existing.isDistractor = false;
+        existing.count = 1;
+      } else if (existing.isDistractor === isDistractor) {
+        existing.count += 1;
+      }
+      return;
+    }
+    inventory.set(key, {
+      id: level.key + "-bank-token-" + nextId++,
+      kind, value, rawValue: rawValue ?? null,
+      count: 1, isDistractor
+    });
+  }
+
+  for (const step of sequence) {
+    addInventoryToken(step.kind, step.value, step.rawValue, false);
+  }
+
   const used = new Set(expected.map(foot => foot.footKey));
   const expectedVariants = new Set(expected.map(getFootVariantKey));
   const options = shuffle(Object.entries(footCatalog).filter(([key, foot]) => {
@@ -312,41 +339,18 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
     return !expectedVariants.has(getFootVariantKey({ footKey: key, name: foot.name, pattern: foot.pattern }));
   }), random);
   if (options.length < 2) throw new Error("يلزم تفعيلتان مشتتتان على الأقل لبناء الأحجية.");
-  const distractors = options.slice(0, 2).map(([footKey, foot], index) => ({
-    id: level.key + "-distractor-" + index,
-    footKey, name: foot.name, pattern: foot.pattern,
-    originalIndex: -1, isDistractor: true
-  }));
+  const distractors = options.slice(0, 2).map(([footKey, foot]) => ({ footKey, ...foot }));
+  for (const foot of distractors) {
+    for (const letter of splitJigsawLetters(foot.name)) {
+      addInventoryToken("letter", letter, null, true);
+    }
+    for (const rawValue of Array.from(foot.pattern)) {
+      addInventoryToken("symbol", rawValue === "1" ? "/" : "0", rawValue, true);
+    }
+  }
 
-  const makeTokens = foot => [
-    ...splitJigsawLetters(foot.name).map((value, partIndex) => ({
-      id: foot.id + "-letter-" + partIndex,
-      footKey: foot.footKey,
-      kind: "letter",
-      value,
-      originalIndex: foot.originalIndex,
-      partIndex,
-      isDistractor: foot.isDistractor
-    })),
-    ...Array.from(foot.pattern).map((rawValue, partIndex) => ({
-      id: foot.id + "-symbol-" + partIndex,
-      footKey: foot.footKey,
-      kind: "symbol",
-      value: rawValue === "1" ? "/" : "0",
-      rawValue,
-      originalIndex: foot.originalIndex,
-      partIndex,
-      isDistractor: foot.isDistractor
-    }))
-  ];
-  const tokens = [...correct, ...distractors].flatMap(makeTokens);
-  const sequence = expected.flatMap((foot, index) => [
-    ...splitJigsawLetters(foot.name).map((value, partIndex) =>
-      Object.freeze({ index, kind: "letter", partIndex, value })),
-    ...Array.from(foot.pattern).map((rawValue, partIndex) =>
-      Object.freeze({ index, kind: "symbol", partIndex, value: rawValue === "1" ? "/" : "0", rawValue }))
-  ]);
-  const pieces = Object.fromEntries(tokens.map(token => [token.id, Object.freeze(token)]));
+  const tokens = [...inventory.values()];
+  const pieces = Object.fromEntries(tokens.map(token => [token.id, token]));
   return {
     pieces,
     cells: expected.map(() => ({ letters: [], symbols: [] })),
