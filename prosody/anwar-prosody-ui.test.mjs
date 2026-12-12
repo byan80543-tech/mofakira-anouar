@@ -355,7 +355,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v588"))
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v589"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -407,7 +407,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-12-v588"));
+  assert.ok(sw.includes("anwar-shell-2026-12-12-v589"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -485,7 +485,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v588"));
+  assert.ok(worker.includes("anwar-shell-2026-12-12-v589"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
@@ -503,8 +503,8 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
     "anwar-prosody-jigsaw.js"
   ]) {
     const source = await readFile(new URL(name, root), "utf8");
-    assert.ok(source.includes("createProsodySymbolRow("), name);
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-responsive-symbol-fit"), name);
+    assert.ok(source.includes(name === "anwar-prosody-jigsaw.js" ? "createResponsiveProsodyPatternText(" : "createProsodySymbolRow("), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-official-pattern-text"), name);
   }
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 1 27px"));
@@ -512,7 +512,9 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   assert.ok(html.includes("width:max-content;max-width:100%;min-width:0"));
   assert.ok(html.includes(".scansion.prosody-game-symbols{width:100%"));
   assert.ok(html.includes(".prosody-game-verse-cells{display:flex;flex-flow:row nowrap"));
-  assert.ok(html.includes(".jigsaw-toggle-value>.prosody-game-symbols{justify-content:flex-start;width:100%"));
+  assert.ok(html.includes(".jigsaw-toggle-value>.prosody-pattern-text"));
+  assert.ok(html.includes(".jigsaw-answer-pattern .jigsaw-answer-part"));
+  assert.ok(html.includes(".jigsaw-answer-name .jigsaw-answer-value"));
   assert.ok(html.includes(".matrix-solved-pattern-text{") && html.includes("direction:rtl"));
   assert.ok(html.includes(".matrix-meter-row{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible"));
   assert.ok(html.includes('id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"'));
