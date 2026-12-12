@@ -42,18 +42,21 @@ test("لكل رمز فئة بصرية معروفة", () => {
   assert.equal(prosodySymbolState("—"), "is-silent");
 });
 
-test("المكوّن المشترك هو مرجع العرض في المحلل واللعبة والمصفوفة والأحجية", async () => {
+test("المحلل واللعبة والمصفوفة تستخدم خلايا الرموز، والأحجية تستخدم السطر الرسمي المتصل", async () => {
   const root = new URL("./", import.meta.url);
   for (const file of [
     "anwar-prosody-ui.js",
     "anwar-prosody-quiz.js",
-    "anwar-prosody-matrix.js",
-    "anwar-prosody-jigsaw.js"
+    "anwar-prosody-matrix.js"
   ]) {
     const source = await readFile(new URL(file, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), file);
     assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-official-pattern-text"), file);
   }
+  const jigsaw = await readFile(new URL("anwar-prosody-jigsaw.js", root), "utf8");
+  assert.ok(jigsaw.includes("createResponsiveProsodyPatternText("));
+  assert.ok(jigsaw.includes("anwar-prosody-symbols.js?v=20261212-official-pattern-text"));
+  assert.doesNotMatch(jigsaw, /createProsodySymbolRow/u);
 });
 
 test("المكوّن يخرج الصفوف نفسها من الصفر والشرطة وبالحجم المرئي الموحد", () => {
