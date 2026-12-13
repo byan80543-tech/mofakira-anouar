@@ -48,6 +48,8 @@ assert.match(css, /@page \{ size: A4/);
 assert.match(css, /\.paper-content table/);
 assert.match(css, /\.paper-watermark/);
 assert.match(appJs, /anouarx-document/);
+assert.match(appJs, /anouarx-document-content/);
+assert.match(appJs, /LEGACY_CONTENT_FORMAT = "anwar-paper-content"/);
 assert.match(appJs, /LEGACY_DOCUMENT_FORMAT = "anwar-paper-document"/);
 assert.match(activity, /"anouarx-document".equals\(format\)/);
 assert.match(appJs, /AnwarVaultCrypto\.decryptEnvelope/);
