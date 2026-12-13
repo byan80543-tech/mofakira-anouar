@@ -749,7 +749,6 @@ function renderMeterLibrary() {
   const tools = grid.parentElement.querySelector(".library-tools");
   grid.replaceChildren();
   meterVoiceButtons.clear();
-  installMeterLibrarySymbolFocus(grid);
 
   const presetRow = element("div", "voice-preset-row");
   const presetLabel = element("label", "", "تغيير نبرة المنشد");
@@ -807,6 +806,8 @@ function renderMeterLibrary() {
     copy.append(renderMeterVoiceImport(meter, play));
     grid.append(tile);
   }
+
+  installMeterLibrarySymbolFocus(grid);
 
   search.addEventListener("input", () => {
     const query = search.value.trim().toLocaleLowerCase("ar");
