@@ -21,7 +21,7 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
-const SIMPLE_SHORT_VOWELS = new Set(["\\u064E", "\\u064F", "\\u0650"]);
+const SIMPLE_SHORT_VOWELS = new Set(["\u064E", "\u064F", "\u0650"]);
 const LONG_VOWEL_CARRIERS = new Set(["ا", "ى", "و", "ي"]);
 
 /**
@@ -32,7 +32,7 @@ const LONG_VOWEL_CARRIERS = new Set(["ا", "ى", "و", "ي"]);
 function hasUnmarkedWrittenRawi(original) {
   const finalCluster = getArabicClusters(original).at(-1);
   if (!finalCluster || LONG_VOWEL_CARRIERS.has(finalCluster.letter)) return false;
-  if (finalCluster.marks.includes("\\u0670")) return false;
+  if (finalCluster.marks.includes("\u0670")) return false;
   return !finalCluster.marks.some(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
 }
 
