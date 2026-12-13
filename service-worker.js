@@ -150,7 +150,6 @@ const SHELL_ASSETS=[
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261212-meter-identify',
  './prosody/anwar-prosody-quiz.js?v=20261213-game-symbols-no-focus',
  './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
