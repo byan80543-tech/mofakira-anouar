@@ -21,7 +21,7 @@ assert.match(core, /globalThis\.AnwarWorksPdfExport=Object\.freeze\(\{exportAllS
 assert.match(tools, /id:'export-works-pdf'/);
 assert.match(tools, /const exporter=root\.AnwarWorksPdfExport/);
 assert.doesNotMatch(tools, /id:'export-anwarx'/);
-assert.match(worker, /anwar-shell-2026-12-13-v615/);
+assert.match(worker, /anwar-shell-2026-12-13-v616/);
 assert.match(worker, /works-pdf-export\.css\?v=20261213-1/);
 assert.doesNotMatch(worker, /anwarx-export\.js\?v=/);
 assert.match(html, /href="\.\/works-pdf-export\.css\?v=20261213-1"/);
