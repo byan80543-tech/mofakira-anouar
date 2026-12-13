@@ -61,7 +61,7 @@ public final class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !ASSET_ORIGIN.equals(request.getUrl().getOrigin());
+                return !("https".equals(request.getUrl().getScheme())\n                        && "appassets.androidplatform.net".equals(request.getUrl().getHost()));
             }
 
             @Override
