@@ -21,6 +21,35 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
+const SIMPLE_SHORT_VOWELS = new Set(["\\u064E", "\\u064F", "\\u0650"]);
+const LONG_VOWEL_CARRIERS = new Set(["ا", "ى", "و", "ي"]);
+
+/**
+ * The last ajuz consonant is the rawi candidate. When the poet left it
+ * unmarked, use only a moving ending already proposed by the local model.
+ * Explicit poet marks (including sukun/tanween) always take precedence.
+ */
+function hasUnmarkedWrittenRawi(original) {
+  const finalCluster = getArabicClusters(original).at(-1);
+  if (!finalCluster || LONG_VOWEL_CARRIERS.has(finalCluster.letter)) return false;
+  if (finalCluster.marks.includes("\\u0670")) return false;
+  return !finalCluster.marks.some(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
+}
+
+function hasMovingRawi(text) {
+  const finalCluster = getArabicClusters(text).at(-1);
+  return Boolean(finalCluster && [...SIMPLE_SHORT_VOWELS].some(mark => finalCluster.marks.includes(mark)));
+}
+
+function selectMovingQafiyaCandidate(original, candidates) {
+  if (!hasUnmarkedWrittenRawi(original)) return null;
+  return candidates.find(candidate =>
+    typeof candidate?.text === "string"
+    && hasMovingRawi(candidate.text)
+    && isCompleteProposal(original, candidate.text)
+  ) ?? null;
+}
+
 const ARABIC_MARK = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
 const ARABIC_BASE_LETTER = /^\p{L}$/u;
 const ARABIC_SCRIPT = /^\p{Script=Arabic}$/u;
@@ -157,7 +186,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
       try {
         const candidates = typeof engine.diacritizeCandidates === "function"
-          ? await engine.diacritizeCandidates(original, { limit: 6 })
+          ? await engine.diacritizeCandidates(original, { limit: side === "ajuz" ? 8 : 6 })
           : [{ text: await engine.diacritize(original), score: 0 }];
         const validatedCandidates = (Array.isArray(candidates) ? candidates : [])
           .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
@@ -184,7 +213,10 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         const highestComplete = candidateSets[side].find(candidate =>
           isCompleteProposal(original, candidate.text)
         );
-        const selected = highestComplete ?? candidateSets[side][0];
+        const qafiyaCandidate = side === "ajuz"
+          ? selectMovingQafiyaCandidate(original, candidateSets[side])
+          : null;
+        const selected = qafiyaCandidate ?? highestComplete ?? candidateSets[side][0];
         const proposed = selected?.text;
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
@@ -192,9 +224,17 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.originalRank === 1)?.text ?? proposed;
           result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
           result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
-          result.selectionBasis = selected.linguisticEvidence?.length
-            ? "attested-linguistic-evidence"
-            : "model-rank";
+          result.selectionBasis = qafiyaCandidate
+            ? "qafiya-moving-ending-candidate"
+            : selected.linguisticEvidence?.length
+              ? "attested-linguistic-evidence"
+              : "model-rank";
+          if (qafiyaCandidate) {
+            result.qafiyaEndingSelection = {
+              kind: "model-ranked-moving-rawi",
+              candidateRank: selected.rank ?? null
+            };
+          }
           result.changed ||= proposed !== original;
         } else {
           result.status = "partial";
