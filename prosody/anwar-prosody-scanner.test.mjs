@@ -267,6 +267,15 @@ test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دِهْقَ
   assert.equal(ishba.trace.at(-2).vowel, "\u0650");
   assert.equal(ishba.trace.at(-1).baseLetter, "ن");
   assert.equal(ishba.pattern.endsWith("10"), true);
+
+  const fullPhrase = scanHemistich("أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ");
+  assert.equal(fullPhrase.ready, true, JSON.stringify(fullPhrase.issues));
+  const phraseIshba = fullPhrase.readings.find(reading => reading.mode === "ishba");
+  assert.ok(phraseIshba, "the full phrase must expose the same qafiya release");
+  assert.deepEqual(
+    phraseIshba.trace.slice(-2).map(unit => [unit.bit, unit.letter]),
+    [["1", "ن"], ["0", "ي"]]
+  );
 });
 
 test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
