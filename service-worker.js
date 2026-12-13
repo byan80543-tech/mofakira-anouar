@@ -1,3 +1,5 @@
+/* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
+/* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
 /* v578 adds the in-game prosody glossary to the offline shell; v577 keeps long poem text and scansion symbols inside fixed page bounds and repairs the poem input markup.
  * v573 adds the independent linguistic evidence library to local tashkeel candidate ranking.
  * v570 filters incomplete tashkeel tags and selects the highest-ranked complete local reading.
@@ -147,7 +149,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-13-v621';
+const CACHE_NAME='anwar-shell-2026-12-13-v623';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -174,16 +176,16 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
- './prosody/anwar-prosody-engine.js?v=20261213-madda-alif',
+ './prosody/anwar-prosody-engine.js?v=20261213-general-shadda',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261213-madda-alif',
- './prosody/anwar-prosody-normalization.js?v=20261213-madda-alif',
+ './prosody/anwar-prosody-scanner.js?v=20261213-general-shadda',
+ './prosody/anwar-prosody-normalization.js?v=20261213-general-shadda',
  './prosody/anwar-prosody-foot-vocalization.js',
  './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261213-madda-alif',
+ './prosody/anwar-prosody-ui.js?v=20261213-general-shadda',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-voices.js',

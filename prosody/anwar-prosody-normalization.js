@@ -351,6 +351,31 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
 }
 
 
+/**
+ * Expand ordinary shadda into two explicit phonetic consonants. The first
+ * duplicate is sakin; the second retains the vowel or other pronunciation
+ * marks. Special lexical forms are normalized before this general pass.
+ */
+function normalizeShaddaWord(word) {
+  const clusters = splitClusters(word);
+  if (!clusters.some(cluster => cluster.marks.includes(SHADDA))) return null;
+
+  const phoneticClusters = [];
+  for (const cluster of clusters) {
+    if (!cluster.marks.includes(SHADDA)) {
+      phoneticClusters.push(cloneCluster(cluster));
+      continue;
+    }
+    phoneticClusters.push({ letter: cluster.letter, marks: [SUKUN] });
+    phoneticClusters.push({
+      letter: cluster.letter,
+      marks: cluster.marks.filter(mark => mark !== SHADDA)
+    });
+  }
+  return { text: renderClusters(phoneticClusters) };
+}
+
+
 const TANWEEN_VOWELS = new Map([
   ["\u064B", FATHA],
   ["\u064C", DAMMA],
@@ -481,6 +506,18 @@ export function preprocessProsodyExceptions(sourceText) {
         source: fixed.source,
         normalized: fixed.text,
         reason: "إثبات حرف المد المحذوف رسماً قبل التقطيع العروضي"
+      });
+    }
+
+    const shadda = normalizeShaddaWord(words[index]);
+    if (shadda) {
+      words[index] = shadda.text;
+      changes.push({
+        id: "shadda-phonetic-spelling",
+        wordIndex: index,
+        source: sourceWord,
+        normalized: shadda.text,
+        reason: "فك الشدة إلى حرف ساكن ثم الحرف نفسه متحركًا في رسم صوتي صريح قبل التقطيع"
       });
     }
 

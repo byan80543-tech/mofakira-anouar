@@ -166,6 +166,26 @@ test("shadda is represented as a still consonant followed by the moved consonant
   assert.ok(result.trace.some(unit => unit.reason === "sukun" && unit.letter === "ن"));
 });
 
+test("ordinary shadda is scanned as two explicit letters: sakin then moving", () => {
+  const result = scanHemistich("مُعَلِّمُ", { pauseAtEnd: false });
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.normalized, "مُعَلْلِمُ");
+  assert.equal(result.pattern, "11011");
+  const lamUnits = result.trace.filter(unit => unit.letter === "ل" && unit.wordIndex === 0);
+  assert.deepEqual(lamUnits.map(unit => [unit.bit, unit.reason]), [
+    ["0", "sukun"],
+    ["1", "short-vowel"]
+  ]);
+});
+
+test("splitting a solar-letter shadda preserves definite-article assimilation", () => {
+  const result = scanHemistich("الشَّمْسُ", { pauseAtEnd: false });
+  assert.equal(result.ready, true, JSON.stringify(result.issues));
+  assert.equal(result.normalized, "الشْشَمْسُ");
+  assert.equal(result.pattern, "10101");
+  assert.equal(result.issues.some(issue => issue.code === "SOLAR_SHADDA_MISSING"), false);
+});
+
 test("restores explicit and implicit dagger alif in the fully vocalized word إلهي", () => {
   const implicit = scanHemistich("إِلَهِي", { pauseAtEnd: false });
   const explicit = scanHemistich("إِلَٰهِي", { pauseAtEnd: false });

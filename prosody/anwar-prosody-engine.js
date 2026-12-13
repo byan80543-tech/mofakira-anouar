@@ -14,7 +14,7 @@ import {
   analyzeVerse as scanAnalyzeVerse,
   FOOT_CATALOG,
   METER_CATALOG
-} from "./anwar-prosody-scanner.js?v=20261213-madda-alif";
+} from "./anwar-prosody-scanner.js?v=20261213-general-shadda";
 import { getMeterAestheticNote, PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
 import { assessVerseMeterForm, buildProsodyCritique } from "./anwar-prosody-mentor.js";
 
