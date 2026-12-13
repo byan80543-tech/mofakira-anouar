@@ -478,7 +478,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-explicit-tanween-spelling"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling"));
