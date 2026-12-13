@@ -56,7 +56,7 @@ assert.match(appJs, /AnwarVaultCrypto\.decryptEnvelope/);
 assert.match(appJs, /renderDelimitedTable/);
 assert.match(appJs, /renderRichHtml/);
 assert.match(appJs, /data-anwar-verse/);
-assert.match(css, /table\\[data-anwar-verse/);
+assert.match(css, /table\[data-anwar-verse/);
 assert.match(appJs, /MAX_TEXT_CHARACTERS = 450000/);
 assert.match(appJs, /MAX_RICH_HTML = 1000000/);
 assert.match(appJs, /ALLOWED_TAGS/);
