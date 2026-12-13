@@ -105,7 +105,7 @@
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
       const safeSourceName = String(sourceName || "")
-        .replace(/[\\u0000-\\u001f\\u007f]/g, " ")
+        .replace(/[\x00-\x1f\x7f]/g, " ")
         .trim()
         .slice(0, 240);
       pendingFileName = safeSourceName || (wrapper.format === DOCUMENT_FORMAT && wrapper.title
