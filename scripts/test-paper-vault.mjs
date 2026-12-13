@@ -13,6 +13,7 @@ const toolCenter=read('../anwar-tool-center.js');
 const exporter=read('../anwarx-export.js');
 const css=read('../anwarx-export.css');
 const readerCss=read('../android/anwarx/src/main/assets/styles.css');
+const reader=read('../android/anwarx/src/main/assets/anwarx.js');
 const worker=read('../service-worker.js');
 const freshness=read('./test-asset-version-freshness.mjs');
 
@@ -37,6 +38,8 @@ assert.ok(toolCenter.includes("id:'export-anwarx'")&&toolCenter.includes('export
 assert.ok(exporter.includes('ALLOWED_TAGS')&&exporter.includes('sanitizeRichContent'),'rich text is sanitized before packaging');
 assert.ok(exporter.includes('data-anwar-verse')&&exporter.includes("clone.querySelectorAll('.v')"),'poetry صدر/عجز rows are preserved as paired verse cells');
 assert.ok(readerCss.includes('table[data-anwar-verse="true"]'),'AnouarX styles poetry rows as borderless balanced columns');
+assert.ok(reader.includes('const validKind')&&reader.includes('validKind'),'the reader accepts the collection kind as a supported document type');
+assert.ok(reader.includes('payload.html && renderRichHtml(payload.html, content)'),'the collection is displayed as formatted reading content rather than a second editor');
 assert.ok(exporter.includes('TABLE')&&exporter.includes('MAX_TEXT_CHARACTERS=450000'),'formatted documents and long works are supported');
 assert.ok(exporter.includes("const fileName='AnouarX-'+stamp+'.anouarx'")&&exporter.includes('anchor.download=fileName'),'the export prepares an .anouarx file with a stable filename');
 assert.ok(exporter.includes('downloadDocument(payload,envelope,documentKind)'),'the export preserves the saved work kind in AnouarX metadata');
