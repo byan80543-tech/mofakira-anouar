@@ -251,6 +251,24 @@ test("qafiya ishba appends the matching unwritten alif, waw, or ya after a movin
   }
 });
 
+test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دَهْقَانِي", () => {
+  const analysis = scanHemistich("دِهْقَانْ");
+  assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
+  const ordinary = analysis.readings.find(reading => reading.mode === "connected");
+  const ishba = analysis.readings.find(reading => reading.mode === "ishba");
+
+  assert.ok(ordinary, "the ordinary written pronunciation remains available");
+  assert.ok(ishba, "qafiya adds a separate release reading");
+  assert.equal(ordinary.trace.at(-1).reason, "sukun");
+  assert.deepEqual(
+    ishba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]),
+    [["1", "ن", "short-vowel"], ["0", "ي", "ishba-extension"]]
+  );
+  assert.equal(ishba.trace.at(-2).vowel, "\u0650");
+  assert.equal(ishba.trace.at(-1).baseLetter, "ن");
+  assert.equal(ishba.pattern.endsWith("10"), true);
+});
+
 test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
   const sadr = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
   const ajuz = scanHemistich("أَمَا لِلْهَوَى نَهْيٌ عَلَيْكَ وَلَا أَمْرُ");
