@@ -24,7 +24,7 @@ assert.ok(html.includes('src="./paper-vault.js?v=20261213-3"'),'the versioned st
 assert.ok(css.includes('white-space:pre-wrap')&&html.includes('ANOUAR OUMLILI'),'paper styling retains readable text and the signature');
 assert.ok(css.includes('color:#40586b')&&css.includes('background:#f6f1e5'),'the toolbar entry remains visible against a light toolbar');
 assert.ok(worker.includes("'./paper-vault.js?v=20261213-3'")&&worker.includes("'./paper-vault.css?v=20261213-3'"),'the offline shell includes the viewer assets');
-assert.ok(worker.includes('anwar-shell-2026-12-13-v608'),'the new paper actions receive a fresh offline shell');
+assert.ok(worker.includes('anwar-shell-2026-12-13-v609'),'the new paper actions receive a fresh offline shell');
 assert.ok(freshness.includes("'paper-vault.js'")&&freshness.includes("'paper-vault.css'"),'asset freshness checks cover both new assets');
 
 for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
