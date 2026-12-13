@@ -5,9 +5,9 @@
   const CONTENT_FORMAT = "anwar-paper-content";
   const DOCUMENT_VERSION = 1;
   const MAX_FILE_BYTES = 12 * 1024 * 1024;
-  const MAX_TEXT_CHARACTERS = 50000;
+  const MAX_TEXT_CHARACTERS = 450000;
   const MAX_TITLE_CHARACTERS = 200;
-  const MAX_RICH_HTML = 250000;
+  const MAX_RICH_HTML = 1000000;
   const ALLOWED_TAGS = new Set([
     "P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "S",
     "BLOCKQUOTE", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY",
