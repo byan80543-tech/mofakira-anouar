@@ -152,7 +152,7 @@
     }
 
     const safeElement = document.createElement(tag.toLowerCase());
-    for (const attr of ["colspan", "rowspan", "scope", "dir", "lang"]) {
+    for (const attr of ["colspan", "rowspan", "scope", "dir", "lang", "data-anwar-verse"]) {
       if (!sourceNode.hasAttribute(attr)) continue;
       const value = sourceNode.getAttribute(attr) || "";
       if (attr === "colspan" || attr === "rowspan") {
@@ -164,6 +164,8 @@
         safeElement.setAttribute(attr, value);
       } else if (attr === "scope" && ["row", "col", "rowgroup", "colgroup"].includes(value)) {
         safeElement.setAttribute(attr, value);
+      } else if (attr === "data-anwar-verse" && value === "true") {
+        safeElement.setAttribute(attr, "true");
       }
     }
     for (const child of Array.from(sourceNode.childNodes)) appendSafeNode(child, safeElement, depth + 1);
