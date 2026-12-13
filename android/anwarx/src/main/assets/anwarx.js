@@ -50,7 +50,7 @@
     clearOpenForm();
     clearOpenedDocument();
     $("homePanel").hidden = false;
-    status("اختر وثيقة .anwarx لعرضها.", "info");
+    status("اختر وثيقة .anouarx لعرضها.", "info");
   }
 
   function decodeBase64Utf8(value) {
@@ -103,8 +103,8 @@
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
       pendingFileName = wrapper.format === DOCUMENT_FORMAT && wrapper.title
-        ? String(wrapper.title).slice(0, MAX_TITLE_CHARACTERS) + " (.anwarx)"
-        : "وثيقة أنوار مشفرة (.anwarx)";
+        ? String(wrapper.title).slice(0, MAX_TITLE_CHARACTERS) + " (.anouarx)"
+        : "وثيقة أنوار مشفرة (.anouarx)";
       $("selectedFile").textContent = pendingFileName;
       $("openFormPanel").hidden = false;
       $("homePanel").hidden = true;
@@ -113,7 +113,7 @@
       status("تم فحص ملف AnouarX. أدخل عبارة مرور مفكرة أنوار الأساسية لفك المحتوى محليًا.", "info");
     } catch (error) {
       showHome();
-      status(error && error.message ? error.message : "تعذّر قراءة ملف .anwarx.", "error");
+      status(error && error.message ? error.message : "تعذّر قراءة ملف .anouarx.", "error");
     }
   }
 
@@ -278,7 +278,7 @@
   async function openDocument(event) {
     event.preventDefault();
     if (!pendingWrapper) {
-      status("اختر ملف .anwarx أولًا.", "warning");
+      status("اختر ملف .anouarx أولًا.", "warning");
       return;
     }
     const button = $("openButton");
