@@ -45,6 +45,27 @@ while IFS= read -r -d '' file; do
   copied_app_files=$((copied_app_files + 1))
 done < <(git ls-files -z)
 
+# The repository sitemap targets the canonical GitHub Pages site. The
+# Cloudflare mirror is a separate deployment origin, so generate its sitemap
+# inside the build artifact rather than rewriting the source sitemap.
+cat > "$DEST/sitemap.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://mofakira-anouar.pages.dev/mofakira-anouar/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://mofakira-anouar.pages.dev/privacy-security.html</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>
+EOF
+
 if [ -f .well-known/assetlinks.json ]; then
   test -s "$DEST/.well-known/assetlinks.json"
   python3 -m json.tool "$DEST/.well-known/assetlinks.json" >/dev/null
