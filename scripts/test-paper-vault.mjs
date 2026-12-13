@@ -52,9 +52,12 @@ const payload={
 const plaintext=JSON.stringify(payload);
 const mainVault=await cryptoApi.createVault(password,'{"notes":[]}');
 const portableEnvelope=await cryptoApi.encryptWithKey(mainVault.key,mainVault.envelope,plaintext);
-const wrapper={format:'anwar-paper-document',version:1,envelope:portableEnvelope};
+const wrapper={format:'anouarx-document',version:1,id:'d5907d40-6cf8-4eb1-b32a-444261781b87',title:privateTitle,kind:'poem',createdAt:payload.createdAt,updatedAt:payload.createdAt,envelope:portableEnvelope};
 const serialized=JSON.stringify(wrapper);
-assert.ok(!serialized.includes(privateTitle)&&!serialized.includes(privateText)&&!serialized.includes(password),'the exported file does not expose title, body or the vault passphrase');
+assert.ok(serialized.includes('anouarx-document')&&serialized.includes(privateTitle),'the distinct AnouarX format preserves its title metadata');
+assert.ok(!serialized.includes(privateText)&&!serialized.includes(password),'the exported file does not expose its body or vault passphrase');
+assert.equal(wrapper.format,'anouarx-document','new exports use the independent AnouarX document schema');
+assert.equal(wrapper.kind,'poem','poem metadata survives the export');
 assert.equal((await cryptoApi.decryptEnvelope(password,wrapper.envelope)).plaintext,plaintext,'AnouarX can reopen the exported document using the main notebook passphrase');
 await assert.rejects(()=>cryptoApi.decryptEnvelope('Wrong-main-vault-test-2026!',wrapper.envelope),/كلمة المرور غير صحيحة|تالف/,'a wrong main passphrase cannot open the export');
 console.log('AnouarX one-tap export, shared vault encryption, rich document compatibility and offline assets passed.');
