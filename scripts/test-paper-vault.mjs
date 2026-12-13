@@ -42,7 +42,7 @@ assert.ok(exporter.includes('function downloadDocument(payload,envelope)')&&expo
 for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
  assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
 }
-assert.ok(worker.includes("'./anwarx-export.js?v=20261213-2'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
+assert.ok(worker.includes("'./anwarx-export.js?v=20261213-3'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
 assert.ok(worker.includes('anwar-shell-2026-12-13-v614'),'the offline shell cache is refreshed for the replacement');
 assert.ok(freshness.includes("'anwarx-export.js'")&&freshness.includes("'anwarx-export.css'"),'asset freshness checks cover the replacement assets');
 
