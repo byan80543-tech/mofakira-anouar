@@ -64,6 +64,8 @@ assert.match(appJs, /anouarx-document-content/);
 assert.ok(appJs.includes('const FILE_EXTENSION = ".anouarx"'));
 assert.ok(appJs.includes('const LEGACY_FILE_EXTENSION = ".anwarx"'));
 assert.ok(appJs.includes("function receiveImportedFile(base64, sourceName)"));
+assert.ok(appJs.includes('FILE_EXTENSION = ".anouarx"'));
+assert.ok(appJs.includes('LEGACY_FILE_EXTENSION = ".anwarx"'));
 assert.match(appJs, /safeSourceName/);
 assert.match(appJs, /LEGACY_CONTENT_FORMAT = "anwar-paper-content"/);
 assert.match(appJs, /LEGACY_DOCUMENT_FORMAT = "anwar-paper-document"/);
