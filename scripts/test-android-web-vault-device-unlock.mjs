@@ -16,8 +16,10 @@ assert.doesNotMatch(activity,/putString\(VAULT_UNLOCK_RECORD,\s*secret/,'the mas
 assert.match(web,/nativeProtectPassword/,'web setup can bind the master password to the Android bridge');
 assert.match(web,/nativeUnlockPassword/,'web unlock can request the wrapped password from Android');
 assert.match(core,/nativeDeviceBridge/,'the vault gate detects the Android-native path');
-assert.match(core,/const trustedDeviceUnlock=!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)&&deviceApi\.supported\(\)\)/,'the shield recognizes the exact trusted TWA origin when WebAuthn device authentication is supported');
-assert.match(core,/deviceApi\.nativeBridgeAvailable\(\)\|\|trustedDeviceUnlock/,'the shield routes either the packaged Android app or trusted TWA through device authentication before falling back to the password form');
+assert.match(core,/const trustedDeviceOrigin=!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)\)/,'the shield recognizes only the exact trusted TWA origin');
+assert.match(core,/const webDeviceSupported=!!\(deviceApi&&trustedDeviceOrigin&&deviceApi\.supported\(\)\)/,'web device unlock requires both the trusted origin and supported WebAuthn authentication');
+assert.match(core,/const deviceEntryAvailable=mode==='unlock'&&\(nativeDeviceBridge\|\|trustedDeviceOrigin\)/,'the device entry is available only for the packaged Android bridge or trusted TWA origin');
+assert.match(core,/if\(deviceApi&&deviceApi\.nativeBridgeAvailable\(\)\)/,'the packaged Android app uses native device-credential authentication before the password fallback');
 assert.match(core,/submitVaultForm\(\{preventDefault\(\)\{\}\}\,password\)/,'the existing password-based vault decryptor remains the final unlock path');
 assert.match(core,/AnwarDeviceUnlock\.nativeProtectPassword\(password\)/,'native setup only wraps the already-verified master password');
 console.log('Android WebView vault device-credential bridge checks passed.');
