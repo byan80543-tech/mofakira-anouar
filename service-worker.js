@@ -149,7 +149,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-13-v625';
+const CACHE_NAME='anwar-shell-2026-12-13-v626';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -185,7 +185,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261213-qafiya-ithlaq',
+ './prosody/anwar-prosody-ui.js?v=20261213-live-qafiya-preview',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq',
  './prosody/anwar-prosody-voices.js',
