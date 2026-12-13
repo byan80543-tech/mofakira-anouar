@@ -812,6 +812,29 @@
     }
 
   
+    /* تحدي البحور: تصغير الرموز بالتساوي وإظهار السطر كاملًا داخل الإطار. */
+    #prosody-game .meter-identify-pattern{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:nowrap;
+      gap:1px;
+      overflow:hidden;
+      container-type:inline-size;
+      scrollbar-width:none;
+    }
+    #prosody-game .meter-identify-pattern .prosody-game-symbol{
+      flex:1 1 27px;
+      width:27px;
+      min-width:0;
+      max-width:27px;
+      height:auto;
+      aspect-ratio:1 / 1;
+      border-radius:clamp(2px,calc(24cqi / var(--meter-pattern-symbol-count,1)),7px);
+      font-size:clamp(5px,calc(58cqi / var(--meter-pattern-symbol-count,1)),.96rem);
+      line-height:1;
+    }
+
     /* خمسة مجالات تعليمية، مع إظهار أنشطة المجال المختار فقط. */
     .prosody-game-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0;padding:2px 1px 8px;box-sizing:border-box}
     .prosody-game-tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;min-width:0;min-height:74px;padding:10px 11px;border:1px solid #dce7e0;border-radius:11px;background:#fff;color:#536e60;font:inherit;text-align:right;white-space:normal;cursor:pointer}
@@ -1185,29 +1208,6 @@
       .jigsaw-piece{min-height:52px}
     }
   .jigsaw-card-feedback:empty{display:none}\n  
-    /* تحدي البحور: تصغير الرموز بالتساوي لإظهار التقطيع كاملًا داخل الإطار. */
-    .meter-identify-pattern{
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      flex-wrap:nowrap;
-      gap:clamp(0px,calc(24cqi / var(--meter-pattern-symbol-count,1)),3px);
-      overflow-x:hidden;
-      overflow-y:hidden;
-      container-type:inline-size;
-      scrollbar-width:none;
-    }
-    .meter-identify-pattern .prosody-game-symbol{
-      flex:1 1 27px;
-      width:27px;
-      min-width:0;
-      max-width:27px;
-      height:auto;
-      aspect-ratio:1 / 1;
-      border-radius:clamp(2px,calc(24cqi / var(--meter-pattern-symbol-count,1)),7px);
-      font-size:clamp(5px,calc(58cqi / var(--meter-pattern-symbol-count,1)),.96rem);
-      line-height:1;
-    }
 
   </style>
 </head>
