@@ -31,6 +31,21 @@
  function sanitizeRichContent(editor){
   const clone=editor.cloneNode(true);
   clone.querySelectorAll(DROP_TAGS).forEach(node=>node.remove());
+  // Preserve native two-cell صدر/عجز verse rows as a borderless table.
+  clone.querySelectorAll('.v').forEach(verse=>{
+   const cells=Array.from(verse.children).slice(0,2);
+   if(!cells.length)return;
+   const table=doc.createElement('table');
+   table.setAttribute('data-anwar-verse','true');
+   table.setAttribute('dir','rtl');
+   const tbody=doc.createElement('tbody'),row=doc.createElement('tr');
+   cells.forEach(sourceCell=>{
+    const cell=doc.createElement('td');
+    while(sourceCell.firstChild)cell.appendChild(sourceCell.firstChild);
+    row.appendChild(cell);
+   });
+   tbody.appendChild(row);table.appendChild(tbody);verse.replaceWith(table);
+  });
   Array.from(clone.querySelectorAll('*')).forEach(node=>{
    if(!ALLOWED_TAGS.has(node.tagName)){
     node.replaceWith(...Array.from(node.childNodes));
