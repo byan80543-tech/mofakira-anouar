@@ -360,6 +360,15 @@ function installMeterLibrarySymbolFocus(grid) {
 
 
 
+function preferLiveQafiyaReading(hemistichAnalysis) {
+  const ishba = hemistichAnalysis?.readings?.find(reading =>
+    reading.mode === "ishba" && Array.isArray(reading.trace)
+  );
+  return ishba
+    ? { ...hemistichAnalysis, pattern: ishba.pattern, trace: ishba.trace }
+    : hemistichAnalysis;
+}
+
 function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, side = null) {
   if (!container) return;
   const letterMap = buildLetterScansion(hemistichAnalysis);
@@ -428,8 +437,10 @@ function liveDraftHalves() {
 
 function renderLiveDraft() {
   const draft = liveDraftHalves();
-  renderLiveHalf(liveSadrTrack, scanHemistich(draft.sadr, { pauseAtEnd: false }));
-  renderLiveHalf(liveAjuzTrack, scanHemistich(draft.ajuz, { pauseAtEnd: false }));
+  renderLiveHalf(liveSadrTrack, scanHemistich(draft.sadr, { pauseAtEnd: false }), null, "الصدر");
+  renderLiveHalf(liveAjuzTrack, preferLiveQafiyaReading(
+    scanHemistich(draft.ajuz, { pauseAtEnd: false })
+  ), null, "العجز");
 }
 
 async function renderPartialLiveWeight(sequence) {
@@ -456,8 +467,10 @@ async function renderPartialLiveWeight(sequence) {
     const canUseSuggestion = suggestion?.usedForAnalysis === true;
     const sadrText = canUseSuggestion ? suggestion.suggestedSadr : draft.sadr;
     const ajuzText = canUseSuggestion ? suggestion.suggestedAjuz : draft.ajuz;
-    renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }));
-    renderLiveHalf(liveAjuzTrack, scanHemistich(ajuzText, { pauseAtEnd: false }));
+    renderLiveHalf(liveSadrTrack, scanHemistich(sadrText, { pauseAtEnd: false }), null, "الصدر");
+    renderLiveHalf(liveAjuzTrack, preferLiveQafiyaReading(
+      scanHemistich(ajuzText, { pauseAtEnd: false })
+    ), null, "العجز");
   } catch {
     if (sequence === analysisSequence) renderLiveDraft();
   } finally {
