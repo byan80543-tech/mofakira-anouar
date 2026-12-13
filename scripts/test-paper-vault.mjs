@@ -45,7 +45,7 @@ const password='Anouar-main-vault-test-2026!';
 const privateTitle='عنوان عربي خاص لا يظهر في الملف';
 const privateText='هذه قصيدة خاصة تُنقل إلى AnouarX بعد تشفيرها.';
 const payload={
- format:'anwar-paper-content',version:1,title:privateTitle,text:privateText,
+ format:'anouarx-document-content',version:1,title:privateTitle,text:privateText,
  createdAt:'2026-12-13T18:00:00.000Z',
  html:'<h2>عنوان</h2><table><tbody><tr><td>خلية</td></tr></tbody></table>'
 };
