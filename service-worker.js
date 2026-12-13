@@ -144,7 +144,8 @@
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v613 adds a real-user download fallback and fixes AnouarX Android file association. */
-const CACHE_NAME='anwar-shell-2026-12-13-v613';
+/* v617 refreshes the offline shell for all-works AnouarX collection export and the canonical .anouarx extension. */
+const CACHE_NAME='anwar-shell-2026-12-13-v617';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -153,8 +154,8 @@ const SHELL_ASSETS=[
  './anwar-i18n.css?v=20261207-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
- './anwar-tool-center.js?v=20261213-1',
- './anwarx-export.js?v=20261213-2',
+ './anwar-tool-center.js?v=20261213-2',
+ './anwarx-export.js?v=20261213-3',
  './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
@@ -217,7 +218,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261213-54',
+ './app-core.js?v=20261213-55',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',
