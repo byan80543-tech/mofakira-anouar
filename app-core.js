@@ -536,8 +536,37 @@ async function createAnouarXDocumentEnvelope(payload){
  if(verified!==plaintext)throw new Error('تعذّر التحقق من ملف AnouarX بعد التشفير؛ لم يُنزّل أي ملف.');
  return envelope;
 }
+function createAnouarXSavedWorksPayload(){
+ if(cur)flushPendingEdit(false);
+ const notes=(Array.isArray(S.notes)?S.notes:[]).slice().sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+ if(!notes.length)throw new Error('لا توجد أعمال محفوظة لتصديرها إلى AnouarX بعد.');
+ const htmlParts=[],textParts=[];
+ notes.forEach((note,index)=>{
+  const title=String(note.title||'عمل بلا عنوان').trim().slice(0,200);
+  const type=String(TYPES[note.type]||'عمل');
+  const date=fmt(note.ts);
+  const safeHtml=san(note.html||'');
+  const plain=document.createElement('div');
+  plain.innerHTML=safeHtml;
+  const body=String(plain.innerText||plain.textContent||'').replace(/\u00a0/g,' ').trim();
+  htmlParts.push('<h2>'+esc(title)+'</h2><p>'+esc(type+' · '+date)+'</p>'+safeHtml+'<hr>');
+  textParts.push((index+1)+'. '+title+'\n'+type+' · '+date+(body?'\n'+body:''));
+ });
+ const title='أعمال مفكرة أنوار';
+ const text=textParts.join('\n\n').trim();
+ const html='<div dir="rtl">'+htmlParts.join('')+'</div>';
+ if(Array.from(text).length>450000)throw new Error('حجم النصوص والقصائد يتجاوز الحد الآمن لملف AnouarX. صدّر الأعمال على مجموعات أصغر.');
+ if(html.length>1000000)throw new Error('تنسيقات الأعمال تتجاوز الحد الآمن لملف AnouarX. صدّر الأعمال على مجموعات أصغر.');
+ return {format:'anouarx-document-content',version:1,title,text,createdAt:new Date().toISOString(),html,kind:'collection'};
+}
+async function createAnouarXSavedWorksEnvelope(){
+ const payload=createAnouarXSavedWorksPayload();
+ const envelope=await createAnouarXDocumentEnvelope(payload);
+ return {payload,envelope,count:S.notes.length};
+}
 globalThis.AnwarVaultDocumentExport=Object.freeze({
- createEnvelope:createAnouarXDocumentEnvelope
+ createEnvelope:createAnouarXDocumentEnvelope,
+ createAllWorksEnvelope:createAnouarXSavedWorksEnvelope
 });
 function syncVaultLockButton(){
  const button=$('vaultLockBtn');
