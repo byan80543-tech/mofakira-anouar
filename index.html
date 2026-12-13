@@ -3314,6 +3314,13 @@ dialog[open]>.float-head{display:none!important}
  <button class="back" id="bk" aria-label="رجوع" title="إغلاق النافذة أو الرجوع إلى قائمة الأعمال">×</button>
  <button id="vaultLockBtn" type="button" data-encrypted="false" data-locked="false" aria-label="درع أنوار: حماية المساحات الخاصة" title="اضغط لإعداد الحماية أو قفل المساحات الخاصة"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><svg class="vault-encryption-indicator" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="vault-indicator-shield" d="M12 2.5 20 5.7v5.2c0 4.7-3.1 8.4-8 10.6-4.9-2.2-8-5.9-8-10.6V5.7Z"/><path class="vault-indicator-check" d="m8.1 11.9 2.4 2.4 5.4-5.5"/></svg></button>
  <button type="button" id="anwarToolCenterOpen" class="anwar-tool-center-launch" aria-label="فتح مركز أدوات أنوار" title="مركز الأدوات" aria-haspopup="dialog" aria-controls="anwarToolCenter"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <a id="anwarProsodyLearnLink" class="anwar-prosody-learn-link" href="./prosody/index.html" aria-label="تعلم العَروض — فتح ميزان أنوار" title="تعلم العَروض">
+  <svg class="anwar-prosody-balance-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+   <circle cx="12" cy="3" r="1.15"/>
+   <path d="M12 4.2V19M5 6h14M6 6 3.5 14M6 6 8.5 14M3 14c.65 3.15 5.35 3.15 6 0M18 6l-2.5 8M18 6l2.5 8M15 14c.65 3.15 5.35 3.15 6 0M9 21h6M10.5 19h3"/>
+  </svg>
+  <span>تعلم العَروض</span>
+ </a>
  <span class="brand"><svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M70 420 Q235 320 424 60 Q405 260 70 420Z" fill="#e7c16d" stroke="#fff0bd" stroke-width="9"/><path d="M72 420 Q248 250 424 60 M155 340 L145 255 M220 276 L220 185 M292 202 L310 130 M360 132 L390 92" fill="none" stroke="#76501e" stroke-width="10" stroke-linecap="round"/></svg><span class="logo">مفكرة أنوار</span></span>
  <input id="t" maxlength="200" placeholder="عنوان الملاحظة">
  <button type="button" id="archiveBtn" class="archive-launch" aria-label="أرشيف أنوار" title="أرشيف أنوار" aria-haspopup="dialog" aria-controls="archiveDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM5 8.5v11h14v-11M9 12h6M9 15h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -4215,6 +4222,42 @@ dialog[open]>.float-head{display:none!important}
 @media(max-width:380px){
   .app.ed > .tb{gap:10px!important}
 }
+</style>
+
+
+<style id="anwar-prosody-learning-launcher-v1">
+/* مدخل ميزان أنوار يظهر في جدار الكتابة فقط، بمحاذاة أدوات الحماية والأدوات. */
+#anwarProsodyLearnLink{
+ display:none!important;align-items:center;justify-content:center;flex:0 0 auto;
+ gap:6px;min-height:38px;padding:4px 9px;
+ border:1px solid rgba(231,202,143,.62);border-radius:10px;
+ background:rgba(255,255,255,.12);color:#fff0c5;
+ font:700 16px/1.1 'Aref Ruqaa','Amiri',serif;white-space:nowrap;text-decoration:none;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+ transition:background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+#app.ed > .tb > #anwarProsodyLearnLink{display:inline-flex!important}
+#anwarProsodyLearnLink .anwar-prosody-balance-icon{
+ display:block;flex:0 0 21px;width:21px;height:21px;fill:none;stroke:currentColor;
+ stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+#anwarProsodyLearnLink:hover{border-color:#e9ce8e;background:rgba(255,255,255,.20)}
+#anwarProsodyLearnLink:active{background:rgba(255,255,255,.24)}
+#anwarProsodyLearnLink:focus-visible{outline:2px solid #d9b867;outline-offset:3px}
+@media(max-width:800px){
+ #app.ed > .tb > #anwarProsodyLearnLink{
+  min-height:38px;padding:4px 8px;gap:5px;border-color:#e5d4a8;
+  background:linear-gradient(135deg,#fffaf0,#f7efdd);color:#80601f;
+  box-shadow:0 1px 4px rgba(96,70,30,.07);font-size:16px;
+ }
+ #app.ed > .tb > #anwarProsodyLearnLink:hover,
+ #app.ed > .tb > #anwarProsodyLearnLink:active{border-color:#c9a75e;background:#fff5df}
+}
+@media(max-width:380px){
+ #app.ed > .tb > #anwarProsodyLearnLink{min-height:35px;padding:3px 6px;gap:4px;font-size:14px}
+ #anwarProsodyLearnLink .anwar-prosody-balance-icon{flex-basis:19px;width:19px;height:19px}
+}
+@media(prefers-reduced-motion:reduce){#anwarProsodyLearnLink{transition:none}}
 </style>
 
 <style id="anwar-toolbar-touch-stability-v1">
