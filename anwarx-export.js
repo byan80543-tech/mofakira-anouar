@@ -100,14 +100,14 @@
   }
   return {format:CONTENT_FORMAT,version:VERSION,title,text,createdAt:new Date().toISOString(),html};
  }
- function downloadDocument(payload,envelope){
+ function downloadDocument(payload,envelope,documentKind){
   const id=typeof root.crypto?.randomUUID==='function'
    ?root.crypto.randomUUID()
    :Array.from(root.crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   const wrapper={
    format:FORMAT,version:VERSION,id,
    title:payload.title,
-   kind:doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"]')?'poem':'document',
+   kind:['poem','text','idea'].includes(documentKind)?documentKind:(doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"], #pg table[data-anwar-verse="true"]')?'poem':'document'),
    createdAt:payload.createdAt,updatedAt:payload.createdAt,
    envelope
   };
@@ -152,7 +152,10 @@
    }
    const envelope=await exporter.createEnvelope(payload);
    root.AnwarVaultCrypto.validateEnvelope(envelope);
-   const download=downloadDocument(payload,envelope);
+   const documentKind=typeof exporter.getCurrentKind==='function'
+    ?exporter.getCurrentKind()
+    :(doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"], #pg table[data-anwar-verse="true"]')?'poem':'document');
+   const download=downloadDocument(payload,envelope,documentKind);
    showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اضغط ملف «.anouarx» من «التنزيلات» ليفتح في تطبيق AnouarX.', 'success',download);
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
