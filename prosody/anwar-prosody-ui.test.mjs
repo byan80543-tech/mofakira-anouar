@@ -355,7 +355,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-13-v599"))
+  assert.ok(worker.includes("anwar-shell-2026-12-13-v600"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -407,7 +407,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-13-v599"));
+  assert.ok(sw.includes("anwar-shell-2026-12-13-v600"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -484,7 +484,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-13-v599"));
+  assert.ok(worker.includes("anwar-shell-2026-12-13-v600"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
@@ -523,4 +523,18 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   assert.ok(html.includes(".prosody-game-symbol.is-still{"));
   assert.ok(html.includes('id="live-sadr-track"'));
   assert.ok(html.includes('id="meter-library-grid"'));
+});
+
+test("the writing wall exposes a direct editor-only entry to learn prosody", async () => {
+  const html = await readFile(new URL("../index.html", root), "utf8");
+  assert.ok(html.includes('id="anwarProsodyLearnLink"'));
+  assert.ok(html.includes('href="./prosody/index.html"'));
+  assert.ok(html.includes('<span>تعلم العَروض</span>'));
+  assert.ok(html.includes('class="anwar-prosody-balance-icon"'));
+  const launcherStyle = html.slice(
+    html.indexOf('<style id="anwar-prosody-learning-launcher-v1">'),
+    html.indexOf("</style>", html.indexOf('<style id="anwar-prosody-learning-launcher-v1">'))
+  );
+  assert.ok(launcherStyle.includes("display:none!important"));
+  assert.ok(launcherStyle.includes("#app.ed > .tb > #anwarProsodyLearnLink{display:inline-flex!important}"));
 });
