@@ -1184,7 +1184,32 @@
       .jigsaw-piece-tray{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:4px}
       .jigsaw-piece{min-height:52px}
     }
-  .jigsaw-card-feedback:empty{display:none}\n  </style>
+  .jigsaw-card-feedback:empty{display:none}\n  
+    /* تحدي البحور: تصغير الرموز بالتساوي لإظهار التقطيع كاملًا داخل الإطار. */
+    .meter-identify-pattern{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:nowrap;
+      gap:clamp(0px,calc(24cqi / var(--meter-pattern-symbol-count,1)),3px);
+      overflow-x:hidden;
+      overflow-y:hidden;
+      container-type:inline-size;
+      scrollbar-width:none;
+    }
+    .meter-identify-pattern .prosody-game-symbol{
+      flex:1 1 27px;
+      width:27px;
+      min-width:0;
+      max-width:27px;
+      height:auto;
+      aspect-ratio:1 / 1;
+      border-radius:clamp(2px,calc(24cqi / var(--meter-pattern-symbol-count,1)),7px);
+      font-size:clamp(5px,calc(58cqi / var(--meter-pattern-symbol-count,1)),.96rem);
+      line-height:1;
+    }
+
+  </style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
@@ -1311,6 +1336,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261213-game-symbols-no-focus"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit"></script>
 </body>
 </html>
