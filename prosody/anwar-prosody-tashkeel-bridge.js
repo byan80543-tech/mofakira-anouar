@@ -21,6 +21,74 @@ function isCompleteProposal(original, proposed) {
   return !needsDiacritization(original) || inspectVocalization(proposed).ready;
 }
 
+const SIMPLE_SHORT_VOWELS = new Set(["\u064E", "\u064F", "\u0650"]);
+const LONG_VOWEL_CARRIERS = new Set(["ا", "ى", "و", "ي"]);
+
+/**
+ * The last ajuz consonant is the rawi candidate. When the poet left it
+ * unmarked, use only a moving ending already proposed by the local model.
+ * Explicit poet marks (including sukun/tanween) always take precedence.
+ */
+function hasUnmarkedWrittenRawi(original) {
+  const finalCluster = getArabicClusters(original).at(-1);
+  if (!finalCluster || LONG_VOWEL_CARRIERS.has(finalCluster.letter)) return false;
+  if (finalCluster.marks.includes("\u0670")) return false;
+  return !finalCluster.marks.some(mark => ARABIC_VOWEL_OR_SUKUN.has(mark));
+}
+
+function hasMovingRawi(text) {
+  const finalCluster = getArabicClusters(text).at(-1);
+  return Boolean(finalCluster && [...SIMPLE_SHORT_VOWELS].some(mark => finalCluster.marks.includes(mark)));
+}
+
+const GENITIVE_PREPOSITIONS = new Set(["من", "إلى", "الى", "في", "على", "عن", "لدى", "حتى"]);
+const TANWEEN_MARKS = new Set(["\u064B", "\u064C", "\u064D"]);
+
+function hasPrepositionalIdafaTail(original) {
+  const words = String(original ?? "").normalize("NFC").trim().split(/\s+/u).filter(Boolean);
+  if (words.length < 3) return false;
+  const preposition = getArabicClusters(words.at(-3)).map(cluster => cluster.letter).join("");
+  const mudaf = getArabicClusters(words.at(-2));
+  const mudafLetters = mudaf.map(cluster => cluster.letter).join("");
+  if (!GENITIVE_PREPOSITIONS.has(preposition)
+      || mudafLetters.length < 2
+      || mudafLetters.startsWith("ال")
+      || mudaf.some(cluster => cluster.marks.some(mark => TANWEEN_MARKS.has(mark)))) {
+    return false;
+  }
+  return true;
+}
+
+function applyFinalCaseVowel(text, vowel) {
+  const characters = [...String(text ?? "")];
+  let finalLetterIndex = -1;
+  for (let index = 0; index < characters.length; index += 1) {
+    if (isArabicBaseLetter(characters[index])) finalLetterIndex = index;
+  }
+  if (finalLetterIndex < 0) return String(text ?? "");
+  let cursor = finalLetterIndex + 1;
+  const retainedMarks = [];
+  while (cursor < characters.length && ARABIC_MARK.test(characters[cursor])) {
+    if (!ARABIC_VOWEL_OR_SUKUN.has(characters[cursor])) retainedMarks.push(characters[cursor]);
+    cursor += 1;
+  }
+  return characters.slice(0, finalLetterIndex + 1).join("")
+    + retainedMarks.join("")
+    + vowel
+    + characters.slice(cursor).join("");
+}
+
+function selectMovingQafiyaCandidate(original, candidates) {
+  if (!hasUnmarkedWrittenRawi(original)) return null;
+  const expectedVowel = hasPrepositionalIdafaTail(original) ? "\u0650" : null;
+  return candidates.find(candidate => {
+    if (typeof candidate?.text !== "string" || !isCompleteProposal(original, candidate.text)) return false;
+    const finalCluster = getArabicClusters(candidate.text).at(-1);
+    if (expectedVowel) return Boolean(finalCluster?.marks.includes(expectedVowel));
+    return hasMovingRawi(candidate.text);
+  }) ?? null;
+}
+
 const ARABIC_MARK = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
 const ARABIC_BASE_LETTER = /^\p{L}$/u;
 const ARABIC_SCRIPT = /^\p{Script=Arabic}$/u;
@@ -157,7 +225,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
       }
       try {
         const candidates = typeof engine.diacritizeCandidates === "function"
-          ? await engine.diacritizeCandidates(original, { limit: 6 })
+          ? await engine.diacritizeCandidates(original, { limit: side === "ajuz" ? 8 : 6 })
           : [{ text: await engine.diacritize(original), score: 0 }];
         const validatedCandidates = (Array.isArray(candidates) ? candidates : [])
           .filter(candidate => typeof candidate?.text === "string" && candidate.text.trim())
@@ -169,10 +237,22 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           .filter(Boolean);
         // Linguistic evidence may reorder model alternatives, but it never
         // creates a reading and never consults the meter to decide grammar.
+        const inferGenitiveIdafa = side === "ajuz"
+          && hasUnmarkedWrittenRawi(original)
+          && hasPrepositionalIdafaTail(original);
+        const modelRankedCandidates = validatedCandidates.map((candidate, candidateIndex) => ({
+          ...candidate,
+          modelOriginalText: candidate.text,
+          modelOriginalRank: candidateIndex + 1,
+          ...(inferGenitiveIdafa ? {
+            text: applyFinalCaseVowel(candidate.text, "\u0650"),
+            qafiyaCaseAdjustment: "prepositional-idafa-genitive"
+          } : {})
+        }));
         const rankCandidates = typeof options.rankCandidates === "function"
           ? options.rankCandidates
           : rankTashkeelCandidates;
-        const linguisticallyRanked = await rankCandidates(validatedCandidates, original);
+        const linguisticallyRanked = await rankCandidates(modelRankedCandidates, original);
         candidateSets[side] = linguisticallyRanked.map((candidate, candidateIndex) => ({
           ...candidate,
           rank: candidateIndex + 1
@@ -184,17 +264,28 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         const highestComplete = candidateSets[side].find(candidate =>
           isCompleteProposal(original, candidate.text)
         );
-        const selected = highestComplete ?? candidateSets[side][0];
+        const qafiyaCandidate = side === "ajuz"
+          ? selectMovingQafiyaCandidate(original, candidateSets[side])
+          : null;
+        const selected = qafiyaCandidate ?? highestComplete ?? candidateSets[side][0];
         const proposed = selected?.text;
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
           result[side === "sadr" ? "selectedSadrRank" : "selectedAjuzRank"] = selected.rank ?? 1;
-          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.originalRank === 1)?.text ?? proposed;
+          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.modelOriginalRank === 1)?.modelOriginalText ?? proposed;
           result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
           result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
-          result.selectionBasis = selected.linguisticEvidence?.length
-            ? "attested-linguistic-evidence"
-            : "model-rank";
+          result.selectionBasis = qafiyaCandidate
+            ? selected.qafiyaCaseAdjustment ?? "qafiya-moving-ending-candidate"
+            : selected.linguisticEvidence?.length
+              ? "attested-linguistic-evidence"
+              : "model-rank";
+          if (qafiyaCandidate) {
+            result.qafiyaEndingSelection = {
+              kind: selected.qafiyaCaseAdjustment ?? "model-ranked-moving-rawi",
+              candidateRank: selected.rank ?? null
+            };
+          }
           result.changed ||= proposed !== original;
         } else {
           result.status = "partial";
