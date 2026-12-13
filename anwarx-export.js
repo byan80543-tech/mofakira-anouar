@@ -107,7 +107,7 @@
   const wrapper={
    format:FORMAT,version:VERSION,id,
    title:payload.title,
-   kind:doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"]')?'poem':'document',
+   kind:payload.kind|| (doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"]')?'poem':'document'),
    createdAt:payload.createdAt,updatedAt:payload.createdAt,
    envelope
   };
@@ -139,23 +139,26 @@
   },10*60*1000);
   return {url,fileName};
  }
- async function exportCurrentDocument(){
+ async function exportAllSavedWorks(){
   const button=$('anouarxExportBtn');
   if(exporting)return;
   exporting=true;
   if(button)button.disabled=true;
   try{
-   const payload=collectCurrentDocument();
    const exporter=root.AnwarVaultDocumentExport;
-   if(!exporter||typeof exporter.createEnvelope!=='function'){
-    throw new Error('خدمة تصدير AnouarX غير جاهزة. تأكد من فتح المفكرة وتحديثها.');
+   if(!exporter||typeof exporter.createAllWorksEnvelope!=='function'){
+    throw new Error('خدمة تجميع أعمال AnouarX غير جاهزة. حدّث المفكرة وافتحها بعد التحقق من الخزنة.');
    }
-   const envelope=await exporter.createEnvelope(payload);
+   const bundle=await exporter.createAllWorksEnvelope();
+   const payload=bundle&&bundle.payload,envelope=bundle&&bundle.envelope;
+   if(!payload||!envelope||!Number.isInteger(bundle.count)||bundle.count<1){
+    throw new Error('لم تكتمل حزمة أعمال AnouarX؛ لم يُنشأ أي ملف.');
+   }
    root.AnwarVaultCrypto.validateEnvelope(envelope);
    const download=downloadDocument(payload,envelope);
-   showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اختر الملف من «التنزيلات» داخل AnouarX.', 'success',download);
+   showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من تطبيق AnouarX لقراءته أو حفظه PDF.', 'success',download);
   }catch(error){
-   showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
+   showStatus(error&&error.message?error.message:'تعذّر تجميع الأعمال في AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
    exporting=false;
    if(button)button.disabled=false;
@@ -165,10 +168,10 @@
   const button=$('anouarxExportBtn');
   if(button&&button.dataset.anouarxReady!=='true'){
    button.dataset.anouarxReady='true';
-   button.addEventListener('click',exportCurrentDocument);
+   button.addEventListener('click',exportAllSavedWorks);
   }
  }
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
- root.AnouarXExport=Object.freeze({exportCurrentDocument});
+ root.AnouarXExport=Object.freeze({exportAllSavedWorks,exportCurrentDocument:exportAllSavedWorks});
 })(globalThis);
