@@ -589,6 +589,7 @@ function mountProsodyQuiz() {
     question.append(make("span","meter-identify-label","التقطيع المعروض"));
     const pattern=createProsodySymbolRow(challenge.pattern,"meter-identify-pattern",{ariaLabel:"تقطيع متصل دون تقسيم التفعيلات"});
     pattern.setAttribute("dir","rtl");
+    pattern.style.setProperty("--meter-pattern-symbol-count",String(challenge.pattern.length));
     question.append(pattern);
     question.append(make("p","meter-identify-help","استخرج البحر من تسلسل الحركات والسكنات، ثم اختر تفعيلاته بالترتيب."));
     work.append(question);
