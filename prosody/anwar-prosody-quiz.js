@@ -783,7 +783,6 @@ function mountProsodyQuiz() {
     const kind=getProsodyGameMode(state.mode).kind;
     if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
-    prepareGameSymbolFocus();
   }
   function answer(value) {
     const item = current();
