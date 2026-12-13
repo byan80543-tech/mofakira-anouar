@@ -132,14 +132,14 @@
  * v455 rebuilds the shell after the final prosody engine and page wording updates.
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
-/* v601 refreshes the offline app shell after adding the Google Search Console verification meta tag. */
+/* v602 refreshes the offline app shell for the full-width fitted pattern in meter challenge. */
 'use strict';
 /* v596 refreshes the offline shell after the jigsaw foot-label grouping and bank guidance update. */
 /* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-13-v601';
+const CACHE_NAME='anwar-shell-2026-12-13-v602';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -151,7 +151,7 @@ const SHELL_ASSETS=[
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261213-game-symbols-no-focus',
+ './prosody/anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit',
  './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
  './prosody/anwar-prosody-symbols.js',
