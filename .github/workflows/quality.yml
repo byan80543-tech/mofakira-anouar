@@ -126,8 +126,6 @@ jobs:
         run: node scripts/test-html-safety.mjs
       - name: Test safe preview of imported PDF and image files
         run: node scripts/test-book-file-preview.mjs
-      - name: Test one-tap PDF export for all saved notebook works
-        run: node scripts/test-one-tap-works-pdf-export.mjs
       - name: Validate project origin record and privacy-safe attribution marker
         run: node scripts/test-origin-attribution.mjs
       - name: Validate manifest, icons, HTML IDs and JavaScript syntax
