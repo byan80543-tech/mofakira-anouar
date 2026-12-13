@@ -21,6 +21,7 @@ assert.match(activity, /ACTION_OPEN_DOCUMENT/);
 assert.match(activity, /ACTION_CREATE_DOCUMENT/);
 assert.match(activity, /MAX_DOCUMENT_BYTES/);
 assert.match(html, /vault-crypto\.js/);
+assert.match(html, /connect-src 'none'/);
 assert.match(appJs, /anwar-paper-document/);
 assert.match(appJs, /AnwarVaultCrypto\.createVault/);
 assert.match(appJs, /AnwarVaultCrypto\.decryptEnvelope/);
