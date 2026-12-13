@@ -462,7 +462,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     return button;
   }
 
-  function makeAnswerCell(values, kind, mode) {
+  function makeAnswerCell(values, kind, mode, levelKey) {
     const sourceParts = Array.isArray(values) ? values : [values];
     // Keep all scansion symbols in one uninterrupted line for the hemistich.
     const parts = kind === "pattern" ? [sourceParts.join("")] : sourceParts;
@@ -486,7 +486,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
         });
         // The first board is the controlled pilot: fit Kamil's continuous
         // scansion row to its own frame without changing the other fifteen.
-        if (level.key === "kamil") {
+        if (levelKey === "kamil") {
           const symbolCount = Array.from(value).length;
           symbolRow.dataset.autoFit = "true";
           symbolRow.dataset.symbolCount = String(symbolCount);
@@ -581,9 +581,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
       const answers = side.feet.map((_, position) => puzzle.cells[side.start + position]);
       if (kind === "name") {
-        row.append(makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode));
+        row.append(makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode, level.key));
       } else {
-        row.append(makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode));
+        row.append(makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode, level.key));
       }
       return row;
     }
