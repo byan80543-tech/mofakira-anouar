@@ -14,63 +14,84 @@
 <body>
   <main class="app-shell">
     <header class="app-header">
-      <div class="brand-mark" aria-hidden="true">AX</div>
+      <div class="brand-mark" id="brandMark" aria-hidden="true">AX</div>
       <div class="brand-copy">
         <p class="eyebrow">ANOUAR OUMLILI</p>
         <h1>AnouarX</h1>
-        <p class="subheading">وثائقك الخاصة، معك أينما ذهبت</p>
+        <p class="subheading">عارض الوثائق المشفرة</p>
       </div>
+      <button id="ownerSecret" class="owner-secret" type="button" aria-label="سجل الملكية"></button>
     </header>
 
-    <section class="intro">
-      <span class="eyebrow">خزان الوثائق المحمولة</span>
-      <h2>احفظ عملك بأمان</h2>
-      <p>أنشئ وثيقة مشفرة أو افتح ملف .anwarx محفوظًا على هاتفك. يبقى التشفير وفك التشفير على الجهاز.</p>
+    <section class="home-panel" id="homePanel">
+      <div class="file-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="presentation">
+          <path d="M17 7h20l13 13v37H17z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M37 7v14h13M24 32h19M24 40h19M24 48h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <p class="eyebrow">ANOUARX DOCUMENT VIEWER</p>
+      <h2>وثائقك في صفحة واحدة</h2>
+      <p class="home-copy">افتح وثيقة أنوار المشفرة واقرأها كما تقرأ مستندًا جاهزًا للطباعة. تبقى الملفات على جهازك، ولا يتصل التطبيق بأي خادم.</p>
+      <button class="primary-button" id="chooseFileButton" type="button">فتح وثيقة .anwarx</button>
+      <p class="format-note">يدعم ملفات أنوار المحمولة، بما فيها النصوص المنسقة والجداول المحفوظة داخل الوثيقة.</p>
+      <p class="micro-ownership" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO · PRIVATE PROPERTY · 2026</p>
     </section>
 
-    <nav class="mode-tabs" aria-label="عمليات الوثائق">
-      <button id="createTab" class="tab active" type="button" aria-pressed="true">إنشاء وثيقة</button>
-      <button id="openTab" class="tab" type="button" aria-pressed="false">فتح وثيقة</button>
-    </nav>
-
-    <section id="createPanel" class="panel">
-      <form id="createForm" class="form-stack">
-        <label for="documentTitle">عنوان الوثيقة</label>
-        <input id="documentTitle" name="title" type="text" maxlength="200" placeholder="عنوان عملك" autocomplete="off">
-        <label for="documentText">النص</label>
-        <textarea id="documentText" name="text" maxlength="50000" rows="9" placeholder="اكتب النص الذي تريد حفظه..." required></textarea>
-        <div class="privacy-note"><span aria-hidden="true">◆</span><span>لا تُرفع الوثيقة إلى خادم، ولا تُحفظ عبارة المرور داخلها.</span></div>
-        <label for="createPassword">عبارة مرور الوثيقة</label>
-        <input id="createPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-        <label for="confirmPassword">تأكيد عبارة المرور</label>
-        <input id="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-        <button class="primary-button" id="saveButton" type="submit">تشفير وحفظ ملف .anwarx</button>
+    <section id="openFormPanel" class="access-panel" hidden>
+      <div class="access-icon" aria-hidden="true">⌑</div>
+      <p class="eyebrow">ENCRYPTED DOCUMENT</p>
+      <h2>فتح الوثيقة</h2>
+      <p id="selectedFile" class="selected-file"></p>
+      <form id="openForm" class="form-stack">
+        <label for="openPassword">عبارة مرور الوثيقة</label>
+        <input id="openPassword" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="primary-button" id="openButton" type="submit">فتح المستند</button>
+        <button class="quiet-button" id="cancelOpenButton" type="button">إلغاء</button>
       </form>
     </section>
 
-    <section id="openPanel" class="panel" hidden>
-      <div class="form-stack">
-        <button class="primary-button" id="chooseFileButton" type="button">اختيار ملف .anwarx من الهاتف</button>
-        <p id="selectedFile" class="selected-file" hidden></p>
-        <form id="openForm" class="form-stack" hidden>
-          <label for="openPassword">عبارة مرور الوثيقة</label>
-          <input id="openPassword" type="password" maxlength="128" autocomplete="current-password" required>
-          <button class="primary-button" id="openButton" type="submit">فك التشفير وفتح الوثيقة</button>
-        </form>
-      </div>
-    </section>
-
-    <section id="documentPanel" class="document-panel" hidden aria-live="polite">
-      <div class="document-head">
-        <span class="eyebrow">وثيقة مفتوحة محليًا</span>
+    <section id="documentPanel" class="document-viewer" hidden aria-live="polite">
+      <div class="viewer-toolbar">
         <button id="closeDocumentButton" class="quiet-button" type="button">إغلاق</button>
+        <span class="viewer-file-label">ANOUARX · DOCUMENT</span>
+        <button id="printButton" class="print-button" type="button" aria-label="طباعة أو حفظ PDF">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
-      <h2 id="openedTitle"></h2>
-      <pre id="openedText"></pre>
+      <article id="paperPage" class="paper-page">
+        <div class="paper-topline">
+          <span>ANOUARX DOCUMENT</span>
+          <span class="paper-mark">AX</span>
+        </div>
+        <h2 id="openedTitle" class="paper-title"></h2>
+        <div id="openedContent" class="paper-content"></div>
+        <div class="paper-footer">
+          <span>ANOUARX</span>
+          <span class="paper-page-number">1</span>
+        </div>
+        <span class="paper-watermark" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO</span>
+      </article>
     </section>
 
-    <p id="status" class="status" role="status" aria-live="polite">كل العمليات محلية على هذا الجهاز.</p>
-    <footer>ANOUARX <span>•</span> © 2026 Anouar Oumlili</footer>
+    <p id="status" class="status" role="status" aria-live="polite">التطبيق محمي بقفل الهاتف.</p>
+
+    <aside id="ownerCard" class="owner-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="ownerHeading">
+      <div class="owner-card">
+        <button id="closeOwnerCard" class="owner-close" type="button" aria-label="إغلاق">×</button>
+        <p class="owner-overline">PRIVATE PROPERTY RECORD</p>
+        <h2 id="ownerHeading">OWNERSHIP CERTIFICATE</h2>
+        <div class="owner-rule"></div>
+        <p class="owner-label">REGISTERED OWNER</p>
+        <p class="owner-name">ANOUAR OUMLILI</p>
+        <p class="owner-place">AL HOCEIMA · MOROCCO</p>
+        <div class="owner-rule"></div>
+        <p class="owner-rights">© 2026 ANOUAR OUMLILI<br>ALL RIGHTS RESERVED</p>
+        <p class="owner-footnote">This application and its original identity are privately owned. Unauthorized copying or redistribution is not permitted.</p>
+      </div>
+    </aside>
+
+    <footer>ANOUARX <span>•</span> PRIVATE DOCUMENT VIEWER</footer>
   </main>
 </body>
 </html>
