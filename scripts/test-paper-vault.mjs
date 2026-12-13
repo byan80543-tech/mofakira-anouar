@@ -30,6 +30,7 @@ assert.ok(appCore.includes('createAllWorksEnvelope')&&appCore.includes('createAn
 assert.ok(appCore.includes("const notes=(Array.isArray(S.notes)?S.notes:[]).slice().sort"),'the collection export includes every saved work in chronological order');
 assert.ok(appCore.includes("kind:'collection'"),'the saved works are marked as a collection for the viewer');
 assert.ok(appCore.includes('450000')&&appCore.includes('1000000'),'collection export enforces the AnouarX reader text and rich-content limits');
+assert.ok(appCore.includes('prepareAnouarXSavedWorkHtml')&&appCore.includes('data-anwar-verse')&&appCore.includes('table.anwar-tool-table'),'the collection preserves two-hemistich verse tables through the HTML sanitizer');
 assert.ok(appCore.includes("getCurrentKind:()=>cur&&['poem','text','idea'].includes(cur.type)?cur.type:'document'"),'the export uses the saved work type rather than guessing from HTML markup');
 assert.ok(appCore.includes('!vaultUnlocked||!vaultKey||!vaultTemplate||!vaultReady'),'export requires an unlocked and ready vault');
 assert.ok(appCore.includes('AnwarVaultCrypto.encryptWithKey(vaultKey,vaultTemplate,plaintext)'),'export uses the already unlocked vault key');
@@ -93,4 +94,4 @@ const collectionWrapper={format:'anouarx-document',version:1,id:'e5907d40-6cf8-4
 assert.equal(collectionWrapper.kind,'collection','the file container distinguishes a multi-work collection');
 assert.equal((await cryptoApi.decryptEnvelope(password,collectionWrapper.envelope)).plaintext,collectionPlaintext,'AnouarX can decrypt the entire works collection locally');
 assert.ok(collectionPayload.html.includes('<h2>قصيدة</h2>')&&collectionPayload.html.includes('<h2>نص</h2>'),'the collection preserves each work as a separate readable section');
-console.log('AnouarX all-works AnouarX export, shared vault encryption, rich document compatibility and offline assets passed.');
+console.log('AnouarX all-works export, shared vault encryption, rich document compatibility and offline assets passed.');
