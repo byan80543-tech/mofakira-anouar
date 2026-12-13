@@ -1,0 +1,78 @@
+name: Build standalone AnouarX Android APK
+
+on:
+  pull_request:
+    paths:
+      - "android/anwarx/**"
+      - "android/settings.gradle.kts"
+      - "vault-crypto.js"
+      - "scripts/test-anwarx-android.mjs"
+      - ".github/workflows/build-anwarx-android.yml"
+  push:
+    branches: [main]
+    paths:
+      - "android/anwarx/**"
+      - "android/settings.gradle.kts"
+      - "vault-crypto.js"
+      - "scripts/test-anwarx-android.mjs"
+      - ".github/workflows/build-anwarx-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anwarx-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check android/anwarx/src/main/assets/anwarx.js
+          node --check vault-crypto.js
+
+      - name: Verify portable document compatibility and cryptography
+        run: node scripts/test-anwarx-android.mjs
+
+      - name: Build standalone AnouarX APK
+        run: gradle -p android :anwarx:assembleDebug
+
+      - name: Upload AnouarX APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anouarx-android-debug-apk
+          path: android/anwarx/build/outputs/apk/debug/anwarx-debug.apk
+          if-no-files-found: error
+          retention-days: 14
