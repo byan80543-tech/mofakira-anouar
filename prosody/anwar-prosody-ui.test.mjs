@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pairHemistichLines } from "./anwar-poem-input.js";
+import { scanHemistich } from "./anwar-prosody-scanner.js";
+import { buildLetterScansion } from "./anwar-prosody-letter-learning.js";
 // Regression tests cover the consented human-voice playback flow.
 
 const root = new URL("./", import.meta.url);
@@ -262,6 +264,16 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.match(ui, /mirrorTrack\(liveSadrTrack, prosodyFocusSadrTrack\)/u);
 });
 
+test("live letter stream expands a non-tanween shadda into two aligned cells", () => {
+  const analysis = scanHemistich("بَّ", { pauseAtEnd: false });
+  const tokens = buildLetterScansion(analysis).words[0].tokens;
+  assert.equal(analysis.normalized, "بْبَ");
+  assert.deepEqual(tokens.map(token => [token.text, token.bits]), [
+    ["بْ", "0"],
+    ["بَ", "1"]
+  ]);
+});
+
 test("legacy paired-column input helper still joins an extra continuation without loss", () => {
   const paired = pairHemistichLines(
     "أَنَا أَفْضَلُ الشُّعَرَاءِ أَعْتَرِفُ",
@@ -478,16 +490,16 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-madda-alif"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-madda-alif"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-general-shadda"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-general-shadda"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"));
-  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-madda-alif"));
-  assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-madda-alif"));
+  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-general-shadda"));
+  assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(/anwar-shell-2026-12-13-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261213-madda-alif"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-madda-alif"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261213-general-shadda"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"));
