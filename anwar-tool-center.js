@@ -76,6 +76,7 @@
   {id:'palette',name:'مولّد لوحة ألوان',category:'design',icon:'palette',description:'أنشئ لوحة ألوان متناسقة قابلة للنسخ.',mode:'custom'},
   {id:'draw',name:'لوحة رسم',category:'design',icon:'image',description:'ارسم باللمس أو الفأرة واحفظ PNG.',mode:'custom'},
   {id:'export-text',name:'تصدير النص TXT',category:'files',icon:'download',description:'نزّل نص العمل الحالي في ملف مستقل.',mode:'custom'},
+  {id:'export-anwarx',name:'تصدير إلى AnouarX',category:'files',icon:'download',description:'نزّل العمل الحالي مشفرًا مع تنسيقه وجداوله لفتحه في تطبيق AnouarX.',mode:'custom'},
 
   {id:'normal-paragraph',name:'نص عادي',category:'writing',icon:'text',description:'أعد الفقرة إلى نمط النص الأساسي.',mode:'command',command:'formatBlock',value:'P'},
   {id:'heading-one',name:'عنوان رئيسي',category:'documents',icon:'heading',description:'طبّق مستوى العنوان الرئيسي على الفقرة المحددة.',mode:'command',command:'formatBlock',value:'H1'},
@@ -714,6 +715,13 @@
   if(tool.mode==='insert'){insertTemplate(id);return}
   if(tool.mode==='text'){if(center.hidden)openCenter();showTextTool(tool);return}
   if(id==='export-text'){saveTextFile();return}
+  if(id==='export-anwarx'){
+   closeCenter();
+   const exporter=root.AnouarXExport;
+   if(exporter&&typeof exporter.exportCurrentDocument==='function')exporter.exportCurrentDocument();
+   else toast('أداة تصدير AnouarX غير متاحة الآن. حدّث المفكرة ثم أعد المحاولة.',5000);
+   return;
+  }
   if(tool.mode==='custom'&&center.hidden)openCenter();
   switch(id){
    case 'format-panel':showFormatPanel();break;
