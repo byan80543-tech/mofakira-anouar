@@ -569,7 +569,7 @@ function traceForEnding(baseTrace, ending) {
 
   if (ending.mode === "ishba" && finalUnit.reason === "sukun") {
     // Qafiya release reading: a final rawi returned with sukūn is read as
-    // kasra plus its unwritten release yā' (e.g. دَهْقَانِي), without altering
+    // kasra plus its unwritten release yā' (e.g. دِهْقَانِي), without altering
     // the poet's written text or the ordinary connected/pause reading.
     finalUnit.bit = "1";
     finalUnit.reason = "short-vowel";
