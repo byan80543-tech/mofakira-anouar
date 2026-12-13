@@ -1,4 +1,4 @@
-package com.anwar.anwarx;
+package com.anwar.anouarx;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -296,8 +296,8 @@ public final class MainActivity extends Activity {
         String fileName = preferredName == null ? "AnouarX-document" : preferredName;
         fileName = fileName.replaceAll("[^\\p{L}\\p{N}._-]", "-");
         if (fileName.length() > 70) fileName = fileName.substring(0, 70);
-        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".anwarx")) {
-            fileName += ".anwarx";
+        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".anouarx")) {
+            fileName += ".anouarx";
         }
 
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -323,7 +323,7 @@ public final class MainActivity extends Activity {
             webView.evaluateJavascript(
                     "window.AnouarX && window.AnouarX.receiveImportedFile(" + quoted + ");", null);
         } catch (Exception error) {
-            notifyPage("تعذّر قراءة الملف. اختر وثيقة .anwarx سليمة ثم أعد المحاولة.");
+            notifyPage("تعذّر قراءة الملف. اختر وثيقة .anouarx سليمة ثم أعد المحاولة.");
         }
     }
 
