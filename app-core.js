@@ -521,6 +521,24 @@ async function persistVaultSnapshot(plaintext,options={}){
  }
  return mainEnvelope;
 }
+async function createAnouarXDocumentEnvelope(payload){
+ if(!vaultUnlocked||!vaultKey||!vaultTemplate||!vaultReady){
+  throw new Error('افتح درع أنوار وتحقق من المفكرة أولًا قبل تصدير العمل.');
+ }
+ if(!payload||typeof payload!=='object'||Array.isArray(payload)||
+    payload.format!=='anouarx-document-content'||payload.version!==1||
+    typeof payload.title!=='string'||typeof payload.text!=='string'){
+  throw new Error('بيانات وثيقة AnouarX غير صالحة.');
+ }
+ const plaintext=JSON.stringify(payload);
+ const envelope=await AnwarVaultCrypto.encryptWithKey(vaultKey,vaultTemplate,plaintext);
+ const verified=await AnwarVaultCrypto.decryptWithKey(vaultKey,envelope);
+ if(verified!==plaintext)throw new Error('تعذّر التحقق من ملف AnouarX بعد التشفير؛ لم يُنزّل أي ملف.');
+ return envelope;
+}
+globalThis.AnwarVaultDocumentExport=Object.freeze({
+ createEnvelope:createAnouarXDocumentEnvelope
+});
 function syncVaultLockButton(){
  const button=$('vaultLockBtn');
  if(!button)return;
