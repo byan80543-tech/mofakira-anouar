@@ -31,7 +31,7 @@ assert.ok(html.includes('id="bkp"')&&html.includes('id="restoreRescueBtn"'),'the
 assert.ok(html.includes('id="pdf"')&&html.includes('id="createBook"'),'the existing individual and grouped PDF export controls remain available');
 assert.ok(worker.includes("'./works-pdf-export.css?v=20261213-1'")&&worker.includes("'./app-core.js?v=20261213-55'"),'the offline shell contains the updated PDF export assets');
 assert.ok(!worker.includes("anwarx-export.js?v=")&&!worker.includes("anwarx-export.css?v="),'the offline shell no longer precaches the retired toolbar exporter');
-assert.ok(worker.includes('anwar-shell-2026-12-13-v615'),'the offline app shell cache is refreshed for the PDF export');
+assert.ok(worker.includes('anwar-shell-2026-12-13-v616'),'the offline app shell cache is refreshed for the PDF export');
 assert.ok(freshness.includes("'works-pdf-export.css'"),'asset freshness checks cover the replacement toolbar style');
 
 
