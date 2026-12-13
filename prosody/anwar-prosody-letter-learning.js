@@ -237,7 +237,7 @@ function takeClusterUnits(cluster, units, cursor) {
     }
   }
   const ishbaExtension = units[nextCursor];
-  if (ishbaExtension?.letter === cluster.letter
+  if (ishbaExtension?.baseLetter === cluster.letter
       && ishbaExtension.reason === "ishba-extension") {
     taken.push(ishbaExtension);
     nextCursor += 1;
@@ -426,7 +426,9 @@ export function buildLetterScansion(hemistichAnalysis) {
           }];
         }
 
-        const phoneticBits = match.units.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
+        const ishbaUnit = match.units.find(unit => unit.reason === "ishba-extension");
+        const letterUnits = match.units.filter(unit => unit.reason !== "ishba-extension");
+        const phoneticBits = letterUnits.map(unit => unit.bit).filter(bit => bit === "0" || bit === "1").join("");
         const shadda = cluster.marks.includes("\u0651");
         const tanweenMark = cluster.marks.find(mark => TANWEEN_MARKS.has(mark));
         // The tanween vowel belongs to the written consonant. Its nūn is a
@@ -434,12 +436,9 @@ export function buildLetterScansion(hemistichAnalysis) {
         const tanweenNunUnit = tanweenMark && units[cursor]?.reason === "tanween-nun"
           ? units[cursor++]
           : null;
-        const hasIshbaExtension = match.units.some(unit => unit.reason === "ishba-extension");
         const bits = shadda && !tanweenMark && phoneticBits === "01"
           ? "10"
-          : hasIshbaExtension && phoneticBits === "10"
-            ? "01"
-            : phoneticBits;
+          : phoneticBits;
         const displayText = tanweenMark
           ? (() => {
             const displayMarks = cluster.marks.map(mark => mark === tanweenMark ? TANWEEN_VOWELS.get(mark) : mark);
@@ -456,10 +455,17 @@ export function buildLetterScansion(hemistichAnalysis) {
           letter: cluster.letter,
           bits: bits || "؟",
           state: bits ? "mapped" : "unresolved",
-          note: describeBits(bits, match.units)
+          note: describeBits(bits, letterUnits)
         };
-        if (!tanweenNunUnit) return [letterToken];
-        return [
+        const extensionToken = ishbaUnit ? {
+          text: ishbaUnit.letter,
+          letter: ishbaUnit.letter,
+          bits: ishbaUnit.bit === "0" ? "0" : "؟",
+          state: ishbaUnit.bit === "0" ? "mapped" : "unresolved",
+          note: "حرف الإطلاق المسموع المقدّر بعد الروي؛ غير مكتوب في الرسم"
+        } : null;
+        if (!tanweenNunUnit) return extensionToken ? [letterToken, extensionToken] : [letterToken];
+        const tokens = [
           letterToken,
           {
             text: "نْ",
@@ -469,6 +475,8 @@ export function buildLetterScansion(hemistichAnalysis) {
             note: "نون التنوين ساكنة"
           }
         ];
+        if (extensionToken) tokens.push(extensionToken);
+        return tokens;
       });
 
       return { text: word, tokens };

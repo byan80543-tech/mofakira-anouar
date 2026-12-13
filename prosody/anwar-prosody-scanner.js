@@ -201,9 +201,9 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   const bits = [];
   const trace = [];
   const events = [];
-  const emit = (bit, letter, reason) => {
+  const emit = (bit, letter, reason, extra = {}) => {
     bits.push(bit);
-    trace.push({ bit, letter, reason, wordIndex });
+    trace.push({ bit, letter, reason, wordIndex, ...extra });
   };
 
   if (prefixIndex >= 0) {
@@ -261,7 +261,7 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
   const inferredGenitive = prefixIsLām
     || ["من", "إلى", "الى", "في", "على", "عن", "لدى", "حتى"].includes(previous);
   if (haaVowel) {
-    emit("1", "ه", "allah-haa-vowel");
+    emit("1", "ه", "allah-haa-vowel", { vowel: haaVowel });
   } else if (haaSukun) {
     emit("0", "ه", "sukun");
   } else if (hasFinalWaw) {
@@ -270,7 +270,7 @@ function scanAllahLexeme(clusters, wordIndex, isFirstWord, previousWord, options
     // or a pronounced consonantal closure after the moving hāʾ.
     emit("1", "ه", "allah-haa-before-waw");
   } else if (inferredGenitive || afterVocative) {
-    emit("1", "ه", "allah-haa-contextual-vowel");
+    emit("1", "ه", "allah-haa-contextual-vowel", { vowel: inferredGenitive ? "\u0650" : "\u064F" });
     events.push({
       type: "allah-case-vowel-context",
       wordIndex,
@@ -352,7 +352,7 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
       trace.push({ bit: "0", letter: "ن", reason: "tanween-nun", wordIndex });
     } else if (prefixVowel) {
       bits.push("1");
-      trace.push({ bit: "1", letter: prefix.letter, reason: "short-vowel", wordIndex });
+      trace.push({ bit: "1", letter: prefix.letter, reason: "short-vowel", wordIndex, vowel: prefixVowel });
     } else if (prefix.marks.includes("\u0652")) {
       bits.push("0");
       trace.push({ bit: "0", letter: prefix.letter, reason: "sukun", wordIndex });
@@ -489,7 +489,7 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
 
     if (vowel) {
       bits.push("1");
-      trace.push({ bit: "1", letter, reason: "short-vowel", wordIndex });
+      trace.push({ bit: "1", letter, reason: "short-vowel", wordIndex, vowel });
       if (hasDaggerAlif && vowel === "\u064E") {
         bits.push("0");
         trace.push({ bit: "0", letter: "ا", reason: explicitDaggerAlif ? "dagger-alif" : "inferred-dagger-alif", wordIndex });
@@ -542,6 +542,26 @@ function scanWord(word, wordIndex, isFirstWord, previousWord, options, issues) {
   return { bits, trace, events };
 }
 
+function qafiyaIthlaqLetter(vowel) {
+  if (vowel === "\u064E") return "ا";
+  if (vowel === "\u064F") return "و";
+  if (vowel === "\u0650") return "ي";
+  return null;
+}
+
+function appendIshbaExtension(trace, rawiUnit) {
+  const letter = qafiyaIthlaqLetter(rawiUnit.vowel);
+  if (!letter) return;
+  trace.push({
+    bit: "0",
+    letter,
+    reason: "ishba-extension",
+    baseLetter: rawiUnit.letter,
+    vowel: rawiUnit.vowel,
+    wordIndex: rawiUnit.wordIndex
+  });
+}
+
 function traceForEnding(baseTrace, ending) {
   const trace = baseTrace.map(unit => ({ ...unit }));
   const finalUnit = trace.at(-1);
@@ -552,25 +572,13 @@ function traceForEnding(baseTrace, ending) {
       finalUnit.bit = "1";
       finalUnit.reason = "short-vowel";
     }
-    if (ending.mode === "ishba") {
-      trace.push({
-        bit: "0",
-        letter: finalUnit.letter,
-        reason: "ishba-extension",
-        wordIndex: finalUnit.wordIndex
-      });
-    }
+    if (ending.mode === "ishba") appendIshbaExtension(trace, finalUnit);
   } else if (finalUnit.reason === "short-vowel") {
     if (ending.mode === "pause") {
       finalUnit.bit = "0";
       finalUnit.reason = "pause-sukun";
     } else if (ending.mode === "ishba") {
-      trace.push({
-        bit: "0",
-        letter: finalUnit.letter,
-        reason: "ishba-extension",
-        wordIndex: finalUnit.wordIndex
-      });
+      appendIshbaExtension(trace, finalUnit);
     }
   }
   return trace;

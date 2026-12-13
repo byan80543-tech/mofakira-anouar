@@ -60,16 +60,44 @@ test("all three tanween marks render a moving vowel then a separate sakin nun", 
   assert.deepEqual(tokens.map(token => token.state), Array(6).fill("mapped"));
 });
 
-test("the chosen ishba reading maps its final 10 onto the final written letter", () => {
+test("the chosen ishba reading keeps the written rawi moving and shows its release letter separately", () => {
   const analysis = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
   const ishba = analysis.readings.find(reading => reading.mode === "ishba");
   const tokens = buildLetterScansion({ ...analysis, trace: ishba.trace })
     .words.flatMap(word => word.tokens);
-  const finalLetter = tokens.at(-1);
+  const rawi = tokens.at(-2);
+  const release = tokens.at(-1);
 
-  assert.equal(finalLetter.text, "رُ");
-  assert.equal(finalLetter.bits, "01");
-  assert.match(finalLetter.note, /إشباع حركة الروي.*ترتيب العرض العربي/u);
+  assert.equal(rawi.text, "رُ");
+  assert.equal(rawi.bits, "1");
+  assert.equal(release.text, "و");
+  assert.equal(release.bits, "0");
+  assert.match(release.note, /حرف الإطلاق المسموع المقدّر بعد الروي/u);
+});
+
+test("qafiya letter cells show the matching inferred release letter for fatha, damma, and kasra", () => {
+  const cases = [
+    ["دِهْقَانِ", "نِ", "ي"],
+    ["قَلَمُ", "مُ", "و"],
+    ["قَلَمَ", "مَ", "ا"]
+  ];
+
+  for (const [source, rawiText, releaseLetter] of cases) {
+    const analysis = scanHemistich(source);
+    const ishba = analysis.readings.find(reading => reading.mode === "ishba");
+    const tokens = buildLetterScansion({ ...analysis, trace: ishba.trace })
+      .words.flatMap(word => word.tokens);
+    const rawi = tokens.at(-2);
+    const release = tokens.at(-1);
+
+    assert.equal(rawi.text, rawiText, source);
+    assert.equal(rawi.bits, "1", source);
+    assert.equal(rawi.state, "mapped", source);
+    assert.equal(release.text, releaseLetter, source);
+    assert.equal(release.bits, "0", source);
+    assert.equal(release.state, "mapped", source);
+    assert.match(release.note, /غير مكتوب في الرسم/u, source);
+  }
 });
 
 test("silent plural alif remains visible in spelling but adds no symbol", () => {
@@ -157,9 +185,12 @@ test("the supplied Tawil verse shows the final letter's isha pair in Arabic disp
     assert.ok(ishba, side + ": expected an isha reading");
     const tokens = buildLetterScansion({ ...analysis, trace: ishba.trace })
       .words.flatMap(word => word.tokens);
-    const finalLetter = tokens.at(-1);
-    assert.equal(finalLetter.text, "لِ", side);
-    assert.equal(finalLetter.bits, "01", side);
+    const rawi = tokens.at(-2);
+    const release = tokens.at(-1);
+    assert.equal(rawi.text, "لِ", side);
+    assert.equal(rawi.bits, "1", side);
+    assert.equal(release.text, "ي", side);
+    assert.equal(release.bits, "0", side);
   }
 });
 
