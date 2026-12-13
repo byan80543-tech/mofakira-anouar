@@ -42,7 +42,7 @@ assert.match(activity, /createPrintDocumentAdapter/);
 assert.match(activity, /MediaSize\.ISO_A4/);
 assert.match(activity, /printDocument\(\)/);
 assert.match(html, /id="chooseFileButton"/);
-assert.match(html, /مجلد «التنزيلات»/, "the viewer explains how to open a downloaded document");
+assert.ok(html.includes("اضغط عليه من «التنزيلات»"), "the viewer explains that a downloaded AnouarX file opens directly from Downloads");
 assert.ok(html.includes(".anouarx"));
 assert.ok(html.includes(".anwarx"), "the viewer continues to explain support for old files");
 assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
