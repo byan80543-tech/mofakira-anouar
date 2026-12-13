@@ -182,7 +182,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-ui.js',
  './prosody/anwar-prosody-ui.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-letter-learning.js',
- './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
+ './prosody/anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-voices.js',
  './prosody/anwar-poem-input.js',
  './prosody/anwar-poem-text.js',
