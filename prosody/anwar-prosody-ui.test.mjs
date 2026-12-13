@@ -140,18 +140,18 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
 });
 
-test("small prosody symbols open an accessible enlarged focus view without changing their frame geometry", async () => {
+test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const game = await readFile(new URL("anwar-prosody-quiz.js", root), "utf8");
-  assert.match(game, /function prepareGameSymbolFocus\(\)/u);
-  assert.match(game, /new MutationObserver\(prepareGameSymbolFocus\)/u);
-  assert.match(game, /symbolFocus\.open\(cell\)/u);
-  assert.match(game, /aria-modal/iu);
-  assert.doesNotMatch(game, /event\.stopPropagation\(\)/u);
-  assert.match(game, /if \(cell\.closest\("\.matrix-answer-key"\)\) return/u);
+  assert.match(ui, /function installMeterLibrarySymbolFocus\(grid\)/u);
+  assert.match(ui, /\.meter-tile \.prosody-game-symbol/u);
+  assert.match(ui, /grid\.addEventListener\("click"/u);
+  assert.match(ui, /grid\.addEventListener\("keydown"/u);
+  assert.match(game, /function renderPartPattern/u);
+  assert.doesNotMatch(game, /prosody-symbol-focus|prepareGameSymbolFocus|symbolFocus\.open/u);
   assert.match(html, /\.prosody-symbol-focus-layer\{position:fixed;inset:0/u);
   assert.match(html, /\.prosody-symbol-focus-glyph\{[^}]*width:104px;height:104px/u);
-  assert.match(game, /cell\.closest\("\.matrix-answer-key"\)/u);
   assert.match(html, /\.prosody-game-groups\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
   assert.match(html, /@media\(max-width:600px\)\{\.prosody-game-groups\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(html, /\.prosody-game-activities\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,132px\),1fr\)\)/u);
@@ -355,7 +355,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v598"))
+  assert.ok(worker.includes("anwar-shell-2026-12-13-v599"))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -407,13 +407,12 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(sw.includes("anwar-shell-2026-12-12-v598"));
+  assert.ok(sw.includes("anwar-shell-2026-12-13-v599"));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261212-meter-identify'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261212-grouped-game-stations-focus-symbols'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261213-game-symbols-no-focus'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-glossary.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-game-atlas.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-jigsaw.js'"));
@@ -479,13 +478,13 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261212-live-tashkeel-preview"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("anwar-shell-2026-12-12-v598"));
+  assert.ok(worker.includes("anwar-shell-2026-12-13-v599"));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));

@@ -138,7 +138,7 @@
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-12-v598';
+const CACHE_NAME='anwar-shell-2026-12-13-v599';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -150,8 +150,7 @@ const SHELL_ASSETS=[
  './anwar-tool-center.js?v=20261207-4',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261212-meter-identify',
- './prosody/anwar-prosody-quiz.js?v=20261212-grouped-game-stations-focus-symbols',
+ './prosody/anwar-prosody-quiz.js?v=20261213-game-symbols-no-focus',
  './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
  './prosody/anwar-prosody-symbols.js',
@@ -175,7 +174,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261212-live-tashkeel-preview',
+ './prosody/anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-voices.js',

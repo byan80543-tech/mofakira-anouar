@@ -271,6 +271,94 @@ function element(tag, className = "", text) {
   return node;
 }
 
+function installMeterLibrarySymbolFocus(grid) {
+  if (!grid || grid.dataset.symbolFocusReady === "true") return;
+  grid.dataset.symbolFocusReady = "true";
+
+  const layer = element("div", "prosody-symbol-focus-layer");
+  layer.hidden = true;
+  const dialog = element("section", "prosody-symbol-focus-card");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", "prosody-symbol-focus-title");
+
+  const heading = element("div", "prosody-symbol-focus-heading");
+  const title = element("strong", "", "معاينة مكبّرة للرمز");
+  title.id = "prosody-symbol-focus-title";
+  const close = element("button", "prosody-symbol-focus-close", "إغلاق");
+  close.type = "button";
+  close.setAttribute("aria-label", "إغلاق معاينة الرمز");
+  const glyph = element("span", "prosody-symbol-focus-glyph", "؟");
+  glyph.setAttribute("aria-hidden", "true");
+  const meaning = element("strong", "prosody-symbol-focus-meaning", "رمز غير محسوم");
+  const note = element("p", "prosody-symbol-focus-note", "اضغط على الرمز لقراءته بحجم أوضح.");
+
+  heading.append(title, close);
+  dialog.append(heading, glyph, meaning, note);
+  layer.append(dialog);
+  document.body.append(layer);
+
+  let returnFocus = null;
+  const closeDialog = () => {
+    layer.hidden = true;
+    if (returnFocus?.isConnected) {
+      try { returnFocus.focus({ preventScroll: true }); } catch { returnFocus.focus(); }
+    }
+    returnFocus = null;
+  };
+  const openDialog = cell => {
+    const symbol = String(cell.textContent || "").trim();
+    returnFocus = cell;
+    glyph.textContent = symbol || "؟";
+    glyph.className = "prosody-symbol-focus-glyph " +
+      (symbol === "/" ? "is-moving" : symbol === "0" ? "is-still" : "is-unknown");
+    meaning.textContent = symbol === "/" ? "حرف متحرك ( / )"
+      : symbol === "0" ? "حرف ساكن ( 0 )" : "رمز غير محسوم ( ؟ )";
+    note.textContent = symbol === "/"
+      ? "يمثل الحرف الذي يحمل حركة قصيرة: فتحة أو ضمة أو كسرة."
+      : symbol === "0"
+        ? "يمثل الحرف الساكن، ويدخل كذلك في مواضع حروف المد عند التقطيع."
+        : "لم يكتمل تحديد الرمز في هذا الموضع.";
+    layer.hidden = false;
+    close.focus();
+  };
+
+  close.addEventListener("click", closeDialog);
+  layer.addEventListener("click", event => {
+    if (event.target === layer) closeDialog();
+  });
+  document.addEventListener("keydown", event => {
+    if (!layer.hidden && event.key === "Escape") {
+      event.preventDefault();
+      closeDialog();
+    }
+  });
+
+  // The preview is deliberately scoped to the sixteen-meter reference library.
+  // Game symbols remain ordinary, immediate interaction targets.
+  for (const cell of grid.querySelectorAll(".meter-tile .prosody-game-symbol")) {
+    cell.tabIndex = 0;
+    cell.setAttribute("role", "button");
+    const symbol = String(cell.textContent || "").trim();
+    const name = symbol === "/" ? "متحرك" : symbol === "0" ? "ساكن" : "رمز غير محسوم";
+    cell.setAttribute("aria-label", name + "؛ اضغط لتكبير الرمز");
+    cell.title = "اضغط لتكبير الرمز";
+  }
+
+  grid.addEventListener("click", event => {
+    const cell = event.target.closest?.(".meter-tile .prosody-game-symbol");
+    if (!cell || !grid.contains(cell)) return;
+    openDialog(cell);
+  });
+  grid.addEventListener("keydown", event => {
+    const cell = event.target.closest?.(".meter-tile .prosody-game-symbol");
+    if (!cell || !grid.contains(cell) || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    openDialog(cell);
+  });
+}
+
+
 
 function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, side = null) {
   if (!container) return;
@@ -718,6 +806,8 @@ function renderMeterLibrary() {
     copy.append(renderMeterVoiceImport(meter, play));
     grid.append(tile);
   }
+
+  installMeterLibrarySymbolFocus(grid);
 
   search.addEventListener("input", () => {
     const query = search.value.trim().toLocaleLowerCase("ar");
