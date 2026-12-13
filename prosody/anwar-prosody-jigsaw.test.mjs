@@ -17,6 +17,23 @@ test("manual jigsaw symbol scaling changes only by a bounded tenth", () => {
   assert.equal(stepJigsawSymbolScale(Number.NaN, -1), 0.9);
 });
 
+test("automatic symbol fitting is limited to the Kamil jigsaw answer frame", async () => {
+  const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.ok(source.includes('if (level.key === "kamil")'));
+  assert.ok(source.includes('symbolRow.dataset.autoFit = "true"'));
+  assert.ok(source.includes('symbolRow.dataset.symbolCount = String(symbolCount)'));
+  assert.ok(source.includes('symbolRow.style.setProperty("--jigsaw-symbol-count", String(Math.max(1, symbolCount)))'));
+  const fitBlock = html.slice(html.indexOf("/* تجربة محصورة في أحجية بحر الكامل"));
+  assert.ok(fitBlock.includes('.jigsaw-card[data-level-key="kamil"]'));
+  assert.ok(fitBlock.includes("container-type:inline-size"));
+  assert.ok(fitBlock.includes("100cqi"));
+  assert.ok(fitBlock.includes("var(--jigsaw-symbol-count,1)"));
+  assert.ok(fitBlock.includes("overflow:hidden"));
+  assert.ok(fitBlock.includes(".jigsaw-answer-pattern"));
+  assert.doesNotMatch(fitBlock, /\.jigsaw-piece-main|\.jigsaw-museum|\.jigsaw-card\[data-level-key="(?:tawil|basit|rajaz|ramal|wafir)"/u);
+});
+
 test("numeric jigsaw patterns preserve canonical order for the shared RTL symbol row", () => {
   const canonical = "1010110";
   assert.equal(formatJigsawPatternForArabic(canonical), "1010110");
