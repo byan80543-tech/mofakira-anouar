@@ -13,8 +13,9 @@ function tokensFor(text) {
 
 test("letter scansion maps sukun, all short vowels, shadda and tanween from scanner trace", () => {
   const tokens = tokensFor("بْ بَ بُ بِ بَّ بٌ");
-  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "10", "1", "0"]);
-  assert.deepEqual(tokens.map(token => token.state), Array(7).fill("mapped"));
+  assert.deepEqual(tokens.map(token => token.bits), ["0", "1", "1", "1", "0", "1", "1", "0"]);
+  assert.deepEqual(tokens.map(token => token.text), ["بْ", "بَ", "بُ", "بِ", "بْ", "بَ", "بُ", "نْ"]);
+  assert.deepEqual(tokens.map(token => token.state), Array(8).fill("mapped"));
 });
 
 test("letter lesson legend uses the requested symbols and phonetic labels", () => {
@@ -23,9 +24,8 @@ test("letter lesson legend uses the requested symbols and phonetic labels", () =
     ["1", "بَ", "متحرك"],
     ["1", "بُ", "متحرك"],
     ["1", "بِ", "متحرك"],
-    ["10", "بَّ", "ساكن ومتحرك"],
-    ["10", "بُّ", "ساكن ومتحرك"],
-    ["10", "بِّ", "ساكن ومتحرك"],
+    ["0", "بْ", "أول الشدة: ساكن"],
+    ["1", "بَ", "ثاني الشدة: متحرك"],
     ["1", "بَ (تنوين فتح)", "حركة التنوين"],
     ["1", "بُ (تنوين ضم)", "حركة التنوين"],
     ["1", "بِ (تنوين كسر)", "حركة التنوين"],
@@ -35,6 +35,14 @@ test("letter lesson legend uses the requested symbols and phonetic labels", () =
     ["0", "ا", "ساكن"],
     ["1", "أ", "متحرك"],
     ["010", "بْ بُ نْ", "ساكن ثم متحرك ثم نون ساكنة"]
+  ]);
+});
+
+test("ordinary non-tanween shadda is displayed as two separate letter cells", () => {
+  const tokens = tokensFor("مُعَلِّمُ").filter(token => token.letter === "ل");
+  assert.deepEqual(tokens.map(token => [token.text, token.bits]), [
+    ["لْ", "0"],
+    ["لِ", "1"]
   ]);
 });
 
@@ -108,12 +116,15 @@ test("prefixed solar article omits its wasl alif and solar lam cleanly", () => {
   const tokens = tokensFor("وَالشَّمْسُ");
   const alif = tokens.find(token => token.letter === "ا");
   const lam = tokens.find(token => token.letter === "ل");
-  const sheen = tokens.find(token => token.letter === "ش");
+  const sheens = tokens.filter(token => token.letter === "ش");
   assert.equal(alif.state, "silent");
   assert.equal(alif.bits, "");
   assert.equal(lam.state, "silent");
   assert.equal(lam.bits, "");
-  assert.equal(sheen.bits, "10");
+  assert.deepEqual(sheens.map(token => [token.text, token.bits]), [
+    ["شْ", "0"],
+    ["شَ", "1"]
+  ]);
 });
 
 test("the long alif-maqsura carrier receives a sakin symbol", () => {
