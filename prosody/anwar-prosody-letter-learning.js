@@ -492,5 +492,5 @@ export const LETTER_SCANSION_EXAMPLES = Object.freeze([
   { bits: "0", glyph: "ى", label: "ساكن" },
   { bits: "0", glyph: "ا", label: "ساكن" },
   { bits: "1", glyph: "أ", label: "متحرك" },
-  { bits: "01", glyph: "بُّ (مع التنوين)", label: "ساكن ومتحرك" }
+  { bits: "010", glyph: "بْ بُ نْ", label: "ساكن ثم متحرك ثم نون ساكنة" }
 ]);
