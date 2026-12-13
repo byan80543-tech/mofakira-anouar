@@ -536,8 +536,27 @@ async function createAnouarXDocumentEnvelope(payload){
  if(verified!==plaintext)throw new Error('تعذّر التحقق من ملف AnouarX بعد التشفير؛ لم يُنزّل أي ملف.');
  return envelope;
 }
+function prepareAnouarXSavedWorkHtml(sourceHtml){
+ const container=document.createElement('div');
+ container.innerHTML=String(sourceHtml||'');
+ container.querySelectorAll('.v').forEach(verse=>{
+  const cells=Array.from(verse.children).slice(0,2);
+  if(!cells.length)return;
+  const table=document.createElement('table');
+  table.setAttribute('data-anwar-verse','true');
+  table.setAttribute('dir','rtl');
+  const tbody=document.createElement('tbody'),row=document.createElement('tr');
+  cells.forEach(sourceCell=>{
+   const cell=document.createElement('td');
+   while(sourceCell.firstChild)cell.appendChild(sourceCell.firstChild);
+   row.appendChild(cell);
+  });
+  tbody.appendChild(row);table.appendChild(tbody);verse.replaceWith(table);
+ });
+ return san(container.innerHTML);
+}
 function createAnouarXSavedWorksPayload(){
- if(cur)flushPendingEdit(false);
+ if(cur&&!flushPendingEdit(false))throw new Error('تعذّر تثبيت آخر تعديل قبل تصدير الأعمال؛ لم يتم إنشاء ملف ناقص.');
  const notes=(Array.isArray(S.notes)?S.notes:[]).slice().sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
  if(!notes.length)throw new Error('لا توجد أعمال محفوظة لتصديرها إلى AnouarX بعد.');
  const htmlParts=[],textParts=[];
@@ -545,7 +564,7 @@ function createAnouarXSavedWorksPayload(){
   const title=String(note.title||'عمل بلا عنوان').trim().slice(0,200);
   const type=String(TYPES[note.type]||'عمل');
   const date=fmt(note.ts);
-  const safeHtml=san(note.html||'');
+  const safeHtml=prepareAnouarXSavedWorkHtml(note.html||'');
   const plainNode=document.createElement('div');
   plainNode.innerHTML=safeHtml;
   const body=String(plainNode.innerText||plainNode.textContent||'').replace(/\u00a0/g,' ').trim();
