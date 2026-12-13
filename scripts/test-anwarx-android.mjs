@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { webcrypto } from "node:crypto";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -29,7 +28,7 @@ assert.match(appJs, /textContent/);
 assert.doesNotMatch(appJs, /localStorage|sessionStorage|fetch\s*\(/);
 
 const cryptoSource = read("../vault-crypto.js");
-globalThis.crypto = webcrypto;
+assert.ok(globalThis.crypto && globalThis.crypto.subtle, "Node.js Web Crypto API must be available");
 vm.runInThisContext(cryptoSource, { filename: "vault-crypto.js" });
 const crypto = globalThis.AnwarVaultCrypto;
 assert.ok(crypto, "the canonical AnwarVaultCrypto implementation must load");
