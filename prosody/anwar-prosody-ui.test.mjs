@@ -212,6 +212,21 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes("buildLetterScansion(hemistichAnalysis)"));
   assert.ok(ui.includes("function renderLiveDraft()"));
   assert.ok(ui.includes("async function renderPartialLiveWeight(sequence)"));
+  assert.ok(ui.includes("function preferLiveQafiyaReading(hemistichAnalysis)"));
+  const liveDraftStart = ui.indexOf("function renderLiveDraft()");
+  const liveDraftEnd = ui.indexOf("async function renderPartialLiveWeight(sequence)", liveDraftStart);
+  const liveDraft = ui.slice(liveDraftStart, liveDraftEnd);
+  assert.ok(liveDraft.includes("preferLiveQafiyaReading(") && liveDraft.includes('null, "العجز"'),
+    "live draft preview must select the ishba trace for the ajuz rhyme");
+  assert.doesNotMatch(liveDraft, /preferLiveQafiyaReading\(\s*scanHemistich\(draft\.sadr/u,
+    "the sadr must not receive an automatic rhyme extension");
+  const partialStart = liveDraftEnd;
+  const partialEnd = ui.indexOf("function updateLiveWeightFromReport(report)", partialStart);
+  const partialPreview = ui.slice(partialStart, partialEnd);
+  assert.ok(partialPreview.includes("preferLiveQafiyaReading(") && partialPreview.includes("ajuzText"),
+    "the auto-diacritized preview must use the same qafiya reading");
+  assert.doesNotMatch(partialPreview, /preferLiveQafiyaReading\(\s*scanHemistich\(sadrText/u,
+    "the sadr is left unchanged in the partial preview");
   assert.ok(ui.includes("prepareVersesWithTashkeel([[draft.sadr, draft.ajuz]])"));
   assert.ok(ui.includes("const canUseSuggestion = suggestion?.usedForAnalysis === true"),
     "live preview must only render a complete diacritized candidate");
@@ -490,7 +505,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-qafiya-ithlaq"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-live-qafiya-preview"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-qafiya-ithlaq"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-qafiya-ithlaq"));
