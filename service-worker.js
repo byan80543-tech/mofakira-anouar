@@ -132,6 +132,7 @@
  * v455 rebuilds the shell after the final prosody engine and page wording updates.
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
+/* v621 refreshes the versioned prosody module chain for reliable offline madda-alif scanning. */
 /* v620 refreshes the offline shell after adding عروضية support for madda alif (آ). */
 /* v602 refreshes the offline app shell for the full-width fitted pattern in meter challenge. */
 'use strict';
@@ -146,7 +147,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-13-v620';
+const CACHE_NAME='anwar-shell-2026-12-13-v621';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -173,15 +174,16 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
+ './prosody/anwar-prosody-engine.js?v=20261213-madda-alif',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling',
- './prosody/anwar-prosody-normalization.js?v=20261213-explicit-tanween-spelling',
+ './prosody/anwar-prosody-scanner.js?v=20261213-madda-alif',
+ './prosody/anwar-prosody-normalization.js?v=20261213-madda-alif',
  './prosody/anwar-prosody-foot-vocalization.js',
  './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261213-explicit-tanween-spelling',
+ './prosody/anwar-prosody-ui.js?v=20261213-madda-alif',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-voices.js',
