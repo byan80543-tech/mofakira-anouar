@@ -537,7 +537,8 @@ async function createAnouarXDocumentEnvelope(payload){
  return envelope;
 }
 globalThis.AnwarVaultDocumentExport=Object.freeze({
- createEnvelope:createAnouarXDocumentEnvelope
+ createEnvelope:createAnouarXDocumentEnvelope,
+ getCurrentKind:()=>cur&&['poem','text','idea'].includes(cur.type)?cur.type:'document'
 });
 function syncVaultLockButton(){
  const button=$('vaultLockBtn');

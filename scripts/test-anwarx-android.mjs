@@ -13,11 +13,12 @@ const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
 assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 3") && gradle.includes('versionName = "1.0.2"'));
+assert.ok(gradle.includes("versionCode = 4") && gradle.includes('versionName = "1.0.3"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
 assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX exports must be openable by the Android app");
 assert.match(manifest, /application\/vnd\.anwar\.paper\+json/, "legacy Anwar Paper files remain supported");
+assert.match(manifest, /android:mimeType="application\/json"/, "JSON-classified Downloads files can be opened directly in AnouarX");
 assert.doesNotMatch(manifest, /uses-permission/, "the document viewer needs no Android network or storage permission");
 assert.ok(!activity.includes("http://"), "the Android shell never uses cleartext network URLs");
 assert.ok(activity.includes("https://appassets.androidplatform.net"), "the WebView uses only its local asset origin");
@@ -30,12 +31,21 @@ assert.match(activity, /FLAG_SECURE/, "sensitive documents are excluded from scr
 assert.ok(activity.indexOf("requestSystemDeviceCredential();") < activity.indexOf("initializeDocumentViewer();"),
   "Android device authentication is requested before constructing the document viewer");
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
+assert.ok(activity.includes("Intent.ACTION_VIEW"), "AnouarX can receive a downloaded file directly from Android");
+assert.ok(activity.includes("resolveDisplayName(Uri uri)"));
+assert.ok(activity.includes("OpenableColumns.DISPLAY_NAME"));
+assert.ok(activity.includes("receiveImportedFile(") && activity.includes("quotedName"));
+assert.ok(activity.includes('endsWith(".anouarx")'));
+assert.ok(activity.includes('endsWith(".anwarx")'));
 assert.match(activity, /PrintManager/);
 assert.match(activity, /createPrintDocumentAdapter/);
 assert.match(activity, /MediaSize\.ISO_A4/);
 assert.match(activity, /printDocument\(\)/);
 assert.match(html, /id="chooseFileButton"/);
-assert.match(html, /مجلد «التنزيلات»/, "the viewer explains how to choose a downloaded document");
+assert.ok(html.includes("اضغط عليه من «التنزيلات»"), "the viewer explains that a downloaded AnouarX file opens directly from Downloads");
+assert.ok(html.includes(".anouarx"));
+assert.ok(html.includes(".anwarx"), "the viewer continues to explain support for old files");
+assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
 assert.match(html, /id="printButton"/);
 assert.match(html, /id="paperPage"/);
 assert.match(html, /id="openedContent"/);
@@ -52,6 +62,10 @@ assert.match(css, /\.paper-content table/);
 assert.match(css, /\.paper-watermark/);
 assert.match(appJs, /anouarx-document/);
 assert.match(appJs, /anouarx-document-content/);
+assert.ok(appJs.includes('const FILE_EXTENSION = ".anouarx"'));
+assert.ok(appJs.includes('const LEGACY_FILE_EXTENSION = ".anwarx"'));
+assert.ok(appJs.includes("function receiveImportedFile(base64, sourceName)"));
+assert.match(appJs, /safeSourceName/);
 assert.match(appJs, /LEGACY_CONTENT_FORMAT = "anwar-paper-content"/);
 assert.match(appJs, /LEGACY_DOCUMENT_FORMAT = "anwar-paper-document"/);
 assert.match(activity, /"anouarx-document".equals\(format\)/);
@@ -122,4 +136,4 @@ assert.ok(
   "the outer file does not expose either password"
 );
 
-console.log("PASS: AnouarX system lock, PDF-style viewer, tabular rendering, ownership reveal, print and existing .anwarx compatibility.");
+console.log("PASS: AnouarX direct file opening, .anouarx downloads, legacy .anwarx compatibility, local decryption, PDF-style viewer and print.");

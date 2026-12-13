@@ -21,10 +21,11 @@ assert.ok(html.includes('id="anouarxExportBtn"'),'the writing toolbar has one An
 assert.ok(!html.includes('anwarPaperVaultBtn')&&!html.includes('anwarPaperVaultDialog'),'the old paper-vault entry and dialog are removed from the interface');
 assert.ok(!html.includes('paper-vault.js')&&!html.includes('paper-vault.css'),'the old paper-vault UI assets are no longer loaded');
 assert.ok(html.includes('href="./anwarx-export.css?v=20261213-3"'),'the new export style is cache-versioned');
-assert.ok(html.includes('src="./anwarx-export.js?v=20261213-2"'),'the new export controller is cache-versioned');
-assert.ok(html.includes('تصدير العمل إلى AnouarX (.anwarx)'),'the toolbar button identifies the AnouarX format');
+assert.ok(html.includes('src="./anwarx-export.js?v=20261213-4"'),'the new export controller is cache-versioned');
+assert.ok(html.includes('تصدير العمل إلى AnouarX (.anouarx)'),'the toolbar button identifies the AnouarX format');
 assert.ok(css.includes('#anouarxExportBtn')&&css.includes('@media(max-width:800px)'),'the replacement button is sized for mobile');
 assert.ok(appCore.includes('globalThis.AnwarVaultDocumentExport'),'the core exposes a narrow encrypted-document export function');
+assert.ok(appCore.includes("getCurrentKind:()=>cur&&['poem','text','idea'].includes(cur.type)?cur.type:'document'"),'the export uses the saved work type rather than guessing from HTML markup');
 assert.ok(appCore.includes('!vaultUnlocked||!vaultKey||!vaultTemplate||!vaultReady'),'export requires an unlocked and ready vault');
 assert.ok(appCore.includes('AnwarVaultCrypto.encryptWithKey(vaultKey,vaultTemplate,plaintext)'),'export uses the already unlocked vault key');
 assert.ok(appCore.includes('AnwarVaultCrypto.decryptWithKey(vaultKey,envelope)'),'the export envelope is verified before use');
@@ -33,17 +34,18 @@ assert.ok(exporter.includes('ALLOWED_TAGS')&&exporter.includes('sanitizeRichCont
 assert.ok(exporter.includes('data-anwar-verse')&&exporter.includes("clone.querySelectorAll('.v')"),'poetry صدر/عجز rows are preserved as paired verse cells');
 assert.ok(readerCss.includes('table[data-anwar-verse="true"]'),'AnouarX styles poetry rows as borderless balanced columns');
 assert.ok(exporter.includes('TABLE')&&exporter.includes('MAX_TEXT_CHARACTERS=450000'),'formatted documents and long works are supported');
-assert.ok(exporter.includes("const fileName='AnouarX-'+stamp+'.anwarx'")&&exporter.includes('anchor.download=fileName'),'the export prepares an .anwarx file with a stable filename');
+assert.ok(exporter.includes("const fileName='AnouarX-'+stamp+'.anouarx'")&&exporter.includes('anchor.download=fileName'),'the export prepares an .anouarx file with a stable filename');
+assert.ok(exporter.includes('downloadDocument(payload,envelope,documentKind)'),'the export preserves the saved work kind in AnouarX metadata');
 assert.ok(exporter.includes('anouarx-download-action')&&exporter.includes("action.textContent='تنزيل الملف الآن'"),'the user gets a direct download link after asynchronous encryption');
 assert.ok(exporter.includes('download?20000:5600')&&exporter.includes('root.URL.revokeObjectURL(url)'),'the fallback URL stays available long enough and is eventually revoked');
 assert.ok(!exporter.includes('نُزّل العمل بصيغة .anwarx'),'the UI never claims a download succeeded merely because a click was attempted');
 assert.ok(exporter.includes('AnwarVaultDocumentExport')&&exporter.includes('validateEnvelope'),'the file is encrypted and its envelope is validated');
-assert.ok(exporter.includes('function downloadDocument(payload,envelope)')&&exporter.includes('downloadDocument(payload,envelope)'),'the new AnouarX metadata is passed into the downloadable wrapper');
+assert.ok(exporter.includes('function downloadDocument(payload,envelope,documentKind)')&&exporter.includes('downloadDocument(payload,envelope,documentKind)'),'the saved work kind is passed into the downloadable AnouarX wrapper');
 for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
  assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
 }
-assert.ok(worker.includes("'./anwarx-export.js?v=20261213-2'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
-assert.ok(worker.includes('anwar-shell-2026-12-13-v613'),'the offline shell cache is refreshed for the replacement');
+assert.ok(worker.includes("'./anwarx-export.js?v=20261213-4'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
+assert.ok(worker.includes('anwar-shell-2026-12-13-v616'),'the offline shell cache is refreshed for the replacement');
 assert.ok(freshness.includes("'anwarx-export.js'")&&freshness.includes("'anwarx-export.css'"),'asset freshness checks cover the replacement assets');
 
 await import('../vault-crypto.js');
