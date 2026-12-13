@@ -119,7 +119,7 @@
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
    pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
-  const fileName='AnouarX-'+stamp+'.anwarx';
+  const fileName='AnouarX-'+stamp+'.anouarx';
   // Keep the object URL alive for the visible fallback link. The first
   // programmatic click may be blocked after asynchronous encryption on mobile.
   if(pendingDownloadUrl)root.URL.revokeObjectURL(pendingDownloadUrl);
@@ -153,7 +153,7 @@
    const envelope=await exporter.createEnvelope(payload);
    root.AnwarVaultCrypto.validateEnvelope(envelope);
    const download=downloadDocument(payload,envelope);
-   showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اختر الملف من «التنزيلات» داخل AnouarX.', 'success',download);
+   showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اضغط ملف «.anouarx» من «التنزيلات» ليفتح في تطبيق AnouarX.', 'success',download);
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
