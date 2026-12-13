@@ -132,6 +132,7 @@
  * v455 rebuilds the shell after the final prosody engine and page wording updates.
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
+/* v620 refreshes the offline shell after adding عروضية support for madda alif (آ). */
 /* v602 refreshes the offline app shell for the full-width fitted pattern in meter challenge. */
 'use strict';
 /* v604 rebuilds the offline shell after the explicit Kamil meter-key guard to their answer frame without changing other meters. */
@@ -145,7 +146,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-13-v619';
+const CACHE_NAME='anwar-shell-2026-12-13-v620';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
