@@ -107,7 +107,7 @@
   const wrapper={
    format:FORMAT,version:VERSION,id,
    title:payload.title,
-   kind:['poem','text','idea'].includes(documentKind)?documentKind:(doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"], #pg table[data-anwar-verse="true"]')?'poem':'document'),
+   kind:['poem','text','idea','collection'].includes(documentKind)?documentKind:(doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"], #pg table[data-anwar-verse="true"]')?'poem':'document'),
    createdAt:payload.createdAt,updatedAt:payload.createdAt,
    envelope
   };
@@ -139,26 +139,26 @@
   },10*60*1000);
   return {url,fileName};
  }
- async function exportCurrentDocument(){
+ async function exportAllSavedWorks(){
   const button=$('anouarxExportBtn');
   if(exporting)return;
   exporting=true;
   if(button)button.disabled=true;
   try{
-   const payload=collectCurrentDocument();
    const exporter=root.AnwarVaultDocumentExport;
-   if(!exporter||typeof exporter.createEnvelope!=='function'){
-    throw new Error('خدمة تصدير AnouarX غير جاهزة. تأكد من فتح المفكرة وتحديثها.');
+   if(!exporter||typeof exporter.createAllWorksEnvelope!=='function'){
+    throw new Error('خدمة تجميع أعمال AnouarX غير جاهزة. حدّث المفكرة وافتحها بعد التحقق من الخزنة.');
    }
-   const envelope=await exporter.createEnvelope(payload);
+   const bundle=await exporter.createAllWorksEnvelope();
+   const payload=bundle&&bundle.payload,envelope=bundle&&bundle.envelope;
+   if(!payload||!envelope||!Number.isInteger(bundle.count)||bundle.count<1){
+    throw new Error('لم تكتمل حزمة أعمال AnouarX؛ لم يُنشأ أي ملف.');
+   }
    root.AnwarVaultCrypto.validateEnvelope(envelope);
-   const documentKind=typeof exporter.getCurrentKind==='function'
-    ?exporter.getCurrentKind()
-    :(doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"], #pg table[data-anwar-verse="true"]')?'poem':'document');
-   const download=downloadDocument(payload,envelope,documentKind);
-   showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اضغط ملف «.anouarx» من «التنزيلات» ليفتح في تطبيق AnouarX.', 'success',download);
+   const download=downloadDocument(payload,envelope,'collection');
+   showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
   }catch(error){
-   showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
+   showStatus(error&&error.message?error.message:'تعذّر تجميع الأعمال في AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
    exporting=false;
    if(button)button.disabled=false;
@@ -168,10 +168,10 @@
   const button=$('anouarxExportBtn');
   if(button&&button.dataset.anouarxReady!=='true'){
    button.dataset.anouarxReady='true';
-   button.addEventListener('click',exportCurrentDocument);
+   button.addEventListener('click',exportAllSavedWorks);
   }
  }
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
- root.AnouarXExport=Object.freeze({exportCurrentDocument});
+ root.AnouarXExport=Object.freeze({exportAllSavedWorks,exportCurrentDocument:exportAllSavedWorks});
 })(globalThis);
