@@ -119,7 +119,7 @@
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
    pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
-  const fileName='AnouarX-'+stamp+'.anwarx';
+  const fileName='AnouarX-'+stamp+'.anouarx';
   // Keep the object URL alive for the visible fallback link. The first
   // programmatic click may be blocked after asynchronous encryption on mobile.
   if(pendingDownloadUrl)root.URL.revokeObjectURL(pendingDownloadUrl);
