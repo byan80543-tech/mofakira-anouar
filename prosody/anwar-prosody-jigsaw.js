@@ -462,7 +462,7 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
     return button;
   }
 
-  function makeAnswerCell(values, kind, mode) {
+  function makeAnswerCell(values, kind, mode, levelKey) {
     const sourceParts = Array.isArray(values) ? values : [values];
     // Keep all scansion symbols in one uninterrupted line for the hemistich.
     const parts = kind === "pattern" ? [sourceParts.join("")] : sourceParts;
@@ -481,9 +481,18 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       if (!value) {
         part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
       } else if (kind === "pattern") {
-        part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", {
+        const symbolRow = createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", {
           ariaLabel: "رموز التقطيع"
-        }));
+        });
+        // The first board is the controlled pilot: fit Kamil's continuous
+        // scansion row to its own frame without changing the other fifteen.
+        if (levelKey === "kamil") {
+          const symbolCount = Array.from(value).length;
+          symbolRow.dataset.autoFit = "true";
+          symbolRow.dataset.symbolCount = String(symbolCount);
+          symbolRow.style.setProperty("--jigsaw-symbol-count", String(Math.max(1, symbolCount)));
+        }
+        part.append(symbolRow);
       } else {
         part.textContent = value;
       }
@@ -572,9 +581,9 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
 
       const answers = side.feet.map((_, position) => puzzle.cells[side.start + position]);
       if (kind === "name") {
-        row.append(makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode));
+        row.append(makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode, level.key));
       } else {
-        row.append(makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode));
+        row.append(makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode, level.key));
       }
       return row;
     }

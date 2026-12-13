@@ -166,7 +166,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261213-meter-challenge-pattern-fit/u);
+  assert.match(html, /20261213-kamil-auto-fit/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -188,7 +188,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261213-meter-challenge-pattern-fit/u);
+  assert.match(html, /20261213-kamil-auto-fit/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
@@ -344,7 +344,7 @@ test("شبكة الشاهد تصف نفسها بأنها بناء لقالب ا�
 
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261212-compact-bank-labels"));
+  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit"));
   assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261211-unified-symbol-identity"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);

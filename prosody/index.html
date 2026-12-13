@@ -1209,6 +1209,36 @@
     }
   .jigsaw-card-feedback:empty{display:none}\n  
 
+    /* تجربة محصورة في أحجية بحر الكامل: ملاءمة الرموز لإطار الإجابة بحسب عددها. */
+    .jigsaw-card[data-level-key="kamil"] .jigsaw-answer-pattern .jigsaw-answer-part{
+      overflow:hidden;
+    }
+    .jigsaw-card[data-level-key="kamil"] .jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols[data-auto-fit="true"]{
+      display:flex;
+      flex-flow:row nowrap;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      margin:0;
+      padding:4px 1px;
+      gap:1px;
+      overflow:hidden;
+      container-type:inline-size;
+    }
+    .jigsaw-card[data-level-key="kamil"] .jigsaw-answer-pattern .jigsaw-answer-part>.prosody-game-symbols[data-auto-fit="true"]>.prosody-game-symbol{
+      --jigsaw-fit-symbol-size:clamp(10px,calc((100cqi - ((var(--jigsaw-symbol-count,1) - 1) * 1px)) / var(--jigsaw-symbol-count,1) * var(--jigsaw-symbol-scale,1)),27px);
+      flex:0 0 var(--jigsaw-fit-symbol-size);
+      width:var(--jigsaw-fit-symbol-size);
+      min-width:var(--jigsaw-fit-symbol-size);
+      max-width:27px;
+      height:var(--jigsaw-fit-symbol-size);
+      aspect-ratio:1/1;
+      border-radius:clamp(3px,calc(var(--jigsaw-fit-symbol-size) * .26),7px);
+      font-size:clamp(8px,calc(var(--jigsaw-fit-symbol-size) * .58),.96rem);
+      line-height:1;
+    }
   </style>
 </head>
 <body>
@@ -1336,6 +1366,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261213-kamil-auto-fit"></script>
 </body>
 </html>

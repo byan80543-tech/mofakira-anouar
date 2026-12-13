@@ -17,6 +17,25 @@ test("manual jigsaw symbol scaling changes only by a bounded tenth", () => {
   assert.equal(stepJigsawSymbolScale(Number.NaN, -1), 0.9);
 });
 
+test("automatic symbol fitting is limited to the Kamil jigsaw answer frame", async () => {
+  const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  assert.ok(source.includes('function makeAnswerCell(values, kind, mode, levelKey)'));
+  assert.ok(source.includes('if (levelKey === "kamil")'));
+  assert.ok(source.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode, level.key)'));
+  assert.ok(source.includes('symbolRow.dataset.autoFit = "true"'));
+  assert.ok(source.includes('symbolRow.dataset.symbolCount = String(symbolCount)'));
+  assert.ok(source.includes('symbolRow.style.setProperty("--jigsaw-symbol-count", String(Math.max(1, symbolCount)))'));
+  const fitBlock = html.slice(html.indexOf("/* تجربة محصورة في أحجية بحر الكامل"));
+  assert.ok(fitBlock.includes('.jigsaw-card[data-level-key="kamil"]'));
+  assert.ok(fitBlock.includes("container-type:inline-size"));
+  assert.ok(fitBlock.includes("100cqi"));
+  assert.ok(fitBlock.includes("var(--jigsaw-symbol-count,1)"));
+  assert.ok(fitBlock.includes("overflow:hidden"));
+  assert.ok(fitBlock.includes(".jigsaw-answer-pattern"));
+  assert.doesNotMatch(fitBlock, /\.jigsaw-piece-main|\.jigsaw-museum|\.jigsaw-card\[data-level-key="(?:tawil|basit|rajaz|ramal|wafir)"/u);
+});
+
 test("numeric jigsaw patterns preserve canonical order for the shared RTL symbol row", () => {
   const canonical = "1010110";
   assert.equal(formatJigsawPatternForArabic(canonical), "1010110");
@@ -308,12 +327,12 @@ test("jigsaw uses one-click letter-and-symbol construction and rejects drag-and-
   assert.ok(game.includes("function chooseToken(level, tokenId)"));
   assert.ok(game.includes('classList.add("is-wrong")'));
   assert.ok(game.includes("أحسنت! "));
-  assert.ok(game.includes("function makeAnswerCell(values, kind, mode)"));
+  assert.ok(game.includes("function makeAnswerCell(values, kind, mode, levelKey)"));
   assert.ok(game.includes("cell.letters.push(token.value)"));
   assert.ok(game.includes("cell.symbols.push(expected.rawValue)"));
   assert.ok(game.includes("jigsaw-bank"));
-  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode)'));
-  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.letters.join("")), "name", mode, level.key)'));
+  assert.ok(game.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode, level.key)'));
   assert.doesNotMatch(game, /jigsaw-foot-answer/u);
   assert.ok(!game.includes('addEventListener("pointerdown"'));
   assert.ok(!game.includes('addEventListener("dragstart"'));
