@@ -68,6 +68,8 @@
 .anwar-paper-form input{width:100%;min-height:42px;padding:8px 11px;border:1px solid #d9d3c8;border-radius:8px;background:#fff;color:#1f2933;font:400 14px/1.5 Tahoma,Arial,sans-serif;direction:ltr;text-align:left}
 .anwar-paper-form input:focus-visible{outline:2px solid #b89b62;outline-offset:2px}
 .anwar-paper-form button:disabled{opacity:.65}
+#anwarPaperOpenWithPattern{border-color:#a98a4e;background:#f6f1e5;color:#40586b}
+#anwarPaperOpenWithPattern[hidden]{display:none!important}
 #anwarPaperSelectedFile{margin:0;color:#74808a;font:10px/1.5 Cairo,Tahoma,sans-serif;overflow-wrap:anywhere}
 #anwarPaperVaultStatus{min-height:20px;margin:0;text-align:center;color:#68727b;font:11px/1.7 Cairo,Tahoma,sans-serif}
 #anwarPaperVaultStatus[data-tone=success]{color:#28704b}
