@@ -4,7 +4,7 @@ import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261213-qafiya-ithlaq";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq";
 import { parsePoemText } from "./anwar-poem-text.js";
-import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
+import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js?v=20261213-qafiya-ending-case";
 import {
   PROSODY_VOICE_PRESETS,
   listProsodyVoiceClips,
