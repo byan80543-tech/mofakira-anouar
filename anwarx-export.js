@@ -3,7 +3,7 @@
  'use strict';
  const doc=root.document;
  if(!doc)return;
- const FORMAT='anwar-paper-document';
+ const FORMAT='anouarx-document';
  const CONTENT_FORMAT='anwar-paper-content';
  const VERSION=1;
  const MAX_TEXT_CHARACTERS=450000;
@@ -76,7 +76,7 @@
    ?root.crypto.randomUUID()
    :Array.from(root.crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   const wrapper={
-   format:'anouarx-document',version:VERSION,id,
+   format:FORMAT,version:VERSION,id,
    title:payload.title,
    kind:doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"]')?'poem':'document',
    createdAt:payload.createdAt,updatedAt:payload.createdAt,
