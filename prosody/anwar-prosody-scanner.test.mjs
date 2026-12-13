@@ -86,6 +86,27 @@ test("fully vocalized foot is scanned to its expected binary pattern", () => {
   assert.equal(result.pattern, "1110110");
 });
 
+test("every final tanween is rendered as explicit prosodic nūn, including alif maqṣūra and shadda", () => {
+  const cases = [
+    ["نَدًى", "نَدَنْ"],
+    ["قَلْبٌ", "قَلْبُنْ"],
+    ["يَدًا", "يَدَنْ"],
+    ["كُلًّا", "كُلْلَنْ"],
+    ["صَبْرًا", "صَبْرَنْ"],
+    ["قَلْبًا", "قَلْبَنْ"]
+  ];
+
+  for (const [source, expected] of cases) {
+    const result = scanHemistich(source, { pauseAtEnd: false });
+    assert.equal(result.ready, true, source + ": " + JSON.stringify(result.issues));
+    assert.equal(result.normalized, expected, source);
+    assert.ok(result.trace.some(unit =>
+      unit.reason === "sukun" && unit.letter === "ن"
+    ), source + ": explicit nūn sākinah must be included in the scan");
+  }
+});
+
+
 test("Basit accepts fathatan written after its final alif and pauses on the moving rhyme rawi", () => {
   const line = "يَا أَيُّهَا الْقَلْبُ صَبْراً أَنْتَ إِنْسَانُ";
   const result = scanHemistich(line, { pauseAtEnd: true });
@@ -107,9 +128,11 @@ test("Basit accepts fathatan written after its final alif and pauses on the movi
       && unit.letter === "ا"
       && unit.wordIndex === 1
   ));
-  assert.ok(result.trace.some(unit => unit.reason === "tanween-vowel" && unit.letter === "ر"),
-    "fathatan typed after the alif must attach acoustically to the preceding ra");
-  assert.ok(result.trace.some(unit => unit.reason === "silent-tanween-alif" && unit.letter === "ا"));
+  assert.ok(result.normalized.includes("صَبْرَنْ"),
+    "fathatan and its spelling-only alif are rendered as an explicit phonetic nūn");
+  assert.ok(result.trace.some(unit =>
+    unit.reason === "sukun" && unit.letter === "ن" && unit.wordIndex === 3
+  ), "the written prosodic nūn must be scanned as a sākin consonant");
 
   const darb = identifyMeters(result, { meter: "basit", role: "darb" });
   assert.ok(darb.candidates.some(candidate =>
@@ -121,11 +144,26 @@ test("Basit accepts fathatan written after its final alif and pauses on the movi
   ), "the supplied binary pattern must retain the full Basit cut-darb parse");
 });
 
+
+test("the supplied Antarah verse with tanween on alif maqṣūra remains a valid Kamil verse", () => {
+  const result = analyzeVerse(
+    "وَإِذَا صَحَوْتُ فَمَا أُقَصِّرُ عَنْ نَدًى",
+    "وَكَمَا عَلِمْتِ شَمَائِلِي وَتَكَرُّمِي"
+  );
+  assert.equal(result.sadr.ready, true, JSON.stringify(result.sadr.issues));
+  assert.equal(result.ajuz.ready, true, JSON.stringify(result.ajuz.issues));
+  assert.ok(result.candidates.some(candidate => candidate.key === "kamil"),
+    "the shared hemistichs must retain the full Kamil candidate");
+});
+
 test("shadda is represented as a still consonant followed by the moved consonant", () => {
   const result = scanHemistich("مُدَرِّسٌ", { pauseAtEnd: false });
   assert.equal(result.ready, true);
-  assert.ok(result.trace.some(unit => unit.reason === "shadda-first" && unit.bit === "0"));
-  assert.ok(result.trace.some(unit => unit.reason === "tanween-nun" && unit.bit === "0"));
+  assert.ok(result.normalized.includes("رْرِ"),
+    "shadda in a tanween-ending word is written as two explicit consonants");
+  assert.ok(result.normalized.endsWith("سُنْ"),
+    "dammatan is written as damma followed by an explicit sākin nūn");
+  assert.ok(result.trace.some(unit => unit.reason === "sukun" && unit.letter === "ن"));
 });
 
 test("restores explicit and implicit dagger alif in the fully vocalized word إلهي", () => {
