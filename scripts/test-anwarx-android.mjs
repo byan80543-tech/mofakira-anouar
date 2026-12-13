@@ -12,7 +12,7 @@ const gradle = read("../android/anwarx/build.gradle.kts");
 const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
-assert.match(gradle, /applicationId = "com\\.anwar\\.anwarx"/);
+assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
 assert.doesNotMatch(manifest, /uses-permission/, "the document viewer needs no Android network or storage permission");
