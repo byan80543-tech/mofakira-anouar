@@ -16,6 +16,12 @@ test("expands madda alif inside a word without changing surrounding letters", ()
   assert.equal(result.changes[0].normalized, "أَاثار");
 });
 
+test("expands ordinary shadda into an explicit sakin letter followed by its moved duplicate", () => {
+  const result = preprocessProsodyExceptions("بَّ مُعَلِّمُ الشَّمْسُ");
+  assert.equal(result.text, "بْبَ مُعَلْلِمُ الشْشَمْسُ");
+  assert.equal(result.changes.filter(change => change.id === "shadda-phonetic-spelling").length, 3);
+});
+
 test("does not rewrite ordinary hamza or ordinary alif", () => {
   const result = preprocessProsodyExceptions("أمل أمل");
   assert.equal(result.text, "أمل أمل");
