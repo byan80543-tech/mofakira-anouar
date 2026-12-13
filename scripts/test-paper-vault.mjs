@@ -32,6 +32,7 @@ assert.ok(exporter.includes('ALLOWED_TAGS')&&exporter.includes('sanitizeRichCont
 assert.ok(exporter.includes('TABLE')&&exporter.includes('MAX_TEXT_CHARACTERS=450000'),'formatted documents and long works are supported');
 assert.ok(exporter.includes("anchor.download='AnouarX-'+stamp+'.anwarx'"),'the export downloads an .anwarx file');
 assert.ok(exporter.includes('AnwarVaultDocumentExport')&&exporter.includes('validateEnvelope'),'the file is encrypted and its envelope is validated');
+assert.ok(exporter.includes('function downloadDocument(payload,envelope)')&&exporter.includes('downloadDocument(payload,envelope)'),'the new AnouarX metadata is passed into the downloadable wrapper');
 for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
  assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
 }
