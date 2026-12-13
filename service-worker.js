@@ -143,8 +143,8 @@
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
-/* v612 preserves poetry hemistich layout in AnouarX exports and refreshes the offline shell. */
-const CACHE_NAME='anwar-shell-2026-12-13-v612';
+/* v613 adds a real-user download fallback and fixes AnouarX Android file association. */
+const CACHE_NAME='anwar-shell-2026-12-13-v613';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -154,8 +154,8 @@ const SHELL_ASSETS=[
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
  './anwar-tool-center.js?v=20261213-1',
- './anwarx-export.js?v=20261213-1',
- './anwarx-export.css?v=20261213-2',
+ './anwarx-export.js?v=20261213-2',
+ './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit',
