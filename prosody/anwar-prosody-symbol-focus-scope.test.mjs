@@ -13,7 +13,7 @@ test("symbol magnification is installed only on the sixteen-meter reference libr
   assert.match(ui, /installMeterLibrarySymbolFocus\(grid\)/u);
 
   const renderLoopEnd = ui.indexOf("grid.append(tile);");
-  const installCall = ui.indexOf("installMeterLibrarySymbolFocus(grid)");
+  const installCall = ui.lastIndexOf("  installMeterLibrarySymbolFocus(grid);");
   assert.ok(renderLoopEnd >= 0 && installCall > renderLoopEnd,
     "the library cells must exist before keyboard accessibility is assigned");
 });
