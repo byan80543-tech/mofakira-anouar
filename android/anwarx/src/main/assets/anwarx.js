@@ -6,9 +6,19 @@
   const DOCUMENT_VERSION = 1;
   const MAX_FILE_BYTES = 12 * 1024 * 1024;
   const MAX_TEXT_CHARACTERS = 50000;
+  const MAX_TITLE_CHARACTERS = 200;
+  const MAX_RICH_HTML = 250000;
+  const ALLOWED_TAGS = new Set([
+    "P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "S",
+    "BLOCKQUOTE", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY",
+    "TFOOT", "TR", "TH", "TD", "CAPTION", "H1", "H2", "H3",
+    "H4", "PRE", "CODE", "HR", "SPAN"
+  ]);
+  const DROP_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "BUTTON"]);
   const $ = (id) => document.getElementById(id);
 
   let pendingWrapper = null;
+  let pendingFileName = "";
 
   function status(message, tone) {
     const node = $("status");
@@ -20,43 +30,25 @@
     return Array.from(String(value || "")).length;
   }
 
-  function setMode(mode) {
-    const isCreate = mode === "create";
-    $("createPanel").hidden = !isCreate;
-    $("openPanel").hidden = isCreate;
-    $("createTab").classList.toggle("active", isCreate);
-    $("openTab").classList.toggle("active", !isCreate);
-    $("createTab").setAttribute("aria-pressed", String(isCreate));
-    $("openTab").setAttribute("aria-pressed", String(!isCreate));
-  }
-
   function clearOpenForm() {
     pendingWrapper = null;
+    pendingFileName = "";
     $("openPassword").value = "";
-    $("openForm").hidden = true;
-    $("selectedFile").hidden = true;
+    $("openFormPanel").hidden = true;
     $("selectedFile").textContent = "";
   }
 
   function clearOpenedDocument() {
     $("openedTitle").textContent = "";
-    $("openedText").textContent = "";
+    $("openedContent").replaceChildren();
     $("documentPanel").hidden = true;
   }
 
-  function checkContent(payload) {
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)
-        || payload.format !== CONTENT_FORMAT || payload.version !== DOCUMENT_VERSION
-        || typeof payload.title !== "string" || typeof payload.text !== "string"
-        || typeof payload.createdAt !== "string") {
-      throw new Error("محتوى الوثيقة غير مكتمل أو غير مدعوم.");
-    }
-    if (!payload.title.trim() || countCharacters(payload.title) > 200
-        || !payload.text.trim() || countCharacters(payload.text) > MAX_TEXT_CHARACTERS
-        || !Number.isFinite(Date.parse(payload.createdAt))) {
-      throw new Error("محتوى الوثيقة فارغ أو تجاوز الحدود المعتمدة.");
-    }
-    return payload;
+  function showHome() {
+    clearOpenForm();
+    clearOpenedDocument();
+    $("homePanel").hidden = false;
+    status("اختر وثيقة .anwarx لعرضها.", "info");
   }
 
   function decodeBase64Utf8(value) {
@@ -72,105 +64,198 @@
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   }
 
+  function validateWrapper(wrapper) {
+    if (!wrapper || typeof wrapper !== "object" || Array.isArray(wrapper)
+        || wrapper.format !== DOCUMENT_FORMAT || wrapper.version !== DOCUMENT_VERSION
+        || !wrapper.envelope) {
+      throw new Error("هذا الملف ليس وثيقة .anwarx مدعومة.");
+    }
+    window.AnwarVaultCrypto.validateEnvelope(wrapper.envelope);
+    if (wrapper.deviceUnlock !== undefined) {
+      const shortcut = wrapper.deviceUnlock;
+      if (!shortcut || typeof shortcut !== "object" || Array.isArray(shortcut)
+          || shortcut.format !== "anwar-paper-device-unlock" || shortcut.version !== 1
+          || !shortcut.envelope) {
+        throw new Error("بيانات فتح الجهاز المرفقة بالوثيقة غير صالحة.");
+      }
+      window.AnwarVaultCrypto.validateEnvelope(shortcut.envelope);
+    }
+    return wrapper;
+  }
+
   function receiveImportedFile(base64) {
     try {
       clearOpenedDocument();
       clearOpenForm();
-      const wrapper = JSON.parse(decodeBase64Utf8(base64));
-      if (!wrapper || typeof wrapper !== "object" || Array.isArray(wrapper)
-          || wrapper.format !== DOCUMENT_FORMAT || wrapper.version !== DOCUMENT_VERSION
-          || !wrapper.envelope) {
-        throw new Error("هذا الملف ليس وثيقة .anwarx مدعومة.");
-      }
-      window.AnwarVaultCrypto.validateEnvelope(wrapper.envelope);
-      if (wrapper.deviceUnlock !== undefined) {
-        const shortcut = wrapper.deviceUnlock;
-        if (!shortcut || typeof shortcut !== "object" || Array.isArray(shortcut)
-            || shortcut.format !== "anwar-paper-device-unlock" || shortcut.version !== 1
-            || !shortcut.envelope) {
-          throw new Error("بيانات فتح الجهاز المرفقة بالوثيقة غير صالحة.");
-        }
-        window.AnwarVaultCrypto.validateEnvelope(shortcut.envelope);
-      }
+      const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
-      $("selectedFile").textContent = "تم فحص الغلاف المشفر. أدخل عبارة مرور الوثيقة.";
-      $("selectedFile").hidden = false;
-      $("openForm").hidden = false;
-      setMode("open");
+      pendingFileName = "وثيقة أنوار مشفرة (.anwarx)";
+      $("selectedFile").textContent = pendingFileName;
+      $("openFormPanel").hidden = false;
+      $("homePanel").hidden = true;
+      $("openPassword").value = "";
       $("openPassword").focus();
-      status("تم التحقق من بنية الملف. لم يُفك التشفير بعد.", "success");
+      status("تم فحص غلاف الملف. أدخل عبارة مرور الوثيقة لفك التشفير محليًا.", "info");
     } catch (error) {
+      showHome();
       status(error && error.message ? error.message : "تعذّر قراءة ملف .anwarx.", "error");
     }
   }
 
-  async function createDocument(event) {
-    event.preventDefault();
-    const saveButton = $("saveButton");
-    const title = String($("documentTitle").value || "").trim() || "وثيقة أنوار";
-    const text = String($("documentText").value || "").trim();
-    const password = String($("createPassword").value || "");
-    const confirmation = String($("confirmPassword").value || "");
+  function validatePayload(payload) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)
+        || payload.format !== CONTENT_FORMAT || payload.version !== DOCUMENT_VERSION
+        || typeof payload.title !== "string" || typeof payload.text !== "string"
+        || typeof payload.createdAt !== "string") {
+      throw new Error("محتوى الوثيقة غير مكتمل أو غير مدعوم.");
+    }
+    if (!payload.title.trim() || countCharacters(payload.title) > MAX_TITLE_CHARACTERS
+        || !payload.text.trim() || countCharacters(payload.text) > MAX_TEXT_CHARACTERS
+        || !Number.isFinite(Date.parse(payload.createdAt))) {
+      throw new Error("محتوى الوثيقة فارغ أو تجاوز الحدود المعتمدة.");
+    }
+    if (payload.html !== undefined
+        && (typeof payload.html !== "string" || payload.html.length > MAX_RICH_HTML)) {
+      throw new Error("تنسيق الوثيقة المرفق غير صالح أو يتجاوز الحد المسموح.");
+    }
+    return payload;
+  }
 
-    if (!text) {
-      status("اكتب نص الوثيقة أولًا.", "error");
+  function appendSafeNode(sourceNode, targetParent, depth) {
+    if (depth > 40) return;
+    if (sourceNode.nodeType === Node.TEXT_NODE) {
+      targetParent.appendChild(document.createTextNode(sourceNode.nodeValue || ""));
       return;
     }
-    if (countCharacters(text) > MAX_TEXT_CHARACTERS || countCharacters(title) > 200) {
-      status("تجاوز العنوان أو النص الحد المعتمد.", "error");
-      return;
-    }
-    if (countCharacters(password) < 12 || countCharacters(password) > 128) {
-      status("استخدم عبارة مرور من 12 إلى 128 محرفًا.", "error");
-      return;
-    }
-    if (password !== confirmation) {
-      status("عبارتا المرور غير متطابقتين.", "error");
+    if (sourceNode.nodeType !== Node.ELEMENT_NODE) return;
+
+    const tag = sourceNode.tagName.toUpperCase();
+    if (DROP_TAGS.has(tag)) return;
+    if (!ALLOWED_TAGS.has(tag)) {
+      for (const child of Array.from(sourceNode.childNodes)) appendSafeNode(child, targetParent, depth + 1);
       return;
     }
 
-    saveButton.disabled = true;
-    try {
-      const payload = {
-        format: CONTENT_FORMAT,
-        version: DOCUMENT_VERSION,
-        title,
-        text,
-        createdAt: new Date().toISOString()
-      };
-      const plaintext = JSON.stringify(payload);
-      const created = await window.AnwarVaultCrypto.createVault(password, plaintext);
-      const verified = await window.AnwarVaultCrypto.decryptWithKey(created.key, created.envelope);
-      if (verified !== plaintext) throw new Error("فشل التحقق من الوثيقة بعد التشفير.");
-
-      const wrapper = {
-        format: DOCUMENT_FORMAT,
-        version: DOCUMENT_VERSION,
-        envelope: created.envelope
-      };
-      const json = JSON.stringify(wrapper);
-      const preferredName = title.replace(/[\\/:*?"<>|]/g, "-").slice(0, 55) || "AnouarX-document";
-
-      $("createPassword").value = "";
-      $("confirmPassword").value = "";
-      if (window.AnouarXBridge && typeof window.AnouarXBridge.saveDocument === "function") {
-        window.AnouarXBridge.saveDocument(json, preferredName);
-        status("اكتمل التشفير. اختر مكان حفظ ملف .anwarx على هاتفك.", "success");
-      } else {
-        const blob = new Blob([json], { type: "application/vnd.anwar.paper+json" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = preferredName + ".anwarx";
-        link.click();
-        URL.revokeObjectURL(url);
-        status("اكتمل التشفير وتنزيل الوثيقة.", "success");
+    const safeElement = document.createElement(tag.toLowerCase());
+    for (const attr of ["colspan", "rowspan", "scope", "dir", "lang"]) {
+      if (!sourceNode.hasAttribute(attr)) continue;
+      const value = sourceNode.getAttribute(attr) || "";
+      if (attr === "colspan" || attr === "rowspan") {
+        const number = Number(value);
+        if (Number.isInteger(number) && number >= 1 && number <= 20) safeElement.setAttribute(attr, String(number));
+      } else if (attr === "dir" && ["rtl", "ltr", "auto"].includes(value.toLowerCase())) {
+        safeElement.setAttribute(attr, value.toLowerCase());
+      } else if (attr === "lang" && /^[a-zA-Z0-9-]{1,20}$/.test(value)) {
+        safeElement.setAttribute(attr, value);
+      } else if (attr === "scope" && ["row", "col", "rowgroup", "colgroup"].includes(value)) {
+        safeElement.setAttribute(attr, value);
       }
-    } catch (error) {
-      status(error && error.message ? error.message : "تعذّر إنشاء الوثيقة. لم يُحذف أي عمل.", "error");
-    } finally {
-      saveButton.disabled = false;
     }
+    for (const child of Array.from(sourceNode.childNodes)) appendSafeNode(child, safeElement, depth + 1);
+    targetParent.appendChild(safeElement);
+  }
+
+  function renderRichHtml(html, target) {
+    if (typeof html !== "string" || !html.trim()) return false;
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const safe = document.createDocumentFragment();
+    for (const child of Array.from(parsed.body.childNodes)) appendSafeNode(child, safe, 0);
+    if (!safe.childNodes.length) return false;
+    target.replaceChildren(safe);
+    wrapTables(target);
+    return true;
+  }
+
+  function wrapTables(target) {
+    for (const table of Array.from(target.querySelectorAll("table"))) {
+      if (table.parentElement && table.parentElement.classList.contains("table-wrap")) continue;
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-wrap";
+      table.parentNode.insertBefore(wrapper, table);
+      wrapper.appendChild(table);
+    }
+  }
+
+  function splitTableRows(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n").filter(line => line.trim());
+    if (lines.length < 2) return null;
+    let delimiter = null;
+    if (lines.some(line => line.includes("\t"))) delimiter = "\t";
+    else if (lines.filter(line => /^\s*\|.*\|\s*$/.test(line)).length >= 2) delimiter = "|";
+    if (!delimiter) return null;
+
+    let rows = lines.map(line => {
+      let cells;
+      if (delimiter === "|") {
+        cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+      } else {
+        cells = line.split("\t").map(cell => cell.trim());
+      }
+      return cells;
+    });
+    if (delimiter === "|" && rows.length > 1 && rows[1].every(cell => /^:?-{2,}:?$/.test(cell))) {
+      rows.splice(1, 1);
+    }
+    const columns = rows[0].length;
+    if (columns < 2 || columns > 20 || rows.length < 2
+        || rows.some(row => row.length !== columns)) return null;
+    return rows;
+  }
+
+  function renderDelimitedTable(text, target) {
+    const rows = splitTableRows(text);
+    if (!rows) return false;
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-wrap";
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    rows[0].forEach(value => {
+      const cell = document.createElement("th");
+      cell.textContent = value;
+      headRow.appendChild(cell);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    rows.slice(1).forEach(row => {
+      const tr = document.createElement("tr");
+      row.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        tr.appendChild(cell);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrapper.appendChild(table);
+    target.replaceChildren(wrapper);
+    return true;
+  }
+
+  function renderPlainText(text, target) {
+    if (renderDelimitedTable(text, target)) return;
+    const fragment = document.createDocumentFragment();
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    lines.forEach(line => {
+      const paragraph = document.createElement("p");
+      paragraph.dir = "auto";
+      paragraph.textContent = line || "\u00a0";
+      fragment.appendChild(paragraph);
+    });
+    target.replaceChildren(fragment);
+  }
+
+  function renderDocument(payload) {
+    $("openedTitle").textContent = payload.title;
+    const content = $("openedContent");
+    content.replaceChildren();
+    const richRendered = payload.html && renderRichHtml(payload.html, content);
+    if (!richRendered) renderPlainText(payload.text, content);
+    $("homePanel").hidden = true;
+    $("openFormPanel").hidden = true;
+    $("documentPanel").hidden = false;
+    $("documentPanel").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function openDocument(event) {
@@ -189,13 +274,11 @@
     button.disabled = true;
     try {
       const result = await window.AnwarVaultCrypto.decryptEnvelope(password, pendingWrapper.envelope);
-      const payload = checkContent(JSON.parse(result.plaintext));
-      $("openedTitle").textContent = payload.title;
-      $("openedText").textContent = payload.text;
-      $("documentPanel").hidden = false;
+      const payload = validatePayload(JSON.parse(result.plaintext));
+      renderDocument(payload);
       $("openPassword").value = "";
-      status("فُتحت الوثيقة بعد التحقق من عبارة المرور. بقي الملف الأصلي مشفرًا كما هو.", "success");
-      $("documentPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      pendingWrapper = null;
+      status("فُتحت الوثيقة. يمكنك قراءتها أو طباعتها أو حفظها بصيغة PDF.", "success");
     } catch (error) {
       status(error && error.message ? error.message : "عبارة المرور غير صحيحة أو أن الملف تالف.", "error");
     } finally {
@@ -206,28 +289,58 @@
   function requestOpen() {
     clearOpenedDocument();
     clearOpenForm();
+    $("homePanel").hidden = true;
     if (window.AnouarXBridge && typeof window.AnouarXBridge.requestOpenDocument === "function") {
       window.AnouarXBridge.requestOpenDocument();
     } else {
+      $("homePanel").hidden = false;
       status("افتح التطبيق على هاتف Android لاختيار ملف من الجهاز.", "warning");
     }
   }
 
+  function printDocument() {
+    if ($("documentPanel").hidden) return;
+    if (window.AnouarXBridge && typeof window.AnouarXBridge.printDocument === "function") {
+      window.AnouarXBridge.printDocument();
+      status("اختر الطباعة أو «حفظ بصيغة PDF» من نافذة Android.", "info");
+    } else {
+      window.print();
+    }
+  }
+
   function nativeStatus(message) {
-    status(message, message.includes("تعذّر") ? "error" : "success");
+    status(message, String(message).includes("تعذّر") ? "error" : "success");
+  }
+
+  function showOwnerCard() {
+    $("ownerCard").hidden = false;
+    $("closeOwnerCard").focus();
+  }
+
+  function closeOwnerCard() {
+    $("ownerCard").hidden = true;
+    $("ownerSecret").focus();
   }
 
   function clearSensitiveOnBackground() {
-    clearOpenForm();
-    clearOpenedDocument();
+    $("openPassword").value = "";
+    if (!$("documentPanel").hidden) {
+      clearOpenedDocument();
+      pendingWrapper = null;
+      $("homePanel").hidden = false;
+    }
   }
 
-  $("createTab").addEventListener("click", () => setMode("create"));
-  $("openTab").addEventListener("click", () => setMode("open"));
-  $("createForm").addEventListener("submit", createDocument);
-  $("openForm").addEventListener("submit", openDocument);
   $("chooseFileButton").addEventListener("click", requestOpen);
-  $("closeDocumentButton").addEventListener("click", clearOpenedDocument);
+  $("openForm").addEventListener("submit", openDocument);
+  $("cancelOpenButton").addEventListener("click", showHome);
+  $("closeDocumentButton").addEventListener("click", showHome);
+  $("printButton").addEventListener("click", printDocument);
+  $("ownerSecret").addEventListener("click", showOwnerCard);
+  $("closeOwnerCard").addEventListener("click", closeOwnerCard);
+  $("ownerCard").addEventListener("click", event => {
+    if (event.target === $("ownerCard")) closeOwnerCard();
+  });
 
   window.AnouarX = Object.freeze({
     receiveImportedFile,
