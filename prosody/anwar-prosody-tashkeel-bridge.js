@@ -59,6 +59,25 @@ function hasPrepositionalIdafaTail(original) {
   return true;
 }
 
+function applyFinalCaseVowel(text, vowel) {
+  const characters = [...String(text ?? "")];
+  let finalLetterIndex = -1;
+  for (let index = 0; index < characters.length; index += 1) {
+    if (isArabicBaseLetter(characters[index])) finalLetterIndex = index;
+  }
+  if (finalLetterIndex < 0) return String(text ?? "");
+  let cursor = finalLetterIndex + 1;
+  const retainedMarks = [];
+  while (cursor < characters.length && ARABIC_MARK.test(characters[cursor])) {
+    if (!ARABIC_VOWEL_OR_SUKUN.has(characters[cursor])) retainedMarks.push(characters[cursor]);
+    cursor += 1;
+  }
+  return characters.slice(0, finalLetterIndex + 1).join("")
+    + retainedMarks.join("")
+    + vowel
+    + characters.slice(cursor).join("");
+}
+
 function selectMovingQafiyaCandidate(original, candidates) {
   if (!hasUnmarkedWrittenRawi(original)) return null;
   const expectedVowel = hasPrepositionalIdafaTail(original) ? "\u0650" : null;
@@ -218,9 +237,17 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           .filter(Boolean);
         // Linguistic evidence may reorder model alternatives, but it never
         // creates a reading and never consults the meter to decide grammar.
+        const inferGenitiveIdafa = side === "ajuz"
+          && hasUnmarkedWrittenRawi(original)
+          && hasPrepositionalIdafaTail(original);
         const modelRankedCandidates = validatedCandidates.map((candidate, candidateIndex) => ({
           ...candidate,
-          modelOriginalRank: candidateIndex + 1
+          modelOriginalText: candidate.text,
+          modelOriginalRank: candidateIndex + 1,
+          ...(inferGenitiveIdafa ? {
+            text: applyFinalCaseVowel(candidate.text, "\u0650"),
+            qafiyaCaseAdjustment: "prepositional-idafa-genitive"
+          } : {})
         }));
         const rankCandidates = typeof options.rankCandidates === "function"
           ? options.rankCandidates
@@ -245,17 +272,17 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
           result[side === "sadr" ? "selectedSadrRank" : "selectedAjuzRank"] = selected.rank ?? 1;
-          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.modelOriginalRank === 1)?.text ?? proposed;
+          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.modelOriginalRank === 1)?.modelOriginalText ?? proposed;
           result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
           result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
           result.selectionBasis = qafiyaCandidate
-            ? "qafiya-moving-ending-candidate"
+            ? selected.qafiyaCaseAdjustment ?? "qafiya-moving-ending-candidate"
             : selected.linguisticEvidence?.length
               ? "attested-linguistic-evidence"
               : "model-rank";
           if (qafiyaCandidate) {
             result.qafiyaEndingSelection = {
-              kind: "model-ranked-moving-rawi",
+              kind: selected.qafiyaCaseAdjustment ?? "model-ranked-moving-rawi",
               candidateRank: selected.rank ?? null
             };
           }
