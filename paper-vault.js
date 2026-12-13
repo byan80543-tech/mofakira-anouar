@@ -10,12 +10,64 @@
  const $=id=>root.document.getElementById(id);
  let pendingEnvelope=null;
  let pendingFileName='';
+ let installPromptEvent=null;
 
  function setStatus(message,tone='info'){
   const status=$('anwarPaperVaultStatus');
   if(!status)return;
   status.textContent=String(message||'');
   status.dataset.tone=tone;
+ }
+ function isStandalone(){
+  try{
+   return !!((root.matchMedia&&root.matchMedia('(display-mode: standalone)').matches)||
+    (root.navigator&&root.navigator.standalone===true));
+  }catch(_error){return false}
+ }
+ function refreshInstallButton(){
+  const button=$('anwarPaperInstallBtn');
+  if(!button)return;
+  const installed=isStandalone();
+  button.disabled=installed;
+  button.textContent=installed?'مفكرة أنوار مثبتة على هذا الجهاز':'تثبيت مفكرة أنوار كتطبيق على الهاتف';
+  button.setAttribute('aria-pressed',installed?'true':'false');
+ }
+ function installInstructions(){
+  const userAgent=String(root.navigator&&root.navigator.userAgent||'');
+  if(/iPhone|iPad|iPod/i.test(userAgent)){
+   return 'على iPhone أو iPad: افتح مفكرة أنوار في Safari، ثم اضغط «مشاركة» واختر «إضافة إلى الشاشة الرئيسية».';
+  }
+  return 'على Android: افتح قائمة المتصفح (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». لا يُنزّل هذا الزر ملف APK.';
+ }
+ async function installAnwarApp(){
+  const button=$('anwarPaperInstallBtn');
+  if(isStandalone()){
+   setStatus('مفكرة أنوار مثبتة بالفعل وتعمل كتطبيق على هذا الجهاز.','success');
+   refreshInstallButton();
+   return;
+  }
+  const promptEvent=installPromptEvent;
+  if(!promptEvent){setStatus(installInstructions(),'info');return}
+  installPromptEvent=null;
+  if(button)button.disabled=true;
+  try{
+   await promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   if(choice&&choice.outcome==='accepted'){
+    setStatus('وافق المتصفح على تثبيت مفكرة أنوار. أكمل خطوة التأكيد التي تظهر على الهاتف.','success');
+   }else{
+    setStatus('لم يكتمل التثبيت. يمكنك طلبه مجددًا من قائمة المتصفح.','info');
+   }
+  }catch(error){
+   setStatus('تعذّر فتح نافذة التثبيت. '+installInstructions(),'warning');
+  }finally{refreshInstallButton()}
+ }
+ function openOwnershipDialog(){
+  const dialog=$('ownerDialog');
+  if(!dialog)return;
+  if(typeof root.AnwarShowOwnerPanel==='function')root.AnwarShowOwnerPanel('owner');
+  else $('ownerTab')?.click();
+  if(!dialog.open)dialog.showModal();
  }
  function hasOpenNotebook(){
   const shield=$('vaultLockBtn');
@@ -169,12 +221,27 @@
   const saveStart=$('anwarPaperSaveStart');
   const openStart=$('anwarPaperOpenStart');
   const filePicker=$('anwarPaperFilePicker');
+  const ownerSecret=$('anwarPaperOwnerSecret');
+  const installButton=$('anwarPaperInstallBtn');
   const createForm=$('anwarPaperCreateForm');
   const openForm=$('anwarPaperOpenForm');
   if(!dialog||!launch||dialog.dataset.initialized==='true')return;
   dialog.dataset.initialized='true';
   launch.addEventListener('click',openDialog);
   close?.addEventListener('click',()=>dialog.close());
+  ownerSecret?.addEventListener('click',openOwnershipDialog);
+  installButton?.addEventListener('click',installAnwarApp);
+  refreshInstallButton();
+  root.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault();
+   installPromptEvent=event;
+   refreshInstallButton();
+  });
+  root.addEventListener('appinstalled',()=>{
+   installPromptEvent=null;
+   refreshInstallButton();
+   setStatus('تم تثبيت مفكرة أنوار كتطبيق على هذا الجهاز.','success');
+  });
   saveStart?.addEventListener('click',()=>{
    try{
     if(!hasOpenNotebook())throw new Error('افتح المفكرة أولًا من درع أنوار.');
