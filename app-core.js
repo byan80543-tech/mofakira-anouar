@@ -526,7 +526,7 @@ async function createAnouarXDocumentEnvelope(payload){
   throw new Error('افتح درع أنوار وتحقق من المفكرة أولًا قبل تصدير العمل.');
  }
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||
-    payload.format!=='anwar-paper-content'||payload.version!==1||
+    payload.format!=='anouarx-document-content'||payload.version!==1||
     typeof payload.title!=='string'||typeof payload.text!=='string'){
   throw new Error('بيانات وثيقة AnouarX غير صالحة.');
  }
