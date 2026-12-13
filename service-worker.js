@@ -132,14 +132,14 @@
  * v455 rebuilds the shell after the final prosody engine and page wording updates.
  * v456 adds the local consented human-voice library and its browser-side playback modifier.
  */
-/* v600 adds the visitor-facing prosody learning shortcut to the writing toolbar and refreshes the offline app shell. */
+/* v601 refreshes the offline app shell after adding the Google Search Console verification meta tag. */
 'use strict';
 /* v596 refreshes the offline shell after the jigsaw foot-label grouping and bank guidance update. */
 /* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-13-v600';
+const CACHE_NAME='anwar-shell-2026-12-13-v601';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
