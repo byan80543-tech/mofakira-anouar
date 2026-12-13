@@ -199,6 +199,7 @@ test("unmarked final rawi selects the local model's moving qafiya alternative be
   const sadr = "مُتَفَاعِلُنْ";
   const sourceAjuz = "أخرجت من كيس دهقان";
   const pausedCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ";
+  const wrongMovingCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانُ";
   const movingCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانِ";
   let requestedLimit = 0;
   const prepared = await prepareVersesWithTashkeel(
@@ -210,7 +211,8 @@ test("unmarked final rawi selects the local model's moving qafiya alternative be
         assert.equal(text, sourceAjuz);
         return [
           { text: pausedCandidate, score: -0.1 },
-          { text: movingCandidate, score: -0.2 }
+          { text: wrongMovingCandidate, score: -0.2 },
+          { text: movingCandidate, score: -0.3 }
         ];
       }
     }),
