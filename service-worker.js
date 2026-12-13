@@ -143,8 +143,9 @@
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
-/* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-13-v618';
+/* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
+ /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
+const CACHE_NAME='anwar-shell-2026-12-13-v619';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -172,14 +173,14 @@ const SHELL_ASSETS=[
  './prosody/',
  './prosody/anwar-prosody-engine.js',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet',
- './prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes',
+ './prosody/anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling',
+ './prosody/anwar-prosody-normalization.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-foot-vocalization.js',
  './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only',
+ './prosody/anwar-prosody-ui.js?v=20261213-explicit-tanween-spelling',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form',
  './prosody/anwar-prosody-voices.js',
