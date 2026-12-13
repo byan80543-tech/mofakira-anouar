@@ -119,7 +119,7 @@
       status("تم فحص ملف AnouarX. أدخل عبارة مرور مفكرة أنوار الأساسية لفكّه محليًا؛ لا تُرسل إلى أي خادم.", "info");
     } catch (error) {
       showHome();
-      status(error && error.message ? error.message : "تعذّر قراءة ملف .anwarx.", "error");
+      status(error && error.message ? error.message : "تعذّر قراءة ملف AnouarX. اختر .anouarx أو ملفًا قديمًا .anwarx.", "error");
     }
   }
 
