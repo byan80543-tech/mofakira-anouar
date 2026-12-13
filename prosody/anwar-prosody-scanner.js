@@ -567,7 +567,15 @@ function traceForEnding(baseTrace, ending) {
   const finalUnit = trace.at(-1);
   if (!finalUnit) return trace;
 
-  if (finalUnit.reason === "pause-sukun") {
+  if (ending.mode === "ishba" && finalUnit.reason === "sukun") {
+    // Qafiya release reading: a final rawi returned with sukūn is read as
+    // kasra plus its unwritten release yā' (e.g. دَهْقَانِي), without altering
+    // the poet's written text or the ordinary connected/pause reading.
+    finalUnit.bit = "1";
+    finalUnit.reason = "short-vowel";
+    finalUnit.vowel = "\u0650";
+    appendIshbaExtension(trace, finalUnit);
+  } else if (finalUnit.reason === "pause-sukun") {
     if (ending.mode === "connected" || ending.mode === "ishba") {
       finalUnit.bit = "1";
       finalUnit.reason = "short-vowel";
@@ -696,6 +704,8 @@ export function scanHemistich(input, options = {}) {
     } else if (finalUnit?.reason === "short-vowel") {
       endings.push({ mode: "pause", pattern: pattern.slice(0, -1) + "0" });
       endings.push({ mode: "ishba", pattern: pattern + "0" });
+    } else if (finalUnit?.reason === "sukun") {
+      endings.push({ mode: "ishba", pattern: pattern.slice(0, -1) + "10" });
     }
 
     for (const ending of endings) {
