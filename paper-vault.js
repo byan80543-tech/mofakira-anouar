@@ -30,7 +30,7 @@
   const installed=isStandalone();
   button.disabled=installed;
   button.textContent=installed?'مفكرة أنوار مثبتة على هذا الجهاز':'تثبيت مفكرة أنوار كتطبيق على الهاتف';
-  button.setAttribute('aria-pressed',installed?'true':'false');
+  button.setAttribute('aria-label',installed?'مفكرة أنوار مثبتة على هذا الجهاز':'تثبيت مفكرة أنوار كتطبيق على الهاتف');
  }
  function installInstructions(){
   const userAgent=String(root.navigator&&root.navigator.userAgent||'');
