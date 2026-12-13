@@ -92,7 +92,7 @@ for (const sourcePath of [
   'tasbih-controller.js', 'official-adhkar.js', 'vault-crypto.js', 'vault-storage.js',
   'vault-device-unlock.js', 'toolbar-back-navigation.js', 'api-gateway-config.js',
   'click-guard.js', 'anwar-shield-3d.js', 'anwar-behavior-sentinel.js', 'floating-panels.js', 'floating-panels.css',
-  'update-notice-v2.js', 'update-notice-v2.css', 'paper-vault.js', 'paper-vault.css'
+  'update-notice-v2.js', 'update-notice-v2.css', 'anwarx-export.js', 'anwarx-export.css'
 ]) {
   const source = readRepoFile(sourcePath);
   const pattern = /["'`]([^"'`]*\?v=(\d{8})[^"'`]*)["'`]/g;
