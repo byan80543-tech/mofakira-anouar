@@ -143,8 +143,8 @@
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
-/* v614 replaces the redundant encrypted one-note shortcut with one-tap PDF export for all saved works. */
-const CACHE_NAME='anwar-shell-2026-12-13-v614';
+/* v615 rebuilds the offline shell after the final one-tap PDF export asset was added. */
+const CACHE_NAME='anwar-shell-2026-12-13-v615';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
