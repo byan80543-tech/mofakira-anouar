@@ -223,6 +223,34 @@ test("the complete ajuz is scanned after joining its visual continuation line", 
   assert.equal(scan.pattern, "11101101010110110");
 });
 
+test("qafiya ishba appends the matching unwritten alif, waw, or ya after a moving rawi", () => {
+  const cases = [
+    ["دِهْقَانِ", "ن", "ي"],
+    ["قَلَمُ", "م", "و"],
+    ["قَلَمَ", "م", "ا"]
+  ];
+
+  for (const [source, rawi, releaseLetter] of cases) {
+    const analysis = scanHemistich(source);
+    assert.equal(analysis.ready, true, source + ": " + JSON.stringify(analysis.issues));
+    const pause = analysis.readings.find(reading => reading.mode === "pause");
+    const connected = analysis.readings.find(reading => reading.mode === "connected");
+    const ishba = analysis.readings.find(reading => reading.mode === "ishba");
+
+    assert.equal(pause.trace.at(-1).reason, "pause-sukun", source);
+    assert.equal(pause.trace.at(-1).letter, rawi, source);
+    assert.equal(connected.trace.at(-1).reason, "short-vowel", source);
+    assert.equal(connected.trace.at(-1).bit, "1", source);
+    assert.deepEqual(
+      ishba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]),
+      [["1", rawi, "short-vowel"], ["0", releaseLetter, "ishba-extension"]],
+      source
+    );
+    assert.equal(ishba.trace.at(-1).baseLetter, rawi, source);
+    assert.equal(ishba.pattern.endsWith("10"), true, source);
+  }
+});
+
 test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
   const sadr = scanHemistich("أَرَاكَ عَصِيَّ الدَّمْعِ شِيمَتُكَ الصَّبْرُ");
   const ajuz = scanHemistich("أَمَا لِلْهَوَى نَهْيٌ عَلَيْكَ وَلَا أَمْرُ");
@@ -231,11 +259,11 @@ test("the supplied Tawil verse exposes its matched ishba ending as the final 10"
 
   assert.equal(sadrIshba?.pattern, "1101110101011011101010");
   assert.equal(ajuzIshba?.pattern, "11010110101011011101010");
-  assert.deepEqual(sadrIshba.trace.slice(-2).map(unit => [unit.bit, unit.reason]), [
-    ["1", "short-vowel"], ["0", "ishba-extension"]
+  assert.deepEqual(sadrIshba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]), [
+    ["1", "ر", "short-vowel"], ["0", "و", "ishba-extension"]
   ]);
-  assert.deepEqual(ajuzIshba.trace.slice(-2).map(unit => [unit.bit, unit.reason]), [
-    ["1", "short-vowel"], ["0", "ishba-extension"]
+  assert.deepEqual(ajuzIshba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]), [
+    ["1", "ر", "short-vowel"], ["0", "و", "ishba-extension"]
   ]);
 
   const verse = analyzeVerse(
