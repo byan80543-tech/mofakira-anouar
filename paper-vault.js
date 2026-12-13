@@ -168,6 +168,11 @@
      if(checked!==password)throw new Error('تعذّر التحقق من ربط الوثيقة بقفل الهاتف.');
      deviceUnlockEnvelope=wrapped.envelope;
     }
+   }catch(error){
+    // Device verification is an optional convenience. A cancelled or unavailable
+    // device prompt must never block creation of the independently protected file.
+    deviceUnlockEnvelope=null;
+    console.info('لم يُربط ملف anwarx بقفل الجهاز؛ ستظل عبارة مروره المستقلة فعالة.',error);
    }finally{masterPassword=''}
    downloadEncryptedDocument(created.envelope,deviceUnlockEnvelope);
    cleanPreview(note.title,note.text);
