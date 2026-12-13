@@ -539,11 +539,13 @@ async function createAnouarXDocumentEnvelope(payload){
 function prepareAnouarXSavedWorkHtml(sourceHtml){
  const container=document.createElement('div');
  container.innerHTML=String(sourceHtml||'');
+ container.querySelectorAll('table.anwar-tool-table').forEach(table=>table.classList.remove('anwar-tool-table'));
  container.querySelectorAll('.v').forEach(verse=>{
   const cells=Array.from(verse.children).slice(0,2);
   if(!cells.length)return;
   const table=document.createElement('table');
   table.setAttribute('data-anwar-verse','true');
+  table.className='anwar-tool-table';
   table.setAttribute('dir','rtl');
   const tbody=document.createElement('tbody'),row=document.createElement('tr');
   cells.forEach(sourceCell=>{
@@ -553,7 +555,15 @@ function prepareAnouarXSavedWorkHtml(sourceHtml){
   });
   tbody.appendChild(row);table.appendChild(tbody);verse.replaceWith(table);
  });
- return san(container.innerHTML);
+ const sanitized=san(container.innerHTML);
+ const safeContainer=document.createElement('div');
+ safeContainer.innerHTML=sanitized;
+ safeContainer.querySelectorAll('table.anwar-tool-table').forEach(table=>{
+  table.removeAttribute('class');
+  table.setAttribute('data-anwar-verse','true');
+  table.setAttribute('dir','rtl');
+ });
+ return safeContainer.innerHTML;
 }
 function createAnouarXSavedWorksPayload(){
  if(cur&&!flushPendingEdit(false))throw new Error('تعذّر تثبيت آخر تعديل قبل تصدير الأعمال؛ لم يتم إنشاء ملف ناقص.');
