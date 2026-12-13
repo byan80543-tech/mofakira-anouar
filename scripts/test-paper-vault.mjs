@@ -37,7 +37,7 @@ assert.ok(moduleSource.includes('file.text()'),'selected files are read locally 
 assert.ok(moduleSource.includes("'.anwarx'"),'the downloaded file uses the Anwar extension');
 assert.ok(moduleSource.includes('verified!==plaintext'),'encryption is verified before download');
 assert.ok(moduleSource.includes("'beforeinstallprompt'")&&moduleSource.includes("'appinstalled'")&&moduleSource.includes('installAnwarApp'),'PWA install prompts and installed-state handling are wired');
-assert.ok(moduleSource.includes("ownerSecret?.addEventListener('click',openOwnershipDialog)'),'the hidden signature opens the ownership dialog');
+assert.ok(moduleSource.includes("ownerSecret?.addEventListener('click',openOwnershipDialog)"),'the hidden signature opens the ownership dialog');
 assert.ok(moduleSource.includes('pendingDeviceEnvelope')&&moduleSource.includes('openEncryptedDocumentWithPattern'),'the file reader supports a device-bound unlock wrapper');
 assert.ok(moduleSource.includes('downloadEncryptedDocument(created.envelope,deviceUnlockEnvelope)')&&moduleSource.includes('DEVICE_UNLOCK_FORMAT'),'the saved file retains its optional encrypted pattern wrapper');
 
