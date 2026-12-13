@@ -251,7 +251,7 @@ test("qafiya ishba appends the matching unwritten alif, waw, or ya after a movin
   }
 });
 
-test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دَهْقَانِي", () => {
+test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دِهْقَانِي", () => {
   const analysis = scanHemistich("دِهْقَانْ");
   assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
   const ordinary = analysis.readings.find(reading => reading.mode === "connected");
