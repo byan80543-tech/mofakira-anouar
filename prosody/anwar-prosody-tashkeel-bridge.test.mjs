@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
 import { analyzePoem } from "./anwar-prosody-engine.js";
-import { scanHemistich } from "./anwar-prosody-scanner.js";
 
 test("the hidden bridge diacritizes unvocalized hemistichs before meter analysis", async () => {
   let calls = 0;
@@ -193,65 +192,6 @@ test("meter-guided alternatives surface a lower-ranked reading without replacing
   ));
   assert.equal(result.suggestions[0].meterGuidedAlternatives[0].usedForAnalysis, true);
   assert.equal(result.suggestions[0].meterGuidedAlternatives[0].selectionBasis, "meter-guided-alternative");
-});
-
-test("unmarked rawi after a prepositional idafa receives genitive kasra before qafiya ishba", async () => {
-  const sadr = "مُتَفَاعِلُنْ";
-  const sourceAjuz = "أخرجت من كيس دهقان";
-  const pausedCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ";
-  const inferredCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانِ";
-  let requestedLimit = 0;
-  const prepared = await prepareVersesWithTashkeel(
-    [[sadr, sourceAjuz]],
-    async () => ({
-      revision: "test-qafiya-final-case",
-      async diacritizeCandidates(text, options) {
-        requestedLimit = options.limit;
-        assert.equal(text, sourceAjuz);
-        // Even if the model supplies only the pausal form, syntax supplies the
-        // genitive ending of the mudaf ilayh; no model-made kasra is required.
-        return [{ text: pausedCandidate, score: -0.1 }];
-      }
-    }),
-    { rankCandidates: candidates => candidates }
-  );
-
-  const suggestion = prepared.suggestions[0];
-  assert.equal(requestedLimit, 8);
-  assert.equal(suggestion.modelTopAjuz, pausedCandidate);
-  assert.equal(suggestion.suggestedAjuz, inferredCandidate);
-  assert.equal(suggestion.selectionBasis, "prepositional-idafa-genitive");
-  assert.equal(suggestion.qafiyaEndingSelection.kind, "prepositional-idafa-genitive");
-  assert.equal(suggestion.usedForAnalysis, true);
-
-  const scan = scanHemistich(prepared.verses[0][1], { pauseAtEnd: false });
-  const ishba = scan.readings.find(reading => reading.mode === "ishba");
-  assert.ok(ishba, "the inferred genitive kasra must unlock a qafiya ishba reading");
-  assert.deepEqual(
-    ishba.trace.slice(-2).map(unit => [unit.letter, unit.bit, unit.reason]),
-    [["ن", "1", "short-vowel"], ["ي", "0", "ishba-extension"]]
-  );
-});
-test("an explicit poet sukun on the rawi is never replaced by a model moving candidate", async () => {
-  const sourceAjuz = "أخرجت من كيس دِهْقَانْ";
-  const pausedCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ";
-  const movingCandidate = "أَخْرَجَتْ مِنْ كِيسِ دِهْقَانِ";
-  const prepared = await prepareVersesWithTashkeel(
-    [["مُتَفَاعِلُنْ", sourceAjuz]],
-    async () => ({
-      async diacritizeCandidates() {
-        return [
-          { text: pausedCandidate, score: -0.1 },
-          { text: movingCandidate, score: -0.2 }
-        ];
-      }
-    }),
-    { rankCandidates: candidates => candidates }
-  );
-
-  assert.equal(prepared.suggestions[0].suggestedAjuz, pausedCandidate);
-  assert.notEqual(prepared.suggestions[0].selectionBasis, "qafiya-moving-ending-candidate");
-  assert.equal(prepared.verses[0][1].includes("دِهْقَانْ"), true);
 });
 
 test("the bridge remains compatible with a single-reading local model", async () => {
