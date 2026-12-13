@@ -25,3 +25,6 @@
  }
  #app.ed>.tb>#anouarxExportBtn .toolbar-icon{width:19px;height:19px}
 }
+#toast.anouarx-download-ready{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#toast .anouarx-download-action{display:inline-flex;align-items:center;justify-content:center;padding:4px 9px;border:1px solid rgba(255,255,255,.65);border-radius:7px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#toast .anouarx-download-action:focus-visible{outline:2px solid #f1dfb3;outline-offset:2px}
