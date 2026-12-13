@@ -134,13 +134,13 @@
  */
 /* v602 refreshes the offline app shell for the full-width fitted pattern in meter challenge. */
 'use strict';
-/* v603 fits Kamil jigsaw symbols to their answer frame without changing other meters. */
+/* v604 rebuilds the offline shell after the explicit Kamil meter-key guard to their answer frame without changing other meters. */
 /* v596 refreshes the offline shell after the jigsaw foot-label grouping and bank guidance update. */
 /* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
-const CACHE_NAME='anwar-shell-2026-12-13-v603';
+const CACHE_NAME='anwar-shell-2026-12-13-v604';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
