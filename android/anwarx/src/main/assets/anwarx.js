@@ -218,7 +218,7 @@
   }
 
   function clearSensitiveOnBackground() {
-    $("openPassword").value = "";
+    clearOpenForm();
     clearOpenedDocument();
   }
 
