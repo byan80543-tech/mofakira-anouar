@@ -217,7 +217,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261213-1',
+ './app-core.js?v=20261213-54',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',
