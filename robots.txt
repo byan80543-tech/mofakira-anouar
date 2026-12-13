@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /mofakira-anouar/
+Allow: /features.html
 Allow: /privacy-security.html
 Allow: /privacy-security.json
 Sitemap: https://mofakira-anouar.pages.dev/sitemap.xml
