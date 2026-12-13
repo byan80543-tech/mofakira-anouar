@@ -51,6 +51,8 @@ assert.match(appJs, /anwar-paper-document/);
 assert.match(appJs, /AnwarVaultCrypto\.decryptEnvelope/);
 assert.match(appJs, /renderDelimitedTable/);
 assert.match(appJs, /renderRichHtml/);
+assert.match(appJs, /MAX_TEXT_CHARACTERS = 450000/);
+assert.match(appJs, /MAX_RICH_HTML = 1000000/);
 assert.match(appJs, /ALLOWED_TAGS/);
 assert.match(appJs, /textContent/);
 assert.doesNotMatch(appJs, /AnwarVaultCrypto\.createVault|localStorage|sessionStorage|fetch\s*\(/,
