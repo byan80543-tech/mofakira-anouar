@@ -524,3 +524,17 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   assert.ok(html.includes('id="live-sadr-track"'));
   assert.ok(html.includes('id="meter-library-grid"'));
 });
+
+test("the writing wall exposes a direct editor-only entry to learn prosody", async () => {
+  const html = await readFile(new URL("../index.html", root), "utf8");
+  assert.ok(html.includes('id="anwarProsodyLearnLink"'));
+  assert.ok(html.includes('href="./prosody/index.html"'));
+  assert.ok(html.includes('<span>تعلم العَروض</span>'));
+  assert.ok(html.includes('class="anwar-prosody-balance-icon"'));
+  const launcherStyle = html.slice(
+    html.indexOf('<style id="anwar-prosody-learning-launcher-v1">'),
+    html.indexOf("</style>", html.indexOf('<style id="anwar-prosody-learning-launcher-v1">'))
+  );
+  assert.ok(launcherStyle.includes("display:none!important"));
+  assert.ok(launcherStyle.includes("#app.ed > .tb > #anwarProsodyLearnLink{display:inline-flex!important}"));
+});
