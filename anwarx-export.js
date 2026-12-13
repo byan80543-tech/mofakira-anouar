@@ -71,7 +71,7 @@
   }
   return {format:CONTENT_FORMAT,version:VERSION,title,text,createdAt:new Date().toISOString(),html};
  }
- function downloadDocument(envelope){
+ function downloadDocument(payload,envelope){
   const id=typeof root.crypto?.randomUUID==='function'
    ?root.crypto.randomUUID()
    :Array.from(root.crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -112,7 +112,7 @@
    }
    const envelope=await exporter.createEnvelope(payload);
    root.AnwarVaultCrypto.validateEnvelope(envelope);
-   downloadDocument(envelope);
+   downloadDocument(payload,envelope);
    showStatus('نُزّل العمل بصيغة .anwarx. افتحه في تطبيق AnouarX وأدخل عبارة مرور مفكرة أنوار الأساسية.', 'success');
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
