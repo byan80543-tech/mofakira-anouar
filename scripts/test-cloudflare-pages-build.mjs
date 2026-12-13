@@ -109,10 +109,16 @@ try {
   const assetLinks = JSON.parse(readFileSync(path.join(dist, ".well-known/assetlinks.json"), "utf8"));
   assert.ok(assetLinks.some(item => item.relation?.includes("delegate_permission/common.use_as_origin") && item.target?.package_name === "com.anwar.mofakira.twa"), "published asset links must enable the verified TWA postMessage origin");
 
+  const cloudflareSitemap = readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+  assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/mofakira-anouar\//);
+  assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/privacy-security\.html/);
+  assert.doesNotMatch(cloudflareSitemap, /byan80543-tech\.github\.io/,
+    "Cloudflare deployment sitemap must use its own origin");
+
   const config = readFileSync(path.join(app, "api-gateway-config.js"), "utf8");
   assert.match(config, /https:\/\/anwar-api-gateway\.byan80543\.workers\.dev/);
 
-  console.log("Cloudflare Pages artifact tests passed: app path, manifest scope, CSP, gateway origin and source exclusions.");
+  console.log("Cloudflare Pages artifact tests passed: app path, manifest scope, sitemap origin, CSP, gateway origin and source exclusions.");
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }
