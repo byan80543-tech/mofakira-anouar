@@ -3,6 +3,7 @@ package com.anwar.anwarx;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.Settings;
+import android.provider.OpenableColumns;
 import android.app.KeyguardManager;
 import android.util.Base64;
 import android.view.WindowManager;
@@ -296,8 +298,9 @@ public final class MainActivity extends Activity {
         String fileName = preferredName == null ? "AnouarX-document" : preferredName;
         fileName = fileName.replaceAll("[^\\p{L}\\p{N}._-]", "-");
         if (fileName.length() > 70) fileName = fileName.substring(0, 70);
-        if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".anwarx")) {
-            fileName += ".anwarx";
+        String lowerFileName = fileName.toLowerCase(java.util.Locale.ROOT);
+        if (!lowerFileName.endsWith(".anouarx") && !lowerFileName.endsWith(".anwarx")) {
+            fileName += ".anouarx";
         }
 
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -320,11 +323,29 @@ public final class MainActivity extends Activity {
             byte[] bytes = readBounded(uri);
             String base64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
             String quoted = JSONObject.quote(base64);
+            String quotedName = JSONObject.quote(resolveDisplayName(uri));
             webView.evaluateJavascript(
-                    "window.AnouarX && window.AnouarX.receiveImportedFile(" + quoted + ");", null);
+                    "window.AnouarX && window.AnouarX.receiveImportedFile(" + quoted + ", " + quotedName + ");", null);
         } catch (Exception error) {
-            notifyPage("تعذّر قراءة الملف. اختر وثيقة .anwarx سليمة ثم أعد المحاولة.");
+            notifyPage("تعذّر قراءة الملف. اختر وثيقة .anouarx أو ملف .anwarx قديمًا ثم أعد المحاولة.");
         }
+    }
+
+    private String resolveDisplayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(
+                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameColumn >= 0) {
+                    String displayName = cursor.getString(nameColumn);
+                    if (displayName != null && !displayName.trim().isEmpty()) return displayName;
+                }
+            }
+        } catch (Exception ignored) {
+            // Some content providers do not expose a display name. Use the URI fallback below.
+        }
+        String fallback = uri == null ? null : uri.getLastPathSegment();
+        return fallback == null || fallback.trim().isEmpty() ? "وثيقة AnouarX.anouarx" : fallback;
     }
 
     private byte[] readBounded(Uri uri) throws Exception {
