@@ -198,10 +198,14 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
           .filter(Boolean);
         // Linguistic evidence may reorder model alternatives, but it never
         // creates a reading and never consults the meter to decide grammar.
+        const modelRankedCandidates = validatedCandidates.map((candidate, candidateIndex) => ({
+          ...candidate,
+          modelOriginalRank: candidateIndex + 1
+        }));
         const rankCandidates = typeof options.rankCandidates === "function"
           ? options.rankCandidates
           : rankTashkeelCandidates;
-        const linguisticallyRanked = await rankCandidates(validatedCandidates, original);
+        const linguisticallyRanked = await rankCandidates(modelRankedCandidates, original);
         candidateSets[side] = linguisticallyRanked.map((candidate, candidateIndex) => ({
           ...candidate,
           rank: candidateIndex + 1
@@ -221,7 +225,7 @@ export async function prepareVersesWithTashkeel(verses, engineFactory = createLo
         if (proposed) {
           result[side === "sadr" ? "suggestedSadr" : "suggestedAjuz"] = proposed;
           result[side === "sadr" ? "selectedSadrRank" : "selectedAjuzRank"] = selected.rank ?? 1;
-          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.originalRank === 1)?.text ?? proposed;
+          result[side === "sadr" ? "modelTopSadr" : "modelTopAjuz"] = candidateSets[side].find(candidate => candidate.modelOriginalRank === 1)?.text ?? proposed;
           result.linguisticEvidence = [...(result.linguisticEvidence ?? []), ...(selected.linguisticEvidence ?? [])];
           result.linguisticEvidenceScore = (result.linguisticEvidenceScore ?? 0) + (selected.linguisticScore ?? 0);
           result.selectionBasis = qafiyaCandidate
