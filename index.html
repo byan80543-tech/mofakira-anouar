@@ -3307,7 +3307,7 @@ dialog[open]>.float-head{display:none!important}
 </style>
 
  <link rel="stylesheet" href="./anwar-i18n.css?v=20261207-1">
- <link rel="stylesheet" href="./paper-vault.css?v=20261213-2">
+ <link rel="stylesheet" href="./paper-vault.css?v=20261213-3">
 </head>
 <body>
 <div class="app" id="app">
@@ -3964,7 +3964,8 @@ dialog[open]>.float-head{display:none!important}
     <p id="anwarPaperSelectedFile"></p>
     <label for="anwarPaperOpenPassword">عبارة مرور هذه الوثيقة</label>
     <input id="anwarPaperOpenPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" required>
-    <button id="anwarPaperOpenSubmit" type="submit">فتح الوثيقة المشفرة</button>
+    <button id="anwarPaperOpenWithPattern" type="button" hidden>فتح بالنمط على هذا الهاتف</button>
+    <button id="anwarPaperOpenSubmit" type="submit">فتح الوثيقة بعبارة المرور</button>
    </form>
    <p id="anwarPaperVaultStatus" role="status" aria-live="polite"></p>
   </section>
@@ -3991,7 +3992,7 @@ dialog[open]>.float-head{display:none!important}
 <script src="./twa-native-bridge.js?v=20261201-1" defer></script>
 <script src="./prayer-times.js?v=20261201-1" defer></script>
 <script src="./anwar-i18n.js?v=20261207-1" defer></script>
- <script src="./paper-vault.js?v=20261213-2" defer></script>
+ <script src="./paper-vault.js?v=20261213-3" defer></script>
 
 
 
