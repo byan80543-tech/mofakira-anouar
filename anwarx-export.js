@@ -4,7 +4,7 @@
  const doc=root.document;
  if(!doc)return;
  const FORMAT='anouarx-document';
- const CONTENT_FORMAT='anwar-paper-content';
+ const CONTENT_FORMAT='anouarx-document-content';
  const VERSION=1;
  const MAX_TEXT_CHARACTERS=450000;
  const MAX_RICH_HTML=1000000;
