@@ -1,10 +1,18 @@
 package com.anwar.anwarx;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.Settings;
+import android.app.KeyguardManager;
 import android.util.Base64;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -21,6 +29,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
+    private static final int REQUEST_DEVICE_CREDENTIAL = 4100;
+    private static final int REQUEST_DEVICE_SECURITY_SETTINGS = 4103;
     private static final int REQUEST_OPEN_DOCUMENT = 4101;
     private static final int REQUEST_SAVE_DOCUMENT = 4102;
     private static final int MAX_DOCUMENT_BYTES = 12 * 1024 * 1024;
@@ -29,21 +39,84 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private boolean pageReady = false;
+    private boolean deviceAuthenticated = false;
+    private boolean credentialPromptActive = false;
+    private boolean skipNextPauseCleanup = false;
     private Uri pendingOpenUri;
     private String pendingSaveJson;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(android.graphics.Color.rgb(27, 52, 72));
-        getWindow().setNavigationBarColor(android.graphics.Color.rgb(244, 242, 236));
+        getWindow().setStatusBarColor(Color.rgb(27, 52, 72));
+        getWindow().setNavigationBarColor(Color.rgb(244, 242, 236));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().getDecorView().setBackgroundColor(Color.rgb(244, 242, 236));
+
+        if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
+            pendingOpenUri = getIntent().getData();
+        }
+
+        // Do not inflate the document viewer until Android itself has verified
+        // the screen pattern, PIN or password. An in-app pattern is never used.
+        requestSystemDeviceCredential();
+    }
+
+    private void requestSystemDeviceCredential() {
+        if (isFinishing() || credentialPromptActive) return;
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            showDeviceLockRequired();
+            return;
+        }
+
+        Intent credentialIntent = keyguard.createConfirmDeviceCredentialIntent(
+                "فتح AnouarX",
+                "تحقق من نمط أو PIN أو كلمة مرور قفل الهاتف للمتابعة"
+        );
+        if (credentialIntent == null) {
+            showDeviceLockRequired();
+            return;
+        }
+        credentialPromptActive = true;
+        try {
+            startActivityForResult(credentialIntent, REQUEST_DEVICE_CREDENTIAL);
+        } catch (Exception error) {
+            credentialPromptActive = false;
+            showDeviceLockRequired();
+        }
+    }
+
+    private void showDeviceLockRequired() {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("يلزم قفل شاشة الهاتف")
+                .setMessage("يستخدم AnouarX نمط Android الأصلي أو PIN أو كلمة مرور الهاتف. لا يعرض التطبيق شاشة نمط خاصة به، ولا يفتح الوثائق قبل تفعيل قفل الجهاز والتحقق منه.")
+                .setCancelable(false)
+                .setPositiveButton("إعداد قفل الهاتف", (dialog, which) -> {
+                    try {
+                        startActivityForResult(
+                                new Intent(Settings.ACTION_SECURITY_SETTINGS),
+                                REQUEST_DEVICE_SECURITY_SETTINGS
+                        );
+                    } catch (Exception error) {
+                        Toast.makeText(this, "تعذّر فتح إعدادات الأمان.", Toast.LENGTH_LONG).show();
+                        finish();
+                    }
+                })
+                .setNegativeButton("إغلاق", (dialog, which) -> finish())
+                .show();
+    }
+
+    private void initializeDocumentViewer() {
+        if (!deviceAuthenticated || webView != null || isFinishing()) return;
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
         webView = new WebView(this);
-        webView.setBackgroundColor(android.graphics.Color.rgb(244, 242, 236));
+        webView.setBackgroundColor(Color.rgb(239, 238, 233));
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(false);
         webView.getSettings().setAllowFileAccess(false);
@@ -74,10 +147,6 @@ public final class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl(ASSET_ORIGIN + "/assets/index.html");
-
-        if (state == null && Intent.ACTION_VIEW.equals(getIntent().getAction())) {
-            pendingOpenUri = getIntent().getData();
-        }
     }
 
     @Override
@@ -91,8 +160,66 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_DEVICE_CREDENTIAL) {
+            credentialPromptActive = false;
+            if (resultCode == RESULT_OK) {
+                deviceAuthenticated = true;
+                initializeDocumentViewer();
+            } else {
+                // Cancellation and failed attempts never fall through to the app.
+                finish();
+            }
+            return;
+        }
+
+        if (requestCode == REQUEST_DEVICE_SECURITY_SETTINGS) {
+            KeyguardManager keyguard = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (keyguard != null && keyguard.isDeviceSecure()) {
+                requestSystemDeviceCredential();
+            } else {
+                showDeviceLockRequired();
+            }
+            return;
+        }
+
+        if (requestCode == REQUEST_OPEN_DOCUMENT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                pendingOpenUri = data.getData();
+                deliverPendingOpen();
+            } else {
+                notifyPage("لم يتم اختيار وثيقة.");
+            }
+            return;
+        }
+
+        if (requestCode == REQUEST_SAVE_DOCUMENT) {
+            String json = pendingSaveJson;
+            pendingSaveJson = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || json == null) {
+                notifyPage("أُلغِي الحفظ؛ لم يتغير أي ملف موجود.");
+                return;
+            }
+            try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "w")) {
+                if (output == null) throw new IllegalStateException("No output stream");
+                output.write(json.getBytes(StandardCharsets.UTF_8));
+                output.flush();
+                notifyPage("حُفظ ملف AnouarX محليًا بنجاح.");
+                Toast.makeText(this, "تم حفظ وثيقة AnouarX", Toast.LENGTH_SHORT).show();
+            } catch (Exception error) {
+                notifyPage("تعذّر حفظ الملف في الموقع المختار.");
+                Toast.makeText(this, "تعذّر حفظ الوثيقة", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    @Override
     protected void onPause() {
-        if (webView != null && pageReady) {
+        if (skipNextPauseCleanup) {
+            skipNextPauseCleanup = false;
+        } else if (webView != null && pageReady) {
             webView.evaluateJavascript(
                     "window.AnouarX && window.AnouarX.clearSensitiveOnBackground();", null);
         }
@@ -108,6 +235,29 @@ public final class MainActivity extends Activity {
             startActivityForResult(pick, REQUEST_OPEN_DOCUMENT);
         } catch (Exception error) {
             notifyPage("تعذّر فتح منتقي الملفات على هذا الجهاز.");
+        }
+    }
+
+    private void launchPrintDialog() {
+        if (webView == null || !pageReady) {
+            notifyPage("افتح وثيقة أولًا قبل الطباعة.");
+            return;
+        }
+        try {
+            PrintManager printManager = (PrintManager) getSystemService(PRINT_SERVICE);
+            if (printManager == null) throw new IllegalStateException("Print service unavailable");
+            String jobName = "AnouarX-document";
+            PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
+            PrintAttributes attributes = new PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                    .setResolution(new PrintAttributes.Resolution("anwarx", "AnouarX", 300, 300))
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                    .build();
+            skipNextPauseCleanup = true;
+            printManager.print(jobName, adapter, attributes);
+        } catch (Exception error) {
+            skipNextPauseCleanup = false;
+            notifyPage("تعذّر فتح نافذة الطباعة أو حفظ PDF.");
         }
     }
 
@@ -146,36 +296,6 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             pendingSaveJson = null;
             notifyPage("تعذّر فتح نافذة حفظ الوثيقة.");
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_OPEN_DOCUMENT) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                pendingOpenUri = data.getData();
-                deliverPendingOpen();
-            }
-            return;
-        }
-        if (requestCode == REQUEST_SAVE_DOCUMENT) {
-            String json = pendingSaveJson;
-            pendingSaveJson = null;
-            if (resultCode != RESULT_OK || data == null || data.getData() == null || json == null) {
-                notifyPage("أُلغِي حفظ الوثيقة؛ لم يُحذف أي ملف موجود.");
-                return;
-            }
-            try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "w")) {
-                if (output == null) throw new IllegalStateException("No output stream");
-                output.write(json.getBytes(StandardCharsets.UTF_8));
-                output.flush();
-                notifyPage("حُفظ ملف AnouarX محليًا بنجاح.");
-                Toast.makeText(this, "تم حفظ وثيقة AnouarX", Toast.LENGTH_SHORT).show();
-            } catch (Exception error) {
-                notifyPage("تعذّر حفظ الملف في الموقع المختار.");
-                Toast.makeText(this, "تعذّر حفظ الوثيقة", Toast.LENGTH_SHORT).show();
-            }
         }
     }
 
@@ -228,6 +348,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void printDocument() {
+            runOnUiThread(() -> launchPrintDialog());
+        }
+
+        @JavascriptInterface
         public void saveDocument(String json, String preferredName) {
             runOnUiThread(() -> launchSavePicker(json, preferredName));
         }
@@ -243,6 +368,8 @@ public final class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        pendingSaveJson = null;
+        pendingOpenUri = null;
         super.onDestroy();
     }
 }
