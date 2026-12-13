@@ -268,11 +268,24 @@ public final class MainActivity extends Activity {
         }
         try {
             JSONObject wrapper = new JSONObject(json);
-            if (!"anwar-paper-document".equals(wrapper.optString("format"))
-                    || wrapper.optInt("version", -1) != 1
+            String format = wrapper.optString("format");
+            boolean supportedFormat = "anouarx-document".equals(format)
+                    || "anwar-paper-document".equals(format);
+            if (!supportedFormat || wrapper.optInt("version", -1) != 1
                     || !wrapper.has("envelope")) {
                 notifyPage("صيغة وثيقة AnouarX غير صالحة.");
                 return;
+            }
+            if ("anouarx-document".equals(format)) {
+                String id = wrapper.optString("id");
+                String title = wrapper.optString("title");
+                String kind = wrapper.optString("kind");
+                if (id.length() < 16 || id.length() > 64 || title.trim().isEmpty()
+                        || title.length() > 200 || !kind.matches("[A-Za-z][A-Za-z0-9-]{0,30}")
+                        || !wrapper.has("createdAt") || !wrapper.has("updatedAt")) {
+                    notifyPage("بيانات ملف AnouarX غير مكتملة.");
+                    return;
+                }
             }
         } catch (Exception invalid) {
             notifyPage("تعذّر التحقق من ملف AnouarX قبل حفظه.");
@@ -289,7 +302,7 @@ public final class MainActivity extends Activity {
 
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         create.addCategory(Intent.CATEGORY_OPENABLE);
-        create.setType("application/vnd.anwar.paper+json");
+        create.setType("application/vnd.anouarx.document+json");
         create.putExtra(Intent.EXTRA_TITLE, fileName);
         try {
             startActivityForResult(create, REQUEST_SAVE_DOCUMENT);
