@@ -2568,6 +2568,38 @@ async function createBook(){
  }catch(error){console.warn('تعذّر تصدير الأعمال',error);toast('تعذّر التصدير. بقيت أعمالك محفوظة.',5000)}
  finally{button.disabled=false;button.textContent='تصدير الأعمال'}
 }
+
+let exportingAllWorksPdf=false;
+async function exportAllSavedWorksPdf(){
+ if(exportingAllWorksPdf)return false;
+ exportingAllWorksPdf=true;
+ const button=$('worksPdfExportBtn');
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true')}
+ try{
+  if(cur)flushPendingEdit(false);
+  const notes=S.notes.slice().sort((a,b)=>a.ts-b.ts);
+  if(!notes.length){
+   toast('لا توجد أعمال محفوظة لتصديرها بعد. اكتب عملًا واحفظه أولًا.',4500);
+   return false;
+  }
+  const saved=await exportRecords(notes,'أعمال-مفكرة-أنوار','pdf');
+  if(saved){
+   toast('تم تنزيل جميع الأعمال المحفوظة في ملف PDF واحد ✓',4500);
+   return true;
+  }
+  return false;
+ }catch(error){
+  console.warn('تعذّر تنزيل أعمال المفكرة بصيغة PDF',error);
+  toast('تعذّر إنشاء ملف PDF. بقيت أعمالك محفوظة كما هي.',5000);
+  return false;
+ }finally{
+  exportingAllWorksPdf=false;
+  if(button){button.disabled=false;button.removeAttribute('aria-busy')}
+ }
+}
+globalThis.AnwarWorksPdfExport=Object.freeze({exportAllSavedWorksPdf});
+$('worksPdfExportBtn')?.addEventListener('click',exportAllSavedWorksPdf);
+
 function insertImportedText(text,filename){
  if(!cur)newNote();
  if(!cur)return;
