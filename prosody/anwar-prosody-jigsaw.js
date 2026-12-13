@@ -481,9 +481,18 @@ export function mountProsodyJigsaw(root = document.querySelector("#prosody-jigsa
       if (!value) {
         part.textContent = kind === "name" ? "التفعيلة " + (index + 1) : "تظهر الرموز هنا";
       } else if (kind === "pattern") {
-        part.append(createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", {
+        const symbolRow = createProsodySymbolRow(formatJigsawPatternForArabic(value), "jigsaw-binary-pattern", {
           ariaLabel: "رموز التقطيع"
-        }));
+        });
+        // The first board is the controlled pilot: fit Kamil's continuous
+        // scansion row to its own frame without changing the other fifteen.
+        if (level.key === "kamil") {
+          const symbolCount = Array.from(value).length;
+          symbolRow.dataset.autoFit = "true";
+          symbolRow.dataset.symbolCount = String(symbolCount);
+          symbolRow.style.setProperty("--jigsaw-symbol-count", String(Math.max(1, symbolCount)));
+        }
+        part.append(symbolRow);
       } else {
         part.textContent = value;
       }
