@@ -17,6 +17,21 @@ test("normalizes common Arabic letter variants without deleting tashkeel", () =>
   assert.equal(normalizeArabicText("آمَنَ، أُولَى"), "آمَنَ أُولَى");
 });
 
+test("scans madda alif as a moving hamza followed by a long-vowel sukūn (/0)", () => {
+  const result = scanHemistich("آ", { pauseAtEnd: false });
+  assert.equal(result.normalized, "أَا");
+  assert.equal(result.pattern, "10");
+  assert.deepEqual(
+    result.trace.map(({ bit, reason }) => ({ bit, reason })),
+    [
+      { bit: "1", reason: "short-vowel" },
+      { bit: "0", reason: "long-vowel" }
+    ]
+  );
+  assert.equal(result.issues.length, 0);
+  assert.equal(result.normalizationChanges[0]?.id, "madda-alif-phonetic-spelling");
+});
+
 test("does not treat unvocalized input as ready for a metre verdict", () => {
   const result = inspectVocalization("ولقد ذكرتك");
   assert.equal(result.status, "needs-review");
