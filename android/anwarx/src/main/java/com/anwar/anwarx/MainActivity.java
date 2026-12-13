@@ -89,6 +89,15 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onPause() {
+        if (webView != null && pageReady) {
+            webView.evaluateJavascript(
+                    "window.AnouarX && window.AnouarX.clearSensitiveOnBackground();", null);
+        }
+        super.onPause();
+    }
+
     private void launchOpenPicker() {
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         pick.addCategory(Intent.CATEGORY_OPENABLE);
