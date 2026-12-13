@@ -159,9 +159,12 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /id="prosody-game" aria-label="ألعاب العروض"/u);
   assert.doesNotMatch(html, /id="prosody-game-toggle"/u);
   assert.doesNotMatch(html, /id="quiz-close"/u);
-  assert.match(html, /\.meter-identify-pattern[\s\S]*?overflow-x:auto/u);
+  assert.match(source, /pattern\.style\.setProperty\("--meter-pattern-symbol-count",String\(challenge\.pattern\.length\)\)/u);
+  assert.match(html, /\.meter-identify-pattern\s*\{[\s\S]*?container-type:inline-size/u);
+  assert.match(html, /\.meter-identify-pattern \.prosody-game-symbol\s*\{[\s\S]*?flex:1 1 27px/u);
+  assert.match(html, /\.meter-identify-pattern \.prosody-game-symbol\s*\{[\s\S]*?overflow-x:hidden/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261213-game-symbols-no-focus/u);
+  assert.match(html, /20261213-meter-challenge-pattern-fit/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -183,7 +186,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261213-game-symbols-no-focus/u);
+  assert.match(html, /20261213-meter-challenge-pattern-fit/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
