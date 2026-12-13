@@ -17,16 +17,30 @@
  const DROP_TAGS='script,style,iframe,object,embed,svg,math,form,input,button,textarea,select,video,audio,canvas';
  const $=id=>doc.getElementById(id);
  let exporting=false;
+ let pendingDownloadUrl=null;
 
  function countCharacters(value){return Array.from(String(value||'')).length}
- function showStatus(message,tone='info'){
+ function showStatus(message,tone='info',download){
   const node=$('toast');
   if(!node)return;
-  node.textContent=String(message||'');
+  node.replaceChildren(doc.createTextNode(String(message||'')));
   node.dataset.tone=tone;
+  node.classList.remove('anouarx-download-ready');
+  if(download){
+   const action=doc.createElement('a');
+   action.href=download.url;
+   action.download=download.fileName;
+   action.className='anouarx-download-action';
+   action.textContent='تنزيل الملف الآن';
+   action.setAttribute('aria-label','تنزيل ملف AnouarX المشفّر');
+   node.append(doc.createTextNode(' '),action);
+   node.classList.add('anouarx-download-ready');
+  }
   node.classList.add('s');
   root.clearTimeout(showStatus.timer);
-  showStatus.timer=root.setTimeout(()=>node.classList.remove('s'),5600);
+  showStatus.timer=root.setTimeout(()=>{
+   node.classList.remove('s','anouarx-download-ready');
+  },download?20000:5600);
  }
  function sanitizeRichContent(editor){
   const clone=editor.cloneNode(true);
@@ -101,18 +115,29 @@
   const size=new TextEncoder().encode(serialized).byteLength;
   if(size<=0||size>MAX_FILE_BYTES)throw new Error('حجم ملف AnouarX تجاوز الحد الآمن البالغ 12 ميغابايت.');
   const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
-  const url=URL.createObjectURL(blob);
-  const anchor=doc.createElement('a');
+  const url=root.URL.createObjectURL(blob);
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
    pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  const fileName='AnouarX-'+stamp+'.anwarx';
+  // Keep the object URL alive for the visible fallback link. The first
+  // programmatic click may be blocked after asynchronous encryption on mobile.
+  if(pendingDownloadUrl)root.URL.revokeObjectURL(pendingDownloadUrl);
+  pendingDownloadUrl=url;
+  const anchor=doc.createElement('a');
   anchor.href=url;
-  anchor.download='AnouarX-'+stamp+'.anwarx';
+  anchor.download=fileName;
   anchor.hidden=true;
   doc.body.append(anchor);
   anchor.click();
   anchor.remove();
-  root.setTimeout(()=>URL.revokeObjectURL(url),3000);
+  root.setTimeout(()=>{
+   if(pendingDownloadUrl===url){
+    root.URL.revokeObjectURL(url);
+    pendingDownloadUrl=null;
+   }
+  },10*60*1000);
+  return {url,fileName};
  }
  async function exportCurrentDocument(){
   const button=$('anouarxExportBtn');
@@ -127,8 +152,8 @@
    }
    const envelope=await exporter.createEnvelope(payload);
    root.AnwarVaultCrypto.validateEnvelope(envelope);
-   downloadDocument(payload,envelope);
-   showStatus('نُزّل العمل بصيغة .anwarx. افتحه في تطبيق AnouarX وأدخل عبارة مرور مفكرة أنوار الأساسية.', 'success');
+   const download=downloadDocument(payload,envelope);
+   showStatus('أُعدّ ملف AnouarX المشفّر. إن لم يبدأ التنزيل تلقائيًا، اضغط رابط التنزيل. بعد الحفظ اختر الملف من «التنزيلات» داخل AnouarX.', 'success',download);
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
