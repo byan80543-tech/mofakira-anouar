@@ -20,7 +20,9 @@ test("manual jigsaw symbol scaling changes only by a bounded tenth", () => {
 test("automatic symbol fitting is limited to the Kamil jigsaw answer frame", async () => {
   const source = await readFile(new URL("anwar-prosody-jigsaw.js", import.meta.url), "utf8");
   const html = await readFile(new URL("index.html", import.meta.url), "utf8");
-  assert.ok(source.includes('if (level.key === "kamil")'));
+  assert.ok(source.includes('function makeAnswerCell(values, kind, mode, levelKey)'));
+  assert.ok(source.includes('if (levelKey === "kamil")'));
+  assert.ok(source.includes('makeAnswerCell(answers.map(answer => answer.symbols.join("")), "pattern", mode, level.key)'));
   assert.ok(source.includes('symbolRow.dataset.autoFit = "true"'));
   assert.ok(source.includes('symbolRow.dataset.symbolCount = String(symbolCount)'));
   assert.ok(source.includes('symbolRow.style.setProperty("--jigsaw-symbol-count", String(Math.max(1, symbolCount)))'));
