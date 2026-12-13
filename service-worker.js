@@ -141,7 +141,10 @@
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
-const CACHE_NAME='anwar-shell-2026-12-13-v606';
+/* v607 adds paper-vault installation and its hidden ownership signature action. */
+/* v608 adds the device-bound pattern shortcut for portable paper documents. */
+/* v609 refreshes the shell after final document-wrapper cancellation handling. */
+const CACHE_NAME='anwar-shell-2026-12-13-v609';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -151,8 +154,8 @@ const SHELL_ASSETS=[
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
  './anwar-tool-center.js?v=20261207-4',
- './paper-vault.js?v=20261213-1',
- './paper-vault.css?v=20261213-1',
+ './paper-vault.js?v=20261213-3',
+ './paper-vault.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit',

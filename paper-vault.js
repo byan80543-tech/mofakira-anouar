@@ -3,19 +3,74 @@
  'use strict';
  const FORMAT='anwar-paper-document';
  const CONTENT_FORMAT='anwar-paper-content';
+ const DEVICE_UNLOCK_FORMAT='anwar-paper-device-unlock';
+ const DEVICE_UNLOCK_VERSION=1;
  const VERSION=1;
  const MAX_FILE_BYTES=12*1024*1024;
  const MAX_TEXT_CHARACTERS=50000;
  const MAX_TITLE_CHARACTERS=200;
  const $=id=>root.document.getElementById(id);
  let pendingEnvelope=null;
+ let pendingDeviceEnvelope=null;
  let pendingFileName='';
+ let installPromptEvent=null;
 
  function setStatus(message,tone='info'){
   const status=$('anwarPaperVaultStatus');
   if(!status)return;
   status.textContent=String(message||'');
   status.dataset.tone=tone;
+ }
+ function isStandalone(){
+  try{
+   return !!((root.matchMedia&&root.matchMedia('(display-mode: standalone)').matches)||
+    (root.navigator&&root.navigator.standalone===true));
+  }catch(_error){return false}
+ }
+ function refreshInstallButton(){
+  const button=$('anwarPaperInstallBtn');
+  if(!button)return;
+  const installed=isStandalone();
+  button.disabled=installed;
+  button.textContent=installed?'مفكرة أنوار مثبتة على هذا الجهاز':'تثبيت مفكرة أنوار كتطبيق على الهاتف';
+  button.setAttribute('aria-label',installed?'مفكرة أنوار مثبتة على هذا الجهاز':'تثبيت مفكرة أنوار كتطبيق على الهاتف');
+ }
+ function installInstructions(){
+  const userAgent=String(root.navigator&&root.navigator.userAgent||'');
+  if(/iPhone|iPad|iPod/i.test(userAgent)){
+   return 'على iPhone أو iPad: افتح مفكرة أنوار في Safari، ثم اضغط «مشاركة» واختر «إضافة إلى الشاشة الرئيسية».';
+  }
+  return 'على Android: افتح قائمة المتصفح (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». لا يُنزّل هذا الزر ملف APK.';
+ }
+ async function installAnwarApp(){
+  const button=$('anwarPaperInstallBtn');
+  if(isStandalone()){
+   setStatus('مفكرة أنوار مثبتة بالفعل وتعمل كتطبيق على هذا الجهاز.','success');
+   refreshInstallButton();
+   return;
+  }
+  const promptEvent=installPromptEvent;
+  if(!promptEvent){setStatus(installInstructions(),'info');return}
+  installPromptEvent=null;
+  if(button)button.disabled=true;
+  try{
+   await promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   if(choice&&choice.outcome==='accepted'){
+    setStatus('وافق المتصفح على تثبيت مفكرة أنوار. أكمل خطوة التأكيد التي تظهر على الهاتف.','success');
+   }else{
+    setStatus('لم يكتمل التثبيت. يمكنك طلبه مجددًا من قائمة المتصفح.','info');
+   }
+  }catch(error){
+   setStatus('تعذّر فتح نافذة التثبيت. '+installInstructions(),'warning');
+  }finally{refreshInstallButton()}
+ }
+ function openOwnershipDialog(){
+  const dialog=$('ownerDialog');
+  if(!dialog)return;
+  if(typeof root.AnwarShowOwnerPanel==='function')root.AnwarShowOwnerPanel('owner');
+  else $('ownerTab')?.click();
+  if(!dialog.open)dialog.showModal();
  }
  function hasOpenNotebook(){
   const shield=$('vaultLockBtn');
@@ -37,9 +92,10 @@
   }
  }
  function clearPending(){
-  pendingEnvelope=null;pendingFileName='';
+  pendingEnvelope=null;pendingDeviceEnvelope=null;pendingFileName='';
   const name=$('anwarPaperSelectedFile');if(name)name.textContent='';
   const form=$('anwarPaperOpenForm');if(form)form.hidden=true;
+  const patternButton=$('anwarPaperOpenWithPattern');if(patternButton){patternButton.hidden=true;patternButton.disabled=false}
   clearSensitiveFields();
  }
  function openDialog(){
@@ -60,8 +116,11 @@
   if(countCharacters(text)>MAX_TEXT_CHARACTERS)throw new Error('يتجاوز النص حد المفكرة البالغ 50,000 محرف.');
   return {title:title||'وثيقة أنوار',text};
  }
- function downloadEncryptedDocument(envelope){
+ function downloadEncryptedDocument(envelope,deviceUnlockEnvelope){
   const wrapper={format:FORMAT,version:VERSION,envelope};
+  if(deviceUnlockEnvelope){
+   wrapper.deviceUnlock={format:DEVICE_UNLOCK_FORMAT,version:DEVICE_UNLOCK_VERSION,envelope:deviceUnlockEnvelope};
+  }
   const blob=new Blob([JSON.stringify(wrapper)],{type:'application/vnd.anwar.paper+json'});
   const url=URL.createObjectURL(blob);
   const anchor=root.document.createElement('a');
@@ -93,9 +152,34 @@
    const created=await cryptoApi.createVault(password,plaintext);
    const verified=await cryptoApi.decryptWithKey(created.key,created.envelope);
    if(verified!==plaintext)throw new Error('تعذّر التحقق من الوثيقة بعد تشفيرها؛ لم يُنزّل أي ملف.');
-   downloadEncryptedDocument(created.envelope);
+   let deviceUnlockEnvelope=null;
+   let masterPassword='';
+   const deviceApi=root.AnwarDeviceUnlock;
+   try{
+    if(deviceApi&&deviceApi.nativeBridgeAvailable()){
+     try{masterPassword=await deviceApi.nativeUnlockPassword()}
+     catch(error){if(!(error&&error.code==='needs_setup'))throw error}
+    }else if(deviceApi&&deviceApi.isTrustedOrigin()&&deviceApi.isConfigured()){
+     masterPassword=await deviceApi.unlockPassword();
+    }
+    if(masterPassword){
+     const wrapped=await cryptoApi.createVault(masterPassword,password);
+     const checked=await cryptoApi.decryptWithKey(wrapped.key,wrapped.envelope);
+     if(checked!==password)throw new Error('تعذّر التحقق من ربط الوثيقة بقفل الهاتف.');
+     deviceUnlockEnvelope=wrapped.envelope;
+    }
+   }catch(error){
+    // Device verification is an optional convenience. A cancelled or unavailable
+    // device prompt must never block creation of the independently protected file.
+    deviceUnlockEnvelope=null;
+    console.info('لم يُربط ملف anwarx بقفل الجهاز؛ ستظل عبارة مروره المستقلة فعالة.',error);
+   }finally{masterPassword=''}
+   downloadEncryptedDocument(created.envelope,deviceUnlockEnvelope);
    cleanPreview(note.title,note.text);
-   setStatus('اكتمل التشفير والتحقق. نُزّلت وثيقتك بامتداد .anwarx.','success');
+   setStatus(deviceUnlockEnvelope
+    ?'اكتمل التشفير. نُزّلت وثيقة .anwarx ويمكن فتحها أيضًا بنمط الهاتف على الجهاز المرتبط، وتظل عبارة مرورها صالحة على الأجهزة الأخرى.'
+    :'اكتمل التشفير. نُزّلت وثيقة .anwarx بعبارة مرورها المستقلة. لربطها بنمط الهاتف، فعّل فتح الهاتف من درع أنوار ثم أنشئ الوثيقة من جديد.',
+    deviceUnlockEnvelope?'success':'warning');
    clearSensitiveFields();
   }catch(error){
    console.warn('تعذّر إنشاء وثيقة أنوار المشفرة',error);
@@ -131,15 +215,58 @@
     throw new Error('هذا الملف ليس وثيقة أنوار مشفرة مدعومة.');
    }
    root.AnwarVaultCrypto.validateEnvelope(wrapper.envelope);
+   let deviceEnvelope=null;
+   if(wrapper.deviceUnlock!==undefined){
+    const shortcut=wrapper.deviceUnlock;
+    if(!shortcut||typeof shortcut!=='object'||Array.isArray(shortcut)||
+       shortcut.format!==DEVICE_UNLOCK_FORMAT||shortcut.version!==DEVICE_UNLOCK_VERSION||!shortcut.envelope){
+     throw new Error('بيانات فتح الهاتف المرفقة بالوثيقة غير صالحة.');
+    }
+    root.AnwarVaultCrypto.validateEnvelope(shortcut.envelope);
+    deviceEnvelope=shortcut.envelope;
+   }
    pendingEnvelope=wrapper.envelope;
+   pendingDeviceEnvelope=deviceEnvelope;
    pendingFileName=String(file.name||'وثيقة أنوار').slice(0,180);
    const name=$('anwarPaperSelectedFile');if(name)name.textContent=pendingFileName;
    const form=$('anwarPaperOpenForm');if(form)form.hidden=false;
-   setStatus('تم فحص غلاف الملف. أدخل عبارة المرور التي استُخدمت عند إنشاء هذه الوثيقة.','info');
+   const patternButton=$('anwarPaperOpenWithPattern');if(patternButton)patternButton.hidden=!pendingDeviceEnvelope;
+   setStatus(pendingDeviceEnvelope
+    ?'فُحص غلاف الملف. يمكنك فتحه بعبارة مروره أو بنمط الهاتف المرتبط بهذه الوثيقة على جهازها الأصلي.'
+    :'تم فحص غلاف الملف. أدخل عبارة المرور التي استُخدمت عند إنشاء هذه الوثيقة.','info');
    $('anwarPaperOpenPassword')?.focus();
   }catch(error){
    pendingEnvelope=null;pendingFileName='';
    setStatus(error&&error.message?error.message:'تعذّر قراءة ملف الوثيقة.','error');
+  }
+ }
+ async function openEncryptedDocumentWithPattern(){
+  const button=$('anwarPaperOpenWithPattern');
+  if(!pendingEnvelope||!pendingDeviceEnvelope){setStatus('لا تحتوي هذه الوثيقة على ربط بفتح الهاتف. استخدم عبارة مرورها.','warning');return}
+  if(button)button.disabled=true;
+  let masterPassword='',documentPassword='';
+  try{
+   const deviceApi=root.AnwarDeviceUnlock;
+   if(!deviceApi)throw new Error('وحدة فتح الهاتف غير متاحة. استخدم عبارة مرور الوثيقة.');
+   if(deviceApi.nativeBridgeAvailable())masterPassword=await deviceApi.nativeUnlockPassword();
+   else if(deviceApi.isTrustedOrigin()&&deviceApi.isConfigured())masterPassword=await deviceApi.unlockPassword();
+   else throw new Error('لا يوجد نمط هاتف مرتبط بهذه النسخة. افتح الملف بعبارة مروره الأصلية.');
+   const secret=await root.AnwarVaultCrypto.decryptEnvelope(masterPassword,pendingDeviceEnvelope);
+   documentPassword=secret.plaintext;
+   if(countCharacters(documentPassword)<12||countCharacters(documentPassword)>128){
+    throw new Error('تعذّر التحقق من عبارة الوثيقة المحمية بقفل الهاتف. استخدم عبارة المرور الأصلية.');
+   }
+   const decrypted=await root.AnwarVaultCrypto.decryptEnvelope(documentPassword,pendingEnvelope);
+   const payload=JSON.parse(decrypted.plaintext);
+   const documentData=validateContent(payload);
+   cleanPreview(documentData.title,documentData.text);
+   setStatus('فُتحت الوثيقة بعد التحقق بنمط الهاتف. تبقى عبارة مرورها الأصلية صالحة لفتحها على الأجهزة الأخرى.','success');
+   clearSensitiveFields();
+  }catch(error){
+   setStatus(error&&error.message?error.message:'تعذّر فتح الوثيقة بالنمط. استخدم عبارة مرور الوثيقة الأصلية.','error');
+  }finally{
+   masterPassword='';documentPassword='';
+   if(button)button.disabled=false;
   }
  }
  async function openEncryptedDocument(event){
@@ -169,12 +296,28 @@
   const saveStart=$('anwarPaperSaveStart');
   const openStart=$('anwarPaperOpenStart');
   const filePicker=$('anwarPaperFilePicker');
+  const ownerSecret=$('anwarPaperOwnerSecret');
+  const installButton=$('anwarPaperInstallBtn');
   const createForm=$('anwarPaperCreateForm');
   const openForm=$('anwarPaperOpenForm');
+  const patternOpen=$('anwarPaperOpenWithPattern');
   if(!dialog||!launch||dialog.dataset.initialized==='true')return;
   dialog.dataset.initialized='true';
   launch.addEventListener('click',openDialog);
   close?.addEventListener('click',()=>dialog.close());
+  ownerSecret?.addEventListener('click',openOwnershipDialog);
+  installButton?.addEventListener('click',installAnwarApp);
+  refreshInstallButton();
+  root.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault();
+   installPromptEvent=event;
+   refreshInstallButton();
+  });
+  root.addEventListener('appinstalled',()=>{
+   installPromptEvent=null;
+   refreshInstallButton();
+   setStatus('تم تثبيت مفكرة أنوار كتطبيق على هذا الجهاز.','success');
+  });
   saveStart?.addEventListener('click',()=>{
    try{
     if(!hasOpenNotebook())throw new Error('افتح المفكرة أولًا من درع أنوار.');
@@ -195,6 +338,7 @@
   filePicker?.addEventListener('change',handleSelectedFile);
   createForm?.addEventListener('submit',createEncryptedDocument);
   openForm?.addEventListener('submit',openEncryptedDocument);
+  patternOpen?.addEventListener('click',openEncryptedDocumentWithPattern);
   dialog.addEventListener('close',()=>{
    clearPending();
    $('anwarPaperCreateForm').hidden=true;

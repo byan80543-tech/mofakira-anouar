@@ -3,9 +3,12 @@
 #app.ed>.tb>#anwarPaperVaultBtn{
  display:grid!important;place-items:center!important;flex:0 0 38px!important;
  width:38px!important;min-width:38px!important;height:38px!important;
- padding:5px!important;border:1px solid rgba(255,255,255,.28)!important;
- border-radius:9px!important;background:rgba(255,255,255,.10)!important;
- color:#fff!important;box-shadow:none!important
+ padding:5px!important;border:1px solid #c9b27f!important;
+ border-radius:9px!important;background:#f6f1e5!important;
+ color:#40586b!important;box-shadow:0 1px 3px rgba(20,35,48,.10)!important
+}
+#app.ed>.tb>#anwarPaperVaultBtn:hover,#app.ed>.tb>#anwarPaperVaultBtn:active{
+ background:#e9dfc9!important;border-color:#aa905b!important;color:#263f53!important
 }
 #app.ed>.tb>#anwarPaperVaultBtn .toolbar-icon{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #app.ed>.tb>#anwarPaperVaultBtn:focus-visible{outline:2px solid #f1dfb3!important;outline-offset:3px}
@@ -42,9 +45,14 @@
  overflow-wrap:anywhere;text-align:start;direction:rtl;color:#30343a;
  font:400 18px/2.05 Amiri,'Noto Naskh Arabic',serif
 }
-.anwar-paper-sheet-foot{display:grid;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid #eee9df;text-align:center}
+.anwar-paper-sheet-foot{display:grid;justify-items:center;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid #eee9df;text-align:center}
 .anwar-paper-sheet-foot strong{color:#9b7b43;font:700 10px/1.6 Arial,sans-serif;letter-spacing:1.3px;direction:ltr}
+.anwar-paper-owner-secret{display:inline-grid;place-items:center;justify-self:center;margin:0;padding:0;border:0;background:transparent;color:#9b7b43;cursor:default;appearance:none}
+.anwar-paper-owner-secret:focus-visible{outline:1px dashed #9b7b43;outline-offset:4px;border-radius:2px}
 .anwar-paper-sheet-foot a{color:#66809a;font:400 9px/1.7 Arial,sans-serif;direction:ltr;overflow-wrap:anywhere;text-decoration:none}
+.anwar-paper-install-button{min-height:32px;margin-top:6px;padding:6px 12px;border:1px solid #c8b27f;border-radius:8px;background:#faf7ef;color:#44596a;font:600 10px/1.5 Cairo,Tahoma,sans-serif}
+.anwar-paper-install-button:focus-visible{outline:2px solid #9b7b43;outline-offset:2px}
+.anwar-paper-install-button:disabled{border-color:#d8d3c8;background:#f1f0ec;color:#7e817f;opacity:1}
 .anwar-paper-actions{display:grid;gap:10px;padding:2px 4px 4px}
 .anwar-paper-action-buttons{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .anwar-paper-action-buttons button,.anwar-paper-form button{
@@ -60,6 +68,8 @@
 .anwar-paper-form input{width:100%;min-height:42px;padding:8px 11px;border:1px solid #d9d3c8;border-radius:8px;background:#fff;color:#1f2933;font:400 14px/1.5 Tahoma,Arial,sans-serif;direction:ltr;text-align:left}
 .anwar-paper-form input:focus-visible{outline:2px solid #b89b62;outline-offset:2px}
 .anwar-paper-form button:disabled{opacity:.65}
+#anwarPaperOpenWithPattern{border-color:#a98a4e;background:#f6f1e5;color:#40586b}
+#anwarPaperOpenWithPattern[hidden]{display:none!important}
 #anwarPaperSelectedFile{margin:0;color:#74808a;font:10px/1.5 Cairo,Tahoma,sans-serif;overflow-wrap:anywhere}
 #anwarPaperVaultStatus{min-height:20px;margin:0;text-align:center;color:#68727b;font:11px/1.7 Cairo,Tahoma,sans-serif}
 #anwarPaperVaultStatus[data-tone=success]{color:#28704b}
