@@ -162,8 +162,8 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(source, /pattern\.style\.setProperty\("--meter-pattern-symbol-count",String\(challenge\.pattern\.length\)\)/u);
   assert.match(html, /\.meter-identify-pattern\s*\{[\s\S]*?container-type:inline-size/u);
   assert.match(html, /\.meter-identify-pattern \.prosody-game-symbol\s*\{[\s\S]*?flex:1 1 27px/u);
-  assert.match(html, /\.meter-identify-pattern\s*\{[^}]*overflow-x:hidden[^}]*container-type:inline-size/u);
-  assert.match(html, /\.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
+  assert.match(html, /#prosody-game \.meter-identify-pattern\s*\{[^}]*overflow:hidden[^}]*container-type:inline-size/u);
+  assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
   assert.match(html, /20261213-meter-challenge-pattern-fit/u);
