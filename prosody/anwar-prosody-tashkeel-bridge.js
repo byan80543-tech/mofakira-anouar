@@ -41,13 +41,33 @@ function hasMovingRawi(text) {
   return Boolean(finalCluster && [...SIMPLE_SHORT_VOWELS].some(mark => finalCluster.marks.includes(mark)));
 }
 
+const GENITIVE_PREPOSITIONS = new Set(["من", "إلى", "الى", "في", "على", "عن", "لدى", "حتى"]);
+const TANWEEN_MARKS = new Set(["\u064B", "\u064C", "\u064D"]);
+
+function hasPrepositionalIdafaTail(original) {
+  const words = String(original ?? "").normalize("NFC").trim().split(/\s+/u).filter(Boolean);
+  if (words.length < 3) return false;
+  const preposition = getArabicClusters(words.at(-3)).map(cluster => cluster.letter).join("");
+  const mudaf = getArabicClusters(words.at(-2));
+  const mudafLetters = mudaf.map(cluster => cluster.letter).join("");
+  if (!GENITIVE_PREPOSITIONS.has(preposition)
+      || mudafLetters.length < 2
+      || mudafLetters.startsWith("ال")
+      || mudaf.some(cluster => cluster.marks.some(mark => TANWEEN_MARKS.has(mark)))) {
+    return false;
+  }
+  return true;
+}
+
 function selectMovingQafiyaCandidate(original, candidates) {
   if (!hasUnmarkedWrittenRawi(original)) return null;
-  return candidates.find(candidate =>
-    typeof candidate?.text === "string"
-    && hasMovingRawi(candidate.text)
-    && isCompleteProposal(original, candidate.text)
-  ) ?? null;
+  const expectedVowel = hasPrepositionalIdafaTail(original) ? "\u0650" : null;
+  return candidates.find(candidate => {
+    if (typeof candidate?.text !== "string" || !isCompleteProposal(original, candidate.text)) return false;
+    const finalCluster = getArabicClusters(candidate.text).at(-1);
+    if (expectedVowel) return Boolean(finalCluster?.marks.includes(expectedVowel));
+    return hasMovingRawi(candidate.text);
+  }) ?? null;
 }
 
 const ARABIC_MARK = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/u;
