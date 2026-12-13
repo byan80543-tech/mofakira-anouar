@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const DOCUMENT_FORMAT = "anwar-paper-document";
+  const DOCUMENT_FORMAT = "anouarx-document";
+  const LEGACY_DOCUMENT_FORMAT = "anwar-paper-document";
   const CONTENT_FORMAT = "anwar-paper-content";
   const DOCUMENT_VERSION = 1;
   const MAX_FILE_BYTES = 12 * 1024 * 1024;
@@ -66,9 +67,20 @@
 
   function validateWrapper(wrapper) {
     if (!wrapper || typeof wrapper !== "object" || Array.isArray(wrapper)
-        || wrapper.format !== DOCUMENT_FORMAT || wrapper.version !== DOCUMENT_VERSION
-        || !wrapper.envelope) {
-      throw new Error("هذا الملف ليس وثيقة .anwarx مدعومة.");
+        || ![DOCUMENT_FORMAT, LEGACY_DOCUMENT_FORMAT].includes(wrapper.format)
+        || wrapper.version !== DOCUMENT_VERSION || !wrapper.envelope) {
+      throw new Error("هذا الملف ليس وثيقة AnouarX مدعومة.");
+    }
+    if (wrapper.format === DOCUMENT_FORMAT) {
+      const validId = typeof wrapper.id === "string" && /^[a-f0-9-]{16,64}$/i.test(wrapper.id);
+      const validTitle = typeof wrapper.title === "string" && wrapper.title.trim().length > 0
+        && countCharacters(wrapper.title) <= MAX_TITLE_CHARACTERS;
+      const validKind = typeof wrapper.kind === "string" && /^[a-z][a-z0-9-]{0,30}$/i.test(wrapper.kind);
+      const validCreated = typeof wrapper.createdAt === "string" && Number.isFinite(Date.parse(wrapper.createdAt));
+      const validUpdated = typeof wrapper.updatedAt === "string" && Number.isFinite(Date.parse(wrapper.updatedAt));
+      if (!validId || !validTitle || !validKind || !validCreated || !validUpdated) {
+        throw new Error("بيانات وثيقة AnouarX غير مكتملة أو غير صالحة.");
+      }
     }
     window.AnwarVaultCrypto.validateEnvelope(wrapper.envelope);
     if (wrapper.deviceUnlock !== undefined) {
@@ -89,13 +101,15 @@
       clearOpenForm();
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
-      pendingFileName = "وثيقة أنوار مشفرة (.anwarx)";
+      pendingFileName = wrapper.format === DOCUMENT_FORMAT && wrapper.title
+        ? String(wrapper.title).slice(0, MAX_TITLE_CHARACTERS) + " (.anwarx)"
+        : "وثيقة أنوار مشفرة (.anwarx)";
       $("selectedFile").textContent = pendingFileName;
       $("openFormPanel").hidden = false;
       $("homePanel").hidden = true;
       $("openPassword").value = "";
       $("openPassword").focus();
-      status("تم فحص غلاف الملف. أدخل عبارة مرور الوثيقة لفك التشفير محليًا.", "info");
+      status("تم فحص ملف AnouarX. أدخل عبارة مرور مفكرة أنوار الأساسية لفك المحتوى محليًا.", "info");
     } catch (error) {
       showHome();
       status(error && error.message ? error.message : "تعذّر قراءة ملف .anwarx.", "error");
