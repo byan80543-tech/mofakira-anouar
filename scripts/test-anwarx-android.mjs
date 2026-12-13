@@ -13,7 +13,7 @@ const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
 assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 3") && gradle.includes('versionName = "1.0.2"'));
+assert.ok(gradle.includes("versionCode = 4") && gradle.includes('versionName = "1.0.3"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
 assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX exports must be openable by the Android app");
@@ -30,12 +30,21 @@ assert.match(activity, /FLAG_SECURE/, "sensitive documents are excluded from scr
 assert.ok(activity.indexOf("requestSystemDeviceCredential();") < activity.indexOf("initializeDocumentViewer();"),
   "Android device authentication is requested before constructing the document viewer");
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
+assert.match(activity, /Intent\\.ACTION_VIEW/, "AnouarX can receive a downloaded file directly from Android");
+assert.match(activity, /resolveDisplayName\\(Uri uri\\)/);
+assert.match(activity, /OpenableColumns\\.DISPLAY_NAME/);
+assert.match(activity, /receiveImportedFile\\(.*quoted.*quotedName/s);
+assert.match(activity, /endsWith\\(".anouarx"\\)/);
+assert.match(activity, /endsWith\\(".anwarx"\\)/);
 assert.match(activity, /PrintManager/);
 assert.match(activity, /createPrintDocumentAdapter/);
 assert.match(activity, /MediaSize\.ISO_A4/);
 assert.match(activity, /printDocument\(\)/);
 assert.match(html, /id="chooseFileButton"/);
-assert.match(html, /مجلد «التنزيلات»/, "the viewer explains how to choose a downloaded document");
+assert.match(html, /مجلد «التنزيلات»/, "the viewer explains how to open a downloaded document");
+assert.match(html, /\\.anouarx/);
+assert.match(html, /\\.anwarx/, "the viewer continues to explain support for old files");
+assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
 assert.match(html, /id="printButton"/);
 assert.match(html, /id="paperPage"/);
 assert.match(html, /id="openedContent"/);
@@ -52,6 +61,10 @@ assert.match(css, /\.paper-content table/);
 assert.match(css, /\.paper-watermark/);
 assert.match(appJs, /anouarx-document/);
 assert.match(appJs, /anouarx-document-content/);
+assert.match(appJs, /FILE_EXTENSION = "\\.anouarx"/);
+assert.match(appJs, /LEGACY_FILE_EXTENSION = "\\.anwarx"/);
+assert.match(appJs, /function receiveImportedFile\\(base64, sourceName\\)/);
+assert.match(appJs, /safeSourceName/);
 assert.match(appJs, /LEGACY_CONTENT_FORMAT = "anwar-paper-content"/);
 assert.match(appJs, /LEGACY_DOCUMENT_FORMAT = "anwar-paper-document"/);
 assert.match(activity, /"anouarx-document".equals\(format\)/);
@@ -122,4 +135,4 @@ assert.ok(
   "the outer file does not expose either password"
 );
 
-console.log("PASS: AnouarX system lock, PDF-style viewer, tabular rendering, ownership reveal, print and existing .anwarx compatibility.");
+console.log("PASS: AnouarX direct file opening, .anouarx downloads, legacy .anwarx compatibility, local decryption, PDF-style viewer and print.");
