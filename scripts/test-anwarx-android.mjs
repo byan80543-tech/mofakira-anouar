@@ -13,7 +13,7 @@ const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
 assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 2") && gradle.includes('versionName = "1.0.1"'));
+assert.ok(gradle.includes("versionCode = 3") && gradle.includes('versionName = "1.0.2"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
 assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX exports must be openable by the Android app");
