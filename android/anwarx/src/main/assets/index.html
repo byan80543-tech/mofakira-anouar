@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1b3448">
+  <meta name="color-scheme" content="light">
+  <title>AnouarX</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vault-crypto.js"></script>
+  <script defer src="anwarx.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-mark" aria-hidden="true">AX</div>
+      <div class="brand-copy">
+        <p class="eyebrow">ANOUAR OUMLILI</p>
+        <h1>AnouarX</h1>
+        <p class="subheading">وثائقك الخاصة، معك أينما ذهبت</p>
+      </div>
+    </header>
+
+    <section class="intro">
+      <span class="eyebrow">خزان الوثائق المحمولة</span>
+      <h2>احفظ عملك بأمان</h2>
+      <p>أنشئ وثيقة مشفرة أو افتح ملف .anwarx محفوظًا على هاتفك. يبقى التشفير وفك التشفير على الجهاز.</p>
+    </section>
+
+    <nav class="mode-tabs" aria-label="عمليات الوثائق">
+      <button id="createTab" class="tab active" type="button" aria-pressed="true">إنشاء وثيقة</button>
+      <button id="openTab" class="tab" type="button" aria-pressed="false">فتح وثيقة</button>
+    </nav>
+
+    <section id="createPanel" class="panel">
+      <form id="createForm" class="form-stack">
+        <label for="documentTitle">عنوان الوثيقة</label>
+        <input id="documentTitle" name="title" type="text" maxlength="200" placeholder="عنوان عملك" autocomplete="off">
+        <label for="documentText">النص</label>
+        <textarea id="documentText" name="text" maxlength="50000" rows="9" placeholder="اكتب النص الذي تريد حفظه..." required></textarea>
+        <div class="privacy-note"><span aria-hidden="true">◆</span><span>لا تُرفع الوثيقة إلى خادم، ولا تُحفظ عبارة المرور داخلها.</span></div>
+        <label for="createPassword">عبارة مرور الوثيقة</label>
+        <input id="createPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        <label for="confirmPassword">تأكيد عبارة المرور</label>
+        <input id="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        <button class="primary-button" id="saveButton" type="submit">تشفير وحفظ ملف .anwarx</button>
+      </form>
+    </section>
+
+    <section id="openPanel" class="panel" hidden>
+      <div class="form-stack">
+        <button class="primary-button" id="chooseFileButton" type="button">اختيار ملف .anwarx من الهاتف</button>
+        <p id="selectedFile" class="selected-file" hidden></p>
+        <form id="openForm" class="form-stack" hidden>
+          <label for="openPassword">عبارة مرور الوثيقة</label>
+          <input id="openPassword" type="password" maxlength="128" autocomplete="current-password" required>
+          <button class="primary-button" id="openButton" type="submit">فك التشفير وفتح الوثيقة</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="documentPanel" class="document-panel" hidden aria-live="polite">
+      <div class="document-head">
+        <span class="eyebrow">وثيقة مفتوحة محليًا</span>
+        <button id="closeDocumentButton" class="quiet-button" type="button">إغلاق</button>
+      </div>
+      <h2 id="openedTitle"></h2>
+      <pre id="openedText"></pre>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite">كل العمليات محلية على هذا الجهاز.</p>
+    <footer>ANOUARX <span>•</span> © 2026 Anouar Oumlili</footer>
+  </main>
+</body>
+</html>
