@@ -10,30 +10,41 @@ const read=path=>fs.readFileSync(new URL(path,import.meta.url),'utf8');
 const html=read('../index.html');
 const appCore=read('../app-core.js');
 const toolCenter=read('../anwar-tool-center.js');
+const exporter=read('../anwarx-export.js');
+const css=read('../anwarx-export.css');
 const readerCss=read('../android/anwarx/src/main/assets/styles.css');
 const worker=read('../service-worker.js');
 const freshness=read('./test-asset-version-freshness.mjs');
 
-assert.ok(html.includes('id="worksPdfExportBtn"'),'the writing toolbar has one-tap export for all saved works');
-assert.ok(html.includes('تنزيل جميع الأعمال المحفوظة بصيغة PDF'),'the toolbar action identifies the readable PDF output');
-assert.ok(!html.includes('id="anouarxExportBtn"'),'the writing toolbar no longer presents encrypted AnouarX export as a duplicate rescue action');
-assert.ok(!html.includes('anwarx-export.js?v='),'the legacy encrypted export controller is not loaded into the notebook');
-assert.ok(html.includes('href="./works-pdf-export.css?v=20261213-1"'),'the dedicated PDF toolbar style is cache-versioned');
-assert.ok(html.includes('src="./app-core.js?v=20261213-55"'),'the PDF workflow loads the updated app core');
-assert.ok(appCore.includes('async function exportAllSavedWorksPdf()'),'the one-tap PDF action is implemented in the notebook core');
-assert.ok(appCore.includes('const notes=S.notes.slice().sort((a,b)=>a.ts-b.ts)'),'the PDF action includes all saved notes in stable chronological order');
-assert.ok(appCore.includes("exportRecords(notes,'أعمال-مفكرة-أنوار','pdf')"),'the toolbar reuses the established readable PDF rendering pipeline');
-assert.ok(appCore.includes('globalThis.AnwarWorksPdfExport=Object.freeze({exportAllSavedWorksPdf})'),'the PDF action is exposed to the internal tool center');
-assert.ok(toolCenter.includes("id:'export-works-pdf'")&&toolCenter.includes('exportAllSavedWorksPdf'),'the internal tool center calls the same all-works PDF export');
-assert.ok(!toolCenter.includes("id:'export-anwarx'"),'the redundant AnouarX backup shortcut is removed from the tool catalog');
-assert.ok(readerCss.includes('table[data-anwar-verse="true"]'),'the AnouarX reader still renders paired poetry hemistichs');
-assert.ok(html.includes('id="bkp"')&&html.includes('id="restoreRescueBtn"'),'the existing encrypted rescue and restore actions remain available');
-assert.ok(html.includes('id="pdf"')&&html.includes('id="createBook"'),'the existing individual and grouped PDF export controls remain available');
-assert.ok(worker.includes("'./works-pdf-export.css?v=20261213-1'")&&worker.includes("'./app-core.js?v=20261213-55'"),'the offline shell contains the updated PDF export assets');
-assert.ok(!worker.includes("anwarx-export.js?v=")&&!worker.includes("anwarx-export.css?v="),'the offline shell no longer precaches the retired toolbar exporter');
-assert.ok(worker.includes('anwar-shell-2026-12-13-v616'),'the offline app shell cache is refreshed for the PDF export');
-assert.ok(freshness.includes("'works-pdf-export.css'"),'asset freshness checks cover the replacement toolbar style');
-
+assert.doesNotThrow(()=>new vm.Script(exporter,{filename:'anwarx-export.js'}),'AnouarX export controller parses');
+assert.ok(html.includes('id="anouarxExportBtn"'),'the writing toolbar has one AnouarX export button');
+assert.ok(!html.includes('anwarPaperVaultBtn')&&!html.includes('anwarPaperVaultDialog'),'the old paper-vault entry and dialog are removed from the interface');
+assert.ok(!html.includes('paper-vault.js')&&!html.includes('paper-vault.css'),'the old paper-vault UI assets are no longer loaded');
+assert.ok(html.includes('href="./anwarx-export.css?v=20261213-3"'),'the new export style is cache-versioned');
+assert.ok(html.includes('src="./anwarx-export.js?v=20261213-2"'),'the new export controller is cache-versioned');
+assert.ok(html.includes('تصدير العمل إلى AnouarX (.anwarx)'),'the toolbar button identifies the AnouarX format');
+assert.ok(css.includes('#anouarxExportBtn')&&css.includes('@media(max-width:800px)'),'the replacement button is sized for mobile');
+assert.ok(appCore.includes('globalThis.AnwarVaultDocumentExport'),'the core exposes a narrow encrypted-document export function');
+assert.ok(appCore.includes('!vaultUnlocked||!vaultKey||!vaultTemplate||!vaultReady'),'export requires an unlocked and ready vault');
+assert.ok(appCore.includes('AnwarVaultCrypto.encryptWithKey(vaultKey,vaultTemplate,plaintext)'),'export uses the already unlocked vault key');
+assert.ok(appCore.includes('AnwarVaultCrypto.decryptWithKey(vaultKey,envelope)'),'the export envelope is verified before use');
+assert.ok(toolCenter.includes("id:'export-anwarx'")&&toolCenter.includes('exportCurrentDocument'),'AnouarX export is available in the internal files tools');
+assert.ok(exporter.includes('ALLOWED_TAGS')&&exporter.includes('sanitizeRichContent'),'rich text is sanitized before packaging');
+assert.ok(exporter.includes('data-anwar-verse')&&exporter.includes("clone.querySelectorAll('.v')"),'poetry صدر/عجز rows are preserved as paired verse cells');
+assert.ok(readerCss.includes('table[data-anwar-verse="true"]'),'AnouarX styles poetry rows as borderless balanced columns');
+assert.ok(exporter.includes('TABLE')&&exporter.includes('MAX_TEXT_CHARACTERS=450000'),'formatted documents and long works are supported');
+assert.ok(exporter.includes("const fileName='AnouarX-'+stamp+'.anwarx'")&&exporter.includes('anchor.download=fileName'),'the export prepares an .anwarx file with a stable filename');
+assert.ok(exporter.includes('anouarx-download-action')&&exporter.includes("action.textContent='تنزيل الملف الآن'"),'the user gets a direct download link after asynchronous encryption');
+assert.ok(exporter.includes('download?20000:5600')&&exporter.includes('root.URL.revokeObjectURL(url)'),'the fallback URL stays available long enough and is eventually revoked');
+assert.ok(!exporter.includes('نُزّل العمل بصيغة .anwarx'),'the UI never claims a download succeeded merely because a click was attempted');
+assert.ok(exporter.includes('AnwarVaultDocumentExport')&&exporter.includes('validateEnvelope'),'the file is encrypted and its envelope is validated');
+assert.ok(exporter.includes('function downloadDocument(payload,envelope)')&&exporter.includes('downloadDocument(payload,envelope)'),'the new AnouarX metadata is passed into the downloadable wrapper');
+for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
+ assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
+}
+assert.ok(worker.includes("'./anwarx-export.js?v=20261213-2'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
+assert.ok(worker.includes('anwar-shell-2026-12-13-v613'),'the offline shell cache is refreshed for the replacement');
+assert.ok(freshness.includes("'anwarx-export.js'")&&freshness.includes("'anwarx-export.css'"),'asset freshness checks cover the replacement assets');
 
 await import('../vault-crypto.js');
 const cryptoApi=globalThis.AnwarVaultCrypto;
@@ -56,4 +67,4 @@ assert.equal(wrapper.format,'anouarx-document','new exports use the independent 
 assert.equal(wrapper.kind,'poem','poem metadata survives the export');
 assert.equal((await cryptoApi.decryptEnvelope(password,wrapper.envelope)).plaintext,plaintext,'AnouarX can reopen the exported document using the main notebook passphrase');
 await assert.rejects(()=>cryptoApi.decryptEnvelope('Wrong-main-vault-test-2026!',wrapper.envelope),/كلمة المرور غير صحيحة|تالف/,'a wrong main passphrase cannot open the export');
-console.log('One-tap all-works PDF export, preserved encrypted rescue/restore, and legacy AnouarX compatibility passed.');
+console.log('AnouarX one-tap export, shared vault encryption, rich document compatibility and offline assets passed.');
