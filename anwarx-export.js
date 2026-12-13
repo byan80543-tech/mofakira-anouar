@@ -1,0 +1,125 @@
+/* One-tap encrypted export from the active Anwar notebook page to AnouarX. */
+(function installAnouarXExport(root){
+ 'use strict';
+ const doc=root.document;
+ if(!doc)return;
+ const FORMAT='anwar-paper-document';
+ const CONTENT_FORMAT='anwar-paper-content';
+ const VERSION=1;
+ const MAX_TEXT_CHARACTERS=450000;
+ const MAX_RICH_HTML=1000000;
+ const MAX_FILE_BYTES=12*1024*1024;
+ const ALLOWED_TAGS=new Set([
+  'P','DIV','BR','STRONG','B','EM','I','U','S','BLOCKQUOTE','UL','OL','LI',
+  'TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','CAPTION','H1','H2','H3',
+  'H4','PRE','CODE','HR','SPAN'
+ ]);
+ const DROP_TAGS='script,style,iframe,object,embed,svg,math,form,input,button,textarea,select,video,audio,canvas';
+ const $=id=>doc.getElementById(id);
+ let exporting=false;
+
+ function countCharacters(value){return Array.from(String(value||'')).length}
+ function showStatus(message,tone='info'){
+  const node=$('toast');
+  if(!node)return;
+  node.textContent=String(message||'');
+  node.dataset.tone=tone;
+  node.classList.add('s');
+  root.clearTimeout(showStatus.timer);
+  showStatus.timer=root.setTimeout(()=>node.classList.remove('s'),5600);
+ }
+ function sanitizeRichContent(editor){
+  const clone=editor.cloneNode(true);
+  clone.querySelectorAll(DROP_TAGS).forEach(node=>node.remove());
+  Array.from(clone.querySelectorAll('*')).forEach(node=>{
+   if(!ALLOWED_TAGS.has(node.tagName)){
+    node.replaceWith(...Array.from(node.childNodes));
+    return;
+   }
+   Array.from(node.attributes).forEach(attribute=>{
+    const name=attribute.name.toLowerCase(),value=attribute.value;
+    if(name==='colspan'||name==='rowspan'){
+     const number=Number(value);
+     if(!Number.isInteger(number)||number<1||number>20)node.removeAttribute(attribute.name);
+    }else if(name==='dir'){
+     if(!['rtl','ltr','auto'].includes(value.toLowerCase()))node.removeAttribute(attribute.name);
+     else node.setAttribute('dir',value.toLowerCase());
+    }else if(name==='lang'){
+     if(!/^[a-zA-Z0-9-]{1,20}$/.test(value))node.removeAttribute(attribute.name);
+    }else if(name==='scope'){
+     if(!['row','col','rowgroup','colgroup'].includes(value))node.removeAttribute(attribute.name);
+    }else{
+     node.removeAttribute(attribute.name);
+    }
+   });
+  });
+  return clone.innerHTML;
+ }
+ function collectCurrentDocument(){
+  const editor=$('pg');
+  if(!editor)throw new Error('تعذّر العثور على صفحة الكتابة الحالية.');
+  const title=String($('t')?.value||'').trim().slice(0,200)||'عمل من مفكرة أنوار';
+  const text=String(editor.innerText||editor.textContent||'')
+   .replace(/\u00a0/g,' ').replace(/\r\n?/g,'\n').trim();
+  if(!text)throw new Error('صفحة الكتابة فارغة؛ اكتب عملًا أولًا ثم صدّره إلى AnouarX.');
+  if(countCharacters(text)>MAX_TEXT_CHARACTERS){
+   throw new Error('تجاوز العمل حد AnouarX البالغ 450,000 محرف. قسّمه إلى أعمال أصغر ثم أعد التصدير.');
+  }
+  const html=sanitizeRichContent(editor);
+  if(html.length>MAX_RICH_HTML){
+   throw new Error('تنسيق العمل كبير جدًا للتصدير الآمن. خفّف التنسيق أو قسّم العمل ثم أعد المحاولة.');
+  }
+  return {format:CONTENT_FORMAT,version:VERSION,title,text,createdAt:new Date().toISOString(),html};
+ }
+ function downloadDocument(envelope){
+  const wrapper={format:FORMAT,version:VERSION,envelope};
+  const serialized=JSON.stringify(wrapper);
+  const size=new TextEncoder().encode(serialized).byteLength;
+  if(size<=0||size>MAX_FILE_BYTES)throw new Error('حجم ملف AnouarX تجاوز الحد الآمن البالغ 12 ميغابايت.');
+  const blob=new Blob([serialized],{type:'application/vnd.anwar.paper+json'});
+  const url=URL.createObjectURL(blob);
+  const anchor=doc.createElement('a');
+  const now=new Date(),pad=value=>String(value).padStart(2,'0');
+  const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
+   pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  anchor.href=url;
+  anchor.download='AnouarX-'+stamp+'.anwarx';
+  anchor.hidden=true;
+  doc.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  root.setTimeout(()=>URL.revokeObjectURL(url),3000);
+ }
+ async function exportCurrentDocument(){
+  const button=$('anouarxExportBtn');
+  if(exporting)return;
+  exporting=true;
+  if(button)button.disabled=true;
+  try{
+   const payload=collectCurrentDocument();
+   const exporter=root.AnwarVaultDocumentExport;
+   if(!exporter||typeof exporter.createEnvelope!=='function'){
+    throw new Error('خدمة تصدير AnouarX غير جاهزة. تأكد من فتح المفكرة وتحديثها.');
+   }
+   const envelope=await exporter.createEnvelope(payload);
+   root.AnwarVaultCrypto.validateEnvelope(envelope);
+   downloadDocument(envelope);
+   showStatus('نُزّل العمل بصيغة .anwarx. افتحه في تطبيق AnouarX وأدخل عبارة مرور مفكرة أنوار الأساسية.', 'success');
+  }catch(error){
+   showStatus(error&&error.message?error.message:'تعذّر تصدير العمل إلى AnouarX؛ بقيت المفكرة كما هي.', 'error');
+  }finally{
+   exporting=false;
+   if(button)button.disabled=false;
+  }
+ }
+ function init(){
+  const button=$('anouarxExportBtn');
+  if(button&&button.dataset.anouarxReady!=='true'){
+   button.dataset.anouarxReady='true';
+   button.addEventListener('click',exportCurrentDocument);
+  }
+ }
+ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
+ else init();
+ root.AnouarXExport=Object.freeze({exportCurrentDocument});
+})(globalThis);
