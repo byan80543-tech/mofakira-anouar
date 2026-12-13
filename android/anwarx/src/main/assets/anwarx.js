@@ -6,6 +6,8 @@
   const CONTENT_FORMAT = "anouarx-document-content";
   const LEGACY_CONTENT_FORMAT = "anwar-paper-content";
   const DOCUMENT_VERSION = 1;
+  const FILE_EXTENSION = ".anouarx";
+  const LEGACY_FILE_EXTENSION = ".anwarx";
   const MAX_FILE_BYTES = 12 * 1024 * 1024;
   const MAX_TEXT_CHARACTERS = 450000;
   const MAX_TITLE_CHARACTERS = 200;
@@ -50,7 +52,7 @@
     clearOpenForm();
     clearOpenedDocument();
     $("homePanel").hidden = false;
-    status("اختر وثيقة .anwarx لعرضها.", "info");
+    status("اختر ملف AnouarX بصيغة .anouarx؛ كما ندعم الملفات القديمة .anwarx.", "info");
   }
 
   function decodeBase64Utf8(value) {
@@ -96,21 +98,25 @@
     return wrapper;
   }
 
-  function receiveImportedFile(base64) {
+  function receiveImportedFile(base64, sourceName) {
     try {
       clearOpenedDocument();
       clearOpenForm();
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
-      pendingFileName = wrapper.format === DOCUMENT_FORMAT && wrapper.title
-        ? String(wrapper.title).slice(0, MAX_TITLE_CHARACTERS) + " (.anwarx)"
-        : "وثيقة أنوار مشفرة (.anwarx)";
+      const safeSourceName = String(sourceName || "")
+        .replace(/[\\u0000-\\u001f\\u007f]/g, " ")
+        .trim()
+        .slice(0, 240);
+      pendingFileName = safeSourceName || (wrapper.format === DOCUMENT_FORMAT && wrapper.title
+        ? String(wrapper.title).slice(0, MAX_TITLE_CHARACTERS) + " (" + FILE_EXTENSION + ")"
+        : "وثيقة AnouarX مشفرة (" + FILE_EXTENSION + ")");
       $("selectedFile").textContent = pendingFileName;
       $("openFormPanel").hidden = false;
       $("homePanel").hidden = true;
       $("openPassword").value = "";
       $("openPassword").focus();
-      status("تم فحص ملف AnouarX. أدخل عبارة مرور مفكرة أنوار الأساسية لفك المحتوى محليًا.", "info");
+      status("تم فحص ملف AnouarX. أدخل عبارة مرور مفكرة أنوار الأساسية لفكّه محليًا؛ لا تُرسل إلى أي خادم.", "info");
     } catch (error) {
       showHome();
       status(error && error.message ? error.message : "تعذّر قراءة ملف .anwarx.", "error");
@@ -278,13 +284,13 @@
   async function openDocument(event) {
     event.preventDefault();
     if (!pendingWrapper) {
-      status("اختر ملف .anwarx أولًا.", "warning");
+      status("اختر ملف AnouarX أولًا (.anouarx أو .anwarx قديم).", "warning");
       return;
     }
     const button = $("openButton");
     const password = String($("openPassword").value || "");
     if (countCharacters(password) < 12 || countCharacters(password) > 128) {
-      status("أدخل عبارة المرور المستخدمة عند إنشاء الوثيقة.", "error");
+      status("أدخل عبارة مرور مفكرة أنوار الأساسية المستخدمة عند إنشاء الوثيقة.", "error");
       return;
     }
 
