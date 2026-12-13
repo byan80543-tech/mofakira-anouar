@@ -143,8 +143,8 @@
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
-/* v616 rebuilds the offline shell after synchronizing the updated app-core preload key. */
-const CACHE_NAME='anwar-shell-2026-12-13-v616';
+/* v614 standardizes the downloadable document extension as .anouarx in web and Android. */
+const CACHE_NAME='anwar-shell-2026-12-13-v614';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -153,8 +153,9 @@ const SHELL_ASSETS=[
  './anwar-i18n.css?v=20261207-1',
  './ANWAR-SHIELD-ISO3166-1.tsv',
  './inline-ribbon-panels.js?v=20261202-1',
- './anwar-tool-center.js?v=20261213-2',
- './works-pdf-export.css?v=20261213-1',
+ './anwar-tool-center.js?v=20261213-1',
+ './anwarx-export.js?v=20261213-3',
+ './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit',
@@ -216,7 +217,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261213-55',
+ './app-core.js?v=20261213-54',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',
