@@ -143,7 +143,8 @@
 /* v606 rebuilds the offline shell after the final toolbar order correction. */
 /* v607 adds paper-vault installation and its hidden ownership signature action. */
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
-const CACHE_NAME='anwar-shell-2026-12-13-v608';
+/* v609 refreshes the shell after final document-wrapper cancellation handling. */
+const CACHE_NAME='anwar-shell-2026-12-13-v609';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
