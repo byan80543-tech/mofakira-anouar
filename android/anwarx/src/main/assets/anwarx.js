@@ -3,7 +3,8 @@
 
   const DOCUMENT_FORMAT = "anouarx-document";
   const LEGACY_DOCUMENT_FORMAT = "anwar-paper-document";
-  const CONTENT_FORMAT = "anwar-paper-content";
+  const CONTENT_FORMAT = "anouarx-document-content";
+  const LEGACY_CONTENT_FORMAT = "anwar-paper-content";
   const DOCUMENT_VERSION = 1;
   const MAX_FILE_BYTES = 12 * 1024 * 1024;
   const MAX_TEXT_CHARACTERS = 450000;
@@ -118,7 +119,7 @@
 
   function validatePayload(payload) {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)
-        || payload.format !== CONTENT_FORMAT || payload.version !== DOCUMENT_VERSION
+        || ![CONTENT_FORMAT, LEGACY_CONTENT_FORMAT].includes(payload.format) || payload.version !== DOCUMENT_VERSION
         || typeof payload.title !== "string" || typeof payload.text !== "string"
         || typeof payload.createdAt !== "string") {
       throw new Error("محتوى الوثيقة غير مكتمل أو غير مدعوم.");
