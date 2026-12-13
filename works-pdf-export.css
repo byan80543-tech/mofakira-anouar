@@ -1,0 +1,25 @@
+/* Compact one-tap PDF export action in the existing writing toolbar slot. */
+#app:not(.ed)>.tb>#worksPdfExportBtn{display:none!important}
+#app.ed>.tb>#worksPdfExportBtn{
+ display:grid!important;place-items:center!important;flex:0 0 38px!important;
+ width:38px!important;min-width:38px!important;height:38px!important;
+ padding:5px!important;border:1px solid #c9b27f!important;
+ border-radius:9px!important;background:#f6f1e5!important;
+ color:#40586b!important;box-shadow:0 1px 3px rgba(20,35,48,.10)!important
+}
+#app.ed>.tb>#worksPdfExportBtn:hover,#app.ed>.tb>#worksPdfExportBtn:active{
+ background:#e9dfc9!important;border-color:#aa905b!important;color:#263f53!important
+}
+#app.ed>.tb>#worksPdfExportBtn .toolbar-icon{
+ display:block;width:20px;height:20px;fill:none;stroke:currentColor;
+ stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+#app.ed>.tb>#worksPdfExportBtn:focus-visible{outline:2px solid #f1dfb3!important;outline-offset:3px}
+#app.ed>.tb>#worksPdfExportBtn:disabled{opacity:.65;cursor:wait}
+@media(max-width:800px){
+ #app.ed>.tb>#worksPdfExportBtn{
+  flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+  height:34px!important;padding:4px!important
+ }
+ #app.ed>.tb>#worksPdfExportBtn .toolbar-icon{width:19px;height:19px}
+}
