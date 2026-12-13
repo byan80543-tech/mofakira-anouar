@@ -309,7 +309,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const game = await readFile(new URL("anwar-prosody-quiz.js", root), "utf8");
   const html = await readFile(new URL("index.html", root), "utf8");
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
-  assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"'));
+  assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
   assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit"));
   assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
@@ -478,19 +478,19 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-meter-library-symbol-preview-only"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
-  assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"));
-  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
-  assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-explicit-tanween-spelling"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling"));
+  assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"));
+  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling"));
+  assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-explicit-tanween-spelling"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(/anwar-shell-2026-12-13-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261212-phonetic-lexemes"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261213-explicit-tanween-spelling"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-explicit-tanween-spelling"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261212-allah-exact-form"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261213-explicit-tanween-spelling"));
 });
 
 test("every prosody surface uses the shared slash-and-zero symbol component", async () => {

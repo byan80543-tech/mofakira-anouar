@@ -350,6 +350,72 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
   return null;
 }
 
+
+const TANWEEN_VOWELS = new Map([
+  ["\u064B", FATHA],
+  ["\u064C", DAMMA],
+  ["\u064D", KASRA]
+]);
+
+/**
+ * Turn a final tanween into its explicit spoken form: short vowel + nūn sākinah.
+ * Fathatan carrier alif/alif maqṣūra is spelling-only and is removed. Shadda
+ * inside a tanween-ending word is expanded into a sākin consonant + its moved
+ * duplicate, so the normalized text is usable as an actual prosodic spelling.
+ */
+function normalizeTanweenWord(word) {
+  const clusters = splitClusters(word);
+  if (!clusters.length) return null;
+
+  let last = clusters.at(-1);
+  const beforeLast = clusters.at(-2);
+  if (beforeLast && ["ا", "ى"].includes(last.letter)) {
+    if (beforeLast.marks.includes("\u064B")) {
+      // The final alif/maqṣūra is the orthographic carrier of fathatan.
+      clusters.pop();
+    } else if (last.marks.includes("\u064B")) {
+      // Some keyboards attach fathatan to the carrier instead of the consonant.
+      clusters.pop();
+      beforeLast.marks = beforeLast.marks.filter(mark =>
+        ![FATHA, DAMMA, KASRA, SUKUN, "\u064B", "\u064C", "\u064D"].includes(mark)
+      );
+      beforeLast.marks.push("\u064B");
+    }
+  }
+
+  const finalCluster = clusters.at(-1);
+  const tanween = finalCluster?.marks.find(mark => TANWEEN_VOWELS.has(mark));
+  if (!tanween) return null;
+
+  const vowel = TANWEEN_VOWELS.get(tanween);
+  // A tanween mark replaces the final case/sukun mark; retain shadda and
+  // orthographic signs, but do not preserve contradictory vowel marks.
+  const retained = finalCluster.marks.filter(mark =>
+    ![FATHA, DAMMA, KASRA, SUKUN, "\u064B", "\u064C", "\u064D"].includes(mark)
+  );
+  finalCluster.marks = [
+    ...retained.filter(mark => mark === SHADDA),
+    ...retained.filter(mark => mark !== SHADDA),
+    vowel
+  ];
+  if (finalCluster.letter === "ة") finalCluster.letter = "ت";
+
+  const phoneticClusters = [];
+  for (const cluster of clusters) {
+    if (!cluster.marks.includes(SHADDA)) {
+      phoneticClusters.push(cloneCluster(cluster));
+      continue;
+    }
+    const secondMarks = cluster.marks.filter(mark => mark !== SHADDA);
+    phoneticClusters.push(
+      { letter: cluster.letter, marks: [SUKUN] },
+      { letter: cluster.letter, marks: secondMarks }
+    );
+  }
+  phoneticClusters.push({ letter: "ن", marks: [SUKUN] });
+  return { text: renderClusters(phoneticClusters) };
+}
+
 /**
  * Convert approved exceptional spellings into phonetic Arabic spellings.
  * The input spelling is retained separately by the caller.
@@ -401,6 +467,18 @@ export function preprocessProsodyExceptions(sourceText) {
         source: fixed.source,
         normalized: fixed.text,
         reason: "إثبات حرف المد المحذوف رسماً قبل التقطيع العروضي"
+      });
+    }
+
+    const tanween = normalizeTanweenWord(words[index]);
+    if (tanween) {
+      words[index] = tanween.text;
+      changes.push({
+        id: "tanween-phonetic-spelling",
+        wordIndex: index,
+        source: sourceWord,
+        normalized: tanween.text,
+        reason: "تحويل التنوين إلى حركة قصيرة ونون ساكنة صريحة، مع حذف ألف التنوين الإملائية وفك الشدة إلى حرفين عند وجودها"
       });
     }
   }
