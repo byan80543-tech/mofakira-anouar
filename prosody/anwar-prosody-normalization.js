@@ -428,6 +428,20 @@ export function preprocessProsodyExceptions(sourceText) {
   for (let index = 0; index < sourceWords.length; index += 1) {
     const sourceWord = sourceWords[index];
     const previousWord = index > 0 ? sourceWords[index - 1] : "";
+
+    // Madda (آ) is a hamza followed by a long ā: أَ + ا.
+    // Expand it before exception handling and the general phonetic scanner so
+    // it is counted as one long syllable (/0), not dropped as an unknown glyph.
+    if (sourceWord.includes("آ")) {
+      words[index] = sourceWord.replaceAll("آ", "أَا");
+      changes.push({
+        id: "madda-alif-phonetic-spelling",
+        wordIndex: index,
+        source: sourceWord,
+        normalized: words[index],
+        reason: "تحويل آ إلى همزة مفتوحة يتبعها ألف مد في الرسم العروضي (/0)"
+      });
+    }
     const allah = normalizeAllahWord(sourceWord, index, previousWord);
 
     if (allah) {
@@ -458,7 +472,7 @@ export function preprocessProsodyExceptions(sourceText) {
       continue;
     }
 
-    const fixed = normalizeFixedOmittedAlif(sourceWord, index);
+    const fixed = normalizeFixedOmittedAlif(words[index], index);
     if (fixed) {
       words[index] = fixed.text;
       changes.push({
