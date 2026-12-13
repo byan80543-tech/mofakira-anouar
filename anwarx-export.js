@@ -72,11 +72,20 @@
   return {format:CONTENT_FORMAT,version:VERSION,title,text,createdAt:new Date().toISOString(),html};
  }
  function downloadDocument(envelope){
-  const wrapper={format:FORMAT,version:VERSION,envelope};
+  const id=typeof root.crypto?.randomUUID==='function'
+   ?root.crypto.randomUUID()
+   :Array.from(root.crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const wrapper={
+   format:'anouarx-document',version:VERSION,id,
+   title:payload.title,
+   kind:doc.querySelector('#pg .v, #pg .poem, #pg [data-kind="poem"]')?'poem':'document',
+   createdAt:payload.createdAt,updatedAt:payload.createdAt,
+   envelope
+  };
   const serialized=JSON.stringify(wrapper);
   const size=new TextEncoder().encode(serialized).byteLength;
   if(size<=0||size>MAX_FILE_BYTES)throw new Error('حجم ملف AnouarX تجاوز الحد الآمن البالغ 12 ميغابايت.');
-  const blob=new Blob([serialized],{type:'application/vnd.anwar.paper+json'});
+  const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
   const url=URL.createObjectURL(blob);
   const anchor=doc.createElement('a');
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
