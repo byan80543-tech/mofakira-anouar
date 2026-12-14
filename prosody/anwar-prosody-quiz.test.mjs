@@ -217,7 +217,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261214-timed-zihaf-challenge/u);
+  assert.match(html, /20261214-meter-change-game-1/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -239,7 +239,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261214-timed-zihaf-challenge/u);
+  assert.match(html, /20261214-meter-change-game-1/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
