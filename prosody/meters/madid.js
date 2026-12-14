@@ -68,7 +68,7 @@ export const METER_DATA = Object.freeze({
     ...["القصر", "الحذف", "الحذف والخبن", "البتر"].map(rule => ({
       meterKey: "madid", location: "darb", footKey: "failatun", rule,
       status: "source-attested-pending-scan-cross-check",
-      sourceIds: ["al-qistas-fi-al-arud"],
+      sourceIds: ["al-qistas-fi-ilm-al-arud"],
       evidenceIds: rule === "البتر"
         ? ["qistas-madid-mahdhuf-arud-abtar-darb-p106"]
         : ["qistas-madid-structures", "qistas-madid-mahdhuf-arud-abtar-darb-p106"],
@@ -95,7 +95,7 @@ export const METER_DATA = Object.freeze({
             cadence("أبتر", "فَعْلُنْ", "البتر")
           ],
           [
-            "تُعرض البنية ذات ثلاث تفعيلات في كل شطر باسم المديد المسدس/المجزوء وفق سياسة التصنيف المعتمدة هنا؛ ويسجل اختلاف الاصطلاح عند عتيق الذي يسمي الصورة نفسها تامة.",
+            "يسمي القسطاس هذه البنية مسدسة، ويسمي عتيق صورة التفعيلات الثلاث في الشطر تامة اصطلاحًا؛ ويُعرض التصنيف هنا باسم المجزوء مع إبقاء اختلاف المصطلحين ظاهرًا.",
             "من الصور الموثقة: العروض المحذوفة مع الضرب المقصور، أو المحذوف، أو الأبتر. لا يكفي تطابق نهاية منفردة؛ يجب فحص اقتران العروض بالضرب.",
             "حالة الشاهد «إنما الذلفاء ياقوتة / أخرجت من كيس دهقان»: العروض محذوفة والضرب أبتر."
           ]
