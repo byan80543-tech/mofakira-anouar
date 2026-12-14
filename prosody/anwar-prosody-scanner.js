@@ -858,6 +858,36 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   return variants;
 }
 
+
+/**
+ * Return only variants licensed by the exact meter form, foot and position.
+ * This read-only helper lets the teaching game reuse the scanner's own rule
+ * generator instead of duplicating or broadening prosodic permissions.
+ */
+export function getMeterFootTrainingVariants({ meterKey, footKey, position, count, role }) {
+  const meter = METER_CATALOG.find(item => item.key === meterKey);
+  if (!meter || !Array.isArray(meter.feet) || meter.feet.length !== count
+      || meter.feet[position] !== footKey || !["arud", "darb"].includes(role)) {
+    return [];
+  }
+
+  const variants = footVariants(footKey, position, count, meterKey, role, [], {});
+  return variants.filter(variant => {
+    if (variant.rule === "سالمة") return false;
+    const candidateFeet = meter.feet.map((key, index) => ({
+      footKey: key,
+      rule: index === position ? variant.rule : "سالمة"
+    }));
+    return areMeterFootSequenceCompatible(meterKey, candidateFeet);
+  }).map(variant => Object.freeze({
+    pattern: variant.pattern,
+    rule: variant.rule,
+    location: variant.location,
+    actualName: variant.actualName ?? null,
+    license: variant.license
+  }));
+}
+
 function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = [], options = {}) {
   const paths = [];
   function visit(footIndex, cursor, feet) {
