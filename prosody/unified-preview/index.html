@@ -43,7 +43,7 @@
     .network-intro small{color:var(--muted);font-size:.72rem}
     .network-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
     .network-card{display:grid;align-content:start;gap:8px;min-width:0;min-height:132px;padding:12px;border:1px solid #e2eae4;border-radius:13px;background:#fff;color:var(--ink);text-align:right;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
-    .network-card:hover{border-color:#91b6a1;background:#fbfefb;transform:translateY(-1px)}
+    .network-card:hover{border-color:#91b6a1;background:#fbfefb;transform:translateY(-1px)}\n    .network-tab:focus-visible,.network-card:focus-visible,.button:focus-visible,.choice:focus-visible{outline:3px solid #b99a55;outline-offset:2px}
     .network-card.is-selected{border-color:#2c7658;background:#f0f7f1;box-shadow:inset 0 0 0 1px #2c7658}
     .card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
     .card-name{font-size:.88rem;font-weight:900;color:#254b3a}
@@ -412,7 +412,7 @@
       if (activeNetworkId === "meters") {
         nodes.detail.append(make("strong", "detail-copy", "تفعيلات الصورة الأساس"));
         appendFootSequence(nodes.detail, item.feet);
-        nodes.detail.append(make("strong", "detail-copy", "الصور المدرجة في فهرس البحور"));
+        nodes.detail.append(make("strong", "detail-copy", "صور البحر المسجلة في الفهرس"));
         appendFormRows(nodes.detail, item.forms);
       } else if (activeNetworkId === "feet") {
         nodes.detail.append(renderPattern(item.pattern));
