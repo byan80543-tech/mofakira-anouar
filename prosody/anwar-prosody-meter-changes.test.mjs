@@ -5,6 +5,7 @@ import {
   ORIGINAL_PROSODY_METER_KEYS,
   PROSODY_METER_CHANGE_CHALLENGES,
   deriveMeterChangeEditScript,
+  createMeterChangeEditScriptFromIndexedChanges,
   applyMeterChangeEditScript,
   getProsodyMeterChangeForms,
   getProsodyMeterChangeChallengesForForm,
@@ -24,6 +25,10 @@ test("the change game exposes all sixteen original meters", () => {
     assert.ok(getProsodyMeterChangeForms(meterKey).some(form => form.key === meterKey),
       `missing selectable original form: ${meterKey}`);
   }
+});
+
+test("the licensed challenge bank contains usable exercises", () => {
+  assert.ok(PROSODY_METER_CHANGE_CHALLENGES.length > 0);
 });
 
 test("every game challenge is licensed by the exact scanner meter/form/foot/location tuple", () => {
@@ -67,6 +72,13 @@ test("every challenge's edit plan reconstructs the scanner's exact licensed patt
     const operations = deriveMeterChangeEditScript(challenge.basePattern, challenge.targetPattern);
     assert.ok(operations.length > 0);
     assert.equal(applyMeterChangeEditScript(challenge.basePattern, operations), challenge.targetPattern);
+    assert.equal(
+      applyMeterChangeEditScript(
+        challenge.basePattern, operations,
+        operations.filter(operation => operation.type !== "keep").map(operation => operation.value)
+      ),
+      challenge.targetPattern
+    );
     assert.equal(operations.filter(operation => operation.type !== "keep").length,
       challenge.edits.length);
   }
@@ -84,6 +96,13 @@ test("edit scripts handle deletion, replacement, and insertion without changing 
   }
   assert.deepEqual(deriveMeterChangeEditScript("invalid", "1010"), []);
   assert.deepEqual(deriveMeterChangeEditScript("1010", "1010"), []);
+  // The generic aligner must reject multiple equally short placements.
+  assert.deepEqual(deriveMeterChangeEditScript("1110110", "110110"), []);
+  const exact = createMeterChangeEditScriptFromIndexedChanges("1110110", [
+    { type: "delete", index: 1 }
+  ]);
+  assert.equal(applyMeterChangeEditScript("1110110", exact), "110110");
+  assert.deepEqual(exact.filter(operation => operation.type !== "keep").map(operation => operation.sourceIndex), [1]);
 });
 
 test("round generation stays inside the selected meter form and is capped at six", () => {
