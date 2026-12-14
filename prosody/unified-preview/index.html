@@ -165,7 +165,7 @@
         <small id="network-count"></small>
       </div>
       <p id="network-description" class="detail-copy"></p>
-      <div id="network-grid" class="network-grid"></div>
+      <div id="network-grid" class="network-grid" role="tabpanel" tabindex="0" aria-labelledby="network-tab-meters"></div>
       <div id="selection-detail" class="selection-detail" aria-live="polite">
         <p class="selection-empty">اضغط على مربع من الشبكة لعرض تفاصيله وفتح تحدٍّ خاص به.</p>
       </div>
@@ -184,7 +184,6 @@
         </div>
       </div>
       <div class="launch-row">
-        <button id="start-selected" class="button primary" type="button" disabled>اختبر المربع المحدد</button>
         <button id="start-network" class="button" type="button">اختبر الشبكة الحالية</button>
         <button id="start-all" class="button gold" type="button">المسار الشامل — امزج الشبكات</button>
       </div>
@@ -243,7 +242,6 @@
       count: $("network-count"),
       description: $("network-description"),
       detail: $("selection-detail"),
-      startSelected: $("start-selected"),
       startNetwork: $("start-network"),
       startAll: $("start-all"),
       board: $("challenge-board"),
@@ -356,11 +354,23 @@
         const network = PROSODY_NETWORKS[id];
         const button = make("button", "network-tab" + (id === activeNetworkId ? " is-active" : ""));
         button.type = "button";
+        button.id = "network-tab-" + id;
         button.setAttribute("role", "tab");
+        button.setAttribute("aria-controls", "network-grid");
         button.setAttribute("aria-selected", String(id === activeNetworkId));
+        button.tabIndex = id === activeNetworkId ? 0 : -1;
         button.append(make("strong", "", network.title));
         button.append(make("span", "", AR_NUM(network.items.length) + " " + network.countLabel));
         button.addEventListener("click", () => switchNetwork(id));
+        button.addEventListener("keydown", event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const currentIndex = NETWORK_ORDER.indexOf(id);
+          const direction = event.key === "ArrowLeft" ? 1 : -1;
+          const nextId = NETWORK_ORDER[(currentIndex + direction + NETWORK_ORDER.length) % NETWORK_ORDER.length];
+          switchNetwork(nextId);
+          nodes.tabs.querySelector("#network-tab-" + nextId)?.focus();
+        });
         nodes.tabs.append(button);
       }
     }
@@ -370,6 +380,8 @@
       nodes.title.textContent = network.title;
       nodes.count.textContent = AR_NUM(network.items.length) + " " + network.countLabel;
       nodes.description.textContent = network.subtitle;
+      nodes.grid.setAttribute("aria-labelledby", "network-tab-" + activeNetworkId);
+      nodes.grid.setAttribute("aria-label", network.title);
       nodes.grid.replaceChildren();
       for (const item of network.items) nodes.grid.append(renderCard(item));
 
@@ -397,7 +409,6 @@
       const network = getNetwork();
       const item = network.items.find(entry => entry.id === selectedItemId);
       nodes.detail.replaceChildren();
-      nodes.startSelected.disabled = !item;
       if (!item) {
         nodes.detail.append(make("p", "selection-empty", "اضغط على مربع من الشبكة لعرض تفاصيله وفتح تحدٍّ خاص به."));
         return;
@@ -563,7 +574,6 @@
       renderNetwork();
     }
 
-    nodes.startSelected.addEventListener("click", () => startRound("selected"));
     nodes.startNetwork.addEventListener("click", () => startRound("network"));
     nodes.startAll.addEventListener("click", () => startRound("all"));
     nodes.next.addEventListener("click", nextQuestion);
