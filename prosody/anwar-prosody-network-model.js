@@ -4,45 +4,82 @@ import {
   PROSODY_GAME_COMPONENTS
 } from "./anwar-prosody-game-atlas.js";
 
-const toSymbolText = pattern => String(pattern || "").replace(/1/g, "/");
-const footName = key => {
+function requirePattern(value, context) {
+  const pattern = String(value ?? "");
+  if (!/^[01]+$/u.test(pattern)) {
+    throw new Error("نمط رمزي غير صالح في بيانات " + context + ".");
+  }
+  return pattern;
+}
+
+function footName(key) {
   const foot = FOOT_CATALOG[key];
-  return foot ? (foot.vocalized || foot.name) : String(key || "");
-};
+  const name = foot?.vocalized || foot?.name;
+  if (typeof name !== "string" || !name.trim()) {
+    throw new Error("تفعيلة غير معروفة في فهرس المحرك: " + key);
+  }
+  return name;
+}
+
+const toSymbolText = pattern => requirePattern(pattern, "الرموز").replace(/1/gu, "/");
 const meterByKey = new Map(METER_CATALOG.map(item => [item.key, item]));
+
+if (meterByKey.size !== METER_CATALOG.length) {
+  throw new Error("معرّفات البحور والصور المكررة في فهرس المحرك.");
+}
 
 const meterItems = ORIGINAL_PROSODY_METER_KEYS.map(key => {
   const base = meterByKey.get(key);
   if (!base || !Array.isArray(base.feet) || !base.feet.length) {
     throw new Error("بيانات البحر الأساسية ناقصة من فهرس العروض: " + key);
   }
+  if (typeof base.name !== "string" || !base.name.trim()) {
+    throw new Error("اسم البحر الأساسي ناقص من فهرس العروض: " + key);
+  }
+
   const forms = METER_CATALOG
     .filter(item => item.key === key || item.key.startsWith(key + "-"))
-    .map(item => Object.freeze({
-      id: item.key,
-      label: item.form || item.name || (item.key === key ? "الصورة الأساسية" : item.key),
-      feet: Object.freeze((item.feet || []).map(footName))
-    }));
+    .map(item => {
+      if (!Array.isArray(item.feet) || !item.feet.length) {
+        throw new Error("تسلسل تفعيلات صورة البحر ناقص: " + item.key);
+      }
+      const label = item.form || (item.key === key
+        ? "الصورة الأساس — غير موسومة في الفهرس"
+        : item.name || item.key);
+      return Object.freeze({
+        id: item.key,
+        label,
+        feet: Object.freeze(item.feet.map(footName))
+      });
+    });
+
+  if (!forms.some(form => form.id === key)) {
+    throw new Error("الصورة الأساس غير موجودة ضمن صور البحر: " + key);
+  }
+
   return Object.freeze({
     id: key,
     name: base.name,
     feet: Object.freeze(base.feet.map(footName)),
     footKeys: Object.freeze([...base.feet]),
     forms: Object.freeze(forms),
-    description: "التسلسل الأساس المسجل لهذا البحر؛ وتظهر الصور الإضافية المسجلة عند فتح المربع."
+    description: "التسلسل الأساس المسجل لهذا البحر؛ وتظهر صور الفهرس الأخرى عند فتح المربع."
   });
 });
 
-const footItems = Object.entries(FOOT_CATALOG).map(([key, foot]) => Object.freeze({
-  id: key,
-  name: foot.vocalized || foot.name,
-  plainName: foot.name,
-  pattern: foot.pattern,
-  symbols: Object.freeze(toSymbolText(foot.pattern).split("")),
-  endingUnit: foot.endingUnit || "",
-  segmentation: foot.segmentation || null,
-  description: "رمز التفعيلة الأساس كما هو مسجل في فهرس المحرك."
-}));
+const footItems = Object.entries(FOOT_CATALOG).map(([key, foot]) => {
+  const pattern = requirePattern(foot.pattern, "التفعيلة " + key);
+  return Object.freeze({
+    id: key,
+    name: footName(key),
+    plainName: foot.name,
+    pattern,
+    symbols: Object.freeze(toSymbolText(pattern).split("")),
+    endingUnit: foot.endingUnit || "",
+    segmentation: foot.segmentation || null,
+    description: "رمز التفعيلة الأساس كما هو مسجل في فهرس المحرك."
+  });
+});
 
 const symbolsByPattern = new Map();
 for (const foot of footItems) {
@@ -50,6 +87,7 @@ for (const foot of footItems) {
   current.push(foot);
   symbolsByPattern.set(foot.pattern, current);
 }
+
 const symbolItems = [...symbolsByPattern.entries()]
   .sort((a, b) => a[0].localeCompare(b[0]))
   .map(([pattern, feet]) => Object.freeze({
@@ -64,14 +102,25 @@ const symbolItems = [...symbolsByPattern.entries()]
       : "مجموعة الرمز الخاصة بهذه التفعيلة."
   }));
 
-const componentItems = PROSODY_GAME_COMPONENTS.map(item => Object.freeze({
-  id: item.id,
-  name: item.title,
-  family: item.family,
-  pattern: item.pattern.join(""),
-  symbols: Object.freeze([...item.pattern]),
-  description: item.description
-}));
+const symbolGroupByPattern = new Map(symbolItems.map(item => [item.pattern, item]));
+
+const componentItems = PROSODY_GAME_COMPONENTS.map(item => {
+  if (!Array.isArray(item.pattern) || !item.pattern.length) {
+    throw new Error("بنية عروضية ناقصة في سجل اللعبة: " + item.id);
+  }
+  const pattern = item.pattern.join("");
+  if (!/^[\/0]+$/u.test(pattern)) {
+    throw new Error("رمز بنية عروضية غير صالح: " + item.id);
+  }
+  return Object.freeze({
+    id: item.id,
+    name: item.title,
+    family: item.family,
+    pattern,
+    symbols: Object.freeze([...item.pattern]),
+    description: item.description
+  });
+});
 
 export const PROSODY_NETWORKS = Object.freeze({
   meters: Object.freeze({
@@ -105,10 +154,17 @@ export const PROSODY_NETWORKS = Object.freeze({
 });
 
 function resolveIndex(random, length) {
-  if (!length) return 0;
+  if (typeof random !== "function") {
+    throw new TypeError("مولّد الاختيار العشوائي يجب أن يكون دالة.");
+  }
+  if (!Number.isInteger(length) || length < 1) {
+    throw new RangeError("لا يمكن الاختيار من مجموعة فارغة.");
+  }
   const value = Number(random());
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(length - 1, Math.floor(Math.abs(value % 1) * length)));
+  if (!Number.isFinite(value) || value < 0 || value >= 1) {
+    throw new RangeError("يجب أن يعيد مولّد الاختيار قيمة بين صفر وأقل من واحد.");
+  }
+  return Math.floor(value * length);
 }
 
 function shuffled(items, random) {
@@ -122,21 +178,34 @@ function shuffled(items, random) {
 
 function getFootSymbolGroup(footKey) {
   const foot = FOOT_CATALOG[footKey];
-  if (!foot) return null;
-  return PROSODY_NETWORKS.symbols.items.find(item => item.pattern === foot.pattern) || null;
+  if (!foot) throw new Error("تفعيلة غير موجودة في فهرس المحرك: " + footKey);
+  const pattern = requirePattern(foot.pattern, "التفعيلة " + footKey);
+  const group = symbolGroupByPattern.get(pattern);
+  if (!group) throw new Error("لم يُنشأ نمط رمزي للتفعيلة: " + footKey);
+  return group;
 }
 
 function makeChoices(pool, correctId, random, limit = 4) {
+  const poolIds = pool.map(item => item.id);
+  if (new Set(poolIds).size !== poolIds.length) {
+    throw new Error("تكررت معرّفات خيارات الإجابة داخل بنك السؤال.");
+  }
+  if (pool.length < 2) throw new Error("لا تكفي عناصر البنك لبناء اختيارات غير ملتبسة.");
   const correct = pool.find(item => item.id === correctId);
   if (!correct) throw new Error("تعذر العثور على الإجابة الصحيحة في شبكة البيانات: " + correctId);
+
   const distractors = shuffled(pool.filter(item => item.id !== correctId), random)
     .slice(0, Math.max(0, limit - 1));
-  return Object.freeze(shuffled([correct, ...distractors], random).map(item => Object.freeze({
+  const choices = shuffled([correct, ...distractors], random).map(item => Object.freeze({
     id: item.id,
     label: item.label || item.name,
     pattern: item.pattern || "",
     symbols: item.symbols || []
-  })));
+  }));
+  if (choices.filter(item => item.id === correctId).length !== 1) {
+    throw new Error("يجب أن تظهر الإجابة الصحيحة مرة واحدة بالضبط.");
+  }
+  return Object.freeze(choices);
 }
 
 function footGroupChoice(item) {
@@ -152,7 +221,7 @@ function buildMeterQuestion(meter, random) {
   const position = resolveIndex(random, meter.footKeys.length);
   const correctFootKey = meter.footKeys[position];
   const correctGroup = getFootSymbolGroup(correctFootKey);
-  if (!correctGroup) throw new Error("تفعيلة غير موجودة في شبكة الرموز: " + correctFootKey);
+  const targetPattern = requirePattern(FOOT_CATALOG[correctFootKey].pattern, "موضع البحر");
 
   const sequence = meter.footKeys.map((key, index) => Object.freeze({
     footKey: key,
@@ -165,18 +234,25 @@ function buildMeterQuestion(meter, random) {
     random
   );
 
+  // This question asks for the symbol group at the missing position, not for
+  // a unique spelling where two catalog feet deliberately share one pattern.
   return Object.freeze({
     id: "meter-hole:" + meter.id + ":" + position,
     networkId: "meters",
     targetId: meter.id,
+    targetFootKey: correctFootKey,
+    targetPosition: position,
     kind: "meter-hole",
-    prompt: "أكمل التفعيلة الناقصة في هذا البحر.",
-    detail: "موضع التفعيلة الناقصة: " + (position + 1).toLocaleString("ar") + " من " + meter.footKeys.length.toLocaleString("ar"),
+    prompt: "اختر النمط الرمزي الذي يملأ الموضع الناقص.",
+    detail: "الموضع " + (position + 1).toLocaleString("ar") + " من " +
+      meter.footKeys.length.toLocaleString("ar") +
+      ". إذا اشترك أكثر من اسم تفعيلة في الرمز نفسه فستظهر التسميات معًا.",
     stimulus: Object.freeze({ meterName: meter.name, sequence: Object.freeze(sequence) }),
     choices,
     correctId: correctGroup.id,
-    explanation: "في التسلسل الأساس لبحر " + meter.name + "، التفعيلة في هذا الموضع هي " +
-      footName(correctFootKey) + "، ورمزها " + toSymbolText(FOOT_CATALOG[correctFootKey].pattern) + "."
+    explanation: "التفعيلة المسجلة في هذا الموضع هي " + footName(correctFootKey) +
+      ". النمط الرمزي المطلوب هو " + correctGroup.label + " (" +
+      toSymbolText(targetPattern) + ")."
   });
 }
 
@@ -193,7 +269,7 @@ function buildFootQuestion(foot, random) {
     targetId: foot.id,
     kind: "foot-pattern",
     prompt: "اختر النمط الرمزي المطابق لهذه التفعيلة.",
-    detail: "لا يغيّر هذا التحدي قاعدة البحر؛ إنه يختبر مطابقة الاسم بالرمز.",
+    detail: "يُختبر النمط الصوتي؛ وإذا اشتركت تسميتان في الرمز فستظهران ضمن مجموعة واحدة.",
     stimulus: Object.freeze({ title: foot.name, subtitle: "ما تسلسل المتحرك والساكن؟" }),
     choices,
     correctId: correctGroup.id,
@@ -250,7 +326,7 @@ function buildComponentQuestion(item, random) {
 }
 
 export function getProsodyNetwork(networkId) {
-  return PROSODY_NETWORKS[networkId] || null;
+  return Object.hasOwn(PROSODY_NETWORKS, networkId) ? PROSODY_NETWORKS[networkId] : null;
 }
 
 export function createProsodyNetworkQuestion(networkId, targetId = null, random = Math.random) {
