@@ -32,7 +32,7 @@ export const METER_DATA = Object.freeze({
     }
   }),
   footVariantPolicies: Object.freeze({}),
-  adjacentFootPolicies: Object.freeze([]),
+  adjacentFootPolicies: Object.freeze({}),
   requiredFootRules: Object.freeze({}),
   ruleEvidence: Object.freeze({
     madid: {
