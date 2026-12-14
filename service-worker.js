@@ -1,4 +1,4 @@
-/* v634 refreshes the offline shell for the timed 65-question prosody challenge and its new local module. */
+/* v635 precaches the meter-specific change game and refreshes the revised prosody quiz module. */
 /* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
 /* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
 /* v578 adds the in-game prosody glossary to the offline shell; v577 keeps long poem text and scansion symbols inside fixed page bounds and repairs the poem input markup.
@@ -150,7 +150,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-14-v634';
+const CACHE_NAME='anwar-shell-2026-12-14-v635';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -164,11 +164,12 @@ const SHELL_ASSETS=[
  './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261214-timed-zihaf-challenge',
+ './prosody/anwar-prosody-quiz.js?v=20261214-meter-change-game-1',
  './prosody/anwar-prosody-change-challenge.js',
  './prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3',
  './prosody/anwar-prosody-glossary.js',
  './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
+ './prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1',
  './prosody/anwar-prosody-symbols.js',
  './prosody/anwar-prosody-symbols.js?v=20261212-official-pattern-text',
  './prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale',
