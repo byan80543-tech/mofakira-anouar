@@ -4,6 +4,7 @@ import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROS
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
+import { mountProsodyMeterChanges, unmountProsodyMeterChanges, getProsodyMeterChangesStats } from "./anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1";
 import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
@@ -55,7 +56,7 @@ function make(tag, className, text) {
 export const PROSODY_GAME_GROUPS = Object.freeze([
   Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد والزحافات",modes:["foundation","structures","structure-classify"]}),
   Object.freeze({id:"feet",title:"التفعيلات",subtitle:"مطابقة الوحدات وتركيب التفعيلة",modes:["feet","composition"]}),
-  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"اكتشاف البحر وبناء صورته وتحليل تقطيعه",modes:["meter-identify","jigsaw","matrix","dictionary"]}),
+  Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"اكتشاف البحر وبناء صورته وتحليل تقطيعه",modes:["meter-identify","meter-changes","jigsaw","matrix","dictionary"]}),
   Object.freeze({id:"verses",title:"الشواهد الشعرية",subtitle:"تطبيق الوزن على أبيات الشعراء",modes:["verse-grid"]}),
   Object.freeze({id:"assessment",title:"اختبر فهمك",subtitle:"أسئلة متدرجة وميزان الأحكام",modes:["comprehensive","true-false"]})
 ]);
@@ -734,9 +735,23 @@ function mountProsodyQuiz() {
     host.append(shell);
   }
 
+  function renderMeterChanges(){
+    const host=n["quiz-special-content"];
+    if(host.querySelector("#prosody-meter-changes-game")) return;
+    host.replaceChildren();
+    const root=make("section","meter-change-game-shell");
+    root.id="prosody-meter-changes-game";
+    host.append(root);
+    if(!mountProsodyMeterChanges(root)){
+      host.append(make("p","prosody-game-feedback has-mistake","تعذر تهيئة لعبة تغييرات البحور؛ لم تتأثر بقية الأنماط."));
+    }
+  }
+
   function renderSpecial(){
     const kind=getProsodyGameMode(state.mode).kind;
-    const active=["classify","match","composition","verse-grid","jigsaw","matrix","glossary","meter-identify"].includes(kind);
+    const existingChanges=n["quiz-special-content"].querySelector("#prosody-meter-changes-game");
+    if(kind!=="meter-changes"&&existingChanges) unmountProsodyMeterChanges(existingChanges);
+    const active=["classify","match","composition","verse-grid","jigsaw","matrix","glossary","meter-identify","meter-changes"].includes(kind);
     n["quiz-standard"].hidden=active;
     n["quiz-special"].hidden=!active;
     if(!active) return;
@@ -748,6 +763,7 @@ function mountProsodyQuiz() {
     else if(kind==="matrix") renderMatrix();
     else if(kind==="glossary") renderGlossary();
     else if(kind==="meter-identify") renderMeterIdentify();
+    else if(kind==="meter-changes") renderMeterChanges();
   }
 
   function renderStages() {
@@ -852,6 +868,13 @@ function mountProsodyQuiz() {
       answered=state.meterAttemptedIds.size;
       accuracy=answered?Math.round(state.meterCorrectIds.size/answered*100):0;
     }
+    else if(mode.kind==="meter-changes"){
+      const stats=getProsodyMeterChangesStats();
+      total=stats.total;
+      answered=stats.answered;
+      accuracy=stats.accuracy;
+      state.points=stats.points;
+    }
     else if(mode.kind==="composition"){total=PROSODY_GAME_BUILD_CHALLENGES.length;answered=state.buildCompleted;}
     else if(mode.kind==="verse-grid"){total=versePattern(currentVerse()).length;answered=state.verseCursor;}
     else if(mode.kind==="classify"){total=PROSODY_GAME_COMPONENTS.length;answered=state.classificationDoneIds.size;}
@@ -864,12 +887,15 @@ function mountProsodyQuiz() {
         state.points=Number.isFinite(saved?.score)?saved.score:0;
       }catch{answered=0;}
     }else{total=visible().length;answered=answers.length;}
-    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify"&&mode.kind!=="timed-choice") accuracy=total?Math.round(answered/total*100):0;
+    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify"&&mode.kind!=="timed-choice"&&mode.kind!=="meter-changes") accuracy=total?Math.round(answered/total*100):0;
     if(mode.kind==="choice"||mode.kind==="true-false"||mode.kind==="timed-choice") accuracy=answers.length?Math.round(correct/answers.length*100):0;
     n["quiz-points"].textContent=state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
     n["quiz-answered"].textContent=answered.toLocaleString("ar")+" / "+total.toLocaleString("ar");
   }
+  panel.addEventListener("anwar:prosody-meter-change-stats",()=>{
+    if(state.mode==="meter-changes") renderStats();
+  });
   function render() {
     panel.dataset.activeMode=state.mode;
     renderModes(); renderActivities(); renderLibrary(); renderSpecial();
