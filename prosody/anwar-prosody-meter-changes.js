@@ -196,6 +196,14 @@ function makeChallenge(form, baseMeterKey, position, variant) {
     footName: foot.vocalized || foot.name,
     footPosition: position + 1,
     footCount: form.feet.length,
+    meterFeet: Object.freeze(form.feet.map(key => {
+      const item = FOOT_CATALOG[key];
+      return Object.freeze({
+        footKey: key,
+        footName: item?.vocalized || item?.name || key,
+        pattern: item?.pattern || ""
+      });
+    })),
     location: variant.location,
     locationLabel,
     basePattern: foot.pattern,
@@ -287,6 +295,15 @@ const STYLE_TEXT = [
 ".mchg-form{font-weight:750}",
 ".mchg-form small{display:block;color:#829087;font-size:.7rem;font-weight:500;margin-top:3px}",
 ".mchg-preview{display:grid;gap:8px;margin-top:10px}",
+".mchg-sequence{display:grid;gap:8px;margin-top:10px}",
+".mchg-sequence-foot{padding:9px;border:1px solid #e1eae4;border-radius:9px;background:#fff;min-width:0}",
+".mchg-sequence-foot.is-target{border-color:#c6a354;background:#fffcf4}",
+".mchg-sequence-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:#64766b;font-size:.76rem}",
+".mchg-sequence-label strong{color:#315545;font-size:.82rem}",
+".mchg-sequence-mark{color:#987531;font-size:.69rem;font-weight:800}",
+".mchg-sequence-pattern{display:flex;flex-wrap:wrap;align-items:center;gap:5px;direction:rtl;min-height:36px}",
+".mchg-sequence-foot .mchg-symbol{min-width:25px;height:29px}",
+".mchg-sequence-foot .mchg-slot{min-width:34px;height:34px}",
 ".mchg-preview-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #e8eee9;border-radius:9px;background:#fcfefc}",
 ".mchg-preview-foot strong{font-size:.83rem;color:#425c50}",
 ".mchg-preview-foot small{display:block;color:#87938b;font-size:.71rem;margin-top:3px}",
@@ -507,6 +524,44 @@ function createQuestionSlot(parent, slotIndex, state) {
   parent.append(slot);
 }
 
+function renderMeterSequence(parent, challenge, state) {
+  const sequence = make("div", "mchg-sequence");
+  sequence.setAttribute("aria-label", "تفعيلات شطر البحر");
+  let slotIndex = 0;
+
+  challenge.meterFeet.forEach((foot, index) => {
+    const isTarget = index === challenge.footPosition - 1;
+    const card = make("div", "mchg-sequence-foot" + (isTarget ? " is-target" : ""));
+    const label = make("div", "mchg-sequence-label");
+    const title = make("strong", "", foot.footName);
+    const note = make("span", isTarget ? "mchg-sequence-mark" : "",
+      isTarget ? "موضع الاختبار · " + challenge.locationLabel
+        : "التفعيلة " + (index + 1).toLocaleString("ar"));
+    label.append(title, note);
+    card.append(label);
+
+    const pattern = make("div", "mchg-sequence-pattern");
+    if (isTarget) {
+      for (const operation of challenge.operations) {
+        if (operation.type === "keep") {
+          pattern.append(make("span", "mchg-symbol", operation.symbol === "1" ? "/" : "0"));
+        } else {
+          createQuestionSlot(pattern, slotIndex, state);
+          slotIndex += 1;
+        }
+      }
+    } else {
+      for (const bit of foot.pattern) {
+        pattern.append(make("span", "mchg-symbol", bit === "1" ? "/" : "0"));
+      }
+    }
+    card.append(pattern);
+    sequence.append(card);
+  });
+
+  parent.append(sequence);
+}
+
 function renderQuestion(root, state) {
   const challenge = currentChallenge(state);
   const shell = make("section", "mchg-question");
@@ -538,21 +593,11 @@ function renderQuestion(root, state) {
   shell.append(timer);
 
   const task = make("div", "mchg-task");
-  task.append(make("span", "mchg-task-label", "التفعيلة الأصلية: " + challenge.footName));
-  appendPattern(task, challenge.basePattern);
+  task.append(make("span", "mchg-task-label",
+    "أكمل التغيير في موضعه داخل شطر " + challenge.meterName + "، وحافظ على بقية التفعيلات."));
+  renderMeterSequence(task, challenge, state);
   task.append(make("p", "mchg-hint",
-    "أكمل الفراغات في تسلسل الرموز. اختر كل موضع فارغ ثم ركّب الرمز الصحيح أو أمر الحذف من بنك الرموز."));
-  const slots = make("div", "mchg-slots");
-  let slotIndex = 0;
-  for (const operation of challenge.operations) {
-    if (operation.type === "keep") {
-      slots.append(make("span", "mchg-symbol", operation.symbol === "1" ? "/" : "0"));
-    } else {
-      createQuestionSlot(slots, slotIndex, state);
-      slotIndex += 1;
-    }
-  }
-  task.append(slots);
+    "المواضع ذات الإطار المتقطع هي وحدها مواضع التغيير. اختر كل خانة ثم ركّب الحركة أو السكون أو أمر الحذف وفق هذا البحر."));
   shell.append(task);
 
   const bank = make("div", "mchg-bank");
