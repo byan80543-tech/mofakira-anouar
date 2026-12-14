@@ -31,12 +31,17 @@ const license = (rule, location, note, meterKey, footKey) => {
   const evidenceIds = findRuleEvidence(meterKey, location, footKey, rule);
   const entries = evidenceIds.map(id => STUDY_ENTRY_BY_ID.get(id)).filter(Boolean);
   const sourceIds = [...new Set(entries.map(entry => entry.bookId))];
+  const hasPendingScanCrossCheck = entries.some(entry =>
+    entry.reviewStatus === "source-attested-pending-scan-cross-check"
+  );
   return Object.freeze({
     rule,
     location,
-    status: review?.status ?? (entries.length
-      ? "source-attested-pending-specialist-review"
-      : "provisional-pending-seven-book-verification"),
+    status: review?.status ?? (hasPendingScanCrossCheck
+      ? "source-attested-pending-scan-cross-check"
+      : entries.length
+        ? "source-attested-pending-specialist-review"
+        : "provisional-pending-seven-book-verification"),
     sourceIds: review?.sourceIds ?? sourceIds,
     evidenceIds: review?.evidenceIds ?? evidenceIds,
     reviewNote: review?.note ?? null,
