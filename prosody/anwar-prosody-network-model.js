@@ -332,9 +332,9 @@ export function getProsodyNetwork(networkId) {
 export function createProsodyNetworkQuestion(networkId, targetId = null, random = Math.random) {
   const network = getProsodyNetwork(networkId);
   if (!network) throw new Error("شبكة عروضية غير معروفة: " + networkId);
-  const candidates = targetId
-    ? network.items.filter(item => item.id === targetId)
-    : network.items;
+  const candidates = targetId === null
+    ? network.items
+    : network.items.filter(item => item.id === targetId);
   if (!candidates.length) throw new Error("العنصر المطلوب غير موجود في الشبكة: " + targetId);
   const target = candidates[resolveIndex(random, candidates.length)];
 
