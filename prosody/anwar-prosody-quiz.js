@@ -739,11 +739,14 @@ function mountProsodyQuiz() {
 
   function renderProsodyClock(){
     const host=n["quiz-special-content"];
-    if(host.querySelector("#prosody-clock-game")) return;
-    host.replaceChildren();
-    const root=make("section","prosody-clock-root");
-    root.id="prosody-clock-game";
-    host.append(root);
+    let root=host.querySelector("#prosody-clock-game");
+    if(root?.dataset.mounted==="true") return;
+    if(!root){
+      host.replaceChildren();
+      root=make("section","prosody-clock-root");
+      root.id="prosody-clock-game";
+      host.append(root);
+    }
     clockUnmount=mountProsodyClock(root);
     if(!clockUnmount){
       host.append(make("p","prosody-game-feedback has-mistake","تعذر تشغيل الساعة العروضية؛ لم تتأثر بقية الألعاب."));
