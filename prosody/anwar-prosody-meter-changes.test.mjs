@@ -9,7 +9,9 @@ import {
   applyMeterChangeEditScript,
   getProsodyMeterChangeForms,
   getProsodyMeterChangeChallengesForForm,
-  createProsodyMeterChangeRound
+  createProsodyMeterChangeRound,
+  mountProsodyMeterChanges,
+  unmountProsodyMeterChanges
 } from "./anwar-prosody-meter-changes.js";
 import {
   METER_CATALOG,
@@ -125,4 +127,128 @@ test("an empty rule ledger is reported as missing coverage, not a poetic prohibi
   // The game may have no eligible exercise for a form; absence is not a denial.
   const formChallenges = getProsodyMeterChangeChallengesForForm("hazaj", "hazaj");
   assert.ok(Array.isArray(formChallenges));
+});
+
+
+class FakeProsodyElement {
+  constructor(tagName) {
+    this.tagName = String(tagName).toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.dataset = {};
+    this.attributes = {};
+    this.listeners = new Map();
+    this.className = "";
+    this.type = "";
+    this.disabled = false;
+    this.style = {};
+    this._text = "";
+    this.classList = {
+      toggle: (name, force) => {
+        const names = new Set(this.className.split(/\\s+/u).filter(Boolean));
+        const shouldAdd = force === undefined ? !names.has(name) : Boolean(force);
+        if (shouldAdd) names.add(name);
+        else names.delete(name);
+        this.className = [...names].join(" ");
+      }
+    };
+  }
+
+  set textContent(value) {
+    this._text = String(value ?? "");
+    for (const child of this.children) child.parentNode = null;
+    this.children = [];
+  }
+
+  get textContent() {
+    return this._text + this.children.map(child => child.textContent).join("");
+  }
+
+  append(...nodes) {
+    for (const node of nodes) {
+      if (!node || typeof node !== "object") continue;
+      node.parentNode = this;
+      this.children.push(node);
+    }
+  }
+
+  replaceChildren(...nodes) {
+    for (const child of this.children) child.parentNode = null;
+    this.children = [];
+    this._text = "";
+    this.append(...nodes);
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
+  addEventListener(type, listener) {
+    const list = this.listeners.get(type) || [];
+    list.push(listener);
+    this.listeners.set(type, list);
+  }
+
+  dispatchEvent(event) {
+    for (const listener of this.listeners.get(event.type) || []) listener(event);
+    return true;
+  }
+
+  closest(selector) {
+    if (selector === "button" && this.tagName === "BUTTON") return this;
+    return this.parentNode?.closest(selector) || null;
+  }
+
+  contains(target) {
+    return this === target || this.children.some(child => child.contains(target));
+  }
+
+  querySelectorAll(selector) {
+    const matches = [];
+    const visit = node => {
+      for (const child of node.children) {
+        if (selector === "button" && child.tagName === "BUTTON") matches.push(child);
+        visit(child);
+      }
+    };
+    visit(this);
+    return matches;
+  }
+}
+
+test("clicking every meter activates its tile and reveals the registered form list", () => {
+  const previousDocument = globalThis.document;
+  const fakeHead = new FakeProsodyElement("head");
+  globalThis.document = {
+    head: fakeHead,
+    getElementById: () => null,
+    createElement: tagName => new FakeProsodyElement(tagName)
+  };
+
+  const root = new FakeProsodyElement("section");
+  try {
+    assert.equal(mountProsodyMeterChanges(root), true);
+    const click = root.listeners.get("click")?.[0];
+    assert.equal(typeof click, "function", "the mounted game must register its click handler");
+
+    for (const meterKey of ORIGINAL_PROSODY_METER_KEYS) {
+      const meterButton = root.querySelectorAll("button")
+        .find(item => item.dataset.meterKey === meterKey);
+      assert.ok(meterButton, `missing selectable button for ${meterKey}`);
+
+      assert.doesNotThrow(() => click({ target: meterButton }),
+        `clicking ${meterKey} must not throw`);
+
+      const selectedButton = root.querySelectorAll("button")
+        .find(item => item.dataset.meterKey === meterKey);
+      assert.ok(selectedButton?.className.includes("is-active"),
+        `clicking ${meterKey} must activate its tile`);
+      assert.ok(root.textContent.includes("اختر صورة البحر"),
+        `clicking ${meterKey} must reveal its meter forms`);
+    }
+  } finally {
+    unmountProsodyMeterChanges(root);
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
 });
