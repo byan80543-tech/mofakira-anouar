@@ -385,7 +385,7 @@ function uniqueRelations(items) {
  * decomposition and is labeled accordingly in the UI.
  */
 export function getProsodyNetworkRelations(networkId, targetId) {
-  const network = PROSODY_NETWORKS[networkId];
+  const network = getProsodyNetwork(networkId);
   const sourceItem = network?.items.find(item => item.id === targetId);
   if (!sourceItem) return null;
 
