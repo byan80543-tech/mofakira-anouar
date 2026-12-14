@@ -136,7 +136,11 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   }
   assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
-  assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
+  assert.ok(game.includes('modes:["meter-identify","meter-changes","jigsaw","matrix","dictionary"]'));
+  const changes = await readFile(new URL("anwar-prosody-meter-changes.js", root), "utf8");
+  assert.match(changes, /function renderMeterSequence\(/u);
+  assert.match(changes, /challenge\.meterFeet\.forEach/u);
+  assert.match(changes, /createQuestionSlot\(pattern, slotIndex, state\)/u);
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
@@ -385,6 +389,8 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(sound.includes(".meter-play"));
   assert.ok(/anwar-shell-2026-12-14-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261214-meter-change-game-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -440,7 +446,8 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261214-timed-zihaf-challenge'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261214-meter-change-game-1'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-glossary.js'"));

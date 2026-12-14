@@ -781,7 +781,7 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
   }];
   const seen = new Set([base + "|" + variants[0].rule]);
 
-  const add = (pattern, rule, actualName = null) => {
+  const add = (pattern, rule, actualName = null, editOperations = null) => {
     if (runtime.allowVariant({ ...context, pattern, rule, actualName }) === false) return;
     const review = getMeterRuleReviewNote(meterKey, location, footKey, rule);
     if ([
@@ -800,10 +800,20 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     if (!permission && !learned) return;
     actualName ??= runtime.actualName?.({ ...context, pattern, rule }) ?? null;
     const identity = pattern + "|" + rule;
-    if (seen.has(identity)) return;
+    if (seen.has(identity)) {
+      const existingIndex = variants.findIndex(item => item.pattern === pattern && item.rule === rule);
+      if (existingIndex >= 0 && Array.isArray(editOperations) && !variants[existingIndex].editOperations) {
+        variants[existingIndex] = {
+          ...variants[existingIndex],
+          editOperations: Object.freeze(editOperations.map(item => Object.freeze({ ...item })))
+        };
+      }
+      return;
+    }
     seen.add(identity);
     variants.push({
       pattern, rule, location, actualName,
+      editOperations: Array.isArray(editOperations) ? Object.freeze(editOperations.map(item => Object.freeze({ ...item }))) : null,
       license: permission || {
         status: "verified-learned-source",
         location,
@@ -814,29 +824,29 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
 
   // Shared transformations are generated identically for every meter; each
   // candidate still passes through the selected meter's explicit license.
-  if (base[1] === "0") add(removePatternBit(base, 1), "الخبن");
-  if (base[3] === "0") add(removePatternBit(base, 3), "الطي");
-  if (base[4] === "0") add(removePatternBit(base, 4), "القبض");
-  if (base[6] === "0") add(removePatternBit(base, 6), "الكف");
-  if (base[1] === "1") add(setPatternBit(base, 1, "0"), "الإضمار");
-  if (base[1] === "1") add(removePatternBit(base, 1), "الوقص");
-  if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب");
-  if (base[4] === "1") add(removePatternBit(base, 4), "العقل");
+  if (base[1] === "0") add(removePatternBit(base, 1), "الخبن", null, [{ type: "delete", index: 1 }]);
+  if (base[3] === "0") add(removePatternBit(base, 3), "الطي", null, [{ type: "delete", index: 3 }]);
+  if (base[4] === "0") add(removePatternBit(base, 4), "القبض", null, [{ type: "delete", index: 4 }]);
+  if (base[6] === "0") add(removePatternBit(base, 6), "الكف", null, [{ type: "delete", index: 6 }]);
+  if (base[1] === "1") add(setPatternBit(base, 1, "0"), "الإضمار", null, [{ type: "replace", index: 1, value: "0" }]);
+  if (base[1] === "1") add(removePatternBit(base, 1), "الوقص", null, [{ type: "delete", index: 1 }]);
+  if (base[4] === "1") add(setPatternBit(base, 4, "0"), "العصب", null, [{ type: "replace", index: 4, value: "0" }]);
+  if (base[4] === "1") add(removePatternBit(base, 4), "العقل", null, [{ type: "delete", index: 4 }]);
 
   const helpers = { removePatternBit, setPatternBit };
   runtime.addPreCompoundVariants(context, add, helpers);
 
   if (base[1] === "0" && base[3] === "0") {
-    add(removePatternBit(removePatternBit(base, 3), 1), "الخبل");
+    add(removePatternBit(removePatternBit(base, 3), 1), "الخبل", null, [{ type: "delete", index: 1 }, { type: "delete", index: 3 }]);
   }
   if (base[1] === "1" && base[3] === "0") {
-    add(removePatternBit(setPatternBit(base, 1, "0"), 3), "الخزل");
+    add(removePatternBit(setPatternBit(base, 1, "0"), 3), "الخزل", null, [{ type: "replace", index: 1, value: "0" }, { type: "delete", index: 3 }]);
   }
   if (base[1] === "0" && base[6] === "0") {
-    add(removePatternBit(removePatternBit(base, 6), 1), "الشكل");
+    add(removePatternBit(removePatternBit(base, 6), 1), "الشكل", null, [{ type: "delete", index: 1 }, { type: "delete", index: 6 }]);
   }
   if (base[4] === "1" && base[6] === "0") {
-    add(removePatternBit(setPatternBit(base, 4, "0"), 6), "النقص");
+    add(removePatternBit(setPatternBit(base, 4, "0"), 6), "النقص", null, [{ type: "replace", index: 4, value: "0" }, { type: "delete", index: 6 }]);
   }
 
   runtime.addPostCompoundVariants(context, add, helpers);
@@ -856,6 +866,37 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     return variants.filter(variant => interaction.rules.includes(variant.rule));
   }
   return variants;
+}
+
+
+/**
+ * Return only variants licensed by the exact meter form, foot and position.
+ * This read-only helper lets the teaching game reuse the scanner's own rule
+ * generator instead of duplicating or broadening prosodic permissions.
+ */
+export function getMeterFootTrainingVariants({ meterKey, footKey, position, count, role }) {
+  const meter = METER_CATALOG.find(item => item.key === meterKey);
+  if (!meter || !Array.isArray(meter.feet) || meter.feet.length !== count
+      || meter.feet[position] !== footKey || !["arud", "darb"].includes(role)) {
+    return [];
+  }
+
+  const variants = footVariants(footKey, position, count, meterKey, role, [], {});
+  return variants.filter(variant => {
+    if (variant.rule === "سالمة") return false;
+    const candidateFeet = meter.feet.map((key, index) => ({
+      footKey: key,
+      rule: index === position ? variant.rule : "سالمة"
+    }));
+    return areMeterFootSequenceCompatible(meterKey, candidateFeet);
+  }).map(variant => Object.freeze({
+    pattern: variant.pattern,
+    rule: variant.rule,
+    location: variant.location,
+    actualName: variant.actualName ?? null,
+    editOperations: variant.editOperations,
+    license: variant.license
+  }));
 }
 
 function matchMeterPattern(pattern, meter, role = "unknown", learnedRules = [], options = {}) {

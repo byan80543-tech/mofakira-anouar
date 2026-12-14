@@ -54,4 +54,5 @@ jobs:
           node --check anwar-prosody-glossary.js
           node --check anwar-prosody-meter-challenge.js
           node --check anwar-prosody-change-challenge.js
+          node --check anwar-prosody-meter-changes.js
           node --check anwar-prosody-quiz.js
