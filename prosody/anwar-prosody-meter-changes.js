@@ -24,7 +24,7 @@ const getBaseMeterKey = key => ORIGINAL_PROSODY_METER_KEYS.find(base =>
 
 const EDIT_DELETE = "delete";
 const SYMBOL_CHOICES = Object.freeze([
-  Object.freeze({ value: "/", label: "متحرك /" }),
+  Object.freeze({ value: "1", label: "متحرك /" }),
   Object.freeze({ value: "0", label: "ساكن 0" }),
   Object.freeze({ value: EDIT_DELETE, label: "حذف" })
 ]);
@@ -89,13 +89,12 @@ export function applyMeterChangeEditScript(source, operations, answers = null) {
     const value = answers ? answers[editIndex] : operation.value;
     editIndex += 1;
     if (operation.type === "replace") {
-      if (value !== EDIT_DELETE && (value === "/" || value === "0")) output += value;
+      if (value !== EDIT_DELETE && (value === "1" || value === "0")) output += value;
       cursor += 1;
     } else if (operation.type === "delete") {
-      if (value === "/" || value === "0") output += value;
       cursor += 1;
     } else if (operation.type === "insert") {
-      if (value === "/" || value === "0") output += value;
+      if (value === "1" || value === "0") output += value;
     }
   }
   return output + source.slice(cursor);
@@ -442,7 +441,7 @@ function renderSelection(root, state) {
 function createQuestionSlot(parent, slotIndex, state) {
   const answer = state.slotAnswers[slotIndex];
   const active = state.activeSlot === slotIndex;
-  const label = answer === EDIT_DELETE ? "حذف" : answer || "؟";
+  const label = answer === EDIT_DELETE ? "حذف" : answer === "1" ? "/" : answer === "0" ? "0" : "؟";
   const slot = button(label,
     "mchg-slot" + (active ? " is-active" : "") + (answer !== null ? " is-filled" : ""),
     "slot", slotIndex);
