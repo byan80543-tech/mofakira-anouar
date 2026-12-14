@@ -7,12 +7,14 @@ import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js";
+import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, PROSODY_CHANGE_CHALLENGE_ROUND_SIZE, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js";
 
-test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
-  assert.equal(PROSODY_QUIZ_STAGES.length,4);
+test("المراحل الأساسية تبقى عشرين سؤالًا، ويضاف باب مستقل للزحافات والعلل", () => {
+  assert.equal(PROSODY_QUIZ_STAGES.length,5);
   assert.equal(PROSODY_QUIZ_QUESTIONS.length,20);
   assert.deepEqual(PROSODY_QUIZ_QUESTIONS.map(item => item.id),Array.from({length:20},(_,i)=>i+1));
-  for (const stage of PROSODY_QUIZ_STAGES) assert.equal(getProsodyQuizQuestions(stage.id).length,5);
+  for (const stage of PROSODY_QUIZ_STAGES.filter(item=>item.id<=4)) assert.equal(getProsodyQuizQuestions(stage.id).length,5);
+  assert.equal(getProsodyQuizQuestions(5).length,0);
   assert.equal(getProsodyQuizQuestions(0).length,20);
 });
 test("لكل سؤال إجابة صحيحة وخيارات ونمط صوتي صالح", () => {
@@ -35,14 +37,62 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
   assert.deepEqual(PROSODY_QUIZ_QUESTIONS[14].rhythm,["/","/","/","/","0"]);
 });
 
+test("بنك التحدي السريع يغطي الزحافات والعلل وأسماءها الأساسية", () => {
+  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,38);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_SECONDS,33);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_ROUND_SIZE,6);
+  const requiredTerms = [
+    "الإضمار","الخبن","الطي","الوقص","العصب","القبض","الكف","العقل",
+    "الخبل","الخزل","الشكل","النقص","التذييل","الترفيل","التسبيغ",
+    "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف","الكسف",
+    "التشعيث","الخرم","الثلم","الثرم"
+  ];
+  for (const term of requiredTerms) {
+    assert.ok(PROSODY_CHANGE_CHALLENGE_QUESTIONS.some(item=>item.term===term), "المصطلح موجود في البنك: "+term);
+  }
+  for (const item of PROSODY_CHANGE_CHALLENGE_QUESTIONS) {
+    assert.ok(item.prompt && item.explanation && item.stimulus && item.locator);
+    assert.ok(item.options.some(option=>option.value===item.correct), "الإجابة الصحيحة موجودة: "+item.id);
+    assert.equal(new Set(item.options.map(option=>option.value)).size,item.options.length);
+    assert.ok(["مفرد","مزدوج","زيادة","نقص","جار مجرى الزحاف","تطبيق"].includes(item.topicGroup));
+    assert.ok(["mizan-al-dhahab","ahda-sabil","ilm-al-arud-wa-alqafiya","musiqat-al-shiir","fann-al-taqti-al-shiri","al-kafi-fi-al-arud-wa-alqawafi","al-qistas-fi-ilm-al-arud"].includes(item.bookId));
+  }
+});
+
+test("كل جولة سريعة من ستة أسئلة تمثل مجموعات التغييرات الرئيسية بلا تكرار", () => {
+  const round = createProsodyChangeChallengeRound(()=>0.37);
+  assert.equal(round.length,6);
+  assert.equal(new Set(round).size,6);
+  const selected = round.map(id=>PROSODY_CHANGE_CHALLENGE_QUESTIONS.find(item=>item.id===id));
+  assert.deepEqual(new Set(selected.map(item=>item.topicGroup)),new Set(["مفرد","مزدوج","زيادة","نقص","جار مجرى الزحاف","تطبيق"]));
+  const next = createProsodyChangeChallengeRound(()=>0.37,round[0]);
+  assert.notEqual(next[0],round[0]);
+});
+
+test("شريط التفكير والمؤقت محصوران في تحدي التغييرات ولا يبدلان سلوك ميزان العروض", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
+  const html = await readFile(new URL("index.html",import.meta.url),"utf8");
+  assert.match(source,/PROSODY_CHANGE_CHALLENGE_SECONDS/u);
+  assert.match(source,/window\.setInterval\(tick, 200\)/u);
+  assert.match(source,/answer\(null, true\)/u);
+  assert.match(source,/kind === "timed-choice"/u);
+  assert.match(source,/quiz-round-restart/u);
+  assert.match(html,/id="quiz-timer"/u);
+  assert.match(html,/id="quiz-timer-fill"/u);
+  assert.match(html,/id="quiz-round-restart"/u);
+  assert.match(html,/aria-valuemax="33"/u);
+});
+
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,11);
+  assert.equal(PROSODY_GAME_MODES.length,12);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,[]);
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:38},(_,i)=>i+1));
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structure-classify").questionIds,[]);
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[]);
-  assert.equal(getProsodyGameMode("structures").kind,"classify");
+  assert.equal(getProsodyGameMode("structures").kind,"timed-choice");
+  assert.equal(getProsodyGameMode("structure-classify").kind,"classify");
   assert.equal(getProsodyGameMode("feet").kind,"match");
   assert.equal(getProsodyGameMode("true-false").kind,"true-false");
   assert.deepEqual(getProsodyGameMode("true-false").questionIds,[1,2,3,4,5,6,7,8,9,10]);
@@ -56,10 +106,10 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
 test("تجميع الألعاب يعرض الأنماط الإحدى عشرة مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","verses","assessment"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
-  assert.equal(groupedModes.length, 11);
+  assert.equal(groupedModes.length, 12);
   assert.equal(new Set(groupedModes).size, 11);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,1,2]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [3,2,4,1,2]);
 });
 
 test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
