@@ -1,10 +1,10 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
-import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra";
+import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq";
 import { parsePoemText } from "./anwar-poem-text.js";
-import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js?v=20261214-qafiya-rawi-kasra";
+import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js?v=20261214-explicit-rawi-vowel";
 import {
   PROSODY_VOICE_PRESETS,
   listProsodyVoiceClips,
