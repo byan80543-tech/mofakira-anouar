@@ -212,7 +212,7 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.ok(ui.includes("buildLetterScansion(hemistichAnalysis)"));
   assert.ok(ui.includes("function renderLiveDraft()"));
   assert.ok(ui.includes("async function renderPartialLiveWeight(sequence)"));
-  assert.ok(ui.includes("anwar-prosody-tashkeel-bridge.js?v=20261213-qafiya-rawi-kasra"));
+  assert.ok(ui.includes("anwar-prosody-tashkeel-bridge.js?v=20261214-qafiya-rawi-kasra"));
   assert.ok(ui.includes("function preferLiveQafiyaReading(hemistichAnalysis)"));
   const liveDraftStart = ui.indexOf("function renderLiveDraft()");
   const liveDraftEnd = ui.indexOf("async function renderPartialLiveWeight(sequence)", liveDraftStart);
@@ -383,7 +383,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(!sound.includes("new Audio("));
   assert.ok(sound.includes("#rb"));
   assert.ok(sound.includes(".meter-play"));
-  assert.ok(/anwar-shell-2026-12-13-v\d+/.test(worker))
+  assert.ok(/anwar-shell-2026-12-14-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
@@ -435,7 +435,7 @@ test("voice recording upload is an explicit consent flow and remains local to th
 
 test("the service worker refreshes the cached prosody page, UI and human voice module", async () => {
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
-  assert.ok(/anwar-shell-2026-12-13-v\d+/.test(sw));
+  assert.ok(/anwar-shell-2026-12-14-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
@@ -506,20 +506,20 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261213-qafiya-rawi-kasra"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261213-qafiya-rawi-kasra"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261214-qafiya-rawi-kasra"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
-  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261213-qafiya-rawi-kasra"));
+  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
-  assert.ok(/anwar-shell-2026-12-13-v\d+/.test(worker));
+  assert.ok(/anwar-shell-2026-12-14-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261213-qafiya-rawi-kasra"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
   assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js?v=20261213-qafiya-rawi-kasra"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js?v=20261214-qafiya-rawi-kasra"));
 });
 
 test("every prosody surface uses the shared slash-and-zero symbol component", async () => {
