@@ -152,12 +152,16 @@ export function applyMeterChangeEditScript(source, operations, answers = null) {
 }
 
 function hasRecordedEvidence(license) {
-  return Boolean(
-    license
-    && Array.isArray(license.sourceIds) && license.sourceIds.length
-    && Array.isArray(license.evidenceIds) && license.evidenceIds.length
-    && license.status !== "provisional-pending-seven-book-verification"
-  );
+  if (!license
+      || !Array.isArray(license.sourceIds) || !license.sourceIds.length
+      || !Array.isArray(license.evidenceIds) || !license.evidenceIds.length) {
+    return false;
+  }
+  const status = String(license.status || "");
+  if (status.includes("provisional")
+      || status.includes("disputed")
+      || status.includes("not-enabled")) return false;
+  return true;
 }
 
 function makeChallenge(form, baseMeterKey, position, variant) {
