@@ -249,7 +249,6 @@
     import {
       PROSODY_NETWORKS,
       createProsodyNetworkQuestion,
-      getProsodyNetworkRelations,
       getProsodyLearningPath
     } from "../anwar-prosody-network-model.js?v=20261214-network-relations-1";
 
@@ -504,7 +503,8 @@
         appendFormRows(nodes.detail, item.forms);
       } else if (activeNetworkId === "feet") {
         nodes.detail.append(renderPattern(item.pattern));
-        if (item.endingUnit) nodes.detail.append(make("p", "detail-copy", "الوحدة الختامية المسجلة: " + item.endingUnit));
+        const endingUnit = PROSODY_NETWORKS.components.items.find(component => component.id === item.endingUnitId);
+        if (endingUnit) nodes.detail.append(make("p", "detail-copy", "الوحدة الختامية المسجلة: " + endingUnit.name));
       } else if (activeNetworkId === "symbols") {
         nodes.detail.append(renderPattern(item.pattern));
         nodes.detail.append(make("p", "detail-copy", "التفعيلات المرتبطة بهذا الرمز: " + item.label));
