@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   PROSODY_NETWORKS,
   createProsodyNetworkQuestion,
-  getProsodyNetwork
+  getProsodyLearningPath,
+  getProsodyNetwork,
+  getProsodyNetworkRelations
 } from "./anwar-prosody-network-model.js";
 import { FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 
@@ -122,4 +124,101 @@ test("مولّد العشوائية غير الصالح يرفض بدل إنتا
   assert.throws(() => createProsodyNetworkQuestion("meters", "basit", () => 1), RangeError);
   assert.throws(() => createProsodyNetworkQuestion("meters", "basit", () => -0.1), RangeError);
   assert.throws(() => createProsodyNetworkQuestion("meters", "basit", null), TypeError);
+});
+
+
+test("روابط البحر تحفظ التفعيلات ومواضعها من التسلسل الأصلي", () => {
+  for (const meter of PROSODY_NETWORKS.meters.items) {
+    const result = getProsodyNetworkRelations("meters", meter.id);
+    assert.ok(result);
+    assert.equal(result.source.targetId, meter.id);
+    const feet = result.groups.find(group => group.id === "meter-feet");
+    assert.ok(feet);
+    assert.deepEqual(feet.items.map(item => item.targetId), meter.footKeys);
+    feet.items.forEach((item, position) => {
+      assert.equal(item.networkId, "feet");
+      assert.equal(item.detail, "الموضع " + (position + 1).toLocaleString("ar") + " في التسلسل الأساس.");
+    });
+    const symbols = result.groups.find(group => group.id === "meter-symbols");
+    assert.ok(symbols);
+    assert.equal(new Set(symbols.items.map(item => item.targetId)).size, symbols.items.length);
+  }
+});
+
+test("روابط كل تفعيلة تشير إلى رمزها ووحدتها الختامية المصرح بها ومواضعها", () => {
+  for (const foot of PROSODY_NETWORKS.feet.items) {
+    const result = getProsodyNetworkRelations("feet", foot.id);
+    assert.ok(result);
+    const symbol = result.groups.find(group => group.id === "foot-symbol");
+    assert.equal(symbol.items.length, 1);
+    const symbolItem = PROSODY_NETWORKS.symbols.items.find(item => item.id === symbol.items[0].targetId);
+    assert.equal(symbolItem.pattern, foot.pattern);
+
+    const ending = result.groups.find(group => group.id === "foot-ending-unit");
+    assert.ok(ending, "يجب وجود وحدة ختامية صريحة للتفعيلة " + foot.id);
+    const component = PROSODY_NETWORKS.components.items.find(item => item.id === ending.items[0].targetId);
+    assert.equal(component.id, foot.endingUnitId);
+    assert.equal(ending.items[0].networkId, "components");
+
+    const expectedOccurrences = PROSODY_NETWORKS.meters.items.flatMap(meter =>
+      meter.footKeys.flatMap((key, position) => key === foot.id ? [{meterId:meter.id,position}] : [])
+    );
+    const actualOccurrences = result.groups.find(group => group.id === "foot-meters");
+    assert.deepEqual(
+      (actualOccurrences?.items || []).map(item => ({
+        meterId:item.targetId,
+        detail:item.detail
+      })),
+      expectedOccurrences.map(({meterId,position}) => ({
+        meterId,
+        detail:"الموضع " + (position + 1).toLocaleString("ar") + " في تسلسل الصورة الأساس."
+      }))
+    );
+  }
+});
+
+test("مجموعة الرمز تحفظ أسماء التفعيلات المستقلة ولا تدمجها", () => {
+  for (const symbol of PROSODY_NETWORKS.symbols.items) {
+    const result = getProsodyNetworkRelations("symbols", symbol.id);
+    const feet = result.groups.find(group => group.id === "symbol-feet");
+    assert.deepEqual(feet.items.map(item => item.targetId), symbol.footKeys);
+    assert.equal(new Set(feet.items.map(item => item.targetId)).size, feet.items.length);
+    assert.ok(feet.items.every(item => item.networkId === "feet"));
+    for (const footRelation of feet.items) {
+      const foot = PROSODY_NETWORKS.feet.items.find(item => item.id === footRelation.targetId);
+      assert.equal(foot.pattern, symbol.pattern);
+    }
+  }
+});
+
+test("علاقة الوحدة البنائية بالتفعيلات مقيدة بحقل الوحدة الختامية فقط", () => {
+  for (const component of PROSODY_NETWORKS.components.items) {
+    const result = getProsodyNetworkRelations("components", component.id);
+    const feetGroup = result.groups.find(group => group.id === "component-ending-feet");
+    const expected = PROSODY_NETWORKS.feet.items.filter(foot => foot.endingUnitId === component.id);
+    assert.deepEqual((feetGroup?.items || []).map(item => item.targetId), expected.map(item => item.id));
+    for (const item of feetGroup?.items || []) {
+      assert.equal(item.networkId, "feet");
+      assert.match(item.detail, /حقل الوحدة الختامية/u);
+    }
+  }
+});
+
+test("المسار المتدرج يحفظ مراحل الروابط وترتيبها ويرفض العناصر المجهولة", () => {
+  for (const network of Object.values(PROSODY_NETWORKS)) {
+    for (const item of network.items) {
+      const relations = getProsodyNetworkRelations(network.id, item.id);
+      const path = getProsodyLearningPath(network.id, item.id);
+      assert.ok(path);
+      assert.deepEqual(path.start, relations.source);
+      assert.deepEqual(
+        path.stages.map(stage => ({title:stage.title,items:stage.items})),
+        relations.groups.map(group => ({title:group.title,items:group.items}))
+      );
+      path.stages.forEach((stage, index) => assert.equal(stage.number, index + 1));
+    }
+  }
+  assert.equal(getProsodyNetworkRelations("unknown", "x"), null);
+  assert.equal(getProsodyNetworkRelations("meters", "unknown"), null);
+  assert.equal(getProsodyLearningPath("feet", "unknown"), null);
 });
