@@ -134,7 +134,7 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   for (const group of ["letters", "feet", "meters", "verses", "assessment"]) {
     assert.ok(game.includes('id:"' + group + '"'), "missing learning station " + group);
   }
-  assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
+  assert.ok(game.includes('modes:["foundation","structures","structure-classify","prosody-clock"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
   assert.ok(game.includes('modes:["meter-identify","meter-changes","jigsaw","matrix","dictionary"]'));
   const changes = await readFile(new URL("anwar-prosody-meter-changes.js", root), "utf8");
@@ -390,7 +390,9 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(/anwar-shell-2026-12-14-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
-  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261214-meter-change-game-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261214-prosody-clock-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261214-prosody-clock-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
