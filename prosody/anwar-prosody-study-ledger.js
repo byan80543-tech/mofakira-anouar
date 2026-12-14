@@ -392,6 +392,36 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
+    id: "qistas-madid-mahdhuf-arud-abtar-darb-p106",
+    bookId: "al-qistas-fi-ilm-al-arud",
+    locator: { type: "printed-page", page: 106, section: "البحر المديد — المحذوف العروض أبتر الضرب" },
+    topicIds: ["meters", "poetic-forms", "positions", "ilal", "feet"],
+    meterKey: "madid",
+    claim: "يسوق القسطاس شاهد «إنما الذلفاء ياقوتة / أخرجت من كيس دهقان» تحت عنوان المحذوف العروض أبتر الضرب، ويضبط تفعيلاته: في الصدر فاعلاتن فاعلن فاعلن، وفي العجز فاعلاتن فاعلن فعلن. وهذا شاهد مباشر على اقتران حذف العروض ببتر الضرب في المديد المسدس.",
+    scope: {
+      form: "مسدس",
+      cadencePair: { arud: "الحذف", darb: "البتر" },
+      sadrFeet: ["فاعلاتن", "فاعلن", "فاعلن"],
+      ajuzFeet: ["فاعلاتن", "فاعلن", "فَعْلُنْ"]
+    },
+    sourceUrls: [
+      "https://arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض",
+      "https://mc.dlib.nyu.edu/files/books/nyu_aco000260/nyu_aco000260_lo.pdf#page=122"
+    ],
+    evidence: "باب المديد، الصفحة المطبوعة 106: عنوان «المحذوف العروض أبتر الضرب» والشاهد المذكور. النص الإلكتروني المستقل يؤيد الموضع؛ لم تكتمل بعد المقابلة البصرية للنسخة المصورة.",
+    transcriptionEvidence: {
+      sourceUrl: "https://arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض",
+      sourceKind: "independent-full-text-transcription",
+      locator: { type: "printed-page", page: 106 },
+      scanUrl: "https://mc.dlib.nyu.edu/files/books/nyu_aco000260/nyu_aco000260_lo.pdf#page=122",
+      scanVerified: false,
+      printedPageLocatorEstablished: true,
+      note: "أثبتت إحالة الصفحة المطبوعة من سياق الباب؛ تظل المطابقة البصرية للنسخة المصورة مطلوبة قبل إغلاق المراجعة."
+    },
+    reviewStatus: "source-attested-pending-scan-cross-check",
+    runtimeEligible: false
+  },
+  {
     id: "qistas-madid-structures",
     bookId: "al-qistas-fi-ilm-al-arud",
     locator: {"type":"chapter","label":"البحر المديد"},
