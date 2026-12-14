@@ -38,14 +38,14 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("بنك التحدي السريع يغطي الزحافات والعلل وأسماءها الأساسية", () => {
-  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,49);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,61);
   assert.equal(PROSODY_CHANGE_CHALLENGE_SECONDS,33);
   assert.equal(PROSODY_CHANGE_CHALLENGE_ROUND_SIZE,6);
   const requiredTerms = [
     "الإضمار","الخبن","الطي","الوقص","العصب","القبض","الكف","العقل",
     "الخبل","الخزل","الشكل","النقص","التذييل","الترفيل","التسبيغ",
     "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف","الكسف",
-    "التشعيث","الخرم","الثلم","الثرم","القطف","الأعضب","الأقصم","الأجم","الأعقص","الكشف والكسف",
+    "التشعيث","الخرم","الثلم","الثرم","القطف","الأعضب","الأقصم","الأجم","الأعقص","الكشف والكسف","الأثلم","الأثرم","الأخرم","الأشتر","الأخرب","المكبول","المذال المخبون","المذال المطوي","المذال المخبول","الخبن في مفعولات","الزحاف والعلة","مجرى الزحاف والعلة",
     "السبب الخفيف","السبب الثقيل","الوتد المجموع","الوتد المفروق","الفاصلة الصغرى","الفاصلة الكبرى"
   ];
   for (const term of requiredTerms) {
@@ -55,7 +55,7 @@ test("بنك التحدي السريع يغطي الزحافات والعلل و
     assert.ok(item.prompt && item.explanation && item.stimulus && item.locator);
     assert.ok(item.options.some(option=>option.value===item.correct), "الإجابة الصحيحة موجودة: "+item.id);
     assert.equal(new Set(item.options.map(option=>option.value)).size,item.options.length);
-    assert.ok(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق"].includes(item.topicGroup));
+    assert.ok(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق","مفاهيم"].includes(item.topicGroup));
     assert.ok(["mizan-al-dhahab","ahda-sabil","ilm-al-arud-wa-alqafiya","musiqat-al-shiir","fann-al-taqti-al-shiri","al-kafi-fi-al-arud-wa-alqawafi","al-qistas-fi-ilm-al-arud"].includes(item.bookId));
   }
 });
@@ -89,7 +89,7 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:49},(_,i)=>i+1));
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:61},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structure-classify").questionIds,[]);
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[]);
   assert.equal(getProsodyGameMode("structures").kind,"timed-choice");
