@@ -61,7 +61,7 @@ export const METER_DATA = Object.freeze({
     ...["الحذف", "الحذف والخبن"].map(rule => ({
       meterKey: "madid", location: "arud", footKey: "failatun", rule,
       status: "source-attested-pending-scan-cross-check",
-      sourceIds: ["al-qistas-fi-al-arud"],
+      sourceIds: ["al-qistas-fi-ilm-al-arud"],
       evidenceIds: ["qistas-madid-mahdhuf-arud-abtar-darb-p106"],
       note: "الصورة منصوص عليها في شاهد المديد المسدس؛ أُثبتت إحالة الصفحة المطبوعة 106، وتبقى مقابلة الصورة المرئية قبل رفع حالة التحقق."
     })),
@@ -81,7 +81,7 @@ export const METER_DATA = Object.freeze({
       sourceStatus: "source-attested-pending-scan-cross-check",
       evidenceIds: ["qistas-madid-structures", "qistas-madid-mahdhuf-arud-abtar-darb-p106"],
       forms: Object.freeze([
-        cadenceForm("مجزوء/مسدس",
+        cadenceForm("مجزوء",
           [
             cadence("صحيحة", "فاعلاتن"),
             cadence("محذوفة", "فاعلن", "الحذف"),
@@ -112,25 +112,7 @@ export const METER_DATA = Object.freeze({
       feet: ["failatun", "failun", "failatun"]
     }
   ]),
-  witnesses: Object.freeze([
-    {
-      id: "madid-al-dhulfa-qistas-p106",
-      meterKey: "madid",
-      meterName: "المديد",
-      poet: null,
-      poemTitle: "إنما الذلفاء ياقوتة",
-      sadr: "إِنَّمَا الذَّلْفَاءُ يَاقُوتَةٌ",
-      ajuz: "أُخْرِجَتْ مِنْ كِيسِ دِهْقَانِ",
-      expectedSadrFeet: ["فاعلاتن", "فاعلن", "فاعلن"],
-      expectedAjuzFeet: ["فاعلاتن", "فاعلن", "فَعْلُنْ"],
-      arud: "محذوفة",
-      darb: "أبتر",
-      sourceTitle: "القسطاس المستقيم في علم العروض — باب المديد، الصفحة المطبوعة 106",
-      sourceUrl: "https://mc.dlib.nyu.edu/files/books/nyu_aco000260/nyu_aco000260_lo.pdf#page=122",
-      evidenceKind: "textbook-witness-pending-visual-scan-cross-check"
-    }
-  ])
-});
+  witnesses: Object.freeze([])});
 
 export const METER_RUNTIME = createMeterRuntime(["madid"], {
   addPostCompoundVariants({ footKey, location, base }, add, helpers) {
