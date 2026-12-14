@@ -507,7 +507,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
   assert.ok(html.includes("anwar-prosody-ui.js?v=20261214-qafiya-rawi-kasra"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-general-shadda"));
