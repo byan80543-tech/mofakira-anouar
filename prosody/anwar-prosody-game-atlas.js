@@ -3,7 +3,7 @@ import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 export const PROSODY_GAME_MODES = Object.freeze([
   Object.freeze({id:"meter-identify",title:"تحدي البحور",subtitle:"استخرج البحر من التقطيع ثم ركّب تفعيلاته",kind:"meter-identify",questionIds:Object.freeze([])}),
   Object.freeze({id:"foundation",title:"نبض الحرف",subtitle:"ميّز الحركة والسكون في مقاطع قصيرة",kind:"choice",questionIds:Object.freeze([1,2,3,4,5])}),
-  Object.freeze({id:"structures",title:"الأوتاد والفواصل والزحافات",subtitle:"جولة سريعة من ستة أسئلة مع وقت محدد لكل إجابة",kind:"timed-choice",questionIds:Object.freeze(Array.from({length:61},(_,i)=>i+1))}),
+  Object.freeze({id:"structures",title:"الأوتاد والفواصل والزحافات",subtitle:"جولة سريعة من ستة أسئلة مع وقت محدد لكل إجابة",kind:"timed-choice",questionIds:Object.freeze(Array.from({length:65},(_,i)=>i+1))}),
   Object.freeze({id:"structure-classify",title:"تصنيف البنية",subtitle:"صنّف السبب والوتد والفاصلة من شكلها الصوتي",kind:"classify",questionIds:Object.freeze([])}),
   Object.freeze({id:"feet",title:"مطابقة التفعيلات",subtitle:"صل الاسم بالتتابع الصحيح للحركات والسكنات",kind:"match",questionIds:Object.freeze([])}),
   Object.freeze({id:"comprehensive",title:"المسار الشامل",subtitle:"تدرّج في أسئلة العلم من الرمز إلى التفعيلة",kind:"choice",questionIds:Object.freeze(Array.from({length:20},(_,i)=>i+1))}),
