@@ -85,7 +85,7 @@ test("شريط التفكير والمؤقت محصوران في تحدي الت
 });
 
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,12);
+  assert.equal(PROSODY_GAME_MODES.length,13);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
@@ -104,13 +104,13 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("matrix").kind,"matrix");
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
-test("تجميع الألعاب يعرض الأنماط الاثني عشر مرة واحدة ويحافظ على استقلالها", () => {
+test("تجميع الألعاب يعرض الأنماط الثلاثة عشر مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","verses","assessment"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
-  assert.equal(groupedModes.length, 12);
-  assert.equal(new Set(groupedModes).size, 12);
+  assert.equal(groupedModes.length, 13);
+  assert.equal(new Set(groupedModes).size, 13);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [3,2,4,1,2]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [3,2,5,1,2]);
 });
 
 test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
