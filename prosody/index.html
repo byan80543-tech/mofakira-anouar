@@ -101,6 +101,14 @@
     .prosody-quiz-pill.is-current{border-color:#d0ae5e;background:#0d5644;color:#fff}
     .prosody-quiz-pill.is-correct{border-color:#70b38d;background:#e4f5e9;color:#17613d}
     .prosody-quiz-pill.is-wrong{border-color:#d98c8c;background:#fff0ef;color:#9c3535}
+    .prosody-quiz-timer{display:grid;gap:7px;padding:9px 12px;border:1px solid #e4e8dc;border-radius:10px;background:#fbfcf8}
+    .prosody-quiz-timer[hidden]{display:none!important}
+    .prosody-quiz-timer-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#66786d;font-size:.78rem;font-weight:800}
+    .prosody-quiz-timer-meta strong{color:#315d48;font-variant-numeric:tabular-nums}
+    .prosody-quiz-timer-track{height:8px;overflow:hidden;border-radius:99px;background:#e7ece5;direction:rtl}
+    .prosody-quiz-timer-fill{display:block;width:100%;height:100%;border-radius:inherit;background:#b59a55;transition:width .18s linear}
+    .prosody-quiz-timer.is-expired .prosody-quiz-timer-meta strong{color:#a33d39}
+    .prosody-quiz-timer.is-expired .prosody-quiz-timer-fill{background:#bd5550}
     .prosody-quiz-question{display:grid;justify-items:center;gap:7px;padding:17px 14px;border:1px solid rgba(219,197,135,.45);border-radius:13px;background:linear-gradient(115deg,#0b4b3d,#126a55);color:#fff;text-align:center}
     .prosody-quiz-stage-tag{padding:3px 10px;border:1px solid rgba(232,211,151,.38);border-radius:99px;background:rgba(232,211,151,.12);color:#f0dda4;font-size:.72rem;font-weight:800}
     .prosody-quiz-question h3{margin:0;color:#fff;font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.35}
@@ -1318,12 +1326,13 @@
       <details id="quiz-library" class="prosody-game-library"></details>
     </div>
     <div id="quiz-standard" hidden>
+    <div id="quiz-timer" class="prosody-quiz-timer" role="timer" aria-label="وقت التفكير" hidden><div class="prosody-quiz-timer-meta"><span>الوقت المتبقي للإجابة</span><strong id="quiz-timer-seconds">٣٣ ثانية</strong></div><div id="quiz-timer-track" class="prosody-quiz-timer-track" role="progressbar" aria-label="انقضاء وقت التفكير" aria-valuemin="0" aria-valuemax="33" aria-valuenow="33"><span id="quiz-timer-fill" class="prosody-quiz-timer-fill"></span></div></div>
     <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
     <div class="prosody-quiz-navigation"><div class="prosody-quiz-stepper"><button id="quiz-prev" class="prosody-quiz-nav-button" type="button">السابق</button><span id="quiz-indicator">السؤال ١ من ٢٠</span><button id="quiz-next" class="prosody-quiz-nav-button" type="button">التالي</button></div><div id="quiz-pills" class="prosody-quiz-pills" aria-label="التنقل بين الأسئلة"></div></div>
     <section class="prosody-quiz-question" aria-live="polite"><span id="quiz-stage-tag" class="prosody-quiz-stage-tag">المرحلة الأولى</span><h3 id="quiz-stimulus" class="font-poetry">كَـ</h3><p id="quiz-prompt">ما التصنيف العروضي للحرف المفتوح؟</p></section>
     <div id="quiz-options" class="prosody-quiz-options" aria-label="خيارات الإجابة"></div>
-    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"></div></section>
-    <div class="prosody-quiz-footer"><div class="prosody-quiz-actions"><button id="quiz-show-explanation" class="prosody-quiz-action" type="button">شرح النمط</button><button id="quiz-replay" class="prosody-quiz-action" type="button">سماع الإيقاع</button><button id="quiz-sound" class="prosody-quiz-action" type="button" aria-pressed="true">الصوت مفعّل</button><button id="quiz-reset" class="prosody-quiz-action is-primary" type="button">إعادة البدء</button></div><p>تظهر الإجابة الصحيحة بعد الاختيار أو عند طلب الشرح.</p></div>
+    <section id="quiz-explanation" class="prosody-quiz-explanation" aria-live="polite" hidden><h3 id="quiz-feedback-heading"></h3><p id="quiz-explanation-text"></p><div id="quiz-rhythm-label" class="prosody-quiz-rhythm-label">النمط الصوتي الصحيح · / متحرك · 0 ساكن</div><div id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"></div></section>
+    <div class="prosody-quiz-footer"><div class="prosody-quiz-actions"><button id="quiz-show-explanation" class="prosody-quiz-action" type="button">شرح النمط</button><button id="quiz-replay" class="prosody-quiz-action" type="button">سماع الإيقاع</button><button id="quiz-sound" class="prosody-quiz-action" type="button" aria-pressed="true">الصوت مفعّل</button><button id="quiz-reset" class="prosody-quiz-action is-primary" type="button">إعادة البدء</button><button id="quiz-round-restart" class="prosody-quiz-action" type="button" hidden>جولة جديدة</button></div><p>تظهر الإجابة الصحيحة بعد الاختيار أو عند طلب الشرح.</p></div>
     </div>
     <section id="quiz-special" class="prosody-game-special" hidden aria-live="polite"><div id="quiz-special-content"></div></section>
   </section>
@@ -1366,6 +1375,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261214-explicit-rawi-vowel"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261213-kamil-auto-fit"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261214-timed-zihaf-challenge"></script>
 </body>
 </html>
