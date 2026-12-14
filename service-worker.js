@@ -1,3 +1,4 @@
+/* v634 refreshes the offline shell for the timed 65-question prosody challenge and its new local module. */
 /* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
 /* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
 /* v578 adds the in-game prosody glossary to the offline shell; v577 keeps long poem text and scansion symbols inside fixed page bounds and repairs the poem input markup.
@@ -149,7 +150,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-14-v633';
+const CACHE_NAME='anwar-shell-2026-12-14-v634';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
