@@ -251,31 +251,22 @@ test("qafiya ishba appends the matching unwritten alif, waw, or ya after a movin
   }
 });
 
-test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دِهْقَانِي", () => {
+test("qafiya never invents a vowel or release letter from a written final sukūn", () => {
   const analysis = scanHemistich("دِهْقَانْ");
   assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
   const ordinary = analysis.readings.find(reading => reading.mode === "connected");
-  const ishba = analysis.readings.find(reading => reading.mode === "ishba");
-
-  assert.ok(ordinary, "the ordinary written pronunciation remains available");
-  assert.ok(ishba, "qafiya adds a separate release reading");
+  assert.ok(ordinary, "the written sukūn pronunciation remains available");
   assert.equal(ordinary.trace.at(-1).reason, "sukun");
-  assert.deepEqual(
-    ishba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]),
-    [["1", "ن", "short-vowel"], ["0", "ي", "ishba-extension"]]
-  );
-  assert.equal(ishba.trace.at(-2).vowel, "\u0650");
-  assert.equal(ishba.trace.at(-1).baseLetter, "ن");
-  assert.equal(ishba.pattern.endsWith("10"), true);
+  assert.equal(analysis.readings.some(reading => reading.mode === "ishba"), false,
+    "a written sukūn does not authorize the engine to invent kasra plus yā'");
+  assert.equal(analysis.readings.some(reading =>
+    reading.trace.some(unit => unit.reason === "ishba-extension")
+  ), false, "no unwritten release letter is added without a vowel");
 
   const fullPhrase = scanHemistich("أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ");
   assert.equal(fullPhrase.ready, true, JSON.stringify(fullPhrase.issues));
-  const phraseIshba = fullPhrase.readings.find(reading => reading.mode === "ishba");
-  assert.ok(phraseIshba, "the full phrase must expose the same qafiya release");
-  assert.deepEqual(
-    phraseIshba.trace.slice(-2).map(unit => [unit.bit, unit.letter]),
-    [["1", "ن"], ["0", "ي"]]
-  );
+  assert.equal(fullPhrase.readings.some(reading => reading.mode === "ishba"), false,
+    "the same restriction applies when the final sukūn occurs in a complete hemistich");
 });
 
 test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
