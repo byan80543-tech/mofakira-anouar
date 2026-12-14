@@ -330,7 +330,6 @@ function buildComponentQuestion(item, random) {
 const componentItemsById = new Map(componentItems.map(item => [item.id, item]));
 const footItemsById = new Map(footItems.map(item => [item.id, item]));
 const meterItemsById = new Map(meterItems.map(item => [item.id, item]));
-const symbolItemsById = new Map(symbolItems.map(item => [item.id, item]));
 const meterOccurrencesByFoot = new Map(footItems.map(item => [item.id, []]));
 
 for (const meter of meterItems) {
