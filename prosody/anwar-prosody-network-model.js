@@ -76,6 +76,7 @@ const footItems = Object.entries(FOOT_CATALOG).map(([key, foot]) => {
     pattern,
     symbols: Object.freeze(toSymbolText(pattern).split("")),
     endingUnit: foot.endingUnit || "",
+    endingUnitId: foot.endingUnit ? foot.endingUnit.replaceAll("_", "-") : "",
     segmentation: foot.segmentation || null,
     description: "رمز التفعيلة الأساس كما هو مسجل في فهرس المحرك."
   });
@@ -322,6 +323,243 @@ function buildComponentQuestion(item, random) {
     choices,
     correctId: item.id,
     explanation: item.name + ": " + item.description
+  });
+}
+
+
+const componentItemsById = new Map(componentItems.map(item => [item.id, item]));
+const footItemsById = new Map(footItems.map(item => [item.id, item]));
+const meterItemsById = new Map(meterItems.map(item => [item.id, item]));
+const symbolItemsById = new Map(symbolItems.map(item => [item.id, item]));
+const meterOccurrencesByFoot = new Map(footItems.map(item => [item.id, []]));
+
+for (const meter of meterItems) {
+  meter.footKeys.forEach((footKey, position) => {
+    const occurrences = meterOccurrencesByFoot.get(footKey);
+    if (!occurrences) throw new Error("تفعيلة البحر غير موجودة في شبكة التفعيلات: " + footKey);
+    occurrences.push(Object.freeze({ meterId: meter.id, position }));
+  });
+}
+
+for (const foot of footItems) {
+  if (foot.endingUnitId && !componentItemsById.has(foot.endingUnitId)) {
+    throw new Error("الوحدة الختامية المسجلة لا تطابق وحدة بنائية معروفة: " + foot.id);
+  }
+}
+
+function relationTarget(networkId, targetId, detail = "") {
+  const network = PROSODY_NETWORKS[networkId];
+  const target = network?.items.find(item => item.id === targetId);
+  if (!target) throw new Error("رابط شبكة يشير إلى عنصر غير موجود: " + networkId + "/" + targetId);
+  return Object.freeze({
+    networkId,
+    targetId,
+    label: target.name || target.label,
+    detail,
+    pattern: target.pattern || ""
+  });
+}
+
+function relationGroup(id, title, description, items) {
+  return Object.freeze({
+    id,
+    title,
+    description,
+    items: Object.freeze(items)
+  });
+}
+
+function uniqueRelations(items) {
+  const seen = new Set();
+  return items.filter(item => {
+    const key = item.networkId + ":" + item.targetId;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Return only relationships explicitly supported by the app's catalogs:
+ * meter -> ordered feet, foot -> exact symbol group, and foot -> the
+ * catalog's declared ending unit. An ending-unit link is not a full foot
+ * decomposition and is labeled accordingly in the UI.
+ */
+export function getProsodyNetworkRelations(networkId, targetId) {
+  const network = PROSODY_NETWORKS[networkId];
+  const sourceItem = network?.items.find(item => item.id === targetId);
+  if (!sourceItem) return null;
+
+  const source = Object.freeze({
+    networkId,
+    targetId,
+    label: sourceItem.name || sourceItem.label
+  });
+  const groups = [];
+
+  if (networkId === "meters") {
+    const feet = sourceItem.footKeys.map((footKey, position) => {
+      const foot = footItemsById.get(footKey);
+      return relationTarget("feet", footKey, "الموضع " + (position + 1).toLocaleString("ar") + " في التسلسل الأساس.");
+    });
+    groups.push(relationGroup(
+      "meter-feet",
+      "تفعيلات البحر بالترتيب",
+      "هذا هو تسلسل التفعيلات المسجل للصورة الأساس، مع حفظ ترتيب المواضع.",
+      feet
+    ));
+
+    const patterns = uniqueRelations(sourceItem.footKeys.map((footKey, position) => {
+      const foot = footItemsById.get(footKey);
+      const group = symbolGroupByPattern.get(foot.pattern);
+      return relationTarget("symbols", group.id, "يرتبط بموضع التفعيلة " + (position + 1).toLocaleString("ar") + ".");
+    }));
+    groups.push(relationGroup(
+      "meter-symbols",
+      "الأنماط الرمزية في البحر",
+      "تُجمع الأنماط المتطابقة مرة واحدة، مع بقاء أسماء التفعيلات في شبكة التفعيلات.",
+      patterns
+    ));
+
+    const endingUnits = uniqueRelations(sourceItem.footKeys.flatMap(footKey => {
+      const foot = footItemsById.get(footKey);
+      if (!foot.endingUnitId) return [];
+      return [relationTarget(
+        "components",
+        foot.endingUnitId,
+        "وحدة ختامية مسجلة مع " + foot.name + "؛ وليست تفكيكًا كاملًا للتفعيلة."
+      )];
+    }));
+    if (endingUnits.length) {
+      groups.push(relationGroup(
+        "meter-ending-units",
+        "الوحدات الختامية المسجلة",
+        "روابط مأخوذة من حقل الوحدة الختامية في فهرس التفعيلات فقط؛ لا تمثل تحليلًا كاملًا لبنية كل تفعيلة.",
+        endingUnits
+      ));
+    }
+  } else if (networkId === "feet") {
+    const symbolGroup = symbolGroupByPattern.get(sourceItem.pattern);
+    groups.push(relationGroup(
+      "foot-symbol",
+      "النمط الرمزي المطابق",
+      "الارتباط قائم على تطابق النمط المسجل، وقد يضم أسماء تفعيلات أخرى مستقلة.",
+      [relationTarget("symbols", symbolGroup.id, symbolGroup.footKeys.length > 1
+        ? "هذا النمط مشترك؛ لا يعني اتحاد أسماء التفعيلات."
+        : "مجموعة الرمز الخاصة بهذا الاسم.")]
+    ));
+
+    const endingUnit = sourceItem.endingUnitId ? componentItemsById.get(sourceItem.endingUnitId) : null;
+    if (endingUnit) {
+      groups.push(relationGroup(
+        "foot-ending-unit",
+        "الوحدة الختامية المسجلة",
+        "هذا رابط صريح من بيانات التفعيلة، ولا يصف تقسيم التفعيلة كلها.",
+        [relationTarget("components", endingUnit.id, "الوحدة الختامية كما سُجلت في الفهرس.")]
+      ));
+    }
+
+    const meters = (meterOccurrencesByFoot.get(sourceItem.id) || []).map(({ meterId, position }) => {
+      const meter = meterItemsById.get(meterId);
+      return relationTarget("meters", meterId,
+        "الموضع " + (position + 1).toLocaleString("ar") + " في تسلسل الصورة الأساس.");
+    });
+    if (meters.length) {
+      groups.push(relationGroup(
+        "foot-meters",
+        "البحور التي ترد فيها التفعيلة",
+        "المواضع مستخرجة من تسلسلات الصور الأساس المسجلة.",
+        meters
+      ));
+    }
+  } else if (networkId === "symbols") {
+    const feet = sourceItem.footKeys.map(footKey => {
+      const foot = footItemsById.get(footKey);
+      const endingUnit = foot.endingUnitId ? componentItemsById.get(foot.endingUnitId) : null;
+      const detail = endingUnit
+        ? "اسم مستقل؛ وحدته الختامية المسجلة: " + endingUnit.name + "."
+        : "اسم تفعيلة مستقل لهذا النمط.";
+      return relationTarget("feet", footKey, detail);
+    });
+    groups.push(relationGroup(
+      "symbol-feet",
+      "أسماء التفعيلات ذات هذا النمط",
+      "كل اسم يبقى عنصرًا مستقلًا حتى عندما يطابق اسمًا آخر في الرمز.",
+      feet
+    ));
+
+    const footKeys = new Set(sourceItem.footKeys);
+    const meters = [];
+    for (const footKey of footKeys) {
+      const foot = footItemsById.get(footKey);
+      for (const occurrence of meterOccurrencesByFoot.get(footKey) || []) {
+        const meter = meterItemsById.get(occurrence.meterId);
+        meters.push(relationTarget(
+          "meters",
+          meter.id,
+          foot.name + " في الموضع " + (occurrence.position + 1).toLocaleString("ar") + "."
+        ));
+      }
+    }
+    if (meters.length) {
+      groups.push(relationGroup(
+        "symbol-meters",
+        "مواضع هذا النمط في البحور",
+        "يعرض كل موضع باسمه؛ فلا يخلط بين التفعيلات المتشابهة في الرمز.",
+        meters
+      ));
+    }
+  } else if (networkId === "components") {
+    const feet = footItems.filter(foot => foot.endingUnitId === sourceItem.id)
+      .map(foot => relationTarget(
+        "feet",
+        foot.id,
+        "حقل الوحدة الختامية في الفهرس يربط هذه التفعيلة بهذه الوحدة."
+      ));
+    if (feet.length) {
+      groups.push(relationGroup(
+        "component-ending-feet",
+        "تفعيلات ترتبط بهذه الوحدة ختاميًا",
+        "هذه علاقة وحدة ختامية مسجلة، وليست ادعاءً بأن الوحدة وحدها تكوّن التفعيلة.",
+        feet
+      ));
+    }
+
+    const meters = [];
+    for (const foot of feet) {
+      for (const occurrence of meterOccurrencesByFoot.get(foot.targetId) || []) {
+        const meter = meterItemsById.get(occurrence.meterId);
+        meters.push(relationTarget(
+          "meters",
+          meter.id,
+          foot.label + " في الموضع " + (occurrence.position + 1).toLocaleString("ar") + "."
+        ));
+      }
+    }
+    if (meters.length) {
+      groups.push(relationGroup(
+        "component-meters",
+        "مواضع هذه التفعيلات في البحور",
+        "تُحفظ هوية كل تفعيلة وموضعها عند الانتقال إلى البحر.",
+        meters
+      ));
+    }
+  }
+
+  return Object.freeze({ source, groups: Object.freeze(groups) });
+}
+
+export function getProsodyLearningPath(networkId, targetId) {
+  const relations = getProsodyNetworkRelations(networkId, targetId);
+  if (!relations) return null;
+  return Object.freeze({
+    start: relations.source,
+    stages: Object.freeze(relations.groups.map((group, index) => Object.freeze({
+      number: index + 1,
+      title: group.title,
+      description: group.description,
+      items: group.items
+    })))
   });
 }
 
