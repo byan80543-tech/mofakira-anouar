@@ -137,6 +137,10 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
   assert.ok(game.includes('modes:["meter-identify","meter-changes","jigsaw","matrix","dictionary"]'));
+  const changes = await readFile(new URL("anwar-prosody-meter-changes.js", root), "utf8");
+  assert.match(changes, /function renderMeterSequence\(/u);
+  assert.match(changes, /challenge\.meterFeet\.forEach/u);
+  assert.match(changes, /createQuestionSlot\(pattern, slotIndex, state\)/u);
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
