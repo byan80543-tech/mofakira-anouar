@@ -164,7 +164,25 @@ function hasRecordedEvidence(license) {
   return true;
 }
 
-function makeChallenge(form, baseMeterKey, position, variant) {
+function getRoleEndingOptions(form, role) {
+  const position = form.feet.length - 1;
+  const footKey = form.feet[position];
+  if (!footKey || !["arud", "darb"].includes(role)) return [];
+  return getMeterFootTrainingVariants({
+    meterKey: form.key,
+    footKey,
+    position,
+    count: form.feet.length,
+    role
+  }).filter(item => item.location === role && item.actualName && item.pattern)
+    .map(item => Object.freeze({
+      name: item.actualName,
+      pattern: item.pattern,
+      rule: item.rule
+    }));
+}
+
+function makeChallenge(form, baseMeterKey, position, variant, role) {
   const footKey = form.feet[position];
   const foot = FOOT_CATALOG[footKey];
   if (!foot) return null;
@@ -185,25 +203,75 @@ function makeChallenge(form, baseMeterKey, position, variant) {
       : variant.location === "darb"
         ? "الضرب — آخر تفعيلة في العجز"
         : "موضع ختامي غير محدد";
+  const lastPosition = form.feet.length - 1;
+  const sourceFootName = foot.vocalized || foot.name;
+  const targetFootName = variant.actualName || sourceFootName;
+  const endingOptions = position === lastPosition
+    ? [Object.freeze({ name: targetFootName, pattern: variant.pattern, rule: variant.rule })]
+    : getRoleEndingOptions(form, role);
+
+  const meterFeet = Object.freeze(form.feet.map((key, index) => {
+    const item = FOOT_CATALOG[key];
+    const originalName = item?.vocalized || item?.name || key;
+    const isTarget = index === position;
+    const isEnding = index === lastPosition;
+    if (isTarget) {
+      return Object.freeze({
+        footKey: key,
+        footName: targetFootName,
+        sourceFootName: originalName,
+        pattern: variant.pattern,
+        basePattern: item?.pattern || "",
+        isTarget: true,
+        endingOptions: isEnding ? endingOptions : Object.freeze([])
+      });
+    }
+    if (isEnding && endingOptions.length === 1) {
+      return Object.freeze({
+        footKey: key,
+        footName: endingOptions[0].name,
+        sourceFootName: originalName,
+        pattern: endingOptions[0].pattern,
+        basePattern: item?.pattern || "",
+        isTarget: false,
+        endingOptions
+      });
+    }
+    if (isEnding && endingOptions.length > 1) {
+      return Object.freeze({
+        footKey: key,
+        footName: role === "arud" ? endingOptions[0].name : "صور الضرب",
+        sourceFootName: originalName,
+        pattern: "",
+        basePattern: item?.pattern || "",
+        isTarget: false,
+        endingOptions
+      });
+    }
+    return Object.freeze({
+      footKey: key,
+      footName: originalName,
+      sourceFootName: originalName,
+      pattern: item?.pattern || "",
+      basePattern: item?.pattern || "",
+      isTarget: false,
+      endingOptions: Object.freeze([])
+    });
+  }));
 
   return {
-    id: [form.key, position, variant.location, variant.rule, variant.pattern].join("|"),
+    id: [form.key, position, role, variant.location, variant.rule, variant.pattern].join("|"),
     meterKey: baseMeterKey,
     meterName: BASE_METER_BY_KEY.get(baseMeterKey)?.name || baseMeterKey,
     formKey: form.key,
     formLabel: form.form || (form.key === baseMeterKey ? "الصورة الأصلية" : form.name || "صورة مسجلة"),
+    role,
     footKey,
-    footName: foot.vocalized || foot.name,
+    footName: targetFootName,
+    sourceFootName,
     footPosition: position + 1,
     footCount: form.feet.length,
-    meterFeet: Object.freeze(form.feet.map(key => {
-      const item = FOOT_CATALOG[key];
-      return Object.freeze({
-        footKey: key,
-        footName: item?.vocalized || item?.name || key,
-        pattern: item?.pattern || ""
-      });
-    })),
+    meterFeet,
     location: variant.location,
     locationLabel,
     basePattern: foot.pattern,
@@ -217,12 +285,13 @@ function makeChallenge(form, baseMeterKey, position, variant) {
     sourceIds: Object.freeze([...variant.license.sourceIds]),
     reviewStatus: variant.license.status,
     licenseNote: variant.license.note || "",
-    reviewNote: variant.license.reviewNote || ""
+    reviewNote: variant.license.reviewNote || "",
+    contexts: Object.freeze([role])
   };
 }
 
 export function buildProsodyMeterChangeChallenges() {
-  const byId = new Map();
+  const challenges = [];
   for (const form of METER_CATALOG) {
     const baseMeterKey = getBaseMeterKey(form.key);
     if (!baseMeterKey || !Array.isArray(form.feet)) continue;
@@ -234,18 +303,13 @@ export function buildProsodyMeterChangeChallenges() {
         });
         for (const variant of variants) {
           if (!hasRecordedEvidence(variant.license)) continue;
-          const challenge = makeChallenge(form, baseMeterKey, position, variant);
-          if (!challenge) continue;
-          const existing = byId.get(challenge.id);
-          if (existing) existing.contexts.add(role);
-          else byId.set(challenge.id, { ...challenge, contexts: new Set([role]) });
+          const challenge = makeChallenge(form, baseMeterKey, position, variant, role);
+          if (challenge) challenges.push(Object.freeze(challenge));
         }
       }
     }
   }
-  return Object.freeze([...byId.values()].map(item => Object.freeze({
-    ...item, contexts: Object.freeze([...item.contexts])
-  })));
+  return Object.freeze(challenges);
 }
 
 export const PROSODY_METER_CHANGE_CHALLENGES = buildProsodyMeterChangeChallenges();
@@ -301,6 +365,11 @@ const STYLE_TEXT = [
 ".mchg-sequence-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:#64766b;font-size:.76rem}",
 ".mchg-sequence-label strong{color:#315545;font-size:.82rem}",
 ".mchg-sequence-mark{color:#987531;font-size:.69rem;font-weight:800}",
+".mchg-sequence-origin{display:block;margin-top:4px;color:#87938b;font-size:.68rem}",
+".mchg-ending-options{display:grid;gap:6px;margin-top:6px}",
+".mchg-ending-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px;border:1px dashed #dce7e0;border-radius:8px;background:#fbfdfb}",
+".mchg-ending-option strong{font-size:.76rem;color:#425c50}",
+".mchg-ending-option .mchg-sequence-pattern{min-height:27px}",
 ".mchg-sequence-pattern{display:flex;flex-wrap:wrap;align-items:center;gap:5px;direction:rtl;min-height:36px}",
 ".mchg-sequence-foot .mchg-symbol{min-width:25px;height:29px}",
 ".mchg-sequence-foot .mchg-slot{min-width:34px;height:34px}",
@@ -531,22 +600,29 @@ function createQuestionSlot(parent, slotIndex, state) {
 
 function renderMeterSequence(parent, challenge, state) {
   const sequence = make("div", "mchg-sequence");
-  sequence.setAttribute("aria-label", "تفعيلات شطر البحر");
+  sequence.setAttribute("aria-label", "التفعيلات وصورة العروض أو الضرب");
   let slotIndex = 0;
 
   challenge.meterFeet.forEach((foot, index) => {
     const isTarget = index === challenge.footPosition - 1;
+    const isEnding = index === challenge.footCount - 1;
     const card = make("div", "mchg-sequence-foot" + (isTarget ? " is-target" : ""));
     const label = make("div", "mchg-sequence-label");
     const title = make("strong", "", foot.footName);
     const note = make("span", isTarget ? "mchg-sequence-mark" : "",
-      isTarget ? "موضع الاختبار · " + challenge.locationLabel
-        : "التفعيلة " + (index + 1).toLocaleString("ar"));
+      isTarget ? "الصورة الناتجة · " + challenge.locationLabel
+        : isEnding
+          ? (challenge.role === "arud" ? "العروض في الصدر" : "الضرب في العجز")
+          : "التفعيلة " + (index + 1).toLocaleString("ar"));
     label.append(title, note);
     card.append(label);
 
-    const pattern = make("div", "mchg-sequence-pattern");
+    if (isTarget && foot.sourceFootName) {
+      card.append(make("small", "mchg-sequence-origin", "الأصل قبل التغيير: " + foot.sourceFootName));
+    }
+
     if (isTarget) {
+      const pattern = make("div", "mchg-sequence-pattern");
       for (const operation of challenge.operations) {
         if (operation.type === "keep") {
           pattern.append(make("span", "mchg-symbol", operation.symbol === "1" ? "/" : "0"));
@@ -555,12 +631,26 @@ function renderMeterSequence(parent, challenge, state) {
           slotIndex += 1;
         }
       }
+      card.append(pattern);
+    } else if (Array.isArray(foot.endingOptions) && foot.endingOptions.length > 1) {
+      const options = make("div", "mchg-ending-options");
+      for (const option of foot.endingOptions) {
+        const line = make("div", "mchg-ending-option");
+        line.append(make("strong", "", option.name));
+        const pattern = make("div", "mchg-sequence-pattern");
+        appendPattern(pattern, option.pattern, "mchg-pattern");
+        line.append(pattern);
+        options.append(line);
+      }
+      card.append(options);
     } else {
-      for (const bit of foot.pattern) {
+      const pattern = make("div", "mchg-sequence-pattern");
+      const visiblePattern = foot.endingOptions?.[0]?.pattern || foot.pattern;
+      for (const bit of visiblePattern) {
         pattern.append(make("span", "mchg-symbol", bit === "1" ? "/" : "0"));
       }
+      card.append(pattern);
     }
-    card.append(pattern);
     sequence.append(card);
   });
 

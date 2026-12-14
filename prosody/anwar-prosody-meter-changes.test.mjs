@@ -43,9 +43,15 @@ test("every game challenge is licensed by the exact scanner meter/form/foot/loca
     assert.ok(form, `missing catalog form: ${challenge.formKey}`);
     assert.equal(form.feet[challenge.footPosition - 1], challenge.footKey);
     assert.deepEqual(challenge.meterFeet.map(item => item.footKey), form.feet);
-    assert.deepEqual(challenge.meterFeet.map(item => item.pattern),
+    assert.deepEqual(challenge.meterFeet.map(item => item.basePattern),
       form.feet.map(key => FOOT_CATALOG[key].pattern));
     assert.equal(FOOT_CATALOG[challenge.footKey].pattern, challenge.basePattern);
+    assert.equal(challenge.role, challenge.contexts[0]);
+    const targetFoot = challenge.meterFeet[challenge.footPosition - 1];
+    assert.equal(targetFoot.footName, challenge.actualName || targetFoot.sourceFootName);
+    assert.equal(targetFoot.pattern, challenge.targetPattern);
+    assert.equal(targetFoot.sourceFootName,
+      FOOT_CATALOG[challenge.footKey].vocalized || FOOT_CATALOG[challenge.footKey].name);
     assert.ok(["hashw", "arud", "darb"].includes(challenge.location));
     assert.ok(challenge.sourceIds.length > 0);
     assert.ok(challenge.evidenceIds.length > 0);
@@ -108,6 +114,37 @@ test("edit scripts handle deletion, replacement, and insertion without changing 
   ]);
   assert.equal(applyMeterChangeEditScript("1110110", exact), "110110");
   assert.deepEqual(exact.filter(operation => operation.type !== "keep").map(operation => operation.sourceIndex), [1]);
+});
+
+test("Basit displays the role-specific licensed final feet instead of the bare catalog foot", () => {
+  const sadrHashw = PROSODY_METER_CHANGE_CHALLENGES.find(item =>
+    item.formKey === "basit" && item.role === "arud" && item.location === "hashw"
+  );
+  assert.ok(sadrHashw, "the game should expose a sourced Basit صدر exercise");
+  const sadrEnding = sadrHashw.meterFeet.at(-1);
+  assert.equal(sadrEnding.footName, "فَعِلُنْ");
+  assert.equal(sadrEnding.pattern, "1110");
+  assert.equal(sadrEnding.sourceFootName,
+    FOOT_CATALOG.failun.vocalized || FOOT_CATALOG.failun.name);
+
+  const ajuzHashw = PROSODY_METER_CHANGE_CHALLENGES.find(item =>
+    item.formKey === "basit" && item.role === "darb" && item.location === "hashw"
+  );
+  assert.ok(ajuzHashw, "the game should expose a sourced Basit عجز exercise");
+  const darbEndings = ajuzHashw.meterFeet.at(-1);
+  assert.equal(darbEndings.footName, "صور الضرب");
+  assert.deepEqual(
+    darbEndings.endingOptions.map(item => item.name).sort(),
+    ["فَعْلُنْ", "فَعِلُنْ"].sort()
+  );
+  assert.deepEqual(
+    darbEndings.endingOptions.map(item => item.pattern).sort(),
+    ["1010", "1110"].sort()
+  );
+
+  // The maqtu ending is still shown in the role-specific cadence options above.
+  // Its transformation has an ambiguous edit alignment, so the game correctly
+  // does not invent letter-level edit slots for it.
 });
 
 test("round generation stays inside the selected meter form and is capped at six", () => {
