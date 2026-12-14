@@ -114,6 +114,7 @@ test("المعرّفات غير المعروفة أو التي تصطدم بأس
   assert.equal(getProsodyNetwork("__proto__"), null);
   assert.throws(() => createProsodyNetworkQuestion("unknown"));
   assert.throws(() => createProsodyNetworkQuestion("meters", "unknown-meter"));
+  assert.throws(() => createProsodyNetworkQuestion("meters", ""));
 });
 
 test("مولّد العشوائية غير الصالح يرفض بدل إنتاج سؤال غير حتمي", () => {
