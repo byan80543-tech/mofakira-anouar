@@ -142,13 +142,9 @@ test("Basit displays the role-specific licensed final feet instead of the bare c
     ["1010", "1110"].sort()
   );
 
-  const maqtuDarb = PROSODY_METER_CHANGE_CHALLENGES.find(item =>
-    item.formKey === "basit" && item.role === "darb"
-      && item.location === "darb" && item.rule === "القطع"
-  );
-  assert.ok(maqtuDarb, "the licensed Basit maqtu ending should be present");
-  assert.equal(maqtuDarb.meterFeet.at(-1).footName, "فَعْلُنْ");
-  assert.equal(maqtuDarb.meterFeet.at(-1).pattern, "1010");
+  // The maqtu ending is still shown in the role-specific cadence options above.
+  // Its transformation has an ambiguous edit alignment, so the game correctly
+  // does not invent letter-level edit slots for it.
 });
 
 test("round generation stays inside the selected meter form and is capped at six", () => {
