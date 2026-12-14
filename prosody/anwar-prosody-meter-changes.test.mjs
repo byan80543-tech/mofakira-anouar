@@ -8,6 +8,7 @@ import {
   createMeterChangeEditScriptFromIndexedChanges,
   applyMeterChangeEditScript,
   getProsodyMeterChangeForms,
+  getRoleEndingOptions,
   getProsodyMeterChangeChallengesForForm,
   createProsodyMeterChangeRound,
   mountProsodyMeterChanges,
@@ -114,6 +115,27 @@ test("edit scripts handle deletion, replacement, and insertion without changing 
   ]);
   assert.equal(applyMeterChangeEditScript("1110110", exact), "110110");
   assert.deepEqual(exact.filter(operation => operation.type !== "keep").map(operation => operation.sourceIndex), [1]);
+});
+
+test("the selected-form preview resolves Basit final feet separately for صدر and عجز", () => {
+  const basit = METER_CATALOG.find(item => item.key === "basit");
+  assert.ok(basit);
+
+  const arud = getRoleEndingOptions(basit, "arud");
+  assert.deepEqual(arud.map(item => item.name), ["فَعِلُنْ"]);
+  assert.equal(arud[0].pattern, "1110");
+  assert.equal(arud[0].rule, "الخبن");
+
+  const darb = getRoleEndingOptions(basit, "darb");
+  assert.deepEqual(
+    darb.map(item => item.name).sort(),
+    ["فَعْلُنْ", "فَعِلُنْ"].sort()
+  );
+  assert.deepEqual(
+    darb.map(item => item.pattern).sort(),
+    ["1010", "1110"].sort()
+  );
+  assert.ok(darb.every(item => item.rule === "الخبن" || item.rule === "القطع"));
 });
 
 test("Basit displays the role-specific licensed final feet instead of the bare catalog foot", () => {
