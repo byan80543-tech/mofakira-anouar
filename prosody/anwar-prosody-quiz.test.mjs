@@ -44,7 +44,7 @@ test("بنك التحدي السريع يغطي الزحافات والعلل و
   const requiredTerms = [
     "الإضمار","الخبن","الطي","الوقص","العصب","القبض","الكف","العقل",
     "الخبل","الخزل","الشكل","النقص","التذييل","الترفيل","التسبيغ",
-    "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف","الكسف",
+    "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف",
     "التشعيث","الخرم","الثلم","الثرم","القطف","الأعضب","الأقصم","الأجم","الأعقص","الكشف والكسف","الأخرم","الأشتر","الأخرب","المكبول","المذال المخبون","المذال المطوي","المذال المخبول","الخبن في مفعولات","الزحاف والعلة","مجرى الزحاف والعلة","الخزم","الإذالة","القطف والقصر","الخبن والحذف",
     "السبب الخفيف","السبب الثقيل","الوتد المجموع","الوتد المفروق","الفاصلة الصغرى","الفاصلة الكبرى"
   ];
@@ -55,7 +55,7 @@ test("بنك التحدي السريع يغطي الزحافات والعلل و
     assert.ok(item.prompt && item.explanation && item.stimulus && item.locator);
     assert.ok(item.options.some(option=>option.value===item.correct), "الإجابة الصحيحة موجودة: "+item.id);
     assert.equal(new Set(item.options.map(option=>option.value)).size,item.options.length);
-    assert.ok(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق","مفاهيم"].includes(item.topicGroup));
+    assert.ok(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق"].includes(item.topicGroup));
     assert.ok(["mizan-al-dhahab","ahda-sabil","ilm-al-arud-wa-alqafiya","musiqat-al-shiir","fann-al-taqti-al-shiri","al-kafi-fi-al-arud-wa-alqawafi","al-qistas-fi-ilm-al-arud"].includes(item.bookId));
   }
 });
@@ -104,11 +104,11 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("matrix").kind,"matrix");
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
-test("تجميع الألعاب يعرض الأنماط الإحدى عشرة مرة واحدة ويحافظ على استقلالها", () => {
+test("تجميع الألعاب يعرض الأنماط الاثني عشر مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","verses","assessment"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
   assert.equal(groupedModes.length, 12);
-  assert.equal(new Set(groupedModes).size, 11);
+  assert.equal(new Set(groupedModes).size, 12);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [3,2,4,1,2]);
 });
@@ -217,7 +217,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261213-kamil-auto-fit/u);
+  assert.match(html, /20261214-timed-zihaf-challenge/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
