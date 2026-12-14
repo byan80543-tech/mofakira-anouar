@@ -408,7 +408,7 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
   assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
-  assert.match(source,/const isCorrect = value === item\.correct/u);
+  assert.match(source,/const isCorrect = !timedOut && value === item\.correct/u);
   assert.doesNotMatch(source,/item\.id % 2/u);
 });
 
