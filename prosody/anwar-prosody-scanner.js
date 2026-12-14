@@ -800,7 +800,16 @@ function footVariants(footKey, position, count, meterKey, role = "unknown", lear
     if (!permission && !learned) return;
     actualName ??= runtime.actualName?.({ ...context, pattern, rule }) ?? null;
     const identity = pattern + "|" + rule;
-    if (seen.has(identity)) return;
+    if (seen.has(identity)) {
+      const existingIndex = variants.findIndex(item => item.pattern === pattern && item.rule === rule);
+      if (existingIndex >= 0 && Array.isArray(editOperations) && !variants[existingIndex].editOperations) {
+        variants[existingIndex] = {
+          ...variants[existingIndex],
+          editOperations: Object.freeze(editOperations.map(item => Object.freeze({ ...item })))
+        };
+      }
+      return;
+    }
     seen.add(identity);
     variants.push({
       pattern, rule, location, actualName,
