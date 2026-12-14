@@ -164,7 +164,7 @@ function hasRecordedEvidence(license) {
   return true;
 }
 
-function getRoleEndingOptions(form, role) {
+export function getRoleEndingOptions(form, role) {
   const position = form.feet.length - 1;
   const footKey = form.feet[position];
   if (!footKey || !["arud", "darb"].includes(role)) return [];
@@ -518,6 +518,42 @@ function renderIntro(root) {
   root.append(intro);
 }
 
+function renderRoleEndingPreview(parent, form, role) {
+  const footKey = form.feet.at(-1);
+  const sourceFoot = FOOT_CATALOG[footKey];
+  if (!sourceFoot) return;
+
+  const options = getRoleEndingOptions(form, role);
+  const row = make("div", "mchg-preview-foot");
+  const copy = make("div");
+  const heading = role === "arud" ? "العروض — نهاية الصدر" : "الضرب — نهاية العجز";
+  copy.append(make("strong", "", heading));
+  copy.append(make("small", "", options.length
+    ? "الصورة الختامية كما يجيزها سجل هذا البحر وموضعه"
+    : "لا توجد صورة تغيير ختامي موثقة في بنك اللعبة؛ تظهر التفعيلة الأصلية دون افتراض تغيير"));
+  row.append(copy);
+
+  if (options.length) {
+    const list = make("div", "mchg-ending-options");
+    for (const option of options) {
+      const item = make("div", "mchg-ending-option");
+      const label = make("div");
+      label.append(make("strong", "", option.name));
+      label.append(make("small", "", option.rule));
+      item.append(label);
+      appendPattern(item, option.pattern);
+      list.append(item);
+    }
+    row.append(list);
+  } else {
+    const original = make("div", "mchg-ending-option");
+    original.append(make("strong", "", sourceFoot.vocalized || sourceFoot.name));
+    appendPattern(original, sourceFoot.pattern);
+    row.append(original);
+  }
+  parent.append(row);
+}
+
 function renderSelection(root, state) {
   renderIntro(root);
   const selector = make("section", "mchg-panel");
@@ -553,20 +589,19 @@ function renderSelection(root, state) {
       state.availableCount = getProsodyMeterChangeChallengesForForm(state.meterKey, state.formKey).length;
       selector.append(make("h4", "mchg-section-title", "صورة التفعيلات"));
       const preview = make("div", "mchg-preview");
-      chosenForm.feet.forEach((footKey, index) => {
+      chosenForm.feet.slice(0, -1).forEach((footKey, index) => {
         const foot = FOOT_CATALOG[footKey];
         if (!foot) return;
         const row = make("div", "mchg-preview-foot");
         const copy = make("div");
         copy.append(make("strong", "", foot.vocalized || foot.name));
-        const suffix = index === chosenForm.feet.length - 1
-          ? "تفعيلة ختامية: تُفحص في العروض أو الضرب بحسب موضعها"
-          : "موضع من الحشو";
-        copy.append(make("small", "", "التفعيلة " + (index + 1).toLocaleString("ar") + " · " + suffix));
+        copy.append(make("small", "", "التفعيلة " + (index + 1).toLocaleString("ar") + " · الحشو"));
         row.append(copy);
         appendPattern(row, foot.pattern);
         preview.append(row);
       });
+      renderRoleEndingPreview(preview, chosenForm, "arud");
+      renderRoleEndingPreview(preview, chosenForm, "darb");
       selector.append(preview);
 
       const count = state.availableCount;
