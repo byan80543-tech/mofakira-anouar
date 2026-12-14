@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f3">
+  <title>معاينة الشبكات العروضية — مفكرة أنوار</title>
+  <style>
+    :root{
+      color-scheme:light;
+      --ink:#203d32;--ink-soft:#476357;--muted:#78877f;
+      --green:#145742;--green-2:#28735a;--green-pale:#edf5ef;
+      --gold:#b99a55;--line:#dfe8e1;--paper:#fff;
+      --wash:#f4f7f3;--danger:#a13d3d;--danger-pale:#fff1ef;
+      --good:#17613f;--good-pale:#edf8f0;
+      font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--wash);color:var(--ink);line-height:1.65}
+    button{font:inherit}
+    .page{width:min(1120px,calc(100% - 28px));margin:0 auto;padding:18px 0 42px}
+    .hero{position:relative;overflow:hidden;padding:24px 22px;border:1px solid #dce7df;border-radius:22px;background:linear-gradient(125deg,#fff 0%,#f1f7f1 65%,#faf6e9 100%);box-shadow:0 10px 28px rgba(26,65,48,.045)}
+    .eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #e2d8bd;border-radius:99px;background:#fbf8ef;color:#806a36;font-size:.74rem;font-weight:850}
+    .eyebrow i{width:7px;height:7px;border-radius:50%;background:#b99a55}
+    h1{margin:12px 0 5px;font-size:clamp(1.6rem,4vw,2.35rem);line-height:1.25;color:#173f30}
+    .hero p{max-width:760px;margin:0;color:var(--muted);font-size:.94rem}
+    .separation-note{display:flex;align-items:flex-start;gap:9px;margin-top:17px;padding:10px 12px;border:1px solid #dce8df;border-radius:12px;background:rgba(255,255,255,.8);color:#4f6a5b;font-size:.8rem}
+    .separation-note b{color:var(--green)}
+    .top-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+    .stat{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--paper)}
+    .stat span{display:block;color:var(--muted);font-size:.72rem;font-weight:750}
+    .stat strong{display:block;margin-top:2px;color:var(--green);font-size:1.25rem;font-weight:900;font-variant-numeric:tabular-nums}
+    .section{margin-top:15px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 7px 22px rgba(25,58,43,.035)}
+    .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+    .section-head h2{margin:0;color:#214a39;font-size:1.1rem}
+    .section-head p{margin:3px 0 0;color:var(--muted);font-size:.79rem}
+    .network-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:13px}
+    .network-tab{min-height:48px;padding:8px 7px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb;color:#506a5c;font-size:.79rem;font-weight:850;cursor:pointer}
+    .network-tab span{display:block;margin-top:1px;color:#87958d;font-size:.67rem;font-weight:700}
+    .network-tab.is-active{border-color:#438369;background:#edf6ef;color:#15543d;box-shadow:inset 0 0 0 1px #438369}
+    .network-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 11px}
+    .network-intro strong{font-size:.93rem;color:#2d5142}
+    .network-intro small{color:var(--muted);font-size:.72rem}
+    .network-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+    .network-card{display:grid;align-content:start;gap:8px;min-width:0;min-height:132px;padding:12px;border:1px solid #e2eae4;border-radius:13px;background:#fff;color:var(--ink);text-align:right;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+    .network-card:hover{border-color:#91b6a1;background:#fbfefb;transform:translateY(-1px)}\n    .network-tab:focus-visible,.network-card:focus-visible,.button:focus-visible,.choice:focus-visible{outline:3px solid #b99a55;outline-offset:2px}
+    .network-card.is-selected{border-color:#2c7658;background:#f0f7f1;box-shadow:inset 0 0 0 1px #2c7658}
+    .card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .card-name{font-size:.88rem;font-weight:900;color:#254b3a}
+    .card-tag{flex:0 0 auto;padding:2px 7px;border-radius:99px;background:#f3f5f1;color:#718177;font-size:.62rem;font-weight:800}
+    .meter-sequence{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+    .foot-chip{display:inline-flex;align-items:center;min-height:25px;padding:3px 6px;border:1px solid #e3ebe5;border-radius:7px;background:#f8fbf8;color:#3f5d4d;font-size:.69rem;font-weight:850;white-space:nowrap}
+    .pattern-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;direction:rtl}
+    .pattern-cell{display:inline-grid;place-items:center;width:25px;height:25px;border:1px solid #d9e5dc;border-radius:6px;background:#f4f8f5;color:#3d5b4b;font:900 .82rem ui-monospace,Consolas,monospace}
+    .pattern-cell.is-moving{border-color:#dfd0a9;background:#fbf6e9;color:#866d33}
+    .pattern-cell.is-still{border-color:#9fc6b4;background:#edf7f2;color:#1e694c}
+    .card-note{color:#87948c;font-size:.67rem;line-height:1.45}
+    .selection-detail{display:grid;gap:10px;margin-top:13px;padding:13px;border:1px solid #e5eadf;border-radius:13px;background:#fafcf9}
+    .selection-empty{margin:0;color:var(--muted);font-size:.8rem}
+    .detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .detail-head strong{color:#254c3a;font-size:.96rem}
+    .detail-head small{color:var(--muted);font-size:.7rem}
+    .detail-copy{margin:0;color:#687a70;font-size:.77rem}
+    .forms-list{display:grid;gap:7px}
+    .form-row{display:grid;gap:5px;padding:9px;border:1px solid #e3ebe5;border-radius:10px;background:#fff}
+    .form-row strong{font-size:.75rem;color:#4d6958}
+    .detail-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .button{min-height:39px;padding:8px 13px;border:1px solid #dce6de;border-radius:10px;background:#fff;color:#4a6656;font-size:.78rem;font-weight:850;cursor:pointer}
+    .button:disabled{opacity:.45;cursor:not-allowed}
+    .button.primary{border-color:#145742;background:#145742;color:#fff}
+    .button.gold{border-color:#d9c99e;background:#faf6e9;color:#755f2d}
+    .challenge-head{align-items:center}
+    .challenge-stats{display:flex;gap:7px;flex-wrap:wrap}
+    .mini-stat{min-width:68px;padding:6px 9px;border:1px solid #e3ebe5;border-radius:9px;background:#fbfdfb;text-align:center}
+    .mini-stat span{display:block;color:#87948c;font-size:.62rem;font-weight:750}
+    .mini-stat strong{display:block;color:var(--green);font-size:.88rem;font-weight:900;font-variant-numeric:tabular-nums}
+    .launch-row{display:flex;flex-wrap:wrap;gap:8px}
+    .challenge-board{display:grid;gap:12px;margin-top:14px}
+    .timer{display:grid;gap:6px;padding:9px 11px;border:1px solid #e6eadf;border-radius:10px;background:#fbfcf8}
+    .timer-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#6d7d72;font-size:.74rem;font-weight:800}
+    .timer-meta strong{color:#3f654d;font-variant-numeric:tabular-nums}
+    .timer-track{height:7px;overflow:hidden;border-radius:99px;background:#e7ece5;direction:rtl}
+    .timer-fill{display:block;width:100%;height:100%;border-radius:inherit;background:#b79a57;transition:width .1s linear}
+    .timer.is-expired .timer-fill{background:#bc5b50}
+    .question-card{display:grid;gap:8px;padding:16px;border:1px solid #d8e5dc;border-radius:14px;background:linear-gradient(120deg,#f7fbf7,#fff)}
+    .question-kicker{color:#9a7c40;font-size:.7rem;font-weight:850}
+    .question-card h3{margin:0;color:#224b38;font-size:1rem}
+    .question-card p{margin:0;color:#738279;font-size:.74rem}
+    .stimulus{display:grid;justify-items:center;gap:8px;padding:13px 10px;border:1px solid #e3e9e0;border-radius:11px;background:#fff}
+    .stimulus-title{font-size:1.1rem;font-weight:900;color:#214b39;text-align:center}
+    .stimulus-sequence{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px}
+    .stimulus-foot{padding:6px 9px;border:1px solid #dce8df;border-radius:8px;background:#f8fbf8;color:#315744;font-size:.82rem;font-weight:850}
+    .stimulus-foot.is-missing{border:1px dashed #b69a5a;background:#fbf7ec;color:#866d33}
+    .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .choice{display:grid;justify-items:center;gap:7px;min-height:66px;padding:10px 8px;border:1px solid #dce6de;border-radius:11px;background:#fff;color:#3d5d4b;font-size:.8rem;font-weight:850;cursor:pointer}
+    .choice:hover:not(:disabled){border-color:#91b39e;background:#f8fcf8}
+    .choice:disabled{cursor:default;opacity:1}
+    .choice.is-correct{border-color:#79b18c;background:var(--good-pale);color:var(--good)}
+    .choice.is-wrong{border-color:#db9893;background:var(--danger-pale);color:var(--danger)}
+    .feedback{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#f9fbf8}
+    .feedback.is-correct{border-color:#9ac9a8;background:var(--good-pale)}
+    .feedback.is-wrong{border-color:#e4aaa4;background:var(--danger-pale)}
+    .feedback strong{font-size:.85rem;color:#355846}
+    .feedback.is-wrong strong{color:#923b38}
+    .feedback p{margin:0;color:#5d7164;font-size:.77rem;line-height:1.75}
+    .challenge-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .challenge-footer small{color:var(--muted);font-size:.69rem}
+    .principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .principle{padding:12px;border:1px solid #e2eae3;border-radius:12px;background:#fbfdfb}
+    .principle strong{display:block;color:#315744;font-size:.8rem}
+    .principle p{margin:4px 0 0;color:#7a8980;font-size:.7rem;line-height:1.65}
+    .footer{padding:17px 6px 0;color:#8b978f;text-align:center;font-size:.69rem}
+    [hidden]{display:none!important}
+    @media(max-width:760px){
+      .network-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .network-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .top-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .principles{grid-template-columns:1fr}
+    }
+    @media(max-width:480px){
+      .page{width:min(100% - 18px,1120px);padding-top:9px}
+      .hero{padding:18px 15px;border-radius:16px}
+      .section{padding:12px;border-radius:15px}
+      .network-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .network-card{padding:9px;min-height:124px}
+      .card-name{font-size:.8rem}
+      .foot-chip{font-size:.64rem;padding-inline:5px}
+      .pattern-cell{width:23px;height:23px}
+      .choices{grid-template-columns:1fr}
+      .section-head{display:grid}
+      .challenge-stats{width:100%}
+      .mini-stat{flex:1}
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <span class="eyebrow"><i aria-hidden="true"></i>معاينة هندسية منفصلة</span>
+      <h1>الشبكات العروضية</h1>
+      <p>نموذج أولي لفكرة: معرفة عروضية واحدة منظّمة في شبكات، ومحرك تحدٍّ واحد يستخرج منها أسئلة متعددة.</p>
+      <div class="separation-note">
+        <span aria-hidden="true">ⓘ</span>
+        <span><b>هذه معاينة مستقلة:</b> لا تستبدل الألعاب الحالية، ولا تغيّر صفحة الميزان، ولا تعدّل قواعد التقطيع أو بيانات الإنتاج. كل ما تراه هنا تجربة قابلة للمراجعة قبل أي دمج.</span>
+      </div>
+    </header>
+
+    <section class="top-stats" aria-label="حجم الشبكات">
+      <div class="stat"><span>البحور الأصلية</span><strong id="stat-meters">١٦</strong></div>
+      <div class="stat"><span>التفعيلات</span><strong id="stat-feet">١٠</strong></div>
+      <div class="stat"><span>أنماط الرموز الفريدة</span><strong id="stat-symbols">—</strong></div>
+      <div class="stat"><span>الأسباب والأوتاد والفواصل</span><strong id="stat-components">٦</strong></div>
+    </section>
+
+    <section class="section" aria-labelledby="networks-title">
+      <div class="section-head">
+        <div>
+          <h2 id="networks-title">شبكات المعرفة</h2>
+          <p>اختر الشبكة، ثم افتح أي مربع لترى بياناته وتختبره.</p>
+        </div>
+      </div>
+      <nav id="network-tabs" class="network-tabs" role="tablist" aria-label="شبكات العروض"></nav>
+      <div class="network-intro">
+        <strong id="network-title">شبكة البحور</strong>
+        <small id="network-count"></small>
+      </div>
+      <p id="network-description" class="detail-copy"></p>
+      <div id="network-grid" class="network-grid" role="tabpanel" tabindex="0" aria-labelledby="network-tab-meters"></div>
+      <div id="selection-detail" class="selection-detail" aria-live="polite">
+        <p class="selection-empty">اضغط على مربع من الشبكة لعرض تفاصيله وفتح تحدٍّ خاص به.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="challenge-title">
+      <div class="section-head challenge-head">
+        <div>
+          <h2 id="challenge-title">محرك التحدي الموحد</h2>
+          <p>آلية واحدة للسؤال والاختيارات والوقت والتصحيح؛ ويتغير المحتوى بحسب الشبكة.</p>
+        </div>
+        <div class="challenge-stats" aria-label="نتيجة التجربة">
+          <div class="mini-stat"><span>النقاط</span><strong id="score">٠</strong></div>
+          <div class="mini-stat"><span>الإجابات</span><strong id="answered">٠</strong></div>
+          <div class="mini-stat"><span>الدقة</span><strong id="accuracy">٠٪</strong></div>
+        </div>
+      </div>
+      <div class="launch-row">
+        <button id="start-network" class="button" type="button">اختبر الشبكة الحالية</button>
+        <button id="start-all" class="button gold" type="button">المسار الشامل — امزج الشبكات</button>
+      </div>
+      <div id="challenge-board" class="challenge-board" hidden>
+        <div id="timer" class="timer" role="timer" aria-label="وقت التفكير">
+          <div class="timer-meta"><span>وقت التفكير</span><strong id="timer-label">٣٠ ثانية</strong></div>
+          <div class="timer-track" role="progressbar" aria-label="الوقت المتبقي" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><span id="timer-fill" class="timer-fill"></span></div>
+        </div>
+        <section class="question-card" aria-live="polite">
+          <span id="question-kicker" class="question-kicker">تحدٍّ من شبكة البحور</span>
+          <h3 id="question-prompt"></h3>
+          <p id="question-detail"></p>
+          <div id="question-stimulus" class="stimulus"></div>
+        </section>
+        <div id="choices" class="choices" aria-label="خيارات الإجابة"></div>
+        <section id="feedback" class="feedback" aria-live="polite" hidden>
+          <strong id="feedback-title"></strong>
+          <p id="feedback-text"></p>
+        </section>
+        <div class="challenge-footer">
+          <small>الإجابة الصحيحة مرتبطة بمعرّف العنصر، لا بترتيبه في الشبكة.</small>
+          <button id="next-question" class="button primary" type="button" hidden>السؤال التالي</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>القواعد الهندسية في هذه المعاينة</h2>
+          <p>هذه هي المبادئ التي سنحافظ عليها عند تطوير المنظومة.</p>
+        </div>
+      </div>
+      <div class="principles">
+        <article class="principle"><strong>مصدر معرفة واحد</strong><p>أسماء البحور والتفعيلات والرموز تُقرأ من فهارس المحرك الحالي، ولا تُنسخ في كل لعبة.</p></article>
+        <article class="principle"><strong>لا أسئلة ملتبسة</strong><p>الرموز المتطابقة تُجمع في مجموعة واحدة؛ فلا يُطلب من اللاعب تمييز اسمين لا يميزهما الرمز نفسه.</p></article>
+        <article class="principle"><strong>تجربة معزولة</strong><p>نختبر الشبكات والمحرك هنا أولًا، ولا نحذف أو نستبدل أو نربط أي لعبة قائمة قبل موافقتك.</p></article>
+      </div>
+    </section>
+    <footer class="footer">مختبر تصميم داخلي — مفكرة أنوار · لا توجد تغييرات على تجربة المستخدم الحالية</footer>
+  </main>
+
+  <script type="module">
+    import {
+      PROSODY_NETWORKS,
+      createProsodyNetworkQuestion
+    } from "../anwar-prosody-network-model.js?v=20261214-network-preview-1";
+
+    const NETWORK_ORDER = ["meters", "feet", "symbols", "components"];
+    const AR_NUM = value => Number(value).toLocaleString("ar");
+    const $ = id => document.getElementById(id);
+    const nodes = {
+      tabs: $("network-tabs"),
+      grid: $("network-grid"),
+      title: $("network-title"),
+      count: $("network-count"),
+      description: $("network-description"),
+      detail: $("selection-detail"),
+      startNetwork: $("start-network"),
+      startAll: $("start-all"),
+      board: $("challenge-board"),
+      timer: $("timer"),
+      timerLabel: $("timer-label"),
+      timerTrack: document.querySelector(".timer-track"),
+      timerFill: $("timer-fill"),
+      prompt: $("question-prompt"),
+      questionDetail: $("question-detail"),
+      questionKicker: $("question-kicker"),
+      stimulus: $("question-stimulus"),
+      choices: $("choices"),
+      feedback: $("feedback"),
+      feedbackTitle: $("feedback-title"),
+      feedbackText: $("feedback-text"),
+      next: $("next-question"),
+      score: $("score"),
+      answered: $("answered"),
+      accuracy: $("accuracy")
+    };
+
+    let activeNetworkId = "meters";
+    let selectedItemId = null;
+    let currentQuestion = null;
+    let answered = false;
+    let timerInterval = null;
+    let deadline = 0;
+    let roundScope = "network";
+    let score = 0;
+    let answeredCount = 0;
+    let correctCount = 0;
+    const THINKING_MS = 30000;
+
+    function make(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function getNetwork() {
+      return PROSODY_NETWORKS[activeNetworkId];
+    }
+
+    function formatPattern(pattern) {
+      return String(pattern || "").replace(/1/g, "/");
+    }
+
+    function renderPattern(pattern, className = "pattern-row") {
+      const row = make("div", className);
+      for (const symbol of formatPattern(pattern)) {
+        const cell = make("span", "pattern-cell " + (symbol === "/" ? "is-moving" : "is-still"), symbol);
+        cell.setAttribute("aria-label", symbol === "/" ? "متحرك" : "ساكن");
+        row.append(cell);
+      }
+      return row;
+    }
+
+    function appendFootSequence(host, feet, missingIndex = -1) {
+      const row = make("div", "meter-sequence");
+      feet.forEach((foot, index) => {
+        row.append(make("span", "foot-chip", index === missingIndex ? "؟" : foot));
+      });
+      host.append(row);
+    }
+
+    function updateStats() {
+      nodes.score.textContent = AR_NUM(score);
+      nodes.answered.textContent = AR_NUM(answeredCount);
+      nodes.accuracy.textContent = AR_NUM(answeredCount ? Math.round(correctCount / answeredCount * 100) : 0) + "٪";
+    }
+
+    function getCardNote(networkId, item) {
+      if (networkId === "meters") return item.footKeys.length + " تفعيلات · " + item.forms.length + " صور مسجلة في الفهرس";
+      if (networkId === "feet") return "رمز من " + item.pattern.length + " وحدات";
+      if (networkId === "symbols") return item.footKeys.length > 1 ? item.footKeys.length + " تسميات تشترك في الرمز" : "نمط رمزي واحد";
+      return item.family;
+    }
+
+    function renderCard(item) {
+      const card = make("button", "network-card" + (selectedItemId === item.id ? " is-selected" : ""));
+      card.type = "button";
+      card.dataset.itemId = item.id;
+      card.setAttribute("aria-pressed", String(selectedItemId === item.id));
+
+      const top = make("span", "card-top");
+      top.append(make("strong", "card-name", item.name || item.label));
+      top.append(make("span", "card-tag", getCardNote(activeNetworkId, item)));
+      card.append(top);
+
+      if (activeNetworkId === "meters") {
+        appendFootSequence(card, item.feet);
+      } else if (activeNetworkId === "feet") {
+        card.append(renderPattern(item.pattern));
+      } else if (activeNetworkId === "symbols") {
+        card.append(renderPattern(item.pattern));
+        card.append(make("span", "card-note", item.label));
+      } else {
+        card.append(renderPattern(item.pattern));
+        card.append(make("span", "card-note", item.description));
+      }
+
+      card.addEventListener("click", () => selectItem(item.id));
+      return card;
+    }
+
+    function renderTabs() {
+      nodes.tabs.replaceChildren();
+      for (const id of NETWORK_ORDER) {
+        const network = PROSODY_NETWORKS[id];
+        const button = make("button", "network-tab" + (id === activeNetworkId ? " is-active" : ""));
+        button.type = "button";
+        button.id = "network-tab-" + id;
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-controls", "network-grid");
+        button.setAttribute("aria-selected", String(id === activeNetworkId));
+        button.tabIndex = id === activeNetworkId ? 0 : -1;
+        button.append(make("strong", "", network.title));
+        button.append(make("span", "", AR_NUM(network.items.length) + " " + network.countLabel));
+        button.addEventListener("click", () => switchNetwork(id));
+        button.addEventListener("keydown", event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const currentIndex = NETWORK_ORDER.indexOf(id);
+          const direction = event.key === "ArrowLeft" ? 1 : -1;
+          const nextId = NETWORK_ORDER[(currentIndex + direction + NETWORK_ORDER.length) % NETWORK_ORDER.length];
+          switchNetwork(nextId);
+          nodes.tabs.querySelector("#network-tab-" + nextId)?.focus();
+        });
+        nodes.tabs.append(button);
+      }
+    }
+
+    function renderNetwork() {
+      const network = getNetwork();
+      nodes.title.textContent = network.title;
+      nodes.count.textContent = AR_NUM(network.items.length) + " " + network.countLabel;
+      nodes.description.textContent = network.subtitle;
+      nodes.grid.setAttribute("aria-labelledby", "network-tab-" + activeNetworkId);
+      nodes.grid.setAttribute("aria-label", network.title);
+      nodes.grid.replaceChildren();
+      for (const item of network.items) nodes.grid.append(renderCard(item));
+
+      const symbolCount = PROSODY_NETWORKS.symbols.items.length;
+      $("stat-meters").textContent = AR_NUM(PROSODY_NETWORKS.meters.items.length);
+      $("stat-feet").textContent = AR_NUM(PROSODY_NETWORKS.feet.items.length);
+      $("stat-symbols").textContent = AR_NUM(symbolCount);
+      $("stat-components").textContent = AR_NUM(PROSODY_NETWORKS.components.items.length);
+      renderTabs();
+      renderSelection();
+    }
+
+    function appendFormRows(host, forms) {
+      const list = make("div", "forms-list");
+      for (const form of forms) {
+        const row = make("div", "form-row");
+        row.append(make("strong", "", form.label));
+        appendFootSequence(row, form.feet);
+        list.append(row);
+      }
+      host.append(list);
+    }
+
+    function renderSelection() {
+      const network = getNetwork();
+      const item = network.items.find(entry => entry.id === selectedItemId);
+      nodes.detail.replaceChildren();
+      if (!item) {
+        nodes.detail.append(make("p", "selection-empty", "اضغط على مربع من الشبكة لعرض تفاصيله وفتح تحدٍّ خاص به."));
+        return;
+      }
+
+      const heading = make("div", "detail-head");
+      heading.append(make("strong", "", item.name || item.label));
+      heading.append(make("small", "", getCardNote(activeNetworkId, item)));
+      nodes.detail.append(heading);
+      nodes.detail.append(make("p", "detail-copy", item.description || "عنصر من الفهرس العروضي المعتمد في المشروع."));
+
+      if (activeNetworkId === "meters") {
+        nodes.detail.append(make("strong", "detail-copy", "تفعيلات الصورة الأساس"));
+        appendFootSequence(nodes.detail, item.feet);
+        nodes.detail.append(make("strong", "detail-copy", "صور البحر المسجلة في الفهرس"));
+        appendFormRows(nodes.detail, item.forms);
+      } else if (activeNetworkId === "feet") {
+        nodes.detail.append(renderPattern(item.pattern));
+        if (item.endingUnit) nodes.detail.append(make("p", "detail-copy", "الوحدة الختامية المسجلة: " + item.endingUnit));
+      } else if (activeNetworkId === "symbols") {
+        nodes.detail.append(renderPattern(item.pattern));
+        nodes.detail.append(make("p", "detail-copy", "التفعيلات المرتبطة بهذا الرمز: " + item.label));
+      } else {
+        nodes.detail.append(make("p", "detail-copy", "التصنيف: " + item.family));
+        nodes.detail.append(renderPattern(item.pattern));
+      }
+
+      const actions = make("div", "detail-actions");
+      const challenge = make("button", "button primary", "اختبر هذا المربع");
+      challenge.type = "button";
+      challenge.addEventListener("click", () => startRound("selected"));
+      actions.append(challenge);
+      nodes.detail.append(actions);
+    }
+
+    function selectItem(id) {
+      selectedItemId = id;
+      renderNetwork();
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) window.clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function paintTimer(remainingMs) {
+      const fraction = Math.max(0, Math.min(1, remainingMs / THINKING_MS));
+      const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+      nodes.timerLabel.textContent = remainingMs > 0 ? AR_NUM(seconds) + " ثانية" : "انتهى وقت التفكير";
+      nodes.timerFill.style.width = (fraction * 100) + "%";
+      nodes.timerTrack.setAttribute("aria-valuenow", String(seconds));
+      nodes.timer.classList.toggle("is-expired", remainingMs <= 5000);
+    }
+
+    function startTimer() {
+      stopTimer();
+      deadline = Date.now() + THINKING_MS;
+      nodes.timer.hidden = false;
+      paintTimer(THINKING_MS);
+      timerInterval = window.setInterval(() => {
+        const remaining = Math.max(0, deadline - Date.now());
+        paintTimer(remaining);
+        if (remaining <= 0) answerQuestion(null, true);
+      }, 100);
+    }
+
+    function randomNetworkId() {
+      return NETWORK_ORDER[Math.floor(Math.random() * NETWORK_ORDER.length)];
+    }
+
+    function renderStimulus(question) {
+      nodes.stimulus.replaceChildren();
+      if (question.kind === "meter-hole") {
+        nodes.stimulus.append(make("strong", "stimulus-title", question.stimulus.meterName));
+        const sequence = make("div", "stimulus-sequence");
+        for (const part of question.stimulus.sequence) {
+          sequence.append(make("span", "stimulus-foot" + (part.missing ? " is-missing" : ""), part.label));
+        }
+        nodes.stimulus.append(sequence);
+      } else if (question.kind === "foot-pattern") {
+        nodes.stimulus.append(make("strong", "stimulus-title", question.stimulus.title));
+        nodes.stimulus.append(make("span", "card-note", question.stimulus.subtitle));
+      } else if (question.kind === "symbol-names" || question.kind === "component-name") {
+        nodes.stimulus.append(renderPattern(question.stimulus.pattern));
+        if (question.kind === "component-name") nodes.stimulus.append(make("span", "card-note", " / متحرك · 0 ساكن"));
+      }
+    }
+
+    function renderQuestion() {
+      const network = PROSODY_NETWORKS[currentQuestion.networkId];
+      nodes.questionKicker.textContent = (roundScope === "all" ? "المسار الشامل · " : "تحدٍّ من ") + network.title;
+      nodes.prompt.textContent = currentQuestion.prompt;
+      nodes.questionDetail.textContent = currentQuestion.detail;
+      renderStimulus(currentQuestion);
+      nodes.choices.replaceChildren();
+      nodes.feedback.hidden = true;
+      nodes.next.hidden = true;
+
+      for (const choice of currentQuestion.choices) {
+        const button = make("button", "choice");
+        button.type = "button";
+        button.dataset.choiceId = choice.id;
+        button.append(make("strong", "", choice.label));
+        if (choice.pattern) button.append(renderPattern(choice.pattern));
+        button.addEventListener("click", () => answerQuestion(choice.id, false));
+        nodes.choices.append(button);
+      }
+      nodes.board.hidden = false;
+      startTimer();
+    }
+
+    function startRound(scope) {
+      roundScope = scope === "all" ? "all" : "network";
+      const networkId = roundScope === "all" ? randomNetworkId() : activeNetworkId;
+      const targetId = scope === "selected" && roundScope !== "all" ? selectedItemId : null;
+      if (targetId) roundScope = "selected";
+      currentQuestion = createProsodyNetworkQuestion(networkId, targetId);
+      answered = false;
+      renderQuestion();
+    }
+
+    function answerQuestion(choiceId, expired) {
+      if (!currentQuestion || answered) return;
+      answered = true;
+      stopTimer();
+      answeredCount += 1;
+      const isCorrect = choiceId === currentQuestion.correctId;
+      if (isCorrect) {
+        correctCount += 1;
+        score += 10;
+      }
+      for (const button of nodes.choices.querySelectorAll("button")) {
+        button.disabled = true;
+        if (button.dataset.choiceId === currentQuestion.correctId) button.classList.add("is-correct");
+        if (choiceId && button.dataset.choiceId === choiceId && !isCorrect) button.classList.add("is-wrong");
+      }
+
+      nodes.feedback.hidden = false;
+      nodes.feedback.className = "feedback " + (isCorrect ? "is-correct" : "is-wrong");
+      nodes.feedbackTitle.textContent = isCorrect ? "إجابة صحيحة" : expired ? "انتهى وقت التفكير" : "ليست الإجابة الصحيحة";
+      nodes.feedbackText.textContent = (isCorrect ? "أحسنت. " : "الإجابة المعتمدة: ") + currentQuestion.explanation;
+      nodes.next.hidden = false;
+      updateStats();
+    }
+
+    function nextQuestion() {
+      if (roundScope === "all") {
+        currentQuestion = createProsodyNetworkQuestion(randomNetworkId());
+      } else {
+        currentQuestion = createProsodyNetworkQuestion(activeNetworkId);
+      }
+      answered = false;
+      renderQuestion();
+    }
+
+    function switchNetwork(id) {
+      if (!PROSODY_NETWORKS[id]) return;
+      stopTimer();
+      activeNetworkId = id;
+      selectedItemId = null;
+      currentQuestion = null;
+      nodes.board.hidden = true;
+      renderNetwork();
+    }
+
+    nodes.startNetwork.addEventListener("click", () => startRound("network"));
+    nodes.startAll.addEventListener("click", () => startRound("all"));
+    nodes.next.addEventListener("click", nextQuestion);
+
+    renderNetwork();
+    updateStats();
+  </script>
+</body>
+</html>
