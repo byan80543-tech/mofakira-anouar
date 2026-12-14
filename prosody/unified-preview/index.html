@@ -65,6 +65,25 @@
     .form-row{display:grid;gap:5px;padding:9px;border:1px solid #e3ebe5;border-radius:10px;background:#fff}
     .form-row strong{font-size:.75rem;color:#4d6958}
     .detail-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+    .learning-route{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #dfe9e1;border-radius:13px;background:#f9fcf9}
+    .learning-route-head{display:grid;gap:2px}
+    .learning-route-head strong{color:#24503c;font-size:.88rem}
+    .learning-route-head small{color:#7b8b80;font-size:.7rem}
+    .route-stage{display:grid;gap:7px;padding:10px;border:1px solid #e3ebe5;border-radius:11px;background:#fff}
+    .route-stage-head{display:grid;gap:2px}
+    .route-stage-head strong{font-size:.79rem;color:#315744}
+    .route-stage-head p{margin:0;color:#7b897f;font-size:.68rem}
+    .route-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .route-link{display:grid;gap:5px;min-width:0;padding:9px;border:1px solid #dfe9e2;border-radius:9px;background:#fbfdfb;color:#365744;text-align:right;cursor:pointer}
+    .route-link:hover{border-color:#83ad95;background:#f1f8f2}
+    .route-link strong{font-size:.75rem}
+    .route-link small{color:#79877d;font-size:.65rem;line-height:1.5}
+    .route-link .pattern-row{justify-content:flex-start}
+    .route-empty{margin:0;color:#87948c;font-size:.72rem}
+    .route-note{margin:0;padding:8px 10px;border-right:3px solid #c9b57e;border-radius:7px;background:#faf7ee;color:#77683f;font-size:.69rem}
+    @media(max-width:480px){.route-links{grid-template-columns:1fr}}
+
     .button{min-height:39px;padding:8px 13px;border:1px solid #dce6de;border-radius:10px;background:#fff;color:#4a6656;font-size:.78rem;font-weight:850;cursor:pointer}
     .button:disabled{opacity:.45;cursor:not-allowed}
     .button.primary{border-color:#145742;background:#145742;color:#fff}
@@ -229,8 +248,9 @@
   <script type="module">
     import {
       PROSODY_NETWORKS,
-      createProsodyNetworkQuestion
-    } from "../anwar-prosody-network-model.js?v=20261214-network-preview-1";
+      createProsodyNetworkQuestion,
+      getProsodyLearningPath
+    } from "../anwar-prosody-network-model.js?v=20261214-network-relations-1";
 
     const NETWORK_ORDER = ["meters", "feet", "symbols", "components"];
     const AR_NUM = value => Number(value).toLocaleString("ar");
@@ -405,6 +425,62 @@
       host.append(list);
     }
 
+
+    function openRelationTarget(target) {
+      if (!target || !PROSODY_NETWORKS[target.networkId]) return;
+      const exists = PROSODY_NETWORKS[target.networkId].items.some(item => item.id === target.targetId);
+      if (!exists) return;
+      stopTimer();
+      activeNetworkId = target.networkId;
+      selectedItemId = target.targetId;
+      currentQuestion = null;
+      nodes.board.hidden = true;
+      renderNetwork();
+      nodes.detail.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+
+    function renderLearningRoute(host, path) {
+      const panel = make("section", "learning-route");
+      const head = make("div", "learning-route-head");
+      head.append(make("strong", "", "المسار المتدرج بين الشبكات"));
+      head.append(make("small", "", "ابدأ من العنصر المحدد، ثم انتقل عبر الروابط المثبتة في الفهارس."));
+      panel.append(head);
+
+      if (!path.stages.length) {
+        panel.append(make("p", "route-empty", "لا توجد لهذا العنصر روابط إضافية صريحة في البيانات الحالية؛ لم نضف علاقة تخمينية."));
+        host.append(panel);
+        return;
+      }
+
+      for (const stage of path.stages) {
+        const section = make("div", "route-stage");
+        const stageHead = make("div", "route-stage-head");
+        stageHead.append(make("strong", "", "المرحلة " + AR_NUM(stage.number) + " — " + stage.title));
+        stageHead.append(make("p", "", stage.description));
+        section.append(stageHead);
+
+        const links = make("div", "route-links");
+        for (const target of stage.items) {
+          const button = make("button", "route-link");
+          button.type = "button";
+          button.append(make("strong", "", target.label));
+          if (target.detail) button.append(make("small", "", target.detail));
+          if (target.pattern) button.append(renderPattern(target.pattern));
+          button.addEventListener("click", () => openRelationTarget(target));
+          links.append(button);
+        }
+        section.append(links);
+        panel.append(section);
+      }
+
+      if (activeNetworkId === "feet" || activeNetworkId === "meters" ||
+          activeNetworkId === "components") {
+        panel.append(make("p", "route-note",
+          "تنبيه علمي: «الوحدة الختامية» رابط مسجل في الفهرس، ولا يُعرض هنا على أنه تفكيك كامل للتفعيلة إلى أسباب وأوتاد."));
+      }
+      host.append(panel);
+    }
+
     function renderSelection() {
       const network = getNetwork();
       const item = network.items.find(entry => entry.id === selectedItemId);
@@ -427,7 +503,8 @@
         appendFormRows(nodes.detail, item.forms);
       } else if (activeNetworkId === "feet") {
         nodes.detail.append(renderPattern(item.pattern));
-        if (item.endingUnit) nodes.detail.append(make("p", "detail-copy", "الوحدة الختامية المسجلة: " + item.endingUnit));
+        const endingUnit = PROSODY_NETWORKS.components.items.find(component => component.id === item.endingUnitId);
+        if (endingUnit) nodes.detail.append(make("p", "detail-copy", "الوحدة الختامية المسجلة: " + endingUnit.name));
       } else if (activeNetworkId === "symbols") {
         nodes.detail.append(renderPattern(item.pattern));
         nodes.detail.append(make("p", "detail-copy", "التفعيلات المرتبطة بهذا الرمز: " + item.label));
@@ -435,6 +512,9 @@
         nodes.detail.append(make("p", "detail-copy", "التصنيف: " + item.family));
         nodes.detail.append(renderPattern(item.pattern));
       }
+
+      const path = getProsodyLearningPath(activeNetworkId, item.id);
+      if (path) renderLearningRoute(nodes.detail, path);
 
       const actions = make("div", "detail-actions");
       const challenge = make("button", "button primary", "اختبر هذا المربع");
