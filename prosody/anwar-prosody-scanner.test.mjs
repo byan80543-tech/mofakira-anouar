@@ -251,31 +251,22 @@ test("qafiya ishba appends the matching unwritten alif, waw, or ya after a movin
   }
 });
 
-test("qafiya reads a final sukūn rawi as kasra plus unwritten yā: دِهْقَانِي", () => {
+test("qafiya never invents a vowel or release letter from a written final sukūn", () => {
   const analysis = scanHemistich("دِهْقَانْ");
   assert.equal(analysis.ready, true, JSON.stringify(analysis.issues));
   const ordinary = analysis.readings.find(reading => reading.mode === "connected");
-  const ishba = analysis.readings.find(reading => reading.mode === "ishba");
-
-  assert.ok(ordinary, "the ordinary written pronunciation remains available");
-  assert.ok(ishba, "qafiya adds a separate release reading");
+  assert.ok(ordinary, "the written sukūn pronunciation remains available");
   assert.equal(ordinary.trace.at(-1).reason, "sukun");
-  assert.deepEqual(
-    ishba.trace.slice(-2).map(unit => [unit.bit, unit.letter, unit.reason]),
-    [["1", "ن", "short-vowel"], ["0", "ي", "ishba-extension"]]
-  );
-  assert.equal(ishba.trace.at(-2).vowel, "\u0650");
-  assert.equal(ishba.trace.at(-1).baseLetter, "ن");
-  assert.equal(ishba.pattern.endsWith("10"), true);
+  assert.equal(analysis.readings.some(reading => reading.mode === "ishba"), false,
+    "a written sukūn does not authorize the engine to invent kasra plus yā'");
+  assert.equal(analysis.readings.some(reading =>
+    reading.trace.some(unit => unit.reason === "ishba-extension")
+  ), false, "no unwritten release letter is added without a vowel");
 
   const fullPhrase = scanHemistich("أَخْرَجَتْ مِنْ كِيسِ دِهْقَانْ");
   assert.equal(fullPhrase.ready, true, JSON.stringify(fullPhrase.issues));
-  const phraseIshba = fullPhrase.readings.find(reading => reading.mode === "ishba");
-  assert.ok(phraseIshba, "the full phrase must expose the same qafiya release");
-  assert.deepEqual(
-    phraseIshba.trace.slice(-2).map(unit => [unit.bit, unit.letter]),
-    [["1", "ن"], ["0", "ي"]]
-  );
+  assert.equal(fullPhrase.readings.some(reading => reading.mode === "ishba"), false,
+    "the same restriction applies when the final sukūn occurs in a complete hemistich");
 });
 
 test("the supplied Tawil verse exposes its matched ishba ending as the final 10", () => {
@@ -1603,4 +1594,62 @@ test("القاموس لا يكرر الألف إذا كانت الألف الخ�
     assert.equal(analysis.pattern, expected, source);
     assert.equal(analysis.trace.filter(unit => unit.reason === "long-vowel").length, longVowels, source);
   }
+});
+
+
+test("Madid preserves the sourced musaddas forms and the exact Qistas deleted-arud / abtar-darb witness", () => {
+  const madid = METER_CATALOG.find(item => item.key === "madid");
+  assert.ok(madid);
+  assert.equal(madid.form, "مجزوء");
+  assert.match(madid.formNote, /القسطاس.*مسدسة/u);
+
+  const arudLicense = getMeterRuleLicense("madid", "arud", "failatun", "الحذف");
+  const darbLicense = getMeterRuleLicense("madid", "darb", "failatun", "البتر");
+  assert.equal(arudLicense?.status, "source-attested-pending-scan-cross-check");
+  assert.equal(darbLicense?.status, "source-attested-pending-scan-cross-check");
+  assert.ok(arudLicense.evidenceIds.includes("qistas-madid-mahdhuf-arud-abtar-darb-p106"));
+  assert.ok(darbLicense.evidenceIds.includes("qistas-madid-mahdhuf-arud-abtar-darb-p106"));
+
+  const sadrPattern = "1011010" + "10110" + "10110";
+  const ajuzPattern = "1011010" + "10110" + "1010";
+  const sadr = identifyMeters(
+    { ready: true, pattern: sadrPattern, readings: [{ mode: "book-transcription", pattern: sadrPattern }] },
+    { meter: "madid", role: "arud" }
+  );
+  const ajuz = identifyMeters(
+    { ready: true, pattern: ajuzPattern, readings: [{ mode: "book-transcription", pattern: ajuzPattern }] },
+    { meter: "madid", role: "darb" }
+  );
+  assert.ok(sadr.candidates.some(candidate =>
+    candidate.parses.some(parse =>
+      parse.feet.map(foot => foot.rule).join("|") === "سالمة|سالمة|الحذف"
+    )
+  ), "the صدر must end with the licensed حذف form");
+  assert.ok(ajuz.candidates.some(candidate =>
+    candidate.parses.some(parse =>
+      parse.feet.map(foot => foot.rule).join("|") === "سالمة|سالمة|البتر"
+    )
+  ), "the عجز must end with the licensed بتر form");
+
+  const verse = analyzeVerse(
+    "إِنَّمَا الذَّلْفَاءُ يَاقُوتَةٌ",
+    "أُخْرِجَتْ مِنْ كِيسِ دِهْقَانِ"
+  );
+  assert.equal(verse.sadr.ready, true, JSON.stringify(verse.sadr.issues));
+  assert.equal(verse.ajuz.ready, true, JSON.stringify(verse.ajuz.issues));
+  const candidate = verse.candidates.find(item => item.key === "madid");
+  assert.ok(candidate, "the supplied, fully vocalized witness must resolve to Madid");
+  assert.ok(candidate.cadencePairs.some(pair =>
+    pair.arudParse.feet.at(-1).rule === "الحذف"
+      && pair.darbParse.feet.at(-1).rule === "البتر"
+  ), "the verse must match the exact source-attested cadence pair");
+  const finalReading = verse.ajuz.readings.find(reading => reading.mode === "ishba");
+  assert.ok(finalReading, "the final kasra may have an explicit rhyme-extension reading");
+  assert.ok(finalReading.trace.some(unit =>
+    unit.reason === "ishba-extension" && unit.letter === "ي"
+  ), "the final kasra is extended by a non-written release yā'");
+
+  const witness = METER_CATALOG.find(item => item.key === "madid");
+  assert.equal(witness.formNote.includes("عتيق"), true,
+    "the source-dependent difference between musaddas/majzu and Ateeq's tām terminology must remain visible");
 });

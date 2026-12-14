@@ -149,7 +149,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-14-v631';
+const CACHE_NAME='anwar-shell-2026-12-14-v633';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -176,16 +176,16 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
- './prosody/anwar-prosody-engine.js?v=20261214-qafiya-rawi-kasra',
+ './prosody/anwar-prosody-engine.js?v=20261214-explicit-rawi-vowel',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261214-qafiya-rawi-kasra',
+ './prosody/anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel',
  './prosody/anwar-prosody-normalization.js?v=20261213-general-shadda',
  './prosody/anwar-prosody-foot-vocalization.js',
  './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261214-qafiya-rawi-kasra',
+ './prosody/anwar-prosody-ui.js?v=20261214-explicit-rawi-vowel',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq',
  './prosody/anwar-prosody-voices.js',
@@ -193,7 +193,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-poem-text.js',
  './prosody/anwar-poem-layout.js',
  './prosody/anwar-tashkeel.js',
- './prosody/anwar-prosody-tashkeel-bridge.js?v=20261214-qafiya-rawi-kasra',
+ './prosody/anwar-prosody-tashkeel-bridge.js?v=20261214-explicit-rawi-vowel',
  './prosody/anwar-linguistic-library.js',
  './prosody/anwar-prosody-evidence.js',
  './prosody/anwar-prosody-learning.js',

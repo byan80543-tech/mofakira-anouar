@@ -89,7 +89,7 @@ export function assessVerseMeterForm(candidate, meterCatalog) {
       baseFootCountPerHemistich: baseCount,
       observedFootCounts: { sadr: sadrCount, ajuz: ajuzCount },
       verified: false,
-      note: "وصف بنيوي بحسب صورة القالب المسجلة؛ يلزم مراجعته مع باب صور البحر في الكتب المعتمدة."
+      note: (meter.formNote ? meter.formNote + " " : "") + "وصف بنيوي بحسب صورة القالب المسجلة؛ يلزم مراجعته مع باب صور البحر في الكتب المعتمدة."
     };
   }
 
