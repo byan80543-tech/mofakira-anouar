@@ -48,6 +48,25 @@ export function deriveMeterChangeEditScript(source, target) {
     }
   }
 
+  // If repeated symbols create multiple equally short alignments, do not
+  // guess which original position changed. Meter rules need exact locations.
+  const ways = Array.from({ length: rows }, () => Array(cols).fill(0));
+  ways[0][0] = 1;
+  for (let i = 1; i < rows; i += 1) ways[i][0] = 1;
+  for (let j = 1; j < cols; j += 1) ways[0][j] = 1;
+  for (let i = 1; i < rows; i += 1) {
+    for (let j = 1; j < cols; j += 1) {
+      const best = dp[i][j];
+      const substitutionCost = source[i - 1] === target[j - 1] ? 0 : 1;
+      let count = 0;
+      if (dp[i - 1][j] + 1 === best) count += ways[i - 1][j];
+      if (dp[i][j - 1] + 1 === best) count += ways[i][j - 1];
+      if (dp[i - 1][j - 1] + substitutionCost === best) count += ways[i - 1][j - 1];
+      ways[i][j] = Math.min(2, count);
+    }
+  }
+  if (ways[source.length][target.length] > 1) return [];
+
   const reversed = [];
   let i = source.length;
   let j = target.length;
@@ -74,6 +93,38 @@ export function deriveMeterChangeEditScript(source, target) {
     }
   }
   return Object.freeze(reversed.reverse());
+}
+
+export function createMeterChangeEditScriptFromIndexedChanges(source, changes) {
+  if (!/^[01]+$/u.test(source) || !Array.isArray(changes) || !changes.length) return [];
+  const byIndex = new Map();
+  for (const change of changes) {
+    if (!change || !Number.isInteger(change.index)
+        || change.index < 0 || change.index >= source.length
+        || byIndex.has(change.index)) return [];
+    if (change.type !== "delete" && change.type !== "replace") return [];
+    if (change.type === "replace" && change.value !== "1" && change.value !== "0") return [];
+    byIndex.set(change.index, change);
+  }
+
+  const operations = [];
+  for (let index = 0; index < source.length; index += 1) {
+    const change = byIndex.get(index);
+    if (!change) {
+      operations.push(Object.freeze({
+        type: "keep", sourceIndex: index, symbol: source[index]
+      }));
+    } else if (change.type === "delete") {
+      operations.push(Object.freeze({
+        type: "delete", sourceIndex: index, before: source[index], value: EDIT_DELETE
+      }));
+    } else {
+      operations.push(Object.freeze({
+        type: "replace", sourceIndex: index, before: source[index], value: change.value
+      }));
+    }
+  }
+  return Object.freeze(operations);
 }
 
 export function applyMeterChangeEditScript(source, operations, answers = null) {
@@ -113,7 +164,9 @@ function makeChallenge(form, baseMeterKey, position, variant) {
   const footKey = form.feet[position];
   const foot = FOOT_CATALOG[footKey];
   if (!foot) return null;
-  const operations = deriveMeterChangeEditScript(foot.pattern, variant.pattern);
+  const operations = Array.isArray(variant.editOperations)
+    ? createMeterChangeEditScriptFromIndexedChanges(foot.pattern, variant.editOperations)
+    : deriveMeterChangeEditScript(foot.pattern, variant.pattern);
   const edits = operations.filter(operation => operation.type !== "keep");
   if (!edits.length || applyMeterChangeEditScript(foot.pattern, operations) !== variant.pattern) return null;
   const sourceTitles = [...new Set(variant.license.sourceIds)]
