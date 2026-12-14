@@ -219,6 +219,9 @@ test("المسار المتدرج يحفظ مراحل الروابط وترتي�
     }
   }
   assert.equal(getProsodyNetworkRelations("unknown", "x"), null);
+  assert.equal(getProsodyNetworkRelations("constructor", "x"), null);
+  assert.equal(getProsodyNetworkRelations("toString", "x"), null);
+  assert.equal(getProsodyNetworkRelations("__proto__", "x"), null);
   assert.equal(getProsodyNetworkRelations("meters", "unknown"), null);
   assert.equal(getProsodyLearningPath("feet", "unknown"), null);
 });
