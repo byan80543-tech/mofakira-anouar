@@ -4,7 +4,7 @@ import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROS
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
-import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-38q";
+import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-44q";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
@@ -860,8 +860,8 @@ function mountProsodyQuiz() {
         state.points=Number.isFinite(saved?.score)?saved.score:0;
       }catch{answered=0;}
     }else{total=visible().length;answered=answers.length;}
-    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify") accuracy=total?Math.round(answered/total*100):0;
-    if(mode.kind==="choice"||mode.kind==="true-false") accuracy=answers.length?Math.round(correct/answers.length*100):0;
+    if(mode.kind!=="glossary"&&mode.kind!=="meter-identify"&&mode.kind!=="timed-choice") accuracy=total?Math.round(answered/total*100):0;
+    if(mode.kind==="choice"||mode.kind==="true-false"||mode.kind==="timed-choice") accuracy=answers.length?Math.round(correct/answers.length*100):0;
     n["quiz-points"].textContent=state.points.toLocaleString("ar");
     n["quiz-accuracy"].textContent=accuracy.toLocaleString("ar")+"٪";
     n["quiz-answered"].textContent=answered.toLocaleString("ar")+" / "+total.toLocaleString("ar");
@@ -1035,13 +1035,13 @@ function mountProsodyQuiz() {
       render();return;
     }
     const classifyUnit=event.target.closest("button[data-classify-unit]");
-    if(classifyUnit&&state.mode==="structures"&&!classifyUnit.disabled){
+    if(classifyUnit&&state.mode==="structure-classify"&&!classifyUnit.disabled){
       state.classificationSelectedId=classifyUnit.dataset.classifyUnit;
       state.gameFeedback="اختر الآن فئة هذه الوحدة: سبب أو وتد أو فاصلة.";
       state.gameFeedbackTone="neutral";render();return;
     }
     const classifyFamily=event.target.closest("button[data-classify-family]");
-    if(classifyFamily&&state.mode==="structures"&&state.classificationSelectedId){
+    if(classifyFamily&&state.mode==="structure-classify"&&state.classificationSelectedId){
       const unit=PROSODY_GAME_COMPONENTS.find(item=>item.id===state.classificationSelectedId);
       if(unit&&unit.family===classifyFamily.dataset.classifyFamily){
         state.classificationDoneIds.add(unit.id);state.classificationSelectedId=null;
