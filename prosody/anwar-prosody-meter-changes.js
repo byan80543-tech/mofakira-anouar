@@ -421,6 +421,11 @@ function startTimer(root, state) {
   }, 100);
 }
 
+function getAvailableCount(state) {
+  if (!state?.meterKey || !state?.formKey) return 0;
+  return getProsodyMeterChangeChallengesForForm(state.meterKey, state.formKey).length;
+}
+
 export function getProsodyMeterChangesStats() {
   if (!activeState) return { total: 0, answered: 0, correct: 0, accuracy: 0, points: 0 };
   const total = activeState.round.length || activeState.availableCount || 0;
