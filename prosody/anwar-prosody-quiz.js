@@ -4,12 +4,14 @@ import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROS
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
+import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-38q";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
   { id: 2, label: "المرحلة ٢ (٦–١٠)", title: "الأسباب العروضية" },
   { id: 3, label: "المرحلة ٣ (١١–١٥)", title: "الأوتاد والفواصل" },
-  { id: 4, label: "المرحلة ٤ (١٦–٢٠)", title: "التفعيلات والأنماط" }
+  { id: 4, label: "المرحلة ٤ (١٦–٢٠)", title: "التفعيلات والأنماط" },
+  { id: 5, label: "المرحلة ٥", title: "الزحافات والعلل" }
 ]);
 
 const opt = (value, label) => ({ value, label });
@@ -51,7 +53,7 @@ function make(tag, className, text) {
 }
 
 export const PROSODY_GAME_GROUPS = Object.freeze([
-  Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد",modes:["foundation","structures"]}),
+  Object.freeze({id:"letters",title:"الحرف والبنية",subtitle:"الحركة والسكون والأسباب والأوتاد والزحافات",modes:["foundation","structures","structure-classify"]}),
   Object.freeze({id:"feet",title:"التفعيلات",subtitle:"مطابقة الوحدات وتركيب التفعيلة",modes:["feet","composition"]}),
   Object.freeze({id:"meters",title:"البحور والأوزان",subtitle:"اكتشاف البحر وبناء صورته وتحليل تقطيعه",modes:["meter-identify","jigsaw","matrix","dictionary"]}),
   Object.freeze({id:"verses",title:"الشواهد الشعرية",subtitle:"تطبيق الوزن على أبيات الشعراء",modes:["verse-grid"]}),
@@ -61,7 +63,7 @@ export const PROSODY_GAME_GROUPS = Object.freeze([
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
   if (!panel || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-modes","quiz-activities","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  const ids = ["quiz-modes","quiz-activities","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-rhythm-label","quiz-timer","quiz-timer-seconds","quiz-timer-track","quiz-timer-fill","quiz-round-restart","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
@@ -77,17 +79,23 @@ function mountProsodyQuiz() {
     meterChallengeDeck: [], meterChallengeIndex: -1, meterChallengeId: null,
     meterFootBank: [], meterSelectedKey: null, meterPickedFeet: [],
     meterFeedback: "", meterFeedbackTone: "neutral", meterAttemptedIds: new Set(), meterCorrectIds: new Set(),
+    timedRoundIds: [], timedRemainingByQuestion: new Map(),
     focused: false
   };
 
   let audio = null;
-  const questionBank = () => getProsodyGameMode(state.mode).kind === "true-false"
-    ? PROSODY_GAME_TRUE_FALSE : PROSODY_QUIZ_QUESTIONS;
+  const questionBank = () => {
+    const kind = getProsodyGameMode(state.mode).kind;
+    if (kind === "true-false") return PROSODY_GAME_TRUE_FALSE;
+    if (kind === "timed-choice") return PROSODY_CHANGE_CHALLENGE_QUESTIONS;
+    return PROSODY_QUIZ_QUESTIONS;
+  };
   const current = () => questionBank().find(item => item.id === state.id) || questionBank()[0];
   const currentVerse = () => PROSODY_GAME_VERSES[state.verseIndex] || PROSODY_GAME_VERSES[0];
   const visible = () => {
     const mode = getProsodyGameMode(state.mode);
     return questionBank().filter(item => mode.questionIds.includes(item.id)
+      && (mode.kind !== "timed-choice" || state.timedRoundIds.includes(item.id))
       && (state.stage === 0 || item.stage === state.stage));
   };
 
@@ -111,7 +119,76 @@ function mountProsodyQuiz() {
   }
   function rhythm(pattern) { pattern.forEach((symbol, i) => beat(symbol, i * .18)); }
 
+  const THINKING_DURATION_MS = PROSODY_CHANGE_CHALLENGE_SECONDS * 1000;
+  let thinkingInterval = null;
+  let thinkingQuestionId = null;
+  let thinkingRemainingMs = THINKING_DURATION_MS;
 
+  function paintThinkingTimer(remainingMs) {
+    const remaining = Math.max(0, Math.min(THINKING_DURATION_MS, remainingMs));
+    const seconds = Math.ceil(remaining / 1000);
+    const fraction = THINKING_DURATION_MS ? remaining / THINKING_DURATION_MS : 0;
+    n["quiz-timer-fill"].style.width = (fraction * 100) + "%";
+    n["quiz-timer-seconds"].textContent = remaining > 0
+      ? seconds.toLocaleString("ar") + " ثانية"
+      : "انتهى وقت التفكير";
+    n["quiz-timer-track"].setAttribute("aria-valuenow", String(seconds));
+    n["quiz-timer-track"].setAttribute("aria-valuetext", remaining > 0
+      ? seconds.toLocaleString("ar") + " ثانية متبقية" : "انتهى وقت التفكير");
+    n["quiz-timer"].classList.toggle("is-expired", remaining <= 0);
+  }
+
+  function stopThinkingTimer() {
+    if (thinkingInterval !== null) window.clearInterval(thinkingInterval);
+    thinkingInterval = null;
+    if (thinkingQuestionId !== null) {
+      state.timedRemainingByQuestion.set(thinkingQuestionId, thinkingRemainingMs);
+    }
+    thinkingQuestionId = null;
+  }
+
+  function startThinkingTimer(item) {
+    if (state.answers.has(item.id)) {
+      stopThinkingTimer();
+      thinkingRemainingMs = state.timedRemainingByQuestion.get(item.id) ?? 0;
+      paintThinkingTimer(thinkingRemainingMs);
+      return;
+    }
+    if (thinkingInterval !== null && thinkingQuestionId === item.id) {
+      paintThinkingTimer(thinkingRemainingMs);
+      return;
+    }
+    stopThinkingTimer();
+    thinkingQuestionId = item.id;
+    thinkingRemainingMs = state.timedRemainingByQuestion.has(item.id)
+      ? state.timedRemainingByQuestion.get(item.id) : THINKING_DURATION_MS;
+    const deadline = Date.now() + thinkingRemainingMs;
+    state.timedRemainingByQuestion.set(item.id, thinkingRemainingMs);
+    paintThinkingTimer(thinkingRemainingMs);
+
+    const tick = () => {
+      thinkingRemainingMs = Math.max(0, deadline - Date.now());
+      state.timedRemainingByQuestion.set(item.id, thinkingRemainingMs);
+      paintThinkingTimer(thinkingRemainingMs);
+      if (thinkingRemainingMs <= 0) {
+        stopThinkingTimer();
+        answer(null, true);
+      }
+    };
+    if (thinkingRemainingMs <= 0) tick();
+    else thinkingInterval = window.setInterval(tick, 200);
+  }
+
+  function beginTimedRound(previousFirstId = null) {
+    stopThinkingTimer();
+    state.timedRoundIds = [...createProsodyChangeChallengeRound(Math.random, previousFirstId)];
+    state.timedRemainingByQuestion.clear();
+    state.answers.clear();
+    state.explained.clear();
+    state.points = 0;
+    state.stage = 0;
+    state.id = state.timedRoundIds[0];
+  }
 
   function renderModes() {
     const host = n["quiz-modes"];
@@ -676,7 +753,7 @@ function mountProsodyQuiz() {
   function renderStages() {
     const mode=getProsodyGameMode(state.mode);
     const bank=questionBank();
-    const allowed=bank.filter(item=>mode.questionIds.includes(item.id));
+    const allowed=mode.kind==="timed-choice" ? visible() : bank.filter(item=>mode.questionIds.includes(item.id));
     n["quiz-stages"].replaceChildren();
     const all = make("button","prosody-quiz-stage" + (state.stage === 0 ? " is-active" : ""));
     all.type = "button"; all.dataset.stage = "0";
@@ -712,11 +789,17 @@ function mountProsodyQuiz() {
   }
   function renderQuestion() {
     const item = current(), mode = getProsodyGameMode(state.mode);
-    const stage = PROSODY_QUIZ_STAGES.find(value => value.id === item.stage) || PROSODY_QUIZ_STAGES[0];
+    const stage = PROSODY_QUIZ_STAGES.find(value => value.id === item.stage) || {label:"التحدي العروضي",title:"الزحافات والعلل"};
     const answer = state.answers.get(item.id);
     const list=visible(),position=list.findIndex(value=>value.id===item.id)+1;
     n["quiz-stage-tag"].textContent = stage.label + " · " + (mode.kind==="true-false"?"العبارة ":"السؤال ")
       + position.toLocaleString("ar") + " من " + list.length.toLocaleString("ar");
+    const isTimed = mode.kind === "timed-choice";
+    n["quiz-timer"].hidden = !isTimed;
+    if (isTimed) startThinkingTimer(item); else stopThinkingTimer();
+    const roundComplete = isTimed && state.timedRoundIds.length > 0
+      && state.timedRoundIds.every(id => state.answers.has(id));
+    n["quiz-round-restart"].hidden = !roundComplete;
     n["quiz-stimulus"].textContent = mode.kind==="true-false" ? "حكم عروضي" : item.stimulus;
     n["quiz-prompt"].textContent = mode.kind==="true-false" ? item.statement : item.prompt;
     n["quiz-options"].replaceChildren();
@@ -736,14 +819,18 @@ function mountProsodyQuiz() {
     n["quiz-explanation"].classList.remove("is-correct","is-wrong","is-neutral");
     if (answer) {
       n["quiz-explanation"].classList.add(answer.isCorrect ? "is-correct" : "is-wrong");
-      n["quiz-feedback-heading"].textContent = answer.isCorrect ? "إجابة صحيحة · أُضيفت ١٠ نقاط" : "إجابة غير صحيحة · راجع التفسير";
+      n["quiz-feedback-heading"].textContent = answer.timedOut ? "انتهى وقت التفكير" : answer.isCorrect ? "إجابة صحيحة · أُضيفت ١٠ نقاط" : "إجابة غير صحيحة · راجع التفسير";
     } else if (show) {
       n["quiz-explanation"].classList.add("is-neutral");
       n["quiz-feedback-heading"].textContent = "شرح النمط العروضي";
     }
     n["quiz-explanation-text"].textContent = item.explanation;
     n["quiz-rhythm"].dir="rtl";
-    n["quiz-rhythm"].replaceChildren(createProsodySymbolRow(item.rhythm,"prosody-quiz-rhythm"));
+    const hasRhythm = Array.isArray(item.rhythm) && item.rhythm.length > 0;
+    n["quiz-rhythm-label"].hidden = !hasRhythm;
+    n["quiz-rhythm"].hidden = !hasRhythm;
+    n["quiz-rhythm"].replaceChildren();
+    if (hasRhythm) n["quiz-rhythm"].append(createProsodySymbolRow(item.rhythm,"prosody-quiz-rhythm"));
   }
   function renderStats() {
     const mode=getProsodyGameMode(state.mode);
@@ -755,6 +842,7 @@ function mountProsodyQuiz() {
       const correctGlossary=[...state.glossaryResults.values()].filter(result=>result.correct).length;
       accuracy=answered?Math.round(correctGlossary/answered*100):0;
     }
+    else if(mode.kind==="timed-choice"){total=state.timedRoundIds.length;answered=state.timedRoundIds.filter(id=>state.answers.has(id)).length;accuracy=answered?Math.round(state.timedRoundIds.filter(id=>state.answers.get(id)?.isCorrect).length/answered*100):0;}
     else if(mode.kind==="meter-identify"){
       total=PROSODY_METER_IDENTIFY_CHALLENGES.length;
       answered=state.meterAttemptedIds.size;
@@ -782,23 +870,31 @@ function mountProsodyQuiz() {
     panel.dataset.activeMode=state.mode;
     renderModes(); renderActivities(); renderLibrary(); renderSpecial();
     const kind=getProsodyGameMode(state.mode).kind;
-    if(kind==="choice"||kind==="true-false"){renderStages();renderNavigation();renderQuestion();}
+    if(kind==="choice"||kind==="true-false"||kind==="timed-choice"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
   }
-  function answer(value) {
+  function answer(value, timedOut = false) {
     const item = current();
     if (state.answers.has(item.id)) return;
-    const isCorrect = value === item.correct;
-    state.answers.set(item.id,{chosen:value,isCorrect}); state.explained.add(item.id);
-    if (isCorrect) { state.points += 10; rhythm(item.rhythm); } else beat("0");
+    if (getProsodyGameMode(state.mode).kind === "timed-choice") stopThinkingTimer();
+    const isCorrect = !timedOut && value === item.correct;
+    state.answers.set(item.id,{chosen:value,isCorrect,timedOut}); state.explained.add(item.id);
+    if (isCorrect) { state.points += 10; if (item.rhythm?.length) rhythm(item.rhythm); else beat("/"); }
+    else if (!timedOut) beat("0");
     render();
   }
 
   function activateMode(modeId) {
     if (!PROSODY_GAME_MODES.some(mode => mode.id === modeId) || modeId === state.mode) return;
+    stopThinkingTimer();
     state.mode = modeId;
     state.activeGameGroup = PROSODY_GAME_GROUPS.find(group => group.modes.includes(state.mode))?.id || null;
     state.stage = 0; state.answers.clear(); state.explained.clear(); state.points = 0;
+    state.timedRoundIds = [];
+    state.timedRemainingByQuestion.clear();
+    if (getProsodyGameMode(state.mode).kind === "timed-choice") {
+      state.timedRoundIds = [...createProsodyChangeChallengeRound()];
+    }
     state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds.clear();
     state.gameFeedback = ""; state.gameFeedbackTone = "neutral";
     state.classificationSelectedId = null; state.classificationDoneIds.clear(); state.classificationMistakes = 0;
@@ -1039,7 +1135,12 @@ function mountProsodyQuiz() {
     if (list[index + 1]) { state.id = list[index + 1].id; render(); }
   });
   n["quiz-show-explanation"].addEventListener("click",() => {
-    state.explained.add(state.id); rhythm(current().rhythm); render();
+    state.explained.add(state.id); if (current().rhythm?.length) rhythm(current().rhythm); render();
+  });
+  n["quiz-round-restart"].addEventListener("click",() => {
+    if (getProsodyGameMode(state.mode).kind !== "timed-choice") return;
+    beginTimedRound(state.timedRoundIds[0] ?? null);
+    render();
   });
   n["quiz-replay"].addEventListener("click",() => rhythm(current().rhythm));
   n["quiz-sound"].addEventListener("click",() => {
@@ -1049,6 +1150,8 @@ function mountProsodyQuiz() {
   });
   n["quiz-reset"].addEventListener("click",() => {
     if (!window.confirm("ستُمسح إجابات الجولة ونقاطها. هل تريد إعادة البدء؟")) return;
+    stopThinkingTimer();
+    state.timedRoundIds = []; state.timedRemainingByQuestion.clear();
     state.mode = "meter-identify"; state.activeGameGroup="meters"; state.stage = 0; state.id = 1; state.answers.clear(); state.explained.clear(); state.points = 0;
     state.glossaryFilter="all";state.glossarySearch="";state.glossarySelectedId="term-bayt";state.glossaryResults.clear();
     state.buildIndex = 0; state.buildPicked = []; state.buildMistakes = 0; state.buildCompleted = 0; state.buildDoneIds = new Set();
