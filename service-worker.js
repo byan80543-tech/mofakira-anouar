@@ -174,6 +174,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale',
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
+ './prosody/anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit',
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
