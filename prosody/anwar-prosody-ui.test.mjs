@@ -136,7 +136,7 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   }
   assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
-  assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
+  assert.ok(game.includes('modes:["meter-identify","meter-changes","jigsaw","matrix","dictionary"]'));
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
