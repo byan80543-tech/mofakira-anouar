@@ -410,13 +410,13 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     ],
     evidence: "باب المديد، الصفحة المطبوعة 106: عنوان «المحذوف العروض أبتر الضرب» والشاهد المذكور. النص الإلكتروني المستقل يؤيد الموضع؛ لم تكتمل بعد المقابلة البصرية للنسخة المصورة.",
     transcriptionEvidence: {
-      sourceUrl: "https://arabic-keyboard.info/books/ar/read-book/القسطاس-في-علم-العروض",
+      sourceUrl: qistas,
       sourceKind: "independent-full-text-transcription",
-      locator: { type: "printed-page", page: 106 },
+      locator: { type: "web-line-range", startLine: 132, endLine: 133 },
       scanUrl: "https://mc.dlib.nyu.edu/files/books/nyu_aco000260/nyu_aco000260_lo.pdf#page=122",
       scanVerified: false,
-      printedPageLocatorEstablished: true,
-      note: "أثبتت إحالة الصفحة المطبوعة من سياق الباب؛ تظل المطابقة البصرية للنسخة المصورة مطلوبة قبل إغلاق المراجعة."
+      printedPageLocatorEstablished: false,
+      note: "تفريغ النص المستقل يحدد الشاهد؛ إحالة الصفحة المطبوعة 106 مسجلة في locator الرئيسي، لكن المقابلة البصرية للنسخة المصورة لم تكتمل."
     },
     reviewStatus: "source-attested-pending-scan-cross-check",
     runtimeEligible: false
