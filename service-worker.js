@@ -142,6 +142,7 @@
 /* v604 rebuilds the offline shell after the explicit Kamil meter-key guard to their answer frame without changing other meters. */
 /* v596 refreshes the offline shell after the jigsaw foot-label grouping and bank guidance update. */
 /* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
+/* v640 adds the independent prosody clock and refreshes the offline shell after the game-controller changes. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
