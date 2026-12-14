@@ -134,7 +134,7 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   for (const group of ["letters", "feet", "meters", "verses", "assessment"]) {
     assert.ok(game.includes('id:"' + group + '"'), "missing learning station " + group);
   }
-  assert.ok(game.includes('modes:["foundation","structures"]'));
+  assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
   assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
   assert.ok(game.includes('modes:["verse-grid"]'));
