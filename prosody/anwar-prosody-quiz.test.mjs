@@ -38,14 +38,14 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
 });
 
 test("بنك التحدي السريع يغطي الزحافات والعلل وأسماءها الأساسية", () => {
-  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,44);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,49);
   assert.equal(PROSODY_CHANGE_CHALLENGE_SECONDS,33);
   assert.equal(PROSODY_CHANGE_CHALLENGE_ROUND_SIZE,6);
   const requiredTerms = [
     "الإضمار","الخبن","الطي","الوقص","العصب","القبض","الكف","العقل",
     "الخبل","الخزل","الشكل","النقص","التذييل","الترفيل","التسبيغ",
     "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف","الكسف",
-    "التشعيث","الخرم","الثلم","الثرم",
+    "التشعيث","الخرم","الثلم","الثرم","القطف","الأعضب","الأقصم","الأجم","الأعقص","الكشف والكسف",
     "السبب الخفيف","السبب الثقيل","الوتد المجموع","الوتد المفروق","الفاصلة الصغرى","الفاصلة الكبرى"
   ];
   for (const term of requiredTerms) {
@@ -89,7 +89,7 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:44},(_,i)=>i+1));
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:49},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structure-classify").questionIds,[]);
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[]);
   assert.equal(getProsodyGameMode("structures").kind,"timed-choice");
