@@ -7,12 +7,14 @@ import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js";
+import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, PROSODY_CHANGE_CHALLENGE_ROUND_SIZE, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js";
 
-test("أربع مراحل ثابتة وعشرون سؤالًا بالترتيب", () => {
-  assert.equal(PROSODY_QUIZ_STAGES.length,4);
+test("المراحل الأساسية تبقى عشرين سؤالًا، ويضاف باب مستقل للزحافات والعلل", () => {
+  assert.equal(PROSODY_QUIZ_STAGES.length,5);
   assert.equal(PROSODY_QUIZ_QUESTIONS.length,20);
   assert.deepEqual(PROSODY_QUIZ_QUESTIONS.map(item => item.id),Array.from({length:20},(_,i)=>i+1));
-  for (const stage of PROSODY_QUIZ_STAGES) assert.equal(getProsodyQuizQuestions(stage.id).length,5);
+  for (const stage of PROSODY_QUIZ_STAGES.filter(item=>item.id<=4)) assert.equal(getProsodyQuizQuestions(stage.id).length,5);
+  assert.equal(getProsodyQuizQuestions(5).length,0);
   assert.equal(getProsodyQuizQuestions(0).length,20);
 });
 test("لكل سؤال إجابة صحيحة وخيارات ونمط صوتي صالح", () => {
@@ -35,14 +37,63 @@ test("الفاصلة الكبرى أربعة متحركات يليها ساكن"
   assert.deepEqual(PROSODY_QUIZ_QUESTIONS[14].rhythm,["/","/","/","/","0"]);
 });
 
+test("بنك التحدي السريع يغطي الزحافات والعلل وأسماءها الأساسية", () => {
+  assert.equal(PROSODY_CHANGE_CHALLENGE_QUESTIONS.length,65);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_SECONDS,33);
+  assert.equal(PROSODY_CHANGE_CHALLENGE_ROUND_SIZE,6);
+  const requiredTerms = [
+    "الإضمار","الخبن","الطي","الوقص","العصب","القبض","الكف","العقل",
+    "الخبل","الخزل","الشكل","النقص","التذييل","الترفيل","التسبيغ",
+    "الحذف","القطع","القصر","البتر","الحذذ","الصلم","الوقف",
+    "التشعيث","الخرم","الثلم","الثرم","القطف","الأعضب","الأقصم","الأجم","الأعقص","الكشف والكسف","الأخرم","الأشتر","الأخرب","المكبول","المذال المخبون","المذال المطوي","المذال المخبول","الخبن في مفعولات","الزحاف والعلة","مجرى الزحاف والعلة","الخزم","الإذالة","القطف والقصر","الخبن والحذف",
+    "السبب الخفيف","السبب الثقيل","الوتد المجموع","الوتد المفروق","الفاصلة الصغرى","الفاصلة الكبرى"
+  ];
+  for (const term of requiredTerms) {
+    assert.ok(PROSODY_CHANGE_CHALLENGE_QUESTIONS.some(item=>item.term===term), "المصطلح موجود في البنك: "+term);
+  }
+  for (const item of PROSODY_CHANGE_CHALLENGE_QUESTIONS) {
+    assert.ok(item.prompt && item.explanation && item.stimulus && item.locator);
+    assert.ok(item.options.some(option=>option.value===item.correct), "الإجابة الصحيحة موجودة: "+item.id);
+    assert.equal(new Set(item.options.map(option=>option.value)).size,item.options.length);
+    assert.ok(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق"].includes(item.topicGroup));
+    assert.ok(["mizan-al-dhahab","ahda-sabil","ilm-al-arud-wa-alqafiya","musiqat-al-shiir","fann-al-taqti-al-shiri","al-kafi-fi-al-arud-wa-alqawafi","al-qistas-fi-ilm-al-arud"].includes(item.bookId));
+  }
+});
+
+test("كل جولة سريعة من ستة أسئلة تمثل مجموعات التغييرات الرئيسية بلا تكرار", () => {
+  const round = createProsodyChangeChallengeRound(()=>0.37);
+  assert.equal(round.length,6);
+  assert.equal(new Set(round).size,6);
+  const selected = round.map(id=>PROSODY_CHANGE_CHALLENGE_QUESTIONS.find(item=>item.id===id));
+  assert.deepEqual(new Set(selected.map(item=>item.topicGroup)),new Set(["بنية","مفرد","مزدوج","زيادة","نقص","تطبيق"]));
+  const next = createProsodyChangeChallengeRound(()=>0.37,round[0]);
+  assert.notEqual(next[0],round[0]);
+});
+
+test("شريط التفكير والمؤقت محصوران في تحدي التغييرات ولا يبدلان سلوك ميزان العروض", async () => {
+  const source = await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
+  const html = await readFile(new URL("index.html",import.meta.url),"utf8");
+  assert.match(source,/PROSODY_CHANGE_CHALLENGE_SECONDS/u);
+  assert.match(source,/window\.setInterval\(tick, 200\)/u);
+  assert.match(source,/answer\(null, true\)/u);
+  assert.match(source,/kind === "timed-choice"/u);
+  assert.match(source,/quiz-round-restart/u);
+  assert.match(html,/id="quiz-timer"/u);
+  assert.match(html,/id="quiz-timer-fill"/u);
+  assert.match(html,/id="quiz-round-restart"/u);
+  assert.match(html,/aria-valuemax="33"/u);
+});
+
 test("أقسام اللعبة متمايزة وتغطي الأسئلة التأسيسية كلها دون فجوات", () => {
-  assert.equal(PROSODY_GAME_MODES.length,11);
+  assert.equal(PROSODY_GAME_MODES.length,12);
   const ids = PROSODY_GAME_MODES.find(mode => mode.id === "comprehensive").questionIds;
   assert.deepEqual(ids,Array.from({length:20},(_,i)=>i+1));
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "foundation").questionIds,[1,2,3,4,5]);
-  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,[]);
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structures").questionIds,Array.from({length:65},(_,i)=>i+1));
+  assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "structure-classify").questionIds,[]);
   assert.deepEqual(PROSODY_GAME_MODES.find(mode => mode.id === "feet").questionIds,[]);
-  assert.equal(getProsodyGameMode("structures").kind,"classify");
+  assert.equal(getProsodyGameMode("structures").kind,"timed-choice");
+  assert.equal(getProsodyGameMode("structure-classify").kind,"classify");
   assert.equal(getProsodyGameMode("feet").kind,"match");
   assert.equal(getProsodyGameMode("true-false").kind,"true-false");
   assert.deepEqual(getProsodyGameMode("true-false").questionIds,[1,2,3,4,5,6,7,8,9,10]);
@@ -53,13 +104,13 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("matrix").kind,"matrix");
   assert.deepEqual(getProsodyGameMode("matrix").questionIds,[]);
 });
-test("تجميع الألعاب يعرض الأنماط الإحدى عشرة مرة واحدة ويحافظ على استقلالها", () => {
+test("تجميع الألعاب يعرض الأنماط الاثني عشر مرة واحدة ويحافظ على استقلالها", () => {
   assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.id), ["letters","feet","meters","verses","assessment"]);
   const groupedModes = PROSODY_GAME_GROUPS.flatMap(group => group.modes);
-  assert.equal(groupedModes.length, 11);
-  assert.equal(new Set(groupedModes).size, 11);
+  assert.equal(groupedModes.length, 12);
+  assert.equal(new Set(groupedModes).size, 12);
   assert.deepEqual([...groupedModes].sort(), PROSODY_GAME_MODES.map(mode => mode.id).sort());
-  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [2,2,4,1,2]);
+  assert.deepEqual(PROSODY_GAME_GROUPS.map(group => group.modes.length), [3,2,4,1,2]);
 });
 
 test("المعجم التطبيقي يضم المصطلحات والتفعيلات والبحور مع أسئلة قصيرة", () => {
@@ -166,7 +217,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261213-kamil-auto-fit/u);
+  assert.match(html, /20261214-timed-zihaf-challenge/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -188,7 +239,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261213-kamil-auto-fit/u);
+  assert.match(html, /20261214-timed-zihaf-challenge/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
@@ -357,7 +408,7 @@ test("كل مختبر جديد يستخدم مكونه التفاعلي المس
   assert.match(source,/if\(kind==="classify"\) renderClassification\(\)/u);
   assert.match(source,/if\(kind==="match"\) renderMatching\(\)/u);
   assert.match(source,/for\(const item of \[\.\.\.challenges\]\.reverse\(\)\)/u);
-  assert.match(source,/const isCorrect = value === item\.correct/u);
+  assert.match(source,/const isCorrect = !timedOut && value === item\.correct/u);
   assert.doesNotMatch(source,/item\.id % 2/u);
 });
 

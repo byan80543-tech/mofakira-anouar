@@ -134,7 +134,7 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   for (const group of ["letters", "feet", "meters", "verses", "assessment"]) {
     assert.ok(game.includes('id:"' + group + '"'), "missing learning station " + group);
   }
-  assert.ok(game.includes('modes:["foundation","structures"]'));
+  assert.ok(game.includes('modes:["foundation","structures","structure-classify"]'));
   assert.ok(game.includes('modes:["feet","composition"]'));
   assert.ok(game.includes('modes:["meter-identify","jigsaw","matrix","dictionary"]'));
   assert.ok(game.includes('modes:["verse-grid"]'));
@@ -440,7 +440,9 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261213-meter-challenge-pattern-fit'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261214-timed-zihaf-challenge'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-glossary.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-game-atlas.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-jigsaw.js'"));
