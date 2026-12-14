@@ -40,6 +40,9 @@ test("every game challenge is licensed by the exact scanner meter/form/foot/loca
     const form = METER_CATALOG.find(item => item.key === challenge.formKey);
     assert.ok(form, `missing catalog form: ${challenge.formKey}`);
     assert.equal(form.feet[challenge.footPosition - 1], challenge.footKey);
+    assert.deepEqual(challenge.meterFeet.map(item => item.footKey), form.feet);
+    assert.deepEqual(challenge.meterFeet.map(item => item.pattern),
+      form.feet.map(key => FOOT_CATALOG[key].pattern));
     assert.equal(FOOT_CATALOG[challenge.footKey].pattern, challenge.basePattern);
     assert.ok(["hashw", "arud", "darb"].includes(challenge.location));
     assert.ok(challenge.sourceIds.length > 0);
