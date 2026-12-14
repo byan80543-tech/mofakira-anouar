@@ -397,10 +397,9 @@ export function getProsodyNetworkRelations(networkId, targetId) {
   const groups = [];
 
   if (networkId === "meters") {
-    const feet = sourceItem.footKeys.map((footKey, position) => {
-      const foot = footItemsById.get(footKey);
-      return relationTarget("feet", footKey, "الموضع " + (position + 1).toLocaleString("ar") + " في التسلسل الأساس.");
-    });
+    const feet = sourceItem.footKeys.map((footKey, position) =>
+      relationTarget("feet", footKey, "الموضع " + (position + 1).toLocaleString("ar") + " في التسلسل الأساس.")
+    );
     groups.push(relationGroup(
       "meter-feet",
       "تفعيلات البحر بالترتيب",
