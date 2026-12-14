@@ -4,7 +4,7 @@ import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROS
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
-import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-44q";
+import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-49q";
 
 export const PROSODY_QUIZ_STAGES = Object.freeze([
   { id: 1, label: "المرحلة ١ (١–٥)", title: "الحركة والسكون" },
@@ -765,8 +765,11 @@ function mountProsodyQuiz() {
       const button = make("button","prosody-quiz-stage" + (state.stage === stage.id ? " is-active" : ""));
       button.type = "button"; button.dataset.stage = String(stage.id);
       const first=items[0].id,last=items[items.length-1].id;
+      const stageSummary = mode.kind === "timed-choice"
+        ? "جولة سريعة · ٦ أسئلة"
+        : "الأسئلة "+first.toLocaleString("ar")+"–"+last.toLocaleString("ar");
       button.append(make("small","",stage.label),make("strong","",stage.title),
-        make("span","","الأسئلة "+first.toLocaleString("ar")+"–"+last.toLocaleString("ar")));
+        make("span","",stageSummary));
       n["quiz-stages"].append(button);
     }
   }
@@ -780,9 +783,10 @@ function mountProsodyQuiz() {
       let cls = "prosody-quiz-pill";
       if (item.id === qNow.id) cls += " is-current";
       else if (answer) cls += answer.isCorrect ? " is-correct" : " is-wrong";
-      const pill = make("button",cls,String(item.id).replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]));
+      const displayNumber = getProsodyGameMode(state.mode).kind === "timed-choice" ? list.indexOf(item) + 1 : item.id;
+      const pill = make("button",cls,String(displayNumber).replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]));
       pill.type = "button"; pill.dataset.question = String(item.id);
-      pill.setAttribute("aria-label","السؤال " + item.id);
+      pill.setAttribute("aria-label","السؤال " + displayNumber);
       pill.setAttribute("aria-current",item.id === qNow.id ? "step" : "false");
       n["quiz-pills"].append(pill);
     }
