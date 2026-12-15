@@ -95,7 +95,9 @@ assert.match(appJs, /function toggleReadingBookmark/);
 assert.match(appJs, /function adjustReaderFont/);
 assert.match(css, /\.paper-pages/);
 assert.match(css, /\.paper-page--overflow/);
-assert.match(css, /--reader-font-size/);
+assert.match(css, /data-font-size/);
+assert.match(appJs, /dataset\.fontSize/);
+assert.doesNotMatch(appJs, /\.style\./, "reader controls avoid inline style injection under the strict content policy");
 
 assert.match(html, /id="openedContent"/);
 assert.match(html, /id="ownerSecret"/);
