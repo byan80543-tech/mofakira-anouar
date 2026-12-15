@@ -697,8 +697,6 @@ function prepareMeterDisplayAnalysis(analysis, meterKey = null) {
 
 function renderScansion(container, analysis, matched, criticalReview, side) {
   if (!analysis?.pattern) return;
-  const line = element("div", "scansion");
-  line.dir = "rtl";
   const symbols = [...analysis.pattern];
   const confirmedBreak = criticalReview?.status === "confirmed-break";
   const errorIndexes = new Set();
@@ -725,6 +723,32 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
   symbolLine.style.setProperty("--prosody-symbol-count", String(symbolLine.childElementCount || 1));
   container.append(symbolLine);
 
+  // Align each written grapheme under the exact symbol span produced by the
+  // phonetic trace. Shadda and other multi-unit letters remain grouped.
+  const letterMap = buildLetterScansion(analysis);
+  const letterTokens = (letterMap.words || []).flatMap(word => word.tokens || [])
+    .filter(token => token.state !== "silent" && /^[01]+$/u.test(String(token.bits || "")));
+  const mappedPattern = letterTokens.map(token => token.bits).join("");
+  if (mappedPattern === symbols.join("")) {
+    const letterLine = element("div", "scansion-letters");
+    letterLine.dir = "rtl";
+    letterLine.style.setProperty("--prosody-symbol-count", String(symbols.length || 1));
+    let tokenStart = 0;
+    for (const token of letterTokens) {
+      const bits = String(token.bits);
+      const tokenNode = element("span", "scansion-letter");
+      tokenNode.style.gridColumn = "span " + bits.length;
+      tokenNode.textContent = token.text || token.letter || "";
+      tokenNode.title = token.note || "الحرف المقابل لهذا الموضع العروضي";
+      if ([...errorIndexes].some(index => index >= tokenStart && index < tokenStart + bits.length)) {
+        tokenNode.classList.add("is-error");
+      }
+      letterLine.append(tokenNode);
+      tokenStart += bits.length;
+    }
+    container.append(letterLine);
+  }
+
   if (confirmedBreak && brokenWordIndexes.size) {
     const words = analysis.words || (analysis.normalized || "").split(/\s+/u);
     const wordLine = element("div", "scansion-words");
@@ -734,7 +758,6 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
     container.append(wordLine);
   }
 }
-
 
 function renderWitness(container, analysis) {
   const candidate = analysis.candidates?.length === 1 ? analysis.candidates[0] : null;
