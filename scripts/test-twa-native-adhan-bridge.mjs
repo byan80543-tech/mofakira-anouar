@@ -79,7 +79,7 @@ assert.equal(fakeWindow.AnwarAdhanBridge.postMessage({ type: 'TEST' }), true,
   'the page can send a bounded message through the verified port');
 assert.equal(JSON.parse(nativePortMessages[1]).type, 'TEST');
 
-const encryptedDocumentSample = 'A'.repeat(125_000);
+const encryptedDocumentSample = 'A'.repeat(180_000);
 assert.equal(fakeWindow.AnwarAdhanBridge.postMessage({
   type: 'ANOUARX_IMPORT',
   version: 1,
