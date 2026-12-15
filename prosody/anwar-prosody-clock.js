@@ -545,21 +545,18 @@ export function mountProsodyClock(root) {
     for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
     return element;
   };
-  const upperArc = svgElement("path", { id: "anwar-prosody-seal-upper", d: "M 13 50 A 37 37 0 0 1 87 50", fill: "none" });
-  const lowerArc = svgElement("path", { id: "anwar-prosody-seal-lower", d: "M 87 50 A 37 37 0 0 1 13 50", fill: "none" });
+  const upperArc = svgElement("path", { id: "anwar-prosody-seal-upper", d: "M 13 50 A 37 37 0 0 0 87 50", fill: "none" });
   sealSvg.append(
     svgElement("circle", { cx: "50", cy: "50", r: "47", class: "seal-outer" }),
     svgElement("circle", { cx: "50", cy: "50", r: "42.5", class: "seal-inner" }),
-    upperArc, lowerArc
+    upperArc
   );
   const upperText = svgElement("text", { class: "seal-lettering", "font-size": "8.3", "text-anchor": "middle", direction: "rtl" });
   const upperTextPath = svgElement("textPath", { href: "#anwar-prosody-seal-upper", startOffset: "50%", "text-anchor": "middle" });
   upperTextPath.textContent = "أنوار أومليلي";
   upperText.append(upperTextPath);
-  const lowerText = svgElement("text", { class: "seal-lettering", "font-size": "7.1", "text-anchor": "middle", direction: "rtl" });
-  const lowerTextPath = svgElement("textPath", { href: "#anwar-prosody-seal-lower", startOffset: "50%", "text-anchor": "middle" });
-  lowerTextPath.textContent = "الحسيمة · المغرب";
-  lowerText.append(lowerTextPath);
+  const lowerText = svgElement("text", { x: "50", y: "82", class: "seal-lettering", "font-size": "7.1", "text-anchor": "middle", direction: "rtl" });
+  lowerText.textContent = "الحسيمة · المغرب";
   const flagDisc = svgElement("circle", { cx: "50", cy: "50", r: "16.5", class: "seal-flag-disc" });
   const moroccanStar = svgElement("path", { d: "M 50 35 L 59 62 L 36 45 L 64 45 L 41 62 Z", class: "seal-flag-star" });
   sealSvg.append(flagDisc, moroccanStar, upperText, lowerText);
