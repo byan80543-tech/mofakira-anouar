@@ -71,10 +71,14 @@ test("كل تفعيلة تنتهي عند حدها ثم تبدأ التالية 
 });
 
 test("اكتمال البحر الأخير يعيد المسار إلى أوله بسلاسة", () => {
-  const lastIndex = PROSODY_CLOCK_SEQUENCE.length - 1;
-  assert.equal(advanceProsodyClockIndex(lastIndex), PROSODY_CLOCK_SEQUENCE.length);
-  assert.equal(getProsodyClockStation(PROSODY_CLOCK_CYCLE.length - 1).meterKey,
-    PROSODY_CLOCK_SEQUENCE[PROSODY_CLOCK_CYCLE.length - 1]?.meterKey);
+  const lastSourceIndex = PROSODY_CLOCK_SEQUENCE.length - 1;
+  const nextAfterLastBahr = advanceProsodyClockIndex(lastSourceIndex);
+  assert.equal(getProsodyClockStation(nextAfterLastBahr).id, PROSODY_CLOCK_SEQUENCE[0].id);
+  const lastCycleTick = getProsodyClockStation(PROSODY_CLOCK_CYCLE.length - 1);
+  const expectedCycleTail = PROSODY_CLOCK_SEQUENCE[
+    (PROSODY_CLOCK_CYCLE.length - 1) % PROSODY_CLOCK_SEQUENCE.length
+  ];
+  assert.equal(lastCycleTick.id, expectedCycleTail.id);
   assert.equal(advanceProsodyClockIndex(PROSODY_CLOCK_CYCLE.length - 1), 0);
 });
 
