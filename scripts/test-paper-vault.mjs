@@ -22,7 +22,7 @@ assert.ok(html.includes('id="anouarxExportBtn"'),'the writing toolbar has one An
 assert.ok(!html.includes('anwarPaperVaultBtn')&&!html.includes('anwarPaperVaultDialog'),'the old paper-vault entry and dialog are removed from the interface');
 assert.ok(!html.includes('paper-vault.js')&&!html.includes('paper-vault.css'),'the old paper-vault UI assets are no longer loaded');
 assert.ok(html.includes('href="./anwarx-export.css?v=20261213-3"'),'the new export style is cache-versioned');
-assert.ok(html.includes('src="./anwarx-export.js?v=20261213-5"'),'the new export controller is cache-versioned');
+assert.ok(html.includes('src="./anwarx-export.js?v=20261215-7"'),'the new export controller is cache-versioned');
 assert.ok(html.includes('تنزيل جميع الأعمال في ملف AnouarX واحد (.anouarx)'),'the toolbar button identifies the AnouarX format');
 assert.ok(css.includes('#anouarxExportBtn')&&css.includes('@media(max-width:800px)'),'the replacement button is sized for mobile');
 assert.ok(appCore.includes('globalThis.AnwarVaultDocumentExport'),'the core exposes a narrow encrypted-document export function');
@@ -54,7 +54,7 @@ assert.ok(exporter.includes('function downloadDocument(payload,envelope,document
 for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/indexedDB/i,/navigator\.sendBeacon/]){
  assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
 }
-assert.ok(worker.includes("'./anwarx-export.js?v=20261213-5'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
+assert.ok(worker.includes("'./anwarx-export.js?v=20261215-7'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
 assert.ok(worker.includes('anwar-shell-2026-12-15-v670'),'the offline shell cache is refreshed for the prosodic clock teaching guide');
 assert.ok(freshness.includes("'anwarx-export.js'")&&freshness.includes("'anwarx-export.css'"),'asset freshness checks cover the replacement assets');
 
