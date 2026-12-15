@@ -378,6 +378,7 @@
   function suspend() {
     items = [];
     stats = { count: 0, favorites: 0, totalBytes: 0, maxBytes: 0 };
+    currentItemId = "";
     $("libraryGrid").replaceChildren();
     $("libraryGrid").hidden = true;
     $("libraryEmptyState").hidden = true;
@@ -386,6 +387,19 @@
     $("libraryStorage").textContent = "—";
     $("libraryResultCount").textContent = "";
     $("librarySearch").value = "";
+    $("libraryFilter").replaceChildren();
+    [["all", "كل الأعمال"], ["favorites", "المفضلة"], ["recent", "قُرئت مؤخرًا"]]
+      .forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        $("libraryFilter").appendChild(option);
+      });
+    $("libraryEditTitle").value = "";
+    $("libraryEditTags").value = "";
+    $("libraryCustomCategory").value = "";
+    $("libraryEditFavorite").checked = false;
+    $("libraryCustomCategoryWrap").hidden = true;
     editingItemId = "";
     $("libraryEditOverlay").hidden = true;
   }
