@@ -168,16 +168,21 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
 
 
 
-test("ساعة أنوار تعرض توقيع ملكية شفافًا مطابقًا لبيان حقوق المفكرة", async () => {
+test("ساعة أنوار تعرض ختم ملكية دائريًا شفافًا باسم صاحبها ومدينته وراية المغرب", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
   assert.match(source, /data-rights-holder", "Anouar Oumlili"/u);
   assert.match(source, /data-rights-location", "Al Hoceima, Morocco"/u);
-  assert.match(source, /© أنوار أومليلي · الحسيمة، المملكة المغربية/u);
-  assert.match(source, /prosody-clock-watermark/u);
-  assert.match(source, /aria-label", "حقوق ساعة أنوار العروض محفوظة لأنوار أومليلي، الحسيمة، المملكة المغربية"/u);
-  assert.match(source, /\.prosody-clock-watermark\{[^}]*opacity:/u);
-  assert.match(source, /\.prosody-clock-watermark\{[^}]*pointer-events:none/u);
+  assert.match(source, /prosody-clock-rights-seal/u);
+  assert.match(source, /ختم حقوق ساعة أنوار العروض: أنوار أومليلي، الحسيمة، المملكة المغربية، مع راية المغرب/u);
+  assert.match(source, /أنوار أومليلي/u);
+  assert.match(source, /الحسيمة · المغرب/u);
+  assert.match(source, /seal-flag-disc/u);
+  assert.match(source, /seal-flag-star/u);
+  assert.match(source, /0 98 51 13 16 L 59 62/u);
+  assert.match(source, /opacity:\.68/u);
+  assert.match(source, /pointer-events:none/u);
+  assert.doesNotMatch(source, /prosody-clock-watermark/u);
 });
 
 test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
