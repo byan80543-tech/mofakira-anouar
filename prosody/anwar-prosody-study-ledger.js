@@ -790,7 +790,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     runtimeEligible: false
   },
   {
-    id: "ateeq-wafir-tam-and-majzu-cadences-p54-55",
+    id: "ateeq-wafir-tam-and-majzu-cadences-p55-57",
     bookId: "ilm-al-arud-wa-alqafiya",
     locator: { type: "printed-pages", from: 55, to: 57, section: "البحر الرابع: الوافر" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
@@ -803,7 +803,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
       majzu: { arud: ["صحيحة", "معصوبة"], darb: ["صحيح", "معصوب"] }
     },
     sourceUrls: ["https://turath.io/book/11298?page=54"],
-    evidence: "البحر الرابع: الوافر، ص55–57؛ يشرح وزن التام والقطف، ثم مجزوء الوافر وعروضه وضربه والعصب، مع أمثلة الصحيح والمعصوب."
+    evidence: "البحر الرابع: الوافر، ص55–57؛ يشرح وزن التام والقطف، ثم مجزوء الوافر وعروضه وضربه والعصب، مع أمثلة الصحيح والمعصوب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
