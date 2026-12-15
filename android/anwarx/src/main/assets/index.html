@@ -57,6 +57,7 @@
         <span class="viewer-file-label">ANOUARX · DOCUMENT</span>
         <div class="toolbar-actions">
           <button id="contentsButton" class="tool-button" type="button" aria-expanded="false">الفهرس</button>
+          <button id="pageJumpButton" class="tool-button" type="button" aria-expanded="false">صفحة</button>
           <button id="searchToggleButton" class="tool-button" type="button" aria-expanded="false">بحث</button>
           <button id="bookmarkButton" class="tool-button" type="button" aria-expanded="false">إشارة</button>
           <button id="decreaseFontButton" class="tool-button font-tool" type="button" aria-label="تصغير الخط">A−</button>
@@ -71,6 +72,16 @@
           <h3>فهرس العمل</h3>
           <p id="contentsEmpty" class="tool-empty" hidden>لا توجد عناوين داخل هذا العمل.</p>
           <nav id="contentsList" class="contents-list" aria-label="عناوين المستند"></nav>
+        </section>
+        <section id="pageJumpPanel" class="reader-tool-panel" hidden>
+          <form id="pageJumpForm" class="search-form">
+            <label for="pageJumpInput">الانتقال إلى صفحة محددة</label>
+            <div class="search-input-row">
+              <input id="pageJumpInput" type="number" min="1" max="1" inputmode="numeric" required>
+              <button class="quiet-button" type="submit">انتقال</button>
+            </div>
+          </form>
+          <p id="pageJumpStatus" class="tool-empty" aria-live="polite">أدخل رقم الصفحة للانتقال إليها مباشرة.</p>
         </section>
         <section id="searchPanel" class="reader-tool-panel" hidden>
           <form id="searchForm" class="search-form">
