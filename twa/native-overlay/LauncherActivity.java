@@ -16,7 +16,11 @@ import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
 
+import com.anwar.anwarx.AnouarXLibraryStore;
+
 import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
 
 public final class LauncherActivity extends Activity {
     private static final String TAG = "AnwarTwaBridge";
@@ -25,6 +29,17 @@ public final class LauncherActivity extends Activity {
     private static final Uri SITE_ORIGIN =
             Uri.parse("https://mofakira-anouar.pages.dev");
     private static final int ADHAN_REQUEST_NOTIFICATION_ID = 7411;
+    private static final int MAX_SINGLE_WEB_MESSAGE_CHARS = 150_000;
+    private static final int MAX_ANOUARX_DOCUMENT_BYTES = 12 * 1024 * 1024;
+    private static final int MAX_ANOUARX_TRANSFER_CHARS = 12 * 1024 * 1024 + 32_768;
+    private static final int MAX_ANOUARX_TRANSFER_CHUNKS = 160;
+
+    private String pendingAnouarXRequestId;
+    private String pendingAnouarXFileName;
+    private StringBuilder pendingAnouarXDocument;
+    private int pendingAnouarXExpectedLength;
+    private int pendingAnouarXExpectedChunks;
+    private int pendingAnouarXNextChunk;
 
     private CustomTabsClient client;
     private CustomTabsSession session;
@@ -154,10 +169,28 @@ public final class LauncherActivity extends Activity {
     }
 
     private void handleWebMessage(String raw) {
-        if (raw == null || raw.length() > 150_000 || !channelReady) return;
+        if (raw == null || raw.length() > MAX_SINGLE_WEB_MESSAGE_CHARS || !channelReady) return;
         try {
             JSONObject payload = new JSONObject(raw);
             String command = payload.optString("type", "");
+            if ("ANOUARX_IMPORT".equals(command)) {
+                completeAnouarXImport(payload.optString("requestId"),
+                        payload.optString("fileName"),
+                        payload.optString("document"));
+                return;
+            }
+            if ("ANOUARX_IMPORT_BEGIN".equals(command)) {
+                beginAnouarXTransfer(payload);
+                return;
+            }
+            if ("ANOUARX_IMPORT_CHUNK".equals(command)) {
+                appendAnouarXTransferChunk(payload);
+                return;
+            }
+            if ("ANOUARX_IMPORT_END".equals(command)) {
+                finishAnouarXTransfer(payload.optString("requestId"));
+                return;
+            }
             if ("ANWAR_ADHAN_TEST".equals(command)) {
                 Intent test = new Intent(this, AdhanPlaybackService.class)
                         .setAction(AdhanPlaybackService.ACTION_PLAY)
@@ -206,9 +239,143 @@ public final class LauncherActivity extends Activity {
                 sendStatus("حُفظت الإعدادات. اضغط زر تفعيل الأذان بالخلفية لمنح إذن المنبهات والتذكيرات.", "pending");
             }
         } catch (Exception error) {
-            Log.e(TAG, "Rejected malformed prayer settings from the TWA page.", error);
-            sendStatus("لم تُقبل بيانات مواقيت الصلاة؛ أعد تحديث المفكرة.", "error");
+            Log.e(TAG, "Rejected malformed native TWA message.", error);
+            sendStatus("لم تُقبل الرسالة؛ أعد تحديث المفكرة.", "error");
         }
+    }
+
+    private void beginAnouarXTransfer(JSONObject payload) {
+        String requestId = payload.optString("requestId").trim();
+        String fileName = payload.optString("fileName").trim();
+        int totalLength = payload.optInt("totalLength", -1);
+        int totalChunks = payload.optInt("totalChunks", -1);
+        if (requestId.isEmpty() || requestId.length() > 80
+                || totalLength < 1 || totalLength > MAX_ANOUARX_TRANSFER_CHARS
+                || totalChunks < 1 || totalChunks > MAX_ANOUARX_TRANSFER_CHUNKS
+                || fileName.length() > 240) {
+            clearPendingAnouarXTransfer();
+            sendAnouarXResult(requestId, "error", "بيانات تسليم وثيقة AnouarX غير صالحة.", "");
+            return;
+        }
+        pendingAnouarXRequestId = requestId;
+        pendingAnouarXFileName = fileName.isEmpty() ? "AnouarX.anouarx" : fileName;
+        pendingAnouarXExpectedLength = totalLength;
+        pendingAnouarXExpectedChunks = totalChunks;
+        pendingAnouarXNextChunk = 0;
+        pendingAnouarXDocument = new StringBuilder(Math.min(totalLength, 256_000));
+    }
+
+    private void appendAnouarXTransferChunk(JSONObject payload) {
+        String requestId = payload.optString("requestId");
+        int index = payload.optInt("index", -1);
+        String chunk = payload.optString("data");
+        if (pendingAnouarXDocument == null
+                || !requestId.equals(pendingAnouarXRequestId)
+                || index != pendingAnouarXNextChunk
+                || index >= pendingAnouarXExpectedChunks
+                || chunk.isEmpty()
+                || chunk.length() > 110_000
+                || pendingAnouarXDocument.length() + chunk.length() > pendingAnouarXExpectedLength) {
+            clearPendingAnouarXTransfer();
+            sendAnouarXResult(requestId, "error", "تعذّر تجميع أجزاء وثيقة AnouarX؛ أعد التصدير.", "");
+            return;
+        }
+        pendingAnouarXDocument.append(chunk);
+        pendingAnouarXNextChunk++;
+    }
+
+    private void finishAnouarXTransfer(String requestId) {
+        if (pendingAnouarXDocument == null
+                || !requestId.equals(pendingAnouarXRequestId)
+                || pendingAnouarXNextChunk != pendingAnouarXExpectedChunks
+                || pendingAnouarXDocument.length() != pendingAnouarXExpectedLength) {
+            clearPendingAnouarXTransfer();
+            sendAnouarXResult(requestId, "error", "وصلت أجزاء وثيقة AnouarX ناقصة؛ أعد التصدير.", "");
+            return;
+        }
+        String document = pendingAnouarXDocument.toString();
+        String fileName = pendingAnouarXFileName;
+        clearPendingAnouarXTransfer();
+        completeAnouarXImport(requestId, fileName, document);
+    }
+
+    private void clearPendingAnouarXTransfer() {
+        pendingAnouarXRequestId = null;
+        pendingAnouarXFileName = null;
+        if (pendingAnouarXDocument != null) {
+            for (int i = 0; i < pendingAnouarXDocument.length(); i++) {
+                pendingAnouarXDocument.setCharAt(i, '\\0');
+            }
+            pendingAnouarXDocument = null;
+        }
+        pendingAnouarXExpectedLength = 0;
+        pendingAnouarXExpectedChunks = 0;
+        pendingAnouarXNextChunk = 0;
+    }
+
+    private void completeAnouarXImport(String requestId, String fileName, String documentJson) {
+        if (requestId == null || requestId.isEmpty() || requestId.length() > 80
+                || documentJson == null || documentJson.isEmpty()
+                || documentJson.length() > MAX_ANOUARX_TRANSFER_CHARS) {
+            sendAnouarXResult(requestId, "error", "بيانات وثيقة AnouarX غير مكتملة.", "");
+            return;
+        }
+        final byte[] encryptedBytes = documentJson.getBytes(StandardCharsets.UTF_8);
+        if (encryptedBytes.length == 0 || encryptedBytes.length > MAX_ANOUARX_DOCUMENT_BYTES) {
+            java.util.Arrays.fill(encryptedBytes, (byte) 0);
+            sendAnouarXResult(requestId, "error", "تجاوزت الوثيقة حد AnouarX المسموح.", "");
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                JSONObject result = new AnouarXLibraryStore(this)
+                        .importDocument(encryptedBytes, fileName);
+                String itemId = result.getString("id");
+                boolean repaired = result.optBoolean("repaired", false);
+                boolean duplicate = result.optBoolean("duplicate", false);
+                runOnUiThread(() -> {
+                    sendAnouarXResult(
+                            requestId,
+                            "success",
+                            repaired ? "أُصلحت النسخة المحلية من الوثيقة السليمة."
+                                    : duplicate ? "العمل موجود بالفعل في مكتبة AnouarX."
+                                    : "وصل العمل إلى مكتبة AnouarX المحلية.",
+                            itemId
+                    );
+                    Toast.makeText(
+                            this,
+                            repaired ? "تم إصلاح نسخة AnouarX المحلية"
+                                    : duplicate ? "العمل موجود في مكتبة AnouarX"
+                                    : "أُضيف العمل إلى مكتبة AnouarX",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                });
+            } catch (Exception error) {
+                String message = error.getMessage() == null
+                        ? "تعذّر إدخال العمل إلى مكتبة AnouarX؛ بقيت المفكرة كما هي."
+                        : error.getMessage().replaceAll("[\\\\u0000-\\\\u001f\\\\u007f]", " ");
+                if (message.length() > 220) message = message.substring(0, 220);
+                final String safeMessage = message;
+                runOnUiThread(() -> sendAnouarXResult(requestId, "error", safeMessage, ""));
+            } finally {
+                java.util.Arrays.fill(encryptedBytes, (byte) 0);
+            }
+        }, "AnouarX-TWA-import").start();
+    }
+
+    private void sendAnouarXResult(String requestId, String state, String message, String itemId) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("type", "ANOUARX_IMPORT_RESULT");
+            result.put("requestId", requestId == null ? "" : requestId);
+            result.put("state", state);
+            result.put("message", message == null ? "" : message);
+            result.put("itemId", itemId == null ? "" : itemId);
+        } catch (Exception error) {
+            return;
+        }
+        postNativeMessage(result.toString());
     }
 
     static void sendStatus(String message, String state) {
