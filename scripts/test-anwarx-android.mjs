@@ -45,7 +45,7 @@ assert.match(libraryStore, /getFilesDir/);
 assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/,
   "library copies and encrypted catalogue stay in the app-private area");
 
-const libraryHtmlIds = new Set(Array.from(html.matchAll(/\\bid="([^"]+)"/g), match => match[1]));
+const libraryHtmlIds = new Set(Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]));
 const libraryElementRefs = Array.from(libraryJs.matchAll(/\$\("([^"]+)"\)/g), match => match[1]);
 for (const id of new Set(libraryElementRefs)) {
   assert.ok(libraryHtmlIds.has(id), `library UI refers to missing element #${id}`);
@@ -62,17 +62,17 @@ assert.match(libraryJs, /function exportItem/);
 assert.match(libraryJs, /updateLibraryMetadata/);
 assert.match(libraryJs, /updateLibraryPreview/);
 assert.match(libraryJs, /textContent/);
-assert.doesNotMatch(libraryJs, /innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|fetch\\s*\\(/,
+assert.doesNotMatch(libraryJs, /innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|fetch\s*\(/,
   "library cards are built with safe text nodes and no browser persistence or network requests");
 
 const libraryNormalizerStart = libraryJs.indexOf("  function normalize(value) {");
-const libraryNormalizerEnd = libraryJs.indexOf("\\n  function formatBytes", libraryNormalizerStart);
+const libraryNormalizerEnd = libraryJs.indexOf("\n  function formatBytes", libraryNormalizerStart);
 assert.ok(libraryNormalizerStart >= 0 && libraryNormalizerEnd > libraryNormalizerStart,
   "the library's Arabic search normalizer must be present");
 const librarySearchHarness = {};
 vm.runInNewContext(
   libraryJs.slice(libraryNormalizerStart, libraryNormalizerEnd)
-    + "\\nglobalThis.normalizeLibraryText = normalize;",
+    + "\nglobalThis.normalizeLibraryText = normalize;",
   librarySearchHarness
 );
 assert.equal(librarySearchHarness.normalizeLibraryText("مَفَاعِيلُنْ"), "مفاعيلن",
@@ -141,9 +141,10 @@ assert.match(activity, /createPrintDocumentAdapter/);
 assert.match(activity, /MediaSize\.ISO_A4/);
 assert.match(activity, /printDocument\(\)/);
 assert.match(html, /id="chooseFileButton"/);
-assert.ok(html.includes("اضغط عليه من «التنزيلات»"), "the viewer explains that a downloaded AnouarX file opens directly from Downloads");
-assert.ok(html.includes(".anouarx"));
-assert.ok(html.includes(".anwarx"), "the viewer continues to explain support for old files");
+assert.ok(html.includes("إضافة عمل إلى المكتبة"), "the library provides a direct encrypted import action");
+assert.ok(html.includes("فتح ملف دون إضافته"), "the reader retains a one-time open path outside the catalogue");
+assert.match(appJs, /const FILE_EXTENSION = "\.anouarx"/);
+assert.match(appJs, /const LEGACY_FILE_EXTENSION = "\.anwarx"/);
 assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
 assert.match(html, /id="printButton"/);
 assert.match(html, /id="paperPage"/);
