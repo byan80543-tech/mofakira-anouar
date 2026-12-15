@@ -28,17 +28,17 @@
 
   function safeStyleValue(property, rawValue) {
     const value = String(rawValue || "").trim();
-    if (!value || value.length > 120 || /url\\s*\\(|expression|javascript:|@import|[<>\\\\{}]/i.test(value)) return "";
+    if (!value || value.length > 120 || /url\s*\(|expression|javascript:|@import|[<>{}]/i.test(value)) return "";
     if (property === "color" || property === "background-color") {
-      return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|(?:rgb|rgba|hsl|hsla)\\([0-9\\s.,%+\\-]+\\))$/i.test(value) ? value : "";
+      return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|(?:rgb|rgba|hsl|hsla)\([0-9\s.,%+-]+\))$/i.test(value) ? value : "";
     }
     if (property === "font-size") {
-      if (!/^\\d{1,3}(?:\\.\\d{1,2})?(?:px|pt|em|rem|%)$/i.test(value)) return "";
+      if (!/^\d{1,3}(?:\.\d{1,2})?(?:px|pt|em|rem|%)$/i.test(value)) return "";
       const amount = Number.parseFloat(value);
       return amount > 0 && amount <= 96 ? value : "";
     }
     if (property === "font-family") {
-      return /^[a-z0-9_\\s'",-]{1,100}$/i.test(value) ? value : "";
+      return /^[a-z0-9_\s'",-]{1,100}$/i.test(value) ? value : "";
     }
     if (property === "font-weight") {
       return /^(?:normal|bold|bolder|lighter|[1-9]00)$/i.test(value) ? value : "";
@@ -47,13 +47,13 @@
       return /^(?:normal|italic|oblique)$/i.test(value) ? value : "";
     }
     if (property === "text-decoration") {
-      return /^(?:none|underline|line-through|overline|underline\\s+line-through)$/i.test(value) ? value : "";
+      return /^(?:none|underline|line-through|overline|underline\s+line-through)$/i.test(value) ? value : "";
     }
     if (property === "text-align") {
       return /^(?:start|end|left|right|center|justify)$/i.test(value) ? value : "";
     }
     if (property === "line-height") {
-      if (!/^(?:\\d{1,2}(?:\\.\\d{1,2})?|\\d{1,3}(?:\\.\\d{1,2})?(?:px|pt|em|rem))$/i.test(value)) return "";
+      if (!/^(?:\d{1,2}(?:\.\d{1,2})?|\d{1,3}(?:\.\d{1,2})?(?:px|pt|em|rem))$/i.test(value)) return "";
       return Number.parseFloat(value) > 0 && Number.parseFloat(value) <= 120 ? value : "";
     }
     return "";
@@ -246,7 +246,7 @@
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const safe = document.createDocumentFragment();
     for (const child of Array.from(parsed.body.childNodes)) appendSafeNode(child, safe, 0);
-    const visibleText = String(safe.textContent || "").replace(/[\\u200B\\u00A0\\s]/gu, "");
+    const visibleText = String(safe.textContent || "").replace(/[\u200B\u00A0\s]/gu, "");
     if (!visibleText) return false;
     target.replaceChildren(safe);
     wrapTables(target);
