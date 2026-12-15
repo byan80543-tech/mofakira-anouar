@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_LIBRARY_EXPORT = 4105;
     private static final int MAX_DOCUMENT_BYTES = 12 * 1024 * 1024;
     private static final String ASSET_ORIGIN = "https://appassets.androidplatform.net";
+    public static final String EXTRA_OPEN_LIBRARY_ITEM_ID =
+            "com.anwar.anwarx.extra.OPEN_LIBRARY_ITEM_ID";
 
     private WebView webView;
     private WebViewAssetLoader assetLoader;
@@ -50,6 +52,7 @@ public final class MainActivity extends Activity {
     private boolean credentialPromptActive = false;
     private boolean skipNextPauseCleanup = false;
     private Uri pendingOpenUri;
+    private String pendingLibraryItemId;
     private String pendingSaveJson;
     private byte[] pendingLibraryExportBytes;
     private String pendingLibraryExportName;
@@ -66,6 +69,8 @@ public final class MainActivity extends Activity {
         if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
             pendingOpenUri = getIntent().getData();
         }
+        pendingLibraryItemId = validLibraryItemId(
+                getIntent().getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID));
 
         // Do not inflate the document viewer until Android itself has verified
         // the screen pattern, PIN or password. An in-app pattern is never used.
@@ -194,7 +199,14 @@ public final class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+        String libraryItemId = validLibraryItemId(
+                intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID));
+        if (libraryItemId != null) {
+            pendingOpenUri = null;
+            pendingLibraryItemId = libraryItemId;
+            deliverPendingOpen();
+        } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            pendingLibraryItemId = null;
             pendingOpenUri = intent.getData();
             deliverPendingOpen();
         }
@@ -474,7 +486,14 @@ public final class MainActivity extends Activity {
     }
 
     private void deliverPendingOpen() {
-        if (!pageReady || pendingOpenUri == null || webView == null) return;
+        if (!pageReady || webView == null) return;
+        if (pendingLibraryItemId != null) {
+            String itemId = pendingLibraryItemId;
+            pendingLibraryItemId = null;
+            openLibraryDocument(itemId);
+            return;
+        }
+        if (pendingOpenUri == null) return;
         Uri uri = pendingOpenUri;
         pendingOpenUri = null;
         try {
@@ -524,6 +543,14 @@ public final class MainActivity extends Activity {
             if (total == 0) throw new IllegalArgumentException("Empty document");
             return output.toByteArray();
         }
+    }
+
+    private static String validLibraryItemId(String value) {
+        if (value == null || !value.matches(
+                "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) {
+            return null;
+        }
+        return value;
     }
 
     private void openLibraryDocument(String id) {
