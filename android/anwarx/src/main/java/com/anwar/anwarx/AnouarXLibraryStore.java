@@ -199,12 +199,18 @@ final class AnouarXLibraryStore {
         if (safeTitle.isEmpty()) throw new IllegalArgumentException("اكتب عنوانًا صالحًا للعمل.");
         if (safeCategory.isEmpty()) throw new IllegalArgumentException("اختر تصنيفًا صالحًا.");
 
+        JSONObject previous = new JSONObject(item.toString());
         item.put("title", safeTitle);
         item.put("category", safeCategory);
         item.put("tags", sanitizeTags(tags));
         item.put("favorite", favorite);
         item.put("updatedAt", nowUtc());
-        saveCatalogue();
+        try {
+            saveCatalogue();
+        } catch (Exception error) {
+            replaceItem(id, previous);
+            throw error;
+        }
         return getIndex();
     }
 
@@ -216,11 +222,17 @@ final class AnouarXLibraryStore {
         String safeTitle = cleanText(title, 200);
         String safeSnippet = cleanText(snippet, 280);
         String safeKind = cleanKind(kind);
+        JSONObject previous = new JSONObject(item.toString());
         if (!safeTitle.isEmpty()) item.put("title", safeTitle);
         if (!safeKind.isEmpty()) item.put("kind", safeKind);
         item.put("snippet", safeSnippet);
         item.put("lastOpenedAt", nowUtc());
-        saveCatalogue();
+        try {
+            saveCatalogue();
+        } catch (Exception error) {
+            replaceItem(id, previous);
+            throw error;
+        }
         return getIndex();
     }
 
@@ -245,6 +257,7 @@ final class AnouarXLibraryStore {
         try {
             saveCatalogue();
         } catch (Exception error) {
+            items.put(index, item);
             if (moved) tombstone.renameTo(original);
             throw error;
         }
@@ -443,6 +456,16 @@ final class AnouarXLibraryStore {
         JSONObject item = findItem(id);
         if (item == null) throw new IllegalArgumentException("لم نعثر على هذا العمل في المكتبة.");
         return item;
+    }
+
+    private void replaceItem(String id, JSONObject replacement) throws Exception {
+        JSONArray items = catalogue.getJSONArray("items");
+        for (int i = 0; i < items.length(); i++) {
+            if (id.equals(items.getJSONObject(i).optString("id"))) {
+                items.put(i, replacement);
+                return;
+            }
+        }
     }
 
     private int indexOfItem(String id) throws Exception {
