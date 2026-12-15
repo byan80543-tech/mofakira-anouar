@@ -74,6 +74,10 @@
 
   let pendingWrapper = null;
   let pendingFileName = "";
+  let currentDocumentTitle = "";
+  let readerFontSize = 14;
+  let readerBookmarks = [];
+  let bookmarkSerial = 0;
 
   function status(message, tone) {
     const node = $("status");
@@ -94,8 +98,27 @@
   }
 
   function clearOpenedDocument() {
-    $("openedTitle").textContent = "";
-    $("openedContent").replaceChildren();
+    const firstPage = $("paperPage");
+    if (firstPage) {
+      $("paperPages").replaceChildren(firstPage);
+      const title = firstPage.querySelector(".paper-title");
+      const content = firstPage.querySelector(".paper-content");
+      const pageNumber = firstPage.querySelector(".paper-page-number");
+      if (title) title.textContent = "";
+      if (content) content.replaceChildren();
+      if (pageNumber) pageNumber.textContent = "1";
+      firstPage.classList.remove("paper-page--overflow");
+      if (content) content.classList.remove("paper-content--overflow");
+    }
+    $("readerTools").hidden = true;
+    $("contentsPanel").hidden = true;
+    $("searchPanel").hidden = true;
+    $("bookmarksPanel").hidden = true;
+    $("searchResults").replaceChildren();
+    $("contentsList").replaceChildren();
+    $("bookmarksList").replaceChildren();
+    readerBookmarks = [];
+    currentDocumentTitle = "";
     $("documentPanel").hidden = true;
   }
 
@@ -334,15 +357,269 @@
   }
 
   function renderDocument(payload) {
+    currentDocumentTitle = payload.title;
     $("openedTitle").textContent = payload.title;
     const content = $("openedContent");
     content.replaceChildren();
     const richRendered = payload.html && renderRichHtml(payload.html, content);
     if (!richRendered) renderPlainText(payload.text, content);
+    readerFontSize = 14;
+    document.documentElement.style.setProperty("--reader-font-size", readerFontSize + "px");
+    readerBookmarks = [];
     $("homePanel").hidden = true;
     $("openFormPanel").hidden = true;
+    $("readerTools").hidden = true;
+    $("contentsPanel").hidden = true;
+    $("searchPanel").hidden = true;
+    $("bookmarksPanel").hidden = true;
     $("documentPanel").hidden = false;
+    paginateDocument();
     $("documentPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function createReaderPage(template, title) {
+    const page = template.cloneNode(true);
+    page.removeAttribute("id");
+    for (const node of Array.from(page.querySelectorAll("[id]"))) node.removeAttribute("id");
+    const titleNode = page.querySelector(".paper-title");
+    titleNode.textContent = title;
+    titleNode.classList.add("paper-running-title");
+    const content = page.querySelector(".paper-content");
+    content.replaceChildren();
+    content.classList.remove("paper-content--overflow");
+    page.classList.remove("paper-page--overflow");
+    return page;
+  }
+
+  function updateReaderPageNumbers() {
+    const pages = Array.from($("paperPages").querySelectorAll(".paper-page"));
+    pages.forEach((page, index) => {
+      const number = page.querySelector(".paper-page-number");
+      if (number) number.textContent = String(index + 1);
+      page.dataset.pageNumber = String(index + 1);
+    });
+    return pages;
+  }
+
+  function paginateDocument() {
+    const root = $("paperPages");
+    const firstPage = $("paperPage");
+    const firstContent = $("openedContent");
+    const template = firstPage.cloneNode(true);
+    const originalNodes = Array.from(firstContent.childNodes);
+    firstContent.replaceChildren();
+    root.replaceChildren(firstPage);
+
+    window.requestAnimationFrame(() => {
+      let currentPage = firstPage;
+      let currentContent = firstContent;
+      let blocksOnPage = 0;
+      let pageIsFull = false;
+
+      function startNextPage() {
+        currentPage = createReaderPage(template, currentDocumentTitle);
+        currentContent = currentPage.querySelector(".paper-content");
+        root.appendChild(currentPage);
+        blocksOnPage = 0;
+        pageIsFull = false;
+      }
+
+      originalNodes.forEach(node => {
+        if (pageIsFull) startNextPage();
+        currentContent.appendChild(node);
+        const overflow = currentContent.scrollHeight > currentContent.clientHeight + 2;
+        if (overflow && blocksOnPage > 0) {
+          currentContent.removeChild(node);
+          startNextPage();
+          currentContent.appendChild(node);
+          if (currentContent.scrollHeight > currentContent.clientHeight + 2) {
+            currentPage.classList.add("paper-page--overflow");
+            currentContent.classList.add("paper-content--overflow");
+            pageIsFull = true;
+          }
+          blocksOnPage = 1;
+          return;
+        }
+        blocksOnPage += 1;
+        if (overflow) {
+          currentPage.classList.add("paper-page--overflow");
+          currentContent.classList.add("paper-content--overflow");
+          pageIsFull = true;
+        }
+      });
+
+      updateReaderPageNumbers();
+      buildTableOfContents();
+      renderBookmarks();
+    });
+  }
+
+  function buildTableOfContents() {
+    const list = $("contentsList");
+    const empty = $("contentsEmpty");
+    list.replaceChildren();
+    const headings = Array.from($("paperPages").querySelectorAll(
+      ".paper-content h1, .paper-content h2, .paper-content h3, .paper-content h4"
+    ));
+    const fragment = document.createDocumentFragment();
+    headings.forEach((heading, index) => {
+      const label = String(heading.textContent || "").trim();
+      if (!label) return;
+      heading.dataset.anouarxHeading = String(index + 1);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "contents-item";
+      button.textContent = label;
+      button.style.paddingInlineStart = (10 + (Number(heading.tagName.slice(1)) - 1) * 12) + "px";
+      button.addEventListener("click", () => {
+        heading.scrollIntoView({ behavior: "smooth", block: "start" });
+        heading.classList.add("search-result-active");
+        window.setTimeout(() => heading.classList.remove("search-result-active"), 1500);
+      });
+      fragment.appendChild(button);
+    });
+    list.appendChild(fragment);
+    empty.hidden = list.childElementCount > 0;
+  }
+
+  function normalizeSearchText(value) {
+    return String(value || "")
+      .normalize("NFC")
+      .toLocaleLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function runDocumentSearch(event) {
+    if (event) event.preventDefault();
+    const query = normalizeSearchText($("searchInput").value);
+    const resultsNode = $("searchResults");
+    const statusNode = $("searchStatus");
+    resultsNode.replaceChildren();
+    if (!query) {
+      statusNode.textContent = "اكتب كلمة أو عبارة للبحث داخل العمل.";
+      return;
+    }
+
+    const candidates = Array.from($("paperPages").querySelectorAll(
+      ".paper-content p, .paper-content h1, .paper-content h2, .paper-content h3, .paper-content h4, .paper-content li, .paper-content td, .paper-content th, .paper-content blockquote, .paper-content pre"
+    ));
+    const results = [];
+    candidates.forEach(element => {
+      const text = String(element.textContent || "").replace(/\s+/g, " ").trim();
+      const normalized = normalizeSearchText(text);
+      if (!text || !normalized.includes(query)) return;
+      const count = normalized.split(query).length - 1;
+      results.push({ element, text, count });
+    });
+
+    if (!results.length) {
+      statusNode.textContent = "لم يُعثر على تطابق داخل هذا العمل.";
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    results.forEach((result, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "search-result-item";
+      button.textContent = (index + 1) + ". " + result.text.slice(0, 150);
+      if (result.text.length > 150) button.textContent += "…";
+      button.addEventListener("click", () => {
+        result.element.scrollIntoView({ behavior: "smooth", block: "center" });
+        result.element.classList.add("search-result-active");
+        window.setTimeout(() => result.element.classList.remove("search-result-active"), 1800);
+      });
+      fragment.appendChild(button);
+    });
+    resultsNode.appendChild(fragment);
+    const totalMatches = results.reduce((sum, item) => sum + item.count, 0);
+    statusNode.textContent = "عُثر على " + results.length + " موضعًا يتضمن " + totalMatches + " تطابقًا.";
+  }
+
+  function showReaderPanel(panelId, buttonId) {
+    const ids = ["contentsPanel", "searchPanel", "bookmarksPanel"];
+    const target = $(panelId);
+    const willOpen = target.hidden;
+    ids.forEach(id => { $(id).hidden = true; });
+    $("readerTools").hidden = !willOpen;
+    if (willOpen) target.hidden = false;
+    ["contentsButton", "searchToggleButton", "bookmarkButton"].forEach(id => {
+      $(id).setAttribute("aria-expanded", String(willOpen && id === buttonId));
+    });
+    if (willOpen && panelId === "searchPanel") {
+      window.requestAnimationFrame(() => $("searchInput").focus());
+    }
+  }
+
+  function renderBookmarks() {
+    const list = $("bookmarksList");
+    const empty = $("bookmarksEmpty");
+    list.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    readerBookmarks.forEach(bookmark => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bookmark-item";
+      button.textContent = "صفحة " + bookmark.pageNumber + " · " + bookmark.label;
+      button.addEventListener("click", () => {
+        window.scrollTo({ top: Math.max(0, bookmark.top - 18), behavior: "smooth" });
+        const page = $("paperPages").querySelector('[data-page-number="' + bookmark.pageNumber + '"]');
+        if (page) {
+          page.classList.add("bookmark-target");
+          window.setTimeout(() => page.classList.remove("bookmark-target"), 1800);
+        }
+      });
+      fragment.appendChild(button);
+    });
+    list.appendChild(fragment);
+    empty.hidden = readerBookmarks.length > 0;
+  }
+
+  function toggleReadingBookmark() {
+    const pages = Array.from($("paperPages").querySelectorAll(".paper-page"));
+    if (!pages.length) return;
+    const marker = Math.min(Math.max(window.innerHeight * 0.32, 90), 210);
+    const page = pages.find(item => item.getBoundingClientRect().bottom > marker) || pages[pages.length - 1];
+    const pageNumber = Number(page.dataset.pageNumber || pages.indexOf(page) + 1);
+    const existingIndex = readerBookmarks.findIndex(item => item.pageNumber === pageNumber);
+    if (existingIndex >= 0) {
+      readerBookmarks.splice(existingIndex, 1);
+      status("أُزيلت علامة القراءة من الصفحة " + pageNumber + ".", "info");
+    } else {
+      const heading = page.querySelector(".paper-content h1, .paper-content h2, .paper-content h3, .paper-content h4");
+      const label = heading ? String(heading.textContent || "").trim().slice(0, 54) : currentDocumentTitle;
+      readerBookmarks.push({
+        id: ++bookmarkSerial,
+        pageNumber,
+        label: label || "متابعة القراءة",
+        top: window.scrollY + page.getBoundingClientRect().top
+      });
+      status("أُضيفت علامة قراءة للصفحة " + pageNumber + ".", "success");
+    }
+    renderBookmarks();
+    showReaderPanel("bookmarksPanel", "bookmarkButton");
+  }
+
+  function adjustReaderFont(amount) {
+    readerFontSize = Math.max(11, Math.min(24, readerFontSize + amount));
+    document.documentElement.style.setProperty("--reader-font-size", readerFontSize + "px");
+    status("حجم خط القراءة: " + readerFontSize + "px.", "info");
+  }
+
+  function initializeReaderControls() {
+    $("contentsButton").addEventListener("click", () => {
+      buildTableOfContents();
+      showReaderPanel("contentsPanel", "contentsButton");
+    });
+    $("searchToggleButton").addEventListener("click", () => showReaderPanel("searchPanel", "searchToggleButton"));
+    $("bookmarkButton").addEventListener("click", toggleReadingBookmark);
+    $("decreaseFontButton").addEventListener("click", () => adjustReaderFont(-1));
+    $("increaseFontButton").addEventListener("click", () => adjustReaderFont(1));
+    $("searchForm").addEventListener("submit", runDocumentSearch);
   }
 
   async function openDocument(event) {
@@ -423,6 +700,7 @@
   $("cancelOpenButton").addEventListener("click", showHome);
   $("closeDocumentButton").addEventListener("click", showHome);
   $("printButton").addEventListener("click", printDocument);
+  initializeReaderControls();
   $("ownerSecret").addEventListener("click", showOwnerCard);
   $("closeOwnerCard").addEventListener("click", closeOwnerCard);
   $("ownerCard").addEventListener("click", event => {
