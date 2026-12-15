@@ -60,7 +60,7 @@ assert.match(notebookExport, /AnouarDocumentBridge/);
 assert.match(notebookExport, /type:'ANOUARX_IMPORT'/);
 assert.match(notebookExport, /download\.native/);
 assert.match(notebookExport, /AnouarX داخل المفكرة/);
-assert.match(webIndex, /anwarx-export\.js\?v=20261215-6/);
+assert.match(webIndex, /anwarx-export\.js\?v=20261215-7/);
 assert.match(nativeNotebook, /AnouarXReaderActivity/);
 assert.match(nativeNotebook, /مكتبة الأعمال AnouarX/);
 assert.match(activity, /protected void onResume\(\)/);
