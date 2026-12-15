@@ -35,7 +35,7 @@ assert.match(activity, /window\.AnouarXLibrary && window\.AnouarXLibrary\.refres
 assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
 assert.match(libraryJs, /function suspend\(\)/);
 assert.match(libraryJs, /libraryGrid"\)\.replaceChildren\(\)/);
-assert.match(libraryJs, /suspend$/);
+assert.match(libraryJs, /clearCurrentItem,\s*suspend\s*\n\s*}\);/);
 
 assert.match(libraryStore, /AndroidKeyStore/);
 assert.match(libraryStore, /AES\/GCM\/NoPadding/);
