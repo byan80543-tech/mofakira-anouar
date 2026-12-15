@@ -30,6 +30,12 @@ assert.match(activity, /MainActivity\.this\.openLibraryDocument\(id\)/,
   "the JavaScript bridge must dispatch to the activity method rather than recurse");
 assert.match(activity, /receiveLibraryDocument/);
 assert.match(activity, /notifyLibraryChanged/);
+assert.match(activity, /protected void onResume\(\)/);
+assert.match(activity, /window\.AnouarXLibrary && window\.AnouarXLibrary\.refresh\(\)/);
+assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
+assert.match(libraryJs, /function suspend\(\)/);
+assert.match(libraryJs, /libraryGrid"\)\.replaceChildren\(\)/);
+assert.match(libraryJs, /suspend$/);
 
 assert.match(libraryStore, /AndroidKeyStore/);
 assert.match(libraryStore, /AES\/GCM\/NoPadding/);
