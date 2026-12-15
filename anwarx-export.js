@@ -198,8 +198,12 @@
    button.addEventListener('click',exportAllSavedWorks);
   }
   const bridge=root.AnouarDocumentBridge;
-  if(bridge&&bridge.datasetAnouarXReplyReady!=='true'){
-   bridge.datasetAnouarXReplyReady='true';
+  if(button&&bridge&&typeof bridge.postMessage==='function'){
+   button.title='إرسال جميع الأعمال المحفوظة مباشرة إلى مكتبة AnouarX داخل المفكرة';
+   button.setAttribute('aria-label','إرسال جميع الأعمال المحفوظة إلى مكتبة AnouarX داخل مفكرة أنوار');
+  }
+  if(bridge&&root.__anouarXNativeReplyReady!==true){
+   root.__anouarXNativeReplyReady=true;
    const handleReply=event=>{
     let reply;
     try{reply=JSON.parse(String(event&&event.data||''))}catch(_error){return}
