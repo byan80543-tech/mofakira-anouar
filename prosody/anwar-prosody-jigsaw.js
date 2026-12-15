@@ -299,12 +299,15 @@ export function createJigsawPuzzle(level, footCatalog = FOOT_CATALOG, random = M
   const ajuzFeet = level?.ajuzFeet || level?.feet;
   if (!sadrFeet?.length || !ajuzFeet?.length) throw new Error("لا يمكن إنشاء أحجية دون تفعيلات.");
   const expected = [...sadrFeet, ...ajuzFeet];
-  if (level.key === "basit") {
+  const declaredDefaultFinal = getProsodyMeterFootTemplate(level.key)?.feet.at(-1);
+  if (declaredDefaultFinal?.variantKey && declaredDefaultFinal.rule) {
     for (const [side, feet] of [["الصدر", sadrFeet], ["العجز", ajuzFeet]]) {
       const ending = feet.at(-1);
-      if (normalizeFootName(ending?.name) !== normalizeFootName("فَعِلُنْ")
-          || ending?.pattern !== "1110" || ending?.cadenceRule !== "الخبن") {
-        throw new Error("نهاية البسيط في " + side + " يجب أن تكون فَعِلُنْ المخبونة، ولا تقبل فاعلن السالمة.");
+      if (normalizeFootName(ending?.name) !== normalizeFootName(declaredDefaultFinal.name)
+          || ending?.pattern !== declaredDefaultFinal.pattern
+          || ending?.cadenceRule !== declaredDefaultFinal.rule
+          || ending?.variantKey !== declaredDefaultFinal.variantKey) {
+        throw new Error("النهاية الافتراضية في " + side + " لا تطابق قالب البحر وقاعدته الموثقة.");
       }
     }
   }
