@@ -208,7 +208,7 @@ assert.match(launcher, /ANWAR_ADHAN_SETTINGS/,
 assert.match(launcher, /ANOUARX_IMPORT_BEGIN/);
 assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
 assert.match(launcher, /ANOUARX_IMPORT_END/);
-assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
+assert.match(launcher, /AnouarXLibraryStore.getInstance(this)/);
 assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
 
 
