@@ -304,7 +304,7 @@ public final class LauncherActivity extends Activity {
         pendingAnouarXFileName = null;
         if (pendingAnouarXDocument != null) {
             for (int i = 0; i < pendingAnouarXDocument.length(); i++) {
-                pendingAnouarXDocument.setCharAt(i, '\\0');
+                pendingAnouarXDocument.setCharAt(i, '\0');
             }
             pendingAnouarXDocument = null;
         }
