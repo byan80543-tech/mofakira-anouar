@@ -1,4 +1,5 @@
-import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { METER_CATALOG } from "./anwar-prosody-scanner.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 
 export const PROSODY_GAME_MODES = Object.freeze([
   Object.freeze({id:"meter-identify",title:"تحدي البحور",subtitle:"استخرج البحر من التقطيع ثم ركّب تفعيلاته",kind:"meter-identify",questionIds:Object.freeze([])}),
@@ -286,16 +287,16 @@ export const PROSODY_GAME_VERSES = Object.freeze(
     if (!witness || !meter || !Array.isArray(meter.feet) || !meter.feet.length) {
       throw new Error("A witness or original meter template is missing: " + meterKey);
     }
-    const feet = Object.freeze(meter.feet.map((footKey, index) => {
-      const sourceFoot = FOOT_CATALOG[footKey];
-      if (!sourceFoot) throw new Error("Unknown canonical foot: " + footKey);
-      const isBasitFinal = meterKey === "basit" && index === meter.feet.length - 1;
-      const name = isBasitFinal ? "فَعِلُنْ" : sourceFoot.name;
-      const pattern = isBasitFinal
-        ? binaryPatternToWitnessSymbols("1110")
-        : binaryPatternToWitnessSymbols(sourceFoot.pattern);
-      return repeatedFoot(name, pattern, footKey, isBasitFinal ? "الخبن" : "سالمة");
-    }));
+    const meterTemplate = getProsodyMeterFootTemplate(meterKey);
+    if (!meterTemplate) throw new Error("Missing canonical vocalized meter template: " + meterKey);
+    const feet = Object.freeze(meterTemplate.feet.map(foot =>
+      repeatedFoot(
+        foot.name,
+        binaryPatternToWitnessSymbols(foot.pattern),
+        foot.key,
+        foot.rule || "سالمة"
+      )
+    ));
     const defaultNote = "قالب البحر الأصلي للتدريب، وليس تقطيعًا صوتيًا حرفيًا لنص الشاهد. لا تُحوَّل صور البحر أو فهارسه إلى بحور مستقلة.";
     return Object.freeze({
       id: witness.id,
