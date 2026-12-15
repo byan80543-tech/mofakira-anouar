@@ -296,15 +296,45 @@ jobs:
           grep -Fq "DA:39:FD:DF:01:92:50:07:C0:25:89:A8:13:CE:38:59:89:10:FA:2F:D3:5F:C0:0C:07:A9:3D:18:74:F0:E8:8C" "$RUNNER_TEMP/anwar-twa-certificate.txt"
           echo "JKS alias, private-key password, and production SHA-256 fingerprint verified."
 
-      - name: Build and sign APK and AAB with Bubblewrap
+      - name: Build and sign APK and AAB with streamed Gradle output
         working-directory: twa
+        shell: bash
         run: |
           set -euo pipefail
           : "${ANWAR_TWA_STORE_PASSWORD_NORMALIZED:?Missing normalized store password}"
           : "${ANWAR_TWA_KEY_PASSWORD_NORMALIZED:?Missing normalized key password}"
-          export BUBBLEWRAP_KEYSTORE_PASSWORD="$ANWAR_TWA_STORE_PASSWORD_NORMALIZED"
-          export BUBBLEWRAP_KEY_PASSWORD="$ANWAR_TWA_KEY_PASSWORD_NORMALIZED"
-          bubblewrap build --directory="." --manifest="./twa-manifest.json" --signingKeyPath="./twa-release.keystore" --signingKeyAlias="anwar-twa"
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
+          APK_UNSIGNED="./app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK_ALIGNED="./app-release-unsigned-aligned.apk"
+          APK_SIGNED="./app-release-signed.apk"
+          AAB_UNSIGNED="./app/build/outputs/bundle/release/app-release.aab"
+          AAB_SIGNED="./app-release-bundle.aab"
+
+          # Bubblewrap's build wrapper captures Gradle stderr in a bounded buffer.
+          # Invoke the generated Gradle wrapper directly so verbose build output streams.
+          ./gradlew --no-daemon --stacktrace assembleRelease
+          test -s "$APK_UNSIGNED"
+          "$BUILD_TOOLS/zipalign" -v -c -p 4 "$APK_UNSIGNED"
+          cp "$APK_UNSIGNED" "$APK_ALIGNED"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "./twa-release.keystore" \
+            --ks-key-alias "anwar-twa" \
+            --ks-pass "env:ANWAR_TWA_STORE_PASSWORD_NORMALIZED" \
+            --key-pass "env:ANWAR_TWA_KEY_PASSWORD_NORMALIZED" \
+            --out "$APK_SIGNED" \
+            "$APK_ALIGNED"
+          test -s "$APK_SIGNED"
+
+          ./gradlew --no-daemon --stacktrace bundleRelease
+          test -s "$AAB_UNSIGNED"
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "./twa-release.keystore" \
+            "$AAB_UNSIGNED" "anwar-twa" \
+            -storepass "$ANWAR_TWA_STORE_PASSWORD_NORMALIZED" \
+            -keypass "$ANWAR_TWA_KEY_PASSWORD_NORMALIZED" \
+            -signedjar "$AAB_SIGNED"
+          test -s "$AAB_SIGNED"
 
       - name: Verify Android APK and App Bundle signatures
         working-directory: twa
