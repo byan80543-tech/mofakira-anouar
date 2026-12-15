@@ -157,6 +157,8 @@ assert.match(twaRelease, /workflow_run\.repository\.full_name == github\.reposit
 assert.match(twaRelease, /workflow_run\.path == '\.github\/workflows\/deploy-cloudflare-pages\.yml'/);
 assert.match(twaRelease, /detect-release-changes:[\s\S]*?signed-release:[\s\S]*?needs: detect-release-changes/,
   'TWA signing is gated by explicit detection of source changes after Pages verification');
+assert.match(twaRelease, /git diff --quiet HEAD\^ HEAD --[\s\S]*?'\.github\/workflows\/twa-release\.yml'/,
+  'changes to the signed TWA release workflow itself must trigger a production signing validation');
 assert.match(twaRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' && github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/,
   'TWA build uses the exact commit whose Pages deployment was verified');
 assert.match(twaRelease, /\.\/gradlew --no-daemon --stacktrace assembleRelease/,
