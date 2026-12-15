@@ -40,7 +40,7 @@ assert.equal(new Set(allHtmlIds).size, allHtmlIds.length, "the reader and librar
 assert.doesNotMatch(manifest, /uses-permission/, "the local library uses app-private storage and needs no broad storage permission");
 assert.ok(html.indexOf('src="library.js"') < html.indexOf('src="anwarx.js"'),
   "the local library bridge helpers load before the document viewer");
-assert.match(activity, /new AnouarXLibraryStore\(this\)/);
+assert.match(activity, /AnouarXLibraryStore.getInstance(this)/);
 assert.match(activity, /REQUEST_LIBRARY_IMPORT/);
 assert.match(activity, /REQUEST_LIBRARY_EXPORT/);
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
