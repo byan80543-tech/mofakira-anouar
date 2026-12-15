@@ -37,7 +37,7 @@ const PROSODY_FOOT_RULE_VARIANTS = Object.freeze({
 
 function normalizeCadenceOutput(value) {
   return Array.from(String(value || "").normalize("NFC"))
-    .filter(character => !/\\p{M}/u.test(character) && !/\\s/u.test(character))
+    .filter(character => !/\p{M}/u.test(character) && !/\s/u.test(character))
     .join("");
 }
 
