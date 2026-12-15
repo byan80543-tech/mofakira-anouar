@@ -133,7 +133,7 @@ const ARABIC_MOVEMENT_MARK_NAMES = new Map([
 
 export function getProsodyClockMovementReason(letter, symbol) {
   const characters = Array.from(String(letter || "").normalize("NFC"));
-  const marks = characters.filter(character => /\\p{M}/u.test(character));
+  const marks = characters.filter(character => /\p{M}/u.test(character));
 
   if (symbol === "/") {
     const movement = marks.map(mark => ARABIC_MOVEMENT_MARK_NAMES.get(mark)).find(Boolean);
@@ -144,7 +144,7 @@ export function getProsodyClockMovementReason(letter, symbol) {
 
   if (symbol === "0") {
     if (marks.includes(String.fromCharCode(0x0652))) return "عليه سكون";
-    const baseLetter = characters.find(character => !/\\p{M}/u.test(character)) || "";
+    const baseLetter = characters.find(character => !/\p{M}/u.test(character)) || "";
     if (["ا", "آ", "ى", "و", "ي"].includes(baseLetter)) {
       return "حرف مد لا يحمل حركة مستقلة";
     }
