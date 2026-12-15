@@ -182,8 +182,8 @@ assert.equal(twaManifest.host, 'mofakira-anouar.pages.dev');
 assert.equal(twaManifest.startUrl, '/mofakira-anouar/');
 assert.equal(twaManifest.enableNotifications, true,
   'TWA notification delegation is explicitly enabled for the user-mediated prompt');
-assert.equal(twaManifest.appVersionCode, 3);
-assert.equal(twaManifest.appVersion, '1.0.2');
+assert.equal(twaManifest.appVersionCode, 4);
+assert.equal(twaManifest.appVersion, '1.0.3');
 
 const target = assetLinks.filter(item =>
   item.target?.namespace === 'android_app' &&
