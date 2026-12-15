@@ -13,7 +13,7 @@ const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
 assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 5") && gradle.includes('versionName = "1.0.4"'));
+assert.ok(gradle.includes("versionCode = 6") && gradle.includes('versionName = "1.1.0"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
 assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX exports must be openable by the Android app");
@@ -83,6 +83,32 @@ assert.ok(html.includes(".anwarx"), "the viewer continues to explain support for
 assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
 assert.match(html, /id="printButton"/);
 assert.match(html, /id="paperPage"/);
+assert.match(html, /id="paperPages"/);
+assert.match(html, /id="contentsButton"/);
+assert.match(html, /id="pageJumpButton"/);
+assert.match(html, /id="pageJumpForm"/);
+assert.match(appJs, /function updatePageJumpLimit/);
+assert.match(appJs, /function jumpToDocumentPage/);
+assert.match(appJs, /pages\[requested - 1\]\.scrollIntoView/);
+assert.match(html, /id="searchForm"/);
+assert.match(html, /id="bookmarkButton"/);
+assert.match(html, /id="increaseFontButton"/);
+assert.match(appJs, /function paginateDocument/);
+assert.match(appJs, /Measure all blocks in one layout pass/);
+assert.match(appJs, /getBoundingClientRect\(\)/);
+assert.match(appJs, /function buildTableOfContents/);
+assert.match(appJs, /function runDocumentSearch/);
+assert.match(appJs, /function toggleReadingBookmark/);
+assert.match(appJs, /function adjustReaderFont/);
+assert.match(appJs, /function refreshReaderPageOverflow/);
+assert.match(appJs, /scrollHeight > content\.clientHeight/);
+assert.match(appJs, /classList\.toggle\("paper-page--overflow"/);
+assert.match(css, /\.paper-pages/);
+assert.match(css, /\.paper-page--overflow/);
+assert.match(css, /data-font-size/);
+assert.match(appJs, /dataset\.fontSize/);
+assert.doesNotMatch(appJs, /\.style\./, "reader controls avoid inline style injection under the strict content policy");
+
 assert.match(html, /id="openedContent"/);
 assert.match(html, /id="ownerSecret"/);
 assert.match(html, /id="ownerCard"/);
@@ -198,5 +224,16 @@ assert.ok(
     && !JSON.stringify(wrapperWithDevice).includes(masterPassword),
   "the outer file does not expose either password"
 );
+
+const searchHelperStart = appJs.indexOf("  function normalizeSearchText(value) {");
+const searchHelperEnd = appJs.indexOf("\n  function runDocumentSearch", searchHelperStart);
+assert.ok(searchHelperStart >= 0 && searchHelperEnd > searchHelperStart, "the local reader search normalizer must be present");
+const searchHarness = {};
+vm.runInNewContext(
+  appJs.slice(searchHelperStart, searchHelperEnd) + "\nglobalThis.normalizeSearchText = normalizeSearchText;",
+  searchHarness
+);
+assert.equal(searchHarness.normalizeSearchText("مَفَاعِيلُنْ"), "مفاعيلن", "Arabic search ignores tashkeel");
+assert.equal(searchHarness.normalizeSearchText("آثارُ العَروض"), "اثار العروض", "Arabic search normalizes hamza variants and diacritics");
 
 console.log("PASS: AnouarX direct file opening, .anouarx downloads, legacy .anwarx compatibility, local decryption, PDF-style viewer and print.");

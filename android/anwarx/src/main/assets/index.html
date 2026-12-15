@@ -53,25 +53,69 @@
 
     <section id="documentPanel" class="document-viewer" hidden aria-live="polite">
       <div class="viewer-toolbar">
-        <button id="closeDocumentButton" class="quiet-button" type="button">إغلاق</button>
+        <button id="closeDocumentButton" class="quiet-button" type="button">عودة</button>
         <span class="viewer-file-label">ANOUARX · DOCUMENT</span>
-        <button id="printButton" class="print-button" type="button" aria-label="طباعة أو حفظ PDF">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <div class="toolbar-actions">
+          <button id="contentsButton" class="tool-button" type="button" aria-expanded="false">الفهرس</button>
+          <button id="pageJumpButton" class="tool-button" type="button" aria-expanded="false">صفحة</button>
+          <button id="searchToggleButton" class="tool-button" type="button" aria-expanded="false">بحث</button>
+          <button id="bookmarkButton" class="tool-button" type="button" aria-expanded="false">إشارة</button>
+          <button id="decreaseFontButton" class="tool-button font-tool" type="button" aria-label="تصغير الخط">A−</button>
+          <button id="increaseFontButton" class="tool-button font-tool" type="button" aria-label="تكبير الخط">A+</button>
+          <button id="printButton" class="print-button" type="button" aria-label="طباعة أو حفظ PDF">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
       </div>
-      <article id="paperPage" class="paper-page">
-        <div class="paper-topline">
-          <span>ANOUARX DOCUMENT</span>
-          <span class="paper-mark">AX</span>
-        </div>
-        <h2 id="openedTitle" class="paper-title"></h2>
-        <div id="openedContent" class="paper-content"></div>
-        <div class="paper-footer">
-          <span>ANOUARX</span>
-          <span class="paper-page-number">1</span>
-        </div>
-        <span class="paper-watermark" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO</span>
-      </article>
+      <div id="readerTools" class="reader-tools" hidden>
+        <section id="contentsPanel" class="reader-tool-panel" hidden>
+          <h3>فهرس العمل</h3>
+          <p id="contentsEmpty" class="tool-empty" hidden>لا توجد عناوين داخل هذا العمل.</p>
+          <nav id="contentsList" class="contents-list" aria-label="عناوين المستند"></nav>
+        </section>
+        <section id="pageJumpPanel" class="reader-tool-panel" hidden>
+          <form id="pageJumpForm" class="search-form">
+            <label for="pageJumpInput">الانتقال إلى صفحة محددة</label>
+            <div class="search-input-row">
+              <input id="pageJumpInput" type="number" min="1" max="1" inputmode="numeric" required>
+              <button class="quiet-button" type="submit">انتقال</button>
+            </div>
+          </form>
+          <p id="pageJumpStatus" class="tool-empty" aria-live="polite">أدخل رقم الصفحة للانتقال إليها مباشرة.</p>
+        </section>
+        <section id="searchPanel" class="reader-tool-panel" hidden>
+          <form id="searchForm" class="search-form">
+            <label for="searchInput">ابحث داخل العمل</label>
+            <div class="search-input-row">
+              <input id="searchInput" type="search" maxlength="100" autocomplete="off" placeholder="اكتب كلمة أو عبارة">
+              <button class="quiet-button" type="submit">بحث</button>
+            </div>
+          </form>
+          <p id="searchStatus" class="tool-empty" aria-live="polite">يبحث AnouarX داخل النص المفتوح محليًا.</p>
+          <div id="searchResults" class="search-results"></div>
+        </section>
+        <section id="bookmarksPanel" class="reader-tool-panel" hidden>
+          <h3>علامات القراءة</h3>
+          <p id="bookmarksEmpty" class="tool-empty">لم تضف علامة قراءة بعد.</p>
+          <div id="bookmarksList" class="bookmarks-list"></div>
+          <p class="tool-footnote">تظل العلامات في جلسة القراءة الحالية فقط، ولا يُحفظ معها نص العمل.</p>
+        </section>
+      </div>
+      <div id="paperPages" class="paper-pages">
+        <article id="paperPage" class="paper-page">
+          <div class="paper-topline">
+            <span>ANOUARX DOCUMENT</span>
+            <span class="paper-mark">AX</span>
+          </div>
+          <h2 id="openedTitle" class="paper-title"></h2>
+          <div id="openedContent" class="paper-content"></div>
+          <div class="paper-footer">
+            <span>ANOUARX</span>
+            <span class="paper-page-number">1</span>
+          </div>
+          <span class="paper-watermark" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO</span>
+        </article>
+      </div>
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite">التطبيق محمي بقفل الهاتف.</p>
