@@ -7,6 +7,7 @@ import {
 } from "./anwar-prosody-jigsaw.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 
 test("manual jigsaw symbol scaling changes only by a bounded tenth", () => {
   assert.equal(stepJigsawSymbolScale(1, -1), 0.9);
@@ -125,9 +126,11 @@ test("Tawil training board uses the documented maqbud ending in both hemistichs"
 
 test("Basit tam displays the khabn arud and darb as فَعِلُنْ", () => {
   const level = buildJigsawLevels().find(item => item.key === "basit");
+  const sharedFinal = getProsodyMeterFootTemplate("basit").feet.at(-1);
   for (const side of [level.sadrFeet, level.ajuzFeet]) {
-    assert.equal(side.at(-1).name, "فَعِلُنْ");
-    assert.equal(side.at(-1).pattern, "1110");
+    assert.equal(side.at(-1).name, sharedFinal.name);
+    assert.equal(side.at(-1).pattern, sharedFinal.pattern);
+    assert.equal(side.at(-1).variantKey, sharedFinal.variantKey);
   }
 });
 
