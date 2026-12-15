@@ -4,7 +4,11 @@ import vm from 'node:vm';
 
 const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const bridge = read('twa-native-bridge.js');
+const exporter = read('anwarx-export.js');
 const prayer = read('prayer-times.js');
+const anouarXReader = read('android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java');
+const anouarXLibrary = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
+const anouarXHtml = read('android/anwarx/src/main/assets/index.html');
 const html = read('index.html');
 const worker = read('service-worker.js');
 const twaManifest = JSON.parse(read('twa/twa-manifest.json'));
@@ -20,6 +24,7 @@ const buildPages = read('scripts/build-cloudflare-pages.sh');
 const releaseWorkflow = read('.github/workflows/twa-release.yml');
 
 assert.doesNotThrow(() => new vm.Script(bridge, { filename: 'twa-native-bridge.js' }));
+assert.doesNotThrow(() => new vm.Script(exporter, { filename: 'anwarx-export.js' }));
 assert.doesNotThrow(() => new vm.Script(prayer, { filename: 'prayer-times.js' }));
 assert.ok(releaseWorkflow.includes('  workflow_dispatch:'),
   'an explicit manual dispatch remains available for a controlled TWA release');
@@ -126,6 +131,23 @@ assert.match(bridge, /ANOUARX_IMPORT_BEGIN/);
 assert.match(bridge, /ANOUARX_IMPORT_CHUNK/);
 assert.match(bridge, /ANOUARX_IMPORT_END/);
 assert.match(bridge, /anouarx-library-import-result/);
+assert.match(exporter, /AnwarAdhanBridge/);
+assert.match(exporter, /anouarx-library-import-result/);
+assert.match(exporter, /anouarx:\/\/open\//);
+assert.match(exporter, /type:'ANOUARX_IMPORT'/);
+assert.match(anouarXReader, /libraryItemIdFromUri/);
+assert.match(anouarXReader, /"anouarx"\.equalsIgnoreCase\(uri\.getScheme\(\)\)/);
+assert.match(anouarXReader, /EXTRA_OPEN_LIBRARY_ITEM_ID/);
+assert.match(anouarXLibrary, /AndroidKeyStore/);
+assert.match(anouarXLibrary, /AES\/GCM\/NoPadding/);
+assert.ok(anouarXHtml.includes('src="library.js"'));
+assert.ok(anouarXHtml.includes('src="anwarx.js"'));
+assert.match(bridge, /MAX_ANOUARX_DOCUMENT_CHARS/);
+assert.match(bridge, /ANOUARX_CHUNK_CHARS = 60000/);
+assert.match(bridge, /ANOUARX_IMPORT_BEGIN/);
+assert.match(bridge, /ANOUARX_IMPORT_CHUNK/);
+assert.match(bridge, /ANOUARX_IMPORT_END/);
+assert.match(bridge, /anouarx-library-import-result/);
 
 assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
   'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
@@ -192,6 +214,11 @@ assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
 assert.match(launcher, /ANOUARX_IMPORT_END/);
 assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
 assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
+assert.match(launcher, /ANOUARX_IMPORT_BEGIN/);
+assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
+assert.match(launcher, /ANOUARX_IMPORT_END/);
+assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
+assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
 assert.match(launcher, /application/vnd\.anouarx/);
 
 assert.match(store, /AndroidKeyStore/);
@@ -235,6 +262,10 @@ assert.match(overlay, /TRUSTED_WEB_ACTIVITY_SERVICE/);
 assert.match(overlay, /NotificationPermissionRequestActivity/);
 assert.match(overlay, /TWA notification delegation intent filter is missing/);
 assert.match(overlay, /androidx\.browser:browser:1\.8\.0/);
+assert.match(overlay, /androidx\.webkit:webkit:1\.13\.0/);
+assert.match(overlay, /AnouarXLibraryStore\.java/);
+assert.match(overlay, /com\.anwar\.anwarx\.MainActivity/);
+assert.match(overlay, /anouarx:\/\/open/);
 assert.match(overlay, /androidx\.webkit:webkit:1\.13\.0/);
 assert.match(overlay, /android/anwarx\/src\/main\/java\/com\/anwar\/anwarx/);
 assert.match(overlay, /AnouarXLibraryStore\.java/);
