@@ -32,6 +32,14 @@ let prosodyFocusReturnTarget = null;
 const meterLibraryDrawer = document.querySelector("#meter-library");
 const meterLibraryToggle = document.querySelector("#meter-library-toggle");
 const analysisOutput = document.querySelector("#analysis-output");
+const analysisOutputHome = document.querySelector("#analysis-output-home");
+const analysisSidebar = document.querySelector("#analysis-sidebar");
+const analysisSidebarHome = document.querySelector("#analysis-sidebar-home");
+const prosodyResultsDialog = document.querySelector("#prosody-results-dialog");
+const prosodyResultsContent = document.querySelector("#prosody-results-content");
+const prosodyResultsLoading = document.querySelector("#prosody-results-loading");
+const prosodyResultsClose = document.querySelector("#prosody-results-close");
+let prosodyResultsReturnSelection = null;
 
 function setMeterLibraryExpanded(expanded, scrollToPanel = false) {
   if (!meterLibraryDrawer || !meterLibraryToggle) return;
@@ -545,6 +553,90 @@ function closeProsodyFocus() {
   prosodyFocusDialog.removeAttribute("open");
   restoreProsodyFocusTarget();
 }
+
+function restoreProsodyResultsHome() {
+  if (analysisOutputHome?.parentNode && analysisOutput?.parentNode !== analysisOutputHome.parentNode) {
+    analysisOutputHome.after(analysisOutput);
+  }
+  if (analysisSidebarHome?.parentNode && analysisSidebar?.parentNode !== analysisSidebarHome.parentNode) {
+    analysisSidebarHome.after(analysisSidebar);
+  }
+  document.documentElement.classList.remove("prosody-results-open");
+  if (poemText) {
+    poemText.focus({ preventScroll: true });
+    if (prosodyResultsReturnSelection) {
+      try {
+        poemText.setSelectionRange(
+          prosodyResultsReturnSelection.start,
+          prosodyResultsReturnSelection.end,
+          prosodyResultsReturnSelection.direction
+        );
+      } catch {}
+    }
+  }
+  prosodyResultsReturnSelection = null;
+}
+
+function openProsodyResultsDialog({ loading = false } = {}) {
+  if (!prosodyResultsDialog || !prosodyResultsContent || !analysisOutput) return false;
+
+  if (!prosodyResultsDialog.open) {
+    prosodyResultsReturnSelection = {
+      start: poemText.selectionStart,
+      end: poemText.selectionEnd,
+      direction: poemText.selectionDirection
+    };
+  }
+
+  // Move the actual result nodes; never clone the report or maintain a second UI state.
+  if (analysisOutput.parentNode !== prosodyResultsContent) {
+    prosodyResultsContent.append(analysisOutput);
+  }
+  if (analysisSidebar && analysisSidebar.parentNode !== prosodyResultsContent) {
+    prosodyResultsContent.append(analysisSidebar);
+  }
+  if (prosodyResultsLoading) prosodyResultsLoading.hidden = !loading;
+  prosodyResultsContent.scrollTop = 0;
+  document.documentElement.classList.add("prosody-results-open");
+
+  if (!prosodyResultsDialog.open) {
+    try {
+      if (typeof prosodyResultsDialog.showModal === "function") {
+        prosodyResultsDialog.showModal();
+      } else {
+        prosodyResultsDialog.setAttribute("open", "");
+      }
+    } catch {
+      prosodyResultsDialog.setAttribute("open", "");
+    }
+  }
+  prosodyResultsClose?.focus({ preventScroll: true });
+  return true;
+}
+
+function closeProsodyResultsDialog() {
+  if (!prosodyResultsDialog) return;
+  try {
+    if (prosodyResultsDialog.open && typeof prosodyResultsDialog.close === "function") {
+      prosodyResultsDialog.close();
+      return;
+    }
+  } catch {}
+  prosodyResultsDialog.removeAttribute("open");
+  restoreProsodyResultsHome();
+}
+
+prosodyResultsClose?.addEventListener("click", closeProsodyResultsDialog);
+prosodyResultsDialog?.addEventListener("close", restoreProsodyResultsHome);
+prosodyResultsDialog?.addEventListener("click", event => {
+  if (event.target === prosodyResultsDialog) closeProsodyResultsDialog();
+});
+prosodyResultsDialog?.addEventListener("keydown", event => {
+  if (event.key === "Escape" && typeof prosodyResultsDialog.close !== "function") {
+    event.preventDefault();
+    closeProsodyResultsDialog();
+  }
+});
 
 function syncPoemInput() {
   const parsed = parsePoemText(poemText.value);
@@ -1068,6 +1160,7 @@ function clearForInputIssue(message) {
   document.querySelector("#meter-summary-text").textContent = message;
   document.querySelector("#meter-summary").className = "card status-banner warning";
   results.replaceChildren(element("div", "card empty-state", message));
+  if (prosodyResultsLoading) prosodyResultsLoading.hidden = true;
 }
 
 
@@ -1104,6 +1197,7 @@ async function analyzePoem(scrollTarget) {
     const fragment = document.createDocumentFragment();
     report.verses.forEach(item => fragment.append(renderVerse(item, report.meterKey)));
     results.replaceChildren(fragment);
+    if (prosodyResultsLoading) prosodyResultsLoading.hidden = true;
     if (scrollTarget) {
       const target = document.querySelector(scrollTarget);
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1148,7 +1242,15 @@ function scheduleAnalysis() {
 }
 
 analyzeButton.addEventListener("click", () => analyzePoem("#meter-summary"));
-scanButton.addEventListener("click", () => analyzePoem("#scansion-summary"));
+scanButton.addEventListener("click", () => {
+  if (!poemText.value.trim()) {
+    poemText.focus({ preventScroll: true });
+    return;
+  }
+  const needsAnalysis = analysisOutput.hidden;
+  openProsodyResultsDialog({ loading: needsAnalysis });
+  if (needsAnalysis) void analyzePoem();
+});
 document.querySelectorAll("[data-analysis-target]").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();
