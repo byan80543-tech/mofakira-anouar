@@ -14,7 +14,7 @@ import {
   analyzeVerse as scanAnalyzeVerse,
   FOOT_CATALOG,
   METER_CATALOG
-} from "./anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel";
+} from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
 import { getMeterAestheticNote, PROSODY_RULE_SOURCES } from "./anwar-meter-grammar.js";
 import { assessVerseMeterForm, buildProsodyCritique } from "./anwar-prosody-mentor.js";
 
