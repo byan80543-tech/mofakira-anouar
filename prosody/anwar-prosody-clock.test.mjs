@@ -168,22 +168,18 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
 
 
 
-test("محور العقرب يحمل ختم الملكية داخل قرص الساعة مع فصل الاسم والمدينة", async () => {
+test("محور ساعة أنوار يعود إلى قرصه المعدني الأصلي دون كتابة على المحور", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
   assert.ok(source.includes('data-rights-holder", "Anouar Oumlili"'));
   assert.ok(source.includes('data-rights-location", "Al Hoceima, Morocco'));
-  assert.ok(source.includes('#prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;display:grid;place-items:center;width:74px;height:74px'));
-  assert.ok(source.includes('rightsTextPath.textContent = "حقوق الملكية محفوظة"'));
-  assert.ok(source.includes('ownerText.textContent = "أنوار أومليلي"'));
-  assert.ok(source.includes('cityText.textContent = "الحسيمة · المغرب"'));
-  assert.ok(source.includes('hubSvg.append(rightsText, ownerText, flagDisc, flagStar, spindle, cityText)'));
-  assert.ok(source.includes("hub-flag-disc"));
-  assert.ok(source.includes("hub-flag-star"));
-  assert.ok(source.includes("hub-spindle"));
-  assert.ok(source.includes("pointer-events:none"));
+  assert.ok(source.includes("#prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;width:25px;height:25px"));
+  assert.ok(source.includes("#prosody-clock-game .prosody-clock-hub:before"));
+  assert.ok(source.includes('hub.setAttribute("aria-hidden", "true")'));
+  assert.ok(!source.includes("hubSvg"));
+  assert.ok(!source.includes("rightsTextPath"));
   assert.ok(!source.includes("prosody-clock-rights-seal"));
-  assert.ok(!source.includes("footer.append(seal"));
+  assert.ok(source.includes("footer.append(status, runStatus)"));
 });
 
 test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
