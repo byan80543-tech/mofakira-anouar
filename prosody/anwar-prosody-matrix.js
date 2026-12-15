@@ -143,8 +143,9 @@ export const MATRIX_ARABIC_LETTERS = Object.freeze([
   "ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص",
   "ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"
 ]);
-export const MATRIX_ARABIC_HAMZA_FORMS = Object.freeze(["ء","أ","إ","ؤ","ئ","ى"]);
+export const MATRIX_ARABIC_HAMZA_FORMS = Object.freeze(["ء","أ","إ","ؤ","ئ","ى","آ"]);
 const MATRIX_HARAKAT = Object.freeze({ fatha: "َ", damma: "ُ", kasra: "ِ", sukun: "ْ" });
+const MATRIX_TANWEEN = Object.freeze({ fathatan: "ً", dammatan: "ٌ", kasratan: "ٍ" });
 const MATRIX_SHADDA_MARKS = Object.freeze({
   "shadda-fatha": "َ", "shadda-damma": "ُ", "shadda-kasra": "ِ",
   "shadda-fathatan": "ً", "shadda-dammatan": "ٌ", "shadda-kasratan": "ٍ"
@@ -155,15 +156,26 @@ export const MATRIX_ARABIC_MARK_OPTIONS = Object.freeze([
   { key: "shadda-fatha", label: "ّ + فتحة" },
   { key: "shadda-damma", label: "ّ + ضمة" },
   { key: "shadda-kasra", label: "ّ + كسرة" },
+  { key: "fathatan", label: "تنوين فتح" },
+  { key: "dammatan", label: "تنوين ضم" },
+  { key: "kasratan", label: "تنوين كسر" },
   { key: "shadda-fathatan", label: "ّ + تنوين فتح" },
   { key: "shadda-dammatan", label: "ّ + تنوين ضم" },
   { key: "shadda-kasratan", label: "ّ + تنوين كسر" },
   { key: "madd", label: "مد" }
 ]);
 
+export function isMatrixMaddContextValid(letter, previousGlyph) {
+  const requiredMark = ({ "ا": "َ", "ى": "َ", "و": "ُ", "ي": "ِ" })[String(letter || "")];
+  if (!requiredMark || !previousGlyph) return false;
+  const previous = String(previousGlyph).normalize("NFC");
+  return previous.includes(requiredMark) && !previous.includes("ْ");
+}
+
 export function composeMatrixMeterLetterEntry(letter, mark) {
   const base = String(letter || "");
   if (!MATRIX_ARABIC_LETTERS.includes(base) && !MATRIX_ARABIC_HAMZA_FORMS.includes(base)) return [];
+  if (base === "آ") return [{ glyph: "أَ", symbol: "1" }, { glyph: "ا", symbol: "0" }];
   if (mark === "madd") {
     if (base === "ا" || base === "ى") return [{ glyph: base, symbol: "0" }];
     if (base === "و" || base === "ي") return [{ glyph: base + "ْ", symbol: "0" }];
@@ -178,6 +190,11 @@ export function composeMatrixMeterLetterEntry(letter, mark) {
     if (mark.endsWith("tan")) units.push({ glyph: "نْ", symbol: "0" });
     return units;
   }
+  const tanween = MATRIX_TANWEEN[mark];
+  if (tanween) return [
+    { glyph: base + tanween, symbol: "1" },
+    { glyph: "نْ", symbol: "0" }
+  ];
   const haraka = MATRIX_HARAKAT[mark];
   if (!haraka) return [];
   return [{ glyph: base + haraka, symbol: mark === "sukun" ? "0" : "1" }];
@@ -235,6 +252,29 @@ function action(label, className, dataName, dataValue) {
   button.type = "button";
   if (dataName) button.dataset[dataName] = String(dataValue);
   return button;
+}
+
+function createMatrixLettersIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 30 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  [["ب",2],["ت",11],["ث",20]].forEach(([glyph,x]) => {
+    const tile = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    tile.setAttribute("x", String(x)); tile.setAttribute("y", "3");
+    tile.setAttribute("width", "8"); tile.setAttribute("height", "18");
+    tile.setAttribute("rx", "2.5"); tile.setAttribute("fill", "none");
+    tile.setAttribute("stroke", "currentColor"); tile.setAttribute("stroke-width", "1.2");
+    const letter = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    letter.setAttribute("x", String(x+4)); letter.setAttribute("y", "15");
+    letter.setAttribute("text-anchor", "middle"); letter.setAttribute("font-size", "8");
+    letter.setAttribute("font-weight", "800"); letter.setAttribute("fill", "currentColor");
+    letter.textContent = glyph;
+    svg.append(tile, letter);
+  });
+  const wrap = node("span", "matrix-tab-icon");
+  wrap.append(svg);
+  return wrap;
 }
 
 function symbolName(value) {
@@ -326,6 +366,7 @@ export function mountProsodyMatrix(root) {
     if (!Array.isArray(units) || !units.length || startIndex < 0
       || startIndex + units.length > state.meterDraft.length) return false;
     invalidateSolvedMeter();
+    const previous = state.meterDraft.slice(startIndex, startIndex + units.length);
     const ids = [];
     units.forEach((unit, offset) => {
       const piece = { id: "meter-entry-" + (++state.meterPieceSequence),
@@ -334,7 +375,7 @@ export function mountProsodyMatrix(root) {
       state.meterDraft[startIndex + offset] = piece.id;
       ids.push(piece.id);
     });
-    state.meterUndoStack.push({ startIndex, ids });
+    state.meterUndoStack.push({ startIndex, ids, previous });
     state.meterActiveSlot = findNextEmptyMeterSlot(startIndex + units.length);
     state.feedback = "";
     return true;
@@ -343,6 +384,7 @@ export function mountProsodyMatrix(root) {
   function clearMeterSlot(index) {
     if (index < 0 || index >= state.meterDraft.length) return;
     invalidateSolvedMeter();
+    state.meterUndoStack.push({ startIndex: index, ids: [], previous: [state.meterDraft[index]] });
     state.meterDraft[index] = null;
     state.meterActiveSlot = index;
     state.feedback = "";
@@ -354,7 +396,7 @@ export function mountProsodyMatrix(root) {
     invalidateSolvedMeter();
     previous.ids.forEach((id, offset) => {
       const index = previous.startIndex + offset;
-      if (state.meterDraft[index] === id) state.meterDraft[index] = null;
+      if (state.meterDraft[index] === id) state.meterDraft[index] = previous.previous?.[offset] || null;
     });
     state.meterActiveSlot = previous.startIndex;
     state.feedback = "";
@@ -366,7 +408,10 @@ export function mountProsodyMatrix(root) {
     [
       ["symbols","الحروف"],["feet","التفعيلات"],["meters","البحور"]
     ].forEach(([key,label]) => {
-      const button = action(label, "matrix-tab" + (state.stage === key ? " is-active" : ""), "matrixStage", key);
+      const button = action("", "matrix-tab" + (state.stage === key ? " is-active" : ""), "matrixStage", key);
+      if (key === "symbols") button.append(createMatrixLettersIcon());
+      button.append(node("span", "", label));
+      button.setAttribute("aria-label", label);
       button.setAttribute("aria-pressed", String(state.stage === key));
       stages.append(button);
     });
@@ -623,7 +668,9 @@ export function mountProsodyMatrix(root) {
 
       const activeMark = MATRIX_ARABIC_MARK_OPTIONS.find(mark => mark.key === state.meterActiveMark);
       keyboard.append(node("div", "matrix-meter-mark-label",
-        "العلامة المختارة: " + (activeMark ? activeMark.label : "فتحة")));
+        state.meterActiveMark === "madd"
+          ? "المد: الألف بعد الفتحة، والواو بعد الضمة، والياء بعد الكسرة."
+          : "العلامة المختارة: " + (activeMark ? activeMark.label : "فتحة")));
       const marks = node("div", "matrix-meter-mark-grid");
       MATRIX_ARABIC_MARK_OPTIONS.forEach(mark => {
         const button = action(mark.label,
@@ -637,7 +684,9 @@ export function mountProsodyMatrix(root) {
       const letters = node("div", "matrix-meter-letter-grid");
       MATRIX_ARABIC_LETTERS.forEach(letter => {
         const units = composeMatrixMeterLetterEntry(letter, state.meterActiveMark);
-        const preview = units.map(unit => unit.glyph).join("");
+        const preview = state.meterActiveMark.startsWith("shadda-")
+          ? letter + "ّ" + (MATRIX_SHADDA_MARKS[state.meterActiveMark] || "")
+          : units.map(unit => unit.glyph).join("");
         const key = action(preview || letter, "matrix-meter-letter-key", "matrixMeterLetter", letter);
         key.disabled = !units.length;
         key.setAttribute("aria-label", "إدراج الحرف " + letter);
@@ -648,7 +697,9 @@ export function mountProsodyMatrix(root) {
       const hamzas = node("div", "matrix-meter-special-letters");
       MATRIX_ARABIC_HAMZA_FORMS.forEach(letter => {
         const units = composeMatrixMeterLetterEntry(letter, state.meterActiveMark);
-        const preview = units.map(unit => unit.glyph).join("");
+        const preview = state.meterActiveMark.startsWith("shadda-")
+          ? letter + "ّ" + (MATRIX_SHADDA_MARKS[state.meterActiveMark] || "")
+          : units.map(unit => unit.glyph).join("");
         const key = action(preview || letter, "matrix-meter-special-key", "matrixMeterLetter", letter);
         key.disabled = !units.length;
         key.setAttribute("aria-label", "إدراج الحرف " + letter);
@@ -892,7 +943,17 @@ export function mountProsodyMatrix(root) {
       render(); return;
     }
     if (target.dataset.matrixMeterLetter) {
-      const units = composeMatrixMeterLetterEntry(target.dataset.matrixMeterLetter, state.meterActiveMark);
+      const letter = target.dataset.matrixMeterLetter;
+      const units = composeMatrixMeterLetterEntry(letter, state.meterActiveMark);
+      if (state.meterActiveMark === "madd") {
+        const previousPiece = state.meterInputMode === "batch"
+          ? state.meterBatch.flat().at(-1)
+          : state.meterBank.find(piece => piece.id === state.meterDraft[state.meterActiveSlot - 1]);
+        if (!isMatrixMaddContextValid(letter, previousPiece?.glyph)) {
+          state.feedback = "لا يصح هذا المد هنا؛ راعِ حركة الحرف السابق: فتحة مع الألف، وضمة مع الواو، وكسرة مع الياء.";
+          render(); return;
+        }
+      }
       if (!units.length) {
         state.feedback = state.meterActiveMark === "madd"
           ? "المد يُستخدم مع الألف أو الواو أو الياء."
