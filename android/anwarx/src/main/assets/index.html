@@ -23,18 +23,80 @@
       <button id="ownerSecret" class="owner-secret" type="button" aria-label="سجل الملكية"></button>
     </header>
 
-    <section class="home-panel" id="homePanel">
-      <div class="file-emblem" aria-hidden="true">
-        <svg viewBox="0 0 64 64" role="presentation">
-          <path d="M17 7h20l13 13v37H17z" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="M37 7v14h13M24 32h19M24 40h19M24 48h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+    <section class="home-panel library-panel" id="homePanel">
+      <div class="library-heading">
+        <div>
+          <p class="eyebrow">ANOUARX · PRIVATE LIBRARY</p>
+          <h2>مكتبة أعمالك</h2>
+          <p class="library-intro">مجموعة محلية تحفظ نسخ أعمالك المشفّرة داخل مساحة التطبيق الخاصة، وتعرضها في بطاقات قراءة مرتبة.</p>
+        </div>
+        <div class="library-heading-mark" aria-hidden="true">AX</div>
       </div>
-      <p class="eyebrow">ANOUARX DOCUMENT VIEWER</p>
-      <h2>أعمالك في صفحة قراءة أنيقة</h2>
-      <p class="home-copy">افتح وثيقة AnouarX واقرأ قصائدك ونصوصك في صفحة بيضاء مرتبة تشبه المستند الجاهز للطباعة. تبقى ملفاتك على الجهاز ويجري فك التشفير محليًا دون اتصال بخادم.</p>
-      <button class="primary-button" id="chooseFileButton" type="button">اختيار وثيقة AnouarX</button>
-      <p class="format-note">بعد تنزيل ملف «.anouarx»، اضغط عليه من «التنزيلات» واختر AnouarX لفتحه مباشرة. ويمكنك أيضًا فتح التطبيق واختيار الملف يدويًا. الملفات القديمة بامتداد «.anwarx» ما زالت مدعومة.</p>
+
+      <div class="library-stat-grid" aria-label="ملخص المكتبة">
+        <div class="library-stat">
+          <span id="libraryCount" class="library-stat-value">0</span>
+          <span class="library-stat-label">عمل محفوظ</span>
+        </div>
+        <div class="library-stat">
+          <span id="libraryFavorites" class="library-stat-value">0</span>
+          <span class="library-stat-label">مفضلة</span>
+        </div>
+        <div class="library-stat">
+          <span id="libraryStorage" class="library-stat-value">0 MB</span>
+          <span class="library-stat-label">مساحة مستخدمة</span>
+        </div>
+      </div>
+
+      <div class="library-main-actions">
+        <button class="primary-button" id="importLibraryButton" type="button">إضافة عمل إلى المكتبة</button>
+        <button class="quiet-button library-open-once" id="chooseFileButton" type="button">فتح ملف دون إضافته</button>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="library-search-wrap">
+          <label for="librarySearch">البحث في المكتبة</label>
+          <input id="librarySearch" type="search" maxlength="100" autocomplete="off" placeholder="عنوان أو مقتطف أو وسم">
+        </div>
+        <div class="library-filter-wrap">
+          <label for="libraryFilter">التصنيف والتصفية</label>
+          <select id="libraryFilter">
+            <option value="all">كل الأعمال</option>
+            <option value="favorites">المفضلة</option>
+            <option value="recent">قُرئت مؤخرًا</option>
+            <option value="قصائد">قصائد</option>
+            <option value="نصوص أدبية">نصوص أدبية</option>
+            <option value="مقالات وبحوث">مقالات وبحوث</option>
+            <option value="كتب ومراجع">كتب ومراجع</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div class="library-sort-wrap">
+          <label for="librarySort">ترتيب الأعمال</label>
+          <select id="librarySort">
+            <option value="recent">الأحدث إضافة</option>
+            <option value="opened">آخر قراءة</option>
+            <option value="title">العنوان أبجديًا</option>
+            <option value="size">الحجم الأكبر</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="library-results-heading">
+        <h3>الأعمال المحفوظة</h3>
+        <span id="libraryResultCount" class="library-result-count">0 نتيجة</span>
+      </div>
+      <div id="libraryGrid" class="library-grid" aria-live="polite"></div>
+
+      <div id="libraryEmptyState" class="library-empty-state" hidden>
+        <div class="library-empty-mark" aria-hidden="true">AX</div>
+        <h3 id="libraryEmptyTitle">مكتبتك تبدأ بعملك الأول</h3>
+        <p id="libraryEmptyCopy">أضف وثائق AnouarX المشفّرة لتنشئ مكتبة محلية مستقلة. تُنسخ الوثيقة إلى مساحة التطبيق الخاصة دون اتصال بخادم.</p>
+        <button class="primary-button" id="emptyImportButton" type="button">إضافة أول عمل</button>
+      </div>
+
+      <p class="library-privacy-note">النسخ داخل المكتبة تبقى على هذا الجهاز. فهرس العناوين والتصنيفات والوسوم والمعاينات القصيرة مشفّر محليًا. حذف عمل من المكتبة لا يحذف الملف الأصلي الذي استوردته.</p>
+      <p class="library-storage-note">الحد المحلي للمكتبة: 256 ميغابايت و300 عمل. صدّر نسخك المشفّرة قبل إزالة التطبيق؛ فالنسخ الداخلية تُحذف مع بيانات التطبيق عند إزالته.</p>
       <p class="micro-ownership" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO · PRIVATE PROPERTY · 2026</p>
     </section>
 
@@ -119,6 +181,41 @@
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite">التطبيق محمي بقفل الهاتف.</p>
+
+    <aside id="libraryEditOverlay" class="library-edit-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="libraryEditHeading">
+      <section class="library-edit-card">
+        <button id="libraryEditClose" class="owner-close" type="button" aria-label="إغلاق">×</button>
+        <p class="eyebrow">LOCAL CATALOGUE</p>
+        <h2 id="libraryEditHeading">بيانات العمل</h2>
+        <form id="libraryEditForm" class="library-edit-form">
+          <label for="libraryEditTitle">عنوان العرض</label>
+          <input id="libraryEditTitle" type="text" maxlength="200" required>
+          <label for="libraryEditCategory">التصنيف</label>
+          <select id="libraryEditCategory">
+            <option value="قصائد">قصائد</option>
+            <option value="نصوص أدبية">نصوص أدبية</option>
+            <option value="مقالات وبحوث">مقالات وبحوث</option>
+            <option value="كتب ومراجع">كتب ومراجع</option>
+            <option value="أخرى">أخرى</option>
+            <option value="custom">تصنيف مخصص…</option>
+          </select>
+          <div id="libraryCustomCategoryWrap" hidden>
+            <label for="libraryCustomCategory">اسم التصنيف المخصص</label>
+            <input id="libraryCustomCategory" type="text" maxlength="40" placeholder="اكتب التصنيف">
+          </div>
+          <label for="libraryEditTags">الوسوم</label>
+          <input id="libraryEditTags" type="text" maxlength="240" placeholder="افصل الوسوم بفواصل">
+          <label class="library-favorite-toggle" for="libraryEditFavorite">
+            <input id="libraryEditFavorite" type="checkbox">
+            <span>إضافة إلى المفضلة</span>
+          </label>
+          <div class="library-edit-actions">
+            <button class="primary-button" type="submit">حفظ بيانات العمل</button>
+            <button id="libraryEditCancel" class="quiet-button" type="button">إلغاء</button>
+          </div>
+        </form>
+      </section>
+    </aside>
 
     <aside id="ownerCard" class="owner-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="ownerHeading">
       <div class="owner-card">
