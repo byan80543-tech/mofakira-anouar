@@ -1,3 +1,4 @@
+/* v645 refines the prosody clock's precision needle and solar-metal active light. */
 /* v639 refreshes the role-specific meter-ending preview in the change game. */
 /* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
 /* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
@@ -151,7 +152,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v644';
+const CACHE_NAME='anwar-shell-2026-12-15-v645';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -165,9 +166,9 @@ const SHELL_ASSETS=[
  './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261215-surreal-metal-clock-1',
+ './prosody/anwar-prosody-quiz.js?v=20261215-android-metal-clock-2',
  './prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1',
- './prosody/anwar-prosody-clock.js?v=20261215-surreal-metal-clock-1',
+ './prosody/anwar-prosody-clock.js?v=20261215-android-metal-clock-2',
  './prosody/anwar-prosody-change-challenge.js',
  './prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3',
  './prosody/anwar-prosody-glossary.js',
