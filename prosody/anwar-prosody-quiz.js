@@ -3,7 +3,7 @@ import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryIte
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
 import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-basit-default-cadence-1";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1";
-import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
+import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
 import { mountProsodyMeterChanges, unmountProsodyMeterChanges, getProsodyMeterChangesStats } from "./anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1";
 import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3";
