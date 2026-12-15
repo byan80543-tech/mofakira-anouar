@@ -6,7 +6,7 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.13.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.14.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
@@ -792,7 +792,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
   {
     id: "ateeq-wafir-tam-and-majzu-cadences-p54-55",
     bookId: "ilm-al-arud-wa-alqafiya",
-    locator: { type: "printed-pages", from: 54, to: 55, section: "البحر الرابع: الوافر" },
+    locator: { type: "printed-pages", from: 55, to: 57, section: "البحر الرابع: الوافر" },
     topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
     meterKey: "wafir",
     claim: "يفصل عتيق الوافر التام عن مجزوئه: يرد القطف إلى العروض والضرب في التام فتحول مفاعلتن إلى فعولن، ويجعل العصب زحاف حشو الوافر؛ وفي المجزوء يجيز العصب في الحشو والعروض، ويجعل الضرب صحيحًا أو معصوبًا مع لزوم صورة واحدة في القصيدة.",
@@ -803,7 +803,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
       majzu: { arud: ["صحيحة", "معصوبة"], darb: ["صحيح", "معصوب"] }
     },
     sourceUrls: ["https://turath.io/book/11298?page=54"],
-    evidence: "البحر الرابع: الوافر، ص54–55؛ عرض وزن التام ومجزوئه، العروض والضرب وزحاف الحشو.",
+    evidence: "البحر الرابع: الوافر، ص55–57؛ يشرح وزن التام والقطف، ثم مجزوء الوافر وعروضه وضربه والعصب، مع أمثلة الصحيح والمعصوب."
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
