@@ -101,7 +101,27 @@ test("تصميم الساعة معدني هادئ والعقرب أقصر من �
   assert.match(source, /radial-gradient\(circle at 50% 50%/u);
   assert.match(source, /repeating-conic-gradient/u);
   assert.match(source, /height:36\.5%/u);
-  assert.match(source, /border-bottom:10px solid/u);
+  assert.match(source, /border-bottom:10px solid #fbbf24/u);
   assert.match(source, /--clock-angle/u);
   assert.match(source, /PROSODY_CLOCK_METERS/u);
+});
+
+\ntest("واجهة الساعة تعرض الحروف والرموز في موضعين منفصلين وتبقي العقرب قصيرًا", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /--letter-x/u);
+  assert.match(source, /--letter-y/u);
+  assert.match(source, /station-letter/u);
+  assert.match(source, /station-symbol/u);
+  assert.match(source, /top:23\\.5%;width:3\\.2px;height:26\\.5%/u);
+});
+
+test("الساعة تقدم أدوات الإيقاف والخطوة والاختيار والتثبيت والصوت مع حفظ محلي", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  for (const feature of [
+    "stepBackward", "advanceStep", "jumpToNextMeter", "changeMeter",
+    "autoJumpMeters", "soundEnabled", "stepPauseMs",
+    "localStorage", "visibilitychange", "completedCycles"
+  ]) assert.ok(source.includes(feature), "missing clock feature: " + feature);
 });
