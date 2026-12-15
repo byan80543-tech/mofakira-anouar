@@ -208,10 +208,14 @@ test("Wafir is compared across the approved Mizan, Ahdā Sabil, Ateeq and Qistas
   assert.ok(books.has("ilm-al-arud-wa-alqafiya"));
   assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
   const ateeq = entries.find(entry => entry.id === "ateeq-wafir-tam-and-majzu-cadences-p54-55");
+  const qistas = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
   assert.ok(ateeq);
   assert.equal(ateeq.locator.from, 54);
   assert.equal(ateeq.locator.to, 55);
-  assert.equal(ateeq.runtimeEligible, false);
+  assert.ok(qistas);
+  assert.equal(qistas.locator.type, "printed-page");
+  assert.equal(qistas.locator.page, 76);
+  assert.equal(qistas.runtimeEligible, false);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
 });
 
