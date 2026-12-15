@@ -168,21 +168,22 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
 
 
 
-test("ساعة أنوار تعرض ختم ملكية دائريًا شفافًا باسم صاحبها ومدينته وراية المغرب", async () => {
+test("محور العقرب يحمل ختم الملكية داخل قرص الساعة مع فصل الاسم والمدينة", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
-  assert.match(source, /data-rights-holder", "Anouar Oumlili"/u);
-  assert.match(source, /data-rights-location", "Al Hoceima, Morocco"/u);
-  assert.match(source, /prosody-clock-rights-seal/u);
-  assert.match(source, /ختم حقوق ساعة أنوار العروض: أنوار أومليلي، الحسيمة، المملكة المغربية، مع راية المغرب/u);
-  assert.match(source, /أنوار أومليلي/u);
-  assert.match(source, /الحسيمة · المغرب/u);
-  assert.match(source, /seal-flag-disc/u);
-  assert.match(source, /seal-flag-star/u);
-  assert.match(source, /M 50 35 L 59 62 L 36 45 L 64 45 L 41 62 Z/u);
-  assert.match(source, /opacity:\.68/u);
-  assert.match(source, /pointer-events:none/u);
-  assert.doesNotMatch(source, /prosody-clock-watermark/u);
+  assert.ok(source.includes('data-rights-holder", "Anouar Oumlili"'));
+  assert.ok(source.includes('data-rights-location", "Al Hoceima, Morocco'));
+  assert.ok(source.includes('#prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;display:grid;place-items:center;width:74px;height:74px'));
+  assert.ok(source.includes('rightsTextPath.textContent = "حقوق الملكية محفوظة"'));
+  assert.ok(source.includes('ownerText.textContent = "أنوار أومليلي"'));
+  assert.ok(source.includes('cityText.textContent = "الحسيمة · المغرب"'));
+  assert.ok(source.includes('hubSvg.append(rightsText, ownerText, flagDisc, flagStar, spindle, cityText)'));
+  assert.ok(source.includes("hub-flag-disc"));
+  assert.ok(source.includes("hub-flag-star"));
+  assert.ok(source.includes("hub-spindle"));
+  assert.ok(source.includes("pointer-events:none"));
+  assert.ok(!source.includes("prosody-clock-rights-seal"));
+  assert.ok(!source.includes("footer.append(seal"));
 });
 
 test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
