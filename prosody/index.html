@@ -1314,11 +1314,13 @@
     /* لا تظهر لوحة الألعاب إلا عند دخول المستخدم إلى صفحة نشاط مركزة */
     .prosody-quiz-panel:not(.is-focused){display:none!important}
     #prosody-game.is-focused{z-index:12000;grid-template-rows:auto minmax(0,1fr);align-content:start}
-    #prosody-game.is-focused .prosody-quiz-header{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:42px}
-    #prosody-game.is-focused .prosody-quiz-header>div{display:none!important}
+    #prosody-game.is-focused .prosody-quiz-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+    #prosody-game.is-focused .prosody-quiz-header>div{display:block!important;min-width:0}
+    #prosody-game.is-focused .prosody-quiz-header h2{font-size:1.05rem;color:#244b3c}
+    #prosody-game.is-focused .prosody-quiz-header p{margin:3px 0 0;color:#788b80;font-size:.76rem}
     #prosody-game.is-focused .prosody-quiz-close{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:140px;height:40px;padding:8px 14px;border-radius:10px;font-size:.8rem;white-space:nowrap}
     #prosody-game.is-focused #quiz-activities{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:10px}
-    #prosody-game.is-focused .prosody-game-activity{flex:0 0 auto;min-height:40px}
+    #prosody-game.is-focused .prosody-game-activity{flex:0 0 auto;width:auto;min-height:40px}
     body.prosody-game-focus-open{overflow:hidden!important}
     @media(max-width:760px){
       .nav-inner{align-items:center}
