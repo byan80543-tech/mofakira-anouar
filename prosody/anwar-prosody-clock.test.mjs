@@ -136,3 +136,20 @@ test("الرمز النشط يتوهج بضوء شمسي ذهبي لا بتعب�
   assert.match(source, /0 0 48px 17px rgba\(255,150,25,\.1\)/u);
   assert.match(source, /animation:none!important/u);
 });
+
+
+test("تسلسل التفعيلات والرموز يبدأ من اليمين ولا ينكسر إلى صفوف متعددة", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /\.prosody-clock-meter-pattern\{display:flex;direction:rtl;flex-direction:row;justify-content:flex-start;align-items:baseline;flex-wrap:nowrap/u);
+  assert.match(source, /\.prosody-clock-meter-pattern-item[^\n]*white-space:nowrap/u);
+  assert.match(source, /meterPattern\.replaceChildren\(\)/u);
+  assert.match(source, /meterPattern\.append\(patternItem\)/u);
+  assert.match(source, /patternItem\.setAttribute\("dir", "rtl"\)/u);
+  assert.match(source, /\.prosody-clock-token-strip,#prosody-clock-game \.prosody-clock-feet\{display:flex;direction:rtl;flex-direction:row;justify-content:flex-start;align-items:center;flex-wrap:nowrap/u);
+  assert.match(source, /createBinarySequence\(unit\.pattern\)/u);
+  assert.match(source, /createBinarySequence\(tick\.footPattern\)/u);
+  assert.match(source, /sequence\.setAttribute\("dir", "rtl"\)/u);
+  assert.doesNotMatch(source, /\.prosody-clock-unit-card code\{[^}]*direction:ltr/u);
+  assert.doesNotMatch(source, /meterPattern\.textContent\s*=\s*meter\.patternText/u);
+});
