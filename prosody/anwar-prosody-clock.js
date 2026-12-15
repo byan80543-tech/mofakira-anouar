@@ -157,7 +157,8 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-station-letter{position:absolute;left:calc(50% + var(--letter-x,0px));top:calc(50% + var(--letter-y,0px));display:block;min-width:24px;color:#d4e1dc;font:800 1rem/1.3 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif;white-space:nowrap;text-align:center;text-shadow:0 1px 4px #07100d;transform:translate(-50%,-50%);transition:color .2s,font-size .2s}
   #prosody-clock-game .prosody-clock-station-state{position:absolute;inset:auto 50% -4px auto;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #prosody-clock-game .prosody-clock-station.is-current{z-index:5}
-  #prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-symbol{inset:4px;border:1px solid rgba(255,239,174,.98);background:radial-gradient(circle at 36% 29%,#fffce0 0%,#fff1b0 14%,#ffdc72 34%,#dca83e 58%,#704d1e 100%);color:#34260b;text-shadow:0 1px 1px rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -2px 4px rgba(95,58,12,.42),0 0 0 2px rgba(255,211,105,.13),0 0 9px 2px rgba(255,192,60,.22),0 0 22px 7px rgba(255,168,38,.13);animation:prosody-clock-solar-pulse 2.35s ease-in-out infinite}
+  #prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-symbol{inset:4px;border:1px solid rgba(255,239,174,.98);background:radial-gradient(circle at 36% 29%,#fffce0 0%,#fff1b0 14%,#ffdc72 34%,#dca83e 58%,#704d1e 100%);color:#34260b;text-shadow:0 1px 1px rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -2px 4px rgba(95,58,12,.42),0 0 0 2px rgba(255,211,105,.13),0 0 8px 2px rgba(255,192,60,.18)}
+  #prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-symbol:after{content:"";position:absolute;inset:-4px;border:1px solid rgba(255,226,145,.7);border-radius:50%;opacity:.22;transform:scale(.96);pointer-events:none;will-change:opacity,transform;animation:prosody-clock-solar-pulse 2.35s ease-in-out infinite}
   #prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-letter{color:#fff0a6;font-size:1.2rem;text-shadow:0 0 9px rgba(251,191,36,.5)}
   #prosody-clock-game .prosody-clock-station:focus-visible{outline:2px solid #99f6e4;outline-offset:2px}
   #prosody-clock-game .prosody-clock-hand{position:absolute;z-index:3;left:calc(50% - 1.25px);top:calc(50% - var(--clock-hand-length));width:2.5px;height:var(--clock-hand-length);border-radius:2px 2px 0 0;background:linear-gradient(90deg,#76521d 0%,#bd8f38 22%,#fff0b7 48%,#d4a548 68%,#674719 100%);box-shadow:0 0 1px rgba(255,242,187,.72),0 1px 4px rgba(0,0,0,.62);transform-origin:50% 100%;transform:rotate(var(--clock-angle,0deg));transition:transform .32s cubic-bezier(.22,1,.36,1);pointer-events:none}
@@ -236,9 +237,9 @@ const CLOCK_STYLES = `
   #prosody-clock-game button:disabled{opacity:.5;cursor:not-allowed}
   @media(max-width:1000px){#prosody-clock-game .prosody-clock-layout{grid-template-columns:minmax(0,1fr)}#prosody-clock-game .prosody-clock-guide{grid-row:2}}
   @media(max-width:650px){#prosody-clock-game .prosody-clock-watch-row{flex-direction:column}#prosody-clock-game .prosody-clock-dial{width:min(100%,390px);flex-basis:auto}#prosody-clock-game .prosody-clock-specimen{grid-template-columns:auto 1fr;justify-items:center;align-items:center;gap:8px;min-height:0;width:min(100%,390px);flex-basis:auto;padding:9px 12px}#prosody-clock-game .prosody-clock-specimen-caption{grid-column:1/-1}#prosody-clock-game .prosody-clock-specimen-pair{width:auto;min-width:140px}#prosody-clock-game .prosody-clock-specimen-type{grid-column:2}#prosody-clock-game .prosody-clock-specimen-meta{grid-column:1/-1}}
-  @keyframes prosody-clock-solar-pulse{0%,100%{box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -2px 4px rgba(95,58,12,.42),0 0 0 2px rgba(255,211,105,.13),0 0 9px 2px rgba(255,192,60,.22),0 0 22px 7px rgba(255,168,38,.13)}50%{box-shadow:inset 0 1px 1px rgba(255,255,255,.72),inset 0 -2px 4px rgba(95,58,12,.38),0 0 0 3px rgba(255,226,145,.22),0 0 14px 4px rgba(255,205,93,.4),0 0 30px 12px rgba(255,171,45,.24),0 0 48px 17px rgba(255,150,25,.1)}}
+  @keyframes prosody-clock-solar-pulse{0%,100%{opacity:.22;transform:scale(.96)}50%{opacity:.72;transform:scale(1.06)}}
   @media(max-width:420px){#prosody-clock-game .prosody-clock-shell{padding:10px;border-radius:17px}#prosody-clock-game .prosody-clock-dial{--clock-hand-length:calc(32% - 24.5px);width:min(100%,340px);border-width:4px}#prosody-clock-game .prosody-clock-station{width:39px;height:39px}#prosody-clock-game .prosody-clock-station-letter{font-size:.9rem}#prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-letter{font-size:1.06rem}#prosody-clock-game .prosody-clock-specimen-letter{font-size:1.8rem}}
-  @media(prefers-reduced-motion:reduce){#prosody-clock-game .prosody-clock-station,#prosody-clock-game .prosody-clock-hand,#prosody-clock-game .prosody-clock-specimen{transition:none!important}#prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-symbol{animation:none!important}}
+  @media(prefers-reduced-motion:reduce){#prosody-clock-game .prosody-clock-station,#prosody-clock-game .prosody-clock-hand,#prosody-clock-game .prosody-clock-specimen{transition:none!important}#prosody-clock-game .prosody-clock-station.is-current .prosody-clock-station-symbol::after{animation:none!important}}
 `;
 
 function node(tag, className, text) {
@@ -306,6 +307,8 @@ export function mountProsodyClock(root) {
   let timerId = null;
   let audioContext = null;
   let toastTimer = null;
+  let specimenPulseFrame = null;
+  let specimenPulseTimer = null;
   let currentStationSources = [];
 
   function currentTick() {
@@ -577,6 +580,41 @@ export function mountProsodyClock(root) {
   }
 
   let visibleMeterKey = "";
+  let visibleFootKey = "";
+  let unitStateTag = null;
+  let tokenNodes = [];
+
+  function renderFoot(foot, tick) {
+    const footKey = tick.meterKey + ":" + tick.footIndex;
+    if (visibleFootKey !== footKey) {
+      unitTags.replaceChildren();
+      unitTags.setAttribute("dir", "rtl");
+      unitStateTag = node("span", "prosody-clock-unit-tag");
+      const tag2 = node("span", "prosody-clock-unit-tag");
+      tag2.append(node("span", "", "النمط:"), createBinarySequence(tick.footPattern));
+      const tag3 = node("span", "prosody-clock-unit-tag",
+        foot.segmentation ? "التقسيم: " + foot.segmentation : "التفعيلة من السجل الصوتي المعتمد");
+      unitTags.append(unitStateTag, tag2, tag3);
+
+      tokenStrip.replaceChildren();
+      tokenStrip.setAttribute("dir", "rtl");
+      tokenNodes = [];
+      foot.letters.forEach((letter, index) => {
+        const token = node("span", "prosody-clock-token");
+        const tokenLetter = node("strong", "prosody-clock-token-letter", letter);
+        const tokenSymbol = node("span", "prosody-clock-token-symbol" + (foot.pattern[index] === "0" ? " is-sak" : ""),
+          foot.pattern[index] === "1" ? "/" : "0");
+        token.append(tokenLetter, tokenSymbol);
+        tokenStrip.append(token);
+        tokenNodes.push(token);
+      });
+      visibleFootKey = footKey;
+    }
+
+    unitStateTag.textContent = tick.state + " · " + tick.symbol;
+    tokenNodes.forEach((token, index) => token.classList.toggle("is-current", index === tick.letterIndex));
+  }
+
   function renderMeter(meter, tick) {
     visibleMeterKey = meter.key;
     meterPosition.textContent = "البحر " + formatNumber(meter.meterIndex + 1) + " من " + formatNumber(PROSODY_CLOCK_METERS.length);
@@ -612,10 +650,17 @@ export function mountProsodyClock(root) {
   }
 
   function pulseSpecimen() {
+    if (specimenPulseFrame !== null) window.cancelAnimationFrame(specimenPulseFrame);
+    if (specimenPulseTimer !== null) window.clearTimeout(specimenPulseTimer);
     specimen.classList.remove("is-beat");
-    void specimen.offsetWidth;
-    specimen.classList.add("is-beat");
-    window.setTimeout(() => specimen.classList.remove("is-beat"), 200);
+    specimenPulseFrame = window.requestAnimationFrame(() => {
+      specimenPulseFrame = null;
+      specimen.classList.add("is-beat");
+      specimenPulseTimer = window.setTimeout(() => {
+        specimen.classList.remove("is-beat");
+        specimenPulseTimer = null;
+      }, 200);
+    });
   }
 
   function paint(pulse = false) {
@@ -645,24 +690,7 @@ export function mountProsodyClock(root) {
     specimenMeta.textContent = "المحطة " + formatNumber(slot + 1) + " من ١٢ • خطوة " +
       formatNumber(currentIndex + 1) + " من " + formatNumber(PROSODY_CLOCK_SEQUENCE.length);
 
-    unitTags.replaceChildren();
-    unitTags.setAttribute("dir", "rtl");
-    const tag1 = node("span", "prosody-clock-unit-tag", tick.state + " · " + tick.symbol);
-    const tag2 = node("span", "prosody-clock-unit-tag");
-    tag2.append(node("span", "", "النمط:"), createBinarySequence(tick.footPattern));
-    const tag3 = node("span", "prosody-clock-unit-tag", foot.segmentation ? "التقسيم: " + foot.segmentation : "التفعيلة من السجل الصوتي المعتمد");
-    unitTags.append(tag1, tag2, tag3);
-
-    tokenStrip.replaceChildren();
-    tokenStrip.setAttribute("dir", "rtl");
-    foot.letters.forEach((letter, index) => {
-      const token = node("span", "prosody-clock-token" + (index === tick.letterIndex ? " is-current" : ""));
-      const tokenLetter = node("strong", "prosody-clock-token-letter", letter);
-      const tokenSymbol = node("span", "prosody-clock-token-symbol" + (foot.pattern[index] === "0" ? " is-sak" : ""),
-        foot.pattern[index] === "1" ? "/" : "0");
-      token.append(tokenLetter, tokenSymbol);
-      tokenStrip.append(token);
-    });
+    renderFoot(foot, tick);
 
     updateFeet(meter, tick);
     windowTicks.forEach((station, index) => {
@@ -874,6 +902,8 @@ export function mountProsodyClock(root) {
   return function unmountProsodyClock() {
     clearTimer();
     if (toastTimer !== null) window.clearTimeout(toastTimer);
+    if (specimenPulseFrame !== null) window.cancelAnimationFrame(specimenPulseFrame);
+    if (specimenPulseTimer !== null) window.clearTimeout(specimenPulseTimer);
     document.removeEventListener("visibilitychange", handleVisibilityChange);
     meterSelect.removeEventListener("change", changeMeter);
     stationsHost.removeEventListener("click", handleStationClick);
