@@ -145,7 +145,9 @@ test("الرمز النشط يتوهج بضوء شمسي ذهبي لا بتعب�
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
   assert.match(source, /radial-gradient\(circle at 36% 29%,#fffce0 0%,#fff1b0 14%,#ffdc72 34%,#dca83e 58%,#704d1e 100%\)/u);
   assert.match(source, /@keyframes prosody-clock-solar-pulse/u);
-  assert.match(source, /0 0 48px 17px rgba\(255,150,25,\.1\)/u);
+  assert.match(source, /opacity:\.72;transform:scale\(1\.06\)/u);
+  assert.match(source, /\.prosody-clock-station-symbol:after\{[^}]*will-change:opacity,transform/u);
+  assert.doesNotMatch(source, /0 0 48px 17px rgba\(255,150,25,\.1\)/u);
   assert.match(source, /animation:none!important/u);
 });
 
@@ -164,4 +166,14 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
   assert.match(source, /sequence\.setAttribute\("dir", "rtl"\)/u);
   assert.doesNotMatch(source, /\.prosody-clock-unit-card code\{[^}]*direction:ltr/u);
   assert.doesNotMatch(source, /meterPattern\.textContent\s*=\s*meter\.patternText/u);
+});
+
+
+test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /function renderFoot\(foot, tick\)/u);
+  assert.match(source, /tokenNodes\.forEach\(\(token, index\) => token\.classList\.toggle/u);
+  assert.match(source, /window\.requestAnimationFrame\(/u);
+  assert.doesNotMatch(source, /void specimen\.offsetWidth/u);
 });
