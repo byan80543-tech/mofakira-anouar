@@ -358,7 +358,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit"));
+  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1"));
   assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
@@ -540,14 +540,14 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-general-shadda"));
-  assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
+  assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js?v=20261214-explicit-rawi-vowel"));
 });
