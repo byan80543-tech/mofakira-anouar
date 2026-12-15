@@ -95,6 +95,9 @@ input:focus { outline: 2px solid rgba(169,141,88,.23); border-color: var(--gold)
   border-radius: 7px; background: #fcfbf8; color: #46545e; text-align: right;
   font-size: 11px; line-height: 1.7; overflow-wrap: anywhere;
 }
+.contents-level-2 { padding-inline-start: 22px; }
+.contents-level-3 { padding-inline-start: 34px; }
+.contents-level-4 { padding-inline-start: 46px; }
 .search-form { display: grid; gap: 7px; }
 .search-form label { display: block; }
 .search-input-row { display: flex; align-items: center; gap: 7px; }
@@ -126,7 +129,7 @@ input:focus { outline: 2px solid rgba(169,141,88,.23); border-color: var(--gold)
 }
 .paper-content {
   flex: 1; min-height: 0; overflow: hidden; color: #2d353b;
-  font: 14px/2 Tahoma, Arial, sans-serif; font-size: var(--reader-font-size, 14px) !important;
+  font: 14px/2 Tahoma, Arial, sans-serif;
   text-align: start; direction: auto; white-space: pre-wrap;
 }
 .paper-content p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -229,6 +232,20 @@ footer span { padding: 0 4px; color: var(--gold); }
 }
 
 .paper-content { scroll-margin-top: 18px; }
+#paperPages[data-font-size="11"] .paper-content { font-size: 11px !important; }
+#paperPages[data-font-size="12"] .paper-content { font-size: 12px !important; }
+#paperPages[data-font-size="13"] .paper-content { font-size: 13px !important; }
+#paperPages[data-font-size="14"] .paper-content { font-size: 14px !important; }
+#paperPages[data-font-size="15"] .paper-content { font-size: 15px !important; }
+#paperPages[data-font-size="16"] .paper-content { font-size: 16px !important; }
+#paperPages[data-font-size="17"] .paper-content { font-size: 17px !important; }
+#paperPages[data-font-size="18"] .paper-content { font-size: 18px !important; }
+#paperPages[data-font-size="19"] .paper-content { font-size: 19px !important; }
+#paperPages[data-font-size="20"] .paper-content { font-size: 20px !important; }
+#paperPages[data-font-size="21"] .paper-content { font-size: 21px !important; }
+#paperPages[data-font-size="22"] .paper-content { font-size: 22px !important; }
+#paperPages[data-font-size="23"] .paper-content { font-size: 23px !important; }
+#paperPages[data-font-size="24"] .paper-content { font-size: 24px !important; }
 .paper-content h1, .paper-content h2, .paper-content h3, .paper-content h4,
 .paper-content p, .paper-content li, .paper-content td, .paper-content th { scroll-margin-top: 18px; }
 @media (max-width: 560px) {
