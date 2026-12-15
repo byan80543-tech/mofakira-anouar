@@ -179,7 +179,7 @@ test("ساعة أنوار تعرض ختم ملكية دائريًا شفافًا
   assert.match(source, /الحسيمة · المغرب/u);
   assert.match(source, /seal-flag-disc/u);
   assert.match(source, /seal-flag-star/u);
-  assert.match(source, /0 98 51 13 16 L 59 62/u);
+  assert.match(source, /M 50 35 L 59 62 L 36 45 L 64 45 L 41 62 Z/u);
   assert.match(source, /opacity:\.68/u);
   assert.match(source, /pointer-events:none/u);
   assert.doesNotMatch(source, /prosody-clock-watermark/u);
