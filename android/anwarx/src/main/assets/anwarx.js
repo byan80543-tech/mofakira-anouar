@@ -630,9 +630,28 @@
     showReaderPanel("bookmarksPanel", "bookmarkButton");
   }
 
+  function refreshReaderPageOverflow() {
+    const pages = Array.from($("paperPages").querySelectorAll(".paper-page"));
+    pages.forEach(page => {
+      const content = page.querySelector(".paper-content");
+      if (!content) return;
+      const overflow = content.scrollHeight > content.clientHeight + 2;
+      page.classList.toggle("paper-page--overflow", overflow);
+      content.classList.toggle("paper-content--overflow", overflow);
+    });
+    readerBookmarks.forEach(bookmark => {
+      const page = pages.find(item => Number(item.dataset.pageNumber) === bookmark.pageNumber);
+      if (page) bookmark.top = window.scrollY + page.getBoundingClientRect().top;
+    });
+  }
+
   function adjustReaderFont(amount) {
     readerFontSize = Math.max(11, Math.min(24, readerFontSize + amount));
     $("paperPages").dataset.fontSize = String(readerFontSize);
+    window.requestAnimationFrame(() => {
+      refreshReaderPageOverflow();
+      renderBookmarks();
+    });
     status("حجم خط القراءة: " + readerFontSize + "px.", "info");
   }
 
