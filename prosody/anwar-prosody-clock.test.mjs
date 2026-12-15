@@ -51,7 +51,7 @@ test("القرص يحتفظ باثنتي عشرة محطة تعرض نافذة �
   assert.equal(PROSODY_CLOCK_STATION_COUNT, 12);
   assert.equal(PROSODY_CLOCK_STATIONS.length, 12);
   assert.ok(PROSODY_CLOCK_SEQUENCE.length > 12);
-  assert.equal(PROSODY_CLOCK_CYCLE.length % 12, 0);
+  assert.equal(PROSODY_CLOCK_CYCLE.length, PROSODY_CLOCK_SEQUENCE.length);
   for (let index = 0; index < PROSODY_CLOCK_CYCLE.length; index += 1) {
     const window = getProsodyClockWindow(index);
     assert.equal(window.length, 12);
@@ -70,22 +70,21 @@ test("كل تفعيلة تنتهي عند حدها ثم تبدأ التالية 
   assert.equal(getProsodyClockStation(lastTawilIndex).meterKey, "tawil");
 });
 
-test("اكتمال البحر الأخير يعيد المسار إلى أوله بسلاسة", () => {
-  const lastSourceIndex = PROSODY_CLOCK_SEQUENCE.length - 1;
-  const nextAfterLastBahr = advanceProsodyClockIndex(lastSourceIndex);
-  assert.equal(getProsodyClockStation(nextAfterLastBahr).id, PROSODY_CLOCK_SEQUENCE[0].id);
-  const lastCycleTick = getProsodyClockStation(PROSODY_CLOCK_CYCLE.length - 1);
-  const expectedCycleTail = PROSODY_CLOCK_SEQUENCE[
-    (PROSODY_CLOCK_CYCLE.length - 1) % PROSODY_CLOCK_SEQUENCE.length
-  ];
-  assert.equal(lastCycleTick.id, expectedCycleTail.id);
-  assert.equal(advanceProsodyClockIndex(PROSODY_CLOCK_CYCLE.length - 1), 0);
+test("اكتمال البحر الأخير يعيد المسار إلى أوله مباشرة دون تكرار حروف", () => {
+  const lastIndex = PROSODY_CLOCK_SEQUENCE.length - 1;
+  assert.equal(getProsodyClockStation(lastIndex).meterKey, "mutadarik");
+  assert.equal(advanceProsodyClockIndex(lastIndex), 0);
+  assert.equal(getProsodyClockStation(0).id, PROSODY_CLOCK_SEQUENCE[0].id);
 });
 
-test("الانتقال يدويًا إلى محطة يظل داخل النافذة نفسها", () => {
-  const window = getProsodyClockWindow(17);
-  assert.equal(window[5].id, getProsodyClockStation(17).id);
-  assert.equal(window[11].id, getProsodyClockStation(23).id);
+test("النافذة تعرض المستقبل باتجاه دوران العقرب حتى عند نهاية التسلسل", () => {
+  const index = PROSODY_CLOCK_SEQUENCE.length - 1;
+  const window = getProsodyClockWindow(index, 11);
+  assert.equal(window[11].id, getProsodyClockStation(index).id);
+  assert.equal(window[0].id, getProsodyClockStation(0).id);
+  const manualWindow = getProsodyClockWindow(17, 5);
+  assert.equal(manualWindow[5].id, getProsodyClockStation(17).id);
+  assert.equal(manualWindow[11].id, getProsodyClockStation(23).id);
 });
 
 test("حساب الموضع يرفض القيم غير الصحيحة ويطبع الالتفاف الدوري", () => {
