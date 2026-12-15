@@ -448,7 +448,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261214-meter-change-game-1'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-mechanical-meter-clock-2'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
