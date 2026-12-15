@@ -20,8 +20,43 @@ assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX
 assert.match(manifest, /application\/vnd\.anwar\.paper\+json/, "legacy Anwar Paper files remain supported");
 assert.match(manifest, /android:mimeType="application\/json"/, "JSON-classified Downloads files can be opened directly in AnouarX");
 assert.doesNotMatch(manifest, /uses-permission/, "the document viewer needs no Android network or storage permission");
-assert.ok(!activity.includes("http://"), "the Android shell never uses cleartext network URLs");
-assert.ok(activity.includes("https://appassets.androidplatform.net"), "the WebView uses only its local asset origin");
+assert.doesNotMatch(activity, /http:\/\//, "the Android shell never uses cleartext network URLs");
+assert.match(activity, /private static boolean isTrustedAssetUrl\\(Uri url\\)/);
+assert.match(activity, /"https"\\.equalsIgnoreCase\\(url\\.getScheme\\(\\)\\)/);
+assert.match(activity, /"appassets\\.androidplatform\\.net"\\.equalsIgnoreCase\\(url\\.getHost\\(\\)\\)/);
+assert.match(activity, /url\\.getPort\\(\\) == -1 \\|\\| url\\.getPort\\(\\) == 443/);
+assert.match(activity, /url\\.getUserInfo\\(\\) == null/);
+assert.match(activity, /assetLoader\\.shouldInterceptRequest\\(url\\)/);
+assert.match(activity, /blockedResourceResponse\\(403, "Forbidden"\\)/);
+assert.match(activity, /blockedResourceResponse\\(404, "Not Found"\\)/);
+assert.match(activity, /return !isTrustedAssetUrl\\(request\\.getUrl\\(\\)\\)/);
+
+const trustedOriginCases = [
+  ["https://appassets.androidplatform.net/assets/index.html", true],
+  ["https://appassets.androidplatform.net:443/assets/index.html", true],
+  ["http://appassets.androidplatform.net/assets/index.html", false],
+  ["https://appassets.androidplatform.net:444/assets/index.html", false],
+  ["https://appassets.androidplatform.net.attacker.example/assets/index.html", false],
+  ["https://attacker.example/appassets.androidplatform.net/assets/index.html", false],
+  ["https://user@appassets.androidplatform.net/assets/index.html", false],
+  ["https://appassets.androidplatform.net@attacker.example/assets/index.html", false],
+  ["https://appassets.androidplatform.net./assets/index.html", false],
+  ["file:///android_asset/index.html", false]
+];
+for (const [candidate, expected] of trustedOriginCases) {
+  let accepted = false;
+  try {
+    const parsed = new URL(candidate);
+    accepted = parsed.protocol.toLowerCase() === "https:"
+      && parsed.hostname.toLowerCase() === "appassets.androidplatform.net"
+      && (parsed.port === "" || parsed.port === "443")
+      && parsed.username === ""
+      && parsed.password === "";
+  } catch {
+    accepted = false;
+  }
+  assert.equal(accepted, expected, `unexpected trusted-origin decision for ${candidate}`);
+}
 assert.match(activity, /createConfirmDeviceCredentialIntent/);
 assert.match(activity, /REQUEST_DEVICE_CREDENTIAL/);
 assert.match(activity, /resultCode == RESULT_OK/);
