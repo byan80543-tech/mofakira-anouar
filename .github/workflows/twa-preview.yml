@@ -6,6 +6,8 @@ on:
       - android-twa-packaging-verified-20261130
     paths:
       - "twa/**"
+      - "android/anwarx/**"
+      - "vault-crypto.js"
       - "index.html"
       - "prayer-times.js"
       - "service-worker.js"
