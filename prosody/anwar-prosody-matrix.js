@@ -166,6 +166,7 @@ export const MATRIX_ARABIC_MARK_OPTIONS = Object.freeze([
 ]);
 
 export function isMatrixMaddContextValid(letter, previousGlyph) {
+  if (String(letter || "") === "آ") return true;
   const requiredMark = ({ "ا": "َ", "ى": "َ", "و": "ُ", "ي": "ِ" })[String(letter || "")];
   if (!requiredMark || !previousGlyph) return false;
   const previous = String(previousGlyph).normalize("NFC");
