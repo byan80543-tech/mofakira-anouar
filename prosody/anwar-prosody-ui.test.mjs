@@ -79,7 +79,7 @@ test("زر التقطيع الكامل يعرض لوحة التحليل والم
   assert.match(html, /id="analysis-sidebar-home"/u);
   assert.match(html, /id="analysis-sidebar" class="side-column"/u);
   assert.match(html, /\.prosody-results-content\{[^}]*overflow-y:auto/u);
-  assert.match(html, /\.prosody-results-content\\.scansion\\.prosody-game-symbols\\{[^}]*grid-template-columns:repeat\\(var\\(--prosody-symbol-count,1\\),minmax\\(0,1fr\\)\\)/u,
+  assert.match(html, /\.prosody-results-content \.scansion\.prosody-game-symbols\{[^}]*grid-template-columns:repeat\(var\(--prosody-symbol-count,1\),minmax\(0,1fr\)\)/u,
     "the focused result view must size all scansion cells to the available width");
   assert.match(html, /\.prosody-results-content \.scansion\.prosody-game-symbols>\.prosody-game-symbol\\{[^}]*font-size:clamp\\(/u,
     "scansion symbols must scale down with their fitted cells");
