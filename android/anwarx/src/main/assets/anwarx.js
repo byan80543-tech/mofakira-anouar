@@ -112,9 +112,12 @@
     }
     $("readerTools").hidden = true;
     $("contentsPanel").hidden = true;
+    $("pageJumpPanel").hidden = true;
     $("searchPanel").hidden = true;
     $("bookmarksPanel").hidden = true;
     $("searchResults").replaceChildren();
+    $("pageJumpInput").value = "";
+    $("pageJumpInput").removeAttribute("aria-invalid");
     $("contentsList").replaceChildren();
     $("bookmarksList").replaceChildren();
     readerBookmarks = [];
@@ -370,6 +373,7 @@
     $("openFormPanel").hidden = true;
     $("readerTools").hidden = true;
     $("contentsPanel").hidden = true;
+    $("pageJumpPanel").hidden = true;
     $("searchPanel").hidden = true;
     $("bookmarksPanel").hidden = true;
     $("documentPanel").hidden = false;
@@ -475,9 +479,32 @@
       });
 
       updateReaderPageNumbers();
+      updatePageJumpLimit();
       buildTableOfContents();
       renderBookmarks();
     });
+  }
+
+  function updatePageJumpLimit() {
+    const total = $("paperPages").querySelectorAll(".paper-page").length;
+    $("pageJumpInput").max = String(Math.max(1, total));
+    $("pageJumpStatus").textContent = "عدد صفحات هذا العمل: " + total + ".";
+  }
+
+  function jumpToDocumentPage(event) {
+    event.preventDefault();
+    const requested = Number($("pageJumpInput").value);
+    const pages = Array.from($("paperPages").querySelectorAll(".paper-page"));
+    if (!Number.isInteger(requested) || requested < 1 || requested > pages.length) {
+      $("pageJumpStatus").textContent = "أدخل رقمًا بين 1 و" + pages.length + ".";
+      $("pageJumpInput").setAttribute("aria-invalid", "true");
+      return;
+    }
+    $("pageJumpInput").removeAttribute("aria-invalid");
+    pages[requested - 1].scrollIntoView({ behavior: "smooth", block: "start" });
+    pages[requested - 1].classList.add("bookmark-target");
+    window.setTimeout(() => pages[requested - 1].classList.remove("bookmark-target"), 1500);
+    $("pageJumpStatus").textContent = "انتقلت إلى الصفحة " + requested + " من " + pages.length + ".";
   }
 
   function buildTableOfContents() {
@@ -567,17 +594,19 @@
   }
 
   function showReaderPanel(panelId, buttonId) {
-    const ids = ["contentsPanel", "searchPanel", "bookmarksPanel"];
+    const ids = ["contentsPanel", "pageJumpPanel", "searchPanel", "bookmarksPanel"];
     const target = $(panelId);
     const willOpen = target.hidden;
     ids.forEach(id => { $(id).hidden = true; });
     $("readerTools").hidden = !willOpen;
     if (willOpen) target.hidden = false;
-    ["contentsButton", "searchToggleButton", "bookmarkButton"].forEach(id => {
+    ["contentsButton", "pageJumpButton", "searchToggleButton", "bookmarkButton"].forEach(id => {
       $(id).setAttribute("aria-expanded", String(willOpen && id === buttonId));
     });
     if (willOpen && panelId === "searchPanel") {
       window.requestAnimationFrame(() => $("searchInput").focus());
+    } else if (willOpen && panelId === "pageJumpPanel") {
+      window.requestAnimationFrame(() => $("pageJumpInput").focus());
     }
   }
 
@@ -660,6 +689,11 @@
       buildTableOfContents();
       showReaderPanel("contentsPanel", "contentsButton");
     });
+    $("pageJumpButton").addEventListener("click", () => {
+      updatePageJumpLimit();
+      showReaderPanel("pageJumpPanel", "pageJumpButton");
+    });
+    $("pageJumpForm").addEventListener("submit", jumpToDocumentPage);
     $("searchToggleButton").addEventListener("click", () => showReaderPanel("searchPanel", "searchToggleButton"));
     $("bookmarkButton").addEventListener("click", toggleReadingBookmark);
     $("decreaseFontButton").addEventListener("click", () => adjustReaderFont(-1));
