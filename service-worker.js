@@ -1,4 +1,5 @@
-/* v654 refreshes the single versioned jigsaw and foot-vocalization modules. */
+/* v655 refreshes the offline shell for the refined mechanical clock glow and sound removal. */
+ /* v654 refreshes the single versioned jigsaw and foot-vocalization modules. */
 /* v639 refreshes the role-specific meter-ending preview in the change game. */
 /* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
 /* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
@@ -152,7 +153,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v654';
+const CACHE_NAME='anwar-shell-2026-12-15-v655';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
