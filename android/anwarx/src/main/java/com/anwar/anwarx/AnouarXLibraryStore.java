@@ -53,6 +53,23 @@ public final class AnouarXLibraryStore {
     private JSONObject catalogue;
     private boolean loaded;
 
+    private static volatile AnouarXLibraryStore sharedInstance;
+
+    public static AnouarXLibraryStore getInstance(Context context) {
+        AnouarXLibraryStore current = sharedInstance;
+        if (current != null) return current;
+        synchronized (AnouarXLibraryStore.class) {
+            current = sharedInstance;
+            if (current == null) {
+                Context appContext = context.getApplicationContext();
+                sharedInstance = current = new AnouarXLibraryStore(
+                        appContext == null ? context : appContext
+                );
+            }
+        }
+        return current;
+    }
+
     public AnouarXLibraryStore(Context context) {
         File filesDirectory = context.getFilesDir();
         libraryDirectory = new File(filesDirectory, "anouarx-library");
