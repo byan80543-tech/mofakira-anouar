@@ -24,6 +24,7 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
@@ -37,6 +38,8 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_DEVICE_SECURITY_SETTINGS = 4103;
     private static final int REQUEST_OPEN_DOCUMENT = 4101;
     private static final int REQUEST_SAVE_DOCUMENT = 4102;
+    private static final int REQUEST_LIBRARY_IMPORT = 4104;
+    private static final int REQUEST_LIBRARY_EXPORT = 4105;
     private static final int MAX_DOCUMENT_BYTES = 12 * 1024 * 1024;
     private static final String ASSET_ORIGIN = "https://appassets.androidplatform.net";
 
@@ -48,6 +51,9 @@ public final class MainActivity extends Activity {
     private boolean skipNextPauseCleanup = false;
     private Uri pendingOpenUri;
     private String pendingSaveJson;
+    private byte[] pendingLibraryExportBytes;
+    private String pendingLibraryExportName;
+    private AnouarXLibraryStore libraryStore;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -137,6 +143,7 @@ public final class MainActivity extends Activity {
 
     private void initializeDocumentViewer() {
         if (!deviceAuthenticated || webView != null || isFinishing()) return;
+        if (libraryStore == null) libraryStore = new AnouarXLibraryStore(this);
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -229,6 +236,51 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        if (requestCode == REQUEST_LIBRARY_IMPORT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    byte[] bytes = readBounded(data.getData());
+                    JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(data.getData()));
+                    boolean duplicate = result.optBoolean("duplicate", false);
+                    notifyLibraryChanged();
+                    notifyPage(duplicate
+                            ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
+                            : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
+                    Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                } catch (Exception error) {
+                    notifyPage(error.getMessage() == null
+                            ? "تعذّر استيراد الوثيقة إلى المكتبة المحلية."
+                            : error.getMessage());
+                }
+            } else {
+                notifyPage("أُلغي استيراد الوثيقة؛ لم تتغير المكتبة.");
+            }
+            return;
+        }
+
+        if (requestCode == REQUEST_LIBRARY_EXPORT) {
+            byte[] bytes = pendingLibraryExportBytes;
+            String fileName = pendingLibraryExportName;
+            pendingLibraryExportBytes = null;
+            pendingLibraryExportName = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || bytes == null) {
+                notifyPage("أُلغي تصدير النسخة المشفرة؛ بقيت نسخة المكتبة كما هي.");
+                return;
+            }
+            try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "w")) {
+                if (output == null) throw new IllegalStateException("No output stream");
+                output.write(bytes);
+                output.flush();
+                notifyPage("صُدّرت نسخة الوثيقة المشفرة إلى الموقع الذي اخترته.");
+                Toast.makeText(this, "اكتمل تصدير الوثيقة", Toast.LENGTH_SHORT).show();
+            } catch (Exception error) {
+                notifyPage("تعذّر تصدير النسخة المشفرة. بقيت نسخة المكتبة المحلية دون تغيير.");
+            } finally {
+                java.util.Arrays.fill(bytes, (byte) 0);
+            }
+            return;
+        }
+
         if (requestCode == REQUEST_SAVE_DOCUMENT) {
             String json = pendingSaveJson;
             pendingSaveJson = null;
@@ -270,6 +322,51 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             notifyPage("تعذّر فتح منتقي الملفات على هذا الجهاز.");
         }
+    }
+
+    private void launchLibraryImportPicker() {
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType("*/*");
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(pick, REQUEST_LIBRARY_IMPORT);
+        } catch (Exception error) {
+            notifyPage("تعذّر فتح منتقي الملفات لاستيراد العمل إلى المكتبة.");
+        }
+    }
+
+    private void launchLibraryExport(String id) {
+        if (libraryStore == null) {
+            notifyPage("المكتبة المحلية غير جاهزة.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                byte[] bytes = libraryStore.readDocument(id, false);
+                String name = libraryStore.getExportFileName(id);
+                runOnUiThread(() -> {
+                    pendingLibraryExportBytes = bytes;
+                    pendingLibraryExportName = name;
+                    Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    create.addCategory(Intent.CATEGORY_OPENABLE);
+                    create.setType("application/vnd.anouarx.document+json");
+                    create.putExtra(Intent.EXTRA_TITLE, name);
+                    try {
+                        startActivityForResult(create, REQUEST_LIBRARY_EXPORT);
+                    } catch (Exception error) {
+                        pendingLibraryExportBytes = null;
+                        pendingLibraryExportName = null;
+                        java.util.Arrays.fill(bytes, (byte) 0);
+                        notifyPage("تعذّر فتح نافذة تصدير الوثيقة.");
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> notifyPage(error.getMessage() == null
+                        ? "تعذّر قراءة النسخة المحلية للتصدير."
+                        : error.getMessage()));
+            }
+        }, "AnouarX-library-export").start();
     }
 
     private void launchPrintDialog() {
@@ -400,6 +497,41 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void openLibraryDocument(String id) {
+        if (libraryStore == null) {
+            notifyPage("المكتبة المحلية غير جاهزة.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                byte[] bytes = libraryStore.readDocument(id, true);
+                String base64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
+                String quotedId = JSONObject.quote(id);
+                String quotedBytes = JSONObject.quote(base64);
+                String quotedName = JSONObject.quote(libraryStore.getExportFileName(id));
+                java.util.Arrays.fill(bytes, (byte) 0);
+                runOnUiThread(() -> {
+                    if (webView == null || !pageReady) return;
+                    webView.evaluateJavascript(
+                            "window.AnouarX && window.AnouarX.receiveLibraryDocument("
+                                    + quotedId + ", " + quotedBytes + ", " + quotedName + ");",
+                            null
+                    );
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> notifyPage(error.getMessage() == null
+                        ? "تعذّر فتح النسخة المحلية؛ لم نغيّر الملف."
+                        : error.getMessage()));
+            }
+        }, "AnouarX-library-open").start();
+    }
+
+    private void notifyLibraryChanged() {
+        if (webView == null || !pageReady) return;
+        webView.post(() -> webView.evaluateJavascript(
+                "window.AnouarX && window.AnouarX.libraryChanged();", null));
+    }
+
     private void notifyPage(String message) {
         if (webView == null || !pageReady) return;
         String quoted = JSONObject.quote(message);
@@ -411,6 +543,76 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void requestOpenDocument() {
             runOnUiThread(() -> launchOpenPicker());
+        }
+
+        @JavascriptInterface
+        public void requestLibraryImport() {
+            runOnUiThread(() -> launchLibraryImportPicker());
+        }
+
+        @JavascriptInterface
+        public String getLibraryIndex() {
+            try {
+                if (libraryStore == null) libraryStore = new AnouarXLibraryStore(MainActivity.this);
+                return libraryStore.getIndex().toString();
+            } catch (Exception error) {
+                JSONObject result = new JSONObject();
+                try {
+                    result.put("error", error.getMessage() == null
+                            ? "تعذّر قراءة فهرس المكتبة المشفر."
+                            : error.getMessage());
+                } catch (Exception ignored) {
+                    // A fixed fallback JSON string is returned below.
+                }
+                return result.toString();
+            }
+        }
+
+        @JavascriptInterface
+        public void openLibraryDocument(String id) {
+            runOnUiThread(() -> openLibraryDocument(id));
+        }
+
+        @JavascriptInterface
+        public void updateLibraryMetadata(String id, String title, String category, String tagsJson, boolean favorite) {
+            try {
+                JSONArray tags = new JSONArray(tagsJson == null ? "[]" : tagsJson);
+                libraryStore.updateMetadata(id, title, category, tags, favorite);
+                notifyLibraryChanged();
+                notifyPage("حُدّثت بيانات العمل في الفهرس المحلي المشفر.");
+            } catch (Exception error) {
+                notifyPage(error.getMessage() == null
+                        ? "تعذّر تحديث بيانات العمل."
+                        : error.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void updateLibraryPreview(String id, String title, String kind, String snippet) {
+            try {
+                libraryStore.updatePreview(id, title, kind, snippet);
+                notifyLibraryChanged();
+            } catch (Exception error) {
+                notifyPage("تعذّر تحديث معاينة العمل في الفهرس المحلي.");
+            }
+        }
+
+        @JavascriptInterface
+        public void deleteLibraryDocument(String id) {
+            try {
+                libraryStore.removeDocument(id);
+                notifyLibraryChanged();
+                notifyPage("حُذفت نسخة هذا العمل من مكتبة AnouarX فقط؛ لم نحذف الأصل الذي اخترته للاستيراد.");
+            } catch (Exception error) {
+                notifyPage(error.getMessage() == null
+                        ? "تعذّر حذف النسخة المحلية؛ لم نغيّر الملف الأصلي."
+                        : error.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void exportLibraryDocument(String id) {
+            runOnUiThread(() -> launchLibraryExport(id));
         }
 
         @JavascriptInterface
@@ -436,6 +638,11 @@ public final class MainActivity extends Activity {
         }
         pendingSaveJson = null;
         pendingOpenUri = null;
+        if (pendingLibraryExportBytes != null) {
+            java.util.Arrays.fill(pendingLibraryExportBytes, (byte) 0);
+            pendingLibraryExportBytes = null;
+        }
+        pendingLibraryExportName = null;
         super.onDestroy();
     }
 }
