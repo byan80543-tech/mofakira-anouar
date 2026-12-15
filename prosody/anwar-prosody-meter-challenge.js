@@ -1,4 +1,4 @@
-import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js?v=20261212-vocalized-feet";
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
 import { PROSODY_METER_FOOT_TEMPLATES, getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 
 /*
