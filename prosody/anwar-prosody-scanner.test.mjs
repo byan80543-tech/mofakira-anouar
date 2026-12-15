@@ -1038,6 +1038,49 @@ test("the exact supplied Tawil line selects مفاعلن after qabd on both vers
 });
 
 
+test("Wafir cadence licensing separates full, regular majzu, and the pending Qistas square exception", () => {
+  const base = FOOT_CATALOG.mafaalatun.pattern;
+  const asab = base.slice(0, 4) + "0" + base.slice(5);
+  const qataf = asab.slice(0, -2);
+  const scan = pattern => ({ ready: true, pattern, readings: [{ mode: "given", pattern }] });
+
+  assert.ok(getMeterRuleLicense("wafir", "arud", "faulun", "القطف"));
+  assert.ok(getMeterRuleLicense("wafir", "darb", "faulun", "القطف"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "العصب"));
+  assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "العصب"));
+
+  assert.equal(getMeterRuleLicense("wafir", "darb", "mafaalatun", "القطف"), null);
+  assert.equal(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"), null);
+
+  const regularMajzu = identifyMeters(scan(base + asab), { meter: "wafir-majzu", role: "darb" });
+  assert.ok(regularMajzu.candidates.some(candidate =>
+    candidate.key === "wafir-majzu" && candidate.parses.some(parse => parse.feet.at(-1).rule === "العصب")
+  ));
+
+  const pendingSquareQataf = identifyMeters(scan(base + qataf), { meter: "wafir-majzu", role: "darb" });
+  assert.equal(pendingSquareQataf.candidates.length, 0,
+    "Qistas's square-darb qataf witness stays excluded until the printed-page check is complete");
+
+  const full = identifyMeters(scan(base + base + FOOT_CATALOG.faulun.pattern), { meter: "wafir", role: "darb" });
+  assert.ok(full.candidates.some(candidate =>
+    candidate.key === "wafir" && candidate.parses.some(parse => parse.feet.at(-1).rule === "القطف")
+  ));
+});
+
+test("recognizes Ahmed Shawqi's well-known verse as Wafir", () => {
+  const result = analyzeVerse(
+    "وَمَا نَيْلُ الْمَطَالِبِ بِالتَّمَنِّي",
+    "وَلَكِنْ تُؤْخَذُ الدُّنْيَا غِلَابًا"
+  );
+  assert.ok(result.candidates.some(candidate => candidate.key === "wafir"), JSON.stringify({
+    sadrPattern: result.sadr?.pattern,
+    ajuzPattern: result.ajuz?.pattern,
+    candidates: result.candidates.map(candidate => candidate.key),
+    sadrIssues: result.sadr?.issues,
+    ajuzIssues: result.ajuz?.issues
+  }));
+});
+
 test("a classical Wafir example is found as a possible shared meter", () => {
   const result = analyzeVerse(
     "إِذَا غَامَرْتَ فِي شَرَفٍ مَرُومٍ",
