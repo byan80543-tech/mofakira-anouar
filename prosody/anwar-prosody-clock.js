@@ -101,14 +101,9 @@ export const PROSODY_CLOCK_METER_STARTS = Object.freeze(
   Object.fromEntries(meterStarts.entries())
 );
 
-const cyclePadding = (PROSODY_CLOCK_STATION_COUNT -
-  (PROSODY_CLOCK_SEQUENCE.length % PROSODY_CLOCK_STATION_COUNT)) %
-  PROSODY_CLOCK_STATION_COUNT;
-
-export const PROSODY_CLOCK_CYCLE = Object.freeze([
-  ...PROSODY_CLOCK_SEQUENCE,
-  ...PROSODY_CLOCK_SEQUENCE.slice(0, cyclePadding)
-]);
+// The logical sequence contains each canonical letter exactly once per full run.
+// The twelve dial positions are a viewport; they must not pad/repeat the meter sequence.
+export const PROSODY_CLOCK_CYCLE = PROSODY_CLOCK_SEQUENCE;
 
 export function normalizeProsodyClockIndex(index) {
   if (!Number.isInteger(index)) throw new TypeError("موضع الساعة يجب أن يكون عددًا صحيحًا.");
@@ -120,14 +115,17 @@ export function getProsodyClockStation(index) {
   return PROSODY_CLOCK_CYCLE[normalizeProsodyClockIndex(index)];
 }
 
-export function getProsodyClockWindow(index) {
+export function getProsodyClockWindow(index, activeSlot = index % PROSODY_CLOCK_STATION_COUNT) {
   const normalized = normalizeProsodyClockIndex(index);
-  const start = Math.floor(normalized / PROSODY_CLOCK_STATION_COUNT) *
-    PROSODY_CLOCK_STATION_COUNT;
+  if (!Number.isInteger(activeSlot)) throw new TypeError("موضع العقرب يجب أن يكون عددًا صحيحًا.");
+  const currentSlot = ((activeSlot % PROSODY_CLOCK_STATION_COUNT) +
+    PROSODY_CLOCK_STATION_COUNT) % PROSODY_CLOCK_STATION_COUNT;
   return Object.freeze(
-    Array.from({ length: PROSODY_CLOCK_STATION_COUNT }, (_, slot) =>
-      PROSODY_CLOCK_CYCLE[(start + slot) % PROSODY_CLOCK_CYCLE.length]
-    )
+    Array.from({ length: PROSODY_CLOCK_STATION_COUNT }, (_, slot) => {
+      const offset = (slot - currentSlot + PROSODY_CLOCK_STATION_COUNT) %
+        PROSODY_CLOCK_STATION_COUNT;
+      return PROSODY_CLOCK_SEQUENCE[(normalized + offset) % PROSODY_CLOCK_SEQUENCE.length];
+    })
   );
 }
 
@@ -512,8 +510,8 @@ export function mountProsodyClock(root) {
     const tick = getProsodyClockStation(currentIndex);
     const meter = PROSODY_CLOCK_METERS[tick.meterIndex];
     const foot = meter.feet[tick.footIndex];
-    const slot = currentIndex % PROSODY_CLOCK_STATION_COUNT;
-    const windowTicks = getProsodyClockWindow(currentIndex);
+    const slot = motionStep % PROSODY_CLOCK_STATION_COUNT;
+    const windowTicks = getProsodyClockWindow(currentIndex, motionStep);
 
     meterName.textContent = "بحر " + tick.meterName;
     footName.textContent = tick.footVocalized;
@@ -601,11 +599,11 @@ export function mountProsodyClock(root) {
     const targetSlot = Number(button.dataset.clockSlot);
     if (!Number.isInteger(targetSlot) || targetSlot < 0 || targetSlot >= PROSODY_CLOCK_STATION_COUNT) return;
 
-    const currentSlot = currentIndex % PROSODY_CLOCK_STATION_COUNT;
-    const groupStart = currentIndex - currentSlot;
-    currentIndex = groupStart + targetSlot;
-    motionStep += (targetSlot - currentSlot + PROSODY_CLOCK_STATION_COUNT) %
+    const currentSlot = motionStep % PROSODY_CLOCK_STATION_COUNT;
+    const offset = (targetSlot - currentSlot + PROSODY_CLOCK_STATION_COUNT) %
       PROSODY_CLOCK_STATION_COUNT;
+    currentIndex = (currentIndex + offset) % PROSODY_CLOCK_SEQUENCE.length;
+    motionStep += offset;
     paint();
     if (wantsToRun) {
       clearTimer();
