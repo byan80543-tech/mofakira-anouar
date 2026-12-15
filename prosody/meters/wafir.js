@@ -41,11 +41,11 @@ export const METER_DATA = Object.freeze({
     } },
     arud: { mafaalatun: { "العصب": [
       "ahda-wafir-qutuf-and-majzu-forms-p37",
-      "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
     ] } },
     darb: { mafaalatun: { "العصب": [
       "ahda-wafir-qutuf-and-majzu-forms-p37",
-      "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
     ] } }
   },
   wafir: {
@@ -61,13 +61,13 @@ export const METER_DATA = Object.freeze({
     arud: { faulun: { "القطف": [
       "qistas-wafir-hashw-and-endings",
       "ahda-wafir-qutuf-and-majzu-forms-p37",
-      "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
     ] } },
     darb: {
       faulun: { "القطف": [
         "qistas-wafir-hashw-and-endings",
         "ahda-wafir-qutuf-and-majzu-forms-p37",
-        "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+        "ateeq-wafir-tam-and-majzu-cadences-p55-57"
       ] }
     }
   }
@@ -81,9 +81,9 @@ export const METER_DATA = Object.freeze({
           "qistas-wafir-hashw-and-endings",
           "mizan-wafir-full-and-majzu-forms",
           "ahda-wafir-qutuf-and-majzu-forms-p37",
-          "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+          "ateeq-wafir-tam-and-majzu-cadences-p55-57"
         ],
-        note: "ينص القسطاس في شاهد المربع على مجيء القطف في الضرب، لكنه وجه نادر منقول في التفريغ النصي ولم تقابل صورته المطبوعة بعد. أما ميزان الذهب وأهدى سبيل وعتيق فتثبت الصورة القياسية لمجزوء الوافر بضرب صحيح أو معصوب. لذلك يبقى قطف ضرب المربع استثناءً موثق النقل قيد التحقق، ولا يدخل المطابقة الآلية قبل مراجعة النسخة المصورة."
+        note: "يثبت القسطاس في الصفحة المطبوعة 76 شاهدًا صريحًا لقطف ضرب المربع. وهو وجه سياقي نادر خاص بالمربع، لا تنص عليه صور مجزوء الوافر القياسية في ميزان الذهب وأهدى سبيل وعتيق؛ لذلك يبقى موثقًا في سجل الشواهد ولا يدخل المطابقة الآلية العامة."
       }
   ]),
   cadenceMatrix: Object.freeze({
@@ -93,7 +93,7 @@ export const METER_DATA = Object.freeze({
       "ahda-wafir-qutuf-and-majzu-forms-p37",
       "qistas-wafir-hashw-and-endings",
       "mizan-wafir-full-and-majzu-forms",
-      "ateeq-wafir-tam-and-majzu-cadences-p54-55"
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
     ],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
@@ -140,7 +140,7 @@ export const METER_RUNTIME = createMeterRuntime(["wafir", "wafir-majzu"], {
       add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
     }
     // Qistas records a rare qataf witness in the square darb; the exact tuple
-    // is deliberately blocked by reviewQueue until its printed page is checked.
+    // is deliberately blocked by reviewQueue: it is a contextual square-only exception.
     if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
         && position === count - 1 && role === "darb") {
       const asab = setPatternBit(base, 4, "0");
