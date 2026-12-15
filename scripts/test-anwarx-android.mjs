@@ -7,15 +7,93 @@ const manifest = read("../android/anwarx/src/main/AndroidManifest.xml");
 const activity = read("../android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java");
 const html = read("../android/anwarx/src/main/assets/index.html");
 const appJs = read("../android/anwarx/src/main/assets/anwarx.js");
+const libraryJs = read("../android/anwarx/src/main/assets/library.js");
+const libraryStore = read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const css = read("../android/anwarx/src/main/assets/styles.css");
 const gradle = read("../android/anwarx/build.gradle.kts");
 const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
 assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 6") && gradle.includes('versionName = "1.1.0"'));
+assert.ok(gradle.includes("versionCode = 7") && gradle.includes('versionName = "1.2.0"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
+assert.match(manifest, /android:allowBackup="false"/,
+  "the app-private encrypted library must not enter Android backup flows");
+assert.ok(new vm.Script(libraryJs, { filename: "library.js" }), "the local library JavaScript must parse");
+assert.ok(new vm.Script(appJs, { filename: "anwarx.js" }), "the reader JavaScript must parse");
+const allHtmlIds = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
+assert.equal(new Set(allHtmlIds).size, allHtmlIds.length, "the reader and library must not reuse HTML ids");
+assert.doesNotMatch(manifest, /uses-permission/, "the local library uses app-private storage and needs no broad storage permission");
+assert.ok(html.indexOf('src="library.js"') < html.indexOf('src="anwarx.js"'),
+  "the local library bridge helpers load before the document viewer");
+assert.match(activity, /new AnouarXLibraryStore\(this\)/);
+assert.match(activity, /REQUEST_LIBRARY_IMPORT/);
+assert.match(activity, /REQUEST_LIBRARY_EXPORT/);
+assert.match(activity, /ACTION_OPEN_DOCUMENT/);
+assert.match(activity, /ACTION_CREATE_DOCUMENT/);
+assert.match(activity, /MainActivity\.this\.openLibraryDocument\(id\)/,
+  "the JavaScript bridge must dispatch to the activity method rather than recurse");
+assert.match(activity, /receiveLibraryDocument/);
+assert.match(activity, /notifyLibraryChanged/);
+assert.match(activity, /protected void onResume\(\)/);
+assert.match(activity, /window\.AnouarXLibrary && window\.AnouarXLibrary\.refresh\(\)/);
+assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
+assert.match(libraryJs, /function suspend\(\)/);
+assert.match(libraryJs, /libraryGrid"\)\.replaceChildren\(\)/);
+assert.match(libraryJs, /clearCurrentItem,\s*suspend\s*\n\s*}\);/);
+
+assert.match(libraryStore, /AndroidKeyStore/);
+assert.match(libraryStore, /AES\/GCM\/NoPadding/);
+assert.match(libraryStore, /GCMParameterSpec/);
+assert.match(libraryStore, /CATALOG_AAD/);
+assert.match(libraryStore, /writeCatalogueAtomically/);
+assert.match(libraryStore, /SHA-256/);
+assert.match(libraryStore, /MAX_LIBRARY_BYTES/);
+assert.match(libraryStore, /MAX_ITEMS/);
+assert.match(libraryStore, /sha256\(bytes\)/);
+assert.match(libraryStore, /replaceItem\(id, previous\)/);
+assert.match(libraryStore, /getFilesDir/);
+assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/,
+  "library copies and encrypted catalogue stay in the app-private area");
+
+const libraryHtmlIds = new Set(Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]));
+const libraryElementRefs = Array.from(libraryJs.matchAll(/\$\("([^"]+)"\)/g), match => match[1]);
+for (const id of new Set(libraryElementRefs)) {
+  assert.ok(libraryHtmlIds.has(id), `library UI refers to missing element #${id}`);
+}
+assert.match(html, /id="libraryGrid"/);
+assert.match(html, /id="libraryFilter"/);
+assert.match(html, /id="librarySort"/);
+assert.match(html, /id="libraryEditForm"/);
+assert.match(html, /id="importLibraryButton"/);
+assert.match(libraryJs, /function filteredItems/);
+assert.match(libraryJs, /function documentOpened/);
+assert.match(libraryJs, /function suspend/);
+assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
+assert.match(libraryJs, /function deleteItem/);
+assert.match(libraryJs, /function exportItem/);
+assert.match(libraryJs, /updateLibraryMetadata/);
+assert.match(libraryJs, /updateLibraryPreview/);
+assert.match(libraryJs, /textContent/);
+assert.doesNotMatch(libraryJs, /innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|fetch\s*\(/,
+  "library cards are built with safe text nodes and no browser persistence or network requests");
+
+const libraryNormalizerStart = libraryJs.indexOf("  function normalize(value) {");
+const libraryNormalizerEnd = libraryJs.indexOf("\n  function formatBytes", libraryNormalizerStart);
+assert.ok(libraryNormalizerStart >= 0 && libraryNormalizerEnd > libraryNormalizerStart,
+  "the library's Arabic search normalizer must be present");
+const librarySearchHarness = {};
+vm.runInNewContext(
+  libraryJs.slice(libraryNormalizerStart, libraryNormalizerEnd)
+    + "\nglobalThis.normalizeLibraryText = normalize;",
+  librarySearchHarness
+);
+assert.equal(librarySearchHarness.normalizeLibraryText("مَفَاعِيلُنْ"), "مفاعيلن",
+  "library search ignores Arabic tashkeel");
+assert.equal(librarySearchHarness.normalizeLibraryText("آثارُ العَروض"), "اثار العروض",
+  "library search normalizes Arabic hamza variants");
+
 assert.match(manifest, /application\/vnd\.anouarx\.document\+json/, "new AnouarX exports must be openable by the Android app");
 assert.match(manifest, /application\/vnd\.anwar\.paper\+json/, "legacy Anwar Paper files remain supported");
 assert.match(manifest, /android:mimeType="application\/json"/, "JSON-classified Downloads files can be opened directly in AnouarX");
@@ -77,9 +155,10 @@ assert.match(activity, /createPrintDocumentAdapter/);
 assert.match(activity, /MediaSize\.ISO_A4/);
 assert.match(activity, /printDocument\(\)/);
 assert.match(html, /id="chooseFileButton"/);
-assert.ok(html.includes("اضغط عليه من «التنزيلات»"), "the viewer explains that a downloaded AnouarX file opens directly from Downloads");
-assert.ok(html.includes(".anouarx"));
-assert.ok(html.includes(".anwarx"), "the viewer continues to explain support for old files");
+assert.ok(html.includes("إضافة عمل إلى المكتبة"), "the library provides a direct encrypted import action");
+assert.ok(html.includes("فتح ملف دون إضافته"), "the reader retains a one-time open path outside the catalogue");
+assert.match(appJs, /const FILE_EXTENSION = "\.anouarx"/);
+assert.match(appJs, /const LEGACY_FILE_EXTENSION = "\.anwarx"/);
 assert.match(html, /عبارة مرور مفكرة أنوار الأساسية/);
 assert.match(html, /id="printButton"/);
 assert.match(html, /id="paperPage"/);
@@ -125,7 +204,9 @@ assert.match(appJs, /anouarx-document/);
 assert.match(appJs, /anouarx-document-content/);
 assert.ok(appJs.includes('const FILE_EXTENSION = ".anouarx"'));
 assert.ok(appJs.includes('const LEGACY_FILE_EXTENSION = ".anwarx"'));
-assert.ok(appJs.includes("function receiveImportedFile(base64, sourceName)"));
+assert.match(appJs, /function receiveImportedFile\(base64, sourceName, libraryId\)/);
+assert.match(appJs, /function receiveLibraryDocument\(id, base64, sourceName\)/);
+assert.match(appJs, /window\.AnouarXLibrary\.documentOpened\(payload\)/);
 assert.match(appJs, /safeSourceName/);
 assert.match(appJs, /LEGACY_CONTENT_FORMAT = "anwar-paper-content"/);
 assert.match(appJs, /LEGACY_DOCUMENT_FORMAT = "anwar-paper-document"/);
@@ -236,4 +317,4 @@ vm.runInNewContext(
 assert.equal(searchHarness.normalizeSearchText("مَفَاعِيلُنْ"), "مفاعيلن", "Arabic search ignores tashkeel");
 assert.equal(searchHarness.normalizeSearchText("آثارُ العَروض"), "اثار العروض", "Arabic search normalizes hamza variants and diacritics");
 
-console.log("PASS: AnouarX direct file opening, .anouarx downloads, legacy .anwarx compatibility, local decryption, PDF-style viewer and print.");
+console.log("PASS: AnouarX encrypted local library, import/export, safe previews, search, categories, favorites, integrity checks, PDF-style reading, and legacy document compatibility.");

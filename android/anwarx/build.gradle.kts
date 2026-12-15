@@ -10,8 +10,8 @@ android {
         applicationId = "com.anwar.anwarx"
         minSdk = 23
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.1.0"
+        versionCode = 7
+        versionName = "1.2.0"
     }
 
     compileOptions {

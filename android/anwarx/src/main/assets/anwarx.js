@@ -75,6 +75,7 @@
   let pendingWrapper = null;
   let pendingFileName = "";
   let currentDocumentTitle = "";
+  let pendingLibraryItemId = "";
   let readerFontSize = 14;
   let readerBookmarks = [];
   let bookmarkSerial = 0;
@@ -122,6 +123,10 @@
     $("bookmarksList").replaceChildren();
     readerBookmarks = [];
     currentDocumentTitle = "";
+    pendingLibraryItemId = "";
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.clearCurrentItem === "function") {
+      window.AnouarXLibrary.clearCurrentItem();
+    }
     $("documentPanel").hidden = true;
   }
 
@@ -129,7 +134,7 @@
     clearOpenForm();
     clearOpenedDocument();
     $("homePanel").hidden = false;
-    status("اختر ملف AnouarX بصيغة .anouarx؛ كما ندعم الملفات القديمة .anwarx.", "info");
+    status("مكتبتك المحلية جاهزة. أضف وثائق مشفّرة أو افتح ملفًا لمرة واحدة.", "info");
   }
 
   function decodeBase64Utf8(value) {
@@ -175,10 +180,16 @@
     return wrapper;
   }
 
-  function receiveImportedFile(base64, sourceName) {
+  function receiveImportedFile(base64, sourceName, libraryId) {
     try {
       clearOpenedDocument();
       clearOpenForm();
+      pendingLibraryItemId = typeof libraryId === "string" && /^[a-f0-9-]{36}$/i.test(libraryId)
+        ? libraryId
+        : "";
+      if (window.AnouarXLibrary && typeof window.AnouarXLibrary.setCurrentItem === "function") {
+        window.AnouarXLibrary.setCurrentItem(pendingLibraryItemId);
+      }
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
       const safeSourceName = String(sourceName || "")
@@ -719,6 +730,10 @@
       const result = await window.AnwarVaultCrypto.decryptEnvelope(password, pendingWrapper.envelope);
       const payload = validatePayload(JSON.parse(result.plaintext));
       renderDocument(payload);
+      if (pendingLibraryItemId && window.AnouarXLibrary
+          && typeof window.AnouarXLibrary.documentOpened === "function") {
+        window.AnouarXLibrary.documentOpened(payload);
+      }
       $("openPassword").value = "";
       pendingWrapper = null;
       status("فُتحت الوثيقة. يمكنك قراءتها أو طباعتها أو حفظها بصيغة PDF.", "success");
@@ -751,6 +766,16 @@
     }
   }
 
+  function receiveLibraryDocument(id, base64, sourceName) {
+    receiveImportedFile(base64, sourceName, id);
+  }
+
+  function libraryChanged() {
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.refresh === "function") {
+      window.AnouarXLibrary.refresh();
+    }
+  }
+
   function nativeStatus(message) {
     status(message, String(message).includes("تعذّر") ? "error" : "success");
   }
@@ -767,10 +792,17 @@
 
   function clearSensitiveOnBackground() {
     $("openPassword").value = "";
+    if (!$("openFormPanel").hidden) {
+      clearOpenForm();
+      $("homePanel").hidden = false;
+    }
     if (!$("documentPanel").hidden) {
       clearOpenedDocument();
       pendingWrapper = null;
       $("homePanel").hidden = false;
+    }
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.suspend === "function") {
+      window.AnouarXLibrary.suspend();
     }
   }
 
@@ -788,9 +820,15 @@
 
   window.AnouarX = Object.freeze({
     receiveImportedFile,
+    receiveLibraryDocument,
+    libraryChanged,
     nativeStatus,
     clearSensitiveOnBackground
   });
+
+  if (window.AnouarXLibrary && typeof window.AnouarXLibrary.refresh === "function") {
+    window.AnouarXLibrary.refresh();
+  }
 
   if (!window.isSecureContext || !window.AnwarVaultCrypto || !window.crypto || !window.crypto.subtle) {
     status("التشفير الآمن غير متاح في بيئة التشغيل هذه.", "error");
