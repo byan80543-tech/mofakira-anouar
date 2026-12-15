@@ -1,6 +1,6 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1";
-import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
+import { PROSODY_GAME_MODES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
 import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-basit-default-cadence-1";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1";
@@ -65,7 +65,7 @@ export const PROSODY_GAME_GROUPS = Object.freeze([
 function mountProsodyQuiz() {
   const panel = document.querySelector("#prosody-game");
   if (!panel || panel.dataset.mounted === "true") return;
-  const ids = ["quiz-modes","quiz-activities","quiz-library","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-rhythm-label","quiz-timer","quiz-timer-seconds","quiz-timer-track","quiz-timer-fill","quiz-round-restart","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
+  const ids = ["quiz-modes","quiz-activities","quiz-standard","quiz-special","quiz-special-content","quiz-stages","quiz-prev","quiz-next","quiz-indicator","quiz-pills","quiz-stage-tag","quiz-stimulus","quiz-prompt","quiz-options","quiz-explanation","quiz-feedback-heading","quiz-explanation-text","quiz-rhythm","quiz-rhythm-label","quiz-timer","quiz-timer-seconds","quiz-timer-track","quiz-timer-fill","quiz-round-restart","quiz-show-explanation","quiz-replay","quiz-reset","quiz-sound","quiz-points","quiz-accuracy","quiz-answered"];
   const n = Object.fromEntries(ids.map(id => [id, panel.querySelector("#" + id)]));
   if (Object.values(n).some(node => !node)) return;
   panel.dataset.mounted = "true";
@@ -227,17 +227,6 @@ function mountProsodyQuiz() {
     }
   }
 
-  function renderLibrary() {
-    const wasOpen=n["quiz-library"].open;
-    const summary=make("summary","","مصادر العلم السبعة · حالة الدراسة");
-    const list=make("div","prosody-game-source-list");
-    for(const source of PROSODY_GAME_SOURCES){
-      const item=make("article","prosody-game-source");
-      item.append(make("strong","",source.title),make("span","prosody-game-source-status",source.status),make("p","",source.note));
-      list.append(item);
-    }
-    n["quiz-library"].replaceChildren(summary,list); n["quiz-library"].open=wasOpen;
-  }
   function renderPartPattern(pattern,className="prosody-game-symbols"){
     return createProsodySymbolRow(pattern,className);
   }
@@ -924,7 +913,7 @@ function mountProsodyQuiz() {
   });
   function render() {
     panel.dataset.activeMode=state.mode;
-    renderModes(); renderActivities(); renderLibrary(); renderSpecial();
+    renderModes(); renderActivities(); renderSpecial();
     const kind=getProsodyGameMode(state.mode).kind;
     if(kind==="choice"||kind==="true-false"||kind==="timed-choice"){renderStages();renderNavigation();renderQuestion();}
     renderStats();
