@@ -8,7 +8,7 @@ import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET,
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js";
 import { PROSODY_CHANGE_CHALLENGE_QUESTIONS, PROSODY_CHANGE_CHALLENGE_SECONDS, PROSODY_CHANGE_CHALLENGE_ROUND_SIZE, createProsodyChangeChallengeRound } from "./anwar-prosody-change-challenge.js";
-import { PROSODY_CLOCK_INTERVAL_MS, PROSODY_CLOCK_STATIONS } from "./anwar-prosody-clock.js";
+import { PROSODY_CLOCK_INTERVAL_MS, PROSODY_CLOCK_METERS, PROSODY_CLOCK_SEQUENCE, PROSODY_CLOCK_CYCLE, PROSODY_CLOCK_STATIONS } from "./anwar-prosody-clock.js";
 
 test("المراحل الأساسية تبقى عشرين سؤالًا، ويضاف باب مستقل للزحافات والعلل", () => {
   assert.equal(PROSODY_QUIZ_STAGES.length,5);
@@ -107,11 +107,13 @@ test("أقسام اللعبة متمايزة وتغطي الأسئلة التأ�
   assert.equal(getProsodyGameMode("prosody-clock").kind,"clock");
   assert.deepEqual(getProsodyGameMode("prosody-clock").questionIds,[]);
 });
-test("الساعة العروضية نشاط مستقل للحركة والسكون بفاصل ثابت قدره ثانيتان", () => {
+test("الساعة العروضية تتبع تفعيلات البحور الستة عشر وتحافظ على القرص ذي المحطات الاثنتي عشرة", () => {
   assert.equal(PROSODY_CLOCK_INTERVAL_MS,2000);
+  assert.equal(PROSODY_CLOCK_METERS.length,16);
+  assert.deepEqual(PROSODY_CLOCK_METERS.map(item=>item.key),ORIGINAL_PROSODY_METER_KEYS);
   assert.equal(PROSODY_CLOCK_STATIONS.length,12);
-  assert.equal(PROSODY_CLOCK_STATIONS.filter(item=>item.symbol==="/").length,6);
-  assert.equal(PROSODY_CLOCK_STATIONS.filter(item=>item.symbol==="0").length,6);
+  assert.ok(PROSODY_CLOCK_SEQUENCE.length>12);
+  assert.equal(PROSODY_CLOCK_CYCLE.length%12,0);
   assert.ok(PROSODY_GAME_GROUPS.find(group=>group.id==="letters").modes.includes("prosody-clock"));
 });
 
@@ -228,7 +230,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261214-prosody-clock-1/u);
+  assert.match(html, /20261215-mechanical-meter-clock-1/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -250,7 +252,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261214-prosody-clock-1/u);
+  assert.match(html, /20261215-mechanical-meter-clock-1/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
