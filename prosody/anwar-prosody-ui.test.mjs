@@ -583,7 +583,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-general-shadda"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261215-wafir-walakin"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
