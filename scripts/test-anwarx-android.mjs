@@ -18,6 +18,12 @@ assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
 assert.ok(gradle.includes("versionCode = 7") && gradle.includes('versionName = "1.2.0"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:label="AnouarX"/);
+assert.match(manifest, /android:allowBackup="false"/,
+  "the app-private encrypted library must not enter Android backup flows");
+assert.ok(new vm.Script(libraryJs, { filename: "library.js" }), "the local library JavaScript must parse");
+assert.ok(new vm.Script(appJs, { filename: "anwarx.js" }), "the reader JavaScript must parse");
+const allHtmlIds = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
+assert.equal(new Set(allHtmlIds).size, allHtmlIds.length, "the reader and library must not reuse HTML ids");
 assert.doesNotMatch(manifest, /uses-permission/, "the local library uses app-private storage and needs no broad storage permission");
 assert.ok(html.indexOf('src="library.js"') < html.indexOf('src="anwarx.js"'),
   "the local library bridge helpers load before the document viewer");
@@ -63,6 +69,8 @@ assert.match(html, /id="libraryEditForm"/);
 assert.match(html, /id="importLibraryButton"/);
 assert.match(libraryJs, /function filteredItems/);
 assert.match(libraryJs, /function documentOpened/);
+assert.match(libraryJs, /function suspend/);
+assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
 assert.match(libraryJs, /function deleteItem/);
 assert.match(libraryJs, /function exportItem/);
 assert.match(libraryJs, /updateLibraryMetadata/);
