@@ -114,7 +114,7 @@ input:focus { outline: 2px solid rgba(169,141,88,.23); border-color: var(--gold)
   box-shadow: 0 5px 20px rgba(26,38,48,.08); overflow-wrap: anywhere;
 }
 .paper-page--overflow { height: auto; min-height: 0; aspect-ratio: auto; overflow: visible; }
-.paper-running-title { font-size: 12px; line-height: 1.5; text-align: right; margin: 0; }
+.paper-running-title { min-height: 38px; font-size: 12px; line-height: 1.5; text-align: right; margin: 7px 0 3px; }
 .paper-content--overflow { overflow: visible !important; }
 
 .paper-topline {
@@ -124,7 +124,7 @@ input:focus { outline: 2px solid rgba(169,141,88,.23); border-color: var(--gold)
 }
 .paper-mark { color: #b9a57c; font: 700 12px/1 Georgia, serif; }
 .paper-title {
-  margin: 7px 0 3px; color: #24394b; font: 700 22px/1.7 Tahoma, Arial, sans-serif;
+  min-height: 38px; margin: 7px 0 3px; color: #24394b; font: 700 22px/1.7 Tahoma, Arial, sans-serif;
   text-align: center; overflow-wrap: anywhere;
 }
 .paper-content {
@@ -255,4 +255,8 @@ footer span { padding: 0 4px; color: var(--gold); }
   .font-tool { flex: 0 0 42px; }
   .print-button { flex: 0 0 40px; }
   .paper-page { width: 100%; min-height: 540px; padding: 24px 17px 20px; }
+}
+
+@media print {
+  #paperPages[data-font-size] .paper-content { font-size: 11pt !important; }
 }
