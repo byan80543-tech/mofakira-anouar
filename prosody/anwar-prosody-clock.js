@@ -163,8 +163,18 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-hand{position:absolute;z-index:3;left:calc(50% - 1.25px);top:calc(50% - var(--clock-hand-length));width:2.5px;height:var(--clock-hand-length);border-radius:2px 2px 0 0;background:linear-gradient(90deg,#76521d 0%,#bd8f38 22%,#fff0b7 48%,#d4a548 68%,#674719 100%);box-shadow:0 0 1px rgba(255,242,187,.72),0 1px 4px rgba(0,0,0,.62);transform-origin:50% 100%;transform:rotate(var(--clock-angle,0deg));transition:transform .32s cubic-bezier(.22,1,.36,1);pointer-events:none}
   #prosody-clock-game .prosody-clock-hand:before{content:"";position:absolute;top:-5px;left:50%;width:8px;height:8px;background:linear-gradient(90deg,#8d6828 0%,#e0bd68 43%,#fff4c9 51%,#a87525 100%);clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);transform:translateX(-50%);filter:drop-shadow(0 0 2px rgba(255,220,132,.32)) drop-shadow(0 1px 2px rgba(0,0,0,.68))}
   #prosody-clock-game .prosody-clock-hand:after{content:"";position:absolute;left:50%;top:6px;width:.7px;height:calc(100% - 11px);background:rgba(255,247,214,.78);transform:translateX(-50%)}
-  #prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;width:25px;height:25px;border:1px solid #e1c16d;border-radius:50%;background:radial-gradient(circle at 33% 27%,#fff4c5 0%,#d8ad4e 27%,#966c25 62%,#382a15 100%);box-shadow:0 0 0 2px rgba(9,16,13,.94),0 0 0 3px rgba(201,166,88,.3),inset 0 1px 2px rgba(255,255,255,.58),0 2px 7px rgba(0,0,0,.72);transform:translate(-50%,-50%);pointer-events:none}
-  #prosody-clock-game .prosody-clock-hub:before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border:1px solid rgba(238,221,164,.55);border-radius:50%;background:radial-gradient(circle at 35% 30%,#26312b 0%,#080d0b 72%);box-shadow:0 0 2px rgba(0,0,0,.8);transform:translate(-50%,-50%)}
+  #prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;display:grid;place-items:center;width:74px;height:74px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#5c5946 0%,#242d28 35%,#0b120f 78%);box-shadow:0 0 0 2px rgba(8,14,11,.96),0 0 0 4px rgba(198,166,94,.32),inset 0 1px 4px rgba(255,255,255,.24),0 3px 9px rgba(0,0,0,.82);transform:translate(-50%,-50%);pointer-events:none;overflow:visible}
+  #prosody-clock-game .prosody-clock-hub svg{display:block;width:100%;height:100%;overflow:visible}
+  #prosody-clock-game .prosody-clock-hub .hub-bezel{fill:rgba(18,29,23,.93);stroke:rgba(219,190,125,.9);stroke-width:2}
+  #prosody-clock-game .prosody-clock-hub .hub-inner-ring{fill:none;stroke:rgba(219,190,125,.55);stroke-width:1;stroke-dasharray:1.5 2.5}
+  #prosody-clock-game .prosody-clock-hub .hub-track{fill:none;stroke:rgba(255,244,208,.2);stroke-width:.8}
+  #prosody-clock-game .prosody-clock-hub .hub-rights-text{fill:rgba(250,231,187,.96);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-size:8.2px;font-weight:800;letter-spacing:.15px}
+  #prosody-clock-game .prosody-clock-hub .hub-owner-text{fill:rgba(255,245,216,.98);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-size:10.4px;font-weight:900;text-anchor:middle}
+  #prosody-clock-game .prosody-clock-hub .hub-city-text{fill:rgba(225,216,190,.92);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-size:8px;font-weight:800;text-anchor:middle}
+  #prosody-clock-game .prosody-clock-hub .hub-flag-disc{fill:rgba(193,39,45,.82);stroke:rgba(232,208,150,.8);stroke-width:1}
+  #prosody-clock-game .prosody-clock-hub .hub-flag-star{fill:none;stroke:rgba(0,98,51,.98);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #prosody-clock-game .prosody-clock-hub .hub-spindle{fill:url(#anwar-prosody-hub-metal);stroke:rgba(255,240,190,.9);stroke-width:.8}
+  @media(max-width:420px){#prosody-clock-game .prosody-clock-hub{width:66px;height:66px}}
   #prosody-clock-game .prosody-clock-specimen{display:grid;justify-items:center;align-content:center;gap:9px;flex:0 0 150px;min-height:190px;padding:12px 10px;border:1px solid rgba(45,212,191,.4);border-radius:19px;background:linear-gradient(155deg,#20312c,#121b18);box-shadow:0 8px 20px rgba(0,0,0,.28);text-align:center;transition:border-color .18s,transform .18s}
   #prosody-clock-game .prosody-clock-specimen.is-beat{border-color:var(--clock-gold);transform:scale(1.025)}
   #prosody-clock-game .prosody-clock-specimen-caption{color:#a8bcb4;font-size:.68rem;font-weight:850}
@@ -232,15 +242,7 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-meter-pattern-separator{color:#bba66d}
   #prosody-clock-game .prosody-clock-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(168,189,183,.13);color:#93a99f;font-size:.68rem}
   #prosody-clock-game .prosody-clock-footer strong{color:#75e2cc}
-  #prosody-clock-game .prosody-clock-footer{align-items:center;min-height:84px}
-  #prosody-clock-game .prosody-clock-rights-seal{display:inline-grid;place-items:center;flex:0 0 78px;width:78px;height:78px;margin-inline-end:3px;opacity:.68;transform:rotate(-5deg);filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));pointer-events:none;user-select:none}
-  #prosody-clock-game .prosody-clock-rights-seal svg{display:block;width:100%;height:100%;overflow:visible}
-  #prosody-clock-game .prosody-clock-rights-seal .seal-outer{fill:rgba(18,31,25,.22);stroke:rgba(204,177,119,.74);stroke-width:1.7}
-  #prosody-clock-game .prosody-clock-rights-seal .seal-inner{fill:none;stroke:rgba(204,177,119,.52);stroke-width:1;stroke-dasharray:1.2 2.3}
-  #prosody-clock-game .prosody-clock-rights-seal .seal-lettering{fill:rgba(226,216,187,.9);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-weight:800;letter-spacing:.1px}
-  #prosody-clock-game .prosody-clock-rights-seal .seal-flag-disc{fill:rgba(193,39,45,.72);stroke:rgba(227,201,143,.72);stroke-width:1}
-  #prosody-clock-game .prosody-clock-rights-seal .seal-flag-star{fill:none;stroke:rgba(0,98,51,.96);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-  @media(max-width:420px){#prosody-clock-game .prosody-clock-rights-seal{flex-basis:68px;width:68px;height:68px;opacity:.64}}
+
   #prosody-clock-game button,#prosody-clock-game select{font-family:inherit}
   #prosody-clock-game button:disabled{opacity:.5;cursor:not-allowed}
   @media(max-width:1000px){#prosody-clock-game .prosody-clock-layout{grid-template-columns:minmax(0,1fr)}#prosody-clock-game .prosody-clock-guide{grid-row:2}}
@@ -400,7 +402,47 @@ export function mountProsodyClock(root) {
   const hand = node("div", "prosody-clock-hand");
   hand.setAttribute("aria-hidden", "true");
   const hub = node("div", "prosody-clock-hub");
-  hub.setAttribute("aria-hidden", "true");
+  hub.setAttribute("role", "img");
+  hub.setAttribute("aria-label", "محور ساعة أنوار العروض وختم الملكية: حقوق الملكية محفوظة، أنوار أومليلي، الحسيمة، المملكة المغربية");
+  hub.setAttribute("title", "حقوق الملكية محفوظة · أنوار أومليلي · الحسيمة، المغرب");
+  const svgNS = "http://www.w3.org/2000/svg";
+  const hubSvg = document.createElementNS(svgNS, "svg");
+  hubSvg.setAttribute("viewBox", "0 0 120 120");
+  hubSvg.setAttribute("aria-hidden", "true");
+  const svgElement = (name, attrs) => {
+    const element = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    return element;
+  };
+  const defs = svgElement("defs", {});
+  const metalGradient = svgElement("radialGradient", { id: "anwar-prosody-hub-metal", cx: "34%", cy: "27%", r: "76%" });
+  metalGradient.append(
+    svgElement("stop", { offset: "0%", "stop-color": "#fff2c0" }),
+    svgElement("stop", { offset: "44%", "stop-color": "#c49a49" }),
+    svgElement("stop", { offset: "100%", "stop-color": "#563d1d" })
+  );
+  defs.append(metalGradient);
+  hubSvg.append(
+    defs,
+    svgElement("circle", { cx: "60", cy: "60", r: "56", class: "hub-bezel" }),
+    svgElement("circle", { cx: "60", cy: "60", r: "51.5", class: "hub-inner-ring" }),
+    svgElement("circle", { cx: "60", cy: "60", r: "45", class: "hub-track" })
+  );
+  const rightsArc = svgElement("path", { id: "anwar-prosody-rights-arc", d: "M 18 60 A 42 42 0 0 0 102 60", fill: "none" });
+  hubSvg.append(rightsArc);
+  const rightsText = svgElement("text", { class: "hub-rights-text", "text-anchor": "middle", direction: "rtl" });
+  const rightsTextPath = svgElement("textPath", { href: "#anwar-prosody-rights-arc", startOffset: "50%", "text-anchor": "middle" });
+  rightsTextPath.textContent = "حقوق الملكية محفوظة";
+  rightsText.append(rightsTextPath);
+  const ownerText = svgElement("text", { x: "60", y: "51", class: "hub-owner-text", direction: "rtl" });
+  ownerText.textContent = "أنوار أومليلي";
+  const flagDisc = svgElement("circle", { cx: "60", cy: "65", r: "8.7", class: "hub-flag-disc" });
+  const flagStar = svgElement("path", { d: "M 60 57 L 62.3 62.1 L 68 62.1 L 63.5 65.4 L 65.2 71 L 60 67.8 L 54.8 71 L 56.5 65.4 L 52 62.1 L 57.7 62.1 Z", class: "hub-flag-star" });
+  const spindle = svgElement("circle", { cx: "60", cy: "65", r: "2.2", class: "hub-spindle" });
+  const cityText = svgElement("text", { x: "60", y: "88", class: "hub-city-text", direction: "rtl" });
+  cityText.textContent = "الحسيمة · المغرب";
+  hubSvg.append(rightsText, ownerText, flagDisc, flagStar, spindle, cityText);
+  hub.append(hubSvg);
   dial.append(...rivets, scale, innerRing, stationsHost, hand, hub);
 
   const specimen = node("section", "prosody-clock-specimen");
@@ -532,36 +574,7 @@ export function mountProsodyClock(root) {
   const footer = node("footer", "prosody-clock-footer");
   const status = node("span", "", "المسار يبدأ من بحر الطويل.");
   const runStatus = node("strong", "", "الساعة تعمل");
-  const seal = node("span", "prosody-clock-rights-seal");
-  seal.setAttribute("role", "img");
-  seal.setAttribute("aria-label", "ختم حقوق ساعة أنوار العروض: أنوار أومليلي، الحسيمة، المملكة المغربية، مع راية المغرب");
-  seal.setAttribute("title", "© Anouar Oumlili · Al Hoceima, Morocco");
-  const svgNS = "http://www.w3.org/2000/svg";
-  const sealSvg = document.createElementNS(svgNS, "svg");
-  sealSvg.setAttribute("viewBox", "0 0 100 100");
-  sealSvg.setAttribute("aria-hidden", "true");
-  const svgElement = (name, attrs) => {
-    const element = document.createElementNS(svgNS, name);
-    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
-    return element;
-  };
-  const upperArc = svgElement("path", { id: "anwar-prosody-seal-upper", d: "M 13 50 A 37 37 0 0 0 87 50", fill: "none" });
-  sealSvg.append(
-    svgElement("circle", { cx: "50", cy: "50", r: "47", class: "seal-outer" }),
-    svgElement("circle", { cx: "50", cy: "50", r: "42.5", class: "seal-inner" }),
-    upperArc
-  );
-  const upperText = svgElement("text", { class: "seal-lettering", "font-size": "8.3", "text-anchor": "middle", direction: "rtl" });
-  const upperTextPath = svgElement("textPath", { href: "#anwar-prosody-seal-upper", startOffset: "50%", "text-anchor": "middle" });
-  upperTextPath.textContent = "أنوار أومليلي";
-  upperText.append(upperTextPath);
-  const lowerText = svgElement("text", { x: "50", y: "82", class: "seal-lettering", "font-size": "7.1", "text-anchor": "middle", direction: "rtl" });
-  lowerText.textContent = "الحسيمة · المغرب";
-  const flagDisc = svgElement("circle", { cx: "50", cy: "50", r: "16.5", class: "seal-flag-disc" });
-  const moroccanStar = svgElement("path", { d: "M 50 35 L 59 62 L 36 45 L 64 45 L 41 62 Z", class: "seal-flag-star" });
-  sealSvg.append(flagDisc, moroccanStar, upperText, lowerText);
-  seal.append(sealSvg);
-  footer.append(seal, status, runStatus);
+  footer.append(status, runStatus);
 
   layout.append(stage, guide);
   shell.append(heading, layout, footer);
