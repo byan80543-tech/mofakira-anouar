@@ -171,19 +171,19 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
 test("محور العقرب يحمل ختم الملكية داخل قرص الساعة مع فصل الاسم والمدينة", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
-  assert.match(source, /data-rights-holder", "Anouar Oumlili"/u);
-  assert.match(source, /data-rights-location", "Al Hoceima, Morocco"/u);
-  assert.match(source, /prosody-clock-hub\\{position:absolute;z-index:6;left:50%;top:50%;display:grid;place-items:center;width:74px;height:74px/u);
-  assert.match(source, /rightsTextPath\\.textContent = "حقوق الملكية محفوظة"/u);
-  assert.match(source, /ownerText\\.textContent = "أنوار أومليلي"/u);
-  assert.match(source, /cityText\\.textContent = "الحسيمة · المغرب"/u);
-  assert.match(source, /hubSvg\\.append\\(rightsText, ownerText, flagDisc, flagStar, spindle, cityText\\)/u);
-  assert.match(source, /hub-flag-disc/u);
-  assert.match(source, /hub-flag-star/u);
-  assert.match(source, /hub-spindle/u);
-  assert.match(source, /pointer-events:none/u);
-  assert.doesNotMatch(source, /prosody-clock-rights-seal/u);
-  assert.doesNotMatch(source, /footer\\.append\\(seal/u);
+  assert.ok(source.includes('data-rights-holder", "Anouar Oumlili"'));
+  assert.ok(source.includes('data-rights-location", "Al Hoceima, Morocco'));
+  assert.ok(source.includes('#prosody-clock-game .prosody-clock-hub{position:absolute;z-index:6;left:50%;top:50%;display:grid;place-items:center;width:74px;height:74px'));
+  assert.ok(source.includes('rightsTextPath.textContent = "حقوق الملكية محفوظة"'));
+  assert.ok(source.includes('ownerText.textContent = "أنوار أومليلي"'));
+  assert.ok(source.includes('cityText.textContent = "الحسيمة · المغرب"'));
+  assert.ok(source.includes('hubSvg.append(rightsText, ownerText, flagDisc, flagStar, spindle, cityText)'));
+  assert.ok(source.includes("hub-flag-disc"));
+  assert.ok(source.includes("hub-flag-star"));
+  assert.ok(source.includes("hub-spindle"));
+  assert.ok(source.includes("pointer-events:none"));
+  assert.ok(!source.includes("prosody-clock-rights-seal"));
+  assert.ok(!source.includes("footer.append(seal"));
 });
 
 test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
