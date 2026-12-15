@@ -129,9 +129,12 @@ const CLOCK_STYLES = `
   #prosody-clock-game *{box-sizing:border-box}
   #prosody-clock-game .prosody-clock-shell{display:grid;gap:16px;width:100%;min-width:0;padding:clamp(12px,2vw,20px);border:1px solid #30443e;border-radius:24px;background:radial-gradient(circle at 10% 0%,rgba(45,212,191,.09),transparent 34%),radial-gradient(circle at 100% 100%,rgba(251,191,36,.08),transparent 38%),linear-gradient(160deg,#111a17 0%,#0b1110 78%);color:var(--clock-ink);box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.035)}
   #prosody-clock-game .prosody-clock-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:3px 3px 14px;border-bottom:1px solid rgba(168,189,183,.16)}
+  #prosody-clock-game .prosody-clock-heading-copy{flex:1 1 280px;min-width:0}
   #prosody-clock-game .prosody-clock-heading h3{margin:0;color:#f2f7f4;font:800 clamp(1.25rem,3vw,1.75rem)/1.35 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
-  #prosody-clock-game .prosody-clock-heading p{margin:5px 0 0;color:#a6b9b1;font-size:.79rem;line-height:1.7}
-  #prosody-clock-game .prosody-clock-kicker{display:block;margin-bottom:4px;color:#75cbb8;font-size:.68rem;font-weight:850;letter-spacing:.025em}
+  #prosody-clock-game .prosody-clock-attribution{display:grid;gap:2px;max-width:76ch;margin-top:5px;direction:ltr;text-align:left;font-family:Roboto,"Noto Sans",system-ui,sans-serif;line-height:1.5}
+  #prosody-clock-game .prosody-clock-attribution-name{color:#8de4d1;font-size:.69rem;font-weight:750;letter-spacing:.045em}
+  #prosody-clock-game .prosody-clock-attribution-origin{color:#dce9e3;font-size:.68rem;font-weight:500}
+  #prosody-clock-game .prosody-clock-attribution-rights{color:#d6bd80;font-size:.64rem;font-weight:500;overflow-wrap:anywhere}
   #prosody-clock-game .prosody-clock-heading-badges{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
   #prosody-clock-game .prosody-clock-badge{display:inline-flex;align-items:center;gap:6px;min-height:31px;padding:6px 11px;border:1px solid rgba(168,189,183,.2);border-radius:99px;background:rgba(4,10,9,.48);color:#dce9e3;font-size:.71rem;font-weight:800}
   #prosody-clock-game .prosody-clock-badge.is-teal{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.1);color:#99f6e4}
@@ -340,11 +343,17 @@ export function mountProsodyClock(root) {
   shell.setAttribute("data-rights-location", "Al Hoceima, Morocco");
 
   const heading = node("header", "prosody-clock-heading");
-  const headingCopy = node("div", "");
+  const headingCopy = node("div", "prosody-clock-heading-copy");
+  const attribution = node("div", "prosody-clock-attribution");
+  attribution.setAttribute("aria-label", "Original authorship and intellectual property notice");
+  attribution.append(
+    node("span", "prosody-clock-attribution-name", "ANOUAR OUMLELILI"),
+    node("span", "prosody-clock-attribution-origin", "The Original Inventor of the Prosodic Clock — Al Hoceima, Morocco."),
+    node("span", "prosody-clock-attribution-rights", "Original Innovation · All Rights Reserved · No Copying, Reproduction, Imitation, or AI-Based Recreation Permitted.")
+  );
   headingCopy.append(
-    node("span", "prosody-clock-kicker", "مرصد الزمن الموزون"),
     node("h3", "", "ساعة العقارب العروضية"),
-    node("p", "", "تتبّع حرفي دقيق لتفعيلات البحور الستة عشر، بعقرب قصير ومحطات مستقلة.")
+    attribution
   );
   const headingBadges = node("div", "prosody-clock-heading-badges");
   const cycleBadge = node("span", "prosody-clock-badge is-teal", "الدورات المكتملة: " + formatNumber(completedCycles));
