@@ -1,3 +1,4 @@
+/* v668 aligns letter-level full scansion and seals the focused game viewport. */
 /* v665 refines the central rights-hub checks and refreshes the offline shell. */
 /* v657 refreshes the focused prosody results dialog and its updated UI module. */
 /* v656 refreshes the offline shell after hiding internal prosody study metadata from game UI. */
@@ -156,7 +157,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v667';
+const CACHE_NAME='anwar-shell-2026-12-15-v668';
 // 2026-12-15: refresh the home-clock prosody shell and focused activity controller.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -199,7 +200,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1',
+ './prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq',
  './prosody/anwar-prosody-voices.js',
