@@ -130,25 +130,23 @@ test("واجهة الساعة تعرض الحروف والرموز في موضع
   assert.match(source, /--clock-hand-length:calc\(32% - 24\.5px\)/u);
 });
 
-test("الساعة تقدم أدوات الإيقاف والخطوة والاختيار والتثبيت والصوت مع حفظ محلي", async () => {
+test("الساعة تحتفظ بأدوات التحكم والحفظ المحلي دون أصوات نقر", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
   for (const feature of [
     "stepBackward", "advanceStep", "jumpToNextMeter", "changeMeter",
-    "autoJumpMeters", "soundEnabled", "stepPauseMs",
+    "autoJumpMeters", "stepPauseMs",
     "localStorage", "visibilitychange", "completedCycles"
   ]) assert.ok(source.includes(feature), "missing clock feature: " + feature);
+  assert.doesNotMatch(source, /AudioContext|playTickSound|soundEnabled|النبضة الصوتية/u);
 });
 
-test("الرمز النشط يتوهج بضوء شمسي ذهبي لا بتعبئة مسطحة، ويحترم تقليل الحركة", async () => {
+test("الرمز النشط يحمل وهجًا ذهبيًا شعاعيًا ثابتًا ومندمجًا في مادته", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
-  assert.match(source, /radial-gradient\(circle at 36% 29%,#fffce0 0%,#fff1b0 14%,#ffdc72 34%,#dca83e 58%,#704d1e 100%\)/u);
-  assert.match(source, /@keyframes prosody-clock-solar-pulse/u);
-  assert.match(source, /opacity:\.72;transform:scale\(1\.06\)/u);
-  assert.match(source, /\.prosody-clock-station-symbol:after\{[^}]*will-change:opacity,transform/u);
-  assert.doesNotMatch(source, /0 0 48px 17px rgba\(255,150,25,\.1\)/u);
-  assert.match(source, /animation:none!important/u);
+  assert.match(source, /radial-gradient\(circle at 36% 29%,#fffce0 0%,#fff1b0 14%,#ffdc72 34%,#f2b844 55%,#dca83e 68%,#704d1e 100%\)/u);
+  assert.match(source, /0 0 22px 8px rgba\(255,168,38,\.24\)/u);
+  assert.doesNotMatch(source, /prosody-clock-solar-pulse|animation:.*infinite/u);
 });
 
 
