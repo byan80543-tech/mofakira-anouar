@@ -211,7 +211,7 @@ test("Wafir is compared across the approved Mizan, Ahdā Sabil, Ateeq and Qistas
   assert.ok(books.has("ahda-sabil"));
   assert.ok(books.has("ilm-al-arud-wa-alqafiya"));
   assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
-  const ateeq = entries.find(entry => entry.id === "ateeq-wafir-tam-and-majzu-cadences-p54-55");
+  const ateeq = entries.find(entry => entry.id === "ateeq-wafir-tam-and-majzu-cadences-p55-57");
   const qistas = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
   assert.ok(ateeq);
   assert.equal(ateeq.locator.from, 55);
