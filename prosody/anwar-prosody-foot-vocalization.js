@@ -50,10 +50,10 @@ function normalizeCadenceOutput(value) {
 export function splitProsodyFootLetters(vocalized) {
   const letters = [];
   for (const character of Array.from(String(vocalized || "").normalize("NFC"))) {
-    if (/\\p{M}/u.test(character)) {
+    if (/\p{M}/u.test(character)) {
       if (!letters.length) throw new Error("ضبط التفعيلة يبدأ بعلامة غير متصلة بحرف.");
       letters[letters.length - 1] += character;
-    } else if (!/\\s/u.test(character)) {
+    } else if (!/\s/u.test(character)) {
       letters.push(character);
     }
   }
