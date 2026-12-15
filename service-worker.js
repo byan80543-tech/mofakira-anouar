@@ -184,7 +184,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
- './prosody/anwar-prosody-engine.js?v=20261214-explicit-rawi-vowel',
+ './prosody/anwar-prosody-engine.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-scanner.js',
  './prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-normalization.js?v=20261213-general-shadda',
