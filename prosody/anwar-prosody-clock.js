@@ -232,6 +232,7 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-meter-pattern-separator{color:#bba66d}
   #prosody-clock-game .prosody-clock-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(168,189,183,.13);color:#93a99f;font-size:.68rem}
   #prosody-clock-game .prosody-clock-footer strong{color:#75e2cc}
+  #prosody-clock-game .prosody-clock-watermark{display:inline-flex;align-items:center;gap:5px;direction:rtl;unicode-bidi:isolate;color:rgba(220,230,224,.64);font:700 .62rem/1.5 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;opacity:.88;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.7)}
   #prosody-clock-game button,#prosody-clock-game select{font-family:inherit}
   #prosody-clock-game button:disabled{opacity:.5;cursor:not-allowed}
   @media(max-width:1000px){#prosody-clock-game .prosody-clock-layout{grid-template-columns:minmax(0,1fr)}#prosody-clock-game .prosody-clock-guide{grid-row:2}}
@@ -335,6 +336,8 @@ export function mountProsodyClock(root) {
   style.textContent = CLOCK_STYLES;
   const shell = node("section", "prosody-clock-shell");
   shell.setAttribute("aria-label", "ساعة أنوار العروض: مسار التفعيلات والبحور الستة عشر");
+  shell.setAttribute("data-rights-holder", "Anouar Oumlili");
+  shell.setAttribute("data-rights-location", "Al Hoceima, Morocco");
 
   const heading = node("header", "prosody-clock-heading");
   const headingCopy = node("div", "");
@@ -521,7 +524,12 @@ export function mountProsodyClock(root) {
   const footer = node("footer", "prosody-clock-footer");
   const status = node("span", "", "المسار يبدأ من بحر الطويل.");
   const runStatus = node("strong", "", "الساعة تعمل");
-  footer.append(status, runStatus);
+  const watermark = node("span", "prosody-clock-watermark", "© أنوار أومليلي · الحسيمة، المملكة المغربية");
+  watermark.setAttribute("lang", "ar");
+  watermark.setAttribute("dir", "rtl");
+  watermark.setAttribute("aria-label", "حقوق ساعة أنوار العروض محفوظة لأنوار أومليلي، الحسيمة، المملكة المغربية");
+  watermark.setAttribute("title", "© Anouar Oumlili — Al Hoceima, Morocco");
+  footer.append(watermark, status, runStatus);
 
   layout.append(stage, guide);
   shell.append(heading, layout, footer);
