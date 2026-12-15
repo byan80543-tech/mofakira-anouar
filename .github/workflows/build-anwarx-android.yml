@@ -16,7 +16,11 @@ on:
     branches: [main]
     paths:
       - "android/anwarx/**"
+      - "android/app/**"
       - "android/settings.gradle.kts"
+      - "anwarx-export.js"
+      - "index.html"
+      - "service-worker.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
       - ".github/workflows/build-anwarx-android.yml"
@@ -65,6 +69,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check android/anwarx/src/main/assets/anwarx.js
+          node --check android/anwarx/src/main/assets/library.js
+          node --check anwarx-export.js
           node --check vault-crypto.js
 
       - name: Verify portable document compatibility and cryptography
