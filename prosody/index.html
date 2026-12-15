@@ -298,7 +298,7 @@
     .jigsaw-card-actions{display:flex;align-items:center;justify-content:space-between;gap:7px}
     .jigsaw-card-reset{padding:7px 10px;border:1px solid #dbe5de;border-radius:8px;background:#fff;color:#476353;font-size:.7rem;font-weight:800}
     #prosody-game[data-active-mode="jigsaw"] .prosody-quiz-stats{display:none}
-    #prosody-game.is-focused{position:fixed;inset:0;z-index:1200;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;overflow:auto;margin:0;padding:calc(12px + env(safe-area-inset-top)) clamp(12px,2.6vw,34px) calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:#f4f8f5;box-shadow:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+    #prosody-game.is-focused{position:fixed;inset:0;z-index:12000;isolation:isolate;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;min-height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;padding:calc(12px + env(safe-area-inset-top)) clamp(12px,2.6vw,34px) calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:#f4f8f5;box-shadow:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
     #prosody-game.is-focused .prosody-quiz-header{min-height:38px;justify-content:flex-start;padding:0;border:0}
     #prosody-game.is-focused .prosody-game-title{display:none!important}
     #prosody-game.is-focused .prosody-quiz-header>div,#prosody-game.is-focused #quiz-modes,#prosody-game.is-focused .prosody-quiz-stats{display:none!important}
@@ -1271,6 +1271,31 @@
       padding:2px 0 4px;
       container-type:inline-size;
     }
+    .prosody-results-content .scansion-letters{
+      display:grid;
+      grid-template-columns:repeat(var(--prosody-symbol-count,1),minmax(0,1fr));
+      align-items:start;
+      justify-items:center;
+      gap:clamp(1px,.22vw,3px);
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      margin-top:-8px;
+      direction:rtl;
+      text-align:center;
+    }
+    .prosody-results-content .scansion-letter{
+      min-width:0;
+      max-width:100%;
+      color:#365b49;
+      font-size:clamp(8px,2.5vw,.88rem);
+      font-weight:800;
+      line-height:1.65;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:clip;
+    }
+    .prosody-results-content .scansion-letter.is-error{color:#b33f37}
     .prosody-results-content .scansion.prosody-game-symbols>.prosody-game-symbol{
       flex:none;
       width:100%;
@@ -1321,7 +1346,7 @@
     #prosody-game.is-focused .prosody-quiz-close{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:140px;height:40px;padding:8px 14px;border-radius:10px;font-size:.8rem;white-space:nowrap}
     #prosody-game.is-focused #quiz-activities{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:10px}
     #prosody-game.is-focused .prosody-game-activity{flex:0 0 auto;width:auto;min-height:40px}
-    body.prosody-game-focus-open{overflow:hidden!important}
+    body.prosody-game-focus-open{overflow:hidden!important;overscroll-behavior:none!important;background:#f4f8f5!important} body.prosody-game-focus-open::before{content:"";position:fixed;inset:0;z-index:11999;background:#f4f8f5;pointer-events:none}
     @media(max-width:760px){
       .nav-inner{align-items:center}
       .nav-links{order:3;width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -1476,7 +1501,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"></script>
   <script type="module" src="./anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1"></script>
 </body>
 </html>
