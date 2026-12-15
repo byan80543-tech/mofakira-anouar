@@ -159,6 +159,16 @@ assert.match(twaRelease, /detect-release-changes:[\s\S]*?signed-release:[\s\S]*?
   'TWA signing is gated by explicit detection of source changes after Pages verification');
 assert.match(twaRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' && github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/,
   'TWA build uses the exact commit whose Pages deployment was verified');
+assert.match(twaRelease, /\.\/gradlew --no-daemon --stacktrace assembleRelease/,
+  'signed APK generation must stream Gradle output instead of using Bubblewrap buffered execution');
+assert.match(twaRelease, /\.\/gradlew --no-daemon --stacktrace bundleRelease/,
+  'signed App Bundle generation must stream Gradle output instead of using Bubblewrap buffered execution');
+assert.match(twaRelease, /build-tools\/36\.1\.0\/apksigner|BUILD_TOOLS="\$ANDROID_HOME\/build-tools\/36\.1\.0"[\s\S]*?apksigner" sign/,
+  'the release APK must be signed explicitly with the verified keystore');
+assert.match(twaRelease, /jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256/,
+  'the release App Bundle must be signed explicitly with Bubblewrap-compatible JAR signature algorithms');
+assert.doesNotMatch(twaRelease, /^\s*bubblewrap build\b/m,
+  'the production release must not use Bubblewrap CLI buffered Gradle execution');
 
 const mediaStaging = read('media-security-staging.yml');
 assert.match(mediaStaging, /github\.event\.pull_request\.base\.repo\.full_name == github\.repository/);
