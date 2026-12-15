@@ -170,7 +170,7 @@ const SHELL_ASSETS=[
  './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1',
+ './prosody/anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1',
  './prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-clock.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-change-challenge.js',
