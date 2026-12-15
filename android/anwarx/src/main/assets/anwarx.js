@@ -792,6 +792,10 @@
 
   function clearSensitiveOnBackground() {
     $("openPassword").value = "";
+    if (!$("openFormPanel").hidden) {
+      clearOpenForm();
+      $("homePanel").hidden = false;
+    }
     if (!$("documentPanel").hidden) {
       clearOpenedDocument();
       pendingWrapper = null;
