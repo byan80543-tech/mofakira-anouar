@@ -116,6 +116,26 @@ assert.match(appJs, /data-anwar-verse/);
 assert.match(css, /white-space: pre-wrap/);
 assert.match(css, /\.paper-content hr/);
 assert.match(css, /\.paper-content a/);
+
+// Execute the real inline-style sanitizer against representative editor styles
+// and hostile declarations without needing a browser or a network dependency.
+const styleStart = appJs.indexOf("  const SAFE_STYLE_PROPERTIES = new Set([");
+const styleEnd = appJs.indexOf("\n  let pendingWrapper", styleStart);
+assert.ok(styleStart >= 0 && styleEnd > styleStart, "the reader's safe style helper block must be present");
+const styleHarness = {};
+vm.runInNewContext(
+  appJs.slice(styleStart, styleEnd) + "\nglobalThis.sanitizeInlineStyle = sanitizeInlineStyle;",
+  styleHarness
+);
+assert.equal(
+  styleHarness.sanitizeInlineStyle("color:#234; font-size:24px; font-family:'Amiri', serif; font-weight:700; text-align:center; background-image:url(https://bad.example/x)"),
+  "color:#234;font-size:24px;font-family:'Amiri', serif;font-weight:700;text-align:center"
+);
+assert.equal(
+  styleHarness.sanitizeInlineStyle("color:red;position:fixed;background-color:url(javascript:alert(1));font-size:999px"),
+  "color:red",
+  "unsafe CSS and out-of-range font sizes must not reach the document"
+);
 assert.match(css, /table\[data-anwar-verse/);
 assert.match(appJs, /MAX_TEXT_CHARACTERS = 450000/);
 assert.match(appJs, /MAX_RICH_HTML = 1000000/);
