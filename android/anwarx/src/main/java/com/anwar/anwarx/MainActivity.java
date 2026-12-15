@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
 
     private void initializeDocumentViewer() {
         if (!deviceAuthenticated || webView != null || isFinishing()) return;
-        if (libraryStore == null) libraryStore = new AnouarXLibraryStore(this);
+        if (libraryStore == null) libraryStore = AnouarXLibraryStore.getInstance(this);
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -627,7 +627,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String getLibraryIndex() {
             try {
-                if (libraryStore == null) libraryStore = new AnouarXLibraryStore(MainActivity.this);
+                if (libraryStore == null) libraryStore = AnouarXLibraryStore.getInstance(MainActivity.this);
                 return libraryStore.getIndex().toString();
             } catch (Exception error) {
                 JSONObject result = new JSONObject();
