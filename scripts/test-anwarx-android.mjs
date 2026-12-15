@@ -89,6 +89,8 @@ assert.match(html, /id="searchForm"/);
 assert.match(html, /id="bookmarkButton"/);
 assert.match(html, /id="increaseFontButton"/);
 assert.match(appJs, /function paginateDocument/);
+assert.match(appJs, /Measure all blocks in one layout pass/);
+assert.match(appJs, /getBoundingClientRect\(\)/);
 assert.match(appJs, /function buildTableOfContents/);
 assert.match(appJs, /function runDocumentSearch/);
 assert.match(appJs, /function toggleReadingBookmark/);
