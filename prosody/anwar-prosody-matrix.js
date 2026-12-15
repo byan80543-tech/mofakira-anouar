@@ -120,7 +120,9 @@ export function getMatrixMeterLetterGroups(meter) {
       key: "sadr",
       label: "الصدر",
       feet: (meter.sadrFeet || []).map(foot => ({
-        key: foot.key, name: foot.name, pattern: foot.pattern,
+        key: foot.key, variantKey: foot.variantKey || null,
+        name: foot.name, vocalized: foot.vocalized, letters: foot.letters,
+        pattern: foot.pattern, rule: foot.rule || "سالمة",
         units: getMatrixFootLetterUnits(foot)
       }))
     },
@@ -128,7 +130,9 @@ export function getMatrixMeterLetterGroups(meter) {
       key: "ajuz",
       label: "العجز",
       feet: (meter.ajuzFeet || []).map(foot => ({
-        key: foot.key, name: foot.name, pattern: foot.pattern,
+        key: foot.key, variantKey: foot.variantKey || null,
+        name: foot.name, vocalized: foot.vocalized, letters: foot.letters,
+        pattern: foot.pattern, rule: foot.rule || "سالمة",
         units: getMatrixFootLetterUnits(foot)
       }))
     }
