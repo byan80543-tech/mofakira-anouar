@@ -83,6 +83,13 @@ test("زر التقطيع الكامل يعرض لوحة التحليل والم
     "the focused result view must size all scansion cells to the available width");
   assert.match(html, /\.prosody-results-content \.scansion\.prosody-game-symbols>\.prosody-game-symbol\{[^}]*font-size:clamp\(/u,
     "scansion symbols must scale down with their fitted cells");
+  assert.match(ui, /buildLetterScansion\(analysis\)/u, "full scansion must use the engine's letter-to-sound trace");
+  assert.match(ui, /mappedPattern === symbols\.join\("\)/u, "letters must only be shown when their phonetic trace matches the displayed pattern");
+  assert.match(ui, /class="scansion-letters"/u, "the aligned source-letter row must be rendered");
+  assert.match(html, /\.prosody-results-content \.scansion-letters\{[^}]*grid-template-columns:repeat\(var\(--prosody-symbol-count,1\),minmax\(0,1fr\)\)/u);
+  assert.match(html, /body\.prosody-game-focus-open::before\{content:"";position:fixed;inset:0;z-index:11999;background:#f4f8f5/u,
+    "the focused game must cover the page behind it");
+  assert.match(html, /#prosody-game\.is-focused\{[^}]*isolation:isolate;box-sizing:border-box/u);
   assert.match(ui, /symbolLine\.style\.setProperty\("--prosody-symbol-count", String\(symbolLine\.childElementCount \|\| 1\)\)/u,
     "the renderer must expose the actual number of rendered symbols to the fit layout");
   assert.match(html, /@media\(max-width:600px\)\{[\s\S]*?\.prosody-results-dialog\{inset:0;[^}]*width:100vw/u);
@@ -188,7 +195,7 @@ test("meter library cards render every foot from the cadence-aware shared templa
   const basit = getProsodyMeterFootTemplate("basit");
   assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
   assert.equal(basit.feet.at(-1).pattern, "1110");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
@@ -436,7 +443,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-clock-inventor-credit-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
@@ -494,8 +501,8 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-15-v667"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1'"));
+  assert.ok(sw.includes("anwar-shell-2026-12-15-v668"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1'"));
@@ -567,7 +574,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
