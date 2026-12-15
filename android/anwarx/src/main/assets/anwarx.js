@@ -407,44 +407,70 @@
     const firstContent = $("openedContent");
     const template = firstPage.cloneNode(true);
     const originalNodes = Array.from(firstContent.childNodes);
-    firstContent.replaceChildren();
     root.replaceChildren(firstPage);
 
+    // Measure all blocks in one layout pass. Reading scrollHeight after every
+    // append would force repeated reflows on long documents and could stall
+    // older Android devices.
     window.requestAnimationFrame(() => {
-      let currentPage = firstPage;
-      let currentContent = firstContent;
-      let blocksOnPage = 0;
-      let pageIsFull = false;
-
-      function startNextPage() {
-        currentPage = createReaderPage(template, currentDocumentTitle);
-        currentContent = currentPage.querySelector(".paper-content");
-        root.appendChild(currentPage);
-        blocksOnPage = 0;
-        pageIsFull = false;
-      }
+      const capacity = Math.max(1, firstContent.clientHeight);
+      const groups = [];
+      let currentGroup = [];
+      let usedHeight = 0;
+      let previousBottom = null;
 
       originalNodes.forEach(node => {
-        if (pageIsFull) startNextPage();
-        currentContent.appendChild(node);
-        const overflow = currentContent.scrollHeight > currentContent.clientHeight + 2;
-        if (overflow && blocksOnPage > 0) {
-          currentContent.removeChild(node);
-          startNextPage();
-          currentContent.appendChild(node);
-          if (currentContent.scrollHeight > currentContent.clientHeight + 2) {
-            currentPage.classList.add("paper-page--overflow");
-            currentContent.classList.add("paper-content--overflow");
-            pageIsFull = true;
-          }
-          blocksOnPage = 1;
-          return;
+        let rect;
+        if (node.nodeType === Node.TEXT_NODE) {
+          const range = document.createRange();
+          range.selectNode(node);
+          rect = range.getBoundingClientRect();
+        } else {
+          rect = node.getBoundingClientRect();
         }
-        blocksOnPage += 1;
-        if (overflow) {
-          currentPage.classList.add("paper-page--overflow");
-          currentContent.classList.add("paper-content--overflow");
-          pageIsFull = true;
+        const nodeHeight = Math.max(Number(rect.height) || 0, Number(node.offsetHeight) || 0);
+        const gap = currentGroup.length && previousBottom !== null
+          ? Math.max(0, rect.top - previousBottom)
+          : 0;
+
+        if (currentGroup.length && usedHeight + gap + nodeHeight > capacity + 2) {
+          groups.push(currentGroup);
+          currentGroup = [];
+          usedHeight = 0;
+          previousBottom = null;
+        }
+
+        const nextGap = currentGroup.length && previousBottom !== null
+          ? Math.max(0, rect.top - previousBottom)
+          : 0;
+        currentGroup.push(node);
+        usedHeight += nextGap + nodeHeight;
+        previousBottom = rect.bottom;
+
+        // A single table or paragraph can be taller than a page. Keep it
+        // intact on its own expanded page rather than clipping or losing it.
+        if (nodeHeight > capacity + 2) {
+          groups.push(currentGroup);
+          currentGroup = [];
+          usedHeight = 0;
+          previousBottom = null;
+        }
+      });
+      if (currentGroup.length) groups.push(currentGroup);
+      if (!groups.length) groups.push([]);
+
+      groups.forEach((group, index) => {
+        let page = firstPage;
+        let content = firstContent;
+        if (index > 0) {
+          page = createReaderPage(template, currentDocumentTitle);
+          content = page.querySelector(".paper-content");
+          root.appendChild(page);
+        }
+        content.replaceChildren(...group);
+        if (content.scrollHeight > content.clientHeight + 2) {
+          page.classList.add("paper-page--overflow");
+          content.classList.add("paper-content--overflow");
         }
       });
 
