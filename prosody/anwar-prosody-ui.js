@@ -1,7 +1,8 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
-import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel";
+import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq";
 import { parsePoemText } from "./anwar-poem-text.js";
 import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js?v=20261214-explicit-rawi-vowel";
@@ -785,7 +786,10 @@ function renderMeterLibrary() {
 
   for (const meter of METER_CATALOG) {
     const tile = element("div", "meter-tile");
-    const footNames = meter.feet.map(key => FOOT_CATALOG[key]?.name || key);
+    const meterTemplate = getProsodyMeterFootTemplate(meter.key);
+    if (!meterTemplate) throw new Error("قالب التفعيلات الصوتي غير موجود للبحر: " + meter.key);
+    const displayFeet = meterTemplate.feet;
+    const footNames = displayFeet.map(foot => foot.name);
     const form = meter.form || (meter.key.endsWith("-majzu") ? "مجزوء" : "القالب الأساس");
     tile.dataset.search = [meter.name, form, ...footNames].join(" ").toLocaleLowerCase("ar");
 
@@ -793,9 +797,8 @@ function renderMeterLibrary() {
     copy.append(element("strong", "", meter.name));
     copy.append(element("span", "", form + " · " + footNames.join(" / ")));
     const patterns = element("div", "meter-tile-patterns");
-    for (const footKey of meter.feet) {
-      const foot = FOOT_CATALOG[footKey];
-      if (!foot?.pattern) continue;
+    for (const foot of displayFeet) {
+      if (!foot.pattern) continue;
       const footPattern = element("div", "meter-tile-foot-pattern");
       footPattern.append(element("small", "", foot.name));
       footPattern.append(createProsodySymbolRow(foot.pattern));

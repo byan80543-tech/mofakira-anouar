@@ -138,7 +138,7 @@ export const METER_DATA = Object.freeze({
   })
 }),
   catalog: Object.freeze([
-    { key: "basit", name: "البسيط", form: "تام", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
+    { key: "basit", name: "البسيط", form: "تام", defaultFinalRule: "الخبن", feet: ["mustafilun", "failun", "mustafilun", "failun"] },
     { key: "basit-majzu", name: "مجزوء البسيط", form: "مجزوء", feet: ["mustafilun", "failun", "mustafilun"] },
     { key: "basit-mukhalla", name: "مخلع البسيط", form: "مخلع", feet: ["mustafilun", "failun", "faulun"] }
   ]),

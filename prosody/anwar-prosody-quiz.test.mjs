@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, PROSODY_GAME_GROUPS, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, ORIGINAL_PROSODY_METER_KEYS, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { PROSODY_METER_FOOT_TEMPLATES, getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
 import { PROSODY_LEARNING_BOOKS } from "./anwar-prosody-learning.js";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js";
@@ -147,17 +148,22 @@ test("مداخل البحور الستة عشر تعرض تفعيلات فهرس
     const canonical = METER_CATALOG.find(meter => meter.key === item.key);
     assert.ok(canonical, "البحر مسجل في محرك أنوار: " + item.key);
     assert.equal(item.title, canonical.name);
-    assert.equal(item.feet.length, canonical.feet.length);
+    const template = getProsodyMeterFootTemplate(item.key);
+    assert.ok(template, "القالب الصوتي المحكوم بالعَروض والضرب موجود: " + item.key);
+    assert.equal(item.feet.length, template.feet.length);
     assert.deepEqual(item.feet.map(foot => foot.key), canonical.feet);
-    for (const foot of item.feet) {
+    for (const [index, foot] of item.feet.entries()) {
       const sourceFoot = FOOT_CATALOG[foot.key];
-      assert.ok(sourceFoot, "التفعيلة مسجلة: " + foot.key);
-      assert.equal(foot.name, sourceFoot.name);
-      assert.deepEqual(foot.pattern, Array.from(sourceFoot.pattern, bit => bit === "1" ? "/" : "0"));
+      assert.ok(sourceFoot, "التفعيلة الأصلية مسجلة: " + foot.key);
+      assert.equal(foot.name, template.feet[index].name);
+      assert.deepEqual(foot.pattern, Array.from(template.feet[index].pattern, bit => bit === "1" ? "/" : "0"));
     }
     assert.ok(item.quiz.choices.some(choice => choice.id === item.id));
   }
   assert.ok(PROSODY_GLOSSARY_METERS.every(item => !item.key.includes("-")));
+  const basitGlossary = PROSODY_GLOSSARY_METERS.find(item => item.key === "basit");
+  assert.equal(basitGlossary.feet.at(-1).name, "فَعِلُنْ");
+  assert.deepEqual(basitGlossary.feet.at(-1).pattern, ["/", "/", "/", "0"]);
 });
 
 test("تحدي استنتاج البحور يغطي البحور الأصلية وصورها الست والعشرين من فهرس المحرك", () => {
@@ -184,21 +190,30 @@ test("تحدي استنتاج البحور يغطي البحور الأصلية 
     assert.ok(challenge.pattern.every(symbol => symbol === "/" || symbol === "0"));
     assert.ok(challenge.feet.every(foot => foot.name && foot.key));
     assert.equal(challenge.form, catalog.form || "الصورة الأصلية");
-    assert.deepEqual(challenge.feet.map(foot => foot.key), catalog.feet.map((key,index) =>
-      challenge.id === "basit" && index === catalog.feet.length - 1
-        ? "basit-final-faalun" : key
-    ));
+    const sharedTemplate = getProsodyMeterFootTemplate(catalog.key);
+    assert.ok(sharedTemplate);
+    assert.deepEqual(
+      challenge.feet.map(foot => foot.key),
+      sharedTemplate.feet.map(foot => foot.variantKey || foot.key)
+    );
   }
   const basit = getProsodyMeterIdentifyChallenge("basit");
+  assert.equal(basit.feet.at(-1).key, "failun-khabn");
   assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
   assert.deepEqual(basit.feet.at(-1).pattern, ["/","/","/","0"]);
 });
 
 test("بنك التفعيلات يعرض الأسماء فقط ويتيح إعادة التفعيلة عند بناء التكرارات", () => {
+  const variantKeys = new Set(PROSODY_METER_FOOT_TEMPLATES.flatMap(template =>
+    template.feet.map(foot => foot.variantKey).filter(Boolean)
+  ));
   assert.deepEqual(
-    PROSODY_METER_IDENTIFY_FOOT_BANK.map(item => item.key).filter(key => key !== "basit-final-faalun").sort(),
+    PROSODY_METER_IDENTIFY_FOOT_BANK.map(item => item.key).filter(key => !variantKeys.has(key)).sort(),
     Object.keys(FOOT_CATALOG).sort()
   );
+  assert.ok(PROSODY_METER_IDENTIFY_FOOT_BANK.some(item =>
+    item.key === "failun-khabn" && item.name === "فَعِلُنْ"
+  ));
   assert.equal(PROSODY_METER_IDENTIFY_FOOT_BANK.length, 11);
   assert.ok(PROSODY_METER_IDENTIFY_FOOT_BANK.every(item => item.name && !("pattern" in item)));
   const bank = createProsodyMeterFootBank(() => 0);
@@ -230,7 +245,7 @@ test("طبقة التحدي تعرض تقطيعًا متصلًا ولا تطبع
   assert.match(html, /#prosody-game \.meter-identify-pattern \.prosody-game-symbol\s*\{[^}]*flex:1 1 27px[^}]*aspect-ratio:1 \/ 1/u);
   assert.match(html, /font-size:clamp\(5px,calc\(58cqi \/ var\(--meter-pattern-symbol-count,1\)\),\.96rem\)/u);
   assert.match(html, /\.prosody-game-tab[\s\S]*?white-space:nowrap/u);
-  assert.match(html, /20261215-android-metal-clock-3/u);
+  assert.match(html, /20261215-basit-default-cadence-1/u);
 });
 
 test("مداخل التفعيلات تطابق سجل التفعيلات وأنماط الحركة والسكون", () => {
@@ -252,7 +267,7 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(source, /PROSODY_GLOSSARY_ITEMS\.filter/u);
   assert.match(source, /data-glossary-answer/u);
   assert.match(html, /\.prosody-glossary-layout/u);
-  assert.match(html, /20261215-android-metal-clock-3/u);
+  assert.match(html, /20261215-basit-default-cadence-1/u);
 });
 
 test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
@@ -312,16 +327,19 @@ test("شبكة الشواهد تعرض شاهداً قديماً موثقاً ل
     assert.doesNotMatch(verse.poet, /الشابي/u);
     assert.equal(verse.hemistichs.length, 2);
 
-    const expectedFeet = meter.feet.map((footKey, index) => {
-      const foot = FOOT_CATALOG[footKey];
-      assert.ok(foot, "التفعيلة من سجل التفعيلات المعتمد: " + footKey);
-      const basitFinal = verse.meterKey === "basit" && index === meter.feet.length - 1;
-      const pattern = basitFinal ? "1110" : foot.pattern;
-      return {
-        name: basitFinal ? "فَعِلُنْ" : foot.name,
-        pattern: Array.from(pattern, bit => bit === "1" ? "/" : "0").join("")
-      };
-    });
+    const sharedTemplate = getProsodyMeterFootTemplate(verse.meterKey);
+    assert.ok(sharedTemplate, "قالب الشاهد مأخوذ من السجل العروضي نفسه: " + verse.meterKey);
+    const expectedFeet = sharedTemplate.feet.map(foot => ({
+      name: foot.name,
+      pattern: Array.from(foot.pattern, bit => bit === "1" ? "/" : "0").join("")
+    }));
+
+    if (verse.meterKey === "basit") {
+      for (const hemistich of verse.hemistichs) {
+        assert.equal(hemistich.feet.at(-1).name, "فَعِلُنْ");
+        assert.deepEqual(hemistich.feet.at(-1).pattern, ["/", "/", "/", "0"]);
+      }
+    }
 
     for (const hemistich of verse.hemistichs) {
       assert.ok(hemistich.text && hemistich.label);
@@ -408,9 +426,9 @@ test("شبكة الشاهد تصف نفسها بأنها بناء لقالب ا�
 
 test("كل مختبر جديد يستخدم مكونه التفاعلي المستقل", async () => {
   const source=await readFile(new URL("anwar-prosody-quiz.js",import.meta.url),"utf8");
-  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit"));
+  assert.ok(source.includes("anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1"));
   assert.ok(source.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
-  assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1"));
+  assert.ok(source.includes("anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.match(source,/if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
   assert.match(source,/if\(kind==="matrix"\) renderMatrix\(\)/u);
   assert.match(source,/function activateMode\(modeId\)/u);

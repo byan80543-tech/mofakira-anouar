@@ -1,21 +1,8 @@
-import { PROSODY_METER_FOOT_TEMPLATES } from "./anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet";
-import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "./anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1";
+import { PROSODY_METER_FOOT_TEMPLATES } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
+import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
 
 export const PROSODY_CLOCK_INTERVAL_MS = 2000;
 export const PROSODY_CLOCK_STATION_COUNT = 12;
-
-function splitArabicLetters(vocalized) {
-  const letters = [];
-  for (const character of Array.from(String(vocalized || "").normalize("NFC"))) {
-    if (/\p{M}/u.test(character)) {
-      if (!letters.length) throw new Error("ضبط التفعيلة يبدأ بعلامة غير متصلة بحرف.");
-      letters[letters.length - 1] += character;
-    } else if (!/\s/u.test(character)) {
-      letters.push(character);
-    }
-  }
-  return letters;
-}
 
 const templatesByKey = new Map(PROSODY_METER_FOOT_TEMPLATES.map(item => [item.key, item]));
 
@@ -24,7 +11,7 @@ function buildMeter(key, index) {
   if (!template) throw new Error("قالب البحر غير موجود في سجل أنوار: " + key);
 
   const feet = template.feet.map((foot, footIndex) => {
-    const letters = splitArabicLetters(foot.vocalized);
+    const letters = Array.from(foot.letters || []);
     const pattern = Array.from(String(foot.pattern || ""));
     if (letters.length !== pattern.length) {
       throw new Error(
@@ -37,8 +24,10 @@ function buildMeter(key, index) {
 
     return Object.freeze({
       key: foot.key,
+      variantKey: foot.variantKey || null,
       name: foot.name,
       vocalized: foot.vocalized,
+      rule: foot.rule || null,
       segmentation: foot.segmentation || null,
       pattern: Object.freeze(pattern),
       letters: Object.freeze(letters),

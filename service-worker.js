@@ -1,4 +1,4 @@
-/* v648 refreshes the offline shell for the final RTL prosody sequence layout. */
+/* v654 refreshes the single versioned jigsaw and foot-vocalization modules. */
 /* v639 refreshes the role-specific meter-ending preview in the change game. */
 /* v623 refreshes the offline shell after all general-shadda prosody assets were updated. */
 /* v622 expands ordinary shadda into separate phonetic consonants and precaches the refreshed prosody module chain. */
@@ -152,7 +152,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v648';
+const CACHE_NAME='anwar-shell-2026-12-15-v654';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -166,33 +166,34 @@ const SHELL_ASSETS=[
  './anwarx-export.css?v=20261213-3',
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
- './prosody/anwar-prosody-quiz.js?v=20261215-android-metal-clock-3',
- './prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1',
- './prosody/anwar-prosody-clock.js?v=20261215-android-metal-clock-3',
+ './prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1',
+ './prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1',
+ './prosody/anwar-prosody-clock.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-change-challenge.js',
  './prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3',
  './prosody/anwar-prosody-glossary.js',
- './prosody/anwar-prosody-meter-challenge.js?v=20261212-meter-identify',
+ './prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1',
+ './prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1',
  './prosody/anwar-prosody-symbols.js',
  './prosody/anwar-prosody-symbols.js?v=20261212-official-pattern-text',
  './prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale',
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
- './prosody/anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit',
+ './prosody/anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-matrix.js',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
- './prosody/anwar-prosody-engine.js?v=20261214-explicit-rawi-vowel',
+ './prosody/anwar-prosody-engine.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-scanner.js',
- './prosody/anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel',
+ './prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-normalization.js?v=20261213-general-shadda',
  './prosody/anwar-prosody-foot-vocalization.js',
- './prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet',
+ './prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-basit-qafiya.js',
  './prosody/anwar-meter-grammar.js',
  './prosody/anwar-prosody-ui.js',
- './prosody/anwar-prosody-ui.js?v=20261214-explicit-rawi-vowel',
+ './prosody/anwar-prosody-ui.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-letter-learning.js',
  './prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq',
  './prosody/anwar-prosody-voices.js',

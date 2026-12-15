@@ -1,5 +1,6 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { ORIGINAL_PROSODY_METER_KEYS } from "./anwar-prosody-game-atlas.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 
 /*
  * Anwar's in-game prosody glossary.
@@ -85,7 +86,7 @@ const FOOT_ITEMS = Object.entries(FOOT_CATALOG).map(([key, foot]) => Object.free
 const METER_DESCRIPTIONS = Object.freeze({
   tawil: "في صورته التامة الأساس يتتابع في الشطر: فعولن، مفاعيلن، فعولن، مفاعيلن.",
   madid: "تنتظم صورته الأساس في الشطر من فاعلاتن، فاعلن، فاعلاتن.",
-  basit: "يتعاقب في صورته الأساس مستفعلن وفاعلن، ويجب تمييز أحكام العَروض والضرب عن الحشو.",
+  basit: "في الشطر التام: مستفعلن، فاعلن، مستفعلن، فَعِلُنْ؛ فالعَروض مخبونة، ويُميَّز الضرب المخبون من المقطوع.",
   wafir: "تظهر مفاعلتن في صدر بنائه، وتتحدد صورة التفعيلة الأخيرة بحسب العَروض والضرب.",
   kamil: "تتكرر متفاعلن ثلاث مرات في صورة الكامل التامة الأساس.",
   hazaj: "يقوم بناؤه الأساس على تكرار مفاعيلن في الشطر.",
@@ -104,14 +105,14 @@ const METER_DESCRIPTIONS = Object.freeze({
 const meterItems = ORIGINAL_PROSODY_METER_KEYS.map(key => {
   const meter = METER_CATALOG.find(item => item.key === key);
   if (!meter) return null;
-  const feet = meter.feet.map(footKey => {
-    const foot = FOOT_CATALOG[footKey];
-    return Object.freeze({
-      key: footKey,
-      name: foot?.name || footKey,
-      pattern: foot ? Object.freeze(Array.from(foot.pattern, bit => bit === "1" ? "/" : "0")) : Object.freeze([])
-    });
-  });
+  const meterTemplate = getProsodyMeterFootTemplate(key);
+  if (!meterTemplate) throw new Error("قالب التفعيلات الصوتي غير موجود للبحر: " + key);
+  const feet = meterTemplate.feet.map(foot => Object.freeze({
+    key: foot.key,
+    name: foot.name,
+    rule: foot.rule || null,
+    pattern: Object.freeze(Array.from(foot.pattern, bit => bit === "1" ? "/" : "0"))
+  }));
   return Object.freeze({
     id: "meter-" + key,
     key,

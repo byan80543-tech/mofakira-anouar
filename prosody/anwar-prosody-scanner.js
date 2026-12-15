@@ -9,7 +9,7 @@
 
 import { analyzeBasitQafiya, assessBasitTasriRhyme } from "./anwar-basit-qafiya.js";
 import { preprocessProsodyExceptions } from "./anwar-prosody-normalization.js?v=20261213-general-shadda";
-import { PROSODY_FOOT_VOCALIZATIONS } from "./anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet";
+import { PROSODY_FOOT_VOCALIZATIONS } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 import {
   getMeterRuleLicense,
   getMeterRuleLocation,

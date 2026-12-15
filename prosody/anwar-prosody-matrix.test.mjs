@@ -130,6 +130,8 @@ test("تحديات البحور تستند إلى كتالوج البحور وت
     assert.equal(halfLine.at(-1).name, "فَعِلُنْ");
     assert.equal(halfLine.at(-1).pattern, "1110");
     assert.equal(halfLine.at(-1).rule, "الخبن");
+    assert.equal(halfLine.at(-1).variantKey, "failun-khabn");
+    assert.deepEqual(halfLine.at(-1).letters, ["فَ", "عِ", "لُ", "نْ"]);
     assert.notEqual(halfLine.at(-1).name, "فاعلن");
   }
   assert.equal(basit.sadrFeet.at(-1).side, "sadr");

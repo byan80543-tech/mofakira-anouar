@@ -1,4 +1,5 @@
-import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js?v=20261212-vocalized-feet";
+import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
+import { PROSODY_METER_FOOT_TEMPLATES, getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 
 /*
  * Blind meter-identification challenges.
@@ -20,20 +21,15 @@ const symbols = pattern => {
   return Array.from(pattern, bit => bit === "1" ? "/" : "0");
 };
 
-const BASIT_FINAL_KEY = "basit-final-faalun";
-const BASIT_FINAL_FOOT = Object.freeze({
-  key: BASIT_FINAL_KEY,
-  name: "فَعِلُنْ",
-  pattern: Object.freeze(symbols("1110"))
-});
-
-const makeFeet = meter => Object.freeze(meter.feet.map((key, index) => {
-  const isBasitFinal = meter.key === "basit" && index === meter.feet.length - 1;
-  if (isBasitFinal) return BASIT_FINAL_FOOT;
-  const source = FOOT_CATALOG[key];
-  if (!source) throw new Error("Unknown foot in meter identification catalog: " + key);
-  return Object.freeze({ key, name: source.name, pattern: Object.freeze(symbols(source.pattern)) });
-}));
+const makeFeet = meter => {
+  const template = getProsodyMeterFootTemplate(meter.key);
+  if (!template) throw new Error("Missing canonical vocalized feet for " + meter.key);
+  return Object.freeze(template.feet.map(foot => Object.freeze({
+    key: foot.variantKey || foot.key,
+    name: foot.name,
+    pattern: Object.freeze(symbols(foot.pattern))
+  })));
+};
 
 const challenges = METER_CATALOG.map(meter => {
   const meterKey = ORIGINAL_KEYS.find(key => meter.key === key || meter.key.startsWith(key + "-"));
@@ -49,14 +45,24 @@ const challenges = METER_CATALOG.map(meter => {
     pattern: Object.freeze(feet.flatMap(foot => foot.pattern))
   });
 });
-
 export const PROSODY_METER_IDENTIFY_METERS = BASE_METERS;
 export const PROSODY_METER_IDENTIFY_CHALLENGES = Object.freeze(challenges);
 
 const footBank = Object.entries(FOOT_CATALOG).map(([key, foot]) =>
   Object.freeze({ key, name: foot.name })
 );
-footBank.push(Object.freeze({ key: BASIT_FINAL_KEY, name: BASIT_FINAL_FOOT.name }));
+const ruleVariants = new Map();
+for (const template of PROSODY_METER_FOOT_TEMPLATES) {
+  for (const foot of template.feet) {
+    if (foot.variantKey) {
+      ruleVariants.set(foot.variantKey, Object.freeze({
+        key: foot.variantKey,
+        name: foot.name
+      }));
+    }
+  }
+}
+footBank.push(...ruleVariants.values());
 export const PROSODY_METER_IDENTIFY_FOOT_BANK = Object.freeze(footBank);
 
 export function createProsodyMeterChallengeDeck(random = Math.random, previousId = null) {

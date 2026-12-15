@@ -4,7 +4,7 @@
  * This is an internal phonetic reference only. It never rewrites the poet's text.
  * Split feet preserve their traditional internal boundary explicitly.
  */
-import { METER_CATALOG } from "./meters/index.js";
+import { METER_CATALOG, METER_CADENCE_MATRIX } from "./meters/index.js";
 
 export const PROSODY_FOOT_VOCALIZATIONS = Object.freeze({
   faulun: Object.freeze({"key":"faulun","name":"فعولن","vocalized":"فَعُولُنْ","pattern":"11010","segmentation":null,"endingUnit":"sabab_khafif"}),
@@ -23,19 +23,99 @@ export function getProsodyFootVocalization(footKey) {
   return PROSODY_FOOT_VOCALIZATIONS[footKey] ?? null;
 }
 
-export const PROSODY_METER_FOOT_TEMPLATES = Object.freeze(METER_CATALOG.map(meter => {
+const PROSODY_FOOT_RULE_VARIANTS = Object.freeze({
+  "failun|الخبن": Object.freeze({
+    variantKey: "failun-khabn",
+    rule: "الخبن",
+    name: "فَعِلُنْ",
+    vocalized: "فَعِلُنْ",
+    pattern: "1110",
+    segmentation: null,
+    endingUnit: "sabab_khafif"
+  })
+});
+
+function normalizeCadenceOutput(value) {
+  return Array.from(String(value || "").normalize("NFC"))
+    .filter(character => !/\p{M}/u.test(character) && !/\s/u.test(character))
+    .join("");
+}
+
+/*
+ * A meter may declare a source-attested default final-foot rule in its own
+ * catalog entry. Apply it only when the same named cadence is present in both
+ * the arud and darb rows of that meter's cadence matrix. The UI must never
+ * infer a final form from a meter name or a bare foot-array index.
+ */
+export function splitProsodyFootLetters(vocalized) {
+  const letters = [];
+  for (const character of Array.from(String(vocalized || "").normalize("NFC"))) {
+    if (/\p{M}/u.test(character)) {
+      if (!letters.length) throw new Error("ضبط التفعيلة يبدأ بعلامة غير متصلة بحرف.");
+      letters[letters.length - 1] += character;
+    } else if (!/\s/u.test(character)) {
+      letters.push(character);
+    }
+  }
+  return Object.freeze(letters);
+}
+
+function resolveMeterFeet(meter) {
   const feet = meter.feet.map(footKey => {
     const foot = getProsodyFootVocalization(footKey);
     if (!foot) {
       throw new Error(`Missing canonical vocalization for ${footKey} in ${meter.key}`);
     }
-    return foot;
+    return Object.freeze({ ...foot, letters: splitProsodyFootLetters(foot.vocalized) });
   });
+
+  if (!meter.defaultFinalRule) return Object.freeze(feet);
+
+  const finalBaseFoot = feet.at(-1);
+  const variant = PROSODY_FOOT_RULE_VARIANTS[finalBaseFoot.key + "|" + meter.defaultFinalRule];
+  if (!variant) {
+    throw new Error("Missing default final-foot variant: " + meter.key + " / " + meter.defaultFinalRule);
+  }
+
+  const formName = meter.form ?? "تام";
+  const cadenceForm = METER_CADENCE_MATRIX[meter.key]?.forms?.find(item => item.form === formName);
+  const expectedOutput = normalizeCadenceOutput(variant.name);
+  const hasMatchingCadence = location => cadenceForm?.[location]?.some(item =>
+    item.rule === meter.defaultFinalRule
+    && normalizeCadenceOutput(item.output) === expectedOutput
+  );
+
+  if (!hasMatchingCadence("arud") || !hasMatchingCadence("darb")) {
+    throw new Error(
+      "The default final-foot rule is not paired in the cadence matrix: " + meter.key
+    );
+  }
+
+  feet[feet.length - 1] = Object.freeze({
+    ...finalBaseFoot,
+    name: variant.name,
+    vocalized: variant.vocalized,
+    letters: splitProsodyFootLetters(variant.vocalized),
+    pattern: variant.pattern,
+    segmentation: variant.segmentation,
+    endingUnit: variant.endingUnit,
+    rule: variant.rule,
+    variantKey: variant.variantKey
+  });
+  return Object.freeze(feet);
+}
+
+export const PROSODY_METER_FOOT_TEMPLATES = Object.freeze(METER_CATALOG.map(meter => {
+  const feet = resolveMeterFeet(meter);
   return Object.freeze({
     key: meter.key,
     name: meter.name,
     form: meter.form ?? "تام",
-    feet: Object.freeze(feet),
+    feet,
     vocalizedPattern: feet.map(foot => foot.vocalized).join("  ")
   });
 }));
+
+export function getProsodyMeterFootTemplate(meterKey) {
+  return PROSODY_METER_FOOT_TEMPLATES.find(template => template.key === meterKey) ?? null;
+}

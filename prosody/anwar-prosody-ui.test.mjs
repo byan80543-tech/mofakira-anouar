@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { pairHemistichLines } from "./anwar-poem-input.js";
 import { scanHemistich } from "./anwar-prosody-scanner.js";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 // Regression tests cover the consented human-voice playback flow.
 
 const root = new URL("./", import.meta.url);
@@ -144,6 +145,20 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
+});
+
+test("meter library cards render every foot from the cadence-aware shared template", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.match(ui, /getProsodyMeterFootTemplate\(meter\.key\)/u);
+  assert.match(ui, /const displayFeet = meterTemplate\.feet/u);
+  assert.match(ui, /const footNames = displayFeet\.map\(foot => foot\.name\)/u);
+  assert.match(ui, /for \(const foot of displayFeet\)/u);
+  assert.doesNotMatch(ui, /meter\.feet\.map\(key => FOOT_CATALOG\[key\]/u);
+  const basit = getProsodyMeterFootTemplate("basit");
+  assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
+  assert.equal(basit.feet.at(-1).pattern, "1110");
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
@@ -343,7 +358,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   const learning = await readFile(new URL("anwar-prosody-letter-learning.js", root), "utf8");
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
-  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit"));
+  assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1"));
   assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
@@ -390,9 +405,12 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-android-metal-clock-3"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1"));
-  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-android-metal-clock-3"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -448,7 +466,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-android-metal-clock-3'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
@@ -517,18 +535,19 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261214-explicit-rawi-vowel"));
-  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
-  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
+  assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(scanner.includes("anwar-prosody-normalization.js?v=20261213-general-shadda"));
-  assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
+  assert.ok(scanner.includes("anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker));
   assert.ok(worker.includes("./prosody/anwar-linguistic-library.js"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261214-explicit-rawi-vowel"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-normalization.js?v=20261213-general-shadda"));
   assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(worker.includes("./prosody/anwar-prosody-tashkeel-bridge.js?v=20261214-explicit-rawi-vowel"));
 });
