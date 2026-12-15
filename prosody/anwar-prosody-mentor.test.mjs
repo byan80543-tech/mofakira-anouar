@@ -200,12 +200,18 @@ test("Qistas catalog keeps the chapter-level full-text cross-check separate from
   assert.match(qistas.fullTextCrossCheckProvenance, /locator not established/u);
 });
 
-test("Wafir is compared across the approved Mizan, Ahdā Sabil and Qistas sources", () => {
+test("Wafir is compared across the approved Mizan, Ahdā Sabil, Ateeq and Qistas sources", () => {
   const entries = getProsodyStudyEntries({ meterKey: "wafir" });
   const books = new Set(entries.map(entry => entry.bookId));
   assert.ok(books.has("mizan-al-dhahab"));
   assert.ok(books.has("ahda-sabil"));
+  assert.ok(books.has("ilm-al-arud-wa-alqafiya"));
   assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
+  const ateeq = entries.find(entry => entry.id === "ateeq-wafir-tam-and-majzu-cadences-p54-55");
+  assert.ok(ateeq);
+  assert.equal(ateeq.locator.from, 54);
+  assert.equal(ateeq.locator.to, 55);
+  assert.equal(ateeq.runtimeEligible, false);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
 });
 
