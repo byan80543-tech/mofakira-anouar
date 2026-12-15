@@ -914,7 +914,7 @@ function mountProsodyQuiz() {
     document.body.classList.toggle("prosody-game-focus-open",state.focused);
     const activeGroup=PROSODY_GAME_GROUPS.find(group=>group.id===state.activeGameGroup);
     const activeMode=getProsodyGameMode(state.mode);
-    if(n["quiz-title"]) n["quiz-title"].textContent=activeGroup?.title||"مساحة العمل المركزة";
+    if(n["quiz-title"]) n["quiz-title"].textContent=[activeGroup?.title,activeMode?.title].filter(Boolean).join(" · ")||"مساحة العمل المركزة";
     if(n["quiz-subtitle"]) n["quiz-subtitle"].textContent=activeMode?.subtitle||activeGroup?.subtitle||"نشاط عروضي مستقل.";
     renderModes(); renderActivities(); renderSpecial();
     const kind=getProsodyGameMode(state.mode).kind;
