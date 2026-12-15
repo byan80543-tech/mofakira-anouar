@@ -113,7 +113,7 @@ test("الساعة العروضية تتبع تفعيلات البحور الس�
   assert.deepEqual(PROSODY_CLOCK_METERS.map(item=>item.key),ORIGINAL_PROSODY_METER_KEYS);
   assert.equal(PROSODY_CLOCK_STATIONS.length,12);
   assert.ok(PROSODY_CLOCK_SEQUENCE.length>12);
-  assert.equal(PROSODY_CLOCK_CYCLE.length%12,0);
+  assert.equal(PROSODY_CLOCK_CYCLE.length,PROSODY_CLOCK_SEQUENCE.length);
   assert.ok(PROSODY_GAME_GROUPS.find(group=>group.id==="letters").modes.includes("prosody-clock"));
 });
 
