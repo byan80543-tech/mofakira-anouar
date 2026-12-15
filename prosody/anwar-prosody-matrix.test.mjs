@@ -14,7 +14,8 @@ import {
   MATRIX_ARABIC_LETTERS,
   MATRIX_ARABIC_HAMZA_FORMS,
   MATRIX_ARABIC_MARK_OPTIONS,
-  composeMatrixMeterLetterEntry
+  composeMatrixMeterLetterEntry,
+  isMatrixMaddContextValid
 } from "./anwar-prosody-matrix.js";
 import {
   METER_CADENCE_MATRIX,
@@ -287,4 +288,47 @@ test("الحرف المشدد يدخل مع حركته دفعة واحدة ول�
   assert.match(source, /"shadda-fathatan"/u);
   assert.match(source, /"shadda-dammatan"/u);
   assert.match(source, /"shadda-kasratan"/u);
+});
+
+
+test("آ تبنى صوتيا من همزة مفتوحة وألف مد ساكنة", () => {
+  assert.deepEqual(composeMatrixMeterLetterEntry("آ", "fatha"), [
+    { glyph: "أَ", symbol: "1" },
+    { glyph: "ا", symbol: "0" }
+  ]);
+});
+
+test("المد الطويل مرتبط بحركة الحرف السابق ولا يقبل في أي سياق", () => {
+  assert.equal(isMatrixMaddContextValid("ا", "بَ"), true);
+  assert.equal(isMatrixMaddContextValid("و", "بُ"), true);
+  assert.equal(isMatrixMaddContextValid("ي", "بِ"), true);
+  assert.equal(isMatrixMaddContextValid("ا", "بُ"), false);
+  assert.equal(isMatrixMaddContextValid("و", "بَ"), false);
+  assert.equal(isMatrixMaddContextValid("ي", "بَ"), false);
+  assert.equal(isMatrixMaddContextValid("و", "بْ"), false);
+});
+
+test("لوحة الحروف تدعم التنوين بوحدتين صوتيتين ولا تختزل النون", () => {
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "fathatan"), [
+    { glyph: "بً", symbol: "1" },
+    { glyph: "نْ", symbol: "0" }
+  ]);
+  assert.deepEqual(composeMatrixMeterLetterEntry("ب", "dammatan"), [
+    { glyph: "بٌ", symbol: "1" },
+    { glyph: "نْ", symbol: "0" }
+  ]);
+});
+
+test("التراجع عن الاستبدال والمسح يعيد الخانة السابقة بدل فقدها", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /const previous = state\.meterDraft\.slice\(startIndex, startIndex \+ units\.length\)/u);
+  assert.match(source, /previous\.previous\?\.\[offset\]/u);
+  assert.match(source, /state\.meterUndoStack\.push\(\{ startIndex: index, ids: \[\], previous:/u);
+});
+
+test("زر الحروف يحمل أيقونة متجهية ودلالة وصول واضحة", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /function createMatrixLettersIcon\(\)/u);
+  assert.match(source, /button\.append\(createMatrixLettersIcon\(\)\)/u);
+  assert.match(source, /button\.setAttribute\("aria-label", label\)/u);
 });
