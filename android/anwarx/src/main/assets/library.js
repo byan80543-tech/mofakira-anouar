@@ -395,7 +395,6 @@
     window.addEventListener("keydown", event => {
       if (event.key === "Escape" && !$("libraryEditOverlay").hidden) closeEditor();
     });
-    refresh();
   }
 
   window.AnouarXLibrary = Object.freeze({
