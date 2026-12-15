@@ -195,14 +195,16 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-note{margin:3px 0 0;color:#737763;font-size:.68rem;line-height:1.65}
   #prosody-clock-game .prosody-clock-dial{
     position:relative;width:min(100%,440px);aspect-ratio:1;border-radius:50%;overflow:visible;
-    border:7px solid #6f8b73;
+    border:8px solid #738c73;
     background:
-      radial-gradient(circle at 50% 45%,rgba(255,255,255,.96) 0 17%,rgba(239,233,211,.95) 17.5% 18.2%,transparent 18.6%),
-      radial-gradient(circle at 50% 50%,#fbf8ed 0%,#eee7d2 67%,#dfd5b9 100%);
+      radial-gradient(circle at 50% 45%,rgba(255,255,255,.98) 0 16.5%,rgba(236,229,207,.94) 17% 17.8%,transparent 18.2%),
+      radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%),
+      repeating-linear-gradient(112deg,rgba(126,119,91,.025) 0 1px,rgba(255,255,255,.025) 1px 3px),
+      radial-gradient(circle at 50% 50%,#fcfaf1 0%,#f0ead8 58%,#dcd3ba 100%);
     box-shadow:
-      0 0 0 2px #e8dfc8,0 0 0 4px #6e896f,0 0 0 6px #e8dfc8,
-      inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 0 9px rgba(148,134,94,.12),
-      inset 0 0 24px rgba(84,91,59,.12),0 12px 26px rgba(48,59,39,.13)
+      0 0 0 1px #b8b091,0 0 0 3px #e9e0cb,0 0 0 5px #657d69,0 0 0 7px #f6f0df,
+      inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 7px rgba(120,112,80,.14),
+      inset 0 0 20px rgba(75,81,56,.16),0 14px 30px rgba(48,59,39,.16)
   }
   #prosody-clock-game .prosody-clock-dial:before{
     content:"";position:absolute;inset:5%;border:1px solid rgba(139,119,71,.38);
@@ -214,16 +216,30 @@ const CLOCK_STYLES = `
   }
   #prosody-clock-game .prosody-clock-scale{
     position:absolute;inset:2.2%;border-radius:50%;pointer-events:none;
-    background:repeating-conic-gradient(from -1deg,rgba(86,105,77,.68) 0deg 0.7deg,transparent .7deg 30deg);
-    mask:radial-gradient(circle,transparent 0 46%,#000 46.5% 48%,transparent 48.5%)
+    background:
+      repeating-conic-gradient(from -90deg,rgba(88,104,78,.52) 0deg .42deg,transparent .42deg 6deg),
+      repeating-conic-gradient(from -90deg,rgba(57,82,63,.88) 0deg 1.35deg,transparent 1.35deg 30deg);
+    mask:radial-gradient(circle,transparent 0 44.8%,#000 45.2% 48.5%,transparent 49%)
   }
+  #prosody-clock-game .prosody-clock-rivet{
+    position:absolute;z-index:4;width:7px;height:7px;border:1px solid #786944;border-radius:50%;
+    background:radial-gradient(circle at 30% 25%,#fffce9 0 13%,#c9b77f 28%,#8d815e 65%,#4f5b46 100%);
+    box-shadow:0 1px 2px rgba(45,49,34,.38),inset 0 1px 1px rgba(255,255,255,.82);
+    transform:translate(-50%,-50%);pointer-events:none
+  }
+  #prosody-clock-game .prosody-clock-rivet:nth-of-type(1){left:16.5%;top:16.5%}
+  #prosody-clock-game .prosody-clock-rivet:nth-of-type(2){left:83.5%;top:16.5%}
+  #prosody-clock-game .prosody-clock-rivet:nth-of-type(3){left:16.5%;top:83.5%}
+  #prosody-clock-game .prosody-clock-rivet:nth-of-type(4){left:83.5%;top:83.5%}
   #prosody-clock-game .prosody-clock-stations{position:absolute;inset:0}
   #prosody-clock-game .prosody-clock-station{
     position:absolute;z-index:2;display:grid;justify-items:center;align-content:center;gap:1px;
     width:clamp(44px,12.5%,56px);min-height:clamp(54px,15%,66px);padding:3px 2px;
-    border:1px solid rgba(153,132,83,.5);border-radius:10px;
-    background:linear-gradient(145deg,rgba(255,254,247,.98),rgba(236,229,207,.96));
-    color:#34513d;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 5px rgba(67,70,44,.09);
+    border:1px solid rgba(139,119,75,.55);border-radius:8px;
+    outline:1px solid rgba(255,255,255,.52);outline-offset:-4px;
+    background:linear-gradient(145deg,rgba(255,255,249,.99) 0%,rgba(246,240,222,.98) 52%,rgba(226,217,193,.98) 100%);
+    color:#34513d;text-shadow:0 1px rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -2px 4px rgba(120,103,62,.09),0 3px 7px rgba(67,70,44,.12);
     transform:translate(-50%,-50%);transition:background .25s,border-color .25s,box-shadow .25s;
     cursor:pointer;-webkit-tap-highlight-color:transparent
   }
@@ -249,8 +265,8 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-hand{
     position:absolute;z-index:3;left:calc(50% - 1.5px);top:13.5%;width:3px;height:36.5%;
     border-radius:99px;
-    background:linear-gradient(90deg,#80642e 0%,#e4c779 38%,#ab873e 64%,#72572b 100%);
-    box-shadow:0 0 2px rgba(95,73,28,.6),0 0 5px rgba(255,248,215,.55);
+    background:linear-gradient(90deg,#74582a 0%,#c4a35b 20%,#fff0b6 42%,#b89140 62%,#684d25 100%);
+    box-shadow:0 0 2px rgba(95,73,28,.68),0 1px 3px rgba(61,47,22,.35),0 0 5px rgba(255,248,215,.6);
     transform-origin:50% 100%;transform:rotate(var(--clock-angle,0deg));
     transition:transform .88s cubic-bezier(.2,.72,.18,1);pointer-events:none
   }
@@ -432,6 +448,11 @@ export function mountProsodyClock(root) {
     stationsHost.append(button);
   }
 
+  for (let rivet = 0; rivet < 4; rivet += 1) {
+    const screw = node("span", "prosody-clock-rivet");
+    screw.setAttribute("aria-hidden", "true");
+    dial.append(screw);
+  }
   const hand = node("div", "prosody-clock-hand");
   hand.setAttribute("aria-hidden", "true");
   const hub = node("div", "prosody-clock-hub");
