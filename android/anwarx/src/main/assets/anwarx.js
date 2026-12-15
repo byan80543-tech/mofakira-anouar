@@ -819,6 +819,10 @@
     clearSensitiveOnBackground
   });
 
+  if (window.AnouarXLibrary && typeof window.AnouarXLibrary.refresh === "function") {
+    window.AnouarXLibrary.refresh();
+  }
+
   if (!window.isSecureContext || !window.AnwarVaultCrypto || !window.crypto || !window.crypto.subtle) {
     status("التشفير الآمن غير متاح في بيئة التشغيل هذه.", "error");
   }
