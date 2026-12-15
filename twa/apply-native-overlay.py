@@ -66,7 +66,7 @@ def main() -> None:
     for filename in ("MainActivity.java", "AnouarXLibraryStore.java"):
         source = anouarx_java / filename
         require(source)
-        destination = JAVA_DIR / "anwarx"
+        destination = APP / "src/main/java/com/anwar/anwarx"
         destination.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination / filename)
 
@@ -243,9 +243,10 @@ def main() -> None:
         raise SystemExit("Native TWA launcher overlay is incomplete.")
     if "ANOUARX_IMPORT_BEGIN" not in launcher or "ANOUARX_IMPORT_CHUNK" not in launcher:
         raise SystemExit("Native TWA AnouarX chunked document bridge is incomplete.")
-    if not (JAVA_DIR / "anwarx/MainActivity.java").is_file():
+    anouarx_java_dir = APP / "src/main/java/com/anwar/anwarx"
+    if not (anouarx_java_dir / "MainActivity.java").is_file():
         raise SystemExit("Embedded AnouarX reader Activity is missing from the TWA package.")
-    if not (JAVA_DIR / "anwarx/AnouarXLibraryStore.java").is_file():
+    if not (anouarx_java_dir / "AnouarXLibraryStore.java").is_file():
         raise SystemExit("Embedded AnouarX encrypted catalogue is missing from the TWA package.")
     if not (ASSET_DIR / "index.html").is_file() or not (ASSET_DIR / "vault-crypto.js").is_file():
         raise SystemExit("Embedded AnouarX reader assets or shared crypto implementation are missing.")
