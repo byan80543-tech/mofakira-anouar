@@ -114,12 +114,35 @@
   const serialized=JSON.stringify(wrapper);
   const size=new TextEncoder().encode(serialized).byteLength;
   if(size<=0||size>MAX_FILE_BYTES)throw new Error('حجم ملف AnouarX تجاوز الحد الآمن البالغ 12 ميغابايت.');
-  const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
-  const url=root.URL.createObjectURL(blob);
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
    pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
   const fileName='AnouarX-'+stamp+'.anouarx';
+
+  // Inside the Android Memo app, hand the encrypted file directly to its
+  // embedded AnouarX library. Browser/PWA sessions without this native bridge
+  // keep the portable Downloads fallback below.
+  const nativeBridge=root.AnouarDocumentBridge;
+  if(nativeBridge&&typeof nativeBridge.postMessage==='function'){
+   const requestId=typeof root.crypto?.randomUUID==='function'
+    ?root.crypto.randomUUID()
+    :stamp+'-'+Math.random().toString(16).slice(2);
+   try{
+    nativeBridge.postMessage(JSON.stringify({
+     type:'ANOUARX_IMPORT',
+     version:1,
+     requestId,
+     fileName,
+     document:serialized
+    }));
+    return {fileName,native:true,requestId};
+   }catch(_error){
+    // Preserve the ordinary file download if the native bridge is unavailable.
+   }
+  }
+
+  const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
+  const url=root.URL.createObjectURL(blob);
   // Keep the object URL alive for the visible fallback link. The first
   // programmatic click may be blocked after asynchronous encryption on mobile.
   if(pendingDownloadUrl)root.URL.revokeObjectURL(pendingDownloadUrl);
@@ -137,7 +160,7 @@
     pendingDownloadUrl=null;
    }
   },10*60*1000);
-  return {url,fileName};
+  return {url,fileName,native:false};
  }
  async function exportAllSavedWorks(){
   const button=$('anouarxExportBtn');
@@ -156,7 +179,11 @@
    }
    root.AnwarVaultCrypto.validateEnvelope(envelope);
    const download=downloadDocument(payload,envelope,'collection');
-   showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
+   if(download.native){
+    showStatus('وصلت '+bundle.count+' من أعمالك إلى مكتبة AnouarX داخل مفكرة أنوار. يفتح القارئ المدمج الآن.', 'success');
+   }else{
+    showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
+   }
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تجميع الأعمال في AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
@@ -169,6 +196,18 @@
   if(button&&button.dataset.anouarxReady!=='true'){
    button.dataset.anouarxReady='true';
    button.addEventListener('click',exportAllSavedWorks);
+  }
+  const bridge=root.AnouarDocumentBridge;
+  if(bridge&&bridge.datasetAnouarXReplyReady!=='true'){
+   bridge.datasetAnouarXReplyReady='true';
+   const handleReply=event=>{
+    let reply;
+    try{reply=JSON.parse(String(event&&event.data||''))}catch(_error){return}
+    if(!reply||reply.type!=='ANOUARX_IMPORT_RESULT'||reply.state!=='error')return;
+    showStatus(reply.message||'تعذّر تسليم الأعمال إلى مكتبة AnouarX داخل المفكرة.', 'error');
+   };
+   if(typeof bridge.addEventListener==='function')bridge.addEventListener('message',handleReply);
+   else bridge.onmessage=handleReply;
   }
  }
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
