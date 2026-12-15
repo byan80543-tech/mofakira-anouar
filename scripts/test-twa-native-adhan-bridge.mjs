@@ -214,12 +214,8 @@ assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
 assert.match(launcher, /ANOUARX_IMPORT_END/);
 assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
 assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
-assert.match(launcher, /ANOUARX_IMPORT_BEGIN/);
-assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
-assert.match(launcher, /ANOUARX_IMPORT_END/);
-assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
-assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
-assert.match(launcher, /application/vnd\.anouarx/);
+
+assert.match(launcher, /application\/vnd\.anouarx/);
 
 assert.match(store, /AndroidKeyStore/);
 assert.match(store, /AES\/GCM\/NoPadding/,
