@@ -238,24 +238,29 @@ public final class MainActivity extends Activity {
 
         if (requestCode == REQUEST_LIBRARY_IMPORT) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                try {
-                    byte[] bytes = readBounded(data.getData());
+                Uri importUri = data.getData();
+                new Thread(() -> {
+                    byte[] bytes = null;
                     try {
-                        JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(data.getData()));
+                        bytes = readBounded(importUri);
+                        JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(importUri));
                         boolean duplicate = result.optBoolean("duplicate", false);
-                        notifyLibraryChanged();
-                        notifyPage(duplicate
-                                ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
-                                : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
-                        Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                        runOnUiThread(() -> {
+                            notifyLibraryChanged();
+                            notifyPage(duplicate
+                                    ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
+                                    : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
+                            Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                        });
+                    } catch (Exception error) {
+                        String message = error.getMessage() == null
+                                ? "تعذّر استيراد الوثيقة إلى المكتبة المحلية."
+                                : error.getMessage();
+                        runOnUiThread(() -> notifyPage(message));
                     } finally {
-                        java.util.Arrays.fill(bytes, (byte) 0);
+                        if (bytes != null) java.util.Arrays.fill(bytes, (byte) 0);
                     }
-                } catch (Exception error) {
-                    notifyPage(error.getMessage() == null
-                            ? "تعذّر استيراد الوثيقة إلى المكتبة المحلية."
-                            : error.getMessage());
-                }
+                }, "AnouarX-library-import").start();
             } else {
                 notifyPage("أُلغي استيراد الوثيقة؛ لم تتغير المكتبة.");
             }
@@ -264,25 +269,29 @@ public final class MainActivity extends Activity {
 
         if (requestCode == REQUEST_LIBRARY_EXPORT) {
             byte[] bytes = pendingLibraryExportBytes;
-            String fileName = pendingLibraryExportName;
             pendingLibraryExportBytes = null;
             pendingLibraryExportName = null;
             if (resultCode != RESULT_OK || data == null || data.getData() == null || bytes == null) {
                 if (bytes != null) java.util.Arrays.fill(bytes, (byte) 0);
-                notifyPage("أُلغي تصدير النسخة المشفرة؛ بقيت نسخة المكتبة كما هي.");
+                notifyPage("أُلغي تصدير النسخة المشفّرة؛ بقيت نسخة المكتبة كما هي.");
                 return;
             }
-            try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "w")) {
-                if (output == null) throw new IllegalStateException("No output stream");
-                output.write(bytes);
-                output.flush();
-                notifyPage("صُدّرت نسخة الوثيقة المشفرة إلى الموقع الذي اخترته.");
-                Toast.makeText(this, "اكتمل تصدير الوثيقة", Toast.LENGTH_SHORT).show();
-            } catch (Exception error) {
-                notifyPage("تعذّر تصدير النسخة المشفرة. بقيت نسخة المكتبة المحلية دون تغيير.");
-            } finally {
-                java.util.Arrays.fill(bytes, (byte) 0);
-            }
+            Uri exportUri = data.getData();
+            new Thread(() -> {
+                try (OutputStream output = getContentResolver().openOutputStream(exportUri, "w")) {
+                    if (output == null) throw new IllegalStateException("No output stream");
+                    output.write(bytes);
+                    output.flush();
+                    runOnUiThread(() -> {
+                        notifyPage("صُدّرت نسخة الوثيقة المشفّرة إلى الموقع الذي اخترته.");
+                        Toast.makeText(this, "اكتمل تصدير الوثيقة", Toast.LENGTH_SHORT).show();
+                    });
+                } catch (Exception error) {
+                    runOnUiThread(() -> notifyPage("تعذّر تصدير النسخة المشفّرة. بقيت نسخة المكتبة المحلية دون تغيير."));
+                } finally {
+                    java.util.Arrays.fill(bytes, (byte) 0);
+                }
+            }, "AnouarX-library-save").start();
             return;
         }
 
