@@ -62,7 +62,7 @@ test("البسيط التام يحل عروضه من مصفوفة العَروض
   const basitMajzu = getProsodyMeterFootTemplate("basit-majzu");
   const basitMukhalla = getProsodyMeterFootTemplate("basit-mukhalla");
   assert.equal(basitMajzu.feet.at(-1).name, "مستفعلن");
-  assert.equal(basitMukhalla.feet.at(-1).name, "مفعولن".replace("مفعولن", "فعولن"));
+  assert.equal(basitMukhalla.feet.at(-1).name, "فعولن");
 });
 
 test("split feet retain their internal prosodic segmentation", () => {
