@@ -260,3 +260,6 @@ footer span { padding: 0 4px; color: var(--gold); }
 @media print {
   #paperPages[data-font-size] .paper-content { font-size: 11pt !important; }
 }
+
+#pageJumpInput { width: 100%; max-width: 140px; }
+#pageJumpInput[aria-invalid="true"] { border-color: #b75c50; outline-color: rgba(183,92,80,.2); }
