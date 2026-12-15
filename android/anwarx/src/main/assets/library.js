@@ -375,6 +375,21 @@
     currentItemId = "";
   }
 
+  function suspend() {
+    items = [];
+    stats = { count: 0, favorites: 0, totalBytes: 0, maxBytes: 0 };
+    $("libraryGrid").replaceChildren();
+    $("libraryGrid").hidden = true;
+    $("libraryEmptyState").hidden = true;
+    $("libraryCount").textContent = "—";
+    $("libraryFavorites").textContent = "—";
+    $("libraryStorage").textContent = "—";
+    $("libraryResultCount").textContent = "";
+    $("librarySearch").value = "";
+    editingItemId = "";
+    $("libraryEditOverlay").hidden = true;
+  }
+
   function initialize() {
     $("importLibraryButton").addEventListener("click", importDocument);
     $("emptyImportButton").addEventListener("click", importDocument);
@@ -402,7 +417,8 @@
     refresh,
     documentOpened,
     setCurrentItem,
-    clearCurrentItem
+    clearCurrentItem,
+    suspend
   });
 
   initialize();
