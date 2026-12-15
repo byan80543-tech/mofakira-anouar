@@ -332,3 +332,9 @@ test("زر الحروف يحمل أيقونة متجهية ودلالة وصول
   assert.match(source, /button\.append\(createMatrixLettersIcon\(\)\)/u);
   assert.match(source, /button\.setAttribute\("aria-label", label\)/u);
 });
+
+
+test("تراجع المسح يعيد القطعة التي كانت في الخانة", async () => {
+  const source = await readFile(new URL("anwar-prosody-matrix.js", import.meta.url), "utf8");
+  assert.match(source, /if \(!previous\.ids\.length\) \{[\s\S]*?state\.meterDraft\[previous\.startIndex \+ offset\] = oldId \|\| null/u);
+});
