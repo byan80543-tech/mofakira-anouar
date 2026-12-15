@@ -161,6 +161,9 @@ test("مداخل البحور الستة عشر تعرض تفعيلات فهرس
     assert.ok(item.quiz.choices.some(choice => choice.id === item.id));
   }
   assert.ok(PROSODY_GLOSSARY_METERS.every(item => !item.key.includes("-")));
+  const basitGlossary = PROSODY_GLOSSARY_METERS.find(item => item.key === "basit");
+  assert.equal(basitGlossary.feet.at(-1).name, "فَعِلُنْ");
+  assert.deepEqual(basitGlossary.feet.at(-1).pattern, ["/", "/", "/", "0"]);
 });
 
 test("تحدي استنتاج البحور يغطي البحور الأصلية وصورها الست والعشرين من فهرس المحرك", () => {
