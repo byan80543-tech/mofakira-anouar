@@ -132,7 +132,14 @@ final class AnouarXLibraryStore {
         String kind = modern ? cleanKind(wrapper.optString("kind")) : "document";
         String fileName = cleanFileName(sourceName);
         if (title.isEmpty()) title = titleFromFileName(fileName);
-        if (fileName.isEmpty()) fileName = title + (modern ? ".anouarx" : ".anwarx");
+        String extension = modern ? ".anouarx" : ".anwarx";
+        String lowerName = fileName.toLowerCase(Locale.ROOT);
+        if (lowerName.endsWith(".anouarx")) fileName = fileName.substring(0, fileName.length() - 8);
+        else if (lowerName.endsWith(".anwarx")) fileName = fileName.substring(0, fileName.length() - 7);
+        else fileName = title;
+        fileName = cleanFileName(fileName);
+        if (fileName.isEmpty()) fileName = "عمل مستورد";
+        fileName += extension;
 
         String id = UUID.randomUUID().toString().toLowerCase(Locale.ROOT);
         File destination = documentFile(id);
