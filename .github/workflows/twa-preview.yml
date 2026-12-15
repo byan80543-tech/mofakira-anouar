@@ -22,6 +22,8 @@ on:
       - main
     paths:
       - "twa/**"
+      - "android/anwarx/**"
+      - "vault-crypto.js"
       - "index.html"
       - "prayer-times.js"
       - "service-worker.js"
