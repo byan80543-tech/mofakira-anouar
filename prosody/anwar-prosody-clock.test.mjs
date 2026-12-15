@@ -106,7 +106,8 @@ test("تصميم الساعة معدني هادئ والعقرب أقصر من �
   assert.match(source, /PROSODY_CLOCK_METERS/u);
 });
 
-\ntest("واجهة الساعة تعرض الحروف والرموز في موضعين منفصلين وتبقي العقرب قصيرًا", async () => {
+
+test("واجهة الساعة تعرض الحروف والرموز في موضعين منفصلين وتبقي العقرب قصيرًا", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
   assert.match(source, /--letter-x/u);
