@@ -205,8 +205,15 @@ final class AnouarXLibraryStore {
         }
 
         if (markOpened) {
+            JSONObject previous = new JSONObject(item.toString());
             item.put("lastOpenedAt", nowUtc());
-            saveCatalogue();
+            try {
+                saveCatalogue();
+            } catch (Exception error) {
+                replaceItem(id, previous);
+                java.util.Arrays.fill(bytes, (byte) 0);
+                throw error;
+            }
         }
         return bytes;
     }
