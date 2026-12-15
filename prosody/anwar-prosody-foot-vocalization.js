@@ -47,13 +47,26 @@ function normalizeCadenceOutput(value) {
  * the arud and darb rows of that meter's cadence matrix. The UI must never
  * infer a final form from a meter name or a bare foot-array index.
  */
+export function splitProsodyFootLetters(vocalized) {
+  const letters = [];
+  for (const character of Array.from(String(vocalized || "").normalize("NFC"))) {
+    if (/\\p{M}/u.test(character)) {
+      if (!letters.length) throw new Error("ضبط التفعيلة يبدأ بعلامة غير متصلة بحرف.");
+      letters[letters.length - 1] += character;
+    } else if (!/\\s/u.test(character)) {
+      letters.push(character);
+    }
+  }
+  return Object.freeze(letters);
+}
+
 function resolveMeterFeet(meter) {
   const feet = meter.feet.map(footKey => {
     const foot = getProsodyFootVocalization(footKey);
     if (!foot) {
       throw new Error(`Missing canonical vocalization for ${footKey} in ${meter.key}`);
     }
-    return foot;
+    return Object.freeze({ ...foot, letters: splitProsodyFootLetters(foot.vocalized) });
   });
 
   if (!meter.defaultFinalRule) return Object.freeze(feet);
@@ -82,6 +95,7 @@ function resolveMeterFeet(meter) {
     ...finalBaseFoot,
     name: variant.name,
     vocalized: variant.vocalized,
+    letters: splitProsodyFootLetters(variant.vocalized),
     pattern: variant.pattern,
     segmentation: variant.segmentation,
     endingUnit: variant.endingUnit,
