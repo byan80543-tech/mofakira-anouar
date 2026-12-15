@@ -142,7 +142,7 @@
 /* v604 rebuilds the offline shell after the explicit Kamil meter-key guard to their answer frame without changing other meters. */
 /* v596 refreshes the offline shell after the jigsaw foot-label grouping and bank guidance update. */
 /* v588 keeps responsive prosody symbol sizing within each available game rectangle. */
-/* v640 adds the independent prosody clock and refreshes the offline shell after the game-controller changes. */
+/* v641 replaces the sample clock with the meter-sequenced mechanical dial. */
 /* v587 rebuilds the offline shell after separating the feet lines from the scansion lines. */
 /* v579 adds direct-access meter identification using an unsegmented pattern and a hidden-pattern foot bank. */
 /* v566 installs the exact teacher-supplied Allah phonetic spelling and its dedicated scanner/display path. */
@@ -151,7 +151,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-14-v640';
+const CACHE_NAME='anwar-shell-2026-12-14-v641';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
@@ -166,9 +166,9 @@ const SHELL_ASSETS=[
  './prosody/index.html',
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261214-meter-change-game-1',
- './prosody/anwar-prosody-quiz.js?v=20261214-prosody-clock-1',
+ './prosody/anwar-prosody-quiz.js?v=20261215-mechanical-meter-clock-1',
  './prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1',
- './prosody/anwar-prosody-clock.js?v=20261214-prosody-clock-1',
+ './prosody/anwar-prosody-clock.js?v=20261214-prosody-clock-1',\n './prosody/anwar-prosody-clock.js?v=20261215-mechanical-meter-clock-1',
  './prosody/anwar-prosody-change-challenge.js',
  './prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3',
  './prosody/anwar-prosody-glossary.js',
