@@ -245,12 +245,16 @@ public final class MainActivity extends Activity {
                         bytes = readBounded(importUri);
                         JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(importUri));
                         boolean duplicate = result.optBoolean("duplicate", false);
+                        boolean repaired = result.optBoolean("repaired", false);
                         runOnUiThread(() -> {
                             notifyLibraryChanged();
-                            notifyPage(duplicate
-                                    ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
-                                    : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
-                            Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                            String message = repaired
+                                    ? "كانت النسخة المحلية غير سليمة؛ أُصلحت من الملف السليم الذي استوردته دون المساس بالأصل."
+                                    : duplicate
+                                        ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
+                                        : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.";
+                            notifyPage(message);
+                            Toast.makeText(this, repaired ? "تم إصلاح النسخة المحلية" : duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
                         });
                     } catch (Exception error) {
                         String message = error.getMessage() == null
