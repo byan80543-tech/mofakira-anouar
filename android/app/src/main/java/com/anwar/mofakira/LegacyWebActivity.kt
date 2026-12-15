@@ -242,7 +242,7 @@ class LegacyWebActivity : Activity() {
 
         Thread({
             try {
-                val result = AnouarXLibraryStore(this).importDocument(encryptedBytes, fileName)
+                val result = AnouarXLibraryStore.getInstance(this).importDocument(encryptedBytes, fileName)
                 val itemId = result.getString("id")
                 val duplicate = result.optBoolean("duplicate", false)
                 val repaired = result.optBoolean("repaired", false)
