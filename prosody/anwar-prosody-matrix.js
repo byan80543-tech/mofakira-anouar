@@ -398,6 +398,11 @@ export function mountProsodyMatrix(root) {
       const index = previous.startIndex + offset;
       if (state.meterDraft[index] === id) state.meterDraft[index] = previous.previous?.[offset] || null;
     });
+    if (!previous.ids.length) {
+      previous.previous?.forEach((oldId, offset) => {
+        state.meterDraft[previous.startIndex + offset] = oldId || null;
+      });
+    }
     state.meterActiveSlot = previous.startIndex;
     state.feedback = "";
   }
