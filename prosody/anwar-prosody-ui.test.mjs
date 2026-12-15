@@ -69,6 +69,30 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
 });
 
 
+test("زر التقطيع الكامل يعرض لوحة التحليل والمؤشرات داخل نافذة مركزية واحدة", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  assert.match(html, /<dialog id="prosody-results-dialog" class="prosody-results-dialog"/u);
+  assert.match(html, /id="prosody-results-content" class="prosody-results-content"/u);
+  assert.match(html, /id="prosody-results-loading"[^>]*hidden/u);
+  assert.match(html, /id="analysis-output-home"/u);
+  assert.match(html, /id="analysis-sidebar-home"/u);
+  assert.match(html, /id="analysis-sidebar" class="side-column"/u);
+  assert.match(html, /\.prosody-results-content\{[^}]*overflow-y:auto/u);
+  assert.match(html, /@media\(max-width:600px\)\{[\s\S]*?\.prosody-results-dialog\{inset:0;[^}]*width:100vw/u);
+  assert.match(ui, /function openProsodyResultsDialog\(/u);
+  assert.match(ui, /prosodyResultsContent\.append\(analysisOutput\)/u);
+  assert.match(ui, /prosodyResultsContent\.append\(analysisSidebar\)/u);
+  assert.match(ui, /analysisOutputHome\.after\(analysisOutput\)/u);
+  assert.match(ui, /analysisSidebarHome\.after\(analysisSidebar\)/u);
+  assert.match(ui, /scanButton\.addEventListener\("click",[\s\S]*?openProsodyResultsDialog\(\{ loading: needsAnalysis \}\)/u);
+  assert.match(ui, /prosodyResultsDialog\?\.addEventListener\("close", restoreProsodyResultsHome\)/u);
+  assert.match(ui, /poemText\.setSelectionRange\(/u,
+    "closing the modal should restore the writing caret");
+  assert.doesNotMatch(ui, /scanButton\.addEventListener\("click", \(\) => analyzePoem\("#scansion-summary"\)\)/u,
+    "the full-scansion button must not send the user to the distant page section");
+});
+
 test("long poem text and scansion symbols stay inside fixed page bounds", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   assert.match(html, /html,body\{[^}]*overflow-x:hidden/u,
@@ -158,7 +182,7 @@ test("meter library cards render every foot from the cadence-aware shared templa
   const basit = getProsodyMeterFootTemplate("basit");
   assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
   assert.equal(basit.feet.at(-1).pattern, "1110");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-results-modal-1"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
@@ -406,7 +430,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-full-results-modal-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
@@ -464,6 +488,8 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-full-results-modal-1'"));
+  assert.ok(sw.includes("anwar-shell-2026-12-15-v657"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1'"));
@@ -535,7 +561,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-results-modal-1"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
