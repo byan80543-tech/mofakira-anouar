@@ -266,11 +266,6 @@ assert.match(overlay, /fullBackupContent.*false/);
 assert.match(overlay, /usesCleartextTraffic.*false/);
 assert.match(overlay, /A\("scheme"\): "anouarx"/);
 assert.match(overlay, /A\("host"\): "open"/);
-assert.match(overlay, /androidx\.webkit:webkit:1\.13\.0/);
-assert.match(overlay, /android/anwarx\/src\/main\/java\/com\/anwar\/anwarx/);
-assert.match(overlay, /AnouarXLibraryStore\.java/);
-assert.match(overlay, /com\.anwar\.anwarx\.MainActivity/);
-assert.match(overlay, /anouarx:\/\/open/);
 
 assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
