@@ -32,7 +32,7 @@ public final class LauncherActivity extends Activity {
     private static final int MAX_SINGLE_WEB_MESSAGE_CHARS = 150_000;
     private static final int MAX_ANOUARX_DOCUMENT_BYTES = 12 * 1024 * 1024;
     private static final int MAX_ANOUARX_TRANSFER_CHARS = 12 * 1024 * 1024 + 32_768;
-    private static final int MAX_ANOUARX_TRANSFER_CHUNKS = 160;
+    private static final int MAX_ANOUARX_TRANSFER_CHUNKS = 220;
 
     private String pendingAnouarXRequestId;
     private String pendingAnouarXFileName;
