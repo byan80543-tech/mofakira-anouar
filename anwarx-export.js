@@ -122,20 +122,23 @@
   // Inside the Android Memo app, hand the encrypted file directly to its
   // embedded AnouarX library. Browser/PWA sessions without this native bridge
   // keep the portable Downloads fallback below.
-  const nativeBridge=root.AnouarDocumentBridge;
+  const webViewBridge=root.AnouarDocumentBridge;
+  const twaBridge=root.AnwarAdhanBridge&&root.AnwarAdhanBridge.ready===true
+   ?root.AnwarAdhanBridge:null;
+  const nativeBridge=webViewBridge||twaBridge;
   if(nativeBridge&&typeof nativeBridge.postMessage==='function'){
    const requestId=typeof root.crypto?.randomUUID==='function'
     ?root.crypto.randomUUID()
     :stamp+'-'+Math.random().toString(16).slice(2);
    try{
-    nativeBridge.postMessage(JSON.stringify({
+    const accepted=nativeBridge.postMessage(JSON.stringify({
      type:'ANOUARX_IMPORT',
      version:1,
      requestId,
      fileName,
      document:serialized
     }));
-    return {fileName,native:true,requestId};
+    if(accepted!==false)return {fileName,native:true,twa:!webViewBridge,requestId};
    }catch(_error){
     // Preserve the ordinary file download if the native bridge is unavailable.
    }
@@ -179,7 +182,9 @@
    }
    root.AnwarVaultCrypto.validateEnvelope(envelope);
    const download=downloadDocument(payload,envelope,'collection');
-   if(download.native){
+   if(download.native&&download.twa){
+    showStatus('يجري تسليم '+bundle.count+' من أعمالك إلى مكتبة AnouarX داخل التطبيق…', 'pending');
+   }else if(download.native){
     showStatus('وصلت '+bundle.count+' من أعمالك إلى مكتبة AnouarX داخل مفكرة أنوار. يفتح القارئ المدمج الآن.', 'success');
    }else{
     showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
@@ -197,13 +202,39 @@
    button.dataset.anouarxReady='true';
    button.addEventListener('click',exportAllSavedWorks);
   }
-  const bridge=root.AnouarDocumentBridge;
-  if(button&&bridge&&typeof bridge.postMessage==='function'){
-   button.title='إرسال جميع الأعمال المحفوظة مباشرة إلى مكتبة AnouarX داخل المفكرة';
-   button.setAttribute('aria-label','إرسال جميع الأعمال المحفوظة إلى مكتبة AnouarX داخل مفكرة أنوار');
+
+  const updateNativeButtonLabel=()=>{
+   const hasWebView=!!root.AnouarDocumentBridge;
+   const hasTwa=!!(root.AnwarAdhanBridge&&root.AnwarAdhanBridge.ready===true);
+   if(button&&(hasWebView||hasTwa)){
+    button.title='إرسال جميع الأعمال المحفوظة مباشرة إلى مكتبة AnouarX داخل المفكرة';
+    button.setAttribute('aria-label','إرسال جميع الأعمال المحفوظة إلى مكتبة AnouarX داخل مفكرة أنوار');
+   }
+  };
+  updateNativeButtonLabel();
+  root.addEventListener('anwar-native-bridge-ready',updateNativeButtonLabel);
+
+  if(root.__anouarXImportResultHandler!==true){
+   root.__anouarXImportResultHandler=true;
+   root.addEventListener('anouarx-library-import-result',event=>{
+    const result=event&&event.detail;
+    if(!result)return;
+    if(result.state!=='success'){
+     showStatus(result.message||'تعذّر تسليم الأعمال إلى مكتبة AnouarX داخل المفكرة.', 'error');
+     return;
+    }
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(String(result.itemId||''))){
+     showStatus('وصلت رسالة غير مكتملة من مكتبة AnouarX؛ افتح المكتبة من أرشيف أنوار.', 'error');
+     return;
+    }
+    showStatus('وصلت الأعمال إلى مكتبة AnouarX. يفتح القارئ المدمج الآن.', 'success');
+    root.location.href='anouarx://open/'+encodeURIComponent(result.itemId);
+   });
   }
-  if(bridge&&root.__anouarXNativeReplyReady!==true){
-   root.__anouarXNativeReplyReady=true;
+
+  const bridge=root.AnouarDocumentBridge;
+  if(bridge&&root.__anouarXWebViewReplyReady!==true){
+   root.__anouarXWebViewReplyReady=true;
    const handleReply=event=>{
     let reply;
     try{reply=JSON.parse(String(event&&event.data||''))}catch(_error){return}
@@ -213,8 +244,7 @@
    if(typeof bridge.addEventListener==='function')bridge.addEventListener('message',handleReply);
    else bridge.onmessage=handleReply;
   }
- }
- if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
+ } if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
  root.AnouarXExport=Object.freeze({exportAllSavedWorks,exportCurrentDocument:exportAllSavedWorks});
 })(globalThis);
