@@ -41,6 +41,7 @@ test("every meter form in the sixteen-family catalog resolves every foot to its 
     assert.equal(template.key, meter.key);
     assert.equal(template.feet.length, meter.feet.length);
     assert.deepEqual(template.feet.map(foot => foot.key), meter.feet);
+    assert.ok(template.feet.every(foot => foot.letters.length === foot.pattern.length), meter.key);
     assert.ok(template.vocalizedPattern.length > 0, meter.key);
   }
 });
@@ -55,6 +56,7 @@ test("البسيط التام يحل عروضه من مصفوفة العَروض
   assert.equal(finalFoot.name, "فَعِلُنْ");
   assert.equal(finalFoot.vocalized, "فَعِلُنْ");
   assert.equal(finalFoot.pattern, "1110");
+  assert.deepEqual(finalFoot.letters, ["فَ", "عِ", "لُ", "نْ"]);
   const scan = scanHemistich(finalFoot.vocalized, { pauseAtEnd: false });
   assert.equal(scan.ready, true, JSON.stringify(scan.issues));
   assert.equal(scan.pattern, "1110");
