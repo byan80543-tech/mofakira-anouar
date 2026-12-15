@@ -13,13 +13,64 @@
   const MAX_TITLE_CHARACTERS = 200;
   const MAX_RICH_HTML = 1000000;
   const ALLOWED_TAGS = new Set([
-    "P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "S",
+    "P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "S", "STRIKE",
+    "DEL", "INS", "SUB", "SUP", "A", "FONT",
     "BLOCKQUOTE", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY",
     "TFOOT", "TR", "TH", "TD", "CAPTION", "H1", "H2", "H3",
     "H4", "PRE", "CODE", "HR", "SPAN"
   ]);
   const DROP_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "BUTTON"]);
   const $ = (id) => document.getElementById(id);
+  const SAFE_STYLE_PROPERTIES = new Set([
+    "color", "background-color", "font-size", "font-family",
+    "font-weight", "font-style", "text-decoration", "text-align", "line-height"
+  ]);
+
+  function safeStyleValue(property, rawValue) {
+    const value = String(rawValue || "").trim();
+    if (!value || value.length > 120 || /url\\s*\\(|expression|javascript:|@import|[<>\\\\{}]/i.test(value)) return "";
+    if (property === "color" || property === "background-color") {
+      return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|(?:rgb|rgba|hsl|hsla)\\([0-9\\s.,%+\\-]+\\))$/i.test(value) ? value : "";
+    }
+    if (property === "font-size") {
+      if (!/^\\d{1,3}(?:\\.\\d{1,2})?(?:px|pt|em|rem|%)$/i.test(value)) return "";
+      const amount = Number.parseFloat(value);
+      return amount > 0 && amount <= 96 ? value : "";
+    }
+    if (property === "font-family") {
+      return /^[a-z0-9_\\s'",-]{1,100}$/i.test(value) ? value : "";
+    }
+    if (property === "font-weight") {
+      return /^(?:normal|bold|bolder|lighter|[1-9]00)$/i.test(value) ? value : "";
+    }
+    if (property === "font-style") {
+      return /^(?:normal|italic|oblique)$/i.test(value) ? value : "";
+    }
+    if (property === "text-decoration") {
+      return /^(?:none|underline|line-through|overline|underline\\s+line-through)$/i.test(value) ? value : "";
+    }
+    if (property === "text-align") {
+      return /^(?:start|end|left|right|center|justify)$/i.test(value) ? value : "";
+    }
+    if (property === "line-height") {
+      if (!/^(?:\\d{1,2}(?:\\.\\d{1,2})?|\\d{1,3}(?:\\.\\d{1,2})?(?:px|pt|em|rem))$/i.test(value)) return "";
+      return Number.parseFloat(value) > 0 && Number.parseFloat(value) <= 120 ? value : "";
+    }
+    return "";
+  }
+
+  function sanitizeInlineStyle(styleText) {
+    const safe = [];
+    String(styleText || "").split(";").forEach(declaration => {
+      const separator = declaration.indexOf(":");
+      if (separator < 1) return;
+      const property = declaration.slice(0, separator).trim().toLowerCase();
+      if (!SAFE_STYLE_PROPERTIES.has(property)) return;
+      const value = safeStyleValue(property, declaration.slice(separator + 1));
+      if (value) safe.push(property + ":" + value);
+    });
+    return safe.join(";");
+  }
 
   let pendingWrapper = null;
   let pendingFileName = "";
@@ -157,7 +208,19 @@
       return;
     }
 
-    const safeElement = document.createElement(tag.toLowerCase());
+    const safeElement = document.createElement(tag === "FONT" ? "span" : tag.toLowerCase());
+    const styleParts = [];
+    const inlineStyle = sanitizeInlineStyle(sourceNode.getAttribute("style"));
+    if (inlineStyle) styleParts.push(inlineStyle);
+    if (tag === "FONT") {
+      const color = safeStyleValue("color", sourceNode.getAttribute("color"));
+      const face = safeStyleValue("font-family", sourceNode.getAttribute("face"));
+      const fontSize = ({ "1": "10px", "2": "13px", "3": "16px", "4": "18px", "5": "24px", "6": "32px", "7": "48px" })[sourceNode.getAttribute("size") || ""];
+      if (color) styleParts.push("color:" + color);
+      if (face) styleParts.push("font-family:" + face);
+      if (fontSize) styleParts.push("font-size:" + fontSize);
+    }
+    if (styleParts.length) safeElement.setAttribute("style", styleParts.join(";"));
     for (const attr of ["colspan", "rowspan", "scope", "dir", "lang", "data-anwar-verse"]) {
       if (!sourceNode.hasAttribute(attr)) continue;
       const value = sourceNode.getAttribute(attr) || "";
@@ -183,7 +246,8 @@
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const safe = document.createDocumentFragment();
     for (const child of Array.from(parsed.body.childNodes)) appendSafeNode(child, safe, 0);
-    if (!safe.childNodes.length) return false;
+    const visibleText = String(safe.textContent || "").replace(/[\\u200B\\u00A0\\s]/gu, "");
+    if (!visibleText) return false;
     target.replaceChildren(safe);
     wrapTables(target);
     return true;
