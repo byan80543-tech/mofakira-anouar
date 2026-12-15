@@ -84,8 +84,8 @@ test("زر التقطيع الكامل يعرض لوحة التحليل والم
   assert.match(html, /\.prosody-results-content \.scansion\.prosody-game-symbols>\.prosody-game-symbol\{[^}]*font-size:clamp\(/u,
     "scansion symbols must scale down with their fitted cells");
   assert.match(ui, /buildLetterScansion\(analysis\)/u, "full scansion must use the engine's letter-to-sound trace");
-  assert.match(ui, /mappedPattern === symbols\.join\("\)/u, "letters must only be shown when their phonetic trace matches the displayed pattern");
-  assert.match(ui, /class="scansion-letters"/u, "the aligned source-letter row must be rendered");
+  assert.match(ui, /mappedPattern === symbols\.join\(""\)/u, "letters must only be shown when their phonetic trace matches the displayed pattern");
+  assert.match(ui, /element\("div", "scansion-letters"\)/u, "the aligned source-letter row must be rendered");
   assert.match(html, /\.prosody-results-content \.scansion-letters\{[^}]*grid-template-columns:repeat\(var\(--prosody-symbol-count,1\),minmax\(0,1fr\)\)/u);
   assert.match(html, /body\.prosody-game-focus-open::before\{content:"";position:fixed;inset:0;z-index:11999;background:#f4f8f5/u,
     "the focused game must cover the page behind it");
