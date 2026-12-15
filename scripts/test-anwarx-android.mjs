@@ -5,6 +5,12 @@ import vm from "node:vm";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const manifest = read("../android/anwarx/src/main/AndroidManifest.xml");
 const activity = read("../android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java");
+const appManifest = read("../android/app/src/main/AndroidManifest.xml");
+const appGradle = read("../android/app/build.gradle.kts");
+const legacyWebActivity = read("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt");
+const nativeNotebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const notebookExport = read("../anwarx-export.js");
+const webIndex = read("../index.html");
 const html = read("../android/anwarx/src/main/assets/index.html");
 const appJs = read("../android/anwarx/src/main/assets/anwarx.js");
 const libraryJs = read("../android/anwarx/src/main/assets/library.js");
@@ -14,12 +20,19 @@ const gradle = read("../android/anwarx/build.gradle.kts");
 const settings = read("../android/settings.gradle.kts");
 
 assert.match(settings, /include\(":anwarx"\)/);
-assert.ok(gradle.includes('applicationId = "com.anwar.anwarx"'));
-assert.ok(gradle.includes("versionCode = 7") && gradle.includes('versionName = "1.2.0"'));
+assert.match(gradle, /id\("com\.android\.library"\)/);
+assert.doesNotMatch(gradle, /applicationId\s*=|versionCode\s*=|versionName\s*=/,
+  "AnouarX is embedded as a library rather than installed as a separate Android app");
+assert.ok(appGradle.includes('implementation(project(":anwarx"))'));
+assert.ok(appGradle.includes("versionCode = 22") && appGradle.includes('versionName = "0.10.3"'));
 assert.match(gradle, /syncAnouarXCrypto/);
-assert.match(manifest, /android:label="AnouarX"/);
-assert.match(manifest, /android:allowBackup="false"/,
-  "the app-private encrypted library must not enter Android backup flows");
+assert.match(manifest, /android:name="\.MainActivity"/);
+assert.match(manifest, /android:exported="true"/);
+assert.match(manifest, /android:theme="@style\/AnouarXTheme"/);
+assert.doesNotMatch(manifest, /android.intent.action.MAIN|android.intent.category.LAUNCHER/,
+  "the embedded reader does not create a separate launcher icon");
+assert.match(appManifest, /android:allowBackup="false"/,
+  "the memo app and embedded library are excluded from Android backup flows");
 assert.ok(new vm.Script(libraryJs, { filename: "library.js" }), "the local library JavaScript must parse");
 assert.ok(new vm.Script(appJs, { filename: "anwarx.js" }), "the reader JavaScript must parse");
 const allHtmlIds = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
@@ -36,6 +49,20 @@ assert.match(activity, /MainActivity\.this\.openLibraryDocument\(id\)/,
   "the JavaScript bridge must dispatch to the activity method rather than recurse");
 assert.match(activity, /receiveLibraryDocument/);
 assert.match(activity, /notifyLibraryChanged/);
+assert.match(activity, /EXTRA_OPEN_LIBRARY_ITEM_ID/);
+assert.match(activity, /pendingLibraryItemId != null/);
+assert.match(legacyWebActivity, /"AnouarDocumentBridge"/);
+assert.match(legacyWebActivity, /handleAnouarXDocumentMessage/);
+assert.match(legacyWebActivity, /AnouarXLibraryStore\(this\)/);
+assert.match(legacyWebActivity, /AnouarXReaderActivity::class\.java/);
+assert.match(legacyWebActivity, /EXTRA_OPEN_LIBRARY_ITEM_ID/);
+assert.match(notebookExport, /AnouarDocumentBridge/);
+assert.match(notebookExport, /type:'ANOUARX_IMPORT'/);
+assert.match(notebookExport, /download\.native/);
+assert.match(notebookExport, /AnouarX داخل المفكرة/);
+assert.match(webIndex, /anwarx-export\.js\?v=20261215-6/);
+assert.match(nativeNotebook, /AnouarXReaderActivity/);
+assert.match(nativeNotebook, /مكتبة الأعمال AnouarX/);
 assert.match(activity, /protected void onResume\(\)/);
 assert.match(activity, /window\.AnouarXLibrary && window\.AnouarXLibrary\.refresh\(\)/);
 assert.match(appJs, /window\.AnouarXLibrary\.suspend\(\)/);
@@ -54,6 +81,8 @@ assert.match(libraryStore, /MAX_ITEMS/);
 assert.match(libraryStore, /sha256\(bytes\)/);
 assert.match(libraryStore, /replaceItem\(id, previous\)/);
 assert.match(libraryStore, /getFilesDir/);
+assert.match(libraryStore, /public final class AnouarXLibraryStore/);
+assert.match(libraryStore, /public synchronized JSONObject importDocument/);
 assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/,
   "library copies and encrypted catalogue stay in the app-private area");
 
