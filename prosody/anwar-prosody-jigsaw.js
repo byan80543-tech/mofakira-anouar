@@ -143,7 +143,7 @@ function resolveJigsawEnding(meter, baseFoot, side) {
 }
 
 function assertJigsawLevelSource(level, meter) {
-  const { source, forms } = getJigsawSourceForms(meter);
+  const { source } = getJigsawSourceForms(meter);
   const sides = [
     ["arud", level.sadrFeet],
     ["darb", level.ajuzFeet]
