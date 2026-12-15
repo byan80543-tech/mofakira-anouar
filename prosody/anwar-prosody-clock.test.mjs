@@ -98,7 +98,7 @@ test("حساب الموضع يرفض القيم غير الصحيحة ويطبع
 test("تصميم الساعة معدني هادئ والعقرب أقصر من نصف قطر القرص ويملك رأس سهم", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
-  assert.match(source, /radial-gradient\(circle at 50% 50%/u);
+  assert.match(source, /radial-gradient\(circle at 50% 42%/u);
   assert.match(source, /repeating-conic-gradient/u);
   assert.match(source, /height:26\.5%/u);
   assert.match(source, /border-bottom:10px solid #fbbf24/u);
