@@ -117,7 +117,7 @@ test("all study claims retain book locators and remain excluded from runtime rul
     assert.ok(entry.locator && entry.locator.type && (entry.locator.page || entry.locator.from || entry.locator.label));
     assert.ok(entry.sourceUrls.length > 0);
     assert.equal(entry.runtimeEligible, false);
-    assert.match(entry.reviewStatus, /review|reconciliation|cross-check/u);
+    assert.match(entry.reviewStatus, /review|reconciliation|cross-check|contextual/u);
   }
 });
 
@@ -189,7 +189,11 @@ test("Qistas chapter evidence covers structural rules while remaining pending sc
   const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
   assert.ok(entries.length >= 14);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
-  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  const wafirSquare = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
+  assert.equal(wafirSquare.reviewStatus, "source-attested-contextual-not-enabled");
+  assert.equal(wafirSquare.locator.page, 76);
+  assert.ok(entries.filter(entry => entry.id !== "qistas-wafir-hashw-and-endings")
+    .every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
   assert.ok(entries.some(entry => entry.meterKey === "khafif" && entry.scope.prohibited.includes("الطي")));
   assert.ok(entries.some(entry => entry.meterKey === "mujtath" && entry.scope.form === "مجزوء"));
   assert.ok(entries.some(entry => entry.meterKey === "rajaz" && entry.scope.forms.includes("منهوك")));
