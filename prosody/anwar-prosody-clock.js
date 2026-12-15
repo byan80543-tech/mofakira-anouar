@@ -232,6 +232,15 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-meter-pattern-separator{color:#bba66d}
   #prosody-clock-game .prosody-clock-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(168,189,183,.13);color:#93a99f;font-size:.68rem}
   #prosody-clock-game .prosody-clock-footer strong{color:#75e2cc}
+  #prosody-clock-game .prosody-clock-footer{align-items:center;min-height:84px}
+  #prosody-clock-game .prosody-clock-rights-seal{display:inline-grid;place-items:center;flex:0 0 78px;width:78px;height:78px;margin-inline-end:3px;opacity:.68;transform:rotate(-5deg);filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));pointer-events:none;user-select:none}
+  #prosody-clock-game .prosody-clock-rights-seal svg{display:block;width:100%;height:100%;overflow:visible}
+  #prosody-clock-game .prosody-clock-rights-seal .seal-outer{fill:rgba(18,31,25,.22);stroke:rgba(204,177,119,.74);stroke-width:1.7}
+  #prosody-clock-game .prosody-clock-rights-seal .seal-inner{fill:none;stroke:rgba(204,177,119,.52);stroke-width:1;stroke-dasharray:1.2 2.3}
+  #prosody-clock-game .prosody-clock-rights-seal .seal-lettering{fill:rgba(226,216,187,.9);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-weight:800;letter-spacing:.1px}
+  #prosody-clock-game .prosody-clock-rights-seal .seal-flag-disc{fill:rgba(193,39,45,.72);stroke:rgba(227,201,143,.72);stroke-width:1}
+  #prosody-clock-game .prosody-clock-rights-seal .seal-flag-star{fill:none;stroke:rgba(0,98,51,.96);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  @media(max-width:420px){#prosody-clock-game .prosody-clock-rights-seal{flex-basis:68px;width:68px;height:68px;opacity:.64}}
   #prosody-clock-game button,#prosody-clock-game select{font-family:inherit}
   #prosody-clock-game button:disabled{opacity:.5;cursor:not-allowed}
   @media(max-width:1000px){#prosody-clock-game .prosody-clock-layout{grid-template-columns:minmax(0,1fr)}#prosody-clock-game .prosody-clock-guide{grid-row:2}}
@@ -335,6 +344,8 @@ export function mountProsodyClock(root) {
   style.textContent = CLOCK_STYLES;
   const shell = node("section", "prosody-clock-shell");
   shell.setAttribute("aria-label", "ساعة أنوار العروض: مسار التفعيلات والبحور الستة عشر");
+  shell.setAttribute("data-rights-holder", "Anouar Oumlili");
+  shell.setAttribute("data-rights-location", "Al Hoceima, Morocco");
 
   const heading = node("header", "prosody-clock-heading");
   const headingCopy = node("div", "");
@@ -521,7 +532,36 @@ export function mountProsodyClock(root) {
   const footer = node("footer", "prosody-clock-footer");
   const status = node("span", "", "المسار يبدأ من بحر الطويل.");
   const runStatus = node("strong", "", "الساعة تعمل");
-  footer.append(status, runStatus);
+  const seal = node("span", "prosody-clock-rights-seal");
+  seal.setAttribute("role", "img");
+  seal.setAttribute("aria-label", "ختم حقوق ساعة أنوار العروض: أنوار أومليلي، الحسيمة، المملكة المغربية، مع راية المغرب");
+  seal.setAttribute("title", "© Anouar Oumlili · Al Hoceima, Morocco");
+  const svgNS = "http://www.w3.org/2000/svg";
+  const sealSvg = document.createElementNS(svgNS, "svg");
+  sealSvg.setAttribute("viewBox", "0 0 100 100");
+  sealSvg.setAttribute("aria-hidden", "true");
+  const svgElement = (name, attrs) => {
+    const element = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    return element;
+  };
+  const upperArc = svgElement("path", { id: "anwar-prosody-seal-upper", d: "M 13 50 A 37 37 0 0 0 87 50", fill: "none" });
+  sealSvg.append(
+    svgElement("circle", { cx: "50", cy: "50", r: "47", class: "seal-outer" }),
+    svgElement("circle", { cx: "50", cy: "50", r: "42.5", class: "seal-inner" }),
+    upperArc
+  );
+  const upperText = svgElement("text", { class: "seal-lettering", "font-size": "8.3", "text-anchor": "middle", direction: "rtl" });
+  const upperTextPath = svgElement("textPath", { href: "#anwar-prosody-seal-upper", startOffset: "50%", "text-anchor": "middle" });
+  upperTextPath.textContent = "أنوار أومليلي";
+  upperText.append(upperTextPath);
+  const lowerText = svgElement("text", { x: "50", y: "82", class: "seal-lettering", "font-size": "7.1", "text-anchor": "middle", direction: "rtl" });
+  lowerText.textContent = "الحسيمة · المغرب";
+  const flagDisc = svgElement("circle", { cx: "50", cy: "50", r: "16.5", class: "seal-flag-disc" });
+  const moroccanStar = svgElement("path", { d: "M 50 35 L 59 62 L 36 45 L 64 45 L 41 62 Z", class: "seal-flag-star" });
+  sealSvg.append(flagDisc, moroccanStar, upperText, lowerText);
+  seal.append(sealSvg);
+  footer.append(seal, status, runStatus);
 
   layout.append(stage, guide);
   shell.append(heading, layout, footer);
