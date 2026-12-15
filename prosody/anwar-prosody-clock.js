@@ -1,5 +1,5 @@
-import { PROSODY_METER_FOOT_TEMPLATES } from "./anwar-prosody-foot-vocalization.js?v=20261212-vocalized-feet";
-import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "./anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1";
+import { PROSODY_METER_FOOT_TEMPLATES } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
+import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
 
 export const PROSODY_CLOCK_INTERVAL_MS = 2000;
 export const PROSODY_CLOCK_STATION_COUNT = 12;
