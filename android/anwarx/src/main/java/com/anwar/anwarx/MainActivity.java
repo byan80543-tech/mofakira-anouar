@@ -240,13 +240,17 @@ public final class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 try {
                     byte[] bytes = readBounded(data.getData());
-                    JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(data.getData()));
-                    boolean duplicate = result.optBoolean("duplicate", false);
-                    notifyLibraryChanged();
-                    notifyPage(duplicate
-                            ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
-                            : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
-                    Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                    try {
+                        JSONObject result = libraryStore.importDocument(bytes, resolveDisplayName(data.getData()));
+                        boolean duplicate = result.optBoolean("duplicate", false);
+                        notifyLibraryChanged();
+                        notifyPage(duplicate
+                                ? "هذا العمل موجود بالفعل في مكتبتك المحلية؛ لم نكرر النسخة."
+                                : "أُضيف العمل إلى مكتبتك المحلية المشفرة بنجاح.");
+                        Toast.makeText(this, duplicate ? "العمل موجود في المكتبة" : "أُضيف إلى مكتبة AnouarX", Toast.LENGTH_SHORT).show();
+                    } finally {
+                        java.util.Arrays.fill(bytes, (byte) 0);
+                    }
                 } catch (Exception error) {
                     notifyPage(error.getMessage() == null
                             ? "تعذّر استيراد الوثيقة إلى المكتبة المحلية."
@@ -264,6 +268,7 @@ public final class MainActivity extends Activity {
             pendingLibraryExportBytes = null;
             pendingLibraryExportName = null;
             if (resultCode != RESULT_OK || data == null || data.getData() == null || bytes == null) {
+                if (bytes != null) java.util.Arrays.fill(bytes, (byte) 0);
                 notifyPage("أُلغي تصدير النسخة المشفرة؛ بقيت نسخة المكتبة كما هي.");
                 return;
             }
@@ -506,7 +511,7 @@ public final class MainActivity extends Activity {
         }
         new Thread(() -> {
             try {
-                byte[] bytes = libraryStore.readDocument(id, true);
+                byte[] bytes = libraryStore.readDocument(id, false);
                 String base64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
                 String quotedId = JSONObject.quote(id);
                 String quotedBytes = JSONObject.quote(base64);
