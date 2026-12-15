@@ -190,3 +190,16 @@ test("الساعة تخفف التحديثات المتكررة ولا تفرض 
   assert.match(source, /window\.requestAnimationFrame\(/u);
   assert.doesNotMatch(source, /void specimen\.offsetWidth/u);
 });
+
+test("توثيق ابتكار الساعة يحل محل الوصف العام بخط نظام أندرويد وألوان متناسقة", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /node\("span", "prosody-clock-attribution-name", "ANOUAR OUMLELILI"\)/u);
+  assert.match(source, /The Original Inventor of the Prosodic Clock — Al Hoceima, Morocco\./u);
+  assert.match(source, /Original Innovation · All Rights Reserved · No Copying, Reproduction, Imitation, or AI-Based Recreation Permitted\./u);
+  assert.doesNotMatch(source, /تتبّع حرفي دقيق لتفعيلات البحور الستة عشر/u);
+  assert.doesNotMatch(source, /مرصد الزمن الموزون|prosody-clock-kicker/u);
+  assert.match(source, /font-family:Roboto,"Noto Sans",system-ui,sans-serif/u);
+  assert.match(source, /prosody-clock-attribution-name\{color:#8de4d1/u);
+  assert.match(source, /prosody-clock-attribution-rights\{color:#d6bd80/u);
+});
