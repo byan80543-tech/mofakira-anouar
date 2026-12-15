@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PROSODY_QUIZ_QUESTIONS, PROSODY_QUIZ_STAGES, PROSODY_GAME_GROUPS, getProsodyQuizQuestions } from "./anwar-prosody-quiz.js";
-import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, ORIGINAL_PROSODY_METER_KEYS, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
+import { PROSODY_GAME_MODES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, ORIGINAL_PROSODY_METER_KEYS, getProsodyGameMode } from "./anwar-prosody-game-atlas.js";
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
 import { PROSODY_METER_FOOT_TEMPLATES, getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_METERS, PROSODY_GLOSSARY_FEET, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js";
@@ -270,10 +270,17 @@ test("واجهة المعجم جزء من اللعبة وتفصل الشرح ع�
   assert.match(html, /20261215-basit-default-cadence-1/u);
 });
 
-test("موسوعة اللعبة تعرض الكتب السبعة بحالة دراسة صريحة ولا توهم باكتمالها", () => {
-  assert.equal(PROSODY_GAME_SOURCES.length,7);
-  assert.ok(PROSODY_GAME_SOURCES.every(source => source.id && source.title && source.status && source.note));
-  assert.ok(PROSODY_GAME_SOURCES.some(source => source.status.includes("بانتظار الإدخال")));
+test("سجل الكتب العلمي يبقى داخليا ولا يظهر كقائمة حالات في واجهة الألعاب", async () => {
+  const game = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("index.html", import.meta.url), "utf8");
+  const atlas = await readFile(new URL("anwar-prosody-game-atlas.js", import.meta.url), "utf8");
+  const ids = PROSODY_LEARNING_BOOKS.map(book => book.id);
+  const registryName = ["PROSODY", "GAME", "SOURCES"].join("_");
+  assert.equal(ids.length, 7);
+  assert.equal(new Set(ids).size, 7);
+  assert.doesNotMatch(game, /renderLibrary|quiz-library|حالة الدراسة/u);
+  assert.doesNotMatch(html, /quiz-library|prosody-game-library|prosody-game-source-list/u);
+  assert.doesNotMatch(atlas, new RegExp(registryName));
 });
 
 
@@ -389,12 +396,7 @@ test("ترتيب الرموز في شبكة الشواهد وشريط الرمو
   assert.ok(html.includes('id="quiz-rhythm" class="prosody-quiz-rhythm" dir="rtl"'));
 });
 
-test("واجهة اللعبة تعرض مصدر كل كتاب مع حالة الدراسة ولا تنسب قواعد للكتب غير المدروسة", () => {
-  const sourceIds=PROSODY_GAME_SOURCES.map(item=>item.id);
-  assert.equal(new Set(sourceIds).size,7);
-  assert.ok(PROSODY_GAME_SOURCES.some(item=>item.status==="بانتظار الإدخال"));
-  assert.ok(PROSODY_GAME_SOURCES.some(item=>item.status==="النص متاح — الدراسة لم تبدأ"));
-});
+
 
 test("أحكام الصح والخطأ بيانات مستقلة ذات عبارات وإجابات وتعليلات صريحة", () => {
   assert.equal(PROSODY_GAME_TRUE_FALSE.length,10);
@@ -410,13 +412,7 @@ test("أحكام الصح والخطأ بيانات مستقلة ذات عبار
   assert.notEqual(PROSODY_GAME_TRUE_FALSE[5].correct,"false");
 });
 
-test("واجهة المصادر تطابق سجل الكتب السبعة ولا تخلط عناوينها أو مؤلفيها", () => {
-  const sourceIds = PROSODY_GAME_SOURCES.map(item => item.id).sort();
-  const approvedIds = PROSODY_LEARNING_BOOKS.map(item => item.id).sort();
-  assert.deepEqual(sourceIds, approvedIds);
-  assert.ok(PROSODY_GAME_SOURCES.some(item => item.title === "موسيقى الشعر بين الاتباع والابتداع — شعبان صلاح"));
-  assert.ok(PROSODY_GAME_SOURCES.some(item => item.title === "فن التقطيع الشعري والقافية — صفاء خلوصي"));
-});
+
 
 test("شبكة الشاهد تصف نفسها بأنها بناء لقالب البحر لا تقطيع صوتي حرفي", async () => {
   const source = await readFile(new URL("anwar-prosody-quiz.js", import.meta.url), "utf8");

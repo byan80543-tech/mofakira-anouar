@@ -31,15 +31,6 @@ export const PROSODY_GAME_TRUE_FALSE = Object.freeze([
   Object.freeze({id:10,stage:4,statement:"مستفعلن تتكون من سبب ثقيل وسبب خفيف.",correct:"false",rhythm:Object.freeze(["/","0","/","0","/","/","0"]),explanation:"في هذا التحليل التعليمي تتكون مستفعلن من سببين خفيفين يتلوهما وتد مجموع."})
 ]);
 
-export const PROSODY_GAME_SOURCES = Object.freeze([
-  Object.freeze({id:"mizan-al-dhahab",title:"ميزان الذهب في صناعة شعر العرب",status:"دراسة جزئية",note:"استُخدمت المواضع المثبتة في سجل الدراسة فقط."}),
-  Object.freeze({id:"ilm-al-arud-wa-alqafiya",title:"علم العروض والقافية — عبد العزيز عتيق",status:"دراسة جزئية",note:"تُربط المسائل بالشواهد والصفحات المسجلة."}),
-  Object.freeze({id:"ahda-sabil",title:"أهدى سبيل إلى علمي الخليل",status:"دراسة جزئية",note:"بعض أبواب البحور والصور موثقة في سجل الدراسة."}),
-  Object.freeze({id:"musiqat-al-shiir",title:"موسيقى الشعر بين الاتباع والابتداع — شعبان صلاح",status:"بانتظار الإدخال",note:"لم تُستخرج مواضعه بعد؛ لا تُنسب إليه قاعدة قبل توثيق النص والصفحة."}),
-  Object.freeze({id:"fann-al-taqti-al-shiri",title:"فن التقطيع الشعري والقافية — صفاء خلوصي",status:"بانتظار الإدخال",note:"لم تُستخرج مواضعه بعد؛ لا تُنسب إليه قاعدة قبل توثيق النص والصفحة."}),
-  Object.freeze({id:"al-kafi-fi-al-arud-wa-alqawafi",title:"الكافي في العروض والقوافي",status:"النص متاح — الدراسة لم تبدأ",note:"يلزم فحص النص ومقابلته بالنسخة المصورة."}),
-  Object.freeze({id:"al-qistas-fi-ilm-al-arud",title:"القسطاس في علم العروض",status:"تفريغ مقابل جزئيًا",note:"تُحفظ المواضع غير المقابلة للصور كشواهد دراسة لا كترخيص آلي."})
-]);
 
 export function getProsodyGameMode(id) {
   return PROSODY_GAME_MODES.find(mode => mode.id === id) || PROSODY_GAME_MODES[0];

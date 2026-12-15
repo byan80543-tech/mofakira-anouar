@@ -201,31 +201,18 @@
     .prosody-game-model>summary{color:#456455;font-size:.82rem;font-weight:850;cursor:pointer}
     .prosody-game-model-half{display:grid;gap:7px;margin-top:12px}
     .prosody-game-model-half>strong{color:#526d5c;font-size:.77rem;line-height:1.7}
-    .prosody-game-source-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 0}
-    .prosody-game-source{display:grid;gap:4px;padding:10px;border:1px solid #e3ebe5;border-radius:10px;background:#fafcfa}
-    .prosody-game-source>strong{color:#39594a;font-size:.77rem}
-    .prosody-game-source-status{color:#96783d;font-size:.7rem;font-weight:850}
-    .prosody-game-source p{margin:0;color:#78877e;font-size:.7rem;line-height:1.6}
-    #quiz-library>summary{color:#536c5d;font-size:.8rem;font-weight:850;cursor:pointer}
     @media(max-width:600px){
       .prosody-game-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
       .prosody-game-pieces{grid-template-columns:repeat(2,minmax(0,1fr))}
       .prosody-game-challenge-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .prosody-game-source-list{grid-template-columns:1fr}
       .prosody-game-hemistich p{font-size:.93rem}
       .prosody-game-feet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       .prosody-game-verse-cell{width:22px;height:24px}
     }
 
-    .prosody-game-library{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdfc;padding:10px 13px}
-    .prosody-game-library summary{cursor:pointer;font-weight:700;color:var(--green-900);font-size:.86rem}
-    .prosody-game-source-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-    .prosody-game-source{display:grid;gap:3px;padding:9px;border:1px solid #e7eee9;border-radius:9px;background:#fff}
-    .prosody-game-source strong{font-size:.8rem}.prosody-game-source span{color:var(--green-800);font-size:.72rem;font-weight:700}
-    .prosody-game-source small{font-size:.69rem;color:var(--muted);line-height:1.45}
     @media(max-width:900px){.prosody-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-quiz-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.prosody-quiz-stage:first-child{grid-column:1/-1}}
     @media(max-width:760px){.prosody-quiz-panel{width:calc(100% - 30px)}}
-    @media(max-width:480px){.prosody-quiz-modes{grid-template-columns:1fr 1fr}.prosody-quiz-mode{min-height:76px;padding:9px}.prosody-game-source-list{grid-template-columns:1fr}.prosody-quiz-panel{width:calc(100% - 20px);padding:13px 11px}.prosody-quiz-header{align-items:flex-start}.prosody-quiz-header h2{font-size:1rem}.prosody-quiz-stats>div{padding:8px 4px}.prosody-quiz-stats strong{font-size:.9rem}.prosody-quiz-stages{grid-template-columns:1fr 1fr}.prosody-quiz-stage:first-child{grid-column:1/-1;min-height:53px}.prosody-quiz-stage{min-height:59px;padding:7px}.prosody-quiz-stage strong{font-size:.72rem}.prosody-quiz-options{grid-template-columns:1fr}.prosody-quiz-footer{align-items:flex-start;flex-direction:column}.prosody-quiz-actions{width:100%}.prosody-quiz-action{flex:1 1 auto}}
+    @media(max-width:480px){.prosody-quiz-modes{grid-template-columns:1fr 1fr}.prosody-quiz-mode{min-height:76px;padding:9px}.prosody-quiz-panel{width:calc(100% - 20px);padding:13px 11px}.prosody-quiz-header{align-items:flex-start}.prosody-quiz-header h2{font-size:1rem}.prosody-quiz-stats>div{padding:8px 4px}.prosody-quiz-stats strong{font-size:.9rem}.prosody-quiz-stages{grid-template-columns:1fr 1fr}.prosody-quiz-stage:first-child{grid-column:1/-1;min-height:53px}.prosody-quiz-stage{min-height:59px;padding:7px}.prosody-quiz-stage strong{font-size:.72rem}.prosody-quiz-options{grid-template-columns:1fr}.prosody-quiz-footer{align-items:flex-start;flex-direction:column}.prosody-quiz-actions{width:100%}.prosody-quiz-action{flex:1 1 auto}}
 
 
     /* Differentiated learning labs */
@@ -314,7 +301,7 @@
     #prosody-game.is-focused{position:fixed;inset:0;z-index:1200;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;overflow:auto;margin:0;padding:calc(12px + env(safe-area-inset-top)) clamp(12px,2.6vw,34px) calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:#f4f8f5;box-shadow:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
     #prosody-game.is-focused .prosody-quiz-header{min-height:38px;justify-content:flex-start;padding:0;border:0}
     #prosody-game.is-focused .prosody-game-title{display:none!important}
-    #prosody-game.is-focused .prosody-quiz-header>div,#prosody-game.is-focused #quiz-modes,#prosody-game.is-focused #quiz-library,#prosody-game.is-focused .prosody-quiz-stats{display:none!important}
+    #prosody-game.is-focused .prosody-quiz-header>div,#prosody-game.is-focused #quiz-modes,#prosody-game.is-focused .prosody-quiz-stats{display:none!important}
     #prosody-game.is-focused .prosody-quiz-close{width:38px;height:38px;padding:0;border-radius:50%;font-size:1.25rem;line-height:1;background:#fff;border-color:#dce7e0;color:#355b49}
     #prosody-game.is-focused #quiz-standard,#prosody-game.is-focused #quiz-special{width:100%;max-width:1450px;min-height:0;height:100%;margin:0 auto;overflow:auto;align-content:start}
     #prosody-game.is-focused #quiz-special-content{min-height:100%;height:100%}
@@ -580,9 +567,6 @@
     #quiz-modes.prosody-quiz-modes{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0;max-width:100%;margin:0;padding:2px 1px 6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
     .prosody-game-tab{flex:0 0 auto;min-height:38px;padding:7px 12px;border:1px solid #dce7e0;border-radius:9px;background:#fff;color:#536e60;font:inherit;font-size:.76rem;font-weight:800;white-space:nowrap;cursor:pointer}
     .prosody-game-tab.is-active{border-color:#4b8d70;background:#edf5f0;color:#174f3b;box-shadow:inset 0 0 0 1px #4b8d70}
-    .prosody-quiz-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-    .prosody-quiz-meta .prosody-quiz-stats{flex:1;margin:0}
-    .prosody-quiz-meta .prosody-game-library{flex:0 0 auto;margin:0}
     .prosody-quiz-panel #quiz-standard[hidden]{display:none!important}
     .prosody-quiz-panel #quiz-special{min-height:0}
     .prosody-quiz-panel #quiz-special-content{min-width:0;max-width:100%}
@@ -630,7 +614,6 @@
       .meter-identify-meters{grid-template-columns:repeat(4,minmax(0,1fr))}
       .meter-identify-work{grid-template-rows:auto auto auto}
       .meter-identify-bank{grid-template-columns:repeat(4,minmax(0,1fr))}
-      .prosody-quiz-meta{align-items:flex-start;flex-direction:column}
     }
     @media(max-width:420px){
       .prosody-quiz-panel{padding:9px}
@@ -1321,10 +1304,7 @@
     <div class="prosody-quiz-header"><div><h2>ألعاب العروض</h2><p>اختر مجالا، ثم نشاطا؛ واضغط أي رمز صغير لمعاينته مكبّرا.</p></div></div>
     <div id="quiz-modes" class="prosody-game-groups" role="group" aria-label="مجالات ألعاب العروض"></div>
     <div id="quiz-activities" class="prosody-game-activities" role="group" aria-label="أنشطة المجال الحالي"></div>
-    <div class="prosody-quiz-meta">
-      <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابات</span><strong id="quiz-answered">٠ / ٢٦</strong></div></div>
-      <details id="quiz-library" class="prosody-game-library"></details>
-    </div>
+    <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابات</span><strong id="quiz-answered">٠ / ٢٦</strong></div></div>
     <div id="quiz-standard" hidden>
     <div id="quiz-timer" class="prosody-quiz-timer" role="timer" aria-label="وقت التفكير" hidden><div class="prosody-quiz-timer-meta"><span>الوقت المتبقي للإجابة</span><strong id="quiz-timer-seconds">٣٣ ثانية</strong></div><div id="quiz-timer-track" class="prosody-quiz-timer-track" role="progressbar" aria-label="انقضاء وقت التفكير" aria-valuemin="0" aria-valuemax="33" aria-valuenow="33"><span id="quiz-timer-fill" class="prosody-quiz-timer-fill"></span></div></div>
     <div id="quiz-stages" class="prosody-quiz-stages" aria-label="مراحل اللعبة"></div>
