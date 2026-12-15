@@ -189,25 +189,27 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-reading{display:grid;gap:10px;padding:14px 15px;border:1px solid rgba(168,189,183,.17);border-radius:17px;background:linear-gradient(155deg,#17231f,#101815);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
   #prosody-clock-game .prosody-clock-reading-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   #prosody-clock-game .prosody-clock-reading-header small{display:block;color:#88a097;font-size:.68rem;font-weight:800}
-  #prosody-clock-game .prosody-clock-meter-name{display:block;margin-top:3px;color:#f0f5f2;font:800 1.45rem/1.3 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
-  #prosody-clock-game .prosody-clock-foot-line{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  #prosody-clock-game .prosody-clock-meter-name{display:block;direction:rtl;margin-top:3px;color:#f0f5f2;font:800 1.45rem/1.3 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
+  #prosody-clock-game .prosody-clock-reading-header{direction:rtl}
+  #prosody-clock-game .prosody-clock-foot-line{display:flex;direction:rtl;flex-direction:row;align-items:baseline;gap:9px;flex-wrap:wrap}
   #prosody-clock-game .prosody-clock-foot-name{color:#75e2cc;font:800 1.35rem/1.5 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
   #prosody-clock-game .prosody-clock-foot-count{color:#a8b9b1;font-size:.73rem;font-weight:750}
   #prosody-clock-game .prosody-clock-meter-select{display:inline-flex;align-items:center;gap:7px;padding:3px 8px 3px 3px;border:1px solid #354a43;border-radius:99px;background:#101815;color:#a8bdb5;font-size:.7rem;font-weight:800}
   #prosody-clock-game .prosody-clock-meter-select select,#prosody-clock-game .prosody-clock-control-select{max-width:100%;min-height:31px;padding:4px 9px;border:1px solid #40574e;border-radius:99px;background:#23332e;color:#f0f6f2;font:700 .73rem system-ui;outline:none}
   #prosody-clock-game .prosody-clock-meter-select select:focus-visible,#prosody-clock-game .prosody-clock-control-select:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
   #prosody-clock-game .prosody-clock-explanation{margin:0;padding:9px 12px;border-right:3px solid var(--clock-teal);border-radius:10px;background:#1b2a25;color:#e0ebe5;font-size:.78rem;line-height:1.75}
-  #prosody-clock-game .prosody-clock-unit-tags{display:flex;flex-wrap:wrap;gap:6px}
-  #prosody-clock-game .prosody-clock-unit-tag{padding:4px 9px;border:1px solid #354941;border-radius:99px;background:#202f2a;color:#dce9e3;font-size:.67rem;font-weight:750}
+  #prosody-clock-game .prosody-clock-unit-tags{display:flex;direction:rtl;flex-direction:row;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:6px}
+  #prosody-clock-game .prosody-clock-unit-tag{display:inline-flex;direction:rtl;flex-direction:row;align-items:center;gap:5px;padding:4px 9px;border:1px solid #354941;border-radius:99px;background:#202f2a;color:#dce9e3;font-size:.67rem;font-weight:750;white-space:nowrap}
   #prosody-clock-game .prosody-clock-sequences{display:grid;gap:7px;padding-top:3px}
   #prosody-clock-game .prosody-clock-sequence-label{color:#91a79d;font-size:.68rem;font-weight:800}
-  #prosody-clock-game .prosody-clock-token-strip,#prosody-clock-game .prosody-clock-feet{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
-  #prosody-clock-game .prosody-clock-token{display:grid;justify-items:center;min-width:35px;padding:4px 7px;border:1px solid #3a4d44;border-radius:9px;background:#1c2924;color:#c2d0c9;transition:transform .15s,border-color .15s,background .15s}
+  #prosody-clock-game .prosody-clock-token-strip,#prosody-clock-game .prosody-clock-feet{display:flex;direction:rtl;flex-direction:row;justify-content:flex-start;align-items:center;flex-wrap:nowrap;gap:5px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+  #prosody-clock-game .prosody-clock-token-strip::-webkit-scrollbar,#prosody-clock-game .prosody-clock-feet::-webkit-scrollbar,#prosody-clock-game .prosody-clock-meter-pattern::-webkit-scrollbar{display:none}
+  #prosody-clock-game .prosody-clock-token{display:grid;flex:0 0 auto;justify-items:center;min-width:35px;padding:4px 7px;border:1px solid #3a4d44;border-radius:9px;background:#1c2924;color:#c2d0c9;transition:transform .15s,border-color .15s,background .15s}
   #prosody-clock-game .prosody-clock-token.is-current{border-color:#fbbf24;background:linear-gradient(145deg,rgba(251,191,36,.2),rgba(45,212,191,.14));color:#fff;transform:translateY(-2px);box-shadow:0 3px 10px rgba(251,191,36,.12)}
   #prosody-clock-game .prosody-clock-token-letter{font:800 .9rem/1.25 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
   #prosody-clock-game .prosody-clock-token-symbol{margin-top:2px;color:#fbbf24;font:850 .72rem/1 ui-monospace,monospace;direction:ltr}
   #prosody-clock-game .prosody-clock-token-symbol.is-sak{color:#2dd4bf}
-  #prosody-clock-game .prosody-clock-foot-chip{padding:5px 9px;border:1px solid #354940;border-radius:99px;background:#202e29;color:#b4c4bc;font:750 .75rem "Amiri","Traditional Arabic","Noto Naskh Arabic",serif}
+  #prosody-clock-game .prosody-clock-foot-chip{flex:0 0 auto;padding:5px 9px;border:1px solid #354940;border-radius:99px;background:#202e29;color:#b4c4bc;font:750 .75rem "Amiri","Traditional Arabic","Noto Naskh Arabic",serif;white-space:nowrap}
   #prosody-clock-game .prosody-clock-foot-chip.is-current{border-color:#8adcc9;background:#2dd4bf;color:#06231d;box-shadow:0 3px 9px rgba(45,212,191,.2)}
   #prosody-clock-game .prosody-clock-controls{display:grid;gap:9px;padding-top:2px}
   #prosody-clock-game .prosody-clock-control-row{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}
@@ -229,12 +231,16 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-legend-dot.is-sak{background:#2dd4bf;box-shadow:0 0 8px rgba(45,212,191,.5)}
   #prosody-clock-game .prosody-clock-units{display:grid;gap:8px;padding:11px;border:1px solid #2e423b;border-radius:13px;background:#0f1714}
   #prosody-clock-game .prosody-clock-units-title{color:#fbbf24;font-size:.73rem;font-weight:850}
-  #prosody-clock-game .prosody-clock-units-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  #prosody-clock-game .prosody-clock-unit-card{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:7px 8px;border:1px solid #2a3b34;border-radius:9px;background:#1b2823;color:#dce8e2;font-size:.67rem;font-weight:750}
-  #prosody-clock-game .prosody-clock-unit-card code{color:#fbbf24;font:800 .72rem ui-monospace,monospace;direction:ltr}
-  #prosody-clock-game .prosody-clock-meter-progress{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border:1px solid #344a42;border-radius:10px;background:#101815;color:#a9bcb3;font-size:.7rem;font-weight:800}
+  #prosody-clock-game .prosody-clock-units-grid{display:grid;direction:rtl;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #prosody-clock-game .prosody-clock-unit-card{display:flex;direction:rtl;flex-direction:row;align-items:center;justify-content:space-between;gap:5px;min-width:0;padding:7px 8px;border:1px solid #2a3b34;border-radius:9px;background:#1b2823;color:#dce8e2;font-size:.67rem;font-weight:750}
+  #prosody-clock-game .prosody-clock-binary-sequence{display:inline-flex;direction:rtl;flex-direction:row;align-items:center;justify-content:flex-start;gap:2px;white-space:nowrap;unicode-bidi:isolate;color:#fbbf24;font:800 .72rem/1 ui-monospace,monospace}
+  #prosody-clock-game .prosody-clock-binary-symbol{display:inline-block;flex:0 0 auto;min-width:.45em;text-align:center}
+  #prosody-clock-game .prosody-clock-unit-card .prosody-clock-binary-sequence{font-size:.72rem}
+  #prosody-clock-game .prosody-clock-meter-progress{display:flex;direction:rtl;flex-direction:row;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border:1px solid #344a42;border-radius:10px;background:#101815;color:#a9bcb3;font-size:.7rem;font-weight:800}
   #prosody-clock-game .prosody-clock-meter-progress strong{color:#8de4d1}
-  #prosody-clock-game .prosody-clock-meter-pattern{padding:9px 10px;border:1px solid #34483f;border-radius:10px;background:#101815;color:#ebd59b;font:800 .78rem/1.7 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif;text-align:center}
+  #prosody-clock-game .prosody-clock-meter-pattern{display:flex;direction:rtl;flex-direction:row;justify-content:flex-start;align-items:baseline;flex-wrap:nowrap;gap:clamp(3px,1vw,7px);max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;padding:9px 10px;border:1px solid #34483f;border-radius:10px;background:#101815;color:#ebd59b;font:800 clamp(.6rem,2.4vw,.78rem)/1.7 "Amiri","Traditional Arabic","Noto Naskh Arabic",serif;white-space:nowrap}
+  #prosody-clock-game .prosody-clock-meter-pattern-item,#prosody-clock-game .prosody-clock-meter-pattern-separator{display:inline-block;flex:0 0 auto;white-space:nowrap}
+  #prosody-clock-game .prosody-clock-meter-pattern-separator{color:#bba66d}
   #prosody-clock-game .prosody-clock-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(168,189,183,.13);color:#93a99f;font-size:.68rem}
   #prosody-clock-game .prosody-clock-footer strong{color:#75e2cc}
   #prosody-clock-game button,#prosody-clock-game select{font-family:inherit}
@@ -255,6 +261,19 @@ function node(tag, className, text) {
 
 function formatNumber(value) {
   return Number(value).toLocaleString("ar");
+}
+
+function createBinarySequence(pattern) {
+  const symbols = Array.from(pattern, value => value === "1" || value === "/" ? "/" : "0");
+  const sequence = node("span", "prosody-clock-binary-sequence");
+  sequence.setAttribute("dir", "rtl");
+  sequence.setAttribute("aria-label", "النمط " + symbols.join(" ثم "));
+  symbols.forEach(symbol => {
+    const part = node("span", "prosody-clock-binary-symbol", symbol);
+    part.setAttribute("aria-hidden", "true");
+    sequence.append(part);
+  });
+  return sequence;
 }
 
 const CLOCK_STORAGE_KEY = "anwar_prosody_clock_preferences_v3";
@@ -519,9 +538,11 @@ export function mountProsodyClock(root) {
   const unitsBox = node("section", "prosody-clock-units");
   unitsBox.append(node("strong", "prosody-clock-units-title", "الوحدات الإيقاعية الست في الميزان"));
   const unitsGrid = node("div", "prosody-clock-units-grid");
+  unitsGrid.setAttribute("dir", "rtl");
   for (const unit of PROSODY_GAME_COMPONENTS) {
     const card = node("div", "prosody-clock-unit-card");
-    card.append(node("span", "", unit.title), node("code", "", unit.pattern.join("")));
+    card.setAttribute("dir", "rtl");
+    card.append(node("span", "", unit.title), createBinarySequence(unit.pattern));
     unitsGrid.append(card);
   }
   unitsBox.append(unitsGrid);
@@ -531,7 +552,9 @@ export function mountProsodyClock(root) {
   const meterPosition = node("span", "", "البحر ١ من ١٦");
   const meterForm = node("strong", "", "تام");
   progress.append(meterPosition, meterForm);
-  const meterPattern = node("div", "prosody-clock-meter-pattern", "فَعُولُنْ · مَفَاعِيلُنْ");
+  const meterPattern = node("div", "prosody-clock-meter-pattern");
+  meterPattern.setAttribute("dir", "rtl");
+  meterPattern.setAttribute("role", "group");
   guide.append(progress, node("span", "prosody-clock-sequence-label", "تسلسل البحر الحالي"), meterPattern);
 
   const footer = node("footer", "prosody-clock-footer");
@@ -569,8 +592,21 @@ export function mountProsodyClock(root) {
     visibleMeterKey = meter.key;
     meterPosition.textContent = "البحر " + formatNumber(meter.meterIndex + 1) + " من " + formatNumber(PROSODY_CLOCK_METERS.length);
     meterForm.textContent = meter.form || "الصورة الأساس";
-    meterPattern.textContent = meter.patternText;
+    meterPattern.replaceChildren();
+    meterPattern.setAttribute("aria-label", "تسلسل بحر " + meter.name);
+    meter.feet.forEach((foot, index) => {
+      if (index > 0) {
+        const separator = node("span", "prosody-clock-meter-pattern-separator", "·");
+        separator.setAttribute("aria-hidden", "true");
+        meterPattern.append(separator);
+      }
+      const patternItem = node("span", "prosody-clock-meter-pattern-item", foot.name);
+      patternItem.setAttribute("dir", "rtl");
+      patternItem.setAttribute("aria-label", "التفعيلة " + formatNumber(index + 1) + ": " + foot.name);
+      meterPattern.append(patternItem);
+    });
     feetHost.replaceChildren();
+    feetHost.setAttribute("dir", "rtl");
     meter.feet.forEach((foot, index) => {
       const chip = node("span", "prosody-clock-foot-chip" + (index === tick.footIndex ? " is-current" : ""), foot.name);
       chip.setAttribute("aria-label", "التفعيلة " + formatNumber(index + 1) + ": " + foot.name);
@@ -621,12 +657,15 @@ export function mountProsodyClock(root) {
       formatNumber(currentIndex + 1) + " من " + formatNumber(PROSODY_CLOCK_SEQUENCE.length);
 
     unitTags.replaceChildren();
+    unitTags.setAttribute("dir", "rtl");
     const tag1 = node("span", "prosody-clock-unit-tag", tick.state + " · " + tick.symbol);
-    const tag2 = node("span", "prosody-clock-unit-tag", "النمط: " + tick.footPattern.map(bit => bit === "1" ? "/" : "0").join(""));
+    const tag2 = node("span", "prosody-clock-unit-tag");
+    tag2.append(node("span", "", "النمط:"), createBinarySequence(tick.footPattern));
     const tag3 = node("span", "prosody-clock-unit-tag", foot.segmentation ? "التقسيم: " + foot.segmentation : "التفعيلة من السجل الصوتي المعتمد");
     unitTags.append(tag1, tag2, tag3);
 
     tokenStrip.replaceChildren();
+    tokenStrip.setAttribute("dir", "rtl");
     foot.letters.forEach((letter, index) => {
       const token = node("span", "prosody-clock-token" + (index === tick.letterIndex ? " is-current" : ""));
       const tokenLetter = node("strong", "prosody-clock-token-letter", letter);

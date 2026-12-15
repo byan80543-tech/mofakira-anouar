@@ -390,9 +390,9 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-android-metal-clock-2"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-android-metal-clock-3"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1"));
-  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-android-metal-clock-2"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-android-metal-clock-3"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -448,7 +448,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-android-metal-clock-2'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-android-metal-clock-3'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
