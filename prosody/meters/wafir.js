@@ -139,6 +139,8 @@ export const METER_RUNTIME = createMeterRuntime(["wafir", "wafir-majzu"], {
       add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
       add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
     }
+    // Qistas records a rare qataf witness in the square darb; the exact tuple
+    // is deliberately blocked by reviewQueue until its printed page is checked.
     if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
         && position === count - 1 && role === "darb") {
       const asab = setPatternBit(base, 4, "0");
