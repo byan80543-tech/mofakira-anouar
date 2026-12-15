@@ -320,6 +320,15 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null && pageReady && deviceAuthenticated) {
+            webView.post(() -> webView.evaluateJavascript(
+                    "window.AnouarXLibrary && window.AnouarXLibrary.refresh();", null));
+        }
+    }
+
+    @Override
     protected void onPause() {
         if (skipNextPauseCleanup) {
             skipNextPauseCleanup = false;
