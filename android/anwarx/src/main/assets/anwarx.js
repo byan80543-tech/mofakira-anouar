@@ -797,6 +797,9 @@
       pendingWrapper = null;
       $("homePanel").hidden = false;
     }
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.suspend === "function") {
+      window.AnouarXLibrary.suspend();
+    }
   }
 
   $("chooseFileButton").addEventListener("click", requestOpen);
