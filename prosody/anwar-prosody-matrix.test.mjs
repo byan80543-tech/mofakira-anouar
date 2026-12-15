@@ -224,7 +224,7 @@ test("لوحة التحدي توفر الأبجدية العربية مرتبة 
   assert.equal(new Set(MATRIX_ARABIC_LETTERS).size, 28);
   assert.equal(MATRIX_ARABIC_LETTERS[0], "ا");
   assert.equal(MATRIX_ARABIC_LETTERS.at(-1), "ي");
-  assert.deepEqual(MATRIX_ARABIC_HAMZA_FORMS, ["ء","أ","إ","ؤ","ئ","ى"]);
+  assert.deepEqual(MATRIX_ARABIC_HAMZA_FORMS, ["ء","أ","إ","ؤ","ئ","ى","آ"]);
   assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "sukun"));
   assert.ok(MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "madd"));
   assert.ok(!MATRIX_ARABIC_MARK_OPTIONS.some(item => item.key === "shadda"));
