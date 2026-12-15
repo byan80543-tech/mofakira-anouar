@@ -50,6 +50,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
+import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
 import android.util.Base64
@@ -646,6 +647,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun showArchiveMenu() {
         val choices = arrayOf(
+            "مكتبة الأعمال AnouarX",
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
             "استيراد نسخة مشفرة",
@@ -655,10 +657,11 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("أرشيف أنوار")
             .setItems(choices) { _, which ->
                 when (which) {
-                    0 -> showNativeBookExportOptions()
-                    1 -> exportPortableBackup()
-                    2 -> selectBackupFile()
-                    3 -> startActivity(Intent(this, LegacyWebActivity::class.java))
+                    0 -> startActivity(Intent(this, AnouarXReaderActivity::class.java))
+                    1 -> showNativeBookExportOptions()
+                    2 -> exportPortableBackup()
+                    3 -> selectBackupFile()
+                    4 -> startActivity(Intent(this, LegacyWebActivity::class.java))
                 }
             }
             .setNegativeButton("إغلاق", null)

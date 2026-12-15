@@ -1,10 +1,14 @@
-name: Build standalone AnouarX Android APK
+name: Build Memo with embedded AnouarX Android APK
 
 on:
   pull_request:
     paths:
       - "android/anwarx/**"
+      - "android/app/**"
       - "android/settings.gradle.kts"
+      - "anwarx-export.js"
+      - "index.html"
+      - "service-worker.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
       - ".github/workflows/build-anwarx-android.yml"
@@ -12,7 +16,11 @@ on:
     branches: [main]
     paths:
       - "android/anwarx/**"
+      - "android/app/**"
       - "android/settings.gradle.kts"
+      - "anwarx-export.js"
+      - "index.html"
+      - "service-worker.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
       - ".github/workflows/build-anwarx-android.yml"
@@ -61,18 +69,20 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check android/anwarx/src/main/assets/anwarx.js
+          node --check android/anwarx/src/main/assets/library.js
+          node --check anwarx-export.js
           node --check vault-crypto.js
 
       - name: Verify portable document compatibility and cryptography
         run: node scripts/test-anwarx-android.mjs
 
-      - name: Build standalone AnouarX APK
-        run: gradle -p android :anwarx:assembleDebug
+      - name: Build Memo with embedded AnouarX reader
+        run: gradle -p android :app:assembleDebug
 
-      - name: Upload AnouarX APK
+      - name: Upload integrated Memo APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anouarx-android-debug-apk
-          path: android/anwarx/build/outputs/apk/debug/anwarx-debug.apk
+          name: mofakira-anouar-embedded-anouarx-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

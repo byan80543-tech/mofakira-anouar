@@ -19,8 +19,8 @@
     "path": "./twa-release.keystore",
     "alias": "anwar-twa"
   },
-  "appVersionCode": 3,
-  "appVersion": "1.0.2",
+  "appVersionCode": 4,
+  "appVersion": "1.0.3",
   "webManifestUrl": "https://mofakira-anouar.pages.dev/mofakira-anouar/manifest.webmanifest",
   "fallbackType": "customtabs",
   "enableSiteSettingsShortcut": true,

@@ -173,8 +173,8 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
 assert.match(legacy, /WebView/);
-assert.match(gradle, /versionCode = 21/);
-assert.ok(gradle.includes('versionName = "0.10.2"'));
+assert.match(gradle, /versionCode = 22/);
+assert.ok(gradle.includes('versionName = "0.10.3"'));
 assert.match(gradle, /applicationIdSuffix = "\.preview.v20"/,
   'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
 assert.match(gradle, /versionNameSuffix = "-preview"/);

@@ -40,6 +40,9 @@ import com.anwar.mofakira.alarm.PrayerAlarmScheduler
 import com.anwar.mofakira.alarm.PrayerRefreshWorker
 import com.anwar.mofakira.playback.AdhanPlaybackService
 import com.anwar.mofakira.playback.VoiceCatalog
+import com.anwar.anwarx.AnouarXLibraryStore
+import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
+import java.nio.charset.StandardCharsets
 import org.json.JSONObject
 
 /**
@@ -178,6 +181,16 @@ class LegacyWebActivity : Activity() {
                     if (data != null) onPrayerSettingsFromWeb(data)
                 }
             }
+
+            WebViewCompat.addWebMessageListener(
+                webView,
+                "AnouarDocumentBridge",
+                setOf(SITE_ORIGIN)
+            ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+                if (isMainFrame && sourceOrigin.toString().trimEnd('/') == SITE_ORIGIN) {
+                    message.data?.let { handleAnouarXDocumentMessage(it, replyProxy) }
+                }
+            }
         } else {
             Toast.makeText(
                 this, "حدّث مكوّن Android System WebView لتفعيل الأذان في الخلفية",
@@ -186,6 +199,106 @@ class LegacyWebActivity : Activity() {
         }
 
         webView.loadUrl(SITE_URL)
+    }
+
+    /**
+     * Receives the already-encrypted portable AnouarX document produced by the
+     * notebook export button. The encrypted bytes are copied into the same
+     * app-private library used by the embedded reader; no Downloads handoff,
+     * external package lookup, or plaintext round-trip is involved.
+     */
+    private fun handleAnouarXDocumentMessage(
+        payload: String,
+        reply: JavaScriptReplyProxy
+    ) {
+        if (isFinishing || isDestroyed || payload.length > MAX_ANOUARX_HANDOFF_CHARS) {
+            replyAnouarXDocument(reply, "", false, "تعذّر قبول وثيقة AnouarX؛ حجم الطلب غير صالح.")
+            return
+        }
+
+        val request = runCatching { JSONObject(payload) }.getOrNull()
+        if (request == null || request.optString("type") != "ANOUARX_IMPORT"
+            || request.optInt("version", -1) != 1
+        ) {
+            replyAnouarXDocument(reply, "", false, "طلب استلام وثيقة AnouarX غير صالح.")
+            return
+        }
+
+        val requestId = request.optString("requestId").take(80)
+        val fileName = request.optString("fileName").take(240)
+            .ifBlank { "AnouarX.anouarx" }
+        val documentJson = request.optString("document")
+        if (documentJson.isBlank()) {
+            replyAnouarXDocument(reply, requestId, false, "لم تصل بيانات الوثيقة المشفّرة.")
+            return
+        }
+
+        val encryptedBytes = documentJson.toByteArray(StandardCharsets.UTF_8)
+        if (encryptedBytes.isEmpty() || encryptedBytes.size > MAX_ANOUARX_DOCUMENT_BYTES) {
+            encryptedBytes.fill(0)
+            replyAnouarXDocument(reply, requestId, false, "تجاوزت الوثيقة حد AnouarX المسموح.")
+            return
+        }
+
+        Thread({
+            try {
+                val result = AnouarXLibraryStore.getInstance(this).importDocument(encryptedBytes, fileName)
+                val itemId = result.getString("id")
+                val duplicate = result.optBoolean("duplicate", false)
+                val repaired = result.optBoolean("repaired", false)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    replyAnouarXDocument(
+                        reply,
+                        requestId,
+                        true,
+                        if (repaired) "أُصلحت النسخة المحلية من الوثيقة السليمة."
+                        else if (duplicate) "العمل موجود بالفعل في مكتبتك المحلية."
+                        else "وصل العمل إلى مكتبة AnouarX المحلية."
+                    )
+                    Toast.makeText(
+                        this,
+                        if (repaired) "تم إصلاح نسخة AnouarX المحلية"
+                        else if (duplicate) "العمل موجود في مكتبة AnouarX"
+                        else "أُضيف العمل إلى مكتبة AnouarX",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    startActivity(
+                        Intent(this, AnouarXReaderActivity::class.java).apply {
+                            putExtra(AnouarXReaderActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
+                        }
+                    )
+                }
+            } catch (error: Exception) {
+                val message = error.message
+                    ?.replace(Regex("[\\u0000-\\u001f\\u007f]"), " ")
+                    ?.take(220)
+                    ?.ifBlank { null }
+                    ?: "تعذّر إدخال العمل إلى مكتبة AnouarX؛ بقيت المفكرة كما هي."
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        replyAnouarXDocument(reply, requestId, false, message)
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    }
+                }
+            } finally {
+                encryptedBytes.fill(0)
+            }
+        }, "AnouarX-in-app-handoff").start()
+    }
+
+    private fun replyAnouarXDocument(
+        reply: JavaScriptReplyProxy,
+        requestId: String,
+        success: Boolean,
+        message: String
+    ) {
+        val response = JSONObject()
+            .put("type", "ANOUARX_IMPORT_RESULT")
+            .put("requestId", requestId)
+            .put("state", if (success) "success" else "error")
+            .put("message", message)
+        runCatching { reply.postMessage(response.toString()) }
     }
 
     private fun handleVaultBridgeMessage(payload: String, reply: JavaScriptReplyProxy) {
@@ -707,6 +820,8 @@ class LegacyWebActivity : Activity() {
     }
 
     companion object {
+        private const val MAX_ANOUARX_DOCUMENT_BYTES = 12 * 1024 * 1024
+        private const val MAX_ANOUARX_HANDOFF_CHARS = 12 * 1024 * 1024 + 32_768
         private const val SITE_HOST = "appassets.androidplatform.net"
         private const val SITE_ORIGIN = "https://appassets.androidplatform.net"
         private const val SITE_URL = "$SITE_ORIGIN/assets/www/index.html"

@@ -114,12 +114,38 @@
   const serialized=JSON.stringify(wrapper);
   const size=new TextEncoder().encode(serialized).byteLength;
   if(size<=0||size>MAX_FILE_BYTES)throw new Error('حجم ملف AnouarX تجاوز الحد الآمن البالغ 12 ميغابايت.');
-  const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
-  const url=root.URL.createObjectURL(blob);
   const now=new Date(),pad=value=>String(value).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+
    pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
   const fileName='AnouarX-'+stamp+'.anouarx';
+
+  // Inside the Android Memo app, hand the encrypted file directly to its
+  // embedded AnouarX library. Browser/PWA sessions without this native bridge
+  // keep the portable Downloads fallback below.
+  const webViewBridge=root.AnouarDocumentBridge;
+  const twaBridge=root.AnwarAdhanBridge&&root.AnwarAdhanBridge.ready===true
+   ?root.AnwarAdhanBridge:null;
+  const nativeBridge=webViewBridge||twaBridge;
+  if(nativeBridge&&typeof nativeBridge.postMessage==='function'){
+   const requestId=typeof root.crypto?.randomUUID==='function'
+    ?root.crypto.randomUUID()
+    :stamp+'-'+Math.random().toString(16).slice(2);
+   try{
+    const accepted=nativeBridge.postMessage(JSON.stringify({
+     type:'ANOUARX_IMPORT',
+     version:1,
+     requestId,
+     fileName,
+     document:serialized
+    }));
+    if(accepted!==false)return {fileName,native:true,twa:!webViewBridge,requestId};
+   }catch(_error){
+    // Preserve the ordinary file download if the native bridge is unavailable.
+   }
+  }
+
+  const blob=new Blob([serialized],{type:'application/vnd.anouarx.document+json'});
+  const url=root.URL.createObjectURL(blob);
   // Keep the object URL alive for the visible fallback link. The first
   // programmatic click may be blocked after asynchronous encryption on mobile.
   if(pendingDownloadUrl)root.URL.revokeObjectURL(pendingDownloadUrl);
@@ -137,7 +163,7 @@
     pendingDownloadUrl=null;
    }
   },10*60*1000);
-  return {url,fileName};
+  return {url,fileName,native:false};
  }
  async function exportAllSavedWorks(){
   const button=$('anouarxExportBtn');
@@ -156,7 +182,13 @@
    }
    root.AnwarVaultCrypto.validateEnvelope(envelope);
    const download=downloadDocument(payload,envelope,'collection');
-   showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
+   if(download.native&&download.twa){
+    showStatus('يجري تسليم '+bundle.count+' من أعمالك إلى مكتبة AnouarX داخل التطبيق…', 'pending');
+   }else if(download.native){
+    showStatus('وصلت '+bundle.count+' من أعمالك إلى مكتبة AnouarX داخل مفكرة أنوار. يفتح القارئ المدمج الآن.', 'success');
+   }else{
+    showStatus('أُعدّ ملف AnouarX واحد يضم '+bundle.count+' من أعمالك المحفوظة. افتحه من «التنزيلات» لقراءة أعمالك أو حفظها PDF.', 'success',download);
+   }
   }catch(error){
    showStatus(error&&error.message?error.message:'تعذّر تجميع الأعمال في AnouarX؛ بقيت المفكرة كما هي.', 'error');
   }finally{
@@ -170,8 +202,49 @@
    button.dataset.anouarxReady='true';
    button.addEventListener('click',exportAllSavedWorks);
   }
- }
- if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
+
+  const updateNativeButtonLabel=()=>{
+   const hasWebView=!!root.AnouarDocumentBridge;
+   const hasTwa=!!(root.AnwarAdhanBridge&&root.AnwarAdhanBridge.ready===true);
+   if(button&&(hasWebView||hasTwa)){
+    button.title='إرسال جميع الأعمال المحفوظة مباشرة إلى مكتبة AnouarX داخل المفكرة';
+    button.setAttribute('aria-label','إرسال جميع الأعمال المحفوظة إلى مكتبة AnouarX داخل مفكرة أنوار');
+   }
+  };
+  updateNativeButtonLabel();
+  root.addEventListener('anwar-native-bridge-ready',updateNativeButtonLabel);
+
+  if(root.__anouarXImportResultHandler!==true){
+   root.__anouarXImportResultHandler=true;
+   root.addEventListener('anouarx-library-import-result',event=>{
+    const result=event&&event.detail;
+    if(!result)return;
+    if(result.state!=='success'){
+     showStatus(result.message||'تعذّر تسليم الأعمال إلى مكتبة AnouarX داخل المفكرة.', 'error');
+     return;
+    }
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(String(result.itemId||''))){
+     showStatus('وصلت رسالة غير مكتملة من مكتبة AnouarX؛ افتح المكتبة من أرشيف أنوار.', 'error');
+     return;
+    }
+    showStatus('وصلت الأعمال إلى مكتبة AnouarX. يفتح القارئ المدمج الآن.', 'success');
+    root.location.href='anouarx://open/'+encodeURIComponent(result.itemId);
+   });
+  }
+
+  const bridge=root.AnouarDocumentBridge;
+  if(bridge&&root.__anouarXWebViewReplyReady!==true){
+   root.__anouarXWebViewReplyReady=true;
+   const handleReply=event=>{
+    let reply;
+    try{reply=JSON.parse(String(event&&event.data||''))}catch(_error){return}
+    if(!reply||reply.type!=='ANOUARX_IMPORT_RESULT'||reply.state!=='error')return;
+    showStatus(reply.message||'تعذّر تسليم الأعمال إلى مكتبة AnouarX داخل المفكرة.', 'error');
+   };
+   if(typeof bridge.addEventListener==='function')bridge.addEventListener('message',handleReply);
+   else bridge.onmessage=handleReply;
+  }
+ } if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
  root.AnouarXExport=Object.freeze({exportAllSavedWorks,exportCurrentDocument:exportAllSavedWorks});
 })(globalThis);

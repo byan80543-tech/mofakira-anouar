@@ -57,6 +57,32 @@ def main() -> None:
         JAVA_DIR.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, JAVA_DIR / filename)
 
+    # Package the same AnouarX reader and encrypted local catalogue into the
+    # original-site TWA. This keeps the TWA path on the same format, crypto
+    # implementation, integrity checks and reader UI as the Memo APK.
+    anouarx_source = ROOT / "android/anwarx/src/main"
+    anouarx_java = anouarx_source / "java/com/anwar/anwarx"
+    anouarx_assets = anouarx_source / "assets"
+    for filename in ("MainActivity.java", "AnouarXLibraryStore.java"):
+        source = anouarx_java / filename
+        require(source)
+        destination = APP / "src/main/java/com/anwar/anwarx"
+        destination.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination / filename)
+
+    ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    for filename in ("index.html", "styles.css", "anwarx.js", "library.js"):
+        source = anouarx_assets / filename
+        require(source)
+        shutil.copy2(source, ASSET_DIR / filename)
+    shutil.copy2(ROOT / "vault-crypto.js", ASSET_DIR / "vault-crypto.js")
+
+    styles_source = anouarx_source / "res/values/styles.xml"
+    require(styles_source)
+    values_dir = APP / "src/main/res/values"
+    values_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(styles_source, values_dir / "anouarx_styles.xml")
+
     audio = ROOT / "assets/adhan/beautiful-adhan.ogg"
     require(audio)
     digest = hashlib.sha1(audio.read_bytes()).hexdigest()
@@ -70,6 +96,11 @@ def main() -> None:
     app = manifest.find("application")
     if app is None:
         raise SystemExit("Bubblewrap generated manifest has no application element.")
+    # The encrypted library and documents are device-local; do not send their
+    # private app files through Android cloud/device backup.
+    app.set(A("allowBackup"), "false")
+    app.set(A("fullBackupContent"), "false")
+    app.set(A("usesCleartextTraffic"), "false")
 
     queries = manifest.find("queries")
     if queries is None:
@@ -145,23 +176,85 @@ def main() -> None:
         "theme": "@android:style/Theme.Material.Light.Dialog.Alert",
     })
 
+    # AnouarX is a private reader inside this TWA package, not another launcher
+    # application. It is opened either by an internal item ID or a verified app
+    # deep link after the encrypted document has been stored locally.
+    ensure_component(app, "activity", "com.anwar.anwarx.MainActivity", {
+        "exported": "true",
+        "theme": "@style/AnouarXTheme",
+        "configChanges": "keyboard|keyboardHidden|orientation|screenSize",
+        "windowSoftInputMode": "adjustResize",
+    })
+    anouarx_activity = next(
+        node for node in app.findall("activity")
+        if node.get(A("name")) == "com.anwar.anwarx.MainActivity"
+    )
+    has_open_filter = any(
+        any(action.get(A("name")) == "android.intent.action.VIEW" for action in item.findall("action"))
+        and any(category.get(A("name")) == "android.intent.category.DEFAULT" for category in item.findall("category"))
+        for item in anouarx_activity.findall("intent-filter")
+    )
+    if not has_open_filter:
+        intent_filter = ET.SubElement(anouarx_activity, "intent-filter")
+        ET.SubElement(intent_filter, "action", {A("name"): "android.intent.action.VIEW"})
+        ET.SubElement(intent_filter, "category", {A("name"): "android.intent.category.DEFAULT"})
+        ET.SubElement(intent_filter, "category", {A("name"): "android.intent.category.BROWSABLE"})
+        for mime_type in (
+            "application/vnd.anouarx.document+json",
+            "application/vnd.anwar.paper+json",
+            "application/json",
+        ):
+            ET.SubElement(intent_filter, "data", {
+                A("scheme"): "content",
+                A("mimeType"): mime_type,
+            })
+    has_library_link = any(
+        any(action.get(A("name")) == "android.intent.action.VIEW" for action in item.findall("action"))
+        and any(data.get(A("scheme")) == "anouarx" and data.get(A("host")) == "open"
+                for data in item.findall("data"))
+        for item in anouarx_activity.findall("intent-filter")
+    )
+    if not has_library_link:
+        intent_filter = ET.SubElement(anouarx_activity, "intent-filter")
+        ET.SubElement(intent_filter, "action", {A("name"): "android.intent.action.VIEW"})
+        ET.SubElement(intent_filter, "category", {A("name"): "android.intent.category.DEFAULT"})
+        ET.SubElement(intent_filter, "category", {A("name"): "android.intent.category.BROWSABLE"})
+        ET.SubElement(intent_filter, "data", {
+            A("scheme"): "anouarx",
+            A("host"): "open",
+        })
+
     ET.indent(tree, space="    ")
     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
     gradle = gradle_path.read_text(encoding="utf-8")
-    dependency = "implementation 'androidx.browser:browser:1.8.0'"
-    if "androidx.browser:browser" not in gradle:
-        marker = "dependencies {"
-        if marker not in gradle:
-            raise SystemExit("Bubblewrap Gradle file has no dependencies block.")
-        gradle = gradle.replace(marker, marker + "\n    " + dependency, 1)
-        gradle_path.write_text(gradle, encoding="utf-8")
+    dependencies = (
+        "implementation 'androidx.browser:browser:1.8.0'",
+        "implementation 'androidx.webkit:webkit:1.13.0'",
+    )
+    marker = "dependencies {"
+    if marker not in gradle:
+        raise SystemExit("Bubblewrap Gradle file has no dependencies block.")
+    for dependency in dependencies:
+        artifact = dependency.split("'")[1].split(":")[1]
+        if artifact not in gradle:
+            gradle = gradle.replace(marker, marker + "\n    " + dependency, 1)
+    gradle_path.write_text(gradle, encoding="utf-8")
 
     # Ensure the TWA entry point is the message-aware launcher, not Bubblewrap's
     # default launcher whose CustomTabsSession is inaccessible to app code.
     launcher = (JAVA_DIR / "LauncherActivity.java").read_text(encoding="utf-8")
     if "requestPostMessageChannel" not in launcher or "ANWAR_ADHAN_SETTINGS" not in launcher:
         raise SystemExit("Native TWA launcher overlay is incomplete.")
+    if "ANOUARX_IMPORT_BEGIN" not in launcher or "ANOUARX_IMPORT_CHUNK" not in launcher:
+        raise SystemExit("Native TWA AnouarX chunked document bridge is incomplete.")
+    anouarx_java_dir = APP / "src/main/java/com/anwar/anwarx"
+    if not (anouarx_java_dir / "MainActivity.java").is_file():
+        raise SystemExit("Embedded AnouarX reader Activity is missing from the TWA package.")
+    if not (anouarx_java_dir / "AnouarXLibraryStore.java").is_file():
+        raise SystemExit("Embedded AnouarX encrypted catalogue is missing from the TWA package.")
+    if not (ASSET_DIR / "index.html").is_file() or not (ASSET_DIR / "vault-crypto.js").is_file():
+        raise SystemExit("Embedded AnouarX reader assets or shared crypto implementation are missing.")
     manifest_text = ET.tostring(manifest, encoding="unicode")
     if "android.support.customtabs.action.CustomTabsService" not in manifest_text:
         raise SystemExit("Package-visibility query for the Custom Tabs provider is missing.")
@@ -188,7 +281,7 @@ def main() -> None:
         for node in app.findall("activity")
     ):
         raise SystemExit("TWA native notification permission request activity is missing.")
-    print("Native TWA overlay applied: secure postMessage bridge, encrypted settings, exact-alarm scheduling and local playback.")
+    print("Native TWA overlay applied: secure postMessage bridge, embedded AnouarX reader/library, encrypted settings, exact-alarm scheduling and local playback.")
     print("Package identity and original launch URL remain controlled by twa-manifest.json.")
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ import java.util.UUID;
  * The catalogue (titles, categories, tags, favourites and short previews) is
  * separately encrypted with an Android Keystore AES-GCM key.
  */
-final class AnouarXLibraryStore {
+public final class AnouarXLibraryStore {
     private static final String KEY_ALIAS = "anouarx.library.catalog.v1";
     private static final String KEYSTORE = "AndroidKeyStore";
     private static final String CATALOG_AAD = "ANOUARX_LIBRARY_CATALOG_V1";
@@ -53,7 +53,24 @@ final class AnouarXLibraryStore {
     private JSONObject catalogue;
     private boolean loaded;
 
-    AnouarXLibraryStore(Context context) {
+    private static volatile AnouarXLibraryStore sharedInstance;
+
+    public static AnouarXLibraryStore getInstance(Context context) {
+        AnouarXLibraryStore current = sharedInstance;
+        if (current != null) return current;
+        synchronized (AnouarXLibraryStore.class) {
+            current = sharedInstance;
+            if (current == null) {
+                Context appContext = context.getApplicationContext();
+                sharedInstance = current = new AnouarXLibraryStore(
+                        appContext == null ? context : appContext
+                );
+            }
+        }
+        return current;
+    }
+
+    public AnouarXLibraryStore(Context context) {
         File filesDirectory = context.getFilesDir();
         libraryDirectory = new File(filesDirectory, "anouarx-library");
         catalogueFile = new File(libraryDirectory, "catalogue.axc");
@@ -92,7 +109,7 @@ final class AnouarXLibraryStore {
         return result;
     }
 
-    synchronized JSONObject importDocument(byte[] bytes, String sourceName) throws Exception {
+    public synchronized JSONObject importDocument(byte[] bytes, String sourceName) throws Exception {
         validateDocument(bytes);
         loadCatalogue();
 
