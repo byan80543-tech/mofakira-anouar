@@ -134,7 +134,7 @@
     clearOpenForm();
     clearOpenedDocument();
     $("homePanel").hidden = false;
-    status("اختر ملف AnouarX بصيغة .anouarx؛ كما ندعم الملفات القديمة .anwarx.", "info");
+    status("مكتبتك المحلية جاهزة. أضف وثائق مشفّرة أو افتح ملفًا لمرة واحدة.", "info");
   }
 
   function decodeBase64Utf8(value) {
