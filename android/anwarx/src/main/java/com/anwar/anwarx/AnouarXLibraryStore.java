@@ -102,11 +102,23 @@ final class AnouarXLibraryStore {
             JSONObject existing = items.getJSONObject(i);
             if (digest.equals(existing.optString("sha256"))) {
                 File existingFile = documentFile(existing.optString("id"));
-                if (!existingFile.isFile()) {
-                    writeDocumentAtomically(existingFile, bytes);
+                recoverDocumentFile(existingFile);
+                boolean repairNeeded = !existingFile.isFile();
+                if (!repairNeeded) {
+                    byte[] stored = null;
+                    try {
+                        stored = readBounded(existingFile, MAX_DOCUMENT_BYTES);
+                        repairNeeded = !digest.equals(sha256(stored));
+                    } catch (Exception damagedCopy) {
+                        repairNeeded = true;
+                    } finally {
+                        if (stored != null) java.util.Arrays.fill(stored, (byte) 0);
+                    }
                 }
+                if (repairNeeded) writeDocumentAtomically(existingFile, bytes);
                 JSONObject result = new JSONObject();
                 result.put("duplicate", true);
+                result.put("repaired", repairNeeded);
                 result.put("id", existing.optString("id"));
                 result.put("index", getIndex());
                 return result;
@@ -185,6 +197,7 @@ final class AnouarXLibraryStore {
         if (item == null) throw new IllegalArgumentException("لم تعد هذه الوثيقة موجودة في المكتبة.");
 
         File file = documentFile(id);
+        recoverDocumentFile(file);
         byte[] bytes = readBounded(file, MAX_DOCUMENT_BYTES);
         String expected = item.optString("sha256");
         if (expected.isEmpty() || !expected.equals(sha256(bytes))) {
@@ -417,20 +430,42 @@ final class AnouarXLibraryStore {
         if (backupFile.exists()) backupFile.delete();
     }
 
+    private File documentBackupFile(File destination) {
+        return new File(libraryDirectory, destination.getName() + ".bak");
+    }
+
+    private void recoverDocumentFile(File destination) throws Exception {
+        File backup = documentBackupFile(destination);
+        if (!destination.exists() && backup.exists() && !backup.renameTo(destination)) {
+            throw new IllegalStateException("تعذّر استعادة نسخة الوثيقة المحلية الاحتياطية.");
+        }
+    }
+
     private void writeDocumentAtomically(File destination, byte[] bytes) throws Exception {
         File temporary = new File(libraryDirectory, destination.getName() + ".tmp");
+        File backup = documentBackupFile(destination);
         if (temporary.exists() && !temporary.delete()) {
             throw new IllegalStateException("تعذّر تنظيف ملف وثيقة مؤقت.");
         }
         writeSynced(temporary, bytes);
-        if (destination.exists() && !destination.delete()) {
+
+        if (backup.exists() && !backup.delete()) {
             temporary.delete();
-            throw new IllegalStateException("تعذّر استبدال النسخة المحلية المؤقتة.");
+            throw new IllegalStateException("تعذّر تجهيز نسخة الوثيقة الاحتياطية.");
         }
+
+        boolean hadOldDocument = destination.exists();
+        if (hadOldDocument && !destination.renameTo(backup)) {
+            temporary.delete();
+            throw new IllegalStateException("تعذّر حماية النسخة السابقة قبل إصلاح الوثيقة.");
+        }
+
         if (!temporary.renameTo(destination)) {
+            if (hadOldDocument) backup.renameTo(destination);
             temporary.delete();
-            throw new IllegalStateException("تعذّر تثبيت النسخة المحلية في مكتبة AnouarX.");
+            throw new IllegalStateException("تعذّر تثبيت النسخة المحلية الجديدة؛ احتفظنا بالنسخة السابقة.");
         }
+        if (backup.exists()) backup.delete();
     }
 
     private static void writeSynced(File file, byte[] bytes) throws Exception {
