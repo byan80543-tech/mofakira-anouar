@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { pairHemistichLines } from "./anwar-poem-input.js";
 import { scanHemistich } from "./anwar-prosody-scanner.js";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 // Regression tests cover the consented human-voice playback flow.
 
 const root = new URL("./", import.meta.url);
@@ -144,6 +145,19 @@ test("ألعاب العروض مجمعة في خمسة مجالات وتعرض �
   assert.ok(game.includes('modes:["verse-grid"]'));
   assert.ok(game.includes('modes:["comprehensive","true-false"]'));
   assert.match(game, /button\.dataset\.gameGroup = group\.id/u);
+});
+
+test("meter library cards render every foot from the cadence-aware shared template", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  assert.match(ui, /getProsodyMeterFootTemplate\(meter\.key\)/u);
+  assert.match(ui, /const displayFeet = meterTemplate\.feet/u);
+  assert.match(ui, /const footNames = displayFeet\.map\(foot => foot\.name\)/u);
+  assert.match(ui, /for \(const foot of displayFeet\)/u);
+  const basit = getProsodyMeterFootTemplate("basit");
+  assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
+  assert.equal(basit.feet.at(-1).pattern, "1110");
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
