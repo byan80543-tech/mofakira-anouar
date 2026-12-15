@@ -1075,6 +1075,9 @@ test("recognizes Ahmed Shawqi's well-known verse as Wafir", () => {
   assert.ok(result.candidates.some(candidate => candidate.key === "wafir"), JSON.stringify({
     sadrPattern: result.sadr?.pattern,
     ajuzPattern: result.ajuz?.pattern,
+    ajuzReadings: result.ajuz?.readings?.map(reading => ({mode:reading.mode,pattern:reading.pattern})),
+    ajuzTrace: result.ajuz?.trace?.map(unit => ({bit:unit.bit,letter:unit.letter,reason:unit.reason,wordIndex:unit.wordIndex,vowel:unit.vowel})),
+    ajuzWords: result.ajuz?.words,
     candidates: result.candidates.map(candidate => candidate.key),
     sadrIssues: result.sadr?.issues,
     ajuzIssues: result.ajuz?.issues
