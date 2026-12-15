@@ -59,6 +59,22 @@ test("القرص يحتفظ باثنتي عشرة محطة تعرض نافذة �
   }
 });
 
+test("البسيط التام يعرض عروضه الأخيرة مخبونة فَعِلُنْ في الساعة وتسلسل التفعيلات", () => {
+  const basit = PROSODY_CLOCK_METERS.find(meter => meter.key === "basit");
+  assert.ok(basit);
+  assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
+  assert.equal(basit.feet.at(-1).vocalized, "فَعِلُنْ");
+  assert.equal(basit.feet.at(-1).rule, "الخبن");
+  assert.deepEqual(basit.feet.at(-1).letters, ["فَ", "عِ", "لُ", "نْ"]);
+  assert.deepEqual(basit.feet.at(-1).pattern, ["1", "1", "1", "0"]);
+  assert.equal(basit.patternText.split(" · ").at(-1), "فَعِلُنْ");
+
+  const basitMajzu = PROSODY_CLOCK_METERS.find(meter => meter.key === "basit-majzu");
+  const basitMukhalla = PROSODY_CLOCK_METERS.find(meter => meter.key === "basit-mukhalla");
+  assert.equal(basitMajzu.feet.at(-1).name, "مستفعلن");
+  assert.equal(basitMukhalla.feet.at(-1).name, "فعولن");
+});
+
 test("كل تفعيلة تنتهي عند حدها ثم تبدأ التالية دون قطع أو تكرار", () => {
   const tawilStart = PROSODY_CLOCK_METER_STARTS.tawil;
   const madidStart = PROSODY_CLOCK_METER_STARTS.madid;
