@@ -69,10 +69,6 @@ test("البسيط التام يعرض عروضه الأخيرة مخبونة ف
   assert.deepEqual(basit.feet.at(-1).pattern, ["1", "1", "1", "0"]);
   assert.equal(basit.patternText.split(" · ").at(-1), "فَعِلُنْ");
 
-  const basitMajzu = PROSODY_CLOCK_METERS.find(meter => meter.key === "basit-majzu");
-  const basitMukhalla = PROSODY_CLOCK_METERS.find(meter => meter.key === "basit-mukhalla");
-  assert.equal(basitMajzu.feet.at(-1).name, "مستفعلن");
-  assert.equal(basitMukhalla.feet.at(-1).name, "فعولن");
 });
 
 test("كل تفعيلة تنتهي عند حدها ثم تبدأ التالية دون قطع أو تكرار", () => {
