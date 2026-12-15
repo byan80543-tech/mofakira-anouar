@@ -1,7 +1,7 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261212-glossary-game";
 import { PROSODY_GAME_MODES, PROSODY_GAME_SOURCES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261214-prosody-clock-1";
-import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-mechanical-meter-clock-2";
+import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-surreal-metal-clock-1";
 import { PROSODY_METER_IDENTIFY_METERS, PROSODY_METER_IDENTIFY_CHALLENGES, PROSODY_METER_IDENTIFY_FOOT_BANK, createProsodyMeterChallengeDeck, createProsodyMeterFootBank, getProsodyMeterIdentifyChallenge } from "./anwar-prosody-meter-challenge.js?v=20261212-meter-identify";
 import { mountProsodyJigsaw } from "./anwar-prosody-jigsaw.js?v=20261213-kamil-auto-fit";
 import { mountProsodyMatrix } from "./anwar-prosody-matrix.js?v=20261211-shadda-scope-allah";
