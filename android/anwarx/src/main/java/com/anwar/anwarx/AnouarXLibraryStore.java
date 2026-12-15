@@ -149,6 +149,8 @@ final class AnouarXLibraryStore {
         item.put("id", id);
         item.put("fileName", fileName);
         item.put("title", title);
+        item.put("sourceTitle", title);
+        item.put("titleOverridden", false);
         item.put("kind", kind);
         item.put("category", defaultCategory(kind));
         item.put("tags", new JSONArray());
@@ -208,6 +210,7 @@ final class AnouarXLibraryStore {
 
         JSONObject previous = new JSONObject(item.toString());
         item.put("title", safeTitle);
+        item.put("titleOverridden", !safeTitle.equals(item.optString("sourceTitle", safeTitle)));
         item.put("category", safeCategory);
         item.put("tags", sanitizeTags(tags));
         item.put("favorite", favorite);
@@ -230,7 +233,10 @@ final class AnouarXLibraryStore {
         String safeSnippet = cleanText(snippet, 280);
         String safeKind = cleanKind(kind);
         JSONObject previous = new JSONObject(item.toString());
-        if (!safeTitle.isEmpty()) item.put("title", safeTitle);
+        if (!safeTitle.isEmpty()) {
+            item.put("sourceTitle", safeTitle);
+            if (!item.optBoolean("titleOverridden", false)) item.put("title", safeTitle);
+        }
         if (!safeKind.isEmpty()) item.put("kind", safeKind);
         item.put("snippet", safeSnippet);
         item.put("lastOpenedAt", nowUtc());
