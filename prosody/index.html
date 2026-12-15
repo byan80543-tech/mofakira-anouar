@@ -1250,6 +1250,32 @@
     .prosody-results-content>.side-column{display:grid;width:100%;min-width:0;max-width:100%;grid-column:auto;grid-row:auto;gap:14px}
     .prosody-results-content .indicators-disclosure{width:100%;box-sizing:border-box}
     .prosody-results-content #analysis-results,.prosody-results-content .analysis-grid,.prosody-results-content .verse-result{min-width:0;max-width:100%}
+    /* Fit the complete scansion line inside the focused results view. */
+    .prosody-results-content .scansion.prosody-game-symbols{
+      display:grid;
+      grid-template-columns:repeat(var(--prosody-symbol-count,1),minmax(0,1fr));
+      justify-content:stretch;
+      justify-items:center;
+      align-items:center;
+      gap:clamp(1px,.22vw,3px);
+      width:100%;
+      min-width:0;
+      max-width:100%;
+      overflow:hidden;
+      padding:2px 0 4px;
+      container-type:inline-size;
+    }
+    .prosody-results-content .scansion.prosody-game-symbols>.prosody-game-symbol{
+      flex:none;
+      width:100%;
+      min-width:0;
+      max-width:27px;
+      height:auto;
+      aspect-ratio:1;
+      font-size:clamp(7px,calc(100cqi / var(--prosody-symbol-count,1) * .56),.96rem);
+      line-height:1;
+      border-radius:clamp(3px,calc(100cqi / var(--prosody-symbol-count,1) * .18),7px);
+    }
     html.prosody-results-open,html.prosody-results-open body{overflow:hidden!important}
     @media(max-width:600px){
       .prosody-results-dialog{inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;transform:none}
@@ -1398,7 +1424,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261215-full-results-modal-1"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"></script>
   <script type="module" src="./anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1"></script>
 </body>
 </html>
