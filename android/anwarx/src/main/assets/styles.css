@@ -93,6 +93,7 @@ input:focus { outline: 2px solid rgba(169,141,88,.23); border-color: var(--gold)
 .paper-content {
   flex: 1; min-height: 240px; color: #2d353b;
   font: 14px/2 Tahoma, Arial, sans-serif; text-align: start; direction: auto;
+  white-space: pre-wrap;
 }
 .paper-content p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .paper-content p:empty { min-height: 1em; }
@@ -176,4 +177,16 @@ footer span { padding: 0 4px; color: var(--gold); }
 .paper-content table[data-anwar-verse="true"] td{
   width:50%;min-width:0;padding:2px 8px;border:0;background:transparent!important;
   text-align:center;vertical-align:top
+}
+
+.paper-content hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid #e7e1d7;
+  margin: 20px 0;
+}
+.paper-content a {
+  color: #425d74;
+  text-decoration: underline;
+  text-underline-offset: .15em;
 }
