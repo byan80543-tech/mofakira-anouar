@@ -61,8 +61,7 @@ jobs:
             'twa-native-bridge.js' \
             'assets/adhan/**' \
             'scripts/build-cloudflare-pages.sh' \
-            '.well-known/assetlinks.json' \
-            '.github/workflows/twa-release.yml'; then
+            '.well-known/assetlinks.json'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "The verified Pages deployment contains no TWA packaging or adhan changes."
           else
