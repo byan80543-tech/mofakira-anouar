@@ -96,6 +96,11 @@ def main() -> None:
     app = manifest.find("application")
     if app is None:
         raise SystemExit("Bubblewrap generated manifest has no application element.")
+    # The encrypted library and documents are device-local; do not send their
+    # private app files through Android cloud/device backup.
+    app.set(A("allowBackup"), "false")
+    app.set(A("fullBackupContent"), "false")
+    app.set(A("usesCleartextTraffic"), "false")
 
     queries = manifest.find("queries")
     if queries is None:
