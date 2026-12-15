@@ -350,7 +350,9 @@ public final class MainActivity extends Activity {
                     pendingLibraryExportName = name;
                     Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     create.addCategory(Intent.CATEGORY_OPENABLE);
-                    create.setType("application/vnd.anouarx.document+json");
+                    create.setType(name.toLowerCase(java.util.Locale.ROOT).endsWith(".anwarx")
+                            ? "application/vnd.anwar.paper+json"
+                            : "application/vnd.anouarx.document+json");
                     create.putExtra(Intent.EXTRA_TITLE, name);
                     try {
                         startActivityForResult(create, REQUEST_LIBRARY_EXPORT);
@@ -570,7 +572,7 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openLibraryDocument(String id) {
-            runOnUiThread(() -> openLibraryDocument(id));
+            runOnUiThread(() -> MainActivity.this.openLibraryDocument(id));
         }
 
         @JavascriptInterface
