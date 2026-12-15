@@ -9,6 +9,7 @@ import {
   PROSODY_CLOCK_METER_STARTS,
   PROSODY_CLOCK_STATIONS,
   advanceProsodyClockIndex,
+  getProsodyClockMovementReason,
   getProsodyClockStation,
   getProsodyClockWindow
 } from "./anwar-prosody-clock.js";
@@ -16,6 +17,29 @@ import { ORIGINAL_PROSODY_METER_KEYS } from "./anwar-prosody-game-atlas.js";
 
 test("الساعة تحافظ على وقفة مقدارها ثانيتان بين الحروف", () => {
   assert.equal(PROSODY_CLOCK_INTERVAL_MS, 2000);
+});
+
+test("الساعة تشرح سبب الحركة والسكون من ضبط الحرف", () => {
+  assert.equal(getProsodyClockMovementReason("فَ", "/"), "عليه فتحة");
+  assert.equal(getProsodyClockMovementReason("عُ", "/"), "عليه ضمة");
+  assert.equal(getProsodyClockMovementReason("لِ", "/"), "عليه كسرة");
+  assert.equal(getProsodyClockMovementReason("نْ", "0"), "عليه سكون");
+  assert.equal(getProsodyClockMovementReason("ا", "0"), "حرف مد لا يحمل حركة مستقلة");
+  assert.equal(
+    getProsodyClockMovementReason("م", "0"),
+    "سكونه مثبت في النمط العروضي المعتمد للتفعيلة"
+  );
+  assert.throws(() => getProsodyClockMovementReason("فَ", "x"), TypeError);
+});
+
+test("مرشد الساعة يركّز على تعليم المتحرك والساكن", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /مرشد ساعة أنوار العروضية/u);
+  assert.match(source, /تعلّم كيف يتكوّن الوزن من المتحرك والساكن/u);
+  assert.match(source, /عليه فتحة أو ضمة أو كسرة/u);
+  assert.match(source, /حرف عليه سكون أو حرف مد/u);
+  assert.match(source, /تتبّع الحروف حرفًا حرفًا/u);
 });
 
 test("مسار الساعة يتبع البحور الستة عشر الأصلية بترتيب سجل أنوار", () => {

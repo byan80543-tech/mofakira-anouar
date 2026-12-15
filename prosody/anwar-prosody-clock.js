@@ -122,6 +122,38 @@ export function advanceProsodyClockIndex(index) {
   return (normalizeProsodyClockIndex(index) + 1) % PROSODY_CLOCK_CYCLE.length;
 }
 
+const ARABIC_MOVEMENT_MARK_NAMES = new Map([
+  [String.fromCharCode(0x064E), "فتحة"],
+  [String.fromCharCode(0x064F), "ضمة"],
+  [String.fromCharCode(0x0650), "كسرة"],
+  [String.fromCharCode(0x064B), "تنوين الفتح"],
+  [String.fromCharCode(0x064C), "تنوين الضم"],
+  [String.fromCharCode(0x064D), "تنوين الكسر"]
+]);
+
+export function getProsodyClockMovementReason(letter, symbol) {
+  const characters = Array.from(String(letter || "").normalize("NFC"));
+  const marks = characters.filter(character => /\p{M}/u.test(character));
+
+  if (symbol === "/") {
+    const movement = marks.map(mark => ARABIC_MOVEMENT_MARK_NAMES.get(mark)).find(Boolean);
+    return movement
+      ? "عليه " + movement
+      : "تظهر عليه حركة في الضبط العروضي المعتمد";
+  }
+
+  if (symbol === "0") {
+    if (marks.includes(String.fromCharCode(0x0652))) return "عليه سكون";
+    const baseLetter = characters.find(character => !/\p{M}/u.test(character)) || "";
+    if (["ا", "آ", "ى", "و", "ي"].includes(baseLetter)) {
+      return "حرف مد لا يحمل حركة مستقلة";
+    }
+    return "سكونه مثبت في النمط العروضي المعتمد للتفعيلة";
+  }
+
+  throw new TypeError("رمز المحطة العروضية يجب أن يكون / أو 0.");
+}
+
 export const PROSODY_CLOCK_STATIONS = getProsodyClockWindow(0);
 
 const CLOCK_STYLES = `
@@ -217,6 +249,9 @@ const CLOCK_STYLES = `
   #prosody-clock-game .prosody-clock-guide-intro{margin:0;color:#a9bbb3;font-size:.75rem;line-height:1.75}
   #prosody-clock-game .prosody-clock-instructions{display:grid;gap:9px;margin:0;padding:0 20px 0 0;color:#dce8e2;font-size:.76rem;line-height:1.7}
   #prosody-clock-game .prosody-clock-instructions strong{color:#5ee4cd}
+  #prosody-clock-game .prosody-clock-instructions .prosody-clock-moving strong{color:var(--clock-gold)}
+  #prosody-clock-game .prosody-clock-instructions .prosody-clock-still strong{color:var(--clock-teal)}
+  #prosody-clock-game .prosody-clock-guide-outro{margin:0;padding-top:8px;border-top:1px dashed rgba(168,189,183,.2);color:#dce8e2;font-size:.76rem;line-height:1.8}
   #prosody-clock-game .prosody-clock-legend{display:flex;flex-wrap:wrap;gap:7px;padding-top:10px;border-top:1px dashed #40564d}
   #prosody-clock-game .prosody-clock-legend-item{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #3b5048;border-radius:99px;background:#23332e;color:#e5eee9;font-size:.7rem;font-weight:800}
   #prosody-clock-game .prosody-clock-legend-dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,.5)}
@@ -482,31 +517,24 @@ export function mountProsodyClock(root) {
 
   const guide = node("aside", "prosody-clock-guide");
   const guideHeading = node("div", "prosody-clock-guide-heading");
-  guideHeading.append(node("h4", "", "مرشد الساعة"), node("span", "prosody-clock-badge", "١٦ بحرًا"));
+  guideHeading.append(node("h4", "", "مرشد ساعة أنوار العروضية"), node("span", "prosody-clock-badge", "١٦ بحرًا"));
   guide.append(guideHeading, node("p", "prosody-clock-guide-intro",
-    "تعمل الساعة على السجل العروضي المرجعي للمشروع؛ لا تعيد تخمين التفعيلات أو توليدها من فهرس مستقل.")
+    "تعلّم كيف يتكوّن الوزن من المتحرك والساكن:")
   );
-  const instructions = node("ol", "prosody-clock-instructions");
+  const instructions = node("ul", "prosody-clock-instructions");
   const instructionTexts = [
-    ["حروف التفعيلات:", " تظهر على الحافة الخارجية، وكل حرف مضبوط محطة مستقلة."],
-    ["الرموز:", " (/) للحرف المتحرك بالذهبي، و(0) للحرف الساكن بالزمردي."],
-    ["العقرب:", " قصير، يشير إلى موضع النبضة دون أن يلامس دائرة الرموز."],
-    ["القراءة الفورية:", " تعرض الحرف المنفرد ورمزه وحالته والتفعيلة والموضع."],
-    ["الانتقال:", " بعد اكتمال تفعيلات البحر ينتقل تلقائيًا إلى البحر التالي، ويمكن تثبيت بحر واحد."]
+    ["المتحرك (/):", " حرف عليه فتحة أو ضمة أو كسرة. توضّح الساعة حركته وسبب اعتباره متحركًا."],
+    ["الساكن (0):", " حرف عليه سكون أو حرف مد. توضّح الساعة سبب اعتباره ساكنًا."]
   ];
-  for (const [strong, rest] of instructionTexts) {
-    const item = node("li", "");
+  for (const [index, [strong, rest]] of instructionTexts.entries()) {
+    const item = node("li", index === 0 ? "prosody-clock-moving" : "prosody-clock-still");
     item.append(node("strong", "", strong), document.createTextNode(rest));
     instructions.append(item);
   }
   guide.append(instructions);
-  const legend = node("div", "prosody-clock-legend");
-  const movingLegend = node("span", "prosody-clock-legend-item");
-  movingLegend.append(node("span", "prosody-clock-legend-dot"), document.createTextNode(" / حرف متحرك"));
-  const stillLegend = node("span", "prosody-clock-legend-item");
-  stillLegend.append(node("span", "prosody-clock-legend-dot is-sak"), document.createTextNode(" 0 حرف ساكن"));
-  legend.append(movingLegend, stillLegend);
-  guide.append(legend);
+  guide.append(node("p", "prosody-clock-guide-outro",
+    "تتبّع الحروف حرفًا حرفًا، وتعرّف على سبب حركة كل حرف أو سكونه، حتى تفهم كيف تنتظم الحروف في التفعيلات."
+  ));
 
   const unitsBox = node("section", "prosody-clock-units");
   unitsBox.append(node("strong", "prosody-clock-units-title", "الوحدات الإيقاعية الست في الميزان"));
@@ -657,11 +685,10 @@ export function mountProsodyClock(root) {
     footCount.textContent = "الحرف " + formatNumber(tick.letterIndex + 1) + " من " +
       formatNumber(tick.footLetterCount) + " • التفعيلة " + formatNumber(tick.footIndex + 1) +
       " من " + formatNumber(tick.meterFootCount);
-    explanation.textContent = tick.state === "متحرك"
-      ? "الحرف (" + tick.letter + ") متحرك ورمزه (/)، وهو المحطة " + formatNumber(tick.letterIndex + 1) +
-        " من تفعيلة (" + tick.footVocalized + ")."
-      : "الحرف (" + tick.letter + ") ساكن ورمزه (0)، وهو المحطة " + formatNumber(tick.letterIndex + 1) +
-        " من تفعيلة (" + tick.footVocalized + ").";
+    const movementReason = getProsodyClockMovementReason(tick.letter, tick.symbol);
+    explanation.textContent = "الحرف (" + tick.letter + ") " + tick.state + "؛ " + movementReason +
+      "، لذلك رمزه (" + tick.symbol + "). وهو المحطة " + formatNumber(tick.letterIndex + 1) +
+      " من تفعيلة (" + tick.footVocalized + ").";
 
     specimenLetter.textContent = tick.letter;
     specimenSymbol.textContent = tick.symbol;

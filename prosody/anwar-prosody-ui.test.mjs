@@ -442,12 +442,12 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(/anwar-shell-2026-12-15-v\d+/.test(worker))
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-clock-inventor-credit-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -502,10 +502,10 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-15-v669"));
+  assert.ok(sw.includes("anwar-shell-2026-12-15-v670"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));
