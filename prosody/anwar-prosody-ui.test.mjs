@@ -18,11 +18,11 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /id="live-ajuz-track"/u);
   assert.match(html, /id="poem-text"/u);
   assert.doesNotMatch(html, /id="live-weight-status"|id="live-meter-select"|live-meter-picker|live-weight-footer/u);
+  assert.ok(html.indexOf('id="poem-text"') < html.indexOf('id="live-sadr-track"'));
   assert.ok(html.indexOf('id="live-sadr-track"') < html.indexOf('id="live-ajuz-track"'));
-  assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="poem-text"'));
-  assert.ok(html.indexOf('id="poem-text"') < html.indexOf('id="analyze-poem"'));
   assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="analyze-poem"'));
-  assert.ok(html.indexOf('id="analyze-poem"') > html.indexOf('id="live-ajuz-track"'));
+  assert.ok(html.indexOf('id="poem-text"') < html.indexOf('id="prosody-clock-home"'));
+  assert.ok(html.indexOf('id="prosody-clock-home"') < html.indexOf('id="prosody-section-grid"'));
   assert.doesNotMatch(html, /id="meter-hint"/u);
   assert.ok(html.indexOf('id="live-ajuz-track"') < html.indexOf('id="analyze-poem"'));
   assert.ok(html.indexOf('id="analyze-poem"') > html.indexOf('id="live-ajuz-track"'));
@@ -38,7 +38,7 @@ test("prosody page uses the Arabic analysis dashboard layout", async () => {
   assert.match(html, /class="prosody-sections" id="prosody-section-grid" aria-label="أقسام ميزان أنوار"/u);
   assert.match(html, /التقطيع ومراجعة الخلل/u);
   assert.doesNotMatch(html, /prosody-icon-tools|prosody-game-launch-grid|data-mode-launch/u);
-  assert.match(html, /اختر مجالا، ثم نشاطا؛ واضغط أي رمز صغير لمعاينته مكبّرا/u);
+  assert.match(html, /id="quiz-title">مساحة العمل المركزة/u);
   assert.match(html, /\.workspace\{grid-template-columns:minmax\(0,1fr\)/u);
   assert.match(html, /\.live-weight-inline \.live-track\{[^}]*width:100%[^}]*height:50px[^}]*min-height:50px[^}]*max-height:50px[^}]*overflow-x:auto[^}]*overflow-y:hidden/u);
   assert.match(html, /\.live-weight-inline \.live-word\{[^}]*flex-wrap:nowrap/u);
@@ -440,7 +440,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1"));
+  assert.ok(prosodyHtml.includes("anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-symbols.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-jigsaw.js") && worker.includes("./prosody/anwar-prosody-matrix.js"));
   assert.ok(worker.includes("./anwar-bird-clicks.js?v=20261209-2"));
@@ -495,10 +495,10 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-15-v665"));
+  assert.ok(sw.includes("anwar-shell-2026-12-15-v666"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3'"));

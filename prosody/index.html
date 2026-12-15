@@ -1290,33 +1290,65 @@
       .prosody-results-content .analysis-grid{grid-template-columns:minmax(0,1fr)}
       .prosody-results-content .status-banner{grid-template-columns:minmax(0,1fr) auto}
     }
-</style>
+
+    /* واجهة ميزان أنوار: جدار أقسام مضغوط بجوار العنوان */
+    .nav-inner{gap:clamp(8px,1vw,14px)}
+    .nav-links{justify-content:flex-start;gap:8px;min-width:0;white-space:normal;flex-wrap:wrap}
+    .nav-links>a{flex:0 0 auto;padding:7px 9px;border:1px solid #e2eae5;border-radius:9px;background:#fbfdfb;font-size:.76rem}
+    #quiz-modes.prosody-game-groups{display:flex!important;flex:1 1 auto;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;min-width:0;max-width:100%;margin:0;padding:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior-x:contain}
+    #quiz-modes .prosody-game-tab{display:inline-flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;width:auto;min-width:0;min-height:36px;padding:7px 10px;border:1px solid #dce7e0;border-radius:9px;background:#fff;color:#456354;font:inherit;font-size:.74rem;font-weight:800;white-space:nowrap}
+    #quiz-modes .prosody-game-tab strong{font-size:.74rem;line-height:1.2}
+    #quiz-modes .prosody-game-tab small{display:none!important}
+    #quiz-modes .prosody-game-tab.is-active{border-color:#b89a51;background:#f8f3e7;color:#70551f;box-shadow:inset 0 0 0 1px #b89a51}
+    .prosody-clock-home{width:100%;min-width:0;margin:0 0 3px;scroll-margin-top:14px}
+    #prosody-clock-home #prosody-clock-game{width:100%;min-width:0}
+    .prosody-sections{gap:8px;margin-top:2px}
+    .prosody-sections-heading{display:flex;align-items:center;justify-content:space-between;gap:9px}
+    .prosody-sections-heading h2{font-size:.9rem}
+    .prosody-sections-heading p{font-size:.72rem}
+    .prosody-section-grid{display:flex;flex-wrap:wrap;gap:7px}
+    .prosody-section-card{flex:1 1 190px;min-height:42px;padding:7px 10px;border-radius:10px}
+    .prosody-section-card-icon{width:27px;height:27px;flex-basis:27px}
+    .prosody-section-card-copy strong{font-size:.78rem}
+    .prosody-section-card-copy small{font-size:.67rem}
+    /* لا تظهر لوحة الألعاب إلا عند دخول المستخدم إلى صفحة نشاط مركزة */
+    .prosody-quiz-panel:not(.is-focused){display:none!important}
+    #prosody-game.is-focused{z-index:12000;grid-template-rows:auto minmax(0,1fr);align-content:start}
+    #prosody-game.is-focused .prosody-quiz-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+    #prosody-game.is-focused .prosody-quiz-header>div{display:block!important;min-width:0}
+    #prosody-game.is-focused .prosody-quiz-header h2{font-size:1.05rem;color:#244b3c}
+    #prosody-game.is-focused .prosody-quiz-header p{margin:3px 0 0;color:#788b80;font-size:.76rem}
+    #prosody-game.is-focused .prosody-quiz-close{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:140px;height:40px;padding:8px 14px;border-radius:10px;font-size:.8rem;white-space:nowrap}
+    #prosody-game.is-focused #quiz-activities{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:10px}
+    #prosody-game.is-focused .prosody-game-activity{flex:0 0 auto;width:auto;min-height:40px}
+    body.prosody-game-focus-open{overflow:hidden!important}
+    @media(max-width:760px){
+      .nav-inner{align-items:center}
+      .nav-links{order:3;width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+      .nav-links::-webkit-scrollbar{display:none}
+      #quiz-modes.prosody-game-groups{flex:0 0 auto}
+      #quiz-modes .prosody-game-tab{min-height:35px;padding:6px 9px;font-size:.7rem}
+    }
+    @media(max-width:480px){
+      .nav-links{gap:5px}
+      .nav-links>a{padding:6px 8px;font-size:.7rem}
+      #quiz-modes .prosody-game-tab{padding:6px 8px;font-size:.68rem}
+      #quiz-modes .prosody-game-tab strong{font-size:.68rem}
+      .prosody-sections-heading p{display:none}
+      .prosody-section-card{flex:1 1 145px}
+    }
+
+  </style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
     <a class="brand" href="../index.html" aria-label="العودة إلى مفكرة أنوار"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M9 27h14M7 8h18M16 4l-2 3h4l-2-3Z"/><path d="m8 9-5 9h10L8 9Zm16 0-5 9h10l-5-9ZM3 18c1 3 9 3 10 0M19 18c1 3 9 3 10 0"/><path d="M16 8h-9m9 0h9"/></svg></span><span>ميزان أنوار للعروض</span></a>
-    <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#top">الوزن المباشر</a><a href="#poem-entry">محلل الأبيات</a><a href="#meter-library">البحور الشعرية</a></nav>
+    <nav class="nav-links" aria-label="التنقل داخل الميزان"><a href="#poem-entry">محرر الأبيات</a><div id="quiz-modes" class="prosody-game-groups" role="group" aria-label="أقسام ميزان أنوار"></div><a href="#prosody-clock-home">الساعة العروضية</a></nav>
   </div></header>
   <main class="workspace">
     <section class="main-column" aria-label="تحليل القصيدة">
       <section class="card input-card" id="poem-entry">
         <div class="input-body">
-
-      <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
-        <div class="hero-content live-weight-panel">
-          <div class="live-weight-lanes">
-            <section id="live-sadr-frame" class="live-weight-half" role="button" tabindex="0" data-prosody-focus-trigger aria-haspopup="dialog" aria-controls="prosody-focus-dialog" aria-label="تكبير عرض الصدر ورموزه" title="اضغط لعرض البيت ورموزه بحجم أكبر">
-              <span class="live-half-label">الصدر</span>
-              <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span></div>
-            </section>
-            <section id="live-ajuz-frame" class="live-weight-half" role="button" tabindex="0" data-prosody-focus-trigger aria-haspopup="dialog" aria-controls="prosody-focus-dialog" aria-label="تكبير عرض العجز ورموزه" title="اضغط لعرض البيت ورموزه بحجم أكبر">
-              <span class="live-half-label">العجز</span>
-              <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">يظهر تقطيع العجز هنا</span></div>
-            </section>
-          </div>
-        </div>
-      </section>
-
 
       <dialog id="prosody-focus-dialog" class="prosody-focus-dialog" aria-labelledby="prosody-focus-title">
         <div class="prosody-focus-shell">
@@ -1342,11 +1374,26 @@
         </div>
       </dialog>
           <textarea id="poem-text" class="poem-input" rows="3" spellcheck="false" autocapitalize="off" wrap="soft" placeholder="اكتب البيت هنا، وافصل الصدر عن العجز بعلامة …"></textarea>
+      <section class="hero live-weight-hero live-weight-inline" aria-label="الوزن المباشر">
+        <div class="hero-content live-weight-panel">
+          <div class="live-weight-lanes">
+            <section id="live-sadr-frame" class="live-weight-half" role="button" tabindex="0" data-prosody-focus-trigger aria-haspopup="dialog" aria-controls="prosody-focus-dialog" aria-label="تكبير عرض الصدر ورموزه" title="اضغط لعرض البيت ورموزه بحجم أكبر">
+              <span class="live-half-label">الصدر</span>
+              <div id="live-sadr-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">تظهر الرموز هنا مع الكتابة</span></div>
+            </section>
+            <section id="live-ajuz-frame" class="live-weight-half" role="button" tabindex="0" data-prosody-focus-trigger aria-haspopup="dialog" aria-controls="prosody-focus-dialog" aria-label="تكبير عرض العجز ورموزه" title="اضغط لعرض البيت ورموزه بحجم أكبر">
+              <span class="live-half-label">العجز</span>
+              <div id="live-ajuz-track" class="live-track" dir="rtl" aria-live="polite"><span class="live-placeholder">يظهر تقطيع العجز هنا</span></div>
+            </section>
+          </div>
+        </div>
+      </section>
         </div>
         <div class="input-actions"><button id="analyze-poem" class="action-button main" type="button">فحص الميزان والكسر</button><button id="scan-poem" class="action-button" type="button">عرض التقطيع الكامل</button></div>
         <hr class="input-divider">
         <div class="auto-row"><label for="auto-detect">تفعيل الفحص التلقائي بعد الكتابة</label><span class="switch"><input id="auto-detect" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></span></div>
       </section>
+      <section id="prosody-clock-home" class="prosody-clock-home" aria-label="ساعة أنوار العروض"></section>
       <section class="prosody-sections" id="prosody-section-grid" aria-label="أقسام ميزان أنوار">
         <div class="prosody-sections-heading"><h2>أقسام الميزان</h2><p>ثلاثة مداخل تجمع الأدوات المتقاربة.</p></div>
         <div class="prosody-section-grid">
@@ -1361,8 +1408,7 @@
         </div>
       </section>
   <section class="card prosody-quiz-panel" id="prosody-game" aria-label="ألعاب العروض">
-    <div class="prosody-quiz-header"><div><h2>ألعاب العروض</h2><p>اختر مجالا، ثم نشاطا؛ واضغط أي رمز صغير لمعاينته مكبّرا.</p></div></div>
-    <div id="quiz-modes" class="prosody-game-groups" role="group" aria-label="مجالات ألعاب العروض"></div>
+    <div class="prosody-quiz-header"><div><h2 id="quiz-title">مساحة العمل المركزة</h2><p id="quiz-subtitle">اختر النشاط المطلوب من داخل القسم.</p></div><button id="quiz-home-button" class="prosody-quiz-close" type="button">العودة إلى الميزان</button></div>
     <div id="quiz-activities" class="prosody-game-activities" role="group" aria-label="أنشطة المجال الحالي"></div>
     <div class="prosody-quiz-stats" aria-live="polite"><div><span>نقاط الإتقان</span><strong id="quiz-points">٠</strong></div><div><span>الدقة</span><strong id="quiz-accuracy">٠٪</strong></div><div><span>الإجابات</span><strong id="quiz-answered">٠ / ٢٦</strong></div></div>
     <div id="quiz-standard" hidden>
@@ -1431,6 +1477,6 @@
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
   <script type="module" src="./anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1"></script>
-  <script type="module" src="./anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1"></script>
+  <script type="module" src="./anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1"></script>
 </body>
 </html>
