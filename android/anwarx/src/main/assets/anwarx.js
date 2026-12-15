@@ -364,7 +364,7 @@
     const richRendered = payload.html && renderRichHtml(payload.html, content);
     if (!richRendered) renderPlainText(payload.text, content);
     readerFontSize = 14;
-    document.documentElement.style.setProperty("--reader-font-size", readerFontSize + "px");
+    $("paperPages").dataset.fontSize = String(readerFontSize);
     readerBookmarks = [];
     $("homePanel").hidden = true;
     $("openFormPanel").hidden = true;
@@ -468,9 +468,9 @@
       heading.dataset.anouarxHeading = String(index + 1);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "contents-item";
+      const level = Number(heading.tagName.slice(1));
+      button.className = "contents-item contents-level-" + level;
       button.textContent = label;
-      button.style.paddingInlineStart = (10 + (Number(heading.tagName.slice(1)) - 1) * 12) + "px";
       button.addEventListener("click", () => {
         heading.scrollIntoView({ behavior: "smooth", block: "start" });
         heading.classList.add("search-result-active");
@@ -606,7 +606,7 @@
 
   function adjustReaderFont(amount) {
     readerFontSize = Math.max(11, Math.min(24, readerFontSize + amount));
-    document.documentElement.style.setProperty("--reader-font-size", readerFontSize + "px");
+    $("paperPages").dataset.fontSize = String(readerFontSize);
     status("حجم خط القراءة: " + readerFontSize + "px.", "info");
   }
 
