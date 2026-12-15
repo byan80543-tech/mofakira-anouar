@@ -1230,7 +1230,35 @@
       font-size:clamp(8px,calc(var(--jigsaw-fit-symbol-size) * .58),.96rem);
       line-height:1;
     }
-  </style>
+  
+    /* Focused full-results view: reuse the live analysis nodes without cloning them. */
+    .prosody-results-dialog{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(1120px,calc(100vw - 34px));height:min(92vh,960px);max-width:none;max-height:none;margin:0;padding:0;border:1px solid #d7e4da;border-radius:20px;background:#f8faf7;color:#28483b;box-shadow:0 20px 70px rgba(12,39,27,.28);outline:none;overflow:hidden}
+    @supports(height:92dvh){.prosody-results-dialog{height:min(92dvh,960px)}}
+    .prosody-results-dialog::backdrop{background:rgba(13,38,28,.60);backdrop-filter:blur(2px)}
+    .prosody-results-shell{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 17px calc(13px + env(safe-area-inset-bottom,0px))}
+    .prosody-results-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;padding:4px 0 13px;border-bottom:1px solid #dfe8df}
+    .prosody-results-heading{min-width:0}
+    .prosody-results-heading h2{margin:0;color:#244b3a;font-size:1.08rem;font-weight:850}
+    .prosody-results-heading p{margin:4px 0 0;color:#7b8b80;font-size:.76rem;line-height:1.6}
+    .prosody-results-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #d9e4da;border-radius:12px;background:#fff;color:#355c49;font:inherit;font-size:1.5rem;line-height:1;cursor:pointer}
+    .prosody-results-close:focus-visible{outline:3px solid rgba(42,132,99,.25);outline-offset:2px}
+    .prosody-results-loading{flex:0 0 auto;margin:12px 0 0;padding:11px 13px;border:1px solid #e5e6d4;border-radius:11px;background:#fffdf4;color:#74643b;font-size:.82rem;line-height:1.7}
+    .prosody-results-loading[hidden]{display:none!important}
+    .prosody-results-content{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;flex:1;min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;padding:14px 2px 6px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+    .prosody-results-content>.analysis-output{display:grid;width:100%;min-width:0;max-width:100%;gap:14px}
+    .prosody-results-content>.analysis-output[hidden]{display:none!important}
+    .prosody-results-content>.side-column{display:grid;width:100%;min-width:0;max-width:100%;grid-column:auto;grid-row:auto;gap:14px}
+    .prosody-results-content .indicators-disclosure{width:100%;box-sizing:border-box}
+    .prosody-results-content #analysis-results,.prosody-results-content .analysis-grid,.prosody-results-content .verse-result{min-width:0;max-width:100%}
+    html.prosody-results-open,html.prosody-results-open body{overflow:hidden!important}
+    @media(max-width:600px){
+      .prosody-results-dialog{inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;transform:none}
+      .prosody-results-shell{padding:calc(10px + env(safe-area-inset-top,0px)) 11px calc(10px + env(safe-area-inset-bottom,0px))}
+      .prosody-results-content{gap:11px;padding-top:11px}
+      .prosody-results-content .analysis-grid{grid-template-columns:minmax(0,1fr)}
+      .prosody-results-content .status-banner{grid-template-columns:minmax(0,1fr) auto}
+    }
+</style>
 </head>
 <body>
   <header class="site-nav" id="top"><div class="nav-inner">
@@ -1322,6 +1350,7 @@
     <div id="meter-library-grid" class="library-grid"></div>
     <p id="meter-voice-status" class="voice-local-note">التسجيلات المضافة تُحفظ على هذا الجهاز فقط. تغيير النبرة يغيّر سرعة الإنشاد قليلًا.</p>
   </section>
+      <div id="analysis-output-home" aria-hidden="true"></div>
       <section id="analysis-output" class="analysis-output" hidden>
       <section id="meter-summary" class="card status-banner neutral" aria-live="polite"><div><div class="status-kicker">نتيجة الميزان العروضي</div><h2 id="meter-summary-title" class="status-title">أدخل بيتا لبدء التحليل</h2><p id="meter-summary-text" class="status-description">سيظهر هنا البحر بعد فحص التفعيلات ومقارنة الصدر والعجز.</p></div><div class="status-count"><strong id="meter-summary-count">—</strong><span>أبيات متوافقة</span></div></section>
       <h2 class="section-label">العروض والتفاعيل</h2>
@@ -1338,7 +1367,8 @@
       
       </section>
     </section>
-    <aside class="side-column" aria-label="تفاصيل مؤشرات الوزن">
+    <div id="analysis-sidebar-home" aria-hidden="true"></div>
+    <aside id="analysis-sidebar" class="side-column" aria-label="تفاصيل مؤشرات الوزن">
       <details class="card indicators-disclosure">
         <summary class="card-heading"><h2><span class="heading-icon" aria-hidden="true">◈</span>مؤشرات الإيقاع والوزن</h2><span class="disclosure-hint">تفاصيل التحليل</span></summary>
         <div class="indicator-list">
@@ -1352,9 +1382,23 @@
     </aside>  </main>
 
 
+  <dialog id="prosody-results-dialog" class="prosody-results-dialog" aria-labelledby="prosody-results-title">
+    <div class="prosody-results-shell">
+      <header class="prosody-results-header">
+        <div class="prosody-results-heading">
+          <h2 id="prosody-results-title">التقطيع والشرح الكامل</h2>
+          <p>نتيجة الميزان وتفاصيل التحليل في مساحة واحدة.</p>
+        </div>
+        <button id="prosody-results-close" class="prosody-results-close" type="button" aria-label="إغلاق نتائج التقطيع" title="إغلاق">×</button>
+      </header>
+      <div id="prosody-results-loading" class="prosody-results-loading" role="status" aria-live="polite" hidden>جارٍ تحليل البيت واستخراج التقطيع والشرح محليا…</div>
+      <div id="prosody-results-content" class="prosody-results-content"></div>
+    </div>
+  </dialog>
+
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261215-basit-default-cadence-1"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261215-full-results-modal-1"></script>
   <script type="module" src="./anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1"></script>
 </body>
 </html>
