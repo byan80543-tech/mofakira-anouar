@@ -461,7 +461,8 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
       hashwChanges: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]
     },
     sourceUrls: [qistas],
-    evidence: "طبعة مكتبة المعارف، تحقيق فخر الدين قباوة، ص76؛ بعد شواهد المربع السالم والمعصوب ينص: «وقد جاء القطف في ضرب المربع»، ثم يورد شاهد «بكيت، وما يرد لك البكاء على الحزين؟». رقم الصفحة مطابق لترقيم المطبوع؛ وتبقى مقابلة صورة الورقة نفسها مطلوبة قبل التفعيل الآلي.",    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
+    evidence: "طبعة مكتبة المعارف، تحقيق فخر الدين قباوة، ص76؛ بعد شواهد المربع السالم والمعصوب ينص: «وقد جاء القطف في ضرب المربع»، ثم يورد شاهد «بكيت، وما يرد لك البكاء على الحزين؟». رقم الصفحة مطابق لترقيم المطبوع؛ وتبقى مقابلة صورة الورقة نفسها مطلوبة قبل التفعيل الآلي.",
+    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
     reviewStatus: "source-attested-contextual-not-enabled",
     runtimeEligible: false
   },
