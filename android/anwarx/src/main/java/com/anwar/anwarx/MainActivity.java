@@ -66,11 +66,15 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().getDecorView().setBackgroundColor(Color.rgb(244, 242, 236));
 
-        if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
-            pendingOpenUri = getIntent().getData();
-        }
         pendingLibraryItemId = validLibraryItemId(
                 getIntent().getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID));
+        if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
+            Uri incoming = getIntent().getData();
+            if (pendingLibraryItemId == null) {
+                pendingLibraryItemId = libraryItemIdFromUri(incoming);
+            }
+            if (pendingLibraryItemId == null) pendingOpenUri = incoming;
+        }
 
         // Do not inflate the document viewer until Android itself has verified
         // the screen pattern, PIN or password. An in-app pattern is never used.
@@ -201,6 +205,9 @@ public final class MainActivity extends Activity {
         setIntent(intent);
         String libraryItemId = validLibraryItemId(
                 intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID));
+        if (libraryItemId == null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            libraryItemId = libraryItemIdFromUri(intent.getData());
+        }
         if (libraryItemId != null) {
             pendingOpenUri = null;
             pendingLibraryItemId = libraryItemId;
@@ -543,6 +550,17 @@ public final class MainActivity extends Activity {
             if (total == 0) throw new IllegalArgumentException("Empty document");
             return output.toByteArray();
         }
+    }
+
+    private static String libraryItemIdFromUri(Uri uri) {
+        if (uri == null
+                || !"anouarx".equalsIgnoreCase(uri.getScheme())
+                || !"open".equalsIgnoreCase(uri.getHost())
+                || uri.getPathSegments() == null
+                || uri.getPathSegments().size() != 1) {
+            return null;
+        }
+        return validLibraryItemId(uri.getPathSegments().get(0));
     }
 
     private static String validLibraryItemId(String value) {
