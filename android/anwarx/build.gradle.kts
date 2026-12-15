@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.application")
+    id("com.android.library")
 }
 
 android {
@@ -7,11 +7,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.anwar.anwarx"
         minSdk = 23
-        targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.0"
     }
 
     compileOptions {
@@ -24,7 +20,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.13.0")
 }
 
-// Use the exact, shared encryption implementation used by web .anwarx files.
+// Use the exact, shared encryption implementation used by web .anouarx files.
 // The source remains canonical at the repository root; this copy is generated
 // into build inputs and is never edited independently.
 val syncAnouarXCrypto = tasks.register<Copy>("syncAnouarXCrypto") {
