@@ -156,7 +156,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v666';
+const CACHE_NAME='anwar-shell-2026-12-15-v667';
 // 2026-12-15: refresh the home-clock prosody shell and focused activity controller.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -173,7 +173,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-quiz.js',
  './prosody/anwar-prosody-quiz.js?v=20261215-home-clock-focused-nav-1',
  './prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1',
- './prosody/anwar-prosody-clock.js?v=20261215-basit-default-cadence-1',
+ './prosody/anwar-prosody-clock.js?v=20261215-clock-inventor-credit-1',
  './prosody/anwar-prosody-change-challenge.js',
  './prosody/anwar-prosody-change-challenge.js?v=20261214-timed-65q-r3',
  './prosody/anwar-prosody-glossary.js',
