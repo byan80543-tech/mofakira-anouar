@@ -167,6 +167,19 @@ test("تسلسل التفعيلات والرموز يبدأ من اليمين و
 });
 
 
+
+test("ساعة أنوار تعرض توقيع ملكية شفافًا مطابقًا لبيان حقوق المفكرة", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
+  assert.match(source, /data-rights-holder", "Anouar Oumlili"/u);
+  assert.match(source, /data-rights-location", "Al Hoceima, Morocco"/u);
+  assert.match(source, /© أنوار أومليلي · الحسيمة، المملكة المغربية/u);
+  assert.match(source, /prosody-clock-watermark/u);
+  assert.match(source, /aria-label", "حقوق ساعة أنوار العروض محفوظة لأنوار أومليلي، الحسيمة، المملكة المغربية"/u);
+  assert.match(source, /\.prosody-clock-watermark\{[^}]*opacity:/u);
+  assert.match(source, /\.prosody-clock-watermark\{[^}]*pointer-events:none/u);
+});
+
 test("الساعة تخفف التحديثات المتكررة ولا تفرض إعادة تخطيط متزامنة عند كل نبضة", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("anwar-prosody-clock.js", import.meta.url), "utf8");
