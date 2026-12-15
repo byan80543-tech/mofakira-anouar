@@ -1,4 +1,4 @@
-/* v661 adds the discreet circular rights seal to the prosody clock and rebuilds the offline shell. */
+/* v662 refines the circular Moroccan ink-stamp seal and refreshes the offline app shell. */
 /* v657 refreshes the focused prosody results dialog and its updated UI module. */
 /* v656 refreshes the offline shell after hiding internal prosody study metadata from game UI. */
 /* v655 refreshes the offline shell for the refined mechanical clock glow and sound removal. */
@@ -156,7 +156,7 @@
 /* v608 adds the device-bound pattern shortcut for portable paper documents. */
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v618 refreshes the offline shell after the final AnouarX collection and verse-layout refinements. */
-const CACHE_NAME='anwar-shell-2026-12-15-v661';
+const CACHE_NAME='anwar-shell-2026-12-15-v662';
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
  './index.html',
