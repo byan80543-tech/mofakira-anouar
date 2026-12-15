@@ -329,7 +329,7 @@ public final class LauncherActivity extends Activity {
 
         new Thread(() -> {
             try {
-                JSONObject result = new AnouarXLibraryStore(this)
+                JSONObject result = AnouarXLibraryStore.getInstance(this)
                         .importDocument(encryptedBytes, fileName);
                 String itemId = result.getString("id");
                 boolean repaired = result.optBoolean("repaired", false);
