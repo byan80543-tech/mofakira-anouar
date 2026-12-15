@@ -1,4 +1,9 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import {
+  getProsodyFootVocalization,
+  getProsodyMeterFootTemplate,
+  splitProsodyFootLetters
+} from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 
 const part = (glyph, symbol) => Object.freeze({ glyph, symbol });
@@ -63,24 +68,23 @@ export function getMatrixMeterChallenges() {
   return METER_CATALOG
     .filter(meter => meter && meter.key && !meter.key.includes("-"))
     .map(meter => {
-      const feet = (meter.feet || []).map((key, index) => {
-        const foot = FOOT_CATALOG[key];
-        return foot ? { id: key + "-" + index, key, name: foot.name, pattern: String(foot.pattern || "") } : null;
-      });
-      const makeHemistich = side => feet.map((foot, index) => {
-        if (!foot) return null;
-        const isBasitEnding = meter.key === "basit"
-          && index === feet.length - 1
-          && foot.key === "failun";
-        return {
-          ...foot,
-          name: isBasitEnding ? "فَعِلُنْ" : foot.name,
-          pattern: isBasitEnding ? "1110" : foot.pattern,
-          rule: isBasitEnding ? "الخبن" : "سالمة",
-          side,
-          position: index
-        };
-      });
+      const template = getProsodyMeterFootTemplate(meter.key);
+      if (!template) throw new Error("قالب المصفوفة غير موجود للبحر: " + meter.key);
+      const feet = template.feet.map((foot, index) => ({
+        id: (foot.variantKey || foot.key) + "-" + index,
+        key: foot.key,
+        variantKey: foot.variantKey || null,
+        name: foot.name,
+        vocalized: foot.vocalized,
+        letters: foot.letters,
+        pattern: String(foot.pattern || ""),
+        rule: foot.rule || "سالمة"
+      }));
+      const makeHemistich = side => feet.map((foot, index) => ({
+        ...foot,
+        side,
+        position: index
+      }));
       return {
         key: meter.key,
         name: meter.name,
@@ -95,29 +99,18 @@ export function getMatrixMeterChallenges() {
       && meter.ajuzFeet.every(foot => foot && /^[01]+$/.test(foot.pattern)));
 }
 
-const FOOT_LETTER_UNITS = Object.freeze({
-  faulun: [["فَ","1"],["عُ","1"],["وْ","0"],["لُ","1"],["نْ","0"]],
-  failun: [["فَ","1"],["ا","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
-  mafailun: [["مَ","1"],["فَ","1"],["ا","0"],["عِ","1"],["يْ","0"],["لُ","1"],["نْ","0"]],
-  mustafilun: [["مُ","1"],["سْ","0"],["تَ","1"],["فْ","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
-  mutafailun: [["مُ","1"],["تَ","1"],["فَ","1"],["ا","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
-  mafaalatun: [["مُ","1"],["فَ","1"],["ا","0"],["عَ","1"],["لَ","1"],["تُ","1"],["نْ","0"]],
-  mafoolatu: [["مَ","1"],["فْ","0"],["عُ","1"],["وْ","0"],["لَ","1"],["ا","0"],["تُ","1"]],
-  failatun: [["فَ","1"],["ا","0"],["عِ","1"],["لَ","1"],["ا","0"],["تُ","1"],["نْ","0"]],
-  mustafeilun: [["مُ","1"],["سْ","0"],["تَ","1"],["فْ","0"],["عِ","1"],["لُ","1"],["نْ","0"]],
-  failatun_mafruq: [["فَ","1"],["ا","0"],["عِ","1"],["لَ","1"],["ا","0"],["تُ","1"],["نْ","0"]]
-});
-
 export function getMatrixFootLetterUnits(foot) {
   if (!foot || !/^[01]+$/.test(String(foot.pattern || ""))) return [];
-  const isBasitKhabnEnding = foot.key === "failun"
-    && foot.name === "فَعِلُنْ"
-    && foot.pattern === "1110";
-  const raw = isBasitKhabnEnding
-    ? [["فَ","1"],["عِ","1"],["لُ","1"],["نْ","0"]]
-    : FOOT_LETTER_UNITS[foot.key];
-  if (!raw || raw.map(unit => unit[1]).join("") !== foot.pattern) return [];
-  return raw.map(([glyph, symbol], index) => Object.freeze({ glyph, symbol, index }));
+  const vocalization = getProsodyFootVocalization(foot.key);
+  const letters = Array.isArray(foot.letters)
+    ? foot.letters
+    : splitProsodyFootLetters(foot.vocalized || vocalization?.vocalized || "");
+  if (!letters.length || letters.length !== String(foot.pattern).length) return [];
+  return letters.map((glyph, index) => Object.freeze({
+    glyph,
+    symbol: foot.pattern[index] === "1" ? "1" : "0",
+    index
+  }));
 }
 
 export function getMatrixMeterLetterGroups(meter) {
