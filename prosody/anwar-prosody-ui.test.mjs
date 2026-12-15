@@ -5,7 +5,6 @@ import { pairHemistichLines } from "./anwar-poem-input.js";
 import { scanHemistich } from "./anwar-prosody-scanner.js";
 import { buildLetterScansion } from "./anwar-prosody-letter-learning.js";
 import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
-import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js";
 // Regression tests cover the consented human-voice playback flow.
 
 const root = new URL("./", import.meta.url);
