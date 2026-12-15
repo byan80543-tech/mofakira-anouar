@@ -19,12 +19,14 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceResponse;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -110,6 +112,29 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
+    /**
+     * Only the exact HTTPS app-asset origin is trusted by this WebView.
+     * User-info, alternate hosts and non-default ports are intentionally rejected.
+     */
+    private static boolean isTrustedAssetUrl(Uri url) {
+        return url != null
+                && "https".equalsIgnoreCase(url.getScheme())
+                && "appassets.androidplatform.net".equalsIgnoreCase(url.getHost())
+                && (url.getPort() == -1 || url.getPort() == 443)
+                && url.getUserInfo() == null;
+    }
+
+    private static WebResourceResponse blockedResourceResponse(int statusCode, String reason) {
+        return new WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                statusCode,
+                reason,
+                java.util.Collections.emptyMap(),
+                new ByteArrayInputStream(new byte[0])
+        );
+    }
+
     private void initializeDocumentViewer() {
         if (!deviceAuthenticated || webView != null || isFinishing()) return;
 
@@ -129,15 +154,22 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new AnouarXBridge(), "AnouarXBridge");
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(
+            public WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                Uri url = request.getUrl();
+                if (!isTrustedAssetUrl(url)) {
+                    return blockedResourceResponse(403, "Forbidden");
+                }
+
+                WebResourceResponse localResponse = assetLoader.shouldInterceptRequest(url);
+                return localResponse != null
+                        ? localResponse
+                        : blockedResourceResponse(404, "Not Found");
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !("https".equals(request.getUrl().getScheme())
-                        && "appassets.androidplatform.net".equals(request.getUrl().getHost()));
+                return !isTrustedAssetUrl(request.getUrl());
             }
 
             @Override
