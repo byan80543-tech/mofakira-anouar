@@ -1,4 +1,5 @@
 import { METER_CATALOG, FOOT_CATALOG } from "./anwar-prosody-scanner.js";
+import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale";
 import { METER_CADENCE_MATRIX } from "./meters/index.js";
 
@@ -93,7 +94,6 @@ function getJigsawSourceForms(meter) {
 }
 
 function formatJigsawCadenceName(meterKey, output) {
-  if (meterKey === "basit" && normalizeFootName(output) === normalizeFootName("فَعِلُن")) return "فَعِلُنْ";
   if (meterKey === "munsarih" && normalizeFootName(output) === normalizeFootName("مستعلن")) return "مُسْتَعْلُنْ";
   if (meterKey === "muqtadib" && normalizeFootName(output) === normalizeFootName("مفتعلن")) return "مُفْتَعِلُنْ";
   return output;
@@ -110,12 +110,23 @@ function resolveJigsawEnding(meter, baseFoot, side) {
     throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
   }
 
-  const pattern = preferredRule
-    ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
-    : baseFoot.pattern;
-  const name = preferredRule
-    ? formatJigsawCadenceName(meter.key, cadence.output)
-    : baseFoot.name;
+  const sharedFinalFoot = getProsodyMeterFootTemplate(meter.key)?.feet.at(-1);
+  const useDeclaredDefault = Boolean(
+    meter.defaultFinalRule
+    && cadence.rule === meter.defaultFinalRule
+    && sharedFinalFoot?.rule === cadence.rule
+    && normalizeFootName(sharedFinalFoot.name) === normalizeFootName(cadence.output)
+  );
+  const pattern = useDeclaredDefault
+    ? sharedFinalFoot.pattern
+    : preferredRule
+      ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
+      : baseFoot.pattern;
+  const name = useDeclaredDefault
+    ? sharedFinalFoot.name
+    : preferredRule
+      ? formatJigsawCadenceName(meter.key, cadence.output)
+      : baseFoot.name;
   if (!name || !/^[01]+$/u.test(pattern || "")
       || normalizeFootName(name) !== normalizeFootName(cadence.output)) {
     throw new Error("تعذر اشتقاق نهاية عروضية صحيحة من مصدر البحر: " + meter.key + " / " + side);
@@ -124,6 +135,7 @@ function resolveJigsawEnding(meter, baseFoot, side) {
   return Object.freeze({
     name,
     pattern,
+    variantKey: useDeclaredDefault ? sharedFinalFoot.variantKey || null : null,
     cadenceRule: cadence.rule || "سالمة",
     sourceStatus: cadence.status || source.sourceStatus || "source-attested",
     sourceEvidenceIds: Object.freeze([...source.evidenceIds])
@@ -153,30 +165,20 @@ function assertJigsawLevelSource(level, meter) {
       let expectedName = baseFoot.name;
       let expectedPattern = baseFoot.pattern;
       let expectedRule = "سالمة";
+      let expectedVariantKey = null;
 
       if (index === meter.feet.length - 1) {
-        const preferredRule = JIGSAW_ENDING_RULES[meter.key]?.[side];
-        const cadenceEntries = forms.flatMap(item => item[side] || []);
-        const cadence = preferredRule
-          ? cadenceEntries.find(item => item.rule === preferredRule)
-          : cadenceEntries.find(item =>
-            normalizeFootName(item.output) === normalizeFootName(baseFoot.name)
-          );
-        if (!cadence) {
-          throw new Error("لا توجد نهاية مرخصة للشطر في مصفوفة البحر: " + meter.key + " / " + side);
-        }
-        expectedRule = cadence.rule || "سالمة";
-        expectedName = preferredRule
-          ? formatJigsawCadenceName(meter.key, cadence.output)
-          : baseFoot.name;
-        expectedPattern = preferredRule
-          ? deriveJigsawEndingPattern(baseFoot.pattern, cadence.rule)
-          : baseFoot.pattern;
+        const expectedEnding = resolveJigsawEnding(meter, baseFoot, side);
+        expectedRule = expectedEnding.cadenceRule;
+        expectedName = expectedEnding.name;
+        expectedPattern = expectedEnding.pattern;
+        expectedVariantKey = expectedEnding.variantKey || null;
       }
 
       if (normalizeFootName(foot.name) !== normalizeFootName(expectedName)
           || foot.pattern !== expectedPattern
           || foot.cadenceRule !== expectedRule
+          || (index === meter.feet.length - 1 && (foot.variantKey || null) !== expectedVariantKey)
           || !/^[01]+$/u.test(foot.pattern || "")) {
         throw new Error("فشل فحص اسم التفعيلة أو تقطيعها أو قاعدتها في بحر " + meter.key + " (" + side + "، الموضع " + (index + 1) + ").");
       }
