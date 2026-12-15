@@ -73,6 +73,39 @@ assert.equal(JSON.parse(nativePortMessages[0]).type, 'ANWAR_WEB_BRIDGE_READY',
 assert.equal(fakeWindow.AnwarAdhanBridge.postMessage({ type: 'TEST' }), true,
   'the page can send a bounded message through the verified port');
 assert.equal(JSON.parse(nativePortMessages[1]).type, 'TEST');
+
+const encryptedDocumentSample = 'A'.repeat(125_000);
+assert.equal(fakeWindow.AnwarAdhanBridge.postMessage({
+  type: 'ANOUARX_IMPORT',
+  version: 1,
+  requestId: 'test-request-1',
+  fileName: 'AnouarX-test.anouarx',
+  document: encryptedDocumentSample
+}), true, 'large encrypted AnouarX documents are accepted for ordered chunk transport');
+const transferMessages = nativePortMessages.slice(2).map(value => JSON.parse(value));
+assert.equal(transferMessages[0].type, 'ANOUARX_IMPORT_BEGIN');
+assert.equal(transferMessages[0].totalLength, encryptedDocumentSample.length);
+assert.equal(transferMessages[0].totalChunks, 3);
+assert.deepEqual(transferMessages.slice(1, 4).map(item => item.type),
+  ['ANOUARX_IMPORT_CHUNK', 'ANOUARX_IMPORT_CHUNK', 'ANOUARX_IMPORT_CHUNK']);
+assert.deepEqual(transferMessages.slice(1, 4).map(item => item.index), [0, 1, 2]);
+assert.equal(transferMessages.slice(1, 4).map(item => item.data).join(''), encryptedDocumentSample);
+assert.equal(transferMessages[4].type, 'ANOUARX_IMPORT_END');
+assert.equal(transferMessages[4].requestId, 'test-request-1');
+assert.equal(transferMessages.slice(2).some(item => JSON.stringify(item).length > 150000), false,
+  'no individual native TWA message exceeds the IPC payload limit');
+
+fakePort.onmessage({ data: JSON.stringify({
+  type: 'ANOUARX_IMPORT_RESULT',
+  requestId: 'test-request-1',
+  state: 'success',
+  message: 'وصل',
+  itemId: '12345678-1234-1234-1234-123456789abc'
+}) });
+const anouarXResultEvent = bridgeEvents.find(event => event.type === 'anouarx-library-import-result');
+assert.ok(anouarXResultEvent, 'native TWA import results reach the AnouarX exporter');
+assert.equal(anouarXResultEvent.detail.itemId, '12345678-1234-1234-1234-123456789abc');
+
 fakePort.onmessage({ data: JSON.stringify({ type: 'ANWAR_ADHAN_STATUS', message: 'تم', state: 'success' }) });
 assert.ok(bridgeEvents.some(event => event.type === 'anwar-native-adhan-status'),
   'native status updates are dispatched from the established MessagePort');
@@ -87,6 +120,13 @@ assert.match(bridge, /event\.ports\s*&&\s*event\.ports\[0\]/,
   'the bridge accepts the browser-provided transferable MessagePort');
 assert.match(bridge, /nativePort\.postMessage\(payload\)/,
   'the web-to-Android channel sends the bounded native payload');
+assert.match(bridge, /MAX_ANOUARX_DOCUMENT_CHARS/);
+assert.match(bridge, /ANOUARX_CHUNK_CHARS = 60000/);
+assert.match(bridge, /ANOUARX_IMPORT_BEGIN/);
+assert.match(bridge, /ANOUARX_IMPORT_CHUNK/);
+assert.match(bridge, /ANOUARX_IMPORT_END/);
+assert.match(bridge, /anouarx-library-import-result/);
+
 assert.doesNotMatch(bridge, /addJavascriptInterface|window\.Android/,
   'the TWA bridge does not depend on an unsafe WebView JavaScript interface');
 
@@ -147,6 +187,13 @@ assert.match(launcher, /ACTIVE_SESSION = session/,
   'the active CustomTabsSession is retained for native responses');
 assert.match(launcher, /ANWAR_ADHAN_SETTINGS/,
   'the native launcher accepts only the typed adhan command');
+assert.match(launcher, /ANOUARX_IMPORT_BEGIN/);
+assert.match(launcher, /ANOUARX_IMPORT_CHUNK/);
+assert.match(launcher, /ANOUARX_IMPORT_END/);
+assert.match(launcher, /new AnouarXLibraryStore\(this\)/);
+assert.match(launcher, /MAX_ANOUARX_TRANSFER_CHUNKS = 220/);
+assert.match(launcher, /application/vnd\.anouarx/);
+
 assert.match(store, /AndroidKeyStore/);
 assert.match(store, /AES\/GCM\/NoPadding/,
   'native prayer settings are encrypted with authenticated AES-GCM');
@@ -188,6 +235,12 @@ assert.match(overlay, /TRUSTED_WEB_ACTIVITY_SERVICE/);
 assert.match(overlay, /NotificationPermissionRequestActivity/);
 assert.match(overlay, /TWA notification delegation intent filter is missing/);
 assert.match(overlay, /androidx\.browser:browser:1\.8\.0/);
+assert.match(overlay, /androidx\.webkit:webkit:1\.13\.0/);
+assert.match(overlay, /android/anwarx\/src\/main\/java\/com\/anwar\/anwarx/);
+assert.match(overlay, /AnouarXLibraryStore\.java/);
+assert.match(overlay, /com\.anwar\.anwarx\.MainActivity/);
+assert.match(overlay, /anouarx:\/\/open/);
+
 assert.match(overlay, /1_229_032/);
 assert.match(buildPages, /common\.use_as_origin/,
   'the sanitized Pages build requires the native messaging relationship');
