@@ -722,6 +722,7 @@ function renderScansion(container, analysis, matched, criticalReview, side) {
 
   const symbolLine = createProsodySymbolRow(symbols, "scansion", { errorIndexes });
   symbolLine.dir = "rtl";
+  symbolLine.style.setProperty("--prosody-symbol-count", String(symbolLine.childElementCount || 1));
   container.append(symbolLine);
 
   if (confirmedBreak && brokenWordIndexes.size) {
