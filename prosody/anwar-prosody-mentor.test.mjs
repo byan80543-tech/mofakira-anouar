@@ -253,7 +253,11 @@ test("Qistas study notes retain source disputes and position-sensitive restricti
   assert.equal(byId.get("qistas-mudari-majzu-muraqaba-and-kaf").scope.allowedPosition, "العروض فقط في فاع لاتن");
   assert.deepEqual(byId.get("qistas-munsarih-buildings-and-khabl-position").scope.prohibitedPositions, ["العروض", "الضرب"]);
   assert.equal(byId.get("qistas-basit-forms").scope.unresolvedHeading, "موضع فقرة المربع في التفريغ قبل تفصيل البسيط يحتاج إلى مقابلة الصورة");
-  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  const wafirSquare = byId.get("qistas-wafir-hashw-and-endings");
+  assert.equal(wafirSquare.reviewStatus, "source-attested-contextual-not-enabled");
+  assert.equal(wafirSquare.locator.page, 76);
+  assert.ok(entries.filter(entry => entry.id !== "qistas-wafir-hashw-and-endings")
+    .every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
 });
 
 test("the seven approved books retain the user's supplied reading and PDF entry points", () => {
