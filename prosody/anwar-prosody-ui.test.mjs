@@ -389,7 +389,7 @@ test("the jigsaw is mounted lazily inside the game museum and remains separate f
   assert.ok(ui.includes('import { buildLetterScansion } from "./anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"'));
   assert.doesNotMatch(ui, /mountProsodyJigsaw|anwar-prosody-jigsaw/u);
   assert.ok(game.includes("anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1"));
-  assert.ok(game.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
+  assert.ok(game.includes("anwar-prosody-matrix.js?v=20261215-smart-letter-matrix"));
   assert.match(game, /function renderJigsaw\(\)/u);
   assert.match(game, /mountProsodyJigsaw\(root\)/u);
   assert.match(game, /if\(kind==="jigsaw"\) renderJigsaw\(\)/u);
@@ -495,7 +495,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-results-symbol-autofit-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-15-v658"));
+  assert.ok(sw.includes("anwar-shell-2026-12-15-v660"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-basit-default-cadence-1'"));
@@ -555,7 +555,7 @@ test("مصفوفة التقطيع تعرض لوحة أبجدية مدمجة وإ
   assert.ok(matrix.includes("لوحة الحروف العربية"));
   assert.ok(matrix.includes("إدخال متتابع"));
   assert.ok(matrix.includes("تحديد دفعة"));
-  assert.ok(quiz.includes("anwar-prosody-matrix.js?v=20261211-shadda-scope-allah"));
+  assert.ok(quiz.includes("anwar-prosody-matrix.js?v=20261215-smart-letter-matrix"));
   assert.ok(!matrix.includes("matrixMeterPiece"));
   assert.match(matrix, /previousScroll\.atBottom\s*\?\s*nextStage\.scrollHeight/u);
   assert.match(matrix, /render\(\{ scrollToKeyboard: true \}\)/u);

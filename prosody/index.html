@@ -311,6 +311,12 @@
     .matrix-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .matrix-stage-tabs,.matrix-mode-tabs{display:flex;align-items:center;gap:5px}
     .matrix-tab,.matrix-mode{border:1px solid #dce8e0;border-radius:10px;background:#fff;color:#547060;padding:8px 12px;font-size:.78rem;font-weight:800;min-height:36px}
+    .matrix-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+    .matrix-tab-icon{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:7px;background:#edf5ef;color:currentColor}
+    .matrix-tab-icon svg{display:block;width:22px;height:19px}
+    .matrix-tab.is-active .matrix-tab-icon{background:rgba(255,255,255,.13);color:#fff}
+    .matrix-tab:focus-visible,.matrix-meter-letter-key:focus-visible,.matrix-meter-special-key:focus-visible,.matrix-meter-mark-key:focus-visible{outline:3px solid rgba(184,149,76,.38);outline-offset:2px}
+    .matrix-meter-letter-key:disabled,.matrix-meter-special-key:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(1)}
     .matrix-tab.is-active,.matrix-mode.is-active{background:#104f40;border-color:#104f40;color:#fff;box-shadow:0 3px 10px rgba(15,79,63,.12)}
     .matrix-restart{width:36px;height:36px;border:1px solid #dce8e0;border-radius:50%;background:#fff;color:#547060;font-size:1.1rem}
     .matrix-content{height:100%;min-height:0;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr);align-content:stretch;gap:12px}
