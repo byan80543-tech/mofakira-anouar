@@ -53,7 +53,7 @@ assert.match(activity, /EXTRA_OPEN_LIBRARY_ITEM_ID/);
 assert.match(activity, /pendingLibraryItemId != null/);
 assert.match(legacyWebActivity, /"AnouarDocumentBridge"/);
 assert.match(legacyWebActivity, /handleAnouarXDocumentMessage/);
-assert.match(legacyWebActivity, /AnouarXLibraryStore\(this\)/);
+assert.match(legacyWebActivity, /AnouarXLibraryStore\.getInstance\(this\)/);
 assert.match(legacyWebActivity, /AnouarXReaderActivity::class\.java/);
 assert.match(legacyWebActivity, /EXTRA_OPEN_LIBRARY_ITEM_ID/);
 assert.match(notebookExport, /AnouarDocumentBridge/);
@@ -81,6 +81,8 @@ assert.match(libraryStore, /MAX_ITEMS/);
 assert.match(libraryStore, /sha256\(bytes\)/);
 assert.match(libraryStore, /replaceItem\(id, previous\)/);
 assert.match(libraryStore, /getFilesDir/);
+assert.match(libraryStore, /private static volatile AnouarXLibraryStore sharedInstance/);
+assert.match(libraryStore, /public static AnouarXLibraryStore getInstance\(Context context\)/);
 assert.match(libraryStore, /public final class AnouarXLibraryStore/);
 assert.match(libraryStore, /public synchronized JSONObject importDocument/);
 assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/,
