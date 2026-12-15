@@ -75,6 +75,7 @@
   let pendingWrapper = null;
   let pendingFileName = "";
   let currentDocumentTitle = "";
+  let pendingLibraryItemId = "";
   let readerFontSize = 14;
   let readerBookmarks = [];
   let bookmarkSerial = 0;
@@ -122,6 +123,10 @@
     $("bookmarksList").replaceChildren();
     readerBookmarks = [];
     currentDocumentTitle = "";
+    pendingLibraryItemId = "";
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.clearCurrentItem === "function") {
+      window.AnouarXLibrary.clearCurrentItem();
+    }
     $("documentPanel").hidden = true;
   }
 
@@ -175,10 +180,16 @@
     return wrapper;
   }
 
-  function receiveImportedFile(base64, sourceName) {
+  function receiveImportedFile(base64, sourceName, libraryId) {
     try {
       clearOpenedDocument();
       clearOpenForm();
+      pendingLibraryItemId = typeof libraryId === "string" && /^[a-f0-9-]{36}$/i.test(libraryId)
+        ? libraryId
+        : "";
+      if (window.AnouarXLibrary && typeof window.AnouarXLibrary.setCurrentItem === "function") {
+        window.AnouarXLibrary.setCurrentItem(pendingLibraryItemId);
+      }
       const wrapper = validateWrapper(JSON.parse(decodeBase64Utf8(base64)));
       pendingWrapper = wrapper;
       const safeSourceName = String(sourceName || "")
@@ -719,6 +730,10 @@
       const result = await window.AnwarVaultCrypto.decryptEnvelope(password, pendingWrapper.envelope);
       const payload = validatePayload(JSON.parse(result.plaintext));
       renderDocument(payload);
+      if (pendingLibraryItemId && window.AnouarXLibrary
+          && typeof window.AnouarXLibrary.documentOpened === "function") {
+        window.AnouarXLibrary.documentOpened(payload);
+      }
       $("openPassword").value = "";
       pendingWrapper = null;
       status("فُتحت الوثيقة. يمكنك قراءتها أو طباعتها أو حفظها بصيغة PDF.", "success");
@@ -748,6 +763,16 @@
       status("اختر الطباعة أو «حفظ بصيغة PDF» من نافذة Android.", "info");
     } else {
       window.print();
+    }
+  }
+
+  function receiveLibraryDocument(id, base64, sourceName) {
+    receiveImportedFile(base64, sourceName, id);
+  }
+
+  function libraryChanged() {
+    if (window.AnouarXLibrary && typeof window.AnouarXLibrary.refresh === "function") {
+      window.AnouarXLibrary.refresh();
     }
   }
 
@@ -788,6 +813,8 @@
 
   window.AnouarX = Object.freeze({
     receiveImportedFile,
+    receiveLibraryDocument,
+    libraryChanged,
     nativeStatus,
     clearSensitiveOnBackground
   });
