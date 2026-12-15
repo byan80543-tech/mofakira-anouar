@@ -299,6 +299,7 @@ test("آ تبنى صوتيا من همزة مفتوحة وألف مد ساكنة
 });
 
 test("المد الطويل مرتبط بحركة الحرف السابق ولا يقبل في أي سياق", () => {
+  assert.equal(isMatrixMaddContextValid("آ", ""), true);
   assert.equal(isMatrixMaddContextValid("ا", "بَ"), true);
   assert.equal(isMatrixMaddContextValid("و", "بُ"), true);
   assert.equal(isMatrixMaddContextValid("ي", "بِ"), true);
