@@ -16,6 +16,7 @@ on:
       - "vendor/**"
       - "workers/**"
       - "functions/**"
+      - "prosody/**"
       - "prayer-times.js"
       - "official-adhkar.js"
       - "scripts/generate-native-adhkar-catalog.mjs"
@@ -46,6 +47,7 @@ on:
       - "vendor/**"
       - "workers/**"
       - "functions/**"
+      - "prosody/**"
       - ".github/workflows/build-anwar-android.yml"
       - "prayer-times.js"
       - "official-adhkar.js"
@@ -113,7 +115,9 @@ jobs:
         run: node scripts/test-native-gateway.mjs
       - name: Validate fully native audio and retired dedicated WebView shell
         run: node scripts/test-native-web-audio.mjs
-      - name: Validate one-piece packaged original web application shell
+      - name: Build the canonical Cloudflare Pages application artifact and sync Android assets
+        run: gradle -p android :app:syncAnwarWebAssets
+      - name: Verify byte-for-byte parity between Cloudflare and Android web assets
         run: node scripts/test-android-unified-web-shell.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
