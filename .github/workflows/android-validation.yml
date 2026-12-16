@@ -31,6 +31,8 @@ on:
       - "scripts/test-native-pdf-library-reader.mjs"
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "official-adhkar.js"
+      - "scripts/build-cloudflare-pages.sh"
+      - "scripts/test-android-unified-web-shell.mjs"
       - ".github/workflows/android-validation.yml"
 permissions:
   contents: read
