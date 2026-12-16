@@ -6,12 +6,12 @@
     "privacy_profile_url": "https://mofakira-anouar.pages.dev/privacy-security.html",
     "machine_readable_profile_url": "https://mofakira-anouar.pages.dev/privacy-security.json",
     "source_repository": "https://github.com/byan80543-tech/mofakira-anouar",
-    "reviewed_application_source_revision": "f7b3f14972553bdfbc09ab22d5577598a42aa6cf",
-    "live_production_test_revision": "e6309fd85df9b36473f5e93220aa1aeaf059ecea"
+    "reviewed_application_source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
+    "live_production_test_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e"
   },
   "review": {
     "date": "2026-12-16",
-    "method": "static source/configuration review of the 16 December 2026 main revision; CI, CodeQL and deployment-boundary checks; live Chromium input-bypass and XSS checks; live production perimeter and API gateway smoke verification on the 16 December production revision",
+    "method": "static source/configuration review and CI/CodeQL on main; live Chromium input-bypass and keyboard/paste XSS checks; production HTTP header, CSP, PWA exposure and Cloudflare API Gateway smoke verification after the security hardening merge",
     "scope": [
       "web app source",
       "local vault cryptography",
@@ -22,13 +22,13 @@
       "external resource allowlists",
       "Tasbih voice recognition path"
     ],
-    "status": "source_review_and_live_production_smoke_passed_with_documented_scope_limits",
+    "status": "post_merge_production_security_verification_passed_with_documented_scope_limits",
     "numeric_privacy_score": null,
     "certification_claimed": false,
     "independent_penetration_test": false,
     "live_mobile_browser_test_completed": false,
     "live_http_response_headers_verified": true,
-    "limitations": "The 27 November 2026 web-browser matrix is historical evidence: 70 representative attack cases across 15 editable fields (1,050 attempts), 26/26 suspicious keyboard/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed. On 16 December 2026, the deployed production revision e6309fd85df9b36473f5e93220aa1aeaf059ecea passed the live input-bypass matrix, the real keyboard/paste XSS smoke, 45/45 perimeter probes, and 12/12 focused API gateway checks. These are bounded automated checks, not proof that all SQLi, SSRF, command-injection or BOLA/IDOR cases are impossible and not an independent penetration test. No physical mobile-device test or independent certified penetration test has been completed.",
+    "limitations": "The 27 November 2026 results remain historical evidence: 70 representative cases across 15 editable fields (1,050 field injections), 26/26 suspicious keyboard/paste attempts blocked, zero XSS canary executions, and 41/41 perimeter checks passed. The latest post-merge production verification on 16 December 2026 (source revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e) passed a live input-bypass matrix across 16 fields, 64 rule families, 121 attack cases and 1,936 attempts; the real keyboard/paste XSS smoke; 45/45 perimeter probes; and 13/13 focused API gateway checks, including the packaged Android WebView origin GET and OPTIONS preflight. These are bounded automated checks, not proof that all SQLi, SSRF, command-injection or BOLA/IDOR cases are impossible and not an independent penetration test. No physical mobile-device test or independent certified penetration test has been completed.",
     "owner_reported_manual_xss_test": {
       "target": "https://mofakira-anouar.pages.dev/mofakira-anouar/",
       "reported_date": "2026-11-27",
@@ -160,13 +160,20 @@
       "result": "PASS",
       "latest_verification": {
         "date": "2026-12-16",
-        "source_revision": "e6309fd85df9b36473f5e93220aa1aeaf059ecea",
+        "workflow_run_id": 49701842435,
+        "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+        "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
         "passed": 45,
         "failed": 0,
-        "api_gateway_origin": "https://anwar-api-gateway.byan80543.workers.dev"
+        "api_gateway_origin": "https://anwar-api-gateway.byan80543.workers.dev",
+        "api_gateway_checks": 13,
+        "api_gateway_checks_passed": 13,
+        "android_appassets_origin": "https://appassets.androidplatform.net",
+        "android_origin_get_status": 200,
+        "android_origin_options_status": 204
       }
     },
-    "public_profile_alignment_updated": "2026-11-30",
+    "public_profile_alignment_updated": "2026-12-16",
     "live_test_summary": {
       "editable_text_fields": 15,
       "representative_attack_cases": 70,
@@ -247,17 +254,58 @@
     },
     "latest_production_verification": {
       "date": "2026-12-16",
-      "workflow_run_id": 49681117022,
-      "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49681117022",
-      "source_revision": "e6309fd85df9b36473f5e93220aa1aeaf059ecea",
+      "workflow_run_id": 49701842435,
+      "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+      "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
       "live_input_bypass_matrix": "PASS",
+      "editable_fields": 16,
+      "rule_families": 64,
+      "advisory_cases": 53,
+      "attack_cases": 121,
+      "invisible_cases": 4,
+      "total_attempts": 1936,
       "live_keyboard_paste_xss_smoke": "PASS",
+      "xss_canary_executions": 0,
       "perimeter_checks": 45,
       "perimeter_checks_passed": 45,
-      "api_gateway_checks": 12,
-      "api_gateway_checks_passed": 12,
+      "api_gateway_checks": 13,
+      "api_gateway_checks_passed": 13,
+      "android_appassets_origin": "https://appassets.androidplatform.net",
+      "android_reciter_get_status": 200,
+      "android_reciter_records": 246,
+      "android_options_preflight_status": 204,
+      "android_preflight_methods": "GET, OPTIONS",
       "independent_penetration_test": false,
       "physical_mobile_browser_test": false
+    },
+    "latest_live_all_field_attack_matrix": {
+      "date": "2026-12-16",
+      "workflow_run_id": 49701842435,
+      "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+      "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
+      "editable_fields": 16,
+      "rule_families": 64,
+      "advisory_cases": 53,
+      "attack_cases": 121,
+      "invisible_cases": 4,
+      "total_attempts": 1936,
+      "result": "PASS",
+      "xss_canary_executions": 0,
+      "test_only_client_shield_bypass": true,
+      "scope_limit": "The test bypasses the client shield only in an isolated temporary test page to validate downstream DOM protections; the deployed visitor browser and scripts are not modified. The real keyboard/paste XSS smoke is run separately."
+    },
+    "latest_live_editor_xss_smoke_test": {
+      "date": "2026-12-16",
+      "workflow_run_id": 49701842435,
+      "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+      "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
+      "methods": [
+        "typing",
+        "paste"
+      ],
+      "result": "PASS",
+      "xss_canary_executions": 0,
+      "benign_arabic_input_accepted": true
     }
   },
   "local_data_protection": {
@@ -372,13 +420,13 @@
     "service_worker_caches_remote_audio_or_api_responses": false,
     "third_party_processing_outside_app_control": true,
     "blanket_no_analytics_or_no_tracking_claim": false,
-    "api_gateway_live_status": "production-connected; live smoke 12/12 on 2026-12-16 for the Pages origin; private notebook notes and encrypted vault content are not sent to this Worker",
+    "api_gateway_live_status": "production-connected; live smoke 13/13 on 2026-12-16 including the packaged Android WebView origin GET/OPTIONS contract. The private notebook notes, vault plaintext and keys are not sent to this Worker.",
     "prosody_model_provider": [
       "huggingface.co"
     ],
     "android_webview_api_origin_configured_in_release_source": true,
     "android_webview_api_origin": "https://appassets.androidplatform.net",
-    "android_webview_origin_verification": "the Worker deployment workflow requires a same-commit live CORS smoke test before the post-deployment security run"
+    "android_webview_origin_verification": "The production security workflow probes the live Worker from https://appassets.androidplatform.net, requiring a successful GET, exact Access-Control-Allow-Origin, Vary: Origin, and an OPTIONS preflight allowing GET before the full live security matrix runs."
   },
   "public_evidence": {
     "security_policy": "https://github.com/byan80543-tech/mofakira-anouar/blob/main/SECURITY.md",
@@ -387,5 +435,97 @@
     "test_plan": "https://github.com/byan80543-tech/mofakira-anouar/blob/main/TEST-PLAN.md",
     "architecture": "https://github.com/byan80543-tech/mofakira-anouar/blob/main/ARCHITECTURE.md",
     "asset_register": "https://github.com/byan80543-tech/mofakira-anouar/blob/main/ASSET-REGISTER.md"
+  },
+  "live_test_summary": {
+    "editable_text_fields": 16,
+    "attack_rule_families": 64,
+    "semantic_advisory_cases": 53,
+    "representative_attack_cases": 121,
+    "field_injection_attempts": 1936,
+    "invisible_payload_cases": 4,
+    "successful_xss_canaries": 0,
+    "live_perimeter_checks": 45,
+    "live_perimeter_checks_passed": 45,
+    "live_api_gateway_checks": 13,
+    "live_api_gateway_checks_passed": 13
+  },
+  "latest_live_api_gateway_smoke": {
+    "date": "2026-12-16",
+    "target": "https://mofakira-anouar.pages.dev/mofakira-anouar/",
+    "gateway": "https://anwar-api-gateway.byan80543.workers.dev",
+    "workflow_run_id": 49701842435,
+    "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+    "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
+    "checks": 13,
+    "passed": 13,
+    "failed": 0,
+    "android_origin": "https://appassets.androidplatform.net",
+    "android_reciter_get_status": 200,
+    "android_reciter_records": 246,
+    "android_preflight_status": 204,
+    "android_preflight_methods": "GET, OPTIONS",
+    "result": "PASS",
+    "cases": [
+      {
+        "id": "reciter-catalog",
+        "status": 200,
+        "records": 246
+      },
+      {
+        "id": "native-android-appassets-origin",
+        "status": 200,
+        "records": 246
+      },
+      {
+        "id": "radio-catalog",
+        "status": 200,
+        "stations": 177
+      },
+      {
+        "id": "public-adhkar-read",
+        "status": 200,
+        "initialized": false,
+        "entries": 0
+      },
+      {
+        "id": "admin-read-requires-owner-session",
+        "status": 401
+      },
+      {
+        "id": "admin-write-requires-owner-session",
+        "status": 401
+      },
+      {
+        "id": "trusted-admin-preflight-is-scoped",
+        "status": 204,
+        "methods": "GET, POST, PUT, OPTIONS"
+      },
+      {
+        "id": "untrusted-origin-is-denied",
+        "status": 403
+      },
+      {
+        "id": "unknown-route-is-denied",
+        "status": 404
+      },
+      {
+        "id": "method-substitution-is-denied",
+        "status": 405,
+        "allow": "GET, OPTIONS"
+      },
+      {
+        "id": "client-supplied-upstream-url-is-denied",
+        "status": 400
+      },
+      {
+        "id": "invalid-country-is-denied",
+        "status": 400
+      },
+      {
+        "id": "path-traversal-slug-is-denied",
+        "status": 400
+      }
+    ],
+    "scope_limit": "Focused live endpoint smoke coverage, not an independent penetration test or comprehensive proof against all backend attack classes."
   }
 }
