@@ -33,7 +33,7 @@ while IFS= read -r -d '' file; do
       copied_root_files=$((copied_root_files + 1))
       continue
       ;;
-    robots.txt|sitemap.xml|privacy-security.html|privacy-security.json|innovation.html)
+    robots.txt|sitemap.xml|privacy-security.html|privacy-security.json|innovation.html|anouarx.html)
       cp "$file" "$DEST/$file"
       copied_root_files=$((copied_root_files + 1))
       continue
@@ -132,6 +132,11 @@ cat > "$DEST/sitemap.xml" <<'EOF'
     <lastmod>2026-12-16</lastmod>
   </url>
   <url>
+    <loc>https://mofakira-anouar.pages.dev/anouarx.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://mofakira-anouar.pages.dev/privacy-security.html</loc>
     <lastmod>2026-12-16</lastmod>
   </url>
@@ -187,7 +192,7 @@ done
 for file in features.html prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
   test -s "$APP/$file"
 done
-for file in robots.txt sitemap.xml privacy-security.html privacy-security.json innovation.html features.html; do
+for file in robots.txt sitemap.xml privacy-security.html privacy-security.json innovation.html anouarx.html features.html; do
   test -s "$DEST/$file"
 done
 
@@ -196,6 +201,7 @@ python3 -m json.tool "$APP/manifest.webmanifest" >/dev/null
 grep -Fq "Sitemap: https://mofakira-anouar.pages.dev/sitemap.xml" "$DEST/robots.txt"
 grep -Fq "https://mofakira-anouar.pages.dev/innovation.html" "$DEST/sitemap.xml"
 grep -Fq "https://mofakira-anouar.pages.dev/features.html" "$DEST/sitemap.xml"
+grep -Fq "https://mofakira-anouar.pages.dev/anouarx.html" "$DEST/sitemap.xml"
 grep -Fq '<link rel="canonical" href="https://mofakira-anouar.pages.dev/innovation.html">' "$DEST/innovation.html"
 
 test -s "$DEST/_headers"
