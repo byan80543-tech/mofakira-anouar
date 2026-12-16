@@ -37,7 +37,9 @@ try {
     "manifest.webmanifest",
     "origin-manifest.json",
     "twa-native-bridge.js",
-    "features.html"
+    "features.html",
+    "ANWAR-SHIELD-ISO3166-1.tsv",
+    "assets/adhan/beautiful-adhan.ogg"
   ]) {
     assert.ok(exists(path.join(app, file)), "missing application asset: " + file);
   }
@@ -75,8 +77,7 @@ try {
     "mofakira-anouar",
     "prosody/backups",
     "prosody/fixtures",
-    "prosody/unified-preview",
-    "assets/adhan"
+    "prosody/unified-preview"
   ]) {
     assert.equal(exists(path.join(app, directory)), false,
       "non-runtime or legacy asset path must not be published: " + directory);
@@ -118,6 +119,19 @@ try {
       "prosody import must remain inside the repository: " + specifier);
     assert.ok(exists(path.join(app, relativeModule)),
       "missing imported prosody module in Pages artifact: " + specifier);
+  }
+
+  const serviceWorker = readFileSync(path.join(app, "service-worker.js"), "utf8");
+  const shellAssetsMatch = serviceWorker.match(/const SHELL_ASSETS=\\[([\\s\\S]*?)\\];/u);
+  assert.ok(shellAssetsMatch, "the production service worker must declare its offline shell assets");
+  const shellAssets = [...shellAssetsMatch[1].matchAll(/["']([^"']+)["']/gu)].map(match => match[1]);
+  assert.ok(shellAssets.length >= 50, "the offline shell must retain its complete local resource list");
+  for (const asset of shellAssets) {
+    const localPath = asset.split(/[?#]/u, 1)[0];
+    if (!localPath.startsWith("./")) continue;
+    const relative = localPath.slice(2);
+    assert.ok(exists(path.join(app, relative)),
+      "an offline shell resource is missing from the sanitized Pages artifact: " + asset);
   }
 
   const manifest = JSON.parse(readFileSync(path.join(app, "manifest.webmanifest"), "utf8"));
