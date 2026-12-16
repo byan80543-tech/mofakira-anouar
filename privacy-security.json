@@ -305,7 +305,53 @@
     "latest_workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
     "latest_workflow_job": "live-production-security",
     "latest_workflow_conclusion": "success",
-    "summary": "On 16 December 2026, live production security verification passed on revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e (GitHub Actions run 49701842435): 1,936 input-test attempts across 16 editable fields and 64 rule families; separate keyboard/paste XSS smoke passed with the real Anwar Shield active; production perimeter checks passed 45/45; and live API gateway checks passed 13/13, including the packaged Android WebView origin GET/OPTIONS contract."
+    "summary": "مفكرة أنوار خضعت لمسار متعدد المراحل من التحصين والاختبارات الأمنية السيبرانية الفعلية عبر أيام متعددة، مع جولتين حيتين موثقتين على نسخة الإنتاج: في 27 نوفمبر 2026 وفي 16 ديسمبر 2026. اجتازت الجولة الأحدث 1,936 محاولة اختبار عبر 16 حقلاً و64 عائلة قواعد، واختبار XSS الفعلي بالكتابة واللصق، وفحوص محيط الإنتاج 45/45، واختبارات بوابة API 13/13.",
+    "security_testing_history": [
+      {
+        "date": "2026-11-27",
+        "kind": "live_production_browser_security_round",
+        "input_attempts": 1050,
+        "editable_fields": 15,
+        "rule_families": 58,
+        "semantic_phrases": 12,
+        "keyboard_paste_xss_attempts": 26,
+        "keyboard_paste_xss_blocked": 26,
+        "perimeter_checks": 41,
+        "perimeter_checks_passed": 41,
+        "workflow_run_id": 46045201789,
+        "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789",
+        "result": "PASS"
+      },
+      {
+        "date": "2026-12-16",
+        "kind": "expanded_live_production_security_verification",
+        "input_attempts": 1936,
+        "editable_fields": 16,
+        "rule_families": 64,
+        "attack_cases": 121,
+        "advisory_cases": 53,
+        "invisible_cases": 4,
+        "perimeter_checks": 45,
+        "perimeter_checks_passed": 45,
+        "api_checks": 13,
+        "api_checks_passed": 13,
+        "keyboard_paste_xss_smoke": "PASS",
+        "workflow_run_id": 49701842435,
+        "workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+        "source_revision": "0408ba5055bbf1d8f3f89ea9248c9c213b00764e",
+        "result": "PASS"
+      }
+    ],
+    "security_hardening_timeline": [
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-12-16"
+    ]
   },
   "local_data_protection": {
     "encrypted_vault": {
