@@ -11,7 +11,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
 
 concurrency:
@@ -47,40 +46,77 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Wait for the API Gateway deployment of this exact production commit
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 30); do
-            RUNS="$(gh run list --repo "$GITHUB_REPOSITORY" \
-              --workflow deploy-anwar-api-gateway.yml \
-              --branch main --limit 50 \
-              --json databaseId,headSha,status,conclusion)"
-            MATCH="$(jq -c --arg sha "$DEPLOY_SHA" '[.[] | select(.headSha == $sha)] | first // empty' <<< "$RUNS")"
-            if [ -n "$MATCH" ]; then
-              STATUS="$(jq -r '.status' <<< "$MATCH")"
-              if [ "$STATUS" = "completed" ]; then
-                CONCLUSION="$(jq -r '.conclusion' <<< "$MATCH")"
-                if [ "$CONCLUSION" != "success" ]; then
-                  echo "::error::API Gateway deployment for $DEPLOY_SHA concluded as $CONCLUSION."
-                  exit 1
-                fi
-                echo "The API Gateway workflow for the exact production commit completed successfully."
-                exit 0
-              fi
-            fi
-            sleep 10
-          done
-          echo "::error::Timed out waiting for the API Gateway workflow for $DEPLOY_SHA."
-          exit 1
-
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+
+      - name: Wait for the live API Gateway to allow the packaged Android origin
+        env:
+          ANWAR_API_GATEWAY_BASE: https://anwar-api-gateway.byan80543.workers.dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const base = new URL(process.env.ANWAR_API_GATEWAY_BASE);
+          const origin = "https://appassets.androidplatform.net";
+          let last = "no response";
+
+          for (let attempt = 1; attempt <= 30; attempt += 1) {
+            try {
+              const response = await fetch(new URL("/v1/reciters", base), {
+                method: "GET",
+                redirect: "error",
+                cache: "no-store",
+                signal: AbortSignal.timeout(15_000),
+                headers: { Origin: origin, Accept: "application/json" }
+              });
+              const allowed = response.headers.get("access-control-allow-origin");
+              if (response.status === 200 && allowed === origin &&
+                  (response.headers.get("vary") || "").toLowerCase().split(",").map(x => x.trim()).includes("origin")) {
+                const body = await response.json();
+                if (body && Array.isArray(body.reciters)) {
+                  const preflight = await fetch(new URL("/v1/reciters", base), {
+                    method: "OPTIONS",
+                    redirect: "error",
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(15_000),
+                    headers: {
+                      Origin: origin,
+                      "Access-Control-Request-Method": "GET"
+                    }
+                  });
+                  const methods = preflight.headers.get("access-control-allow-methods") || "";
+                  if (preflight.status === 204 &&
+                      preflight.headers.get("access-control-allow-origin") === origin &&
+                      methods.split(",").map(value => value.trim()).includes("GET")) {
+                    console.log(JSON.stringify({
+                      status: "ready",
+                      attempt,
+                      origin,
+                      reciters: body.reciters.length,
+                      preflight: preflight.status,
+                      methods
+                    }));
+                    process.exit(0);
+                  }
+                  last = "Android CORS preflight failed: HTTP " + preflight.status +
+                    "; methods=" + methods;
+                } else {
+                  last = "Gateway returned an invalid reciter catalogue.";
+                }
+              } else {
+                last = "HTTP " + response.status + "; Access-Control-Allow-Origin=" + String(allowed);
+              }
+            } catch (error) {
+              last = String(error);
+            }
+            await new Promise(resolve => setTimeout(resolve, 10_000));
+          }
+
+          console.error("The live API Gateway did not expose the reviewed Android CORS contract: " + last);
+          process.exit(1);
+          NODE
 
       - name: Install pinned Playwright
         run: |
