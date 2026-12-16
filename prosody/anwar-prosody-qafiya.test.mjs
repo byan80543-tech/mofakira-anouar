@@ -53,7 +53,7 @@ test("one ending gives an individual reading but never claims poem-level rhyme c
   assert.equal(report.status, "insufficient-evidence");
   assert.equal(report.rawi.letter, "س");
   assert.ok(report.sanad.every(item => item.status === "insufficient-evidence"));
-  assert.match(report.message, /لا تكفي نهاية واحدة/u);
+  assert.match(report.message, /إدخال بقية الأبيات/u);
 });
 
 test("sanad al-ridf is observed only when radif presence changes under a stable rawi", () => {
@@ -205,3 +205,33 @@ test("a final hāʾ can be a possible written wasl whose explicit movement is re
   assert.equal(result.waslMovement.value, "damma");
   assert.equal(result.khurooj.status, "unknown");
 });
+
+
+test("a fully vocalized matla ending in ya-nun-alif identifies nun as rawi, ya as radif and alif as wasl", () => {
+  const report = analyzePoemQafiya([{
+    sadr: "أَضْحَتْ تَنَائِبَ دِيلَنْ مِنْ تَدَانِينَا",
+    ajuz: "وَنَا بَعَنْطِيبِ لُقْيَانَا تَجَافِينَا"
+  }]);
+
+  assert.equal(report.openingTasri.status, "matching");
+  assert.equal(report.openingTasri.rawi.letter, "ن");
+  assert.equal(report.openingTasri.radif.letter, "ي");
+  assert.equal(report.openingTasri.radif.subtype, "مد");
+  assert.equal(report.openingTasri.wasl.letter, "ا");
+  assert.equal(report.endings[0].rawi.letter, "ن");
+  assert.equal(report.endings[0].radif.letter, "ي");
+  assert.equal(report.endings[0].wasl.letter, "ا");
+  assert.equal(report.rawi.scope, "matla-only");
+  assert.match(report.message, /تصريع المطلع صحيح/u);
+  assert.match(report.message, /الردف/u);
+});
+
+test("paired alif endings are not declared concordant when the explicit rawi movement differs", () => {
+  const report = analyzePoemQafiya([{
+    sadr: "تَدَانِينَا",
+    ajuz: "تَجَافِينْا"
+  }]);
+  assert.notEqual(report.openingTasri?.status, "matching");
+  assert.notEqual(report.rawi?.scope, "matla-only");
+});
+

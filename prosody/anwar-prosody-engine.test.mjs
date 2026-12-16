@@ -162,7 +162,7 @@ test("a poem containing only the shared mustafilun pattern prefers majzu Rajaz",
   assert.deepEqual(report.possibleMeters.map(item => item.key), ["rajaz-majzu"]);
   assert.deepEqual(report.verses[0].analysis.candidates.map(item => item.key), ["rajaz-majzu"]);
   assert.match(report.message, /مجزوء الرجز/u);
-  assert.match(report.message, /عدم ظهور متفاعلن/u);
+  assert.match(report.message, /لم تظهر متفاعلن على أصلها/u);
 });
 
 test("an original mutafailun foot in a later verse reclassifies shared lines as majzu Kamil", () => {
@@ -308,3 +308,16 @@ test("poem-level pipeline recognizes a fully vocalized majzu Mutaqarib witness",
   const candidate = report.verses[0].analysis.candidates.find(item => item.key === "mutaqarib-majzu");
   assert.ok(candidate, report.verses[0].analysis.message);
 });
+
+
+test("an exact one-verse single-meter match receives a direct positive verdict", () => {
+  const line = "مُتَفَاعِلُنْ مُتَفَاعِلُنْ مُتَفَاعِلُنْ";
+  const report = analyzePoem([[line, line]]);
+
+  assert.equal(report.meterKey, "kamil");
+  assert.equal(report.isFullyMatched, true);
+  assert.equal(report.status, "confirmed-match");
+  assert.match(report.message, /البيت صحيح الوزن على بحر الكامل/u);
+  assert.match(report.message, /أحسنت/u);
+});
+
