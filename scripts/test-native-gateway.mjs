@@ -9,7 +9,7 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
 const workflow = read('.github/workflows/build-anwar-android.yml');
 
-assert.match(main, /NativeNotebookActivity::class\.java/, 'The launcher opens the migrated native Android notebook.');
+assert.match(main, /LegacyWebActivity::class\.java/, 'The launcher opens the canonical web notebook.');
 assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
 assert.match(notebook, /أرشيف أنوار/, 'The archive control remains available.');
@@ -44,9 +44,9 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
 assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
-assert.match(gradle, /versionCode = 22/);
-assert.match(gradle, /versionName = "0.10.3"/);
-assert.match(gradle, /applicationIdSuffix = "\.preview\.v20"/);
+assert.match(gradle, /versionCode = 23/);
+assert.match(gradle, /versionName = "0.10.4"/);
+assert.match(gradle, /applicationIdSuffix = "\.preview\.v21"/);
 assert.match(workflow, /node scripts\/test-native-gateway\.mjs/);
 
 console.log('Native notebook landing, original service labels, native navigation and retired audio WebView registration are valid.');

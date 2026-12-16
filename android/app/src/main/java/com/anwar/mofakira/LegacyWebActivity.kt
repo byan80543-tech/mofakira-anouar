@@ -173,6 +173,16 @@ class LegacyWebActivity : Activity() {
             }
             WebViewCompat.addWebMessageListener(
                 webView,
+                "AnwarAndroidBridge",
+                setOf(SITE_ORIGIN)
+            ) { _, message, sourceOrigin, isMainFrame, _ ->
+                if (isMainFrame && sourceOrigin.toString().trimEnd('/') == SITE_ORIGIN) {
+                    message.data?.let { handleAndroidNavigationMessage(it) }
+                }
+            }
+
+            WebViewCompat.addWebMessageListener(
+                webView,
                 "AnwarAdhanBridge",
                 setOf(SITE_ORIGIN)
             ) { _, message, sourceOrigin, isMainFrame, _ ->
@@ -199,6 +209,30 @@ class LegacyWebActivity : Activity() {
         }
 
         webView.loadUrl(SITE_URL)
+    }
+
+    /**
+     * Opens only the two reviewed, internal Android destinations exposed by the
+     * archive panel. The caller must be the top-level page on the packaged origin;
+     * no component names, URLs, extras, or arbitrary intents are accepted.
+     */
+    private fun handleAndroidNavigationMessage(payload: String) {
+        if (isFinishing || isDestroyed || payload.length !in 1..256) return
+        val request = runCatching { JSONObject(payload) }.getOrNull() ?: return
+        if (request.optString("type") != "OPEN_NATIVE_SCREEN" ||
+            request.optInt("version", -1) != 1
+        ) return
+
+        val destination = when (request.optString("screen")) {
+            "notebook" -> NativeNotebookActivity::class.java
+            "services" -> ReligiousGateActivity::class.java
+            else -> return
+        }
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                startActivity(Intent(this, destination))
+            }
+        }
     }
 
     /**

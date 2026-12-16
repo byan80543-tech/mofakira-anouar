@@ -9,6 +9,8 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
 const legacy = read("android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const webIndex = read("index.html");
+const webCore = read("app-core.js");
 const gradle = read("android/app/build.gradle.kts");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const androidWorkflow = read(".github/workflows/build-anwar-android.yml");
@@ -16,13 +18,23 @@ const pagesBuilder = read("scripts/build-cloudflare-pages.sh");
 
 // Preserve the current migration boundary: the native notebook and all native
 // services remain intact while the complete canonical PWA stays bundled.
-assert.match(main, /NativeNotebookActivity::class\.java/);
+assert.match(main, /LegacyWebActivity::class\.java/,
+  "Android starts with the canonical PWA interface rather than a parallel Kotlin editor");
 assert.match(legacy, /WebViewAssetLoader\.Builder\(\)/);
 assert.match(legacy, /WebViewClientCompat/);
 assert.match(legacy, /appassets\.androidplatform\.net/);
 assert.match(legacy, /assets\/www\/index\.html/);
 assert.match(legacy, /settings\.allowFileAccess = false/);
 assert.match(legacy, /AnwarAdhanBridge/);
+assert.match(legacy, /AnwarAndroidBridge/);
+assert.match(legacy, /handleAndroidNavigationMessage/);
+assert.match(legacy, /"notebook" -> NativeNotebookActivity::class\.java/);
+assert.match(legacy, /"services" -> ReligiousGateActivity::class\.java/);
+assert.match(webIndex, /id="androidNativeShortcuts"/);
+assert.match(webIndex, /id="androidNativeNotebookBtn"/);
+assert.match(webIndex, /id="androidNativeServicesBtn"/);
+assert.match(webCore, /AnwarAndroidBridge/);
+assert.match(webCore, /OPEN_NATIVE_SCREEN/);
 assert.match(legacy, /AnwarVaultBridge/);
 assert.match(legacy, /AnouarDocumentBridge/);
 assert.match(legacy, /setOf\(SITE_ORIGIN\)/);

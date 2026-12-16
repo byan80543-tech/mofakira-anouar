@@ -5,13 +5,14 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Launch the gradually migrated native Android notebook.
- * The complete original web experience remains available from the services gateway.
+ * Launch the canonical web notebook inside the secure, locally packaged WebView.
+ * Android-only native services and the previous native notebook remain reachable
+ * through the origin-restricted AnwarAndroidBridge.
  */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startActivity(Intent(this, NativeNotebookActivity::class.java))
+        startActivity(Intent(this, LegacyWebActivity::class.java))
         finish()
     }
 }

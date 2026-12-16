@@ -3004,6 +3004,16 @@ document.addEventListener('click',e=>{
  if(t.id==='listMore'){listRenderLimit+=LIST_PAGE_SIZE;renderList();return}
  if(t.id==='archiveMore'){archiveRenderLimit+=LIST_PAGE_SIZE;renderArchive();return}
  if(t.id==='archiveBtn'){stopPoetryDictation(false);openArchive();return}
+ if(t.id==='androidNativeNotebookBtn'||t.id==='androidNativeServicesBtn'){
+  const bridge=globalThis.AnwarAndroidBridge;
+  if(!bridge||typeof bridge.postMessage!=='function'){
+   toast('خدمات Android الأصلية غير متاحة في هذه الجلسة.',3500);
+   return;
+  }
+  const screen=t.id==='androidNativeNotebookBtn'?'notebook':'services';
+  bridge.postMessage(JSON.stringify({type:'OPEN_NATIVE_SCREEN',version:1,screen}));
+  return;
+ }
  if(t.id==='closeArchive'){$('archiveDialog').close();return}
  if(t.dataset.f){
   const target=adhkarFontTarget;
@@ -4921,3 +4931,15 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   });
  }
 })();
+
+// Keep Android-only migration/service shortcuts absent from the ordinary web page.
+function syncAndroidNativeShortcuts(){
+ const panel=document.getElementById('androidNativeShortcuts');
+ const bridge=globalThis.AnwarAndroidBridge;
+ if(panel)panel.hidden=!(bridge&&typeof bridge.postMessage==='function');
+}
+if(document.readyState==='loading'){
+ document.addEventListener('DOMContentLoaded',syncAndroidNativeShortcuts,{once:true});
+}else{
+ syncAndroidNativeShortcuts();
+}

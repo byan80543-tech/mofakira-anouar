@@ -159,8 +159,8 @@
  /* v670 refreshes the offline shell for the prosodic clock's letter-learning guide. */
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
-/* 2026-12-16 v683 refreshes the offline prosody shell after the scansion-letter weight refinement. */
-const CACHE_NAME='anwar-shell-2026-12-16-v683';
+/* 2026-12-16 v684 refreshes the canonical web shell and native Android bridge controls. */
+const CACHE_NAME='anwar-shell-2026-12-16-v684';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -242,7 +242,7 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261213-56',
+ './app-core.js?v=20261216-57',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',

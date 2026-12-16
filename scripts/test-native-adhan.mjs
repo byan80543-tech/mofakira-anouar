@@ -25,7 +25,7 @@ assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
 assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.match(manifest, /android:name="\.LegacyWebActivity"[\s\S]*?android:exported="false"/);
 assert.match(nativeHome, /class MainActivity : Activity\(\)/);
-assert.match(nativeHome, /NativeNotebookActivity::class\.java/, 'the launcher restores the native Android notebook');
+assert.match(nativeHome, /LegacyWebActivity::class\.java/, 'the launcher opens the canonical local PWA shell');
 assert.match(notebook, /الخدمات القرآنية والدينية/);
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'the native notebook exposes the native prayer screen directly');
 assert.match(notebook, /ReligiousGateActivity::class\.java/);
@@ -36,6 +36,10 @@ assert.doesNotMatch(nativeHome, /https?:\/\//,
   'launcher delegates the complete UI to the bundled WebView activity without hard-coded remote URLs');
 
 assert.match(activity, /WEB_MESSAGE_LISTENER/);
+assert.match(activity, /AnwarAndroidBridge/);
+assert.match(activity, /handleAndroidNavigationMessage/);
+assert.match(activity, /"notebook" -> NativeNotebookActivity::class\.java/);
+assert.match(activity, /"services" -> ReligiousGateActivity::class\.java/);
 assert.match(activity, /setOf\(SITE_ORIGIN\)/);
 assert.match(activity, /isMainFrame/);
 assert.match(activity, /WebViewAssetLoader\.Builder\(\)/, 'the full PWA is bundled and served as local HTTPS assets');

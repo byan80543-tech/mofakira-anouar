@@ -17,8 +17,17 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
 assert.match(activity, /الخدمات القرآنية والدينية/);
-assert.match(home, /NativeNotebookActivity::class\.java/,
-  "the launcher opens the migrated native notebook first");
+assert.match(home, /LegacyWebActivity::class\.java/,
+  "the launcher opens the exact canonical web notebook first");
+assert.match(legacy, /AnwarAndroidBridge/,
+  "the canonical web shell has a dedicated native navigation bridge");
+assert.match(legacy, /handleAndroidNavigationMessage/,
+  "native navigation messages are validated by the Android host");
+assert.match(legacy, /"notebook" -> NativeNotebookActivity::class\.java/,
+  "the pre-existing encrypted Kotlin notebook remains reachable");
+assert.match(legacy, /"services" -> ReligiousGateActivity::class\.java/,
+  "native media and system services remain reachable from the web shell");
+
 assert.match(activity, /الخدمات القرآنية والدينية/,
   "the original services button is visible in the notebook");
 assert.match(religiousGate, /LegacyWebActivity::class\.java/,
@@ -173,9 +182,9 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
 assert.match(legacy, /WebView/);
-assert.match(gradle, /versionCode = 22/);
-assert.ok(gradle.includes('versionName = "0.10.3"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.v20"/,
+assert.match(gradle, /versionCode = 23/);
+assert.ok(gradle.includes('versionName = "0.10.4"'));
+assert.match(gradle, /applicationIdSuffix = "\.preview.v21"/,
   'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 19<\/string>/);
