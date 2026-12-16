@@ -28,6 +28,8 @@ function outputPathFor(repoPath) {
   ) return null;
 
   if (repoPath === ".well-known/assetlinks.json") return "/" + repoPath;
+  if (repoPath === "ANWAR-SHIELD-ISO3166-1.tsv" ||
+      repoPath === "assets/adhan/beautiful-adhan.ogg") return APP_BASE + repoPath;
   if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json"].includes(repoPath)) {
     return "/" + repoPath;
   }
@@ -57,6 +59,8 @@ const productionProbePaths = [
   APP_BASE + "index.html",
   APP_BASE + "manifest.webmanifest",
   APP_BASE + "service-worker.js",
+  APP_BASE + "ANWAR-SHIELD-ISO3166-1.tsv",
+  APP_BASE + "assets/adhan/beautiful-adhan.ogg",
   APP_BASE + "prosody/index.html",
   APP_BASE + "prosody/",
   APP_BASE + "prosody/anwar-prosody-ui.js",
