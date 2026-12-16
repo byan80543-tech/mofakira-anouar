@@ -519,7 +519,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-qafiya-wasl-khurooj-4'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-16-v681"));
+  assert.ok(sw.includes("anwar-shell-2026-12-16-v682"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
@@ -670,6 +670,8 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   assert.match(ui, /الوقف/u);
   assert.match(ui, /الوصل الصوتي/u);
   assert.match(ui, /movementConfidence === "high"/u);
+  assert.match(ui, /حركة الوصل \\(النفاذ\\)/u);
+  assert.match(ui, /ending\\.waslMovement\\?\\.label/u);
   assert.match(analyzer, /status: "ambiguous"/u);
   assert.match(analyzer, /status: "needs-review"/u);
   assert.match(analyzer, /sourceVariant = "ahda-sabil-before-radif"/u);
