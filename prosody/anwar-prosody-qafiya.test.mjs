@@ -161,3 +161,15 @@ test("a final waw or ya is not treated as khuruj without a preceding possible wa
   assert.equal(result.rawi.status, "ambiguous");
   assert.equal(result.khurooj.status, "unknown");
 });
+
+
+test("qafiya type follows the explicitly marked rawi movement and does not infer sukun from verse-end pause", () => {
+  const restricted = analyzeQafiyaEnding("فَارِسْ");
+  const mutlaq = analyzeQafiyaEnding("صَادِقُ");
+  const unmarked = analyzeQafiyaEnding("فارس");
+  assert.equal(restricted.rhymeType, "مقيدة");
+  assert.equal(mutlaq.rhymeType, "مطلقة");
+  assert.match(restricted.pauseAndConnection.pauseNote, /لا يُحوّل الوقف العارض/u);
+  assert.equal(unmarked.rhymeType, "غير محسومة");
+  assert.equal(unmarked.pauseAndConnection.status, "needs-review");
+});
