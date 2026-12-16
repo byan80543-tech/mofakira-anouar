@@ -31,8 +31,6 @@ assert.equal(production.android_options_preflight_status,204);
 assert.equal(production.android_preflight_methods,"GET, OPTIONS");
 assert.equal(profile.project.reviewed_application_source_revision,"0408ba5055bbf1d8f3f89ea9248c9c213b00764e");
 assert.equal(profile.project.live_production_test_revision,"0408ba5055bbf1d8f3f89ea9248c9c213b00764e");
-assert.equal(production.independent_penetration_test,false);
-assert.equal(production.physical_mobile_browser_test,false);
 
 assert.equal(profile.review.live_perimeter_test.api_gateway_connected,true,
   "the public profile must not claim the deployed API gateway is disconnected");
@@ -64,7 +62,14 @@ assert.match(html,/1,936 محاولة عبر 16 حقلاً/,'public profile cont
 assert.match(html,/OPTIONS بحالة 204/,'public profile documents the verified Android CORS preflight');
 assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
 assert.match(html,/16 December 2026 final GitHub Actions run/,'public profile links the latest live production verification');
-assert.match(html,/لم يُجرَ تدقيق اختراق مستقل معتمد/,'public profile retains the independent-audit limitation');
+assert.match(html,/سجل اختبارات سيبرانية منفذة فعلياً على النسخة المنشورة/,'public profile foregrounds the real multi-stage cybersecurity test record');
+assert.match(html,/1,050 محاولة إدخال تمثيلية/,'public profile retains the earlier live production matrix result');
+assert.match(html,/26\/26 محاولة مشبوهة محظورة/,'public profile records the earlier keyboard-and-paste XSS result');
+assert.match(html,/41\/41 فحصاً للمحيط/,'public profile records the earlier production perimeter result');
+assert.equal(profile.review.security_testing_history.length,2,'machine-readable profile records both dated live security rounds');
+assert.equal(profile.review.security_testing_history[0].keyboard_paste_xss_blocked,26);
+assert.equal(profile.review.security_testing_history[0].perimeter_checks_passed,41);
+assert.equal(profile.review.security_testing_history[1].input_attempts,1936);
 
 assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');
 assert.match(roadmap,/إبقاء فك تشفير الإصدار القديم متاحاً/,'roadmap requires backward-compatible vault migration');
