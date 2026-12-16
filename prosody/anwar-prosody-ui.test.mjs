@@ -219,15 +219,15 @@ test("poetic witness cards show the poet as attribution without external source 
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const html = await readFile(new URL("index.html", root), "utf8");
   const start = ui.indexOf("function renderWitness(container, analysis)");
-  const end = ui.indexOf("\\nfunction renderVerse(", start);
+  const end = ui.indexOf("\nfunction renderVerse(", start);
   assert.ok(start >= 0 && end > start, "the witness renderer must remain present");
   const renderer = ui.slice(start, end);
-  assert.match(renderer, /witness\\.poet/u);
-  assert.match(renderer, /witness\\.meterName/u);
-  assert.match(renderer, /witness\\.sadr/u);
-  assert.match(renderer, /witness\\.ajuz/u);
-  assert.doesNotMatch(renderer, /sourceUrl|poemTitle|مصدر الشاهد|createElement\\("a"\\)/u);
-  assert.doesNotMatch(html, /\\.witness (?:small|a)\\{/u);
+  assert.match(renderer, /witness\.poet/u);
+  assert.match(renderer, /witness\.meterName/u);
+  assert.match(renderer, /witness\.sadr/u);
+  assert.match(renderer, /witness\.ajuz/u);
+  assert.doesNotMatch(renderer, /sourceUrl|poemTitle|مصدر الشاهد|createElement\("a"\)/u);
+  assert.doesNotMatch(html, /\.witness (?:small|a)\{/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
