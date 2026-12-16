@@ -19,7 +19,7 @@ export const METER_DATA = Object.freeze({
     // Opening-foot variants are source-listed; endings remain narrower.
     hashw: { mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"] },
     arud: { mafaalatun: ["العصب"] },
-    darb: { mafaalatun: ["العصب"] }
+    darb: { mafaalatun: ["العصب", "القطف"] }
   }
 }),
   formPolicies: Object.freeze({
@@ -75,7 +75,7 @@ export const METER_DATA = Object.freeze({
   reviewQueue: Object.freeze([
     {
         meterKey: "wafir-majzu", location: "darb", footKey: "mafaalatun", rule: "القطف",
-        status: "source-attested-contextual-not-enabled",
+        status: "source-attested-rare-contextual",
         sourceIds: ["al-qistas-fi-ilm-al-arud", "mizan-al-dhahab", "ahda-sabil", "ilm-al-arud-wa-alqafiya"],
         evidenceIds: [
           "qistas-wafir-hashw-and-endings",
@@ -83,7 +83,7 @@ export const METER_DATA = Object.freeze({
           "ahda-wafir-qutuf-and-majzu-forms-p37",
           "ateeq-wafir-tam-and-majzu-cadences-p55-57"
         ],
-        note: "يثبت القسطاس في الصفحة المطبوعة 76 شاهدًا صريحًا لقطف ضرب المربع. وهو وجه سياقي نادر خاص بالمربع، لا تنص عليه صور مجزوء الوافر القياسية في ميزان الذهب وأهدى سبيل وعتيق؛ لذلك يبقى موثقًا في سجل الشواهد ولا يدخل المطابقة الآلية العامة."
+        note: "يثبت القسطاس في الصفحة المطبوعة 76 شاهدًا صريحًا لقطف ضرب المربع. لذلك يُرخص بوصفه وجهًا نادرًا في موضع الضرب من مجزوء الوافر وحده، ولا ينتقل إلى العروض أو الحشو أو الوافر التام."
       }
   ]),
   cadenceMatrix: Object.freeze({
@@ -98,8 +98,9 @@ export const METER_DATA = Object.freeze({
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
       cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعيلن", "العصب")],
-        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعيلن", "العصب")],
-        ["أثبت القسطاس شاهدًا نادرًا لقطف ضرب المربع؛ أما ميزان الذهب وأهدى سبيل وعتيق فتسوق الصورة القياسية لمجزوء الوافر بضرب صحيح أو معصوب. يبقى شاهد القسطاس قيد مقابلة النسخة المصورة، فلا يتحول إلى ترخيص آلي عام."])
+        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعيلن", "العصب"),
+          cadence("مقطوف نادرًا في المربع", "فعولن", "القطف", "source-attested-rare-contextual")],
+        ["القطف وجه نادر موثق في ضرب المربع فقط؛ لا يُعمم على العروض أو الحشو أو الوافر التام."])
     ])
   })
 }),
@@ -139,8 +140,8 @@ export const METER_RUNTIME = createMeterRuntime(["wafir", "wafir-majzu"], {
       add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
       add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
     }
-    // Qistas records a rare qataf witness in the square darb; the exact tuple
-    // is deliberately blocked by reviewQueue: it is a contextual square-only exception.
+    // Qistas records qataf in the square darb; the license is limited to this
+    // final foot of wafir-majzu and does not extend to arud/hashw or full Wafir.
     if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
         && position === count - 1 && role === "darb") {
       const asab = setPatternBit(base, 4, "0");
