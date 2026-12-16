@@ -23,12 +23,12 @@ while IFS= read -r -d '' file; do
   case "$file" in
     .gitignore|.gitattributes|.nojekyll|_headers|dist/*|node_modules/*|coverage/*|\
     .github/*|workers/*|functions/*|scripts/*|android/*|ANDROID-NATIVE/*|ANDROID-TASBIH/*|\
-    ANDROID-PACKAGING-ARCHIVE/*|twa/*|_recovery/*|tests/*|test/*|*.md)
+    ANDROID-PACKAGING-ARCHIVE/*|twa/*|_recovery/*|tests/*|test/*)
       excluded_files=$((excluded_files + 1))
       continue
       ;;
-    .well-known/*)
-      mkdir -p "$DEST/$(dirname "$file")"
+    .well-known/assetlinks.json)
+      mkdir -p "$DEST/.well-known"
       cp "$file" "$DEST/$file"
       copied_root_files=$((copied_root_files + 1))
       continue
@@ -37,6 +37,32 @@ while IFS= read -r -d '' file; do
       cp "$file" "$DEST/$file"
       copied_root_files=$((copied_root_files + 1))
       continue
+      ;;
+    */*)
+      # Only explicitly reviewed runtime asset trees are eligible for publication.
+      # Do not publish prosody tests, fixtures, backups, previews, or audio readmes.
+      case "$file" in
+        assets/*.svg|assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.webp|assets/*.avif|\
+        vendor/*.js|vendor/*-LICENSE.txt|\
+        prosody/index.html|prosody/*.js|prosody/meters/*.js)
+          ;;
+        *)
+          excluded_files=$((excluded_files + 1))
+          continue
+          ;;
+      esac
+      ;;
+    *)
+      # Root application files have a narrow reviewed extension/path allowlist.
+      case "$file" in
+        index.html|features.html|origin-manifest.json|manifest.webmanifest|\
+        *.js|*.css|*.png|*.jpg|*.jpeg|*.svg|*.webp|*.avif)
+          ;;
+        *)
+          excluded_files=$((excluded_files + 1))
+          continue
+          ;;
+      esac
       ;;
   esac
 
