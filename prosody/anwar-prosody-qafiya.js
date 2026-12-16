@@ -332,6 +332,12 @@ export function analyzeQafiyaEnding(line, index = 0) {
       wasl: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
       khurooj: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
       rawiMovement: { status: "unknown", value: null, label: "غير معلومة" },
+      rhymeType: "غير محسومة",
+      pauseAndConnection: {
+        status: "needs-review",
+        pauseNote: "لا تكفي نهاية البيت وحدها لاستنتاج حركة غير مكتوبة؛ لا يحوّل المحرك الوقف العارض إلى سكون أصلي للروي.",
+        connectionStatus: "unknown"
+      },
       notes: ["أدخل نهاية البيت أو الشطر."]
     };
   }
@@ -389,6 +395,12 @@ export function analyzeQafiyaEnding(line, index = 0) {
           }
         : unknownElement("لا يثبت الخروج من حرف لين أخير وحده؛ يلزم إثبات هاء الوصل قبله."),
       rawiMovement: { status: "unknown", value: null, label: "غير معلومة" },
+      rhymeType: "غير محسومة",
+      pauseAndConnection: {
+        status: "needs-review",
+        pauseNote: "موضع الوقف لا يحسم وظيفة الحرف الأخير أو حركة الروي؛ يلزم ضبط الكلمة وتحديد أدائها.",
+        connectionStatus: "unknown"
+      },
       notes
     };
   }
@@ -434,6 +446,15 @@ export function analyzeQafiyaEnding(line, index = 0) {
     rhymeType: rawiMovement.status === "known"
       ? rawiMovement.value === "sukun" ? "مقيدة" : "مطلقة"
       : "غير محسومة",
+    pauseAndConnection: {
+      status: rawiMovement.status === "known" ? "movement-explicit" : "needs-review",
+      pauseNote: rawiMovement.status === "known"
+        ? "صُنّفت القافية بحسب حركة الروي المصرّح بها؛ لا يُحوّل الوقف العارض في آخر البيت هذه الحركة إلى سكون أصلي."
+        : "لا يُستنتج سكون الروي من الوقف وحده؛ حركة الروي تحتاج ضبطًا صريحًا أو قراءة محققة.",
+      connectionStatus: wasl.status,
+      connectionLetter: wasl.letter || null,
+      connectionReason: wasl.reason || "لم يثبت حرف وصل مستقل."
+    },
     notes
   };
 }
