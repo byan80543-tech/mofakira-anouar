@@ -39,6 +39,9 @@ test("input identifiers remain aligned to Unicode code points", () => {
 test("the model, runtime JavaScript, WASM and config are pinned by SHA-256", () => {
   assert.equal(TASHKEEL_CONFIG.modelRevision, "v0.3.0");
   assert.equal(TASHKEEL_CONFIG.runtimeVersion, "1.31.1");
+  assert.equal(TASHKEEL_CONFIG.runtimeScriptSha256, "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443");
+  assert.equal(TASHKEEL_CONFIG.runtimeWasmSha256, "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d");
+  assert.equal(TASHKEEL_CONFIG.configSha256, "3d2621240e612d86cc483edeb84340f681b626b52eb992435e61b43e2b26731d");
   for (const key of [
     "modelSha256",
     "runtimeScriptSha256",
