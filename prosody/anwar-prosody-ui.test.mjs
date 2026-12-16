@@ -666,6 +666,9 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   assert.match(ui, /renderQafiyaAnalysis\(qafiyaReport, qafiyaNotes\)/u);
   assert.match(ui, /تفاصيل الحروف والحركات وأسباب الحكم/u);
   assert.match(ui, /part\.reason/u);
+  assert.match(ui, /نوع القافية/u);
+  assert.match(ui, /الوقف/u);
+  assert.match(ui, /الوصل الصوتي/u);
   assert.match(ui, /movementConfidence === "high"/u);
   assert.match(analyzer, /status: "ambiguous"/u);
   assert.match(analyzer, /status: "needs-review"/u);
