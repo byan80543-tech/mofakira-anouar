@@ -375,7 +375,10 @@
     "api_gateway_live_status": "production-connected; live smoke 12/12 on 2026-12-16 for the Pages origin; private notebook notes and encrypted vault content are not sent to this Worker",
     "prosody_model_provider": [
       "huggingface.co"
-    ]
+    ],
+    "android_webview_api_origin_configured_in_release_source": true,
+    "android_webview_api_origin": "https://appassets.androidplatform.net",
+    "android_webview_origin_verification": "the Worker deployment workflow requires a same-commit live CORS smoke test before the post-deployment security run"
   },
   "public_evidence": {
     "security_policy": "https://github.com/byan80543-tech/mofakira-anouar/blob/main/SECURITY.md",
