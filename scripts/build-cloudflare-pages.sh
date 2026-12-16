@@ -42,7 +42,7 @@ while IFS= read -r -d '' file; do
       # Only explicitly reviewed runtime asset trees are eligible for publication.
       # Do not publish prosody tests, fixtures, backups, previews, or audio readmes.
       case "$file" in
-        assets/*.svg|assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.webp|assets/*.avif|\
+        assets/adhan/beautiful-adhan.ogg|assets/*.svg|assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.webp|assets/*.avif|\
         vendor/*.js|vendor/*-LICENSE.txt|\
         prosody/index.html|prosody/*.js|prosody/meters/*.js)
           ;;
@@ -55,7 +55,7 @@ while IFS= read -r -d '' file; do
     *)
       # Root application files have a narrow reviewed extension/path allowlist.
       case "$file" in
-        index.html|features.html|origin-manifest.json|manifest.webmanifest|\
+        index.html|features.html|origin-manifest.json|manifest.webmanifest|ANWAR-SHIELD-ISO3166-1.tsv|\
         *.js|*.css|*.png|*.jpg|*.jpeg|*.svg|*.webp|*.avif)
           ;;
         *)
