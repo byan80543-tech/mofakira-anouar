@@ -190,7 +190,7 @@ test("Qistas chapter evidence covers structural rules while remaining pending sc
   assert.ok(entries.length >= 14);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
   const wafirSquare = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
-  assert.equal(wafirSquare.reviewStatus, "source-attested-contextual-not-enabled");
+  assert.equal(wafirSquare.reviewStatus, "source-attested-rare-contextual");
   assert.equal(wafirSquare.locator.page, 76);
   assert.ok(entries.filter(entry => entry.id !== "qistas-wafir-hashw-and-endings")
     .every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
