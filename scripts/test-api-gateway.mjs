@@ -58,7 +58,7 @@ const context = {
   waitUntil(promise) { this.waits.push(promise); }
 };
 const baseEnv = () => ({
-  ALLOWED_ORIGIN: "https://mofakira-anouar.pages.dev",
+  ALLOWED_ORIGINS: "https://mofakira-anouar.pages.dev,https://appassets.androidplatform.net",
   IP_HASH_SECRET: "test-secret-only-for-unit-tests-32-characters-minimum",
   EDGE_LIMITER: {
     calls: [],
@@ -72,7 +72,7 @@ const baseEnv = () => ({
 const request = (path, options = {}) => new Request("https://gateway.example.workers.dev" + path, {
   method: options.method || "GET",
   headers: {
-    Origin: "https://mofakira-anouar.pages.dev",
+    Origin: options.origin || "https://mofakira-anouar.pages.dev",
     "CF-Connecting-IP": "192.0.2.10",
     ...(options.headers || {})
   }
@@ -135,6 +135,14 @@ try {
   assert.deepEqual(env.IP_LIMITER.bucketsSeen[0], ["total", "client", "catalog"]);
   assert.equal(env.IP_LIMITER.calls.length, 1);
   assert.equal(env.IP_LIMITER.calls[0], "anwar-api-gateway-global-rate-limiter");
+
+  // The locally packaged Android WebView uses this HTTPS appassets origin.
+  // Public catalog reads may use the same gateway without granting admin access.
+  const androidOrigin = "https://appassets.androidplatform.net";
+  response = await worker.fetch(request("/v1/reciters", { origin: androidOrigin }), env, context);
+  assert.equal(response.status, 200, "the packaged Android WebView may read the public catalog");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), androidOrigin,
+    "CORS reflects only the explicitly allowlisted Android appassets origin");
   await Promise.all(context.waits.splice(0));
 
   response = await worker.fetch(request("/v1/reciters"), env, context);
