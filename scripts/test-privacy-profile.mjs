@@ -16,11 +16,21 @@ assert.match(vault.kdf_migration_status,/Argon2id planned/i,'Argon2id is not fal
 
 const production = profile.review.latest_production_verification;
 assert.equal(production.date,"2026-12-16","the latest production verification date is explicit");
-assert.equal(production.workflow_run_id,49681117022,"the profile links to the exact live verification run");
+assert.equal(production.workflow_run_id,49701842435,"the profile links to the exact live verification run");
 assert.equal(production.perimeter_checks,45);
 assert.equal(production.perimeter_checks_passed,45);
-assert.equal(production.api_gateway_checks,12);
-assert.equal(production.api_gateway_checks_passed,12);
+assert.equal(production.api_gateway_checks,13);
+assert.equal(production.api_gateway_checks_passed,13);
+assert.equal(production.source_revision,"0408ba5055bbf1d8f3f89ea9248c9c213b00764e");
+assert.equal(production.editable_fields,16);
+assert.equal(production.rule_families,64);
+assert.equal(production.attack_cases,121);
+assert.equal(production.total_attempts,1936);
+assert.equal(production.android_reciter_get_status,200);
+assert.equal(production.android_options_preflight_status,204);
+assert.equal(production.android_preflight_methods,"GET, OPTIONS");
+assert.equal(profile.project.reviewed_application_source_revision,"0408ba5055bbf1d8f3f89ea9248c9c213b00764e");
+assert.equal(profile.project.live_production_test_revision,"0408ba5055bbf1d8f3f89ea9248c9c213b00764e");
 assert.equal(production.independent_penetration_test,false);
 assert.equal(production.physical_mobile_browser_test,false);
 
@@ -49,9 +59,11 @@ assert.match(html,/26\/26 محاولة مشبوهة محظورة/,'public profil
 assert.match(html,/41\/41 فحصاً للمحيط/,'public profile contains the verified perimeter result');
 assert.doesNotMatch(html,/خزنة محلية اختيارية للملاحظات|optional, user-enabled/i,'public profile must not retain the obsolete optional-vault claim');
 assert.match(html,/45\/45/,'public profile contains the latest live production perimeter result');
-assert.match(html,/12\/12/,'public profile contains the latest live API gateway result');
+assert.match(html,/13\/13/,'public profile contains the latest live API gateway result');
+assert.match(html,/1,936 محاولة عبر 16 حقلاً/,'public profile contains the latest post-merge attack matrix size');
+assert.match(html,/OPTIONS بحالة 204/,'public profile documents the verified Android CORS preflight');
 assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
-assert.match(html,/16 December 2026 GitHub Actions run/,'public profile links the latest live production verification');
+assert.match(html,/16 December 2026 final GitHub Actions run/,'public profile links the latest live production verification');
 assert.match(html,/لم يُجرَ تدقيق اختراق مستقل معتمد/,'public profile retains the independent-audit limitation');
 
 assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');
