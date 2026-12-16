@@ -64,16 +64,22 @@ try {
     "ANDROID-TASBIH",
     "ANDROID-PACKAGING-ARCHIVE",
     "twa",
-    "mofakira-anouar",
-    "prosody/backups",
-    "prosody/fixtures",
-    "prosody/unified-preview",
-    "assets/adhan",
     "_recovery",
     "tests",
     "test"
   ]) {
     assert.equal(exists(path.join(dist, directory)), false, "development-only content must not be published: " + directory);
+  }
+
+  for (const directory of [
+    "mofakira-anouar",
+    "prosody/backups",
+    "prosody/fixtures",
+    "prosody/unified-preview",
+    "assets/adhan"
+  ]) {
+    assert.equal(exists(path.join(app, directory)), false,
+      "non-runtime or legacy asset path must not be published: " + directory);
   }
 
   const prosodyReleaseFiles = [
