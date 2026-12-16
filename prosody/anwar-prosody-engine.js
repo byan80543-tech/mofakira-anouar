@@ -732,9 +732,19 @@ export function analyzePoem(verses, options = {}) {
 
   if (isFullyMatched) {
     status = "confirmed-match";
+    let confirmationEvidence = "توافقت تفعيلات الصدر والعجز مع صورة البحر المسجلة.";
+    if (overlapResolution?.key === "hazaj") {
+      confirmationEvidence = "الحكم: بحر الهزج؛ جاءت مفاعيلن في صورتها الأصلية، ولم تظهر مفاعلتن على أصلها.";
+    } else if (overlapResolution?.key === "wafir-majzu") {
+      confirmationEvidence = "ثبت مجزوء الوافر؛ ظهرت مفاعلتن على أصلها في البيت " + overlapResolution.verseIndex + ".";
+    } else if (overlapResolution?.key === "rajaz-majzu") {
+      confirmationEvidence = "ثبت مجزوء الرجز؛ جاءت مستفعلن على أصلها، ولم تظهر متفاعلن على أصلها.";
+    } else if (overlapResolution?.key === "kamil-majzu") {
+      confirmationEvidence = "ثبت مجزوء الكامل؛ ظهرت متفاعلن على أصلها في البيت " + overlapResolution.verseIndex + ".";
+    }
     message = verses.length === 1
-      ? "البيت صحيح الوزن على بحر " + meter + "؛ توافقت تفعيلات الصدر والعجز مع صور البحر. أحسنت، إيقاع البيت مستقيم ومتزن!"
-      : "القصيدة مستقيمة الوزن على بحر " + meter + "؛ توافقت جميع الأبيات مع صور البحر من غير بيت مخالف. أحسنت، نسيجك الشعري متماسك الإيقاع!";
+      ? "البيت صحيح الوزن على بحر " + meter + "؛ " + confirmationEvidence + " أحسنت، إيقاع البيت مستقيم ومتزن!"
+      : "القصيدة مستقيمة الوزن على بحر " + meter + "؛ " + confirmationEvidence + " أحسنت، نسيجك الشعري متماسك الإيقاع!";
   }
 
   return {
