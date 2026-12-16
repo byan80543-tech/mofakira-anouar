@@ -195,7 +195,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-engine.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-scanner.js',
  './prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1',
- './prosody/anwar-prosody-normalization.js?v=20261215-wafir-walakin',
+ './prosody/anwar-prosody-normalization.js?v=20261216-wafir-walakin',
  './prosody/anwar-prosody-foot-vocalization.js',
  './prosody/anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-basit-qafiya.js',
