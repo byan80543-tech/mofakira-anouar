@@ -10,6 +10,9 @@ export const TASHKEEL_CONFIG = Object.freeze({
   modelSizeLabel: "22.3 MB",
   modelSha256: "9779e1aca89cebc77a9b92037b7d700c422cdf6c3774d4883f4652f641f3f705",
   runtimeVersion: "1.31.1",
+  runtimeScriptSha256: "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443",
+  runtimeWasmSha256: "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+  configSha256: "3d2621240e612d86cc483edeb84340f681b626b52eb992435e61b43e2b26731d",
   runtimeScriptUrl: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js",
   runtimeWasmUrl: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
   modelUrl: "https://huggingface.co/ichkil/ichkil/resolve/v0.3.0/model.onnx",
@@ -285,45 +288,129 @@ async function deleteAsset(key) {
   }
 }
 
-async function fetchAndCache(key, url, kind, onProgress) {
+const ASSET_MAX_BYTES = Object.freeze({
+  model: 32 * 1024 * 1024,
+  runtimeScript: 2 * 1024 * 1024,
+  runtimeWasm: 20 * 1024 * 1024,
+  config: 512 * 1024
+});
+
+function assetBytes(value) {
+  if (typeof value === "string") return new TextEncoder().encode(value);
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  }
+  throw new TypeError("صيغة أصل نموذج التشكيل المحلي غير صالحة.");
+}
+
+async function readBoundedResponse(response, key) {
+  const limit = ASSET_MAX_BYTES[key];
+  if (!limit) throw new Error("أصل غير معروف في قائمة ملفات التشكيل.");
+  const advertisedLength = Number(response.headers?.get?.("content-length") || 0);
+  if (advertisedLength > limit) {
+    throw new RangeError("حجم " + key + " يتجاوز الحد الآمن.");
+  }
+
+  if (!response.body?.getReader) {
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > limit) throw new RangeError("حجم " + key + " يتجاوز الحد الآمن.");
+    return buffer;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new RangeError("حجم " + key + " يتجاوز الحد الآمن.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock?.();
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged.buffer;
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", assetBytes(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function verifyTashkeelAssetIntegrity(value, expectedSha256) {
+  const expected = String(expectedSha256 || "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(expected)) return false;
+  try {
+    return await sha256Hex(value) === expected;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchVerifiedAndCache(key, url, kind, expectedSha256, onProgress) {
   const cached = await getAsset(key);
-  if (cached) return cached;
+  if (cached !== null) {
+    if (await verifyTashkeelAssetIntegrity(cached, expectedSha256)) return cached;
+    // A value written by an older, unverified release is not trusted.
+    await deleteAsset(key);
+  }
+
   onProgress?.("يُحمّل " + kind + " للمرة الأولى...");
-  const response = await fetch(url, { mode: "cors", credentials: "omit", cache: "force-cache" });
+  const response = await fetch(url, {
+    mode: "cors",
+    credentials: "omit",
+    cache: "no-store"
+  });
   if (!response.ok) throw new Error("تعذر تحميل " + kind + " (HTTP " + response.status + ").");
-  const content = key === "runtimeScript" ? await response.text() : await response.arrayBuffer();
+
+  const content = await readBoundedResponse(response, key);
+  if (!await verifyTashkeelAssetIntegrity(content, expectedSha256)) {
+    throw new Error("فشل التحقق من بصمة SHA-256 لملف " + kind + ". لم نستخدم الملف أو نخزنه.");
+  }
+
+  // Commit to IndexedDB only after the downloaded bytes pass their pinned digest.
   await putAsset(key, content);
   return content;
 }
 
-async function sha256Hex(buffer) {
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 async function getVerifiedModel(onProgress) {
-  let model = await fetchAndCache("model", TASHKEEL_CONFIG.modelUrl, "arrayBuffer", onProgress);
-  const digest = await sha256Hex(model);
-  if (digest !== TASHKEEL_CONFIG.modelSha256) {
-    await deleteAsset("model");
-    throw new Error("فشل التحقق من سلامة نموذج التشكيل. حُذف الملف المحلي التالف.");
-  }
-  return model;
+  return fetchVerifiedAndCache(
+    "model",
+    TASHKEEL_CONFIG.modelUrl,
+    "نموذج التشكيل",
+    TASHKEEL_CONFIG.modelSha256,
+    onProgress
+  );
 }
 
 async function loadOnnxRuntime(onProgress) {
   if (globalThis.ort?.InferenceSession) return globalThis.ort;
 
-  const runtimeScript = await fetchAndCache(
+  const runtimeScript = await fetchVerifiedAndCache(
     "runtimeScript",
     TASHKEEL_CONFIG.runtimeScriptUrl,
-    "arrayBuffer",
+    "محرك ONNX Runtime JavaScript",
+    TASHKEEL_CONFIG.runtimeScriptSha256,
     onProgress
   );
-  const runtimeWasm = await fetchAndCache(
+  const runtimeWasm = await fetchVerifiedAndCache(
     "runtimeWasm",
     TASHKEEL_CONFIG.runtimeWasmUrl,
-    "arrayBuffer",
+    "ملف ONNX Runtime WebAssembly",
+    TASHKEEL_CONFIG.runtimeWasmSha256,
     onProgress
   );
 
@@ -358,8 +445,13 @@ export async function createLocalTashkeelEngine(onProgress) {
       const ort = await loadOnnxRuntime(onProgress);
       const [model, config] = await Promise.all([
         getVerifiedModel(onProgress),
-        fetchAndCache("config", TASHKEEL_CONFIG.configUrl, "arrayBuffer", onProgress)
-          .then(value => typeof value === "string" ? JSON.parse(value) : JSON.parse(new TextDecoder().decode(value)))
+        fetchVerifiedAndCache(
+          "config",
+          TASHKEEL_CONFIG.configUrl,
+          "إعدادات نموذج التشكيل",
+          TASHKEEL_CONFIG.configSha256,
+          onProgress
+        ).then(value => JSON.parse(typeof value === "string" ? value : new TextDecoder().decode(value)))
       ]);
       if (!config?.sym2id || config.num_tags !== 16) {
         throw new Error("إعدادات نموذج التشكيل غير متوافقة مع الإصدار المثبت.");
