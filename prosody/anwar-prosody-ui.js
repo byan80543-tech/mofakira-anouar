@@ -784,14 +784,15 @@ function renderVerse(item, meterKey = null) {
   const card = element("article", "verse-result " + (matched ? "good" : "review"));
   const heading = element("h2");
   const autoVocalized = Boolean(item.vocalization?.usedForAnalysis && item.vocalization?.changed);
-  heading.append(element("span", "status", matched ? autoVocalized ? "✓ مطابقة بعد تشكيل مقترح" : "✓ مطابق للقالب" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
+  heading.append(element("span", "status", matched ? autoVocalized ? "✓ صحيح الوزن وفق القراءة الصوتية المساعدة" : "✓ البيت صحيح الوزن" : ready ? "⚠ يحتاج مراجعة" : "… استكمل الضبط"));
   heading.append(document.createTextNode("  ·  البيت " + (item.index + 1)));
   card.append(heading);
 
   if (matched) {
     const candidate = analysis.candidates[0];
-    card.append(element("p", "verse-meta", "الوزن الموافق: " + candidate.name
-      + ". المطابقة الحالية لا تلغي مراجعة النطق والرواية."));
+    card.append(element("p", "verse-meta", "البيت صحيح الوزن على " + candidate.name
+      + "؛ توافقت تفعيلات الصدر والعجز مع صور البحر."
+      + (autoVocalized ? " وقد اعتمد الميزان قراءة صوتية مساعدة دون تغيير نصك المكتوب." : "")));
     const phoneticLabels = [...new Set(analysis.candidates.flatMap(candidate =>
       (candidate.parses ?? []).flatMap(parse =>
         (parse.phoneticChanges ?? []).map(change => change.label).filter(Boolean)
@@ -1068,10 +1069,10 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
   if (!note || !details || !report) return;
 
   const rawiSummary = report.rawi
-    ? " الروي الظاهر: " + report.rawi.letter
-      + (report.rawi.confidence === "high" ? " (الحرف واضح)" : " (غير محسوم)")
-      + (report.rawi.movementConfidence === "high" ? "؛ حركة الروي مضبوطة" : "؛ حركة الروي تحتاج ضبطًا صريحًا")
-    : " لم يثبت تعيين روي واحد لجميع النهايات.";
+    ? (report.rawi.scope === "matla-only" ? " روي المطلع: " : " الروي الظاهر: ") + report.rawi.letter
+      + (report.rawi.confidence === "high" ? " (ثابت)" : " (غير محسوم)")
+      + (report.rawi.movementConfidence === "high" ? "؛ حركته مضبوطة" : "؛ حركته تحتاج ضبطًا صريحًا")
+    : " لم يكتمل بعد تعيين روي القصيدة.";
   note.textContent = report.message + rawiSummary;
   details.replaceChildren();
 
@@ -1136,7 +1137,7 @@ function updateDashboard(report, qafiyaReport) {
   const text = document.querySelector("#meter-summary-text");
   banner.className = "card status-banner " + (report.meter ? "" : report.status === "insufficient-evidence" ? "warning" : "neutral");
   title.textContent = report.meter
-    ? "بحر " + report.meter + " · " + (report.needsReviewVerses > 0 || report.unmatchedVerses > 0 ? "يحتاج مراجعة" : "سليم")
+    ? "بحر " + report.meter + " · " + (report.isFullyMatched ? "صحيح" : report.needsReviewVerses > 0 || report.unmatchedVerses > 0 ? "يحتاج مراجعة" : "سليم")
     : "لم يتحدد البحر من النص الحالي";
   text.textContent = report.message;
   document.querySelector("#meter-summary-count").textContent =
@@ -1193,8 +1194,13 @@ function updateDashboard(report, qafiyaReport) {
   if (basitRelevant && firstVerse?.tasriAssessment) {
     const assessment = firstVerse.tasriAssessment;
     if (assessment.compatible) {
-      const rawi = assessment.sadr?.rawi || assessment.ajuz?.rawi;
-      qafiyaNotes.push("تصريع المطلع في البسيط متوافق؛ الروي: " + (rawi || "متطابق") + ".");
+      if (qafiyaReport.openingTasri?.status === "matching") {
+        const opening = qafiyaReport.openingTasri;
+        qafiyaNotes.push("تصريع المطلع في البسيط صحيح؛ الروي «" + opening.rawi.letter
+          + "»، والردف «" + (opening.radif.letter || "لا يوجد") + "»، والوصل «ا».");
+      } else {
+        qafiyaNotes.push("نهايتا الصدر والعجز متوافقتان كتابيًا في المطلع؛ لا يصف الميزان الروي بالمتطابق حتى تتحدد حروفه.");
+      }
     } else {
       qafiyaNotes.push("لم يثبت تصريع المطلع في البسيط؛ لا تُقبل صورة العروض المقطوعة فَعْلُنْ بهذا الموضع دون تحقق التصريع.");
     }
