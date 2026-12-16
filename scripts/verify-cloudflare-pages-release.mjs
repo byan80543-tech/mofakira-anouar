@@ -15,34 +15,38 @@ const changed = execFileSync("git", ["diff", "--name-only", "HEAD^", "HEAD"], {
 }).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
 
 function outputPathFor(repoPath) {
+  const excludedPrefixes = [
+    ".github/", "workers/", "functions/", "scripts/", "android/",
+    "ANDROID-NATIVE/", "ANDROID-TASBIH/", "ANDROID-PACKAGING-ARCHIVE/",
+    "twa/", "_recovery/", "tests/", "test/", "node_modules/",
+    "coverage/", "dist/"
+  ];
   if (
-    repoPath === ".gitignore" ||
-    repoPath === ".gitattributes" ||
-    repoPath === ".nojekyll" ||
-    repoPath === "_headers" ||
-    repoPath.startsWith(".github/") ||
-    repoPath.startsWith("workers/") ||
-    repoPath.startsWith("functions/") ||
-    repoPath.startsWith("scripts/") ||
-    repoPath.startsWith("android/") ||
-    repoPath.startsWith("ANDROID-NATIVE/") ||
-    repoPath.startsWith("ANDROID-TASBIH/") ||
-    repoPath.startsWith("ANDROID-PACKAGING-ARCHIVE/") ||
-    repoPath.startsWith("twa/") ||
-    repoPath.startsWith("_recovery/") ||
-    repoPath.startsWith("tests/") ||
-    repoPath.startsWith("test/") ||
-    repoPath.startsWith("node_modules/") ||
-    repoPath.startsWith("coverage/") ||
-    repoPath.endsWith(".md") ||
-    repoPath.startsWith("dist/")
+    [".gitignore", ".gitattributes", ".nojekyll", "_headers"].includes(repoPath) ||
+    excludedPrefixes.some(prefix => repoPath.startsWith(prefix)) ||
+    repoPath.endsWith(".md")
   ) return null;
 
-  if (repoPath.startsWith(".well-known/")) return "/" + repoPath;
+  if (repoPath === ".well-known/assetlinks.json") return "/" + repoPath;
   if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json"].includes(repoPath)) {
     return "/" + repoPath;
   }
-  return APP_BASE + repoPath;
+
+  // Mirror the build script's reviewed allowlist. Unknown or development-only
+  // paths are not production assets and must not become release probes.
+  if (/^(?:index\.html|features\.html|origin-manifest\.json|manifest\.webmanifest|[^/]+\.(?:js|css|png|jpe?g|svg|webp|avif))$/u.test(repoPath)) {
+    return APP_BASE + repoPath;
+  }
+  if (/^assets\/[^/]+\.(?:svg|png|jpe?g|webp|avif)$/u.test(repoPath)) {
+    return APP_BASE + repoPath;
+  }
+  if (/^vendor\/[^/]+\.js$/u.test(repoPath) || /^vendor\/[^/]+-LICENSE\.txt$/u.test(repoPath)) {
+    return APP_BASE + repoPath;
+  }
+  if (/^prosody\/(?:index\.html|[^/]+\.js|meters\/[^/]+\.js)$/u.test(repoPath)) {
+    return APP_BASE + repoPath;
+  }
+  return null;
 }
 
 // Always probe the entry page and the complete local prosody module graph.
@@ -56,6 +60,7 @@ const productionProbePaths = [
   APP_BASE + "prosody/index.html",
   APP_BASE + "prosody/",
   APP_BASE + "prosody/anwar-prosody-ui.js",
+  APP_BASE + "prosody/meters/index.js",
   APP_BASE + "prosody/anwar-prosody-engine.js",
   APP_BASE + "prosody/anwar-prosody-scanner.js",
   APP_BASE + "prosody/anwar-meter-grammar.js",
