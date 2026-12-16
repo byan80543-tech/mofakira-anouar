@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -12,6 +13,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -53,6 +55,7 @@ internal class AppUpdateManager(
     private var verifyingDownload = false
     private var awaitingInstallPermission = false
     private var destroyed = false
+    private var updatePulseAnimator: ValueAnimator? = null
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -112,6 +115,7 @@ internal class AppUpdateManager(
 
     fun destroy() {
         destroyed = true
+        stopUpdatePulse()
         if (receiverRegistered) {
             runCatching { activity.unregisterReceiver(downloadReceiver) }
             receiverRegistered = false
@@ -120,11 +124,48 @@ internal class AppUpdateManager(
 
     private fun refreshButtonVisibility() {
         val preparedFile = preparedApkFile()
+        val updateAvailable = latestUpdate != null && preparedFile == null && !verifyingDownload
         actionButton.visibility =
             if (latestUpdate != null || preparedFile != null) View.VISIBLE else View.GONE
         actionButton.isEnabled = !verifyingDownload
         actionButton.contentDescription =
             if (preparedFile != null) "تثبيت تحديث مفكرة أنوار" else "تحديث جديد متاح لمفكرة أنوار"
+
+        if (updateAvailable && !destroyed) {
+            startUpdatePulse()
+        } else {
+            stopUpdatePulse()
+        }
+    }
+
+    /**
+     * A restrained pulse makes a verified, available update discoverable
+     * without animating the control when no compatible release exists.
+     */
+    private fun startUpdatePulse() {
+        if (updatePulseAnimator?.isRunning == true) return
+
+        updatePulseAnimator = ValueAnimator.ofFloat(1f, 1.075f).apply {
+            duration = 900L
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { animator ->
+                val scale = animator.animatedValue as Float
+                actionButton.scaleX = scale
+                actionButton.scaleY = scale
+                actionButton.alpha = 1f - ((scale - 1f) * 1.4f)
+            }
+            start()
+        }
+    }
+
+    private fun stopUpdatePulse() {
+        updatePulseAnimator?.cancel()
+        updatePulseAnimator = null
+        actionButton.scaleX = 1f
+        actionButton.scaleY = 1f
+        actionButton.alpha = 1f
     }
 
     private fun showUpdateDialog() {
