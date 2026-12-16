@@ -917,6 +917,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["qafiya", "rawi", "wasl", "khurooj", "radif", "taasis", "dakhil"],
     claim: "يسرد المصدر حروف القافية الستة: الروي والوصل والخروج والردف والتأسيس والدخيل، ويجعل الروي عماد القافية، ويفصل بين الحروف السابقة له وما يتولد بعده من وصل وخروج.",
     scope: { elements: ["الروي", "الوصل", "الخروج", "الردف", "التأسيس", "الدخيل"], principle: "تعيين موضع الروي قبل تصنيف بقية الحروف" },
+    sourceUrls: ["https://www.waqfeya.net/books/%D9%85%D9%8A%D8%B2%D8%A7%D9%86-%D8%A7%D9%84%D8%B0%D9%87%D8%A8-%D9%81%D9%8A-%D8%B5%D9%86%D8%A7%D8%B9%D8%A9-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8-%D8%AA-%D8%B9%D8%B7%D9%8A%D8%A9-1f24f5c0c8974f5f8598cc81d218b41e"],
     evidence: "ميزان الذهب في صناعة شعر العرب، باب القافية، ص 112؛ قوبلت صورة الصفحة وعبارات تعريف الحروف.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -928,6 +929,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["qafiya", "rawi", "movements"],
     claim: "يعرض المصدر حركات القافية الست: المجرى والنفاذ والحذو والإشباع والرس والتوجيه، ويميز مواضع كل حركة بحسب حرف القافية الذي تتعلق به.",
     scope: { movements: ["المجرى", "النفاذ", "الحذو", "الإشباع", "الرس", "التوجيه"] },
+    sourceUrls: ["https://www.waqfeya.net/books/%D9%85%D9%8A%D8%B2%D8%A7%D9%86-%D8%A7%D9%84%D8%B0%D9%87%D8%A8-%D9%81%D9%8A-%D8%B5%D9%86%D8%A7%D8%B9%D8%A9-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8-%D8%AA-%D8%B9%D8%B7%D9%8A%D8%A9-1f24f5c0c8974f5f8598cc81d218b41e"],
     evidence: "ميزان الذهب، باب حركات القافية، ص 117؛ لا تُستنتج حركة غير ظاهرة من الرسم المجرد.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
@@ -939,6 +941,7 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     topicIds: ["qafiya", "sanad", "radif", "taasis", "dakhil", "movements"],
     claim: "يفصل المصدر خمسة أنواع للسناد: الردف والتأسيس والإشباع والحذو والتوجيه. وفي صياغة الحذو في هذا الموضع يربط الحركة بالحرف قبل الروي المطلق، وهو نطاق ينبغي حفظه كما ورد وعدم تسويته تلقائيًا مع صياغة أهدى سبيل التي تربط الحذو بما قبل الردف.",
     scope: { sanad: ["سناد الردف", "سناد التأسيس", "سناد الإشباع", "سناد الحذو", "سناد التوجيه"], hadhwScope: "صياغة موضعية قبل الروي المطلق في هذا الموضع؛ تقارن بنص الباب الآخر ولا تدمج" },
+    sourceUrls: ["https://www.waqfeya.net/books/%D9%85%D9%8A%D8%B2%D8%A7%D9%86-%D8%A7%D9%84%D8%B0%D9%87%D8%A8-%D9%81%D9%8A-%D8%B5%D9%86%D8%A7%D8%B9%D8%A9-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8-%D8%AA-%D8%B9%D8%B7%D9%8A%D8%A9-1f24f5c0c8974f5f8598cc81d218b41e"],
     evidence: "ميزان الذهب، باب السناد، ص 123-125؛ سُجل اختلاف نطاق الحذو للمراجعة المقارنة.",
     reviewStatus: "needs-cross-book-reconciliation",
     runtimeEligible: false
