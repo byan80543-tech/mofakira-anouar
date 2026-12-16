@@ -55,6 +55,7 @@ while IFS= read -r -d '' file; do
         prosody/anwar-prosody-foot-vocalization.js|prosody/anwar-prosody-game-atlas.js|\
         prosody/anwar-prosody-glossary.js|prosody/anwar-prosody-jigsaw.js|\
         prosody/anwar-prosody-learning.js|prosody/anwar-prosody-letter-learning.js|\
+        prosody/anwar-prosody-qafiya.js|\
         prosody/anwar-prosody-matrix.js|prosody/anwar-prosody-mentor.js|\
         prosody/anwar-prosody-meter-challenge.js|prosody/anwar-prosody-meter-changes.js|\
         prosody/anwar-prosody-network-model.js|prosody/anwar-prosody-normalization.js|\
@@ -172,7 +173,7 @@ APP="$DEST/mofakira-anouar"
 for file in index.html app-core.js api-gateway-config.js service-worker.js manifest.webmanifest origin-manifest.json; do
   test -s "$APP/$file"
 done
-for file in prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
+for file in prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
   test -s "$APP/$file"
 done
 for file in robots.txt sitemap.xml privacy-security.html privacy-security.json; do
