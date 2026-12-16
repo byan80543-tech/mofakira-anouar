@@ -76,6 +76,7 @@ val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
         include("_headers")
         include("assets/**")
         include("vendor/**")
+        include("prosody/**")
         include("workers/**")
         include("functions/**")
         exclude("**/node_modules/**")
