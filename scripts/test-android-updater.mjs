@@ -18,6 +18,12 @@ assert.match(updater, /releases\/latest/,
 assert.match(updater, /activity\.packageName != PRODUCTION_PACKAGE/,
   'debug previews with changing package IDs must not attempt in-place production updates');
 assert.match(updater, /currentInstalledVersionCode\(\)/,
+assert.match(updater, /ValueAnimator\.ofFloat\(1f, 1\.075f\)/,
+  'a compatible available update must animate the native update indicator');
+assert.match(updater, /if \(updateAvailable && !destroyed\)/,
+  'the update indicator must pulse only while a compatible update is available');
+assert.match(updater, /stopUpdatePulse\(\)/,
+  'the pulse must stop when the update is ready or the activity is destroyed');
   'the updater must read the installed version from Android package metadata');
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
