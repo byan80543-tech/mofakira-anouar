@@ -149,9 +149,9 @@ try {
   const publishedFiles = listFiles(dist);
   assert.ok(publishedFiles.length > 0, "the release artifact must contain reviewed public files");
   for (const file of publishedFiles) {
-    assert.doesNotMatch(file, /(^|\\/)\\.env(?:\\.|$)|\\.(?:pem|key|p12|pfx|jks|keystore|mjs|md|tsv|log|bak|sql|db|zip)$/iu,
+    assert.doesNotMatch(file, /(^|\/)\.env(?:\.|$)|\.(?:pem|key|p12|pfx|jks|keystore|mjs|md|tsv|log|bak|sql|db|zip)$/iu,
       "private, development, or source-only file must not enter the public artifact: " + file);
-    assert.doesNotMatch(file, /(^|\\/)(?:README(?:\\.|$)|fixtures?\\/|backups?\\/|unified-preview\\/)/iu,
+    assert.doesNotMatch(file, /(^|\/)(?:README(?:\.|$)|fixtures?\/|backups?\/|unified-preview\/)/iu,
       "documentation and test-only paths must not enter the public artifact: " + file);
   }
 
