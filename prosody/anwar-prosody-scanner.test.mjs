@@ -1038,7 +1038,7 @@ test("the exact supplied Tawil line selects مفاعلن after qabd on both vers
 });
 
 
-test("Wafir cadence licensing separates full, regular majzu, and the pending Qistas square exception", () => {
+test("Wafir cadence licensing separates full, regular majzu, and the rare Qistas square-darb qataf", () => {
   const base = FOOT_CATALOG.mafaalatun.pattern;
   const asab = base.slice(0, 4) + "0" + base.slice(5);
   const qataf = asab.slice(0, -2);
