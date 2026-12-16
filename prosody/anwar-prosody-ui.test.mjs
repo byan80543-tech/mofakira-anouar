@@ -195,7 +195,7 @@ test("meter library cards render every foot from the cadence-aware shared templa
   const basit = getProsodyMeterFootTemplate("basit");
   assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
   assert.equal(basit.feet.at(-1).pattern, "1110");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-poet-only-witness-1"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
@@ -213,6 +213,21 @@ test("symbol magnification is restricted to the sixteen-meter reference library"
   assert.match(html, /\.prosody-game-groups\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
   assert.match(html, /@media\(max-width:600px\)\{\.prosody-game-groups\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(html, /\.prosody-game-activities\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,132px\),1fr\)\)/u);
+});
+
+test("poetic witness cards show the poet as attribution without external source links", async () => {
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const start = ui.indexOf("function renderWitness(container, analysis)");
+  const end = ui.indexOf("\\nfunction renderVerse(", start);
+  assert.ok(start >= 0 && end > start, "the witness renderer must remain present");
+  const renderer = ui.slice(start, end);
+  assert.match(renderer, /witness\\.poet/u);
+  assert.match(renderer, /witness\\.meterName/u);
+  assert.match(renderer, /witness\\.sadr/u);
+  assert.match(renderer, /witness\\.ajuz/u);
+  assert.doesNotMatch(renderer, /sourceUrl|poemTitle|مصدر الشاهد|createElement\\("a"\\)/u);
+  assert.doesNotMatch(html, /\\.witness (?:small|a)\\{/u);
 });
 
 test("dashboard is connected to the real prosody engine and its evidence", async () => {
@@ -443,7 +458,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261216-poet-only-witness-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
@@ -501,8 +516,8 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261215-full-scansion-letters-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-16-v675"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-poet-only-witness-1'"));
+  assert.ok(sw.includes("anwar-shell-2026-12-16-v676"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
@@ -574,7 +589,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261215-full-scansion-letters-1"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-poet-only-witness-1"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
