@@ -122,7 +122,7 @@ try {
   }
 
   const serviceWorker = readFileSync(path.join(app, "service-worker.js"), "utf8");
-  const shellAssetsMatch = serviceWorker.match(/const SHELL_ASSETS=\\[([\\s\\S]*?)\\];/u);
+  const shellAssetsMatch = serviceWorker.match(/const SHELL_ASSETS=\[([\s\S]*?)\];/u);
   assert.ok(shellAssetsMatch, "the production service worker must declare its offline shell assets");
   const shellAssets = [...shellAssetsMatch[1].matchAll(/["']([^"']+)["']/gu)].map(match => match[1]);
   assert.ok(shellAssets.length >= 50, "the offline shell must retain its complete local resource list");
@@ -163,7 +163,11 @@ try {
   const publishedFiles = listFiles(dist);
   assert.ok(publishedFiles.length > 0, "the release artifact must contain reviewed public files");
   for (const file of publishedFiles) {
-    assert.doesNotMatch(file, /(^|\/)\.env(?:\.|$)|\.(?:pem|key|p12|pfx|jks|keystore|mjs|md|tsv|log|bak|sql|db|zip)$/iu,
+    const isApprovedCountryCatalogue = file === "mofakira-anouar/ANWAR-SHIELD-ISO3166-1.tsv";
+    if (!isApprovedCountryCatalogue) {
+      assert.doesNotMatch(file, /\.tsv$/iu, "only the reviewed country catalogue may be published as TSV: " + file);
+    }
+    assert.doesNotMatch(file, /(^|\/)\.env(?:\.|$)|\.(?:pem|key|p12|pfx|jks|keystore|mjs|md|log|bak|sql|db|zip)$/iu,
       "private, development, or source-only file must not enter the public artifact: " + file);
     assert.doesNotMatch(file, /(^|\/)(?:README(?:\.|$)|fixtures?\/|backups?\/|unified-preview\/)/iu,
       "documentation and test-only paths must not enter the public artifact: " + file);
