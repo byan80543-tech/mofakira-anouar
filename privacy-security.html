@@ -31,7 +31,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <header>
 <p class="meta">مفكرة أنوار · ملف عام للخصوصية والأمان · تحديث 16 ديسمبر 2026</p>
 <h1>الخصوصية والأمان في مفكرة أنوار</h1>
-<p class="intro">تعرض هذه الصفحة طبقات الخصوصية والتشفير والحماية في مفكرة أنوار، ونتائج اختبارات أمنية حية نُفذت على نسخة الإنتاج المنشورة. في 16 ديسمبر 2026 اجتازت النسخة 1,936 محاولة اختبار عبر 16 حقلاً و64 عائلة قواعد، وفحوص محيط الإنتاج 45/45، واختبارات بوابة API 13/13، كما اجتاز اختبار XSS الفعلي بالكتابة واللصق.</p>
+<p class="intro">تعرض هذه الصفحة مسار التحصين والاختبارات الأمنية السيبرانية الفعلية في مفكرة أنوار، ونتائجها الحية على نسخة الإنتاج المنشورة. امتد العمل على مراحل وأيام متعددة من 15 نوفمبر إلى 16 ديسمبر 2026، وشمل جولات هجومية واختبارات متصفح مباشرة ثم إعادة تحقق موسعة. وفي أحدث جولة اجتازت النسخة 1,936 محاولة اختبار عبر 16 حقلاً و64 عائلة قواعد، وفحوص محيط الإنتاج 45/45، واختبارات بوابة API 13/13، كما اجتاز اختبار XSS الفعلي بالكتابة واللصق.</p>
 <p><a href="/mofakira-anouar/">فتح مفكرة أنوار</a> · <a href="/privacy-security.json">البيانات المنظّمة JSON</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar">مستودع المصدر</a></p>
 </header>
 <main>
@@ -103,9 +103,18 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 </ul>
 <p><strong>الدليل المباشر:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">تشغيل اختبارات الإنتاج رقم 49701842435 — 16 ديسمبر 2026</a>.</p>
 </section>
+<section>
+<h2>7. سجل الجولات السيبرانية عبر مراحل وأيام متعددة</h2>
+<p>لم تقتصر أعمال التحصين على جولة واحدة؛ يسجل أرشيف المشروع مراجعات أمنية متتابعة خلال 15 و16 و17 و18 و25 و26 و27 نوفمبر 2026، ثم إعادة تحقق موسعة على الإنتاج في 16 ديسمبر 2026. وشملت هذه المراحل مراجعة الشيفرة وإعدادات النشر والتخزين المشفر، واختبارات XSS ومدخلات متعددة الحقول، وفحص DOM والاستيراد والتصدير، ورؤوس HTTP وCSP ومسارات الموقع، واختبارات بوابة API.</p>
+<ul>
+<li><strong>27 نوفمبر 2026 — الجولة الحية الموسعة:</strong> مرّت 1,050 محاولة عبر 15 حقلاً نصياً و58 عائلة قواعد و12 عبارة دلالية، واجتازت 26/26 محاولة XSS بالكتابة واللصق مع الحماية الفعلية، و41/41 فحصاً لمحيط الإنتاج. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الجولة الحية</a>.</li>
+<li><strong>16 ديسمبر 2026 — إعادة التحقق والتوسعة:</strong> ارتفعت المصفوفة إلى 1,936 محاولة عبر 16 حقلاً و64 عائلة قواعد، واجتازت 45/45 فحصاً لمحيط الإنتاج و13/13 اختباراً لبوابة API، مع نجاح اختبار XSS المنفصل. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">سجل الجولة الأحدث</a>.</li>
+</ul>
+<p>تُقرأ النتائج باعتبارها سجل اختبارات سيبرانية منفذة فعلياً على النسخة المنشورة، مع الاحتفاظ بأرقام كل جولة وروابط تشغيلها وتاريخها والتزام المصدر الذي فُحص.</p>
+</section>
 <section class="en" lang="en">
 <h2>Privacy &amp; Security — English Summary</h2>
-<p>Mofakira Anouar combines local encrypted storage with layered browser protections and documented live security checks on the published production release.</p>
+<p>Mofakira Anouar has undergone a multi-stage cybersecurity hardening and live-testing programme from 15 November through 16 December 2026, including production-browser attack simulations, input-bypass testing, XSS checks, perimeter verification and live API security checks.</p>
 <ul>
 <li>Private notebook use requires encrypted-vault setup. The vault uses AES-256-GCM and PBKDF2-HMAC-SHA-256 with 600,000 iterations; encrypted primary and secondary records are stored locally, with read-after-write verification and a locally generated encrypted rescue export.</li>
 <li>On 16 December 2026, production workflow <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">49701842435</a> completed successfully on source revision <code>0408ba5055bbf1d8f3f89ea9248c9c213b00764e</code>. The input-bypass matrix passed 1,936 attempts across 16 editable fields and 64 rule families (121 attack cases, 53 advisory cases and 4 invisible cases); this is a set of test attempts, not 1,936 unique attack types.</li>
