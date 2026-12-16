@@ -670,8 +670,8 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   assert.match(ui, /الوقف/u);
   assert.match(ui, /الوصل الصوتي/u);
   assert.match(ui, /movementConfidence === "high"/u);
-  assert.match(ui, /حركة الوصل \\(النفاذ\\)/u);
-  assert.match(ui, /ending\\.waslMovement\\?\\.label/u);
+  assert.match(ui, /حركة الوصل \(النفاذ\)/u);
+  assert.match(ui, /ending\.waslMovement\?\.label/u);
   assert.match(analyzer, /status: "ambiguous"/u);
   assert.match(analyzer, /status: "needs-review"/u);
   assert.match(analyzer, /sourceVariant = "ahda-sabil-before-radif"/u);
