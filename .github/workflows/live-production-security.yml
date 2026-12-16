@@ -76,16 +76,38 @@ jobs:
                   (response.headers.get("vary") || "").toLowerCase().split(",").map(x => x.trim()).includes("origin")) {
                 const body = await response.json();
                 if (body && Array.isArray(body.reciters)) {
-                  console.log(JSON.stringify({
-                    status: "ready",
-                    attempt,
-                    origin,
-                    reciters: body.reciters.length
-                  }));
-                  process.exit(0);
+                  const preflight = await fetch(new URL("/v1/reciters", base), {
+                    method: "OPTIONS",
+                    redirect: "error",
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(15_000),
+                    headers: {
+                      Origin: origin,
+                      "Access-Control-Request-Method": "GET"
+                    }
+                  });
+                  const methods = preflight.headers.get("access-control-allow-methods") || "";
+                  if (preflight.status === 204 &&
+                      preflight.headers.get("access-control-allow-origin") === origin &&
+                      methods.split(",").map(value => value.trim()).includes("GET")) {
+                    console.log(JSON.stringify({
+                      status: "ready",
+                      attempt,
+                      origin,
+                      reciters: body.reciters.length,
+                      preflight: preflight.status,
+                      methods
+                    }));
+                    process.exit(0);
+                  }
+                  last = "Android CORS preflight failed: HTTP " + preflight.status +
+                    "; methods=" + methods;
+                } else {
+                  last = "Gateway returned an invalid reciter catalogue.";
                 }
+              } else {
+                last = "HTTP " + response.status + "; Access-Control-Allow-Origin=" + String(allowed);
               }
-              last = "HTTP " + response.status + "; Access-Control-Allow-Origin=" + String(allowed);
             } catch (error) {
               last = String(error);
             }
