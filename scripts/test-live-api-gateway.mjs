@@ -49,8 +49,8 @@ async function expect(id, callback) {
   }
 }
 
-function assertTrustedCors(response) {
-  assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
+function assertTrustedCors(response, expectedOrigin = ORIGIN) {
+  assert.equal(response.headers.get("access-control-allow-origin"), expectedOrigin);
   assert.equal(response.headers.get("access-control-allow-credentials"), null);
   assert.equal(response.headers.get("vary")?.toLowerCase(), "origin");
 }
@@ -63,6 +63,16 @@ await expect("reciter-catalog", async () => {
   const data = await response.json();
   assert.ok(data && Array.isArray(data.reciters), "expected a reciters array");
   return { status: response.status, records: data.reciters.length };
+});
+
+await expect("native-android-appassets-origin", async () => {
+  const androidOrigin = "https://appassets.androidplatform.net";
+  const response = await request("/v1/reciters", { origin: androidOrigin });
+  assert.equal(response.status, 200);
+  assertTrustedCors(response, androidOrigin);
+  const data = await response.json();
+  assert.ok(data && Array.isArray(data.reciters), "Android receives the public reciter catalog");
+  return { status: response.status, origin: androidOrigin, records: data.reciters.length };
 });
 
 await expect("radio-catalog", async () => {
