@@ -69,7 +69,7 @@ assert.match(html,/41\/41 فحصاً للمحيط/,'public profile records the e
 assert.equal(profile.review.security_testing_history.length,2,'machine-readable profile records both dated live security rounds');
 assert.equal(profile.review.security_testing_history[0].keyboard_paste_xss_blocked,26);
 assert.equal(profile.review.security_testing_history[0].perimeter_checks_passed,41);
-assert.equal(profile.review.security_testing_history[1].total_attempts,1936);
+assert.equal(profile.review.security_testing_history[1].input_attempts,1936);
 
 assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');
 assert.match(roadmap,/إبقاء فك تشفير الإصدار القديم متاحاً/,'roadmap requires backward-compatible vault migration');
