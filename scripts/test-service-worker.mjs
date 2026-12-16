@@ -87,6 +87,7 @@ assert.equal(store.get(absolute('./update-notice-v2.css'))?.body,'cached:./updat
 assert.equal(store.get(absolute('./prosody/index.html'))?.body,'cached:./prosody/index.html','install precaches the independent prosody entry file');
 assert.equal(store.get(absolute('./prosody/'))?.body,'cached:./prosody/','install precaches the canonical trailing-slash route without an index.html redirect');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-ui.js'))?.body,'cached:./prosody/anwar-prosody-ui.js','install precaches the external prosody interface');
+assert.equal(store.get(absolute('./prosody/anwar-prosody-engine.js?v=20261216-positive-verdict-1'))?.body,'cached:./prosody/anwar-prosody-engine.js?v=20261216-positive-verdict-1','install precaches the refreshed positive-verdict meter engine');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-jigsaw.js'))?.body,'cached:./prosody/anwar-prosody-jigsaw.js','install precaches the jigsaw module opened from the prosody game museum');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1'))?.body,'cached:./prosody/anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1','install precaches the Kamil-only responsive jigsaw revision');
 assert.equal(store.get(absolute('./prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale'))?.body,'cached:./prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale','install precaches the symbol-cell component version used by the jigsaw');
