@@ -45,7 +45,6 @@ export const PROSODY_QAFIYA_SOURCES = Object.freeze([
     id: "mizan-al-dhahab",
     title: "ميزان الذهب في صناعة شعر العرب",
     locator: "حروف القافية وحركاتها والسناد، ص 112، 117، 123-125",
-    url: "https://www.safahat.org/books/50259706/2.1/"
   }),
   Object.freeze({
     id: "ahda-sabil",
@@ -381,14 +380,14 @@ export function analyzeQafiyaEnding(line, index = 0) {
         confidence: "low",
         reason
       },
-      khurooj: last.base === "و" || last.base === "ي"
+      khurooj: (last.base === "و" || last.base === "ي") && graphemes[lastIndex - 1]?.base === "ه"
         ? {
             status: "possible",
             letter: last.base,
             confidence: "low",
-            reason: "قد يكون الحرف امتدادًا بعد هاء وصل، لكن الهاء نفسها غير متعينة هنا."
+            reason: "قد يكون الحرف خروجًا بعد هاء وصل محتملة؛ لا يعتمد حتى تثبت وظيفة الهاء وحركتها."
           }
-        : unknownElement("يتوقف تعيين الخروج على معرفة هاء الوصل."),
+        : unknownElement("لا يثبت الخروج من حرف لين أخير وحده؛ يلزم إثبات هاء الوصل قبله."),
       rawiMovement: { status: "unknown", value: null, label: "غير معلومة" },
       notes
     };
@@ -623,8 +622,9 @@ export function analyzePoemQafiya(verses) {
   if (rawiStable) {
     rawi = {
       letter: rawiLetters[0],
-      confidence: endings.every(item => item.rawiMovement.status === "known") ? "high" : "medium",
-      reason: "اتحد الحرف الصحيح الأخير في النهايات التي أمكن تعيين رويها."
+      confidence: "high",
+      movementConfidence: endings.every(item => item.rawiMovement.status === "known") ? "high" : "needs-explicit-vocalization",
+      reason: "اتحد حرف الروي في جميع النهايات المقروءة؛ درجة وضوح الحرف مستقلة عن ضبط حركته."
     };
   }
 
