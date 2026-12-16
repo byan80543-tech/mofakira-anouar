@@ -90,6 +90,7 @@ try {
     "prosody/anwar-prosody-scanner.js",
     "prosody/anwar-meter-grammar.js",
     "prosody/anwar-prosody-runtime-learning.js",
+    "prosody/anwar-prosody-qafiya.js",
     "prosody/anwar-prosody-learning.js",
     "prosody/anwar-prosody-mentor.js",
     "prosody/anwar-prosody-study-ledger.js",
@@ -171,7 +172,7 @@ try {
     "assets/tulip-cutout.svg", "assets/tasbih-tulip-garden.avif",
     "assets/adhan/beautiful-adhan.ogg",
     "vendor/jspdf.umd.min.js", "vendor/praytime.js",
-    "prosody/anwar-tashkeel.js", "prosody/meters/index.js"
+    "prosody/anwar-tashkeel.js", "prosody/anwar-prosody-qafiya.js", "prosody/meters/index.js"
   ]) {
     assert.ok(builder.includes(approved), "the builder's explicit allowlist must retain " + approved);
   }
