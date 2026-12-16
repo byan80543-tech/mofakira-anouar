@@ -11,7 +11,7 @@
   },
   "review": {
     "date": "2026-12-16",
-    "method": "static source/configuration review and CI/CodeQL on main; live Chromium input-bypass and keyboard/paste XSS checks; production HTTP header, CSP, PWA exposure and Cloudflare API Gateway smoke verification after the security hardening merge",
+    "method": "Source/configuration review and CI/CodeQL review on main; live Chromium input-bypass matrix and separate keyboard/paste XSS smoke; production HTTP headers, CSP, PWA exposure and live Cloudflare API Gateway checks after security hardening.",
     "scope": [
       "web app source",
       "local vault cryptography",
@@ -22,13 +22,13 @@
       "external resource allowlists",
       "Tasbih voice recognition path"
     ],
-    "status": "post_merge_production_security_verification_passed_with_documented_scope_limits",
+    "status": "production_live_security_verification_passed_on_2026_12_16",
     "numeric_privacy_score": null,
     "certification_claimed": false,
     "independent_penetration_test": false,
     "live_mobile_browser_test_completed": false,
     "live_http_response_headers_verified": true,
-    "limitations": "The 27 November 2026 results remain historical evidence: 70 representative cases across 15 editable fields (1,050 field injections), 26/26 suspicious keyboard/paste attempts blocked, zero XSS canary executions, and 41/41 perimeter checks passed. The latest post-merge production verification on 16 December 2026 (source revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e) passed a live input-bypass matrix across 16 fields, 64 rule families, 121 attack cases and 1,936 attempts; the real keyboard/paste XSS smoke; 45/45 perimeter probes; and 13/13 focused API gateway checks, including the packaged Android WebView origin GET and OPTIONS preflight. These are bounded automated checks, not proof that all SQLi, SSRF, command-injection or BOLA/IDOR cases are impossible and not an independent penetration test. No physical mobile-device test or independent certified penetration test has been completed.",
+    "limitations": "Latest production verification on 16 December 2026 completed successfully on source revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e (GitHub Actions run 49701842435). The live input-bypass matrix passed 1,936 test attempts across 16 editable fields and 64 rule families, comprising 121 attack cases, 53 advisory cases and 4 invisible cases; these are test attempts, not 1,936 unique attack types. A separate keyboard/paste XSS smoke passed with the real Anwar Shield active and no XSS canary execution. Production perimeter checks passed 45/45 and focused API gateway checks passed 13/13, including Android WebView origin GET (200) and OPTIONS preflight (204). The bypass used to examine downstream DOM protections was confined to an isolated temporary Chromium page; deployed visitor scripts were not changed. The earlier 27 November 2026 results remain historical evidence. These checks establish the outcome of their defined cases and interfaces; they do not execute arbitrary database SQLi, actual SSRF or operating-system command attacks and are not an independent penetration test. Hands-on testing on target physical mobile devices and an independent third-party penetration test remain separate follow-up activities.",
     "owner_reported_manual_xss_test": {
       "target": "https://mofakira-anouar.pages.dev/mofakira-anouar/",
       "reported_date": "2026-11-27",
@@ -182,7 +182,9 @@
       "suspicious_attempts_blocked": 26,
       "successful_xss_canaries": 0,
       "live_perimeter_checks": 41,
-      "live_perimeter_checks_passed": 41
+      "live_perimeter_checks_passed": 41,
+      "date": "2026-11-27",
+      "status": "historical"
     },
     "live_api_gateway_smoke": {
       "date": "2026-11-30",
@@ -276,7 +278,10 @@
       "android_options_preflight_status": 204,
       "android_preflight_methods": "GET, OPTIONS",
       "independent_penetration_test": false,
-      "physical_mobile_browser_test": false
+      "physical_mobile_browser_test": false,
+      "workflow_job": "live-production-security",
+      "workflow_conclusion": "success",
+      "matrix_attempts_are_unique_attack_types": false
     },
     "latest_live_all_field_attack_matrix": {
       "date": "2026-12-16",
@@ -292,7 +297,10 @@
       "result": "PASS",
       "xss_canary_executions": 0,
       "test_only_client_shield_bypass": true,
-      "scope_limit": "The test bypasses the client shield only in an isolated temporary test page to validate downstream DOM protections; the deployed visitor browser and scripts are not modified. The real keyboard/paste XSS smoke is run separately."
+      "scope_limit": "The test bypasses the client shield only in an isolated temporary test page to validate downstream DOM protections; the deployed visitor browser and scripts are not modified. The real keyboard/paste XSS smoke is run separately.",
+      "matrix_attempts_are_unique_attack_types": false,
+      "isolated_temporary_page": true,
+      "deployed_visitor_scripts_modified": false
     },
     "latest_live_editor_xss_smoke_test": {
       "date": "2026-12-16",
@@ -305,8 +313,13 @@
       ],
       "result": "PASS",
       "xss_canary_executions": 0,
-      "benign_arabic_input_accepted": true
-    }
+      "benign_arabic_input_accepted": true,
+      "real_shield_active": true
+    },
+    "latest_workflow_run_id": 49701842435,
+    "latest_workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
+    "latest_workflow_job": "live-production-security",
+    "latest_workflow_conclusion": "success"
   },
   "local_data_protection": {
     "encrypted_vault": {
