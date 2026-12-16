@@ -160,6 +160,22 @@ try {
     assert.ok(exists(path.join(app, file)), "missing approved vendor runtime or license: " + file);
   }
 
+  const builder = readFileSync(path.join(root, "scripts/build-cloudflare-pages.sh"), "utf8");
+  assert.doesNotMatch(builder, /^\\s+\\*\\.(?:js|css|png|jpe?g|svg|webp|avif)/mu,
+    "the public artifact builder must not publish arbitrary root files by extension");
+  for (const approved of [
+    "app-core.js", "vault-crypto.js", "vault-storage.js",
+    "editor-dom-sanitizer.js", "service-worker.js", "local-speech-privacy.js",
+    "anwar-tool-center.js", "twa-native-bridge.js",
+    "floating-panels.js", "ibtihalat-radio.js",
+    "assets/tulip-cutout.svg", "assets/tasbih-tulip-garden.avif",
+    "assets/adhan/beautiful-adhan.ogg",
+    "vendor/jspdf.umd.min.js", "vendor/praytime.js",
+    "prosody/anwar-tashkeel.js", "prosody/meters/index.js"
+  ]) {
+    assert.ok(builder.includes(approved), "the builder's explicit allowlist must retain " + approved);
+  }
+
   const publishedFiles = listFiles(dist);
   assert.ok(publishedFiles.length > 0, "the release artifact must contain reviewed public files");
   for (const file of publishedFiles) {
