@@ -332,6 +332,11 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.match(html, /\.live-weight-inline \.prosody-game-symbol\{flex:0 0 21px;width:21px;min-width:21px;max-width:21px/u);
   assert.match(html, /\.scansion\.prosody-game-symbols \.prosody-game-symbol\{flex:0 0 27px;width:27px;min-width:27px;max-width:27px;height:27px/u);
   assert.ok(html.includes("height:20px"));
+  assert.ok(html.includes(".live-weight-inline .live-token-glyph{color:#36594a;font-weight:600;font-size:.72rem;line-height:1.25}"),
+    "letters beneath the live scansion symbols should be slightly bolder without growing");
+  assert.ok(html.includes(".prosody-focus-track .live-token-glyph{color:#315443;font-weight:600;font-size:1.05rem;line-height:1.5}"),
+    "the enlarged view should preserve the same restrained letter emphasis");
+
 
   assert.match(html, /id="live-sadr-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
   assert.match(html, /id="live-ajuz-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
@@ -519,7 +524,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-qafiya-wasl-khurooj-4'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-16-v682"));
+  assert.ok(sw.includes("anwar-shell-2026-12-16-v683"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
