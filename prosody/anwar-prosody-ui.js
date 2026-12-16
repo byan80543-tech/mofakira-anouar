@@ -1085,7 +1085,8 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
           : "");
     card.append(element("strong", "", "البيت " + ending.index + " · كلمة القافية: " + (ending.finalWord || "—")));
     card.append(element("p", "", "الروي: " + rawiText
-      + " · حركة الروي: " + (ending.rawiMovement?.label || "غير معلومة")));
+      + " · حركة الروي: " + (ending.rawiMovement?.label || "غير معلومة")
+      + " · نوع القافية: " + (ending.rhymeType || "غير محسومة")));
     const breakdown = element("details", "rhyme-breakdown");
     breakdown.append(element("summary", "", "تفاصيل الحروف والحركات وأسباب الحكم"));
     const rawiReason = ending.rawi?.reason || "لم يتوفر سبب كاف لتعيين الروي.";
@@ -1093,6 +1094,8 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
     [
       "سبب تعيين الروي: " + rawiReason,
       "سبب حكم حركة الروي: " + movementReason,
+      "الوقف: " + (ending.pauseAndConnection?.pauseNote || "يلزم ضبط وجه الأداء."),
+      "الوصل الصوتي: " + (ending.pauseAndConnection?.connectionReason || "غير محسوم."),
       describeQafiyaPart("الردف", ending.radif),
       describeQafiyaPart("التأسيس", ending.taasis),
       describeQafiyaPart("الدخيل", ending.dakhil),
