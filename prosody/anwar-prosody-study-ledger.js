@@ -6,12 +6,12 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.14.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.15.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
-  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
-  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 80-82)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات والقافية ومراجعة جميع الصفحات"] },
-  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 54-56)", "الخفيف التام والمجزوء: الأعاريض والأضرب والتشعيث (ص 62-63)"], pending: ["استكمال بقية البحور والزحافات والعلل والقافية والتدريبات"] },
+  { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات", "القافية: الحروف الستة (ص 112)، الحركات (ص 117)، السناد (ص 123-125)"], pending: ["بقية البحور", "استكمال أحكام القافية وأمثلتها وعيوبها المختلف فيها", "الزحافات والعلل", "التدريبات كاملة"] },
+  { bookId: "ilm-al-arud-wa-alqafiya", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "المنسرح", "الخفيف", "المقتضب", "المجتث", "المتدارك", "التفعيلات والزحافات والعلل والدوائر", "الكامل", "الرجز", "المتقارب: التام والمجزوء وصور العروض (ص 100)", "المتقارب: الخرم والثلم والثرم (ص 190)", "الرمل التام والمجزوء (ص 80-82)", "القافية: حروفها والروي والردف والتأسيس والوصل والخروج (ص 134-140)"], pending: ["استكمال أبواب البحور والشواهد والتدريبات، وتوسعة مراجعة القافية ومقابلة جميع الصفحات"] },
+  { bookId: "ahda-sabil", status: "partially-studied", reviewedSections: ["الطويل", "البسيط", "الوافر", "الكامل", "الرمل التام والمجزوء: صور العروض والضرب والخبن والكف (ص 54-56)", "الخفيف التام والمجزوء: الأعاريض والأضرب والتشعيث (ص 62-63)", "القافية: حروفها وحركاتها (ص 90، 92-97)، السناد (ص 102-105)"], pending: ["استكمال بقية البحور والزحافات والعلل وبقية مسائل القافية والتدريبات"] },
   { bookId: "musiqat-al-shiir", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "fann-al-taqti-al-shiri", status: "not-yet-ingested", reviewedSections: [], pending: ["استخراج النص والصفحات كاملة ثم المراجعة"] },
   { bookId: "al-kafi-fi-al-arud-wa-alqawafi", status: "text-access-verified-not-yet-studied", reviewedSections: [], pending: ["قراءة 252 صفحة من النص المستخرج آليًا ومقابلة كل قاعدة بالنسخة المصورة"] },
@@ -909,6 +909,88 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },
+
+  {
+    id: "mizan-qafiya-six-letters-p112",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "printed-page", page: 112, section: "في حروف القافية الستة" },
+    topicIds: ["qafiya", "rawi", "wasl", "khurooj", "radif", "taasis", "dakhil"],
+    claim: "يسرد المصدر حروف القافية الستة: الروي والوصل والخروج والردف والتأسيس والدخيل، ويجعل الروي عماد القافية، ويفصل بين الحروف السابقة له وما يتولد بعده من وصل وخروج.",
+    scope: { elements: ["الروي", "الوصل", "الخروج", "الردف", "التأسيس", "الدخيل"], principle: "تعيين موضع الروي قبل تصنيف بقية الحروف" },
+    evidence: "ميزان الذهب في صناعة شعر العرب، باب القافية، ص 112؛ قوبلت صورة الصفحة وعبارات تعريف الحروف.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-qafiya-six-movements-p117",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "printed-page", page: 117, section: "في حركات القافية" },
+    topicIds: ["qafiya", "rawi", "movements"],
+    claim: "يعرض المصدر حركات القافية الست: المجرى والنفاذ والحذو والإشباع والرس والتوجيه، ويميز مواضع كل حركة بحسب حرف القافية الذي تتعلق به.",
+    scope: { movements: ["المجرى", "النفاذ", "الحذو", "الإشباع", "الرس", "التوجيه"] },
+    evidence: "ميزان الذهب، باب حركات القافية، ص 117؛ لا تُستنتج حركة غير ظاهرة من الرسم المجرد.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "mizan-qafiya-sanad-p123-125",
+    bookId: "mizan-al-dhahab",
+    locator: { type: "printed-pages", from: 123, to: 125, section: "في السناد وأنواعه الخمسة" },
+    topicIds: ["qafiya", "sanad", "radif", "taasis", "dakhil", "movements"],
+    claim: "يفصل المصدر خمسة أنواع للسناد: الردف والتأسيس والإشباع والحذو والتوجيه. وفي صياغة الحذو في هذا الموضع يربط الحركة بالحرف قبل الروي المطلق، وهو نطاق ينبغي حفظه كما ورد وعدم تسويته تلقائيًا مع صياغة أهدى سبيل التي تربط الحذو بما قبل الردف.",
+    scope: { sanad: ["سناد الردف", "سناد التأسيس", "سناد الإشباع", "سناد الحذو", "سناد التوجيه"], hadhwScope: "صياغة موضعية قبل الروي المطلق في هذا الموضع؛ تقارن بنص الباب الآخر ولا تدمج" },
+    evidence: "ميزان الذهب، باب السناد، ص 123-125؛ سُجل اختلاف نطاق الحذو للمراجعة المقارنة.",
+    reviewStatus: "needs-cross-book-reconciliation",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-qafiya-letters-p90-95",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-pages", from: 90, to: 95, section: "علم القافية: تعريفها وحروفها" },
+    topicIds: ["qafiya", "rawi", "wasl", "khurooj", "radif", "taasis", "dakhil"],
+    claim: "يشرح المصدر تعريف القافية وحروفها، ويبين أن الروي لا يُعيَّن بمجرد النظر إلى آخر حرف في كل صورة؛ فقد تكون حروف المد أو الهاء أو التاء المربوطة ذات وظائف تتوقف على النطق والبنية، كما يفرق بين الروي والوصل والخروج والردف والتأسيس والدخيل.",
+    scope: { elements: ["الروي", "الوصل", "الخروج", "الردف", "التأسيس", "الدخيل"], caution: "الحروف المحتملة لا تصنف من الرسم وحده عند غياب القرينة الصوتية أو الصرفية" },
+    sourceUrls: ["https://turath.io/book/10860?page=133"],
+    evidence: "أهدى سبيل إلى علمي الخليل، طبعة خفاجي، ص 90 و92-95؛ النص مستخرج آليًا لكن صورة الصفحة هي المعتمدة.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-qafiya-movements-p97",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-page", page: 97, section: "حركات القافية" },
+    topicIds: ["qafiya", "rawi", "movements"],
+    claim: "يفصل المصدر حركات القافية الست: المجرى حركة الروي المطلق، والنفاذ حركة هاء الوصل، والحذو حركة ما قبل الردف، والإشباع حركة الدخيل، والرس حركة ما قبل ألف التأسيس، والتوجيه حركة ما قبل الروي المقيد.",
+    scope: { movements: ["المجرى", "النفاذ", "الحذو", "الإشباع", "الرس", "التوجيه"], positions: { "المجرى": "الروي المطلق", "النفاذ": "هاء الوصل", "الحذو": "ما قبل الردف", "الإشباع": "الدخيل", "الرس": "ما قبل ألف التأسيس", "التوجيه": "ما قبل الروي المقيد" } },
+    sourceUrls: ["https://turath.io/book/10860?page=138"],
+    evidence: "أهدى سبيل، طبعة خفاجي، ص 97؛ مواضع الحركات كما نص عليها المؤلف.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ahda-qafiya-sanad-p104-105",
+    bookId: "ahda-sabil",
+    locator: { type: "printed-pages", from: 104, to: 105, section: "السناد وأنواعه" },
+    topicIds: ["qafiya", "sanad", "radif", "taasis", "dakhil", "movements"],
+    claim: "يفصل المصدر سناد الردف والتأسيس والإشباع والحذو والتوجيه؛ ويعرّف الحذو باختلاف حركة الحرف قبل الردف، والتوجيه باختلاف حركة الحرف قبل الروي المقيد. كما يذكر أن الحكم على بعض صور السناد يتأثر باختلاف الرواية أو المذهب.",
+    scope: { sanad: ["سناد الردف", "سناد التأسيس", "سناد الإشباع", "سناد الحذو", "سناد التوجيه"], hadhwScope: "حركة ما قبل الردف", tawjihScope: "حركة ما قبل الروي المقيد", caution: "لا يحكم بعيب أو جواز مطلق قبل فحص الرواية والموضع" },
+    sourceUrls: ["https://turath.io/book/10860?page=145"],
+    evidence: "أهدى سبيل، طبعة خفاجي، ص 104-105؛ تفصيل السناد وتنبيه اختلاف الحكم.",
+    reviewStatus: "needs-cross-book-reconciliation",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-qafiya-structure-p134-140",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-pages", from: 134, to: 140, section: "باب القافية" },
+    topicIds: ["qafiya", "rawi", "wasl", "khurooj", "radif", "taasis", "dakhil", "movements"],
+    claim: "يعرض المصدر بنية القافية وحروفها، ويشرح الروي وحركته، ويميز ما يتصل به من وصل وخروج وردف وتأسيس ودخيل. وينبه إلى أن بعض الحروف الأخيرة المكتوبة قد تدل في الأداء على حركة ما قبلها أو تكون من بنية أخرى، فلا تُعتمد آليًا رويًا بمجرد الرسم.",
+    scope: { elements: ["الروي", "الوصل", "الخروج", "الردف", "التأسيس", "الدخيل"], rawiMovement: ["متحرك", "ساكن"], caution: "ضبط الأداء وبنية الكلمة يسبقان تعيين وظيفة الحرف الأخير" },
+    sourceUrls: ["https://turath.io/book/11298?page=136"],
+    evidence: "علم العروض والقافية، عبد العزيز عتيق، ص 134-140؛ تمت مراجعة صفحات القافية من نسخة القراءة المصورة/المقروءة، وتظل صورة الطبعة مقدمة عند اختلاف النص المستخرج.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  }
 
 ]);
 
