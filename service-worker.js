@@ -158,7 +158,8 @@
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v670 refreshes the offline shell for the prosodic clock's letter-learning guide. */
 /* v671 sends AnouarX exports straight into the embedded Android library. */
-const CACHE_NAME='anwar-shell-2026-12-16-v676';
+/* 2026-12-16 v677 rebuilds the offline shell after pinning every local tashkeel runtime asset. */
+const CACHE_NAME='anwar-shell-2026-12-16-v677';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
