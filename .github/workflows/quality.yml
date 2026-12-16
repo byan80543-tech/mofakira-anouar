@@ -213,7 +213,7 @@ jobs:
           npm init -y
           npm install --no-save playwright@1.65.1
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Verify live editor DOM sanitization
         run: node scripts/test-editor-dom-sanitizer.mjs
       - name: Test Anwar Tool Center editing, tools selection and tables
@@ -254,7 +254,7 @@ jobs:
           npm install --no-save playwright@1.65.1
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run all-field attack matrix with test-only client-shield bypass
         env:
