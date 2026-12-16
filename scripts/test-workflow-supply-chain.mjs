@@ -122,6 +122,9 @@ const sharedAssetMappings = [
   ['include("_headers")', "'_headers'"],
   ['include("assets/**")', "'assets/**'"],
   ['include("vendor/**")', "'vendor/**'"],
+  ['include("prosody/index.html")', "'prosody/**'"],
+  ['include("prosody/*.js")', "'prosody/**'"],
+  ['include("prosody/meters/*.js")', "'prosody/**'"],
   ['include("workers/**")', "'workers/**'"],
   ['include("functions/**")', "'functions/**'"]
 ];

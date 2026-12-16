@@ -261,6 +261,21 @@ test("live production security runs only after a successful first-party Pages de
   );
 });
 
+test("live Android API origin verification waits for the exact Worker deployment", () => {
+  for (const required of [
+    "actions: read",
+    "Wait for the API Gateway deployment of this exact production commit",
+    "gh run list --repo",
+    "--workflow deploy-anwar-api-gateway.yml",
+    "select(.headSha == $sha)",
+    "API Gateway workflow for",
+    'ANWAR_VERIFY_ANDROID_APPASSETS: "true"'
+  ]) {
+    assert.ok(liveProduction.includes(required), "Missing same-commit Worker deployment guard: " + required);
+  }
+  assert.match(liveProduction, /Timed out waiting for the API Gateway workflow/);
+});
+
 test("browser attack matrices allow only the production app and its exact API gateway origin", () => {
   const inputBypass = readFileSync(
     new URL("../scripts/test-live-input-bypass.mjs", import.meta.url),
@@ -285,7 +300,7 @@ test("browser attack matrices allow only the production app and its exact API ga
 });
 
 test("live production security workflow uses read-only repository access and no deployment secrets", () => {
-  assert.ok(liveProduction.includes("permissions:\n  contents: read"));
+  assert.match(liveProduction, /permissions:\n  actions: read\n  contents: read/);
   assert.equal(liveProduction.includes("contents: write"), false);
   assert.equal(liveProduction.includes("secrets."), false, "live browser probes must not receive repository secrets");
   assert.ok(

@@ -14,11 +14,44 @@ assert.equal(vault.key_derivation,'PBKDF2-HMAC-SHA-256','the documented KDF matc
 assert.equal(vault.iterations,600000,'the documented PBKDF2 work factor matches the current implementation');
 assert.match(vault.kdf_migration_status,/Argon2id planned/i,'Argon2id is not falsely described as already implemented');
 
+const production = profile.review.latest_production_verification;
+assert.equal(production.date,"2026-12-16","the latest production verification date is explicit");
+assert.equal(production.workflow_run_id,49681117022,"the profile links to the exact live verification run");
+assert.equal(production.perimeter_checks,45);
+assert.equal(production.perimeter_checks_passed,45);
+assert.equal(production.api_gateway_checks,12);
+assert.equal(production.api_gateway_checks_passed,12);
+assert.equal(production.independent_penetration_test,false);
+assert.equal(production.physical_mobile_browser_test,false);
+
+assert.equal(profile.review.live_perimeter_test.api_gateway_connected,true,
+  "the public profile must not claim the deployed API gateway is disconnected");
+assert.equal(profile.review.live_perimeter_test.api_gateway_config_value,
+  "https://anwar-api-gateway.byan80543.workers.dev");
+assert.equal(profile.network_and_third_parties.api_gateway_worker_configured_in_client,true);
+assert.equal(profile.network_and_third_parties.api_gateway_config_value,
+  "https://anwar-api-gateway.byan80543.workers.dev");
+assert.equal(profile.network_and_third_parties.android_webview_api_origin_configured_in_release_source,true);
+assert.equal(profile.network_and_third_parties.android_webview_api_origin,
+  "https://appassets.androidplatform.net");
+
+const tashkeelIntegrity = profile.browser_security.tashkeel_runtime_asset_integrity;
+assert.equal(profile.browser_security.tashkeel_runtime_assets_sha256_pinned,true);
+for (const key of ["runtime_script_sha256","runtime_wasm_sha256","model_sha256","config_sha256"]) {
+  assert.match(tashkeelIntegrity[key],/^[a-f0-9]{64}$/u,key+" must be a pinned SHA-256 digest");
+}
+assert.equal(tashkeelIntegrity.poem_text_sent_to_remote_inference,false);
+assert.match(tashkeelIntegrity.verification,/before IndexedDB storage/);
+
 assert.match(html,/التشفير إلزامي قبل استخدام المساحة الخاصة/,'public profile describes mandatory first-use encryption');
 assert.match(html,/1,050 محاولة إدخال تمثيلية/,'public profile contains the verified live field-matrix result');
 assert.match(html,/26\/26 محاولة مشبوهة محظورة/,'public profile contains the verified real-shield result');
 assert.match(html,/41\/41 فحصاً للمحيط/,'public profile contains the verified perimeter result');
 assert.doesNotMatch(html,/خزنة محلية اختيارية للملاحظات|optional, user-enabled/i,'public profile must not retain the obsolete optional-vault claim');
+assert.match(html,/45\/45/,'public profile contains the latest live production perimeter result');
+assert.match(html,/12\/12/,'public profile contains the latest live API gateway result');
+assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
+assert.match(html,/16 December 2026 GitHub Actions run/,'public profile links the latest live production verification');
 assert.match(html,/لم يُجرَ تدقيق اختراق مستقل معتمد/,'public profile retains the independent-audit limitation');
 
 assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');

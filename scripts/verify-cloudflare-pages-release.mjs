@@ -14,35 +14,80 @@ const changed = execFileSync("git", ["diff", "--name-only", "HEAD^", "HEAD"], {
   encoding: "utf8"
 }).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
 
+const ROOT_RUNTIME_ASSETS = new Set([
+  "index.html", "features.html", "origin-manifest.json", "manifest.webmanifest",
+  "ANWAR-SHIELD-ISO3166-1.tsv",
+  "adhkar-management.js", "adhkar-page-theme.js", "anwar-behavior-sentinel.js",
+  "anwar-bird-clicks.js", "anwar-i18n.js", "anwar-shield-3d.js",
+  "anwar-tool-center.js", "anwarx-export.js", "api-gateway-config.js",
+  "app-core.js", "click-guard.js", "editor-dom-sanitizer.js",
+  "editor-writing-intelligence.js", "floating-panels.js", "ibtihalat-radio.js",
+  "inline-ribbon-panels.js", "local-prayer-engine.js", "local-speech-privacy.js",
+  "official-adhkar.js", "origin-shield.js", "paper-vault.js", "poetry-dictation.js",
+  "prayer-times.js", "protective-adhkar.js", "service-worker.js",
+  "tasbih-controller.js", "toolbar-back-navigation.js", "twa-native-bridge.js",
+  "update-notice-v2.js", "vault-crypto.js", "vault-device-unlock.js", "vault-storage.js",
+  "anwar-i18n.css", "anwar-tool-center.css", "anwarx-export.css", "floating-panels.css",
+  "ibtihalat-radio.css", "origin-shield.css", "paper-vault.css",
+  "prayer-card-design.css", "update-notice-v2.css",
+  "file_0000000027d082129d4c7e071d715655.png",
+  "file_00000000670481f4ad879246afe6bae2.png",
+  "icon-144.jpg", "icon-192.jpg", "icon-192.png", "icon-192.svg",
+  "icon-512.png", "icon-512.svg", "icon-anwar.svg", "icon.svg"
+]);
+const NESTED_RUNTIME_ASSETS = new Set([
+  "assets/bloom-closed.svg", "assets/bloom-open.svg", "assets/royal-rose-closed.svg",
+  "assets/royal-rose-open.svg", "assets/tasbih-backdrop.svg", "assets/tasbih-medallion.svg",
+  "assets/tasbih-mosque-emblem.svg", "assets/tasbih-tulip-garden.avif",
+  "assets/tulip-cutout.svg", "assets/adhan/beautiful-adhan.ogg",
+  "vendor/jspdf.umd.min.js", "vendor/praytime.js",
+  "vendor/JSPDF-LICENSE.txt", "vendor/PRAYTIME-LICENSE.txt",
+  "prosody/index.html",
+  "prosody/anwar-basit-qafiya.js", "prosody/anwar-linguistic-library.js",
+  "prosody/anwar-meter-grammar.js", "prosody/anwar-poem-input.js",
+  "prosody/anwar-poem-layout.js", "prosody/anwar-poem-text.js",
+  "prosody/anwar-prosody-change-challenge.js", "prosody/anwar-prosody-clock.js",
+  "prosody/anwar-prosody-engine.js", "prosody/anwar-prosody-evidence.js",
+  "prosody/anwar-prosody-foot-vocalization.js", "prosody/anwar-prosody-game-atlas.js",
+  "prosody/anwar-prosody-glossary.js", "prosody/anwar-prosody-jigsaw.js",
+  "prosody/anwar-prosody-learning.js", "prosody/anwar-prosody-letter-learning.js",
+  "prosody/anwar-prosody-matrix.js", "prosody/anwar-prosody-mentor.js",
+  "prosody/anwar-prosody-meter-challenge.js", "prosody/anwar-prosody-meter-changes.js",
+  "prosody/anwar-prosody-network-model.js", "prosody/anwar-prosody-normalization.js",
+  "prosody/anwar-prosody-quiz.js", "prosody/anwar-prosody-runtime-learning.js",
+  "prosody/anwar-prosody-scanner.js", "prosody/anwar-prosody-study-ledger.js",
+  "prosody/anwar-prosody-symbols.js", "prosody/anwar-prosody-tashkeel-bridge.js",
+  "prosody/anwar-prosody-ui.js", "prosody/anwar-prosody-voices.js",
+  "prosody/anwar-tashkeel.js",
+  "prosody/meters/basit.js", "prosody/meters/hazaj.js", "prosody/meters/index.js",
+  "prosody/meters/kamil.js", "prosody/meters/khafif.js", "prosody/meters/madid.js",
+  "prosody/meters/mudari.js", "prosody/meters/mujtath.js", "prosody/meters/munsarih.js",
+  "prosody/meters/muqtadib.js", "prosody/meters/mutadarik.js",
+  "prosody/meters/mutaqarib.js", "prosody/meters/primitives.js",
+  "prosody/meters/rajaz.js", "prosody/meters/ramal.js", "prosody/meters/saree.js",
+  "prosody/meters/tawil.js", "prosody/meters/wafir.js"
+]);
+
 function outputPathFor(repoPath) {
+  const excludedPrefixes = [
+    ".github/", "workers/", "functions/", "scripts/", "android/",
+    "ANDROID-NATIVE/", "ANDROID-TASBIH/", "ANDROID-PACKAGING-ARCHIVE/",
+    "twa/", "_recovery/", "tests/", "test/", "node_modules/",
+    "coverage/", "dist/"
+  ];
   if (
-    repoPath === ".gitignore" ||
-    repoPath === ".gitattributes" ||
-    repoPath === ".nojekyll" ||
-    repoPath === "_headers" ||
-    repoPath.startsWith(".github/") ||
-    repoPath.startsWith("workers/") ||
-    repoPath.startsWith("functions/") ||
-    repoPath.startsWith("scripts/") ||
-    repoPath.startsWith("android/") ||
-    repoPath.startsWith("ANDROID-NATIVE/") ||
-    repoPath.startsWith("ANDROID-TASBIH/") ||
-    repoPath.startsWith("ANDROID-PACKAGING-ARCHIVE/") ||
-    repoPath.startsWith("twa/") ||
-    repoPath.startsWith("_recovery/") ||
-    repoPath.startsWith("tests/") ||
-    repoPath.startsWith("test/") ||
-    repoPath.startsWith("node_modules/") ||
-    repoPath.startsWith("coverage/") ||
-    repoPath.endsWith(".md") ||
-    repoPath.startsWith("dist/")
+    [".gitignore", ".gitattributes", ".nojekyll", "_headers"].includes(repoPath) ||
+    excludedPrefixes.some(prefix => repoPath.startsWith(prefix)) ||
+    repoPath.endsWith(".md")
   ) return null;
 
-  if (repoPath.startsWith(".well-known/")) return "/" + repoPath;
+  if (repoPath === ".well-known/assetlinks.json") return "/" + repoPath;
   if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json"].includes(repoPath)) {
     return "/" + repoPath;
   }
-  return APP_BASE + repoPath;
+  if (ROOT_RUNTIME_ASSETS.has(repoPath)) return APP_BASE + repoPath;
+  if (NESTED_RUNTIME_ASSETS.has(repoPath)) return APP_BASE + repoPath;
+  return null;
 }
 
 // Always probe the entry page and the complete local prosody module graph.
@@ -53,9 +98,12 @@ const productionProbePaths = [
   APP_BASE + "index.html",
   APP_BASE + "manifest.webmanifest",
   APP_BASE + "service-worker.js",
+  APP_BASE + "ANWAR-SHIELD-ISO3166-1.tsv",
+  APP_BASE + "assets/adhan/beautiful-adhan.ogg",
   APP_BASE + "prosody/index.html",
   APP_BASE + "prosody/",
   APP_BASE + "prosody/anwar-prosody-ui.js",
+  APP_BASE + "prosody/meters/index.js",
   APP_BASE + "prosody/anwar-prosody-engine.js",
   APP_BASE + "prosody/anwar-prosody-scanner.js",
   APP_BASE + "prosody/anwar-meter-grammar.js",

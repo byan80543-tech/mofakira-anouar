@@ -27,7 +27,7 @@
 ## سياسة المحتوى
 
 - `default-src 'none'` افتراضياً.
-- `script-src` يسمح بملفات الأصل نفسه وبصمتي SRI محددتين (`sha512`) لملف html2canvas 1.4.1 وملف qrcodejs 1.0.0، وبـ`blob:` لتحميل ملف ONNX Runtime Web ذي الإصدار المثبت عبر Blob بعد تنزيله والتحقق من الأصل، وبالتوجيه `'wasm-unsafe-eval'` لتجميع WebAssembly فقط. لا يُسمح بـ`unsafe-inline` أو `'unsafe-eval'` لتنفيذ JavaScript. يجب أن يحمل سكربتا CDN التقليديان قيمة `integrity` المطابقة و`crossorigin=anonymous`.
+- `script-src` يسمح بملفات الأصل نفسه وبصمتي SRI محددتين (`sha512`) لملف html2canvas 1.4.1 وملف qrcodejs 1.0.0، وبـ`blob:` لتحميل ملف ONNX Runtime Web ذي الإصدار المثبت عبر Blob بعد تنزيله والتحقق من بصمة SHA-256 المثبتة قبل التخزين والتشغيل، مع إعادة التحقق من أي نسخة مخزنة محلياً، وبالتوجيه `'wasm-unsafe-eval'` لتجميع WebAssembly فقط. لا يُسمح بـ`unsafe-inline` أو `'unsafe-eval'` لتنفيذ JavaScript. يجب أن يحمل سكربتا CDN التقليديان قيمة `integrity` المطابقة و`crossorigin=anonymous`.
 - `style-src` يسمح بـ`unsafe-inline` بسبب الأنماط المضمنة الحالية؛ هذا لا يفتح تنفيذ JavaScript.
 - تقييد الصور والخطوط والاتصالات والوسائط والإطارات والعاملات إلى المصادر اللازمة لوظائف التطبيق الحالية.
 - حُصرت `connect-src` في `self` وواجهة فهرس القراء وأصل بوابة أنوار الدقيق، إضافة إلى `https://cdn.jsdelivr.net` و`https://huggingface.co` ونطاقاته الفرعية و`https://*.hf.co` لتنزيل ملفات ONNX Runtime Web ونموذج التشكيل المثبت. لا توجد سماحية عامة لـ`https:` أو `*.workers.dev` أو نطاقات وسيطة غير لازمة. الأبيات لا تُرسل إلى هذه المضيفات؛ الاتصالات لتنزيل أصول التشغيل والنموذج فقط، وتُخزّن محليًا بعد أول تنزيل.

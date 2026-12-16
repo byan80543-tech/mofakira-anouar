@@ -5,9 +5,13 @@ import {
   prepareTashkeelInput,
   encodeTashkeelInput,
   decodeTashkeelLabels,
-  buildTashkeelCandidates
+  buildTashkeelCandidates,
+  verifyTashkeelAssetIntegrity
 } from "./anwar-tashkeel.js";
 import { scanHemistich } from "./anwar-prosody-scanner.js";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ??= webcrypto;
 
 test("normalizes variants and removes invisible characters and tatweel", () => {
   const result = prepareTashkeelInput("ٱلْكِتَابُـ ﻻ\u200B");
@@ -32,11 +36,53 @@ test("input identifiers remain aligned to Unicode code points", () => {
   assert.deepEqual(ids, [3, 0, 4]);
 });
 
-test("the model and browser runtime are pinned and integrity-checked", () => {
+test("the model, runtime JavaScript, WASM and config are pinned by SHA-256", () => {
   assert.equal(TASHKEEL_CONFIG.modelRevision, "v0.3.0");
   assert.equal(TASHKEEL_CONFIG.runtimeVersion, "1.31.1");
-  assert.equal(TASHKEEL_CONFIG.modelSha256.length, 64);
+  assert.equal(TASHKEEL_CONFIG.runtimeScriptSha256, "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443");
+  assert.equal(TASHKEEL_CONFIG.runtimeWasmSha256, "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d");
+  assert.equal(TASHKEEL_CONFIG.configSha256, "3d2621240e612d86cc483edeb84340f681b626b52eb992435e61b43e2b26731d");
+  for (const key of [
+    "modelSha256",
+    "runtimeScriptSha256",
+    "runtimeWasmSha256",
+    "configSha256"
+  ]) {
+    assert.match(TASHKEEL_CONFIG[key], /^[a-f0-9]{64}$/u, key + " must be a reviewed SHA-256 digest");
+  }
   assert.equal(TASHKEEL_CONFIG.maxCharacters, 1024);
+});
+
+test("the integrity verifier hashes exact UTF-8 and typed-array byte ranges", async () => {
+  const expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  assert.equal(await verifyTashkeelAssetIntegrity("abc", expected), true);
+  const padded = new Uint8Array([0, 97, 98, 99, 0]);
+  assert.equal(await verifyTashkeelAssetIntegrity(padded.subarray(1, 4), expected), true);
+  assert.equal(await verifyTashkeelAssetIntegrity("abd", expected), false);
+  assert.equal(await verifyTashkeelAssetIntegrity("abc", "not-a-sha256"), false);
+});
+
+test("runtime assets are checked before IndexedDB commit and cached bytes are revalidated", async () => {
+  const source = await import("node:fs/promises").then(fs =>
+    fs.readFile(new URL("./anwar-tashkeel.js", import.meta.url), "utf8")
+  );
+  const start = source.indexOf("async function fetchVerifiedAndCache(");
+  const end = source.indexOf("async function getVerifiedModel(", start);
+  assert.ok(start >= 0 && end > start, "the verified asset loader is present");
+  const loader = source.slice(start, end);
+  assert.ok(
+    loader.indexOf("verifyTashkeelAssetIntegrity(cached") <
+      loader.indexOf("return cached"),
+    "cached runtime assets must pass their pinned digest before reuse"
+  );
+  assert.ok(
+    loader.indexOf("verifyTashkeelAssetIntegrity(content") <
+      loader.indexOf("await putAsset(key, content)"),
+    "downloaded runtime assets must pass their pinned digest before storage"
+  );
+  assert.match(source, /runtimeScriptSha256/u);
+  assert.match(source, /runtimeWasmSha256/u);
+  assert.match(source, /configSha256/u);
 });
 
 

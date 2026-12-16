@@ -65,7 +65,7 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright@1.65.1
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Diagnose original notebook runtime with and without Service Worker
         env:

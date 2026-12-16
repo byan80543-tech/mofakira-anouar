@@ -29,7 +29,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 </head>
 <body>
 <header>
-<p class="meta">مفكرة أنوار · ملف عام للخصوصية والأمان · تحديث 27 نوفمبر 2026</p>
+<p class="meta">مفكرة أنوار · ملف عام للخصوصية والأمان · تحديث 16 ديسمبر 2026</p>
 <h1>الخصوصية والأمان في مفكرة أنوار</h1>
 <p class="intro">تشرح هذه الصفحة كيف تحمي نسخة الويب/PWA بيانات المفكرة، وما الذي اختُبر فعلياً على الإصدار المنشور، وما الحدود التي لا ندّعي تجاوزها. التشفير المحلي والحماية متعددة الطبقات جزء من تصميم المنتج، وليسا شهادة بأن الاختراق مستحيل.</p>
 <p><a href="/mofakira-anouar/">فتح مفكرة أنوار</a> · <a href="/privacy-security.json">البيانات المنظّمة JSON</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar">مستودع المصدر</a></p>
@@ -42,6 +42,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li><strong>26/26 محاولة مشبوهة محظورة:</strong> اختُبرت 13 عينة عبر اللصق والكتابة بلوحة المفاتيح مع Anwar Shield الفعلي، وقُبل نص عربي طبيعي كحالة سليمة.</li>
 <li><strong>41/41 فحصاً للمحيط:</strong> شملت حالة HTTP، ورؤوس الحماية، ونطاق PWA، ومسارات الملفات الحساسة، ومحاولات traversal وCORS.</li>
 <li>اختُبرت استيرادات HTML وTXT وMD وCSV، وروابط المشاركة، وعرض الأذكار، والتصدير إلى HTML، ورفض ملف استعادة غير صالح دون تغيير بيانات الاختبار.</li>
+<li><strong>16 ديسمبر 2026 — تحقق الإنتاج:</strong> اجتاز الإصدار الحي اختبار مصفوفة تجاوز المدخلات واختبار XSS بلوحة المفاتيح واللصق، ونجحت <strong>45/45</strong> من فحوص المحيط و<strong>12/12</strong> من اختبارات بوابة API المحددة.</li>
 </ul>
 <p class="notice">أُجريت اختبارات المتصفح في ملف Chromium/Playwright مؤقت ومعزول. تجاوز مستمعات Anwar Shield في جزء من مصفوفة الاختبار كان داخل بيئة الاختبار المؤقتة فقط، لفحص طبقات DOM اللاحقة بصورة مستقلة؛ لم يُغيّر الموقع المنشور أو متصفحات الزوار.</p>
 <p>التقرير التفصيلي: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">LIVE-SECURITY-AUDIT-2026-11-27.md</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الاختبارات الآلية</a>.</p>
@@ -86,6 +87,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>يستخدم التطبيق موارد خارجية محددة للخطوط والمكتبات وفهارس القراء والتسجيلات الصوتية. تطبق بوابة API تحديداً للمعدل، وتشتق معرّفاً مؤقتاً عبر HMAC-SHA-256 من بيانات IP التي توفرها Cloudflare؛ لا يحفظ منطق العامل عنوان IP الخام ولا نصوص الملاحظات. قد تعالج Cloudflare ومزودو الموارد بيانات اتصال تقنية وفق سياساتهم؛ لا ندعي عزلاً كاملاً عن الإنترنت.</li>
 <li>الكاميرا والموقع الجغرافي مقيدان بسياسة الأذونات. لا يبدأ استخدام الميكروفون في العد الصوتي إلا بفعل المستخدم ومنح الإذن.</li>
 <li>يضبط العد الصوتي processLocally=true لفرض المعالجة على الجهاز. إذا لم يدعم المتصفح هذه الخاصية أو تعذّرت المعالجة المحلية، لا يبدأ التطبيق الميكروفون ولا ينتقل إلى التعرف الشبكي. لا يرفع التطبيق تسجيل الصوت إلى خادمه.</li>
+<li><strong>تشكيل ميزان العروض:</strong> يجري الاستدلال محلياً داخل المتصفح عبر ONNX Runtime Web. تُثبّت بصمات SHA-256 لملفات JavaScript وWASM والنموذج والإعدادات، ويُتحقق منها قبل التخزين والتشغيل، ثم يُعاد فحص النسخ المخزنة عند استخدامها. لا يُرسل نص البيت إلى واجهة تشكيل بعيدة.</li>
 <li>لا تدعي المفكرة أن جميع بيانات منصة الاستضافة أو جميع الأطراف الخارجية لا تجمع أي بيانات.</li>
 </ul>
 </section>
@@ -94,7 +96,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <ul>
 <li>لم يُجرَ تدقيق اختراق مستقل معتمد من جهة خارجية.</li>
 <li>لم يكتمل اختبار يدوي مباشر على Chrome Android وSamsung Internet وWebView على الأجهزة المستهدفة.</li>
-<li>أُوصلت بوابة API الإنتاجية في 30 نوفمبر 2026. اجتاز فحصها الحي الأولي 12 من 12 اختباراً محدداً شمل الكتالوجات وCORS والمصادقة والمسارات والأساليب والمعاملات. هذا فحص دخاني محدود لا يثبت منع كل SQLi أو SSRF أو BOLA/IDOR، ولا يعد اختبار اختراق مستقلاً؛ تُنشر نتائج المصفوفة الحية الأوسع بعد اكتمال تشغيلها.</li>
+<li>بوابة API الإنتاجية متصلة بفهرسي القراء والإذاعات والخدمة العامة للأذكار. في 16 ديسمبر 2026 اجتاز العامل الحي 12/12 اختباراً مركزاً للمسارات وCORS والمصادقة وحدود الوصول. هذا فحص دخاني محدود لا يثبت منع كل SQLi أو SSRF أو BOLA/IDOR، ولا يعد اختبار اختراق مستقلاً. أصل Android المحلي appassets مدرج في إعداد الإصدار ويُختبر بعد نشر العامل الخاص بالالتزام نفسه.</li>
 <li>لا تثبت مصفوفة الاختبار منع كل حمولة ممكنة أو استحالة XSS أو اختراق الجهاز أو امتداد المتصفح.</li>
 <li>لم تُنفذ مقارنة اختبار اختراق موحدة على جميع المنافسين، ولا ندعي شهادة أو ترتيباً رقمياً.</li>
 </ul>
@@ -106,15 +108,16 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <ul>
 <li>Encrypted local primary and secondary vault records, read-after-write verification, local encrypted rescue export, validated restore, five-minute idle lock and background/exit locking.</li>
 <li>Optional WebAuthn PRF device unlock on the approved origin and supported authenticators; the master passphrase remains the recovery method.</li>
-<li>Live test results on 27 November 2026: 1,050 representative field injections, 26/26 suspicious typing/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed.</li>
+<li>Historical live results on 27 November 2026: 1,050 representative field injections, 26/26 suspicious typing/paste attempts blocked by the real shield, zero XSS canary executions, and 41/41 perimeter checks passed.</li>
+<li>On 16 December 2026, the production input-bypass matrix and keyboard/paste XSS smoke passed; 45/45 perimeter probes and 12/12 focused API gateway checks passed on the then-deployed production revision.</li>
 <li>Strict CSP and verified live response headers. Ordinary TXT, HTML, PDF and Word exports are readable and are not encrypted automatically.</li>
 <li>No account is required for core use. The production API gateway serves allowlisted Quran catalogues and the public adhkar service only; private notebook notes and the encrypted vault are not synchronized to it. The Worker derives short-lived HMAC-SHA-256 rate-limit keys from Cloudflare-provided IP metadata and does not persist raw IP addresses or notebook text. Hosting and upstream providers may process ordinary connection metadata. Tasbih speech recognition sets processLocally=true and fails closed when on-device processing is unsupported; it does not fall back to network recognition or upload recordings to the app server.</li>
-<li>The 30 November 2026 live API gateway smoke suite passed 12/12 focused checks for public catalogues, CORS, owner-only access and rejected routes. This does not establish that every SQLi, SSRF, BOLA/IDOR or command-injection class is impossible; those were not run as arbitrary database or operating-system attacks. The expanded browser matrix for this gateway-connected release is pending its final production deployment verification.</li>
+<li>The 16 December 2026 live API gateway smoke suite passed 12/12 focused checks for public catalogues, CORS, owner-only access and rejected routes. The 45/45 perimeter checks and browser input/XSS smoke also passed. This does not establish that every SQLi, SSRF, BOLA/IDOR or command-injection class is impossible; those were not run as arbitrary database or operating-system attacks.</li>
 <li>No independent certified penetration test or full live mobile-browser test is claimed.</li>
 </ul>
-<p>Detailed historical report: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">Live security audit · 27 November 2026</a>. The focused API gateway smoke results from 30 November are recorded in the machine-readable profile: <a href="/privacy-security.json">privacy-security.json</a>.</p>
+<p>Latest production verification: <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49681117022">16 December 2026 GitHub Actions run</a>. Detailed historical report: <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/LIVE-SECURITY-AUDIT-2026-11-27.md">Live security audit · 27 November 2026</a>. The focused API gateway smoke results from 30 November are recorded in the machine-readable profile: <a href="/privacy-security.json">privacy-security.json</a>.</p>
 </section>
 </main>
-<footer>مفكرة أنوار · تحديث 30 نوفمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
+<footer>مفكرة أنوار · تحديث 16 ديسمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
 </body>
 </html>

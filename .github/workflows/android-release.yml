@@ -97,6 +97,7 @@ jobs:
             '_headers' \
             'assets/**' \
             'vendor/**' \
+            'prosody/**' \
             'workers/**' \
             'functions/**'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
