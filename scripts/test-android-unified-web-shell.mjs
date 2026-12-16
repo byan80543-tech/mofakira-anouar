@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const exists = (path) => existsSync(resolve(root, path));
 
 const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
 const legacy = read("android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt");
