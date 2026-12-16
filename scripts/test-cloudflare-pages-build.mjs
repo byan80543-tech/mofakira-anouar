@@ -37,6 +37,7 @@ try {
     "manifest.webmanifest",
     "origin-manifest.json",
     "twa-native-bridge.js",
+    "features.html",
     "ANWAR-SHIELD-ISO3166-1.tsv",
     "assets/adhan/beautiful-adhan.ogg"
   ]) {
