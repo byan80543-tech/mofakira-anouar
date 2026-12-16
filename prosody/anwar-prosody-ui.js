@@ -1,6 +1,6 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
-import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-qafiya-independent-3";
+import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-qafiya-wasl-khurooj-4";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
 import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
@@ -1096,6 +1096,8 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
       "سبب حكم حركة الروي: " + movementReason,
       "الوقف: " + (ending.pauseAndConnection?.pauseNote || "يلزم ضبط وجه الأداء."),
       "الوصل الصوتي: " + (ending.pauseAndConnection?.connectionReason || "غير محسوم."),
+      "حركة الوصل (النفاذ): " + (ending.waslMovement?.label || "غير معلومة")
+        + (ending.waslMovement?.reason ? " — " + ending.waslMovement.reason : ""),
       describeQafiyaPart("الردف", ending.radif),
       describeQafiyaPart("التأسيس", ending.taasis),
       describeQafiyaPart("الدخيل", ending.dakhil),

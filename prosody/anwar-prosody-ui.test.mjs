@@ -195,7 +195,7 @@ test("meter library cards render every foot from the cadence-aware shared templa
   const basit = getProsodyMeterFootTemplate("basit");
   assert.equal(basit.feet.at(-1).name, "فَعِلُنْ");
   assert.equal(basit.feet.at(-1).pattern, "1110");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-qafiya-independent-3"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4"));
 });
 
 test("symbol magnification is restricted to the sixteen-meter reference library", async () => {
@@ -459,7 +459,7 @@ test("bird click feedback stays local and adds no misplaced bird icon controls",
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1"));
-  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261216-qafiya-independent-3"));
+  assert.ok(worker.includes("./prosody/anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4"));
   assert.ok(worker.includes("./prosody/anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1"));
   assert.ok(worker.includes("./prosody/anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1"));
@@ -517,9 +517,9 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-qafiya-independent-3'"));
-  assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-qafiya-independent-3'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-16-v681"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4'"));
+  assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-qafiya-wasl-khurooj-4'"));
+  assert.ok(sw.includes("anwar-shell-2026-12-16-v682"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
@@ -591,7 +591,7 @@ test("the pre-scansion normalization dictionary is versioned and precached", asy
   const scanner = await readFile(new URL("anwar-prosody-scanner.js", root), "utf8");
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
   const engine = await readFile(new URL("anwar-prosody-engine.js", root), "utf8");
-  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-qafiya-independent-3"));
+  assert.ok(html.includes("anwar-prosody-ui.js?v=20261216-qafiya-wasl-khurooj-4"));
   assert.ok(ui.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
   assert.ok(ui.includes("anwar-prosody-letter-learning.js?v=20261213-qafiya-ithlaq"));
   assert.ok(engine.includes("anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1"));
@@ -661,7 +661,7 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   const analyzer = await readFile(new URL("anwar-prosody-qafiya.js", root), "utf8");
   assert.match(html, /id="rhyme-card"/u);
   assert.match(html, /id="rhyme-details"/u);
-  assert.match(ui, /import \{ analyzePoemQafiya \} from "\.\/anwar-prosody-qafiya\.js\?v=20261216-qafiya-independent-3";/u);
+  assert.match(ui, /import \{ analyzePoemQafiya \} from "\.\/anwar-prosody-qafiya\.js\?v=20261216-qafiya-wasl-khurooj-4";/u);
   assert.match(ui, /const qafiyaReport = analyzePoemQafiya\(parsed\.verses\)/u);
   assert.match(ui, /renderQafiyaAnalysis\(qafiyaReport, qafiyaNotes\)/u);
   assert.match(ui, /تفاصيل الحروف والحركات وأسباب الحكم/u);
@@ -670,6 +670,8 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   assert.match(ui, /الوقف/u);
   assert.match(ui, /الوصل الصوتي/u);
   assert.match(ui, /movementConfidence === "high"/u);
+  assert.match(ui, /حركة الوصل \(النفاذ\)/u);
+  assert.match(ui, /ending\.waslMovement\?\.label/u);
   assert.match(analyzer, /status: "ambiguous"/u);
   assert.match(analyzer, /status: "needs-review"/u);
   assert.match(analyzer, /sourceVariant = "ahda-sabil-before-radif"/u);
