@@ -1,5 +1,6 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
+import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-qafiya-independent-3";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
 import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
@@ -1047,7 +1048,84 @@ function updateDiagnostic(report) {
   });
 }
 
-function updateDashboard(report) {
+
+function describeQafiyaPart(label, part) {
+  if (!part) return label + ": غير متاح";
+  let value = "غير محسوم";
+  if (part.status === "present") value = "ثابت" + (part.letter ? " (" + part.letter + ")" : "");
+  else if (part.status === "absent") value = "غير ظاهر";
+  else if (part.status === "possible-generated") value = "قد يتولد بالإشباع";
+  else if (part.status === "possible") value = "محتمل";
+  else if (part.status === "unknown") value = "يتطلب دليلًا إضافيًا";
+  const detail = [part.kind, part.subtype].filter(Boolean).join(" · ");
+  return label + ": " + value + (detail ? " · " + detail : "")
+    + (part.reason ? " — " + part.reason : "");
+}
+
+function renderQafiyaAnalysis(report, extraNotes = []) {
+  const note = document.querySelector("#rhyme-note");
+  const details = document.querySelector("#rhyme-details");
+  if (!note || !details || !report) return;
+
+  const rawiSummary = report.rawi
+    ? " الروي الظاهر: " + report.rawi.letter
+      + (report.rawi.confidence === "high" ? " (الحرف واضح)" : " (غير محسوم)")
+      + (report.rawi.movementConfidence === "high" ? "؛ حركة الروي مضبوطة" : "؛ حركة الروي تحتاج ضبطًا صريحًا")
+    : " لم يثبت تعيين روي واحد لجميع النهايات.";
+  note.textContent = report.message + rawiSummary;
+  details.replaceChildren();
+
+  report.endings.forEach(ending => {
+    const card = element("div", "rhyme-ending");
+    const rawiText = ending.rawi.status === "identified"
+      ? ending.rawi.letter + " (حرف واضح)"
+      : "غير محسوم"
+        + (ending.rawi.candidates?.length
+          ? "؛ المرشحات: " + ending.rawi.candidates.map(item => item.letter).join(" / ")
+          : "");
+    card.append(element("strong", "", "البيت " + ending.index + " · كلمة القافية: " + (ending.finalWord || "—")));
+    card.append(element("p", "", "الروي: " + rawiText
+      + " · حركة الروي: " + (ending.rawiMovement?.label || "غير معلومة")
+      + " · نوع القافية: " + (ending.rhymeType || "غير محسومة")));
+    const breakdown = element("details", "rhyme-breakdown");
+    breakdown.append(element("summary", "", "تفاصيل الحروف والحركات وأسباب الحكم"));
+    const rawiReason = ending.rawi?.reason || "لم يتوفر سبب كاف لتعيين الروي.";
+    const movementReason = ending.rawiMovement?.reason || "لم تثبت حركة الروي في النص المدخل.";
+    [
+      "سبب تعيين الروي: " + rawiReason,
+      "سبب حكم حركة الروي: " + movementReason,
+      "الوقف: " + (ending.pauseAndConnection?.pauseNote || "يلزم ضبط وجه الأداء."),
+      "الوصل الصوتي: " + (ending.pauseAndConnection?.connectionReason || "غير محسوم."),
+      describeQafiyaPart("الردف", ending.radif),
+      describeQafiyaPart("التأسيس", ending.taasis),
+      describeQafiyaPart("الدخيل", ending.dakhil),
+      describeQafiyaPart("الوصل", ending.wasl),
+      describeQafiyaPart("الخروج", ending.khurooj)
+    ].forEach(line => breakdown.append(element("p", "", line)));
+    card.append(breakdown);
+    if (ending.notes?.length) card.append(element("p", "subtle", ending.notes.join(" ")));
+    details.append(card);
+  });
+
+  const sanadFindings = (report.sanad || []).filter(item =>
+    item.status === "observed" || item.status === "needs-review"
+  );
+  sanadFindings.forEach(item => {
+    const className = item.status === "observed" ? "rhyme-sanad" : "rhyme-sanad rhyme-review";
+    const sourceNote = item.sourceNote ? " " + item.sourceNote : "";
+    details.append(element("div", className, item.label + ": " + item.reason + sourceNote));
+  });
+
+  if (report.rawiMovementFinding?.status === "observed") {
+    details.append(element("div", "rhyme-sanad rhyme-review",
+      report.rawiMovementFinding.label + ": " + report.rawiMovementFinding.reason));
+  }
+  extraNotes.forEach(message => {
+    details.append(element("div", "rhyme-sanad", message));
+  });
+}
+
+function updateDashboard(report, qafiyaReport) {
   updateLiveWeightFromReport(report);
   const total = report.totalVerses || report.verses.length;
   const compatible = report.meter ? report.compatibleVerses : null;
@@ -1105,7 +1183,7 @@ function updateDashboard(report) {
   const scansionHost = document.querySelector("#scansion-preview");
   scansionHost.replaceChildren();
   const firstVerse = prepareMeterDisplayAnalysis(report.verses[0]?.analysis, report.meterKey);
-  const rhymeNote = document.querySelector("#rhyme-note");
+  const qafiyaNotes = [];
   const basitRelevant = report.meterKey === "basit"
     || firstVerse?.candidates?.some(candidate => candidate.key === "basit")
     || firstVerse?.sadr?.identification?.candidates?.some(candidate => candidate.key === "basit")
@@ -1114,25 +1192,15 @@ function updateDashboard(report) {
     const assessment = firstVerse.tasriAssessment;
     if (assessment.compatible) {
       const rawi = assessment.sadr?.rawi || assessment.ajuz?.rawi;
-      const sadrWasl = assessment.sadr?.wasl?.family;
-      const ajuzWasl = assessment.ajuz?.wasl?.family;
-      const waslText = sadrWasl && ajuzWasl
-        ? " والوصل متوافق بين الشطرين."
-        : "";
-      rhymeNote.textContent = "تصريع المطلع متوافق؛ الروي: "
-        + (rawi || "متطابق")
-        + "." + waslText
-        + " لذلك لا تُرفض صورة العروض المقطوعة لمجرد ظهور فَعْلُنْ.";
+      qafiyaNotes.push("تصريع المطلع في البسيط متوافق؛ الروي: " + (rawi || "متطابق") + ".");
     } else {
-      rhymeNote.textContent = "لم يثبت تصريع المطلع من القافية؛ لا يعتمد المحرك فَعْلُنْ في العروض بهذا الموضع دون تحقق التصريع.";
+      qafiyaNotes.push("لم يثبت تصريع المطلع في البسيط؛ لا تُقبل صورة العروض المقطوعة فَعْلُنْ بهذا الموضع دون تحقق التصريع.");
     }
-  } else if (report.basitDarbConsistency?.qafiya?.message) {
-    rhymeNote.textContent = report.basitDarbConsistency.qafiya.message;
-  } else if (report.meterKey === "basit") {
-    rhymeNote.textContent = "تم التعرف على البسيط. يحتاج فحص ثبات الروي والردف إلى بيتين على الأقل.";
-  } else {
-    rhymeNote.textContent = "يظهر فحص الروي والردف عند التعرف على البسيط أو عند توفر أبيات تكفي لمراجعة القافية؛ لا يُعرض حرف روي بالتخمين.";
   }
+  if (report.basitDarbConsistency?.qafiya?.message) {
+    qafiyaNotes.push("مراجعة خاصة بضرب البسيط: " + report.basitDarbConsistency.qafiya.message);
+  }
+  renderQafiyaAnalysis(qafiyaReport, qafiyaNotes);
   if (firstVerse) {
     const combinedPattern = String(firstVerse.sadr?.pattern || "") + String(firstVerse.ajuz?.pattern || "");
     const movingCount = (combinedPattern.match(/1/gu) || []).length;
@@ -1211,7 +1279,8 @@ async function analyzePoem(scrollTarget) {
     }
     const report = await analyzePoemWithLearning(verses, { sourceVerses: parsed.verses });
     if (sequence !== analysisSequence) return;
-    updateDashboard(report);
+    const qafiyaReport = analyzePoemQafiya(parsed.verses);
+    updateDashboard(report, qafiyaReport);
     const fragment = document.createDocumentFragment();
     report.verses.forEach(item => fragment.append(renderVerse(item, report.meterKey)));
     results.replaceChildren(fragment);

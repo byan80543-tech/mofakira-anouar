@@ -1363,6 +1363,15 @@
       .prosody-section-card{flex:1 1 145px}
     }
 
+    .analysis-card#rhyme-card{display:block}
+    .rhyme-details{display:grid;gap:8px;margin-top:10px;min-width:0}
+    .rhyme-ending{padding:9px 10px;border:1px solid #e3ebe6;border-radius:10px;background:#f7faf8;color:#50665b;font-size:.82rem;line-height:1.8;overflow-wrap:anywhere}
+    .rhyme-ending strong{color:#245543}
+    .rhyme-ending p{margin:4px 0}
+    .rhyme-sanad{margin-top:6px;padding:8px 10px;border-inline-start:3px solid var(--gold);border-radius:8px;background:#fffaf0;color:#725c2d;font-size:.8rem;line-height:1.8}
+    .rhyme-review{border-inline-start-color:#c98c52;background:#fff9f1;color:#79552e}
+    .rhyme-breakdown{margin-top:7px}.rhyme-breakdown>summary{cursor:pointer;color:var(--green-800);font-size:.78rem;font-weight:800;padding:5px 0;outline-offset:3px}.rhyme-breakdown p{padding-inline-start:8px;border-inline-start:2px solid #e4ece6;color:#60746a;font-size:.78rem;line-height:1.8}
+    .rhyme-source-note{margin-top:9px!important;color:#849189!important;font-size:.72rem!important;line-height:1.7!important}
   </style>
 </head>
 <body>
@@ -1460,7 +1469,12 @@
       <div class="analysis-grid">
         <section class="card analysis-card" id="meter-detail"><h3>البحر الشعري</h3><p id="meter-name" class="meter-name">لم يتحدد بعد</p><p id="meter-form">الصورة العروضية: غير محسومة</p><div id="meter-feet" class="formula" aria-label="تفعيلات البحر"></div></section>
         <section class="card analysis-card" id="scansion-summary"><h3>التقطيع العروضي</h3><p id="scansion-intro">سيظهر تقطيع الصدر والعجز بعد التحليل.</p><div id="scansion-preview"></div></section>
-        <section class="card analysis-card"><h3>الروي والقافية</h3><p id="rhyme-note">لم يُجر تحليل مستقل للقافية في هذه المرحلة؛ لن يُعرض حرف روي بالتخمين.</p></section>
+        <section class="card analysis-card" id="rhyme-card">
+          <h3>الروي والقافية</h3>
+          <p id="rhyme-note">يظهر تحليل القافية بعد فحص الأبيات، مع إبقاء المواضع غير المحسومة واضحة.</p>
+          <div id="rhyme-details" class="rhyme-details" aria-live="polite"></div>
+          <p id="rhyme-source-note" class="rhyme-source-note">مواضع المراجعة: ميزان الذهب ص 112 و117 و123-125؛ أهدى سبيل ص 90 و92-97 و104-105؛ علم العروض والقافية ص 134-140. لا يصدر حكم عند غياب الدليل؛ والكافي ما زال قيد المقابلة المصورة.</p>
+        </section>
         <section class="card analysis-card"><h3>الزحافات والعلل</h3><p id="variation-note">تظهر التغييرات المرخصة فقط عندما يطابق البيت قالبا مسجلا.</p></section>
       </div>
       <section class="card diagnostic-summary" id="broken-detector" hidden><div class="card-heading" style="padding:0 0 10px"><h3>كاشف الأبيات المحتاجة إلى مراجعة</h3><span aria-hidden="true" style="color:#a64c46">⚑</span></div><div id="broken-summary" class="diagnostic-empty">لم يُحلل أي بيت بعد. سيعرض الكاشف مواضع الاختلاف الصوتي دون اعتبارها دليلا قاطعا على الكسر.</div><div id="broken-details"></div></section>
@@ -1501,7 +1515,7 @@
 
   <footer class="footer">ميزان أنوار — تحليل الأوزان والتفعيلات والزحافات والعلل.</footer>
   <script src="../anwar-bird-clicks.js?v=20261209-2" defer></script>
-  <script type="module" src="./anwar-prosody-ui.js?v=20261216-poet-only-witness-1"></script>
+  <script type="module" src="./anwar-prosody-ui.js?v=20261216-qafiya-independent-3"></script>
   <script type="module" src="./anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1"></script>
 </body>
 </html>
