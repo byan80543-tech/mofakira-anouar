@@ -302,7 +302,8 @@ test("browser attack matrices allow only the production app and its exact API ga
 });
 
 test("live production security workflow uses read-only repository access and no deployment secrets", () => {
-  assert.match(liveProduction, /permissions:\n  actions: read\n  contents: read/);
+  assert.match(liveProduction, /permissions:\n  contents: read/);
+  assert.doesNotMatch(liveProduction, /actions:\s*(?:read|write)/, "live security checks do not need Actions API access");
   assert.equal(liveProduction.includes("contents: write"), false);
   assert.equal(liveProduction.includes("secrets."), false, "live browser probes must not receive repository secrets");
   assert.ok(
