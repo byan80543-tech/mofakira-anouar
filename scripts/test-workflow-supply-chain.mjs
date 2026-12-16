@@ -125,7 +125,6 @@ assert.equal(androidGradle.includes('include("*.js")'), false,
   'Gradle must not keep an independent JavaScript allow-list');
 assert.equal(androidGradle.includes('include("prosody/'), false,
   'Gradle must not keep an independent prosody allow-list');
-  'Gradle must not keep a second independent allow-list of web assets');
 for (const releaseScope of [
   "'*.js'", "'*.css'", "'*.html'", "'*.json'", "'*.webmanifest'",
   "'*.png'", "'*.jpg'", "'*.jpeg'", "'*.svg'", "'*.webp'",
@@ -137,8 +136,6 @@ for (const releaseScope of [
 assert.ok(pagesBuilder.includes("prosody/index.html"),
   'the canonical Pages builder must include the prosody entry page');
 assert.ok(pagesBuilder.includes("prosody/meters/index.js"),
-  'the canonical Pages builder must include the prosody meter registry');
-assert.match(pagesBuilder, /prosody\/meters\/index\.js/,
   'the canonical Pages builder must include the prosody meter registry');
 assert.match(androidRelease, /startswith\("android-v"\)/,
   'Android release comparison must ignore unrelated application releases');
