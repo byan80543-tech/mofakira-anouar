@@ -31,7 +31,7 @@
 7. [SIGNING-GUIDE.md](SIGNING-GUIDE.md): خطوات التوقيع والتحقق من الإصدارات.
 8. [PROJECT-IDENTITY.md](PROJECT-IDENTITY.md): سجل يحدد نسخة الويب ونسخة Android والنسخ المؤرشفة وملفات APK.
 9. [الصفحة التعريفية العامة لـ AnouarX](https://mofakira-anouar.pages.dev/anouarx.html): وصف منظومة الوثائق الأدبية المشفّرة والقارئ العربي والمكتبة المحلية.
-11. [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX وبنيته ووثائقه المشفّرة والقارئ والمكتبة المحلية ونتائج التحصين والاختبارات الأمنية الموثقة.
+10. [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX وبنيته ووثائقه المشفّرة والقارئ والمكتبة المحلية ونتائج التحصين والاختبارات الأمنية الموثقة.
 11. [LICENSE.md](LICENSE.md): إشعار الحقوق وعدم منح ترخيص عام مستقل.
 12. [COPYRIGHT.md](COPYRIGHT.md): نطاق حقوق الملكية الفكرية وحدودها.
 13. [PROVENANCE.md](PROVENANCE.md): بيانات النسبة وسجل المصدر.
