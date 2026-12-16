@@ -308,3 +308,16 @@ test("poem-level pipeline recognizes a fully vocalized majzu Mutaqarib witness",
   const candidate = report.verses[0].analysis.candidates.find(item => item.key === "mutaqarib-majzu");
   assert.ok(candidate, report.verses[0].analysis.message);
 });
+
+
+test("an exact one-verse single-meter match receives a direct positive verdict", () => {
+  const line = "مُتَفَاعِلُنْ مُتَفَاعِلُنْ مُتَفَاعِلُنْ";
+  const report = analyzePoem([[line, line]]);
+
+  assert.equal(report.meterKey, "kamil");
+  assert.equal(report.isFullyMatched, true);
+  assert.equal(report.status, "confirmed-match");
+  assert.match(report.message, /البيت صحيح الوزن على بحر الكامل/u);
+  assert.match(report.message, /أحسنت/u);
+});
+
