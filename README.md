@@ -27,7 +27,7 @@
 - [LICENSE.md](LICENSE.md): إشعار الحقوق وعدم منح ترخيص عام مستقل.
 - [COPYRIGHT.md](COPYRIGHT.md): نطاق حقوق الملكية الفكرية وحدودها.
 - [PROVENANCE.md](PROVENANCE.md): بيانات النسبة وسجل المصدر.
-- [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX ونسبته إلى أنوار أومليلي، وبنية الوثائق المشفّرة والقارئ والمكتبة المحلية ومراحل التطوير وشواهد الإنجاز.
+- [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX ونسبته إلى أنوار أومليلي، ودافع مفكرة أنوار الإنساني، وبنية الوثائق المشفّرة والقارئ والمكتبة المحلية، ونتائج التحصين والاختبارات الأمنية الحية الموثقة ومراحل التطوير.
 - [ORIGIN-DESIGN-RECORD.md](ORIGIN-DESIGN-RECORD.md): سجل وصف التصور المتكامل للمفكرة ومساحاته الخمس، بما فيها إذاعة القرآن والدروس الصوتية، وحدود ادعاء الأسبقية.
 - [EVIDENCE.md](EVIDENCE.md): لقطة الأدلة الرقمية الحالية وحالة عناصر الإثبات.
 - [OWNERSHIP-DECLARATION.md](OWNERSHIP-DECLARATION.md): مسودة إقرار ملكية تستكمل وتوقّع وتحفظ نسختها الأصلية سراً.
