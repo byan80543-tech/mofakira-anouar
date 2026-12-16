@@ -400,8 +400,12 @@ async function getVerifiedModel(onProgress) {
 let verifiedOnnxRuntime = null;
 
 async function loadOnnxRuntime(onProgress) {
-  if (verifiedOnnxRuntime && globalThis.ort === verifiedOnnxRuntime) return verifiedOnnxRuntime;
+  if (verifiedOnnxRuntime) {
+    globalThis.ort = verifiedOnnxRuntime;
+    return verifiedOnnxRuntime;
+  }
 
+  const previousOrt = globalThis.ort;
   const runtimeScript = await fetchVerifiedAndCache(
     "runtimeScript",
     TASHKEEL_CONFIG.runtimeScriptUrl,
@@ -433,7 +437,9 @@ async function loadOnnxRuntime(onProgress) {
     URL.revokeObjectURL(scriptUrl);
   }
   const ort = globalThis.ort;
-  if (!ort?.InferenceSession) throw new Error("لم يتهيأ محرك ONNX Runtime Web.");
+  if (!ort?.InferenceSession || ort === previousOrt) {
+    throw new Error("لم يتهيأ محرك ONNX Runtime Web من ملف اجتاز فحص السلامة.");
+  }
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
   ort.env.wasm.wasmBinary = globalThis.__ANWAR_TASHKEEL_WASM__;
