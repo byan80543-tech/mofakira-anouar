@@ -24,6 +24,7 @@ assert.doesNotMatch(legacy, /mofakira-anouar\.pages\.dev|byan80543-tech\.github\
 
 assert.match(gradle, /tasks\.register<Sync>\("syncAnwarWebAssets"\)/, "Gradle must bundle the web app automatically.");
 assert.match(gradle, /dependsOn\(syncAnwarWebAssets\)/, "The asset synchronization must run before Android builds.");
+assert.match(gradle, /include\("prosody\/\*\*"\)/, "The complete local prosody route must be packaged for the Android WebView.");
 for (const path of [
   "index.html",
   "app-core.js",
@@ -31,7 +32,9 @@ for (const path of [
   "manifest.webmanifest",
   "service-worker.js",
   "assets/tulip-cutout.svg",
-  "assets/royal-rose-open.svg"
+  "assets/royal-rose-open.svg",
+  "prosody/index.html",
+  "prosody/anwar-prosody-ui.js"
 ]) {
   assert.ok(existsSync(resolve(root, path)), `The canonical web application resource is missing: ${path}`);
 }
