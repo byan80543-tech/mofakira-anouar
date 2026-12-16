@@ -182,6 +182,7 @@ jobs:
         if: steps.scope.outputs.deploy == 'true'
         env:
           ANWAR_API_GATEWAY_BASE: ${{ steps.worker.outputs.base_url }}
+          ANWAR_VERIFY_ANDROID_APPASSETS: "true"
         run: node scripts/test-live-api-gateway.mjs
 
       - name: Remove all temporary Cloudflare secret files
