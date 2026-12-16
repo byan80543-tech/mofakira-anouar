@@ -1,6 +1,6 @@
 import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
-import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-qafiya-independent-2";
+import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-qafiya-independent-3";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
 import { METER_CATALOG, FOOT_CATALOG, scanHemistich } from "./anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1";
 import { getProsodyMeterFootTemplate } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
