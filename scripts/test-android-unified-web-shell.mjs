@@ -17,41 +17,41 @@ const pagesBuilder = read("scripts/build-cloudflare-pages.sh");
 
 // Preserve the current migration boundary: the native notebook and all native
 // services remain intact while the complete canonical PWA stays bundled.
-assert.match(main, /NativeNotebookActivity::class\\.java/);
-assert.match(legacy, /WebViewAssetLoader\\.Builder\\(\\)/);
+assert.match(main, /NativeNotebookActivity::class\.java/);
+assert.match(legacy, /WebViewAssetLoader\.Builder\(\)/);
 assert.match(legacy, /WebViewClientCompat/);
-assert.match(legacy, /appassets\\.androidplatform\\.net/);
-assert.match(legacy, /assets\\/www\\/index\\.html/);
-assert.match(legacy, /settings\\.allowFileAccess = false/);
+assert.match(legacy, /appassets\.androidplatform\.net/);
+assert.match(legacy, /assets\/www\/index\.html/);
+assert.match(legacy, /settings\.allowFileAccess = false/);
 assert.match(legacy, /AnwarAdhanBridge/);
 assert.match(legacy, /AnwarVaultBridge/);
 assert.match(legacy, /AnouarDocumentBridge/);
-assert.match(legacy, /setOf\\(SITE_ORIGIN\\)/);
-assert.doesNotMatch(legacy, /mofakira-anouar\\.pages\\.dev|byan80543-tech\\.github\\.io/);
+assert.match(legacy, /setOf\(SITE_ORIGIN\)/);
+assert.doesNotMatch(legacy, /mofakira-anouar\.pages\.dev|byan80543-tech\.github\.io/);
 assert.match(notebook, /class NativeNotebookActivity/);
-assert.match(manifest, /android:name="\\.NativeNotebookActivity"/);
-assert.match(manifest, /android:name="\\.LegacyWebActivity"/);
+assert.match(manifest, /android:name="\.NativeNotebookActivity"/);
+assert.match(manifest, /android:name="\.LegacyWebActivity"/);
 
 // Gradle delegates all runtime-file selection to the same reviewed production
 // builder used by Cloudflare. This avoids two independent asset allow-lists.
-assert.match(gradle, /tasks\\.register<Exec>\\("buildCanonicalPagesArtifact"\\)/);
-assert.match(gradle, /scripts\\/build-cloudflare-pages\\.sh/);
+assert.match(gradle, /tasks\.register<Exec>\("buildCanonicalPagesArtifact"\)/);
+assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(gradle, /ANWAR_PAGES_DIST_DIR/);
-assert.match(gradle, /tasks\\.register<Sync>\\("syncAnwarWebAssets"\\)/);
-assert.match(gradle, /dependsOn\\(buildCanonicalPagesArtifact\\)/);
-assert.match(gradle, /canonicalPagesDist\\.map \\{ it\\.dir\\("mofakira-anouar"\\) \\}/);
-assert.match(gradle, /dependsOn\\(syncAnwarWebAssets\\)/);
-assert.doesNotMatch(gradle, /include\\("prosody\\/\\*\\.js"\\)/,
+assert.match(gradle, /tasks\.register<Sync>\("syncAnwarWebAssets"\)/);
+assert.match(gradle, /dependsOn\(buildCanonicalPagesArtifact\)/);
+assert.match(gradle, /canonicalPagesDist\.map \{ it\.dir\("mofakira-anouar"\) \}/);
+assert.match(gradle, /dependsOn\(syncAnwarWebAssets\)/);
+assert.doesNotMatch(gradle, /include\("prosody\/\*\.js"\)/,
   "Gradle must not maintain a separate partial prosody asset list");
 
 // Android validation and release packaging must run when the prosody page or
 // any of its nested engine/meter modules changes.
-assert.ok((androidWorkflow.match(/- "prosody\\/\\*\\*"/g) || []).length >= 2,
+assert.ok((androidWorkflow.match(/- "prosody\/\*\*"/g) || []).length >= 2,
   "both pull_request and push filters must include all prosody assets");
 assert.match(androidWorkflow, /:app:syncAnwarWebAssets/);
-assert.match(androidWorkflow, /test-android-unified-web-shell\\.mjs/);
-assert.match(pagesBuilder, /prosody\\/index\\.html/);
-assert.match(pagesBuilder, /prosody\\/meters\\/index\\.js/);
+assert.match(androidWorkflow, /test-android-unified-web-shell\.mjs/);
+assert.match(pagesBuilder, /prosody\/index\.html/);
+assert.match(pagesBuilder, /prosody\/meters\/index\.js/);
 
 // The Gradle sync task creates both directories. Compare their file inventories
 // and bytes so a removed, extra, stale, or altered asset fails the build.
