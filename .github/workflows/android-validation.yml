@@ -3,6 +3,20 @@ on:
   pull_request:
     paths:
       - "android/**"
+      # Rebuild the embedded PWA whenever any published web runtime asset changes.
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "*.webmanifest"
+      - "*.png"
+      - "*.jpg"
+      - "*.jpeg"
+      - "*.svg"
+      - "*.webp"
+      - "assets/**"
+      - "vendor/**"
+      - "prosody/**"
       - "scripts/test-native-tasbih.mjs"
       - "scripts/test-android-private-storage.mjs"
       - "scripts/test-android-notebook-auth-bound-key.mjs"
@@ -73,5 +87,9 @@ jobs:
         run: node scripts/test-android-notebook-auth-bound-key.mjs
       - name: Verify the Android WebView vault shield uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
+      - name: Build canonical Cloudflare Pages artifact and synchronize Android web assets
+        run: gradle -p android :app:syncAnwarWebAssets
+      - name: Verify byte-for-byte web asset parity before APK compilation
+        run: node scripts/test-android-unified-web-shell.mjs
       - name: Compile the Android debug package
         run: gradle -p android assembleDebug
