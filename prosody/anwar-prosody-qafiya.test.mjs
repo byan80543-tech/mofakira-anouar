@@ -173,3 +173,35 @@ test("qafiya type follows the explicitly marked rawi movement and does not infer
   assert.equal(unmarked.rhymeType, "غير محسومة");
   assert.equal(unmarked.pauseAndConnection.status, "needs-review");
 });
+
+
+test("final alif after a possible wasl-haa is shown as possible khurooj, not as the wasl itself", () => {
+  const result = analyzeQafiyaEnding("مَنَارُهَا");
+  assert.equal(result.rawi.status, "ambiguous");
+  assert.equal(result.wasl.status, "possible");
+  assert.equal(result.wasl.letter, "ه");
+  assert.equal(result.khurooj.status, "possible");
+  assert.equal(result.khurooj.letter, "ا");
+  assert.equal(result.waslMovement.status, "known");
+  assert.equal(result.waslMovement.value, "fatha");
+  assert.ok(result.rawi.candidates.some(item => item.letter === "ر"));
+  assert.ok(!result.rawi.candidates.some(item => item.letter === "ه"));
+});
+
+test("unvocalized hāʾ before final alif remains a candidate and its movement is not guessed", () => {
+  const result = analyzeQafiyaEnding("منارها");
+  assert.equal(result.wasl.letter, "ه");
+  assert.equal(result.khurooj.letter, "ا");
+  assert.equal(result.waslMovement.status, "unknown");
+  assert.equal(result.waslMovement.value, null);
+  assert.ok(result.rawi.candidates.some(item => item.letter === "ر"));
+});
+
+test("a final hāʾ can be a possible written wasl whose explicit movement is reported separately", () => {
+  const result = analyzeQafiyaEnding("مَنَارُهُ");
+  assert.equal(result.rawi.status, "ambiguous");
+  assert.equal(result.wasl.letter, "ه");
+  assert.equal(result.waslMovement.status, "known");
+  assert.equal(result.waslMovement.value, "damma");
+  assert.equal(result.khurooj.status, "unknown");
+});
