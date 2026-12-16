@@ -15,7 +15,7 @@ const changed = execFileSync("git", ["diff", "--name-only", "HEAD^", "HEAD"], {
 }).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
 
 const ROOT_RUNTIME_ASSETS = new Set([
-  "index.html", "origin-manifest.json", "manifest.webmanifest",
+  "index.html", "features.html", "origin-manifest.json", "manifest.webmanifest",
   "ANWAR-SHIELD-ISO3166-1.tsv",
   "adhkar-management.js", "adhkar-page-theme.js", "anwar-behavior-sentinel.js",
   "anwar-bird-clicks.js", "anwar-i18n.js", "anwar-shield-3d.js",
@@ -82,7 +82,7 @@ function outputPathFor(repoPath) {
   ) return null;
 
   if (repoPath === ".well-known/assetlinks.json") return "/" + repoPath;
-  if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json", "innovation.html", "features.html"].includes(repoPath)) {
+  if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json", "innovation.html"].includes(repoPath)) {
     return "/" + repoPath;
   }
   if (ROOT_RUNTIME_ASSETS.has(repoPath)) return APP_BASE + repoPath;
@@ -96,8 +96,10 @@ function outputPathFor(repoPath) {
 const productionProbePaths = [
   "/innovation.html",
   "/features.html",
+  "/features.html",
   APP_BASE,
   APP_BASE + "index.html",
+  APP_BASE + "features.html",
   APP_BASE + "manifest.webmanifest",
   APP_BASE + "service-worker.js",
   APP_BASE + "ANWAR-SHIELD-ISO3166-1.tsv",
