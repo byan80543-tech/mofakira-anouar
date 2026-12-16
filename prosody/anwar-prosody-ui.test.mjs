@@ -256,14 +256,15 @@ test("the dashboard shows one resolved meter and never lists competing meter pro
   assert.ok(ui.includes('title.textContent = report.meter'));
 });
 
-test("dashboard describes unsupported rhyme and rhythm controls clearly", async () => {
+test("dashboard presents the independent qafiya panel without claiming unsupported certainty", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
-  assert.match(html, /لم يُجر تحليل مستقل للقافية/u);
+  assert.match(html, /id="rhyme-card"/u);
+  assert.match(html, /id="rhyme-details"/u);
+  assert.match(html, /لا يصدر حكم عند غياب الدليل/u);
   assert.match(html, /الإنشاد العروضي/u);
   assert.match(html, /تسجيلات بشرية/u);
   assert.doesNotMatch(html, /الجرس الموسيقي/u);
   assert.doesNotMatch(html, /نسبة ثقة علمية|شهادة نهائية بصحة البيت|التوافق العددي قرينة تنظيمية/u);
-  assert.doesNotMatch(html, /احتمال|محتمل|مرشح/u);
 });
 
 test("the single poem field is parsed and the automatic scan toggle controls input analysis", async () => {
