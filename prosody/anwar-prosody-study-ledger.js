@@ -460,10 +460,10 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
       square: { darb: ["سالم", "معصوب", "مقطوف بشاهد خاص"] },
       hashwChanges: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]
     },
-    sourceUrls: [qistas],
-    evidence: "طبعة مكتبة المعارف، تحقيق فخر الدين قباوة، ص76؛ بعد شواهد المربع السالم والمعصوب ينص: «وقد جاء القطف في ضرب المربع»، ثم يورد شاهد «بكيت، وما يرد لك البكاء على الحزين؟». رقم الصفحة مطابق لترقيم المطبوع؛ وتبقى مقابلة صورة الورقة نفسها مطلوبة قبل التفعيل الآلي.",
+    sourceUrls: [qistas, "https://www.islamarchive.cc/ketab_content/5287/p-76"],
+    evidence: "طبعة مكتبة المعارف، تحقيق فخر الدين قباوة، ص76؛ يثبت النص المرقم بحسب المطبوع عبارة «وقد جاء القطف في ضرب المربع»، ويتبعها شاهد «بكيت، وما يرد لك البكاء على الحزين؟». هذا شاهد خاص بضرب المربع، لا قاعدة عامة لكل صور الوافر.",
     transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
-    reviewStatus: "source-attested-contextual-not-enabled",
+    reviewStatus: "source-attested-rare-contextual",
     runtimeEligible: false
   },
   {
