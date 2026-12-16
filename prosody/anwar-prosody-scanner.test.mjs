@@ -1050,16 +1050,21 @@ test("Wafir cadence licensing separates full, regular majzu, and the pending Qis
   assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "العصب"));
 
   assert.equal(getMeterRuleLicense("wafir", "darb", "mafaalatun", "القطف"), null);
-  assert.equal(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"), null);
+  assert.ok(getMeterRuleLicense("wafir-majzu", "darb", "mafaalatun", "القطف"));
+  assert.equal(getMeterRuleLicense("wafir-majzu", "arud", "mafaalatun", "القطف"), null);
+  assert.equal(getMeterRuleLicense("wafir-majzu", "hashw", "mafaalatun", "القطف"), null);
 
   const regularMajzu = identifyMeters(scan(base + asab), { meter: "wafir-majzu", role: "darb" });
   assert.ok(regularMajzu.candidates.some(candidate =>
     candidate.key === "wafir-majzu" && candidate.parses.some(parse => parse.feet.at(-1).rule === "العصب")
   ));
 
-  const pendingSquareQataf = identifyMeters(scan(base + qataf), { meter: "wafir-majzu", role: "darb" });
-  assert.equal(pendingSquareQataf.candidates.length, 0,
-    "Qistas's square-darb qataf witness stays excluded until the printed-page check is complete");
+  const squareQataf = identifyMeters(scan(base + qataf), { meter: "wafir-majzu", role: "darb" });
+  assert.ok(squareQataf.candidates.some(candidate =>
+    candidate.key === "wafir-majzu" && candidate.parses.some(parse =>
+      parse.feet.at(-1).rule === "القطف" && parse.feet.at(-1).location === "darb"
+    )
+  ), "Qistas's rare qataf witness is licensed only in the square Wafir darb");
 
   const full = identifyMeters(scan(base + base + FOOT_CATALOG.faulun.pattern), { meter: "wafir", role: "darb" });
   assert.ok(full.candidates.some(candidate =>
