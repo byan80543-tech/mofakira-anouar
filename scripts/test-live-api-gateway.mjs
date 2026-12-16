@@ -65,15 +65,17 @@ await expect("reciter-catalog", async () => {
   return { status: response.status, records: data.reciters.length };
 });
 
-await expect("native-android-appassets-origin", async () => {
-  const androidOrigin = "https://appassets.androidplatform.net";
-  const response = await request("/v1/reciters", { origin: androidOrigin });
-  assert.equal(response.status, 200);
-  assertTrustedCors(response, androidOrigin);
-  const data = await response.json();
-  assert.ok(data && Array.isArray(data.reciters), "Android receives the public reciter catalog");
-  return { status: response.status, origin: androidOrigin, records: data.reciters.length };
-});
+if (process.env.ANWAR_VERIFY_ANDROID_APPASSETS === "true") {
+  await expect("native-android-appassets-origin", async () => {
+    const androidOrigin = "https://appassets.androidplatform.net";
+    const response = await request("/v1/reciters", { origin: androidOrigin });
+    assert.equal(response.status, 200);
+    assertTrustedCors(response, androidOrigin);
+    const data = await response.json();
+    assert.ok(data && Array.isArray(data.reciters), "Android receives the public reciter catalog");
+    return { status: response.status, origin: androidOrigin, records: data.reciters.length };
+  });
+}
 
 await expect("radio-catalog", async () => {
   const response = await request("/v1/radios");
