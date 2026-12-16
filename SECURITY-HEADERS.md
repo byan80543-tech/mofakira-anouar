@@ -79,7 +79,7 @@
 أُغلقت فجوة التحقق الحي في مراجعة الإنتاج اللاحقة، على النسخة التي نُشرت واختُبرت عند الالتزام `0408ba5055bbf1d8f3f89ea9248c9c213b00764e`.
 
 - **النتيجة:** نجحت فحوص محيط الإنتاج `45/45` دون إخفاق في تشغيل [Live production security verification #49701842435](https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435).
-- **الاستجابة الحية:** أعاد المسار الرسمي للمفكرة HTTP `200`، وتحقّق الاختبار من رأس CSP وتوجيه `frame-ancestors 'none'`، و`X-Frame-Options: DENY)، و`X-Content-Type-Options: nosniff)، و`Referrer-Policy`، و`Permissions-Policy`، و`Strict-Transport-Security`.
+- **الاستجابة الحية:** أعاد المسار الرسمي للمفكرة HTTP `200`، وتحقّق الاختبار من رأس CSP وتوجيه `frame-ancestors 'none'`، و`X-Frame-Options: DENY`، و`X-Content-Type-Options: nosniff`، و`Referrer-Policy`، و`Permissions-Policy`، و`Strict-Transport-Security`.
 - **النطاق والأصول:** شمل الفحص طلب HEAD، وملف الخصوصية JSON، وأصول التطبيق الأساسية، وحدود نطاق PWA، وعدم كشف مسارات المصدر والملفات غير المخصصة للنشر، ومحاولات traversal المرمّزة.
 - **حدود الدليل:** هذا تحقق آلي حي لاستجابة الإنتاج وقت التشغيل المذكور، وليس تدقيق اختراق مستقلاً ولا ضماناً لاستمرار الحالة بعد أي نشر لاحق. يجب إعادة تشغيل التحقق بعد تغيير `_headers` أو إعدادات النشر أو الأصول ذات الصلة.
 
