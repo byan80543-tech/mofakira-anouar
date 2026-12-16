@@ -108,30 +108,35 @@ assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no package or shared assets changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
-const sharedAssetMappings = [
-  ['include("index.html")', "'*.html'"],
-  ['include("*.js")', "'*.js'"],
-  ['include("*.css")', "'*.css'"],
-  ['include("*.webmanifest")', "'*.webmanifest'"],
-  ['include("*.json")', "'*.json'"],
-  ['include("*.png")', "'*.png'"],
-  ['include("*.jpg")', "'*.jpg'"],
-  ['include("*.jpeg")', "'*.jpeg'"],
-  ['include("*.svg")', "'*.svg'"],
-  ['include("*.webp")', "'*.webp'"],
-  ['include("_headers")', "'_headers'"],
-  ['include("assets/**")', "'assets/**'"],
-  ['include("vendor/**")', "'vendor/**'"],
-  ['include("prosody/index.html")', "'prosody/**'"],
-  ['include("prosody/*.js")', "'prosody/**'"],
-  ['include("prosody/meters/*.js")', "'prosody/**'"],
-  ['include("workers/**")', "'workers/**'"],
-  ['include("functions/**")', "'functions/**'"]
-];
-for (const [gradleInput, releaseScope] of sharedAssetMappings) {
-  assert.ok(androidGradle.includes(gradleInput), `Android must bundle shared asset input: ${gradleInput}`);
-  assert.ok(androidRelease.includes(releaseScope), `Android release change detection must watch bundled asset input: ${releaseScope}`);
+const pagesBuilder = fs.readFileSync(path.join(root, 'scripts/build-cloudflare-pages.sh'), 'utf8');
+for (const contract of [
+  'tasks.register<Exec>("buildCanonicalPagesArtifact")',
+  'scripts/build-cloudflare-pages.sh',
+  'ANWAR_PAGES_DIST_DIR',
+  'tasks.register<Sync>("syncAnwarWebAssets")',
+  'canonicalPagesDist.map { it.dir("mofakira-anouar") }',
+  'dependsOn(syncAnwarWebAssets)'
+]) {
+  assert.ok(androidGradle.includes(contract), `Android must use the canonical Pages asset pipeline: ${contract}`);
 }
+assert.equal(androidGradle.includes('include("index.html")'), false,
+  'Gradle must not keep an independent entry-file allow-list');
+assert.equal(androidGradle.includes('include("*.js")'), false,
+  'Gradle must not keep an independent JavaScript allow-list');
+assert.equal(androidGradle.includes('include("prosody/'), false,
+  'Gradle must not keep an independent prosody allow-list');
+for (const releaseScope of [
+  "'*.js'", "'*.css'", "'*.html'", "'*.json'", "'*.webmanifest'",
+  "'*.png'", "'*.jpg'", "'*.jpeg'", "'*.svg'", "'*.webp'",
+  "'assets/**'", "'vendor/**'", "'prosody/**'", "'workers/**'", "'functions/**'"
+]) {
+  assert.ok(androidRelease.includes(releaseScope),
+    `Android release change detection must watch the shared web asset input: ${releaseScope}`);
+}
+assert.ok(pagesBuilder.includes("prosody/index.html"),
+  'the canonical Pages builder must include the prosody entry page');
+assert.ok(pagesBuilder.includes("prosody/meters/index.js"),
+  'the canonical Pages builder must include the prosody meter registry');
 assert.match(androidRelease, /startswith\("android-v"\)/,
   'Android release comparison must ignore unrelated application releases');
 assert.match(androidRelease, /Refuse to overwrite an existing Android version/,

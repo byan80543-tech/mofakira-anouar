@@ -56,35 +56,25 @@ dependencies {
 }
 
 
-// Keep the canonical web application in one place. The Android APK receives
-// the complete PWA shell and its local assets at build time; no menu is rebuilt
-// or maintained as a separate Android-only copy.
+// The Android WebView must receive the exact same reviewed application artifact
+// that Cloudflare Pages publishes. Reuse the production artifact builder instead
+// of maintaining a second, drifting Gradle include-list.
 val anwarWebSourceRoot = rootProject.projectDir.parentFile
+val canonicalPagesDist = layout.buildDirectory.dir("canonical-pages")
 val anwarWebAssets = layout.projectDirectory.dir("src/main/assets/www")
+
+val buildCanonicalPagesArtifact = tasks.register<Exec>("buildCanonicalPagesArtifact") {
+    workingDir(anwarWebSourceRoot)
+    commandLine("bash", "scripts/build-cloudflare-pages.sh")
+    environment("ANWAR_PAGES_DIST_DIR", canonicalPagesDist.get().asFile.absolutePath)
+}
+
 val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
-    from(anwarWebSourceRoot) {
-        include("index.html")
-        include("*.js")
-        include("*.css")
-        include("*.webmanifest")
-        include("*.json")
-        include("*.png")
-        include("*.jpg")
-        include("*.jpeg")
-        include("*.svg")
-        include("*.webp")
-        include("_headers")
-        include("assets/**")
-        include("vendor/**")
-        include("prosody/index.html")
-        include("prosody/*.js")
-        include("prosody/meters/*.js")
-        include("workers/**")
-        include("functions/**")
-        exclude("**/node_modules/**")
-    }
+    dependsOn(buildCanonicalPagesArtifact)
+    from(canonicalPagesDist.map { it.dir("mofakira-anouar") })
     into(anwarWebAssets)
 }
+
 tasks.named("preBuild").configure {
     dependsOn(syncAnwarWebAssets)
 }
