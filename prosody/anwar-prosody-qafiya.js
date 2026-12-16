@@ -45,6 +45,7 @@ export const PROSODY_QAFIYA_SOURCES = Object.freeze([
     id: "mizan-al-dhahab",
     title: "ميزان الذهب في صناعة شعر العرب",
     locator: "حروف القافية وحركاتها والسناد، ص 112، 117، 123-125",
+    url: "https://turath.io/book/1008459?page=123"
   }),
   Object.freeze({
     id: "ahda-sabil",
