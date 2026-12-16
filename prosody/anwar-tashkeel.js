@@ -2,8 +2,9 @@
  * Local Arabic diacritization for the Anwar prosody laboratory.
  *
  * The text is always processed in the browser by ONNX Runtime Web. The only
- * remote requests fetch pinned runtime/model assets; poem text is never sent.
- * Runtime, WASM, model and vocabulary are cached in IndexedDB after first use.
+ * remote requests fetch pinned runtime/model assets whose SHA-256 digests are
+ * checked before caching or execution; poem text is never sent. Verified
+ * runtime, WASM, model and vocabulary are cached in IndexedDB after first use.
  */
 export const TASHKEEL_CONFIG = Object.freeze({
   modelRevision: "v0.3.0",
@@ -396,8 +397,10 @@ async function getVerifiedModel(onProgress) {
   );
 }
 
+let verifiedOnnxRuntime = null;
+
 async function loadOnnxRuntime(onProgress) {
-  if (globalThis.ort?.InferenceSession) return globalThis.ort;
+  if (verifiedOnnxRuntime && globalThis.ort === verifiedOnnxRuntime) return verifiedOnnxRuntime;
 
   const runtimeScript = await fetchVerifiedAndCache(
     "runtimeScript",
@@ -434,6 +437,7 @@ async function loadOnnxRuntime(onProgress) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
   ort.env.wasm.wasmBinary = globalThis.__ANWAR_TASHKEEL_WASM__;
+  verifiedOnnxRuntime = ort;
   return ort;
 }
 
