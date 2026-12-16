@@ -261,19 +261,21 @@ test("live production security runs only after a successful first-party Pages de
   );
 });
 
-test("live Android API origin verification waits for the exact Worker deployment", () => {
+test("live Android API verification waits for the deployed CORS contract, not CI job state", () => {
   for (const required of [
-    "actions: read",
-    "Wait for the API Gateway deployment of this exact production commit",
-    "gh run list --repo",
-    "--workflow deploy-anwar-api-gateway.yml",
-    "select(.headSha == $sha)",
-    "API Gateway workflow for",
+    "Wait for the live API Gateway to allow the packaged Android origin",
+    "https://appassets.androidplatform.net",
+    "access-control-allow-origin",
+    "access-control-allow-methods",
+    "Array.isArray(body.reciters)",
     'ANWAR_VERIFY_ANDROID_APPASSETS: "true"'
   ]) {
-    assert.ok(liveProduction.includes(required), "Missing same-commit Worker deployment guard: " + required);
+    assert.ok(liveProduction.includes(required), "Missing live Android API readiness assertion: " + required);
   }
-  assert.match(liveProduction, /Timed out waiting for the API Gateway workflow/);
+  assert.doesNotMatch(liveProduction, /gh run list --repo[\\s\\S]{0,500}deploy-anwar-api-gateway/,
+    "live verification must validate the deployed Worker contract rather than trust a workflow status");
+  assert.match(liveProduction, /did not expose the reviewed Android CORS contract/);
+  assert.match(liveProduction, /attempt <= 30/);
 });
 
 test("browser attack matrices allow only the production app and its exact API gateway origin", () => {
