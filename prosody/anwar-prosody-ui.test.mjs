@@ -651,3 +651,20 @@ test("the writing wall exposes a direct editor-only entry to learn prosody", asy
   assert.ok(launcherStyle.includes("display:none!important"));
   assert.ok(launcherStyle.includes("#app.ed > .tb > #anwarProsodyLearnLink{display:inline-flex!important}"));
 });
+
+
+test("لوحة القافية المستقلة تعرض الدليل ودرجة الحسم دون تحويل التشكيل الآلي إلى دليل", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8");
+  const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
+  const analyzer = await readFile(new URL("anwar-prosody-qafiya.js", root), "utf8");
+  assert.match(html, /id="rhyme-card"/u);
+  assert.match(html, /id="rhyme-details"/u);
+  assert.match(ui, /import \{ analyzePoemQafiya \} from "\.\/anwar-prosody-qafiya\.js\?v=20261216-qafiya-independent-1";/u);
+  assert.match(ui, /const qafiyaReport = analyzePoemQafiya\(parsed\.verses\)/u);
+  assert.match(ui, /renderQafiyaAnalysis\(qafiyaReport, qafiyaNotes\)/u);
+  assert.match(analyzer, /status: "ambiguous"/u);
+  assert.match(analyzer, /status: "needs-review"/u);
+  assert.match(analyzer, /sourceVariant = "ahda-sabil-before-radif"/u);
+  assert.match(analyzer, /sourceVariant = "mizan-al-dhahab-before-mutlaq-rawi"/u);
+  assert.doesNotMatch(ui, /analyzePoemQafiya\(prepared\.verses\)/u);
+});
