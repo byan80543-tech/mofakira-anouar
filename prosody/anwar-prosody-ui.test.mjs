@@ -664,6 +664,9 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
   assert.match(ui, /import \{ analyzePoemQafiya \} from "\.\/anwar-prosody-qafiya\.js\?v=20261216-qafiya-independent-1";/u);
   assert.match(ui, /const qafiyaReport = analyzePoemQafiya\(parsed\.verses\)/u);
   assert.match(ui, /renderQafiyaAnalysis\(qafiyaReport, qafiyaNotes\)/u);
+  assert.match(ui, /تفاصيل الحروف والحركات وأسباب الحكم/u);
+  assert.match(ui, /part\.reason/u);
+  assert.match(ui, /movementConfidence === "high"/u);
   assert.match(analyzer, /status: "ambiguous"/u);
   assert.match(analyzer, /status: "needs-review"/u);
   assert.match(analyzer, /sourceVariant = "ahda-sabil-before-radif"/u);
