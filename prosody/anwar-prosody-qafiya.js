@@ -270,16 +270,18 @@ function getWaslAndKhurooj(graphemes, rawiIndex, rawiMovement) {
       return {
         wasl: {
           status: "possible",
-          letter: last.base,
+          letter: graphemes.at(-2)?.base === "ه" ? "ه" : last.base,
           confidence: "low",
-          reason: "الحرف الأخير قد يكون وصلاً أو حرفًا أصليًا؛ يلزم ضبط الكلمة وسياقها الصرفي."
+          reason: graphemes.at(-2)?.base === "ه"
+            ? "الهاء قبل الحرف الأخير مرشحة لأن تكون هاء وصل؛ والحرف الأخير مرشح للخروج."
+            : "الحرف الأخير قد يكون وصلاً أو حرفًا أصليًا؛ يلزم ضبط الكلمة وسياقها الصرفي."
         },
-        khurooj: graphemes.at(-2)?.base === "ه"
+        khurooj: LONG_OR_GLIDE.has(last.base) && graphemes.at(-2)?.base === "ه"
           ? {
               status: "possible",
               letter: last.base,
               confidence: "low",
-              reason: "قد يكون الحرف لينًا بعد هاء الوصل، لكن تعيين الهاء وصلًا غير محسوم."
+              reason: "قد يكون الحرف الأخير خروجًا بعد هاء وصل محتملة؛ لا يعتمد حتى تثبت وظيفة الهاء وحركتها."
             }
           : absentElement("لم تثبت هاء وصل قبل الحرف الأخير.")
       };
@@ -331,6 +333,7 @@ export function analyzeQafiyaEnding(line, index = 0) {
       taasis: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
       dakhil: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
       wasl: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
+      waslMovement: { status: "unknown", value: null, label: "غير معلومة", reason: "لم تتوفر كلمة أخيرة للتحليل." },
       khurooj: unknownElement("لم تتوفر كلمة أخيرة للتحليل."),
       rawiMovement: { status: "unknown", value: null, label: "غير معلومة" },
       rhymeType: "غير محسومة",
@@ -348,9 +351,18 @@ export function analyzeQafiyaEnding(line, index = 0) {
   const notes = [];
 
   if (AMBIGUOUS_FINALS.has(last.base)) {
-    const candidate = graphemes[lastIndex - 1] || null;
+    const hasHaaBeforeKhurooj = LONG_OR_GLIDE.has(last.base)
+      && graphemes[lastIndex - 1]?.base === "ه";
+    const possibleWaslHaa = hasHaaBeforeKhurooj
+      ? graphemes[lastIndex - 1]
+      : last.base === "ه" ? last : null;
+    const candidate = hasHaaBeforeKhurooj
+      ? graphemes[lastIndex - 2] || null
+      : graphemes[lastIndex - 1] || null;
     let reason = "آخر الكلمة يحتمل أكثر من وظيفة قافوية، فلا يُعيّن الروي من الرسم وحده.";
-    if (last.base === "ه") {
+    if (hasHaaBeforeKhurooj) {
+      reason = "جاء حرف مد أو لين بعد هاء محتملة الوصل؛ فقد يكون الحرف الأخير خروجًا وتكون الهاء وصلًا، لكن لا يُحسم الروي أو وظيفة الهاء من الرسم وحده.";
+    } else if (last.base === "ه") {
       reason = "الهاء قد تكون رويًا في بعض الصور أو هاء وصل؛ يلزم ضبط الكلمة ومعرفة وظيفتها الصرفية.";
     } else if (last.base === "ة") {
       reason = "التاء المربوطة يتغير أداؤها عند الوقف والوصل؛ يلزم تحديد وجه القراءة قبل تعيين الروي.";
@@ -360,9 +372,45 @@ export function analyzeQafiyaEnding(line, index = 0) {
       reason = "الواو أو الياء الأخيرة قد تكون أصلية أو حرف وصل أو جزءًا من ضمير؛ يلزم ضبطها وسياقها.";
     }
     if (candidate) {
-      notes.push("الحرف السابق «" + candidate.base + "» مرشح للنظر فيه بوصفه رويًا، لكنه غير معتمد.");
+      notes.push(
+        "الحرف «" + candidate.base + "» "
+        + (hasHaaBeforeKhurooj
+          ? "قبل هاء الوصل المحتملة مرشح للنظر فيه بوصفه رويًا."
+          : "السابق مرشح للنظر فيه بوصفه رويًا، لكنه غير معتمد.")
+      );
     }
     notes.push(reason);
+
+    const wasl = hasHaaBeforeKhurooj
+      ? {
+          status: "possible",
+          letter: "ه",
+          confidence: "low",
+          reason: "الهاء المكتوبة قبل الحرف الأخير مرشحة لأن تكون هاء وصل؛ يلزم التحقق من بنيتها الصرفية وسياق القافية."
+        }
+      : {
+          status: "possible",
+          letter: last.base,
+          confidence: "low",
+          reason
+        };
+    const waslMovement = possibleWaslHaa
+      ? getMovement(possibleWaslHaa)
+      : {
+          status: "unknown",
+          value: null,
+          label: "غير معلومة",
+          reason: "لم يتحدد حرف وصل مكتوب يمكن فحص حركته."
+        };
+    const khurooj = hasHaaBeforeKhurooj
+      ? {
+          status: "possible",
+          letter: last.base,
+          confidence: "low",
+          reason: "الحرف الأخير يأتي بعد هاء وصل محتملة، فيُعرض خروجًا محتملًا لا حكمًا قاطعًا حتى تثبت وظيفة الهاء."
+        }
+      : unknownElement("لا يثبت الخروج من حرف أخير وحده؛ يلزم إثبات هاء الوصل قبله.");
+
     return {
       index,
       sourceText: String(line ?? ""),
@@ -373,34 +421,37 @@ export function analyzeQafiyaEnding(line, index = 0) {
         status: "ambiguous",
         letter: null,
         candidates: [
-          { letter: last.base, role: "روِيّ محتمل", confidence: "low" },
-          ...(candidate ? [{ letter: candidate.base, role: "روي قبل الحرف الأخير", confidence: "low" }] : [])
+          {
+            letter: last.base,
+            role: hasHaaBeforeKhurooj
+              ? "روي محتمل إذا كان الحرف الأخير أصليًا"
+              : "روِيّ محتمل",
+            confidence: "low"
+          },
+          ...(candidate ? [{
+            letter: candidate.base,
+            role: hasHaaBeforeKhurooj
+              ? "روي محتمل قبل هاء الوصل المحتملة"
+              : "روي محتمل إذا كانت الهاء أو النهاية وصلاً",
+            confidence: "low"
+          }] : [])
         ],
         reason
       },
       radif: unknownElement("لا تُستخرج حروف ما قبل الروي قبل حسم موضعه."),
       taasis: unknownElement("لا يُحسم التأسيس قبل حسم موضع الروي."),
       dakhil: unknownElement("لا يُحسم الدخيل قبل حسم التأسيس والروي."),
-      wasl: {
-        status: "possible",
-        letter: last.base,
-        confidence: "low",
-        reason
-      },
-      khurooj: (last.base === "و" || last.base === "ي") && graphemes[lastIndex - 1]?.base === "ه"
-        ? {
-            status: "possible",
-            letter: last.base,
-            confidence: "low",
-            reason: "قد يكون الحرف خروجًا بعد هاء وصل محتملة؛ لا يعتمد حتى تثبت وظيفة الهاء وحركتها."
-          }
-        : unknownElement("لا يثبت الخروج من حرف لين أخير وحده؛ يلزم إثبات هاء الوصل قبله."),
+      wasl,
+      waslMovement,
+      khurooj,
       rawiMovement: { status: "unknown", value: null, label: "غير معلومة" },
       rhymeType: "غير محسومة",
       pauseAndConnection: {
         status: "needs-review",
         pauseNote: "موضع الوقف لا يحسم وظيفة الحرف الأخير أو حركة الروي؛ يلزم ضبط الكلمة وتحديد أدائها.",
-        connectionStatus: "unknown"
+        connectionStatus: wasl.status,
+        connectionLetter: wasl.letter || null,
+        connectionReason: wasl.reason
       },
       notes
     };
@@ -442,6 +493,7 @@ export function analyzeQafiyaEnding(line, index = 0) {
     taasis,
     dakhil,
     wasl,
+    waslMovement: { status: "not-applicable", value: null, label: "غير منطبقة", reason: "لم تظهر هاء وصل مكتوبة في نهاية الكلمة؛ لذلك لا تُقاس حركة النفاذ هنا." },
     khurooj,
     rawiMovement,
     rhymeType: rawiMovement.status === "known"
