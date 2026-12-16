@@ -687,9 +687,9 @@ test("لوحة القافية المستقلة تعرض الدليل ودرجة 
 
 test("the interface gives a direct positive verdict for exact matches and never fabricates a matching rawi", async () => {
   const ui = await readFile(new URL("anwar-prosody-ui.js", root), "utf8");
-  assert.match(ui, /report\\.isFullyMatched \\? "صحيح"/u);
+  assert.match(ui, /report\.isFullyMatched \? "صحيح"/u);
   assert.match(ui, /البيت صحيح الوزن على /u);
-  assert.match(ui, /qafiyaReport\\.openingTasri\\?\\.status === "matching"/u);
-  assert.doesNotMatch(ui, /rawi \\|\\| "متطابق"/u);
+  assert.match(ui, /qafiyaReport\.openingTasri\?\.status === "matching"/u);
+  assert.doesNotMatch(ui, /rawi \|\| "متطابق"/u);
 });
 
