@@ -158,7 +158,7 @@
 /* v619 writes tanween as explicit phonetic nūn, removes its spelling-only alif, and expands shadda in tanween words. */
  /* v670 refreshes the offline shell for the prosodic clock's letter-learning guide. */
 /* v671 sends AnouarX exports straight into the embedded Android library. */
-/* 2026-12-16 v682 refreshes the offline shell after the final qafiya source-link correction. */
+/* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 const CACHE_NAME='anwar-shell-2026-12-16-v682';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
