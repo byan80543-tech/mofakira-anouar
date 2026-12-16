@@ -37,7 +37,6 @@ try {
     "manifest.webmanifest",
     "origin-manifest.json",
     "twa-native-bridge.js",
-    "features.html",
     "ANWAR-SHIELD-ISO3166-1.tsv",
     "assets/adhan/beautiful-adhan.ogg"
   ]) {
@@ -51,6 +50,8 @@ try {
     "sitemap.xml",
     "privacy-security.html",
     "privacy-security.json",
+    "innovation.html",
+    "features.html",
     ".well-known/assetlinks.json"
   ]) {
     assert.ok(exists(path.join(dist, file)), "missing root deployment asset: " + file);
@@ -146,7 +147,16 @@ try {
   const assetLinks = JSON.parse(readFileSync(path.join(dist, ".well-known/assetlinks.json"), "utf8"));
   assert.ok(assetLinks.some(item => item.relation?.includes("delegate_permission/common.use_as_origin") && item.target?.package_name === "com.anwar.mofakira.twa"), "published asset links must enable the verified TWA postMessage origin");
 
+  const innovationPage = readFileSync(path.join(dist, "innovation.html"), "utf8");
+  assert.match(innovationPage, /<title>مفكرة أنوار \| سجل الابتكار والتوثيق الشامل للمشروع<\/title>/);
+  assert.match(innovationPage, /rel="canonical" href="https:\/\/mofakira-anouar\.pages\.dev\/innovation\.html"/);
+  assert.match(innovationPage, /name="robots" content="index,follow/);
+  const featuresPage = readFileSync(path.join(dist, "features.html"), "utf8");
+  assert.match(featuresPage, /rel="canonical" href="https:\/\/mofakira-anouar\.pages\.dev\/features\.html"/);
+
   const cloudflareSitemap = readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+  assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/innovation\.html/);
+  assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/features\.html/);
   assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/mofakira-anouar\//);
   assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/privacy-security\.html/);
   assert.doesNotMatch(cloudflareSitemap, /byan80543-tech\.github\.io/,
@@ -165,6 +175,7 @@ try {
   assert.doesNotMatch(builder, /^\\s+\\*\\.(?:js|css|png|jpe?g|svg|webp|avif)/mu,
     "the public artifact builder must not publish arbitrary root files by extension");
   for (const approved of [
+    "innovation.html", "features.html",
     "app-core.js", "vault-crypto.js", "vault-storage.js",
     "editor-dom-sanitizer.js", "service-worker.js", "local-speech-privacy.js",
     "anwar-tool-center.js", "twa-native-bridge.js",
