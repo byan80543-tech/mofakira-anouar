@@ -119,7 +119,12 @@ for (const contract of [
 ]) {
   assert.ok(androidGradle.includes(contract), `Android must use the canonical Pages asset pipeline: ${contract}`);
 }
-assert.doesNotMatch(androidGradle, /include\(["'](?:index\.html|\*\.js|prosody\/)/,
+assert.equal(androidGradle.includes('include("index.html")'), false,
+  'Gradle must not keep an independent entry-file allow-list');
+assert.equal(androidGradle.includes('include("*.js")'), false,
+  'Gradle must not keep an independent JavaScript allow-list');
+assert.equal(androidGradle.includes('include("prosody/'), false,
+  'Gradle must not keep an independent prosody allow-list');
   'Gradle must not keep a second independent allow-list of web assets');
 for (const releaseScope of [
   "'*.js'", "'*.css'", "'*.html'", "'*.json'", "'*.webmanifest'",
@@ -129,8 +134,10 @@ for (const releaseScope of [
   assert.ok(androidRelease.includes(releaseScope),
     `Android release change detection must watch the shared web asset input: ${releaseScope}`);
 }
-assert.match(pagesBuilder, /prosody\/index\.html/,
+assert.ok(pagesBuilder.includes("prosody/index.html"),
   'the canonical Pages builder must include the prosody entry page');
+assert.ok(pagesBuilder.includes("prosody/meters/index.js"),
+  'the canonical Pages builder must include the prosody meter registry');
 assert.match(pagesBuilder, /prosody\/meters\/index\.js/,
   'the canonical Pages builder must include the prosody meter registry');
 assert.match(androidRelease, /startswith\("android-v"\)/,
