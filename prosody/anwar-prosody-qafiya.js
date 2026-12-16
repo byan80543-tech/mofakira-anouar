@@ -585,7 +585,7 @@ function assessSanad(endings, rawiStable) {
     };
     hadhw.sourceVariant = "unresolved";
   }
-  results.push({ key: "hadhw", ...had h w });
+  results.push({ key: "hadhw", ...hadhw });
   const allRestricted = endings.every(item => item.rawiMovement.value === "sukun");
   results.push({
     key: "tawjih",
