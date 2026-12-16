@@ -1,3 +1,4 @@
+/* 2026-12-16 v686 refreshes the offline shell for the innovation page and its search metadata release. */
 /* v669 refreshes the offline shell after the final focused-scansion layout adjustment. */
 /* v665 refines the central rights-hub checks and refreshes the offline shell. */
 /* v657 refreshes the focused prosody results dialog and its updated UI module. */
@@ -160,7 +161,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-16-v685';
+const CACHE_NAME='anwar-shell-2026-12-16-v686';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[

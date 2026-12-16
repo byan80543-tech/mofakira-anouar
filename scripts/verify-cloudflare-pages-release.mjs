@@ -82,7 +82,7 @@ function outputPathFor(repoPath) {
   ) return null;
 
   if (repoPath === ".well-known/assetlinks.json") return "/" + repoPath;
-  if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json"].includes(repoPath)) {
+  if (["robots.txt", "sitemap.xml", "privacy-security.html", "privacy-security.json", "innovation.html"].includes(repoPath)) {
     return "/" + repoPath;
   }
   if (ROOT_RUNTIME_ASSETS.has(repoPath)) return APP_BASE + repoPath;
@@ -94,8 +94,12 @@ function outputPathFor(repoPath) {
 // These are user-facing routes and must remain reachable even when their files
 // were not part of the latest commit's diff.
 const productionProbePaths = [
+  "/innovation.html",
+  "/features.html",
+  "/features.html",
   APP_BASE,
   APP_BASE + "index.html",
+  APP_BASE + "features.html",
   APP_BASE + "manifest.webmanifest",
   APP_BASE + "service-worker.js",
   APP_BASE + "ANWAR-SHIELD-ISO3166-1.tsv",

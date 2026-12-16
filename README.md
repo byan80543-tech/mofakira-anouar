@@ -20,30 +20,33 @@
 - ملف الخصوصية والأمان العام القابل للفهرسة: https://mofakira-anouar.pages.dev/privacy-security.html
 - ملف الخصوصية والأمان المنظّم للأنظمة وأدوات التقييم: https://mofakira-anouar.pages.dev/privacy-security.json
 
-## وثائق المشروع
+## وثائق المشروع — ترتيب القراءة المعتمد
 
-- [PROJECT-IDENTITY.md](PROJECT-IDENTITY.md): سجل يحدد نسخة الويب ونسخة Android والنسخ المؤرشفة وملفات APK، ويمنع الخلط بينها.
+1. **[سجل الابتكار والتوثيق الشامل لمفكرة أنوار](https://mofakira-anouar.pages.dev/innovation.html)**: الصفحة التعريفية الأولى بالمشروع وابتكاراته وبنيته المتكاملة.
+2. **[سجل الابتكار العربي التفصيلي](docs/INNOVATION-REGISTER-AR.md)**: الوصف الموسع لمساحات المفكرة ومركز الأدوات وميزان أنوار وخصائصها.
+3. [ORIGIN-DESIGN-RECORD.md](ORIGIN-DESIGN-RECORD.md): سجل أصل التصور والتصميم المتكامل ومساحاته الخمس وحدود ادعاء الأسبقية.
+4. [EVIDENCE.md](EVIDENCE.md): لقطة الأدلة الرقمية وحالة عناصر الإثبات والبصمات والإجراءات التي لم تُستكمل.
+5. [OWNERSHIP-DECLARATION.md](OWNERSHIP-DECLARATION.md): مسودة إقرار ملكية تستكمل وتوقّع وتحفظ نسختها الأصلية سراً.
+6. [EVIDENCE-PROTOCOL.md](EVIDENCE-PROTOCOL.md): بروتوكول حفظ الأدلة وسلسلة الحيازة.
+7. [SIGNING-GUIDE.md](SIGNING-GUIDE.md): خطوات التوقيع والتحقق من الإصدارات.
+8. [PROJECT-IDENTITY.md](PROJECT-IDENTITY.md): سجل يحدد نسخة الويب ونسخة Android والنسخ المؤرشفة وملفات APK.
+9. [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX وبنيته ووثائقه المشفّرة والقارئ والمكتبة المحلية ونتائج التحصين والاختبارات الأمنية الموثقة.
+10. [LICENSE.md](LICENSE.md): إشعار الحقوق وعدم منح ترخيص عام مستقل.
+11. [COPYRIGHT.md](COPYRIGHT.md): نطاق حقوق الملكية الفكرية وحدودها.
+12. [PROVENANCE.md](PROVENANCE.md): بيانات النسبة وسجل المصدر.
+13. [ملف الخصوصية والأمان العام](https://mofakira-anouar.pages.dev/privacy-security.html): ملخص عربي وإنجليزي لمعالجة البيانات والتشفير والأذونات والخدمات الخارجية وحدود المراجعة.
+14. [ملف الخصوصية المنظّم](https://mofakira-anouar.pages.dev/privacy-security.json): بيانات قابلة للقراءة آلياً لمساعدة أدوات الفحص والتقييم.
+15. [SECURITY.md](SECURITY.md): سياسة الأمان والإبلاغ.
+16. [SECURITY-HEADERS.md](SECURITY-HEADERS.md): سياسة CSP ورؤوس HTTP المطبقة عبر Cloudflare Pages.
+17. [SECURITY-EDGE-PROTECTION.md](SECURITY-EDGE-PROTECTION.md): دليل ربط نطاق مخصص وتفعيل سياسات الحماية على حافة Cloudflare.
+18. [SECURITY-AUDIT.md](SECURITY-AUDIT.md): نتائج المراجعة الأمنية ونطاقها وحدودها.
+19. [TEST-PLAN.md](TEST-PLAN.md): اختبارات القبول والجودة المطلوبة.
+20. [ARCHITECTURE.md](ARCHITECTURE.md): البنية التقنية وحدودها.
+21. [ASSET-REGISTER.md](ASSET-REGISTER.md): سجل الاعتماديات والأصول الخارجية.
+22. [CHANGELOG.md](CHANGELOG.md): سجل التغييرات المرصودة.
+23. [SECURITY-PRIVACY-PARITY-ROADMAP.md](SECURITY-PRIVACY-PARITY-ROADMAP.md): خارطة تكافؤ الخصوصية والأمان ومراحل التطوير.
 
-- [LICENSE.md](LICENSE.md): إشعار الحقوق وعدم منح ترخيص عام مستقل.
-- [COPYRIGHT.md](COPYRIGHT.md): نطاق حقوق الملكية الفكرية وحدودها.
-- [PROVENANCE.md](PROVENANCE.md): بيانات النسبة وسجل المصدر.
-- [ANOUARX-INNOVATION-RECORD.md](ANOUARX-INNOVATION-RECORD.md): سجل ابتكار AnouarX ونسبته إلى أنوار أومليلي، ودافع مفكرة أنوار الإنساني، وبنية الوثائق المشفّرة والقارئ والمكتبة المحلية، ونتائج التحصين والاختبارات الأمنية الحية الموثقة ومراحل التطوير.
-- [ORIGIN-DESIGN-RECORD.md](ORIGIN-DESIGN-RECORD.md): سجل وصف التصور المتكامل للمفكرة ومساحاته الخمس، بما فيها إذاعة القرآن والدروس الصوتية، وحدود ادعاء الأسبقية.
-- [EVIDENCE.md](EVIDENCE.md): لقطة الأدلة الرقمية الحالية وحالة عناصر الإثبات.
-- [OWNERSHIP-DECLARATION.md](OWNERSHIP-DECLARATION.md): مسودة إقرار ملكية تستكمل وتوقّع وتحفظ نسختها الأصلية سراً.
-- [EVIDENCE-PROTOCOL.md](EVIDENCE-PROTOCOL.md): بروتوكول حفظ الأدلة وسلسلة الحيازة.
-- [SIGNING-GUIDE.md](SIGNING-GUIDE.md): خطوات التوقيع والتحقق من الإصدارات.
-- [SECURITY.md](SECURITY.md): سياسة الأمان والإبلاغ.
-- [ملف الخصوصية والأمان العام](https://mofakira-anouar.pages.dev/privacy-security.html): ملخص عربي وإنجليزي لمعالجة البيانات والتشفير والأذونات والخدمات الخارجية وحدود المراجعة.
-- [ملف الخصوصية المنظّم](https://mofakira-anouar.pages.dev/privacy-security.json): بيانات قابلة للقراءة آلياً لمساعدة أدوات الفحص والتقييم.
-- [SECURITY-HEADERS.md](SECURITY-HEADERS.md): سياسة CSP ورؤوس HTTP المطبقة عبر Cloudflare Pages.
-- [SECURITY-EDGE-PROTECTION.md](SECURITY-EDGE-PROTECTION.md): دليل ربط نطاق مخصص وتفعيل سياسات حجب وكلاء الفحص وWAF على حافة Cloudflare.
-- [SECURITY-AUDIT.md](SECURITY-AUDIT.md): نتائج المراجعة الأمنية وحدودها.
-- [TEST-PLAN.md](TEST-PLAN.md): اختبارات القبول والجودة المطلوبة.
-- [ARCHITECTURE.md](ARCHITECTURE.md): البنية التقنية وحدودها.
-- [ASSET-REGISTER.md](ASSET-REGISTER.md): سجل الاعتماديات والأصول الخارجية.
-- [CHANGELOG.md](CHANGELOG.md): سجل التغييرات المرصودة.
-- [SECURITY-PRIVACY-PARITY-ROADMAP.md](SECURITY-PRIVACY-PARITY-ROADMAP.md): خارطة تكافؤ الخصوصية والأمان، والميزات الموجودة بالفعل، ومراحل تطوير Argon2id والمزامنة الاختيارية والتدقيق الخارجي.
+وتبقى بقية الوثائق والسجلات الفنية محفوظة في المستودع. هذا الترتيب يحدد نقطة البداية للقراءة ولا يلغي أي سجل سابق.
 
 ## التخزين والخصوصية
 

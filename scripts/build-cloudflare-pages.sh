@@ -33,7 +33,7 @@ while IFS= read -r -d '' file; do
       copied_root_files=$((copied_root_files + 1))
       continue
       ;;
-    robots.txt|sitemap.xml|privacy-security.html|privacy-security.json)
+    robots.txt|sitemap.xml|privacy-security.html|privacy-security.json|innovation.html)
       cp "$file" "$DEST/$file"
       copied_root_files=$((copied_root_files + 1))
       continue
@@ -106,23 +106,34 @@ while IFS= read -r -d '' file; do
   copied_app_files=$((copied_app_files + 1))
 done < <(git ls-files -z)
 
-# The repository sitemap targets the canonical GitHub Pages site. The
-# Cloudflare mirror is a separate deployment origin, so generate its sitemap
-# inside the build artifact rather than rewriting the source sitemap.
+# Keep the features page inside the canonical application artifact for Android
+# WebView parity, and publish the same file at the shorter public SEO URL.
+test -s "$DEST/mofakira-anouar/features.html"
+cp "$DEST/mofakira-anouar/features.html" "$DEST/features.html"
+copied_root_files=$((copied_root_files + 1))
+
+# Generate the Cloudflare Pages sitemap from the canonical public URLs.
+# The innovation record is the primary project-introduction page; the app,
+# features page and privacy statement remain separately discoverable.
 cat > "$DEST/sitemap.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://mofakira-anouar.pages.dev/mofakira-anouar/</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>https://mofakira-anouar.pages.dev/innovation.html</loc>
+    <lastmod>2026-12-16</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://mofakira-anouar.pages.dev/mofakira-anouar/</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://mofakira-anouar.pages.dev/features.html</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
     <loc>https://mofakira-anouar.pages.dev/privacy-security.html</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-16</lastmod>
   </url>
 </urlset>
 EOF
@@ -173,17 +184,19 @@ APP="$DEST/mofakira-anouar"
 for file in index.html app-core.js api-gateway-config.js service-worker.js manifest.webmanifest origin-manifest.json; do
   test -s "$APP/$file"
 done
-for file in prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
+for file in features.html prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
   test -s "$APP/$file"
 done
-for file in robots.txt sitemap.xml privacy-security.html privacy-security.json; do
+for file in robots.txt sitemap.xml privacy-security.html privacy-security.json innovation.html features.html; do
   test -s "$DEST/$file"
 done
 
 python3 -m json.tool "$DEST/privacy-security.json" >/dev/null
 python3 -m json.tool "$APP/manifest.webmanifest" >/dev/null
 grep -Fq "Sitemap: https://mofakira-anouar.pages.dev/sitemap.xml" "$DEST/robots.txt"
-grep -Fq "https://mofakira-anouar.pages.dev/privacy-security.html" "$DEST/sitemap.xml"
+grep -Fq "https://mofakira-anouar.pages.dev/innovation.html" "$DEST/sitemap.xml"
+grep -Fq "https://mofakira-anouar.pages.dev/features.html" "$DEST/sitemap.xml"
+grep -Fq '<link rel="canonical" href="https://mofakira-anouar.pages.dev/innovation.html">' "$DEST/innovation.html"
 
 test -s "$DEST/_headers"
 grep -q "Content-Security-Policy:" "$DEST/_headers"
