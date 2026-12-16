@@ -332,6 +332,10 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.match(html, /\.live-weight-inline \.prosody-game-symbol\{flex:0 0 21px;width:21px;min-width:21px;max-width:21px/u);
   assert.match(html, /\.scansion\.prosody-game-symbols \.prosody-game-symbol\{flex:0 0 27px;width:27px;min-width:27px;max-width:27px;height:27px/u);
   assert.ok(html.includes("height:20px"));
+  assert.match(html, /\\.live-weight-inline \\.live-token-glyph\\{[^}]*font-weight:600[^}]*font-size:\\.72rem/u,
+    "letters beneath the live scansion symbols should be slightly bolder without growing");
+  assert.match(html, /\\.prosody-focus-track \\.live-token-glyph\\{[^}]*font-weight:600[^}]*font-size:1\\.05rem/u,
+    "the enlarged view should preserve the same restrained letter emphasis");
 
   assert.match(html, /id="live-sadr-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
   assert.match(html, /id="live-ajuz-frame"[^>]*role="button"[^>]*data-prosody-focus-trigger/u);
