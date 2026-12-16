@@ -143,3 +143,21 @@ test("the qafiya module cites only the approved reviewed source set", () => {
     "ilm-al-arud-wa-alqafiya"
   ]);
 });
+
+
+test("rawi-letter confidence is not reduced merely because its movement is unvocalized", () => {
+  const report = analyzePoemQafiya([
+    { ajuz: "فارس" },
+    { ajuz: "غارس" }
+  ]);
+  assert.equal(report.rawiStable, true);
+  assert.equal(report.rawi.letter, "س");
+  assert.equal(report.rawi.confidence, "high");
+  assert.equal(report.rawi.movementConfidence, "needs-explicit-vocalization");
+});
+
+test("a final waw or ya is not treated as khuruj without a preceding possible wasl-hā", () => {
+  const result = analyzeQafiyaEnding("يمضي");
+  assert.equal(result.rawi.status, "ambiguous");
+  assert.equal(result.khurooj.status, "unknown");
+});
