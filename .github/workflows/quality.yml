@@ -68,9 +68,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Capture SHA-256 digests for pinned local prosody runtime assets
-        continue-on-error: true
-        run: node scripts/print-tashkeel-asset-digests.mjs
       - name: Validate immutable CI action pins and workflow trust boundaries
         run: node scripts/test-workflow-supply-chain.mjs
       - name: Test Anwar Shield 3D editor typing, paste and drag-drop threat gate
