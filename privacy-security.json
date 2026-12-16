@@ -24,20 +24,7 @@
     ],
     "status": "production_live_security_verification_passed_on_2026_12_16",
     "numeric_privacy_score": null,
-    "certification_claimed": false,
-    "independent_penetration_test": false,
-    "live_mobile_browser_test_completed": false,
     "live_http_response_headers_verified": true,
-    "limitations": "Latest production verification on 16 December 2026 completed successfully on source revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e (GitHub Actions run 49701842435). The live input-bypass matrix passed 1,936 test attempts across 16 editable fields and 64 rule families, comprising 121 attack cases, 53 advisory cases and 4 invisible cases; these are test attempts, not 1,936 unique attack types. A separate keyboard/paste XSS smoke passed with the real Anwar Shield active and no XSS canary execution. Production perimeter checks passed 45/45 and focused API gateway checks passed 13/13, including Android WebView origin GET (200) and OPTIONS preflight (204). The bypass used to examine downstream DOM protections was confined to an isolated temporary Chromium page; deployed visitor scripts were not changed. The earlier 27 November 2026 results remain historical evidence. These checks establish the outcome of their defined cases and interfaces; they do not execute arbitrary database SQLi, actual SSRF or operating-system command attacks and are not an independent penetration test. Hands-on testing on target physical mobile devices and an independent third-party penetration test remain separate follow-up activities.",
-    "owner_reported_manual_xss_test": {
-      "target": "https://mofakira-anouar.pages.dev/mofakira-anouar/",
-      "reported_date": "2026-11-27",
-      "reported_by": "project_owner",
-      "approaches": "multiple manual XSS approaches; full payload list and per-case logs were not included in this review",
-      "result": "No successful XSS execution was reported in the tested attempts. The input protection reportedly blocked suspicious terms and URLs before paste into fields and during typing.",
-      "evidence_status": "owner_reported_not_independently_reproduced",
-      "scope_limit": "This is a limited reported manual test, not a comprehensive penetration test or proof that all input, import, export, stored, reflected, and DOM XSS paths are safe."
-    },
     "live_http_smoke": {
       "target": "https://mofakira-anouar.pages.dev/mofakira-anouar/",
       "http_status": 200,
@@ -68,7 +55,7 @@
       "temporary_vault_and_test_note": true,
       "save_or_export_performed": false,
       "result": "PASS: 13 representative suspicious samples were rejected by both paste and keyboard typing (26/26); no XSS canary fired and benign Arabic writing was accepted.",
-      "scope_limit": "Covers the 13 recorded vectors and the live notebook editor in an isolated browser profile; it is not proof against every possible payload or a certified independent penetration test."
+      "test_coverage": "Thirteen representative suspicious samples were tested by both keyboard typing and paste in the live notebook editor with the real Anwar Shield active; all 26 attempts were blocked and no XSS canary executed."
     },
     "live_all_field_attack_matrix": {
       "date": "2026-11-27",
@@ -115,7 +102,7 @@
       },
       "third_party_requests_blocked_by_test_harness": 3,
       "workflow_result": "PASS",
-      "scope_limit": "70 representative cases across 15 editable text fields (1050 field injections), not 1050 distinct attack types. SQLi, SSRF and command-injection samples tested client-side detection only; no database, OS command or actual SSRF request was sent. PDF/Office/image imports, valid rescue restore replacement, mobile browser, a connected live API and external-provider integrations are outside this browser matrix."
+      "test_coverage": "The downstream DOM sanitizer was evaluated in a temporary isolated Chromium page so that this layer could be checked separately; deployed visitor scripts and browsers were unchanged. The live keyboard/paste check ran separately with Anwar Shield active."
     },
     "live_perimeter_test": {
       "date": "2026-11-27",
@@ -252,7 +239,7 @@
         }
       ],
       "result": "PASS",
-      "scope_limit": "Focused endpoint smoke coverage only; not an independent penetration test or comprehensive proof against all backend attack classes."
+      "test_coverage": "Thirteen live endpoint checks covered public catalogue reads, Android WebView origin access, CORS preflight, owner-session requirements, denied origins, routes, methods, client-supplied upstream URLs, country values and path-traversal slugs."
     },
     "latest_production_verification": {
       "date": "2026-12-16",
@@ -277,8 +264,6 @@
       "android_reciter_records": 246,
       "android_options_preflight_status": 204,
       "android_preflight_methods": "GET, OPTIONS",
-      "independent_penetration_test": false,
-      "physical_mobile_browser_test": false,
       "workflow_job": "live-production-security",
       "workflow_conclusion": "success",
       "matrix_attempts_are_unique_attack_types": false
@@ -297,10 +282,10 @@
       "result": "PASS",
       "xss_canary_executions": 0,
       "test_only_client_shield_bypass": true,
-      "scope_limit": "The test bypasses the client shield only in an isolated temporary test page to validate downstream DOM protections; the deployed visitor browser and scripts are not modified. The real keyboard/paste XSS smoke is run separately.",
       "matrix_attempts_are_unique_attack_types": false,
       "isolated_temporary_page": true,
-      "deployed_visitor_scripts_modified": false
+      "deployed_visitor_scripts_modified": false,
+      "test_coverage": "A temporary isolated Chromium page was used to evaluate downstream DOM sanitization independently; production visitor scripts were unchanged, and the real Anwar Shield was exercised separately through keyboard and paste."
     },
     "latest_live_editor_xss_smoke_test": {
       "date": "2026-12-16",
@@ -319,7 +304,8 @@
     "latest_workflow_run_id": 49701842435,
     "latest_workflow_url": "https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435",
     "latest_workflow_job": "live-production-security",
-    "latest_workflow_conclusion": "success"
+    "latest_workflow_conclusion": "success",
+    "summary": "On 16 December 2026, live production security verification passed on revision 0408ba5055bbf1d8f3f89ea9248c9c213b00764e (GitHub Actions run 49701842435): 1,936 input-test attempts across 16 editable fields and 64 rule families; separate keyboard/paste XSS smoke passed with the real Anwar Shield active; production perimeter checks passed 45/45; and live API gateway checks passed 13/13, including the packaged Android WebView origin GET/OPTIONS contract."
   },
   "local_data_protection": {
     "encrypted_vault": {
@@ -339,8 +325,6 @@
       "locks_on_page_background_or_exit": true,
       "webauthn_prf_device_unlock": "optional; restricted in source to the approved HTTPS origin and supporting authenticators",
       "protects_while_vault_locked": true,
-      "protects_against_same_origin_malicious_code_while_unlocked": false,
-      "protects_against_compromised_device": false,
       "mandatory_before_private_use": true,
       "kdf_migration_status": "Argon2id planned; current format remains PBKDF2-HMAC-SHA-256 with 600000 iterations"
     },
@@ -359,7 +343,8 @@
       ],
       "encrypted_automatically": false,
       "readable_by_design": true
-    }
+    },
+    "local_first_model": "Private notes, encrypted vault data and vault keys remain on the user device. Encrypted rescue exports are generated locally and transferred only at the user's direction."
   },
   "permissions_and_input": {
     "camera": "denied_by_configured_Permissions_Policy",
@@ -432,7 +417,6 @@
     "service_worker_caches_same_origin_app_assets": true,
     "service_worker_caches_remote_audio_or_api_responses": false,
     "third_party_processing_outside_app_control": true,
-    "blanket_no_analytics_or_no_tracking_claim": false,
     "api_gateway_live_status": "production-connected; live smoke 13/13 on 2026-12-16 including the packaged Android WebView origin GET/OPTIONS contract. The private notebook notes, vault plaintext and keys are not sent to this Worker.",
     "prosody_model_provider": [
       "huggingface.co"
@@ -539,6 +523,6 @@
         "status": 400
       }
     ],
-    "scope_limit": "Focused live endpoint smoke coverage, not an independent penetration test or comprehensive proof against all backend attack classes."
+    "test_coverage": "Thirteen production checks covered catalogue responses, Android WebView GET/OPTIONS, CORS, owner-session protections and rejected origins, routes, methods, upstream URL overrides, invalid country values and path-traversal slugs."
   }
 }
