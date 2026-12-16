@@ -39,18 +39,21 @@ while IFS= read -r -d '' file; do
       continue
       ;;
     */*)
-      # Only explicitly reviewed runtime asset trees are eligible for publication.
-      # Do not publish prosody tests, fixtures, backups, previews, or audio readmes.
-      case "$file" in
-        assets/adhan/beautiful-adhan.ogg|assets/*.svg|assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.webp|assets/*.avif|\
-        vendor/*.js|vendor/*-LICENSE.txt|\
-        prosody/index.html|prosody/*.js|prosody/meters/*.js)
-          ;;
-        *)
-          excluded_files=$((excluded_files + 1))
-          continue
-          ;;
-      esac
+      # Match only one-level runtime assets plus the explicitly approved deeper
+      # meter modules and offline adhan. Never publish fixtures, tests, backups,
+      # previews, arbitrary nested files, or documentation.
+      if [[ "$file" =~ ^assets/[^/]+\.(svg|png|jpg|jpeg|webp|avif)$ ||
+            "$file" == "assets/adhan/beautiful-adhan.ogg" ||
+            "$file" =~ ^vendor/[^/]+\.js$ ||
+            "$file" =~ ^vendor/[^/]+-LICENSE\.txt$ ||
+            "$file" == "prosody/index.html" ||
+            "$file" =~ ^prosody/[^/]+\.js$ ||
+            "$file" =~ ^prosody/meters/[^/]+\.js$ ]]; then
+        :
+      else
+        excluded_files=$((excluded_files + 1))
+        continue
+      fi
       ;;
     *)
       # Root application files have a narrow reviewed extension/path allowlist.
