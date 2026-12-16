@@ -111,17 +111,36 @@ test("verified learned meter rules can unlock a previously unlicensed foot varia
 });
 
 
-test("majzu Wafir does not accept qatf even if it appears in learned candidates", () => {
+test("majzu Wafir keeps Qistas qataf limited to square darb despite learned candidates", () => {
   const base = FOOT_CATALOG.mafaalatun.pattern;
   const qatf = base.slice(0, 4) + "0" + base.slice(5);
   const darbPattern = base + qatf.slice(0, -2);
-  const result = identifyMeters(
+  const darb = identifyMeters(
     { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
     { meter: "wafir-majzu", role: "darb", learnedRules: [{
       meterKey: "wafir-majzu", footKey: "mafaalatun", location: "darb", change: "القطف"
     }] }
   );
-  assert.equal(result.candidates.length, 0);
+  assert.ok(darb.candidates.some(candidate =>
+    candidate.parses.some(parse => parse.feet.at(-1).rule === "القطف")
+  ));
+
+  const arud = identifyMeters(
+    { ready: true, pattern: darbPattern, readings: [{ mode: "given", pattern: darbPattern }] },
+    { meter: "wafir-majzu", role: "arud", learnedRules: [{
+      meterKey: "wafir-majzu", footKey: "mafaalatun", location: "arud", change: "القطف"
+    }] }
+  );
+  assert.equal(arud.candidates.length, 0);
+
+  const hashwPattern = qatf.slice(0, -2) + base;
+  const hashw = identifyMeters(
+    { ready: true, pattern: hashwPattern, readings: [{ mode: "given", pattern: hashwPattern }] },
+    { meter: "wafir-majzu", role: "darb", learnedRules: [{
+      meterKey: "wafir-majzu", footKey: "mafaalatun", location: "hashw", change: "القطف"
+    }] }
+  );
+  assert.equal(hashw.candidates.length, 0);
 });
 
 test("verified Wafir knowledge never crosses from full form into majzu Wafir evidence", async () => {

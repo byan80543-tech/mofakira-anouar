@@ -117,7 +117,7 @@ test("all study claims retain book locators and remain excluded from runtime rul
     assert.ok(entry.locator && entry.locator.type && (entry.locator.page || entry.locator.from || entry.locator.label));
     assert.ok(entry.sourceUrls.length > 0);
     assert.equal(entry.runtimeEligible, false);
-    assert.match(entry.reviewStatus, /review|reconciliation|cross-check/u);
+    assert.match(entry.reviewStatus, /review|reconciliation|cross-check|contextual/u);
   }
 });
 
@@ -189,7 +189,11 @@ test("Qistas chapter evidence covers structural rules while remaining pending sc
   const entries = getProsodyStudyEntries({ bookId: "al-qistas-fi-ilm-al-arud" });
   assert.ok(entries.length >= 14);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
-  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  const wafirSquare = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
+  assert.equal(wafirSquare.reviewStatus, "source-attested-rare-contextual");
+  assert.equal(wafirSquare.locator.page, 76);
+  assert.ok(entries.filter(entry => entry.id !== "qistas-wafir-hashw-and-endings")
+    .every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
   assert.ok(entries.some(entry => entry.meterKey === "khafif" && entry.scope.prohibited.includes("الطي")));
   assert.ok(entries.some(entry => entry.meterKey === "mujtath" && entry.scope.form === "مجزوء"));
   assert.ok(entries.some(entry => entry.meterKey === "rajaz" && entry.scope.forms.includes("منهوك")));
@@ -200,12 +204,22 @@ test("Qistas catalog keeps the chapter-level full-text cross-check separate from
   assert.match(qistas.fullTextCrossCheckProvenance, /locator not established/u);
 });
 
-test("Wafir is compared across the approved Mizan, Ahdā Sabil and Qistas sources", () => {
+test("Wafir is compared across the approved Mizan, Ahdā Sabil, Ateeq and Qistas sources", () => {
   const entries = getProsodyStudyEntries({ meterKey: "wafir" });
   const books = new Set(entries.map(entry => entry.bookId));
   assert.ok(books.has("mizan-al-dhahab"));
   assert.ok(books.has("ahda-sabil"));
+  assert.ok(books.has("ilm-al-arud-wa-alqafiya"));
   assert.ok(books.has("al-qistas-fi-ilm-al-arud"));
+  const ateeq = entries.find(entry => entry.id === "ateeq-wafir-tam-and-majzu-cadences-p55-57");
+  const qistas = entries.find(entry => entry.id === "qistas-wafir-hashw-and-endings");
+  assert.ok(ateeq);
+  assert.equal(ateeq.locator.from, 55);
+  assert.equal(ateeq.locator.to, 57);
+  assert.ok(qistas);
+  assert.equal(qistas.locator.type, "printed-page");
+  assert.equal(qistas.locator.page, 76);
+  assert.equal(qistas.runtimeEligible, false);
   assert.ok(entries.every(entry => entry.runtimeEligible === false));
 });
 
@@ -239,7 +253,11 @@ test("Qistas study notes retain source disputes and position-sensitive restricti
   assert.equal(byId.get("qistas-mudari-majzu-muraqaba-and-kaf").scope.allowedPosition, "العروض فقط في فاع لاتن");
   assert.deepEqual(byId.get("qistas-munsarih-buildings-and-khabl-position").scope.prohibitedPositions, ["العروض", "الضرب"]);
   assert.equal(byId.get("qistas-basit-forms").scope.unresolvedHeading, "موضع فقرة المربع في التفريغ قبل تفصيل البسيط يحتاج إلى مقابلة الصورة");
-  assert.ok(entries.every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
+  const wafirSquare = byId.get("qistas-wafir-hashw-and-endings");
+  assert.equal(wafirSquare.reviewStatus, "source-attested-rare-contextual");
+  assert.equal(wafirSquare.locator.page, 76);
+  assert.ok(entries.filter(entry => entry.id !== "qistas-wafir-hashw-and-endings")
+    .every(entry => entry.reviewStatus === "source-attested-pending-scan-cross-check"));
 });
 
 test("the seven approved books retain the user's supplied reading and PDF entry points", () => {

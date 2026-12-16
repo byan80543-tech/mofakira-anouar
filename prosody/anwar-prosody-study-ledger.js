@@ -6,7 +6,7 @@
  * from scan verification. Entries are study evidence, not runtime licenses.
  */
 
-export const PROSODY_STUDY_LEDGER_VERSION = "1.12.0";
+export const PROSODY_STUDY_LEDGER_VERSION = "1.14.0";
 
 export const PROSODY_STUDY_BOOK_COVERAGE = Object.freeze([
   { bookId: "mizan-al-dhahab", status: "partially-studied", reviewedSections: ["الطويل", "المديد", "البسيط", "الوافر", "الرجز", "الرمل التام والمجزوء", "المتدارك", "المتقارب: التام والمجزوء (ص 89)", "مصطلحات صور الأبيات"], pending: ["بقية البحور", "القافية", "الزحافات والعلل", "التدريبات كاملة"] },
@@ -450,14 +450,20 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
   {
     id: "qistas-wafir-hashw-and-endings",
     bookId: "al-qistas-fi-ilm-al-arud",
-    locator: {"type":"chapter","label":"البحر الوافر"},
+    locator: { type: "printed-page", page: 76, section: "الوافر، المربع والضرب" },
     topicIds: ["meters","positions","zihafat","ilal"],
     meterKey: "wafir",
-    claim: "يعرض المصدر الوافر مسدسًا ومربعًا؛ ففي المسدس السالم تكون العروض والضرب مقطوفين ولا يجيز الزحاف في فعولن، ويفصل صور الحشو المزاحفة ومنها العصب والعقل والنقص والأعضب والأقصم والأجم والأعقص. وفي المربع يورد مثالًا لقطف الضرب إلى جانب أمثلة الضرب السالم والمعصوب؛ وهذا الشاهد النصي يحتاج إلى مقابلة موضعه في النسخة المصورة قبل تفعيله.",
-    scope: {"forms":["مسدس","مربع"],"full":{"ending":"العروض والضرب مقطوفان في الصورة السالمة","prohibition":"لا زحاف في فعولن"},"majzu":{"darb":["سالم","معصوب","قطف وارد في شاهد نصي قيد المقابلة"]},"hashwChanges":["العصب","العقل","النقص","الأعضب","الأقصم","الأجم","الأعقص"]},
-    sourceUrls: [qistas],
-    evidence: "باب الوافر وشواهده.",    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
-    reviewStatus: "source-attested-pending-scan-cross-check",
+    claim: "يعرض المصدر الوافر مسدسًا ومربعًا. في المسدس السالم تكون العروض والضرب مقطوفين ولا يجيز الزحاف في فعولن، كما يسوق شواهد لصور الحشو المزاحفة: العصب والعقل والنقص والعضب والأقصم والأجم والأعقص. وفي المربع يثبت نصًا مجيء القطف في الضرب بشاهد مستقل؛ فيحفظ هذا الوجه بوصفه استثناءً خاصًا بالمربع، لا ترخيصًا عامًا لكل صور المجزوء.",
+    scope: {
+      forms: ["مسدس", "مربع"],
+      full: { ending: "العروض والضرب مقطوفان في الصورة السالمة", prohibition: "لا زحاف في فعولن" },
+      square: { darb: ["سالم", "معصوب", "مقطوف بشاهد خاص"] },
+      hashwChanges: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"]
+    },
+    sourceUrls: [qistas, "https://www.islamarchive.cc/ketab_content/5287/p-76"],
+    evidence: "طبعة مكتبة المعارف، تحقيق فخر الدين قباوة، ص76؛ يثبت النص المرقم بحسب المطبوع عبارة «وقد جاء القطف في ضرب المربع»، ويتبعها شاهد «بكيت، وما يرد لك البكاء على الحزين؟». هذا شاهد خاص بضرب المربع، لا قاعدة عامة لكل صور الوافر.",
+    transcriptionEvidence: qistasTranscriptionEvidence(145, 150),
+    reviewStatus: "source-attested-rare-contextual",
     runtimeEligible: false
   },
   {
@@ -780,6 +786,24 @@ export const PROSODY_STUDY_ENTRIES = Object.freeze([
     scope: { forms: ["تام", "مجزوء"], position: "arud-and-darb", changes: ["العصب"], fullForm: "فعولن", majzuArud: "مفاعلتن", majzuDarb: ["مفاعلتن", "مفاعيلن"] },
     sourceUrls: [mizan + "/bab/1300021"],
     evidence: "ملخص بحر الوافر، وفيه يميز المؤلف صراحة بين استعماله التام والمجزوء وصور العروض والضرب.",
+    reviewStatus: "source-attested-pending-specialist-review",
+    runtimeEligible: false
+  },
+  {
+    id: "ateeq-wafir-tam-and-majzu-cadences-p55-57",
+    bookId: "ilm-al-arud-wa-alqafiya",
+    locator: { type: "printed-pages", from: 55, to: 57, section: "البحر الرابع: الوافر" },
+    topicIds: ["meters", "poetic-forms", "positions", "zihafat", "ilal"],
+    meterKey: "wafir",
+    claim: "يفصل عتيق الوافر التام عن مجزوئه: يرد القطف إلى العروض والضرب في التام فتحول مفاعلتن إلى فعولن، ويجعل العصب زحاف حشو الوافر؛ وفي المجزوء يجيز العصب في الحشو والعروض، ويجعل الضرب صحيحًا أو معصوبًا مع لزوم صورة واحدة في القصيدة.",
+    scope: {
+      forms: ["تام", "مجزوء"],
+      full: { arud: "مقطوفة فعولن", darb: "مقطوف فعولن" },
+      hashw: ["العصب"],
+      majzu: { arud: ["صحيحة", "معصوبة"], darb: ["صحيح", "معصوب"] }
+    },
+    sourceUrls: ["https://turath.io/book/11298?page=54"],
+    evidence: "البحر الرابع: الوافر، ص55–57؛ يشرح وزن التام والقطف، ثم مجزوء الوافر وعروضه وضربه والعصب، مع أمثلة الصحيح والمعصوب.",
     reviewStatus: "source-attested-pending-specialist-review",
     runtimeEligible: false
   },

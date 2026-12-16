@@ -10,8 +10,7 @@ export const METER_DATA = Object.freeze({
     },
     arud: { faulun: ["القطف"] },
     darb: {
-      faulun: ["القطف"],
-      mafaalatun: ["العصب", "القطف"]
+      faulun: ["القطف"]
     }
   }
 }),
@@ -20,7 +19,7 @@ export const METER_DATA = Object.freeze({
     // Opening-foot variants are source-listed; endings remain narrower.
     hashw: { mafaalatun: ["العصب", "العقل", "النقص", "العضب", "الأقصم", "الأجم", "الأعقص"] },
     arud: { mafaalatun: ["العصب"] },
-    darb: { mafaalatun: ["العصب"] }
+    darb: { mafaalatun: ["العصب", "القطف"] }
   }
 }),
   formPolicies: Object.freeze({
@@ -40,8 +39,17 @@ export const METER_DATA = Object.freeze({
       "الأجم": ["qistas-wafir-hashw-and-endings"],
       "الأعقص": ["qistas-wafir-hashw-and-endings"]
     } },
-    arud: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } },
-    darb: { mafaalatun: { "العصب": ["ahda-wafir-qutuf-and-majzu-forms-p37"] } }
+    arud: { mafaalatun: { "العصب": [
+      "ahda-wafir-qutuf-and-majzu-forms-p37",
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+    ] } },
+    darb: { mafaalatun: {
+      "العصب": [
+        "ahda-wafir-qutuf-and-majzu-forms-p37",
+        "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+      ],
+      "القطف": ["qistas-wafir-hashw-and-endings"]
+    } }
   },
   wafir: {
     hashw: { mafaalatun: {
@@ -53,34 +61,49 @@ export const METER_DATA = Object.freeze({
       "الأجم": ["qistas-wafir-hashw-and-endings"],
       "الأعقص": ["qistas-wafir-hashw-and-endings"]
     } },
-    arud: { faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] } },
+    arud: { faulun: { "القطف": [
+      "qistas-wafir-hashw-and-endings",
+      "ahda-wafir-qutuf-and-majzu-forms-p37",
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+    ] } },
     darb: {
-      faulun: { "القطف": ["qistas-wafir-hashw-and-endings"] },
-      mafaalatun: {
-        "العصب": ["qistas-wafir-hashw-and-endings"],
-        "القطف": ["qistas-wafir-hashw-and-endings"]
-      }
+      faulun: { "القطف": [
+        "qistas-wafir-hashw-and-endings",
+        "ahda-wafir-qutuf-and-majzu-forms-p37",
+        "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+      ] }
     }
   }
 }),
   reviewQueue: Object.freeze([
     {
         meterKey: "wafir-majzu", location: "darb", footKey: "mafaalatun", rule: "القطف",
-        status: "source-attested-contextual-not-enabled",
-        sourceIds: ["al-qistas-fi-ilm-al-arud", "ahda-sabil"],
-        evidenceIds: ["qistas-wafir-hashw-and-endings", "ahda-wafir-qutuf-and-majzu-forms-p37"],
-        note: "ورد شاهد قطف ضرب المربع في التفريغ النصي للقسطاس، ولم تقابل صورته المطبوعة بعد؛ بينما يفصل أهدى سبيل ضرب مجزوء الوافر إلى صحيح ومعصوب. يبقى القطف قيد الموازنة ولا يدخل المطابقة الآلية قبل حسم اختلاف المصدرين."
+        status: "source-attested-rare-contextual",
+        sourceIds: ["al-qistas-fi-ilm-al-arud", "mizan-al-dhahab", "ahda-sabil", "ilm-al-arud-wa-alqafiya"],
+        evidenceIds: [
+          "qistas-wafir-hashw-and-endings",
+          "mizan-wafir-full-and-majzu-forms",
+          "ahda-wafir-qutuf-and-majzu-forms-p37",
+          "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+        ],
+        note: "يثبت القسطاس في الصفحة المطبوعة 76 شاهدًا صريحًا لقطف ضرب المربع. لذلك يُرخص بوصفه وجهًا نادرًا في موضع الضرب من مجزوء الوافر وحده، ولا ينتقل إلى العروض أو الحشو أو الوافر التام."
       }
   ]),
   cadenceMatrix: Object.freeze({
   wafir: Object.freeze({
     name: "الوافر", sourceStatus: "source-attested",
-    evidenceIds: ["ahda-wafir-qutuf-and-majzu-forms-p37", "qistas-wafir-hashw-and-endings"],
+    evidenceIds: [
+      "ahda-wafir-qutuf-and-majzu-forms-p37",
+      "qistas-wafir-hashw-and-endings",
+      "mizan-wafir-full-and-majzu-forms",
+      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+    ],
     forms: Object.freeze([
       cadenceForm("تام", [cadence("مقطوفة", "فعولن", "القطف")], [cadence("مقطوف", "فعولن", "القطف")]),
-      cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعلْتن", "العصب")],
-        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعلْتن", "العصب")],
-        ["ورد القطف في ضرب المربع في التفريغ النصي للقسطاس ولم تقابل صورته المطبوعة بعد؛ ويختلف عن حصر أهدى سبيل للضرب في الصحيح والمعصوب، لذلك يبقى قيد المراجعة ولا يفعّل آليًا."])
+      cadenceForm("مجزوء", [cadence("صحيحة", "مفاعلتن"), cadence("معصوبة", "مفاعيلن", "العصب")],
+        [cadence("صحيح", "مفاعلتن"), cadence("معصوب", "مفاعيلن", "العصب"),
+          cadence("مقطوف نادرًا في المربع", "فعولن", "القطف", "source-attested-rare-contextual")],
+        ["القطف وجه نادر موثق في ضرب المربع فقط؛ لا يُعمم على العروض أو الحشو أو الوافر التام."])
     ])
   })
 }),
@@ -120,6 +143,8 @@ export const METER_RUNTIME = createMeterRuntime(["wafir", "wafir-majzu"], {
       add(removePatternBit(removePatternBit(base, 4), 0), "الأجم");
       add(removePatternBit(removePatternBit(setPatternBit(base, 4, "0"), 6), 0), "الأعقص");
     }
+    // Qistas records qataf in the square darb; the license is limited to this
+    // final foot of wafir-majzu and does not extend to arud/hashw or full Wafir.
     if (meterKey === "wafir-majzu" && footKey === "mafaalatun"
         && position === count - 1 && role === "darb") {
       const asab = setPatternBit(base, 4, "0");

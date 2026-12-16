@@ -299,6 +299,22 @@ function normalizeFixedOmittedAlif(word, wordIndex) {
     return { id: "dhalika", source: word, text: renderClusters([...longCarrierAfter(dhal), lam, kaf]) };
   }
 
+  // In connected «وَلَكِنْ», the conventional spelling omits the
+  // pronounced long alif: scan it as «وَلَاكِنْ». This is needed by the
+  // classical Wafir witness «ولكن تؤخذ الدنيا غلابا».
+  if (letters === "ولكن" && clusters.length === 4) {
+    const waw = withDefaultVowel(clusters[0], FATHA);
+    const lam = withDefaultVowel(clusters[1], FATHA);
+    const kaf = withDefaultVowel(clusters[2], KASRA);
+    const noon = cloneCluster(clusters[3]);
+    if (!noon.marks.some(mark => CASE_MARKS.has(mark))) noon.marks.push(SUKUN);
+    return {
+      id: "walakin",
+      source: word,
+      text: renderClusters([waw, lam, longAlif(), kaf, noon])
+    };
+  }
+
   if (DICTIONARY_ENTRY_BY_FORM.get(letters)?.id === "lakin") {
     const lam = withDefaultVowel(clusters[0], FATHA);
     const kaf = withDefaultVowel(clusters[1], KASRA);
