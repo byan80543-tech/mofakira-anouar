@@ -772,13 +772,7 @@ function renderWitness(container, analysis) {
   card.append(element("strong", "", "شاهد شعري — " + witness.poet + "، " + witness.meterName));
   card.append(element("p", "", witness.sadr));
   card.append(element("p", "", witness.ajuz));
-  const source = document.createElement("a");
-  source.href = witness.sourceUrl;
-  source.target = "_blank";
-  source.rel = "noopener noreferrer";
-  source.textContent = "مصدر الشاهد";
-  card.append(element("small", "", witness.poemTitle));
-  card.append(source);
+
   container.append(card);
 }
 

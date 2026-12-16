@@ -53,10 +53,14 @@ test("the continuous mentor module remains in the engine and offline shell", asy
   assert.ok(ui.includes("criticalReview"));
 });
 
-test("prosody UI shows one sourced classical witness and concise diagnostic feedback", async () => {
+test("prosody UI shows one classical witness by poet attribution and concise diagnostic feedback", async () => {
   const ui = await read("./anwar-prosody-ui.js");
   assert.ok(ui.includes("PROSODY_WITNESSES"));
-  assert.ok(ui.includes("witness.sourceUrl"));
+  assert.ok(ui.includes("witness.poet"));
+  assert.ok(ui.includes("witness.meterName"));
+  assert.ok(ui.includes("witness.sadr"));
+  assert.ok(ui.includes("witness.ajuz"));
+  assert.doesNotMatch(ui, /witness\.sourceUrl|مصدر الشاهد/u);
   assert.ok(ui.includes("criticalReview"));
   assert.doesNotMatch(ui, /PROSODY_STUDY_ENTRIES|foot\.evidenceIds|rule-license-status/u);
 });
