@@ -669,6 +669,21 @@ export function analyzePoem(verses, options = {}) {
       .map(item => item.index + 1)
     : [];
 
+  const isFullyMatched = Boolean(meterKey)
+    && analyzedVerses === verses.length
+    && needsReviewVerses === 0
+    && unmatchedVerses === 0
+    && compatibleVerses === verses.length
+    && outlierIndices.length === 0
+    && resolvedAnalyses.every(item => {
+      const analysis = item.analysis;
+      return analysis.sadr?.ready === true
+        && analysis.ajuz?.ready === true
+        && analysis.candidates?.length === 1
+        && analysis.candidates[0].key === meterKey
+        && analysis.reasoning?.criticalReview?.status !== "confirmed-break";
+    });
+
   const possibleMeters = overlapResolution
     ? [{
         key: overlapResolution.key,
@@ -715,8 +730,16 @@ export function analyzePoem(verses, options = {}) {
     message = "تطابقت بعض الأبيات مع أكثر من قالب، ولم تكف بقية الأبيات لحسم البحر. أضف بقية القصيدة أو راجع الضبط والشواهد.";
   }
 
+  if (isFullyMatched) {
+    status = "confirmed-match";
+    message = verses.length === 1
+      ? "البيت صحيح الوزن على بحر " + meter + "؛ توافقت تفعيلات الصدر والعجز مع صور البحر. أحسنت، إيقاع البيت مستقيم ومتزن!"
+      : "القصيدة مستقيمة الوزن على بحر " + meter + "؛ توافقت جميع الأبيات مع صور البحر من غير بيت مخالف. أحسنت، نسيجك الشعري متماسك الإيقاع!";
+  }
+
   return {
     status,
+    isFullyMatched,
     meter,
     meterKey,
     supportingVerses: leader?.[1] ?? 0,
