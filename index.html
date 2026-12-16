@@ -1488,6 +1488,10 @@ dialog[open]>.float-head{display:none!important}
 .archive-filters button{flex:none;padding:6px 13px;border:1px solid var(--bd);border-radius:18px;background:var(--bg);color:var(--tx);font-size:12px}
 .archive-filters button.active{border-color:var(--ac);background:var(--ac);color:#fff}
 .archive-summary{display:flex;justify-content:space-between;gap:8px;color:var(--mu);font-size:11px}
+.archive-native-shortcuts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--bd)}
+.archive-native-shortcuts[hidden]{display:none!important}
+.archive-native-shortcuts button{flex:1 1 145px;min-width:0;min-height:36px;padding:7px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--sf);color:var(--tx);font-size:11px;font-weight:700}
+.archive-native-shortcuts button:active{background:var(--ac2)}
 .archive-items{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-content:start;gap:9px}
 .archive-card{display:block;width:100%;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:11px;background:var(--sf);color:var(--tx);text-align:right;box-shadow:0 1px 3px #00000008}
 .archive-card:active{transform:scale(.995);background:var(--ac2)}
@@ -3885,6 +3889,10 @@ dialog[open]>.float-head{display:none!important}
    <button type="button" data-archive-filter="pin">المثبتة</button>
   </nav>
   <div class="archive-summary"><span id="archiveCount">0 عمل</span><span>تُعرض الأعمال المحفوظة دون إنشاء نسخ إضافية</span></div>
+  <div id="androidNativeShortcuts" class="archive-native-shortcuts" hidden aria-label="مساحات Android المحلية">
+   <button type="button" id="androidNativeNotebookBtn">الأعمال المحلية المحفوظة على الهاتف</button>
+   <button type="button" id="androidNativeServicesBtn">الخدمات الأصلية للهاتف</button>
+  </div>
  </section>
  <section id="archiveItems" class="archive-items" aria-live="polite"></section>
  <button id="archiveMore" class="render-more" type="button" hidden aria-controls="archiveItems">عرض المزيد</button>
