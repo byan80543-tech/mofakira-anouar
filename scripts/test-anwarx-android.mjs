@@ -24,7 +24,7 @@ assert.match(gradle, /id\("com\.android\.library"\)/);
 assert.doesNotMatch(gradle, /applicationId\s*=|versionCode\s*=|versionName\s*=/,
   "AnouarX is embedded as a library rather than installed as a separate Android app");
 assert.ok(appGradle.includes('implementation(project(":anwarx"))'));
-assert.ok(appGradle.includes("versionCode = 22") && appGradle.includes('versionName = "0.10.3"'));
+assert.ok(appGradle.includes("versionCode = 23") && appGradle.includes('versionName = "0.10.4"'));
 assert.match(gradle, /syncAnouarXCrypto/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
