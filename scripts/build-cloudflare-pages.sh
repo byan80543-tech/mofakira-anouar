@@ -92,7 +92,7 @@ while IFS= read -r -d '' file; do
         adhkar-management.js|adhkar-page-theme.js|anwar-behavior-sentinel.js|anwar-bird-clicks.js|\
         anwar-i18n.js|anwar-shield-3d.js|anwar-tool-center.js|anwarx-export.js|\
         api-gateway-config.js|app-core.js|click-guard.js|editor-dom-sanitizer.js|\
-        editor-writing-intelligence.js|inline-ribbon-panels.js|ibtihalat-radio.js|\
+        editor-writing-intelligence.js|floating-panels.js|inline-ribbon-panels.js|ibtihalat-radio.js|\
         local-prayer-engine.js|local-speech-privacy.js|official-adhkar.js|origin-shield.js|\
         paper-vault.js|poetry-dictation.js|prayer-times.js|protective-adhkar.js|\
         service-worker.js|tasbih-controller.js|toolbar-back-navigation.js|twa-native-bridge.js|\
