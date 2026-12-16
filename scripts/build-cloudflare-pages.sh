@@ -75,18 +75,8 @@ while IFS= read -r -d '' file; do
           ;;
       esac
       ;;
-    */*)
-      excluded_files=$((excluded_files + 1))
-      continue
-      ;;
-        :
-      else
-        excluded_files=$((excluded_files + 1))
-        continue
-      fi
-      ;;
     *)
-      # Root application files have a narrow reviewed extension/path allowlist.
+      # Root application files have a narrow reviewed filename allowlist.
       case "$file" in
         index.html|features.html|origin-manifest.json|manifest.webmanifest|ANWAR-SHIELD-ISO3166-1.tsv|\
         adhkar-management.js|adhkar-page-theme.js|anwar-behavior-sentinel.js|anwar-bird-clicks.js|\
