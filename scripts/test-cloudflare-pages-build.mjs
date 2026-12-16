@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
@@ -10,6 +10,15 @@ const dist = path.join(temporaryRoot, "dist");
 
 function exists(file) {
   try { statSync(file); return true; } catch { return false; }
+}
+
+function listFiles(directory, root = directory, output = []) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) listFiles(fullPath, root, output);
+    else output.push(path.relative(root, fullPath).replaceAll(path.sep, "/"));
+  }
+  return output;
 }
 
 try {
@@ -27,7 +36,8 @@ try {
     "service-worker.js",
     "manifest.webmanifest",
     "origin-manifest.json",
-    "twa-native-bridge.js"
+    "twa-native-bridge.js",
+    "features.html"
   ]) {
     assert.ok(exists(path.join(app, file)), "missing application asset: " + file);
   }
@@ -54,6 +64,11 @@ try {
     "ANDROID-TASBIH",
     "ANDROID-PACKAGING-ARCHIVE",
     "twa",
+    "mofakira-anouar",
+    "prosody/backups",
+    "prosody/fixtures",
+    "prosody/unified-preview",
+    "assets/adhan",
     "_recovery",
     "tests",
     "test"
@@ -72,7 +87,8 @@ try {
     "prosody/anwar-prosody-mentor.js",
     "prosody/anwar-prosody-study-ledger.js",
     "prosody/anwar-prosody-evidence.js",
-    "prosody/anwar-tashkeel.js"
+    "prosody/anwar-tashkeel.js",
+    "prosody/meters/index.js"
   ];
   for (const file of prosodyReleaseFiles) {
     assert.ok(exists(path.join(app, file)), "missing prosody release asset: " + file);
@@ -114,6 +130,24 @@ try {
   assert.match(cloudflareSitemap, /https:\/\/mofakira-anouar\.pages\.dev\/privacy-security\.html/);
   assert.doesNotMatch(cloudflareSitemap, /byan80543-tech\.github\.io/,
     "Cloudflare deployment sitemap must use its own origin");
+
+  for (const file of [
+    "vendor/jspdf.umd.min.js",
+    "vendor/praytime.js",
+    "vendor/JSPDF-LICENSE.txt",
+    "vendor/PRAYTIME-LICENSE.txt"
+  ]) {
+    assert.ok(exists(path.join(app, file)), "missing approved vendor runtime or license: " + file);
+  }
+
+  const publishedFiles = listFiles(dist);
+  assert.ok(publishedFiles.length > 0, "the release artifact must contain reviewed public files");
+  for (const file of publishedFiles) {
+    assert.doesNotMatch(file, /(^|\\/)\\.env(?:\\.|$)|\\.(?:pem|key|p12|pfx|jks|keystore|mjs|md|tsv|log|bak|sql|db|zip)$/iu,
+      "private, development, or source-only file must not enter the public artifact: " + file);
+    assert.doesNotMatch(file, /(^|\\/)(?:README(?:\\.|$)|fixtures?\\/|backups?\\/|unified-preview\\/)/iu,
+      "documentation and test-only paths must not enter the public artifact: " + file);
+  }
 
   const config = readFileSync(path.join(app, "api-gateway-config.js"), "utf8");
   assert.match(config, /https:\/\/anwar-api-gateway\.byan80543\.workers\.dev/);
