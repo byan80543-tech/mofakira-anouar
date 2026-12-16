@@ -1051,15 +1051,15 @@ function updateDiagnostic(report) {
 
 function describeQafiyaPart(label, part) {
   if (!part) return label + ": غير متاح";
-  if (part.status === "present") {
-    const detail = [part.kind, part.subtype].filter(Boolean).join(" · ");
-    return label + ": " + (part.letter || "ثابت") + (detail ? " (" + detail + ")" : "");
-  }
-  if (part.status === "absent") return label + ": لا يظهر";
-  if (part.status === "possible-generated") return label + ": قد يتولد بالإشباع";
-  if (part.status === "possible") return label + ": محتمل دون جزم";
-  if (part.status === "needs-review" || part.status === "ambiguous") return label + ": غير محسوم";
-  return label + ": غير متاح";
+  let value = "غير محسوم";
+  if (part.status === "present") value = "ثابت" + (part.letter ? " (" + part.letter + ")" : "");
+  else if (part.status === "absent") value = "غير ظاهر";
+  else if (part.status === "possible-generated") value = "قد يتولد بالإشباع";
+  else if (part.status === "possible") value = "محتمل";
+  else if (part.status === "unknown") value = "يتطلب دليلًا إضافيًا";
+  const detail = [part.kind, part.subtype].filter(Boolean).join(" · ");
+  return label + ": " + value + (detail ? " · " + detail : "")
+    + (part.reason ? " — " + part.reason : "");
 }
 
 function renderQafiyaAnalysis(report, extraNotes = []) {
@@ -1068,7 +1068,9 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
   if (!note || !details || !report) return;
 
   const rawiSummary = report.rawi
-    ? " الروي الظاهر: " + report.rawi.letter + (report.rawi.confidence === "high" ? " (واضح)" : " (يحتاج ضبط الحركة)")
+    ? " الروي الظاهر: " + report.rawi.letter
+      + (report.rawi.confidence === "high" ? " (الحرف واضح)" : " (غير محسوم)")
+      + (report.rawi.movementConfidence === "high" ? "؛ حركة الروي مضبوطة" : "؛ حركة الروي تحتاج ضبطًا صريحًا")
     : " لم يثبت تعيين روي واحد لجميع النهايات.";
   note.textContent = report.message + rawiSummary;
   details.replaceChildren();
@@ -1076,24 +1078,29 @@ function renderQafiyaAnalysis(report, extraNotes = []) {
   report.endings.forEach(ending => {
     const card = element("div", "rhyme-ending");
     const rawiText = ending.rawi.status === "identified"
-      ? ending.rawi.letter + (ending.rawi.confidence === "high" ? " (واضح من الرسم)" : " (مرجح)")
+      ? ending.rawi.letter + " (حرف واضح)"
       : "غير محسوم"
         + (ending.rawi.candidates?.length
           ? "؛ المرشحات: " + ending.rawi.candidates.map(item => item.letter).join(" / ")
           : "");
     card.append(element("strong", "", "البيت " + ending.index + " · كلمة القافية: " + (ending.finalWord || "—")));
-    card.append(element("p", "", [
-      "الروي: " + rawiText,
-      "حركة الروي: " + (ending.rawiMovement?.label || "غير معلومة"),
+    card.append(element("p", "", "الروي: " + rawiText
+      + " · حركة الروي: " + (ending.rawiMovement?.label || "غير معلومة")));
+    const breakdown = element("details", "rhyme-breakdown");
+    breakdown.append(element("summary", "", "تفاصيل الحروف والحركات وأسباب الحكم"));
+    const rawiReason = ending.rawi?.reason || "لم يتوفر سبب كاف لتعيين الروي.";
+    const movementReason = ending.rawiMovement?.reason || "لم تثبت حركة الروي في النص المدخل.";
+    [
+      "سبب تعيين الروي: " + rawiReason,
+      "سبب حكم حركة الروي: " + movementReason,
       describeQafiyaPart("الردف", ending.radif),
       describeQafiyaPart("التأسيس", ending.taasis),
       describeQafiyaPart("الدخيل", ending.dakhil),
       describeQafiyaPart("الوصل", ending.wasl),
       describeQafiyaPart("الخروج", ending.khurooj)
-    ].join(" · ")));
-    if (ending.notes?.length) {
-      card.append(element("p", "subtle", ending.notes.join(" ")));
-    }
+    ].forEach(line => breakdown.append(element("p", "", line)));
+    card.append(breakdown);
+    if (ending.notes?.length) card.append(element("p", "subtle", ending.notes.join(" ")));
     details.append(card);
   });
 
