@@ -512,6 +512,137 @@ export function analyzeQafiyaEnding(line, index = 0) {
   };
 }
 
+function getVerseSadr(verse) {
+  if (Array.isArray(verse)) return verse[0] ?? "";
+  if (verse && typeof verse === "object") return verse.sadr ?? verse.start ?? "";
+  return "";
+}
+
+function sameQafiyaPart(left, right) {
+  if (!left || !right || left.status !== right.status) return false;
+  if (left.status === "absent") return true;
+  if (left.status !== "present") return false;
+  return left.letter === right.letter
+    && (left.subtype ?? null) === (right.subtype ?? null)
+    && (left.movement ?? null) === (right.movement ?? null);
+}
+
+function buildMatchedAlifWaslEnding(final, rawiGrapheme, rawiMovement, radif, index) {
+  const rawiIndex = final.graphemes.length - 2;
+  const { taasis, dakhil } = getTaasisAndDakhil(final.graphemes, rawiIndex);
+  return {
+    index,
+    sourceText: final.raw,
+    finalWord: final.raw,
+    status: "identified",
+    confidence: "high",
+    rawi: {
+      status: "identified",
+      letter: rawiGrapheme.base,
+      confidence: "high",
+      reason: "اتفق الحرف الصحيح السابق للألف في شطري المطلع، وثبتت حركته؛ فالألف بعده وصل، والحرف السابق لها هو الروي."
+    },
+    radif,
+    taasis,
+    dakhil,
+    wasl: {
+      status: "present",
+      letter: "ا",
+      confidence: "high",
+      reason: "الألف المكتوبة جاءت بعد الروي في نهايتي شطري المطلع، مع التزام الحرف السابق لها؛ فهي وصل."
+    },
+    waslMovement: {
+      status: "not-applicable",
+      value: null,
+      label: "غير منطبقة",
+      reason: "الوصل هنا ألف مكتوبة بعد الروي، وليس هاء وصل تحتاج إلى قياس النفاذ."
+    },
+    khurooj: absentElement("لا توجد هاء وصل يتولد بعدها خروج."),
+    rawiMovement,
+    rhymeType: rawiMovement.value === "sukun" ? "مقيدة" : "مطلقة",
+    pauseAndConnection: {
+      status: "movement-explicit",
+      pauseNote: "ثبتت حركة الروي من الضبط المكتوب، ولا يحوّل الوقف العارض الحركة إلى سكون أصلي.",
+      connectionStatus: "present",
+      connectionLetter: "ا",
+      connectionReason: "الألف المكتوبة بعد الروي وصل في نهايتي شطري المطلع."
+    },
+    notes: []
+  };
+}
+
+/**
+ * Resolve a matlaʿ ending only when both hemistichs end in a written alif,
+ * commit to the same preceding consonant, carry the same explicit rawi motion,
+ * and agree on the preceding rhyme structure. This follows the classical
+ * distinction between rawi and the alif-wasl that may follow it.
+ */
+function analyzeOpeningTasriQafiya(sadrLine, ajuzLine) {
+  if (typeof sadrLine !== "string" || typeof ajuzLine !== "string") return null;
+  const sadrFinal = getFinalWord(sadrLine);
+  const ajuzFinal = getFinalWord(ajuzLine);
+  const left = sadrFinal.graphemes;
+  const right = ajuzFinal.graphemes;
+  if (left.length < 3 || right.length < 3
+      || left.at(-1)?.base !== "ا" || right.at(-1)?.base !== "ا") return null;
+
+  const leftRawiIndex = left.length - 2;
+  const rightRawiIndex = right.length - 2;
+  const leftRawi = left[leftRawiIndex];
+  const rightRawi = right[rightRawiIndex];
+  if (!leftRawi || !rightRawi || leftRawi.base !== rightRawi.base
+      || AMBIGUOUS_FINALS.has(leftRawi.base)) return null;
+
+  const leftMovement = getMovement(leftRawi);
+  const rightMovement = getMovement(rightRawi);
+  if (leftMovement.status !== "known" || rightMovement.status !== "known"
+      || leftMovement.value === "sukun" || leftMovement.value !== rightMovement.value) {
+    return {
+      status: "needs-review",
+      reason: "اتحد الحرف السابق للألف، لكن حركة الروي في شطري المطلع لا تثبت على وجه واحد."
+    };
+  }
+
+  const leftRadif = getRadif(left, leftRawiIndex);
+  const rightRadif = getRadif(right, rightRawiIndex);
+  if (["needs-review", "unknown"].includes(leftRadif.status)
+      || ["needs-review", "unknown"].includes(rightRadif.status)) {
+    return {
+      status: "needs-review",
+      reason: "اتحد موضع الروي، لكن الحرف السابق له يحتاج إلى ضبط أوضح قبل حسم الردف."
+    };
+  }
+  if (!sameQafiyaPart(leftRadif, rightRadif)) {
+    return {
+      status: "mismatch",
+      reason: "اختلف الردف أو موضعه بين نهايتي الصدر والعجز."
+    };
+  }
+
+  const leftTaasis = getTaasisAndDakhil(left, leftRawiIndex);
+  const rightTaasis = getTaasisAndDakhil(right, rightRawiIndex);
+  if (!sameQafiyaPart(leftTaasis.taasis, rightTaasis.taasis)
+      || !sameQafiyaPart(leftTaasis.dakhil, rightTaasis.dakhil)) {
+    return {
+      status: "mismatch",
+      reason: "اختلف التأسيس أو الدخيل بين نهايتي الصدر والعجز."
+    };
+  }
+
+  const sadr = buildMatchedAlifWaslEnding(sadrFinal, leftRawi, leftMovement, leftRadif, 1);
+  const ajuz = buildMatchedAlifWaslEnding(ajuzFinal, rightRawi, rightMovement, rightRadif, 1);
+  return {
+    status: "matching",
+    confidence: "high",
+    rawi: { letter: leftRawi.base, confidence: "high", movement: leftMovement },
+    radif: leftRadif,
+    wasl: { letter: "ا", status: "present", confidence: "high" },
+    sadr,
+    ajuz,
+    reason: "اتحد الروي وحركته والردف والوصل في نهايتي شطري المطلع."
+  };
+}
+
 function getVerseEnding(verse) {
   if (typeof verse === "string") return verse;
   if (Array.isArray(verse)) return verse[1] ?? verse[0] ?? "";
@@ -687,6 +818,12 @@ export function analyzePoemQafiya(verses) {
   const endings = sourceVerses.map((verse, index) =>
     analyzeQafiyaEnding(getVerseEnding(verse), index + 1)
   );
+  const openingTasri = sourceVerses.length
+    ? analyzeOpeningTasriQafiya(getVerseSadr(sourceVerses[0]), getVerseEnding(sourceVerses[0]))
+    : null;
+  if (openingTasri?.status === "matching" && endings.length) {
+    endings[0] = { ...openingTasri.ajuz, index: 1 };
+  }
   const usable = endings.filter(item => item.rawi.status === "identified");
   const rawiLetters = [...new Set(usable.map(item => item.rawi.letter))];
   const allRawiKnown = usable.length === endings.length && endings.length > 0;
@@ -698,7 +835,10 @@ export function analyzePoemQafiya(verses) {
       letter: rawiLetters[0],
       confidence: "high",
       movementConfidence: endings.every(item => item.rawiMovement.status === "known") ? "high" : "needs-explicit-vocalization",
-      reason: "اتحد حرف الروي في جميع النهايات المقروءة؛ درجة وضوح الحرف مستقلة عن ضبط حركته."
+      scope: sourceVerses.length === 1 ? "matla-only" : "poem",
+      reason: sourceVerses.length === 1
+        ? "ثبت حرف الروي في قافية المطلع بمقارنة نهاية الصدر والعجز؛ لا يمتد هذا الحكم وحده إلى بقية القصيدة."
+        : "اتحد حرف الروي في جميع النهايات المقروءة؛ درجة وضوح الحرف مستقلة عن ضبط حركته."
     };
   }
 
@@ -750,7 +890,9 @@ export function analyzePoemQafiya(verses) {
           : "consistent-on-observed-features";
 
   const message = endings.length < 2
-    ? "عُرض تحليل نهاية البيت، لكن لا تكفي نهاية واحدة للحكم على التزام القافية أو كشف السناد."
+    ? openingTasri?.status === "matching"
+      ? "تصريع المطلع صحيح؛ اتفق الروي «" + openingTasri.rawi.letter + "» والردف «" + (openingTasri.radif.letter || "لا ردف") + "» والوصل «ا» بين الصدر والعجز. ويمكن فحص انتظام قافية بقية القصيدة والسناد عند إدخال أبيات أخرى."
+      : "يعرض الميزان قافية المطلع؛ ويمكنه فحص انتظام قافية القصيدة والسناد عند إدخال بقية الأبيات."
     : !rawiStable
       ? "لم يثبت الروي نفسه في جميع النهايات؛ يلزم ضبط الكلمات الأخيرة أو مراجعة أصل الحروف قبل إصدار حكم على السناد."
       : status === "findings"
@@ -766,6 +908,7 @@ export function analyzePoemQafiya(verses) {
     analyzedEndings: usable.length,
     rawi,
     rawiStable,
+    openingTasri,
     rawiMovementFinding,
     endings,
     sanad,
