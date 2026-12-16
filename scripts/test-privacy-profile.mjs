@@ -51,7 +51,7 @@ assert.doesNotMatch(html,/خزنة محلية اختيارية للملاحظا�
 assert.match(html,/45\/45/,'public profile contains the latest live production perimeter result');
 assert.match(html,/12\/12/,'public profile contains the latest live API gateway result');
 assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
-assert.match(html,/16 ديسمبر 2026 GitHub Actions run/,'public profile links the latest live production verification');
+assert.match(html,/16 December 2026 GitHub Actions run/,'public profile links the latest live production verification');
 assert.match(html,/لم يُجرَ تدقيق اختراق مستقل معتمد/,'public profile retains the independent-audit limitation');
 
 assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');
