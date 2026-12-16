@@ -43,10 +43,13 @@ export const METER_DATA = Object.freeze({
       "ahda-wafir-qutuf-and-majzu-forms-p37",
       "ateeq-wafir-tam-and-majzu-cadences-p55-57"
     ] } },
-    darb: { mafaalatun: { "العصب": [
-      "ahda-wafir-qutuf-and-majzu-forms-p37",
-      "ateeq-wafir-tam-and-majzu-cadences-p55-57"
-    ] } }
+    darb: { mafaalatun: {
+      "العصب": [
+        "ahda-wafir-qutuf-and-majzu-forms-p37",
+        "ateeq-wafir-tam-and-majzu-cadences-p55-57"
+      ],
+      "القطف": ["qistas-wafir-hashw-and-endings"]
+    } }
   },
   wafir: {
     hashw: { mafaalatun: {
