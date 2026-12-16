@@ -107,7 +107,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <h2>7. سجل الجولات السيبرانية عبر مراحل وأيام متعددة</h2>
 <p>لم تقتصر أعمال التحصين على جولة واحدة؛ يسجل أرشيف المشروع مراجعات أمنية متتابعة خلال 15 و16 و17 و18 و25 و26 و27 نوفمبر 2026، ثم إعادة تحقق موسعة على الإنتاج في 16 ديسمبر 2026. وشملت هذه المراحل مراجعة الشيفرة وإعدادات النشر والتخزين المشفر، واختبارات XSS ومدخلات متعددة الحقول، وفحص DOM والاستيراد والتصدير، ورؤوس HTTP وCSP ومسارات الموقع، واختبارات بوابة API.</p>
 <ul>
-<li><strong>27 نوفمبر 2026 — الجولة الحية الموسعة:</strong> مرّت 1,050 محاولة عبر 15 حقلاً نصياً و58 عائلة قواعد و12 عبارة دلالية، واجتازت 26/26 محاولة XSS بالكتابة واللصق مع الحماية الفعلية، و41/41 فحصاً لمحيط الإنتاج. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الجولة الحية</a>.</li>
+<li><strong>27 نوفمبر 2026 — الجولة الحية الموسعة:</strong> اجتازت مصفوفة الحقول 1,050 محاولة إدخال تمثيلية عبر 15 حقلاً نصياً و58 عائلة قواعد و12 عبارة دلالية؛ وكانت 26/26 محاولة مشبوهة محظورة عبر الكتابة واللصق مع Anwar Shield الفعلي، إلى جانب 41/41 فحصاً للمحيط. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الجولة الحية</a>.</li>
 <li><strong>16 ديسمبر 2026 — إعادة التحقق والتوسعة:</strong> ارتفعت المصفوفة إلى 1,936 محاولة عبر 16 حقلاً و64 عائلة قواعد، واجتازت 45/45 فحصاً لمحيط الإنتاج و13/13 اختباراً لبوابة API، مع نجاح اختبار XSS المنفصل. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">سجل الجولة الأحدث</a>.</li>
 </ul>
 <p>تُقرأ النتائج باعتبارها سجل اختبارات سيبرانية منفذة فعلياً على النسخة المنشورة، مع الاحتفاظ بأرقام كل جولة وروابط تشغيلها وتاريخها والتزام المصدر الذي فُحص.</p>
@@ -127,7 +127,7 @@ footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
 <li>Core use requires no account. The API gateway serves allowlisted public catalogues and the public adhkar service; private notebook notes, vault plaintext and keys are not sent to the Worker. Hosting and upstream providers may still process ordinary connection metadata.</li>
 </ul>
 <p>The public record identifies the exact production revision, test groups, passing counts and CI evidence. The application follows a local-first privacy model: private notes and vault keys remain on the user device, and encrypted rescue exports are generated locally for user-controlled transfer and recovery.</p>
-<p>Latest production evidence: <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">16 December 2026 production verification — GitHub Actions run 49701842435</a>. Machine-readable results: <a href="/privacy-security.json">privacy-security.json</a>.</p>
+<p>Latest production evidence: <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">16 December 2026 final GitHub Actions run — production verification 49701842435</a>. Machine-readable results: <a href="/privacy-security.json">privacy-security.json</a>.</p>
 </section>
 </main>
 <footer>مفكرة أنوار · تحديث 16 ديسمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
