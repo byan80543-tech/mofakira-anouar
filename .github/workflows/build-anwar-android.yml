@@ -118,6 +118,8 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
+      - name: Validate native prosody clock navigation and local asset origin
+        run: node scripts/test-native-prosody-clock-navigation.mjs
       - name: Validate portable notebook archive cryptography and PWA compatibility
         run: node scripts/test-native-notebook-archive.mjs
       - name: Validate two native gateways and icon destinations
