@@ -1398,7 +1398,6 @@ class NativeNotebookActivity : FragmentActivity() {
             background = paperBackground(selectedPaper, 12)
         }
 
-        val stats = text("", 10f, muted, top = 5, bottom = 3)
         var editorTts: TextToSpeech? = null
         val toolForm = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1676,22 +1675,6 @@ class NativeNotebookActivity : FragmentActivity() {
         addLabel("أدوات الكتابة")
         toolForm.addView(horizontalStrip(writingRow), marginBottom(3))
 
-        val statsTextWatcher = object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val value = s?.toString().orEmpty()
-                val words = Regex("\\\\S+").findAll(value).count()
-                val lines = value.lines().filter { it.isNotBlank() }
-                val readingMinutes = (words / 180).coerceAtLeast(if (words == 0) 0 else 1)
-                val base = words.toString() + " كلمة · قراءة ≈ " + readingMinutes + " د"
-                stats.text = if (selectedType == "poem" && lines.isNotEmpty()) {
-                    base + " · " + lines.size + " سطرًا"
-                } else base
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        }
-        bodyInput.addTextChangedListener(statsTextWatcher)
-
         val contentHeading = text("مساحة الكتابة", 12f, muted, true, top = 9, bottom = 5)
         val contentFrame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1714,7 +1697,6 @@ class NativeNotebookActivity : FragmentActivity() {
             addView(titleInput, marginBottom(7))
             addView(contentHeading)
             addView(contentFrame, marginBottom(5))
-            addView(stats)
         }
         val dialogScroll = ScrollView(this).apply {
             addView(form)
