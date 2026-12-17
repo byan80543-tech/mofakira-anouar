@@ -44,7 +44,7 @@ concurrency:
 
 jobs:
   validate-and-build:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Keep the independent TWA pipeline out of the native Android implementation PR.\n    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref != 'feature/android-native-identity-no-webview')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
