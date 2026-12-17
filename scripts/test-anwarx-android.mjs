@@ -51,7 +51,7 @@ assert.match(nativeReader, /PBKDF2-HMAC-SHA-256/);
 assert.match(nativeReader, /HmacSHA256/);
 assert.match(nativeReader, /AES\/GCM\/NoPadding/);
 assert.match(nativeReader, /GCMParameterSpec\(128, iv\)/);
-assert.match(nativeReader, /cipher\.updateAAD\(aad\)/);
+assert.match(nativeReader, /aes\.updateAAD\(aad\)/);
 assert.match(nativeReader, /KDF_ITERATIONS = 600_000/);
 assert.match(nativeReader, /"anwar-vault"/);
 assert.match(nativeReader, /"AES-256-GCM"/);
