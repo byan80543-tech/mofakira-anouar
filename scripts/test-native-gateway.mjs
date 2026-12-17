@@ -18,6 +18,21 @@ assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::cl
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
   'the primary home opens the native library manager, not a web reader');
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
+assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/,
+  'the radio shortcut starts native playback without opening the radio browser');
+assert.match(home, /HomeGlyph\.TOOLS/, 'the unified services gateway uses an Android-drawn tools icon');
+assert.match(home, /HomeServiceItem\("مركز أدوات أنوار"\)/);
+assert.match(home, /HomeHeaderAction\([\s\S]*?HomeGlyph\.RADIO/);
+assert.match(home, /HomeHeaderAction\([\s\S]*?HomeGlyph\.ARCHIVE/);
+assert.match(home, /HomeGlyph\.SUN/);
+assert.match(home, /HomeGlyph\.PEN/);
+assert.match(home, /HomeGlyph\.LOCK/);
+assert.match(home, /RoundedCornerShape\(14\.dp\)/, 'the memo name is presented as a compact native identity chip');
+assert.match(home, /size\(width = 32\.dp, height = 32\.dp\)/, 'top gateways use compact circular Android controls');
+assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|ic_update_native|AndroidView/,
+  'the decorative banner and web-style update control are absent from the home toolbar');
+assert.match(home, /Spacer\(Modifier\.height\(2\.dp\)\)/, 'the search field is raised closer to the toolbar');
+
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
