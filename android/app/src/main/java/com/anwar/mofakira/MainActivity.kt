@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
                     onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
+                    showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
