@@ -1361,6 +1361,257 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun insertNativeTemplate(id: String) {
+        val date = SimpleDateFormat("d MMMM yyyy", Locale("ar")).format(Date())
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val value = when (id) {
+            "date" -> date
+            "time" -> time
+            "divider" -> "\n────────────────────\n"
+            "quote" -> "\n«  »\n"
+            "checklist" -> "\n☐ بند أول\n☐ بند ثانٍ\n"
+            "bullets" -> "\n• بند أول\n• بند ثانٍ\n"
+            "numbered" -> "\n1. بند أول\n2. بند ثانٍ\n"
+            "footnote" -> " [١]"
+            "pagebreak" -> "\n\n──────── فاصل صفحة ────────\n\n"
+            "poem-couplet" -> "\n\n"
+            else -> null
+        }
+        if (value != null) {
+            insertTextAtCursor(value)
+        } else if (id == "symbols") {
+            runNativeCustomTool(NativeWritingTool(id, "الرموز", "arabic", "punctuation", "", "custom"))
+        } else {
+            Toast.makeText(this, "لم يُضبط قالب الإدراج لهذه الأداة بعد.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun runNativeCustomTool(tool: NativeWritingTool) {
+        when (tool.id) {
+            "format-panel" -> showTextSettingsMenu()
+            "document-statistics" -> {
+                val text = bodyInput.text?.toString().orEmpty()
+                val words = Regex("\\S+").findAll(text).count()
+                val lines = text.lineSequence().count()
+                val minutes = if (words == 0) 0 else (words + 179) / 180
+                AlertDialog.Builder(this)
+                    .setTitle("إحصاءات المستند")
+                    .setMessage(
+                        "الكلمات: " + words + "\nالأحرف: " + text.length +
+                            "\nالأسطر: " + lines + "\nمدة القراءة التقريبية: " + minutes + " دقيقة"
+                    )
+                    .setPositiveButton("إغلاق", null).show()
+            }
+            "uuid" -> insertTextAtCursor(UUID.randomUUID().toString())
+            "sha256" -> {
+                val bytes = MessageDigest.getInstance("SHA-256")
+                    .digest(bodyInput.text?.toString().orEmpty().toByteArray(Charsets.UTF_8))
+                val digest = bytes.joinToString("") { "%02x".format(it) }
+                AlertDialog.Builder(this).setTitle("بصمة SHA-256").setMessage(digest)
+                    .setPositiveButton("إغلاق", null)
+                    .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(digest) }.show()
+            }
+            "password" -> {
+                val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%_-"
+                val random = java.security.SecureRandom()
+                val value = (1..20).map { chars[random.nextInt(chars.length)] }.joinToString("")
+                AlertDialog.Builder(this).setTitle("كلمة مرور محلية").setMessage(value)
+                    .setPositiveButton("إغلاق", null)
+                    .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+            }
+            "symbols" -> {
+                val values = arrayOf("،", "؛", "؟", "…", "—", "ـ", "«", "»", "٪", "°", "§", "※", "✓", "☐", "•")
+                AlertDialog.Builder(this).setTitle("الرموز وعلامات الترقيم")
+                    .setItems(values) { _, which -> insertTextAtCursor(values[which]) }.show()
+            }
+            "search-replace" -> showSearchReplaceDialog()
+            "table" -> promptForTable()
+            "table-add-row", "table-add-column", "table-delete" ->
+                showNativeToolInfo(tool, "تعديل بنية جدول فعلي يتطلب جدولاً محدداً؛ لم نغيّر النص الحالي.")
+            "link" -> promptForLink()
+            "export-text" -> shareCurrentText()
+            "calculator", "percentage", "proportion", "average", "unit-converter" ->
+                showNumericTool(tool)
+            "date-difference", "age-calculator" -> showDateTool(tool)
+            "gradient", "contrast", "palette" -> showTextSettingsMenu()
+            "draw" -> showNativeToolInfo(tool, "لوحة الرسم اللمسي ستُضاف كمساحة داخلية مستقلة دون فتح واجهة ويب.")
+            "export-anwarx" -> showNativeToolInfo(tool, "يُصدّر ملف AnouarX من مكتبة الأعمال المحفوظة؛ لم يبدأ التصدير من هذه المسودة المنفردة.")
+            else -> showNativeToolInfo(tool)
+        }
+    }
+
+    private fun showNativeToolInfo(tool: NativeWritingTool, message: String? = null) {
+        AlertDialog.Builder(this)
+            .setTitle(tool.title)
+            .setMessage(message ?: tool.description)
+            .setPositiveButton("إغلاق", null)
+            .show()
+    }
+
+    private fun showSearchReplaceDialog() {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        val find = EditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
+        val replace = EditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
+        fields.addView(find)
+        fields.addView(replace)
+        AlertDialog.Builder(this)
+            .setTitle("بحث واستبدال")
+            .setView(fields)
+            .setPositiveButton("استبدال الكل") { _, _ ->
+                val needle = find.text.toString()
+                if (needle.isNotEmpty()) {
+                    val value = bodyInput.text.toString().replace(needle, replace.text.toString())
+                    bodyInput.setText(value)
+                    bodyInput.setSelection(value.length)
+                    markChanged()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun promptForTable() {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        val rows = EditText(this).apply {
+            hint = "عدد الصفوف"
+            setText("3")
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        val columns = EditText(this).apply {
+            hint = "عدد الأعمدة"
+            setText("3")
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        fields.addView(rows)
+        fields.addView(columns)
+        AlertDialog.Builder(this).setTitle("جدول نصي داخل الصفحة").setView(fields)
+            .setPositiveButton("إدراج") { _, _ ->
+                val rowCount = rows.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 3
+                val columnCount = columns.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 3
+                val header = (1..columnCount).joinToString("\t") { "عمود " + it }
+                val body = (1 until rowCount).joinToString("\n") {
+                    (1..columnCount).joinToString("\t") { "…" }
+                }
+                insertTextAtCursor("\n" + header + "\n" + body + "\n")
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun promptForLink() {
+        val input = EditText(this).apply {
+            hint = "https://"
+            setSingleLine(true)
+            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            setText("https://")
+        }
+        AlertDialog.Builder(this).setTitle("إدراج رابط آمن").setView(input)
+            .setPositiveButton("إدراج") { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.startsWith("https://") || value.contains('@')) {
+                    insertTextAtCursor(value)
+                } else {
+                    Toast.makeText(this, "أدخل رابط HTTPS أو بريداً إلكترونياً.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun shareCurrentText() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, currentTitle())
+            putExtra(Intent.EXTRA_TEXT, bodyInput.text?.toString().orEmpty())
+        }
+        startActivity(Intent.createChooser(intent, "تصدير النص"))
+    }
+
+    private fun showNumericTool(tool: NativeWritingTool) {
+        val input = EditText(this).apply {
+            hint = "أدخل الأرقام مفصولة بفواصل"
+            setSingleLine(false)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        AlertDialog.Builder(this).setTitle(tool.title).setView(input)
+            .setPositiveButton("حساب") { _, _ ->
+                val values = Regex("-?\\d+(?:\\.\\d+)?").findAll(input.text.toString())
+                    .map { it.value.toDouble() }.toList()
+                val result = when (tool.id) {
+                    "calculator" -> values.sum().takeIf { values.isNotEmpty() }
+                    "percentage" -> if (values.size >= 2) values[0] * values[1] / 100.0 else null
+                    "average" -> values.takeIf { it.isNotEmpty() }?.average()
+                    "proportion" -> if (values.size >= 3 && values[0] != 0.0) values[1] * values[2] / values[0] else null
+                    "unit-converter" -> convertSimpleUnit(input.text.toString())
+                    else -> null
+                }
+                if (result != null && result.isFinite()) {
+                    val value = result.toString()
+                    AlertDialog.Builder(this).setTitle("النتيجة").setMessage(value)
+                        .setPositiveButton("إغلاق", null)
+                        .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+                } else {
+                    Toast.makeText(this, "أدخل أرقاماً ووحدة مدعومة لهذه العملية.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun convertSimpleUnit(source: String): Double? {
+        val match = Regex("""^\\s*(-?\\d+(?:\\.\\d+)?)\\s*(km|m|cm|mm|kg|g|c|f)\\s*$""", RegexOption.IGNORE_CASE)
+            .matchEntire(source) ?: return null
+        val number = match.groupValues[1].toDoubleOrNull() ?: return null
+        return when (match.groupValues[2].lowercase(Locale.ROOT)) {
+            "km" -> number * 1000.0
+            "m" -> number
+            "cm" -> number / 100.0
+            "mm" -> number / 1000.0
+            "kg" -> number * 1000.0
+            "g" -> number
+            "c" -> (number * 9.0 / 5.0) + 32.0
+            "f" -> (number - 32.0) * 5.0 / 9.0
+            else -> null
+        }
+    }
+
+    private fun showDateTool(tool: NativeWritingTool) {
+        val input = EditText(this).apply {
+            hint = "YYYY-MM-DD, YYYY-MM-DD"
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this).setTitle(tool.title)
+            .setMessage("أدخل التاريخين بصيغة سنة-شهر-يوم.")
+            .setView(input)
+            .setPositiveButton("حساب") { _, _ ->
+                runCatching {
+                    val parts = input.text.toString().split(',').map {
+                        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }.parse(it.trim())
+                            ?: throw IllegalArgumentException()
+                    }
+                    require(parts.size == 2)
+                    kotlin.math.abs((parts[1].time - parts[0].time) / 86_400_000L)
+                }.onSuccess { days ->
+                    val value = days.toString() + " يوماً"
+                    AlertDialog.Builder(this).setTitle("الفارق").setMessage(value)
+                        .setPositiveButton("إغلاق", null)
+                        .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+                }.onFailure {
+                    Toast.makeText(this, "تحقق من التاريخين.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
