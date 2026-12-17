@@ -70,7 +70,11 @@ assert.match(manifest, /android:name="\.NativeLibraryActivity"/);
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"/, "the internal PDF reader is reached through the native library manager.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-assert.match(writing, /تعلم العروض/);
+assert.match(writing, /ميزان الشعر/);
+assert.match(writing, /EXTRA_OPEN_TOOL_CENTER/);
+assert.match(writing, /dockGlyphButton\("clipboard", "فتح مركز أدوات أنوار"/);
+assert.match(writing, /dockGlyphButton\("save", "حفظ العمل الآن"/);
+assert.match(writing, /dockGlyphButton\("export", "تصدير العمل إلى AnouarX المشفر"/);
 assert.match(writing, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);
