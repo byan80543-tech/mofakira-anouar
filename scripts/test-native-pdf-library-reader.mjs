@@ -43,19 +43,19 @@ assert.match(activity, /takePersistableUriPermission\(uri, grantedFlags\)/,
 assert.match(activity, /OpenableColumns\.DISPLAY_NAME/,
   "The local reader displays the selected document name.");
 assert.match(activity, /private fun openLastDocument\(\)/);
-assert.match(activity, /EXTRA_DOCUMENT_URI = "com\\.anwar\\.mofakira\\.extra\\.PDF_DOCUMENT_URI"/);
-assert.match(activity, /EXTRA_DOCUMENT_NAME = "com\\.anwar\\.mofakira\\.extra\\.PDF_DOCUMENT_NAME"/);
-assert.match(activity, /intent\\.getStringExtra\\(EXTRA_DOCUMENT_URI\\)/);
-assert.match(activity, /BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"/);
-assert.match(activity, /private fun readBookmark\\(\\): ReaderBookmark\\?/);
-assert.match(activity, /private fun migrateLegacyBookmark\\(\\)/);
-assert.match(activity, /private fun persistEncryptedBookmark\\(bookmark: ReaderBookmark\\)/);
-assert.match(activity, /AnwarEncryptedStore\\.write\\(this, BOOKMARK_STORE_NAMESPACE, json\\)/);
-assert.match(activity, /AnwarEncryptedStore\\.read\\(this, BOOKMARK_STORE_NAMESPACE\\) == json/);
-assert.match(activity, /LEGACY_PREFERENCES_NAME = "anwar_native_pdf_library_v1"/);
-assert.match(activity, /legacyPreferences\\.edit\\(\\)/,
+assert.ok(activity.includes('EXTRA_DOCUMENT_URI = "com.anwar.mofakira.extra.PDF_DOCUMENT_URI"'));
+assert.ok(activity.includes('EXTRA_DOCUMENT_NAME = "com.anwar.mofakira.extra.PDF_DOCUMENT_NAME"'));
+assert.ok(activity.includes("intent.getStringExtra(EXTRA_DOCUMENT_URI)"));
+assert.ok(activity.includes('BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"'));
+assert.ok(activity.includes("private fun readBookmark(): ReaderBookmark?"));
+assert.ok(activity.includes("private fun migrateLegacyBookmark()"));
+assert.ok(activity.includes("private fun persistEncryptedBookmark(bookmark: ReaderBookmark)"));
+assert.ok(activity.includes("AnwarEncryptedStore.write(this, BOOKMARK_STORE_NAMESPACE, json)"));
+assert.ok(activity.includes("AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) == json"));
+assert.ok(activity.includes('LEGACY_PREFERENCES_NAME = "anwar_native_pdf_library_v1"'));
+assert.ok(activity.includes("legacyPreferences.edit()"),
   "legacy plaintext bookmark keys are removed only after encrypted read-back succeeds");
-assert.doesNotMatch(activity, /preferences\\.edit\\(\\)\\.put(String|Int)\\(KEY_LAST/,
+assert.doesNotMatch(activity, /preferences\.edit\(\)\.put(String|Int)\(KEY_LAST/,
   "new PDF bookmark updates never write the legacy plaintext preferences");
 assert.match(activity, /private fun changePage\(delta: Int\)/);
 assert.match(activity, /private fun renderCurrentPage\(\)/);
@@ -68,9 +68,11 @@ assert.match(activity, /private const val MAX_BITMAP_PIXELS = 8_000_000L/);
 assert.doesNotMatch(activity, /WebView|JavascriptInterface|http:\/\/|https:\/\//,
   "The local PDF reader has no WebView bridge or remote book fetch.");
 
-assert.match(gate, /NativeLibraryActivity::class\\.java/,
+assert.ok(gate.includes("NativeLibraryActivity::class.java"),
   "The visible library gateway opens the native library manager.");
-assert.match(gate, /مكتبة أنوار الأصلية/);
+assert.ok(gate.includes("مكتبة أنوار الأصلية"));
+assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
+  "The library gateway does not expose a legacy web route.");
 assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
   "The library gateway does not expose a legacy web route.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
