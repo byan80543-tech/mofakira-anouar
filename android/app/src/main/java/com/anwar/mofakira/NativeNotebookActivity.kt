@@ -35,8 +35,11 @@ import android.text.style.AlignmentSpan
 import android.text.style.TabStopSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.WebView
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -150,6 +153,9 @@ class NativeNotebookActivity : FragmentActivity() {
     private var pendingExportJson: String? = null
     private var pendingImportJson: String? = null
     private var pendingBookPdf: ByteArray? = null
+    private var prosodyAnalysisPending = false
+    private lateinit var prosodyWebView: WebView
+    private lateinit var prosodyRuntime: NativeProsodyRuntime
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
@@ -279,15 +285,34 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         val screen = buildScreen()
-        setContentView(screen)
+        val nativeRoot = FrameLayout(this)
+        nativeRoot.addView(
+            screen,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        prosodyWebView = WebView(this).apply {
+            visibility = View.INVISIBLE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        nativeRoot.addView(prosodyWebView, FrameLayout.LayoutParams(1, 1))
+        prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        setContentView(nativeRoot)
         applySavedAppearance(screen)
         renderFilters()
         renderNotes()
+        if (intent.getBooleanExtra(EXTRA_OPEN_NEW_POEM, false)) {
+            intent.removeExtra(EXTRA_OPEN_NEW_POEM)
+            showEditor(null)
+        }
     }
 
     override fun onStop() {
         super.onStop()
         if (authenticated && !externalActivityPending && !isChangingConfigurations && !isFinishing) {
+            destroyProsodyRuntime()
             authenticated = false
             notebookOpened = false
             authenticationRequiredOnResume = true
@@ -317,6 +342,7 @@ class NativeNotebookActivity : FragmentActivity() {
         notebookOpened = false
         authenticationRequiredOnResume = false
         externalActivityPending = false
+        destroyProsodyRuntime()
         notes.clear()
         pendingExportJson = null
         pendingImportJson = null
@@ -642,7 +668,65 @@ class NativeNotebookActivity : FragmentActivity() {
         radioControllerFuture?.cancel(false)
         radioControllerFuture = null
         pendingSpeechEditor = null
+        destroyProsodyRuntime()
         super.onDestroy()
+    }
+
+    private fun destroyProsodyRuntime() {
+        if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
+        if (::prosodyWebView.isInitialized) {
+            prosodyWebView.stopLoading()
+            prosodyWebView.destroy()
+        }
+    }
+
+    private fun analyzeNativeProsody(source: String, selectedType: String) {
+        if (selectedType != "poem") {
+            Toast.makeText(this, "اختر نوع العمل «قصيدة» لتحليل الوزن والقافية.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (source.isBlank()) {
+            Toast.makeText(this, "اكتب شطرًا أو قصيدة قبل التحليل.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!::prosodyRuntime.isInitialized || prosodyAnalysisPending) return
+        prosodyAnalysisPending = true
+        prosodyRuntime.analyze(source) { result ->
+            prosodyAnalysisPending = false
+            if (isFinishing || isDestroyed || !authenticated) return@analyze
+            if (!result.success) {
+                Toast.makeText(
+                    this,
+                    result.error ?: "تعذر إكمال تحليل النص.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@analyze
+            }
+            val report = buildString {
+                append("البحر: ")
+                append(result.meterName.ifBlank { "غير محسوم" })
+                append("\\n\\n")
+                append(result.meterMessage)
+                append("\\n\\nالقافية والروي\\n")
+                if (!result.rawiLetter.isNullOrBlank()) {
+                    append("الروي: ")
+                    append(result.rawiLetter)
+                    append("\\n")
+                }
+                append(result.qafiyaMessage)
+                if (!result.isSingleHemistich && result.verseCount > 0) {
+                    append("\\n\\nالأبيات المتوافقة: ")
+                    append(result.compatibleVerses)
+                    append(" من ")
+                    append(result.verseCount)
+                }
+            }
+            AlertDialog.Builder(this)
+                .setTitle(if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار")
+                .setMessage(report)
+                .setPositiveButton("إغلاق", null)
+                .show()
+        }
     }
 
     private fun showArchiveMenu() {
@@ -1530,6 +1614,9 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         val writingRow = makeToolRow()
+        addToolButton(writingRow, "⚖ الوزن والقافية", width = 112) {
+            analyzeNativeProsody(bodyInput.text.toString(), selectedType)
+        }
         addToolButton(writingRow, "📜 إدراج بيت", width = 96) {
             insertPoetryCouplet(bodyInput)
             selectedPaper = "poetry"
@@ -3102,6 +3189,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_NEW_POEM = "com.anwar.mofakira.OPEN_NEW_POEM"
         private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
