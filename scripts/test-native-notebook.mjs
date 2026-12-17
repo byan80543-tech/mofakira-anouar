@@ -184,7 +184,7 @@ assert.match(activity, /"فتح مكتبة أنوار الأصلية"/);
 assert.match(activity, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
 assert.match(gradle, /versionCode = 24/);
 assert.ok(gradle.includes('versionName = "0.10.5"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v2"/,
+assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
   'the Compose preview has its own install identity and local storage separate from stable and older previews');
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
   'the production application id remains unchanged');
