@@ -7,71 +7,56 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 
 const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
-const legacy = read("android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt");
+const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
+const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
+const runtime = read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
-const webIndex = read("index.html");
-const webCore = read("app-core.js");
-const gradle = read("android/app/build.gradle.kts");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
-const androidWorkflow = read(".github/workflows/build-anwar-android.yml");
+const gradle = read("android/app/build.gradle.kts");
+const workflow = read(".github/workflows/build-anwar-android.yml");
 const pagesBuilder = read("scripts/build-cloudflare-pages.sh");
+const legacyActivityPath = resolve(root, "android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt");
 
-// The production launcher is Android-native. The canonical PWA remains
-// bundled as a separate, explicitly reachable compatibility destination.
-assert.match(main, /NativeHomeScreen/,
-  "Android starts with its native Compose home");
-assert.match(main, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
-  "the complete canonical PWA remains available as a separate destination");
-assert.match(legacy, /WebViewAssetLoader\.Builder\(\)/);
-assert.match(legacy, /WebViewClientCompat/);
-assert.match(legacy, /appassets\.androidplatform\.net/);
-assert.match(legacy, /assets\/www\/index\.html/);
-assert.match(legacy, /settings\.allowFileAccess = false/);
-assert.match(legacy, /AnwarAdhanBridge/);
-assert.match(legacy, /AnwarAndroidBridge/);
-assert.match(legacy, /handleAndroidNavigationMessage/);
-assert.match(legacy, /"notebook" -> NativeNotebookActivity::class\.java/);
-assert.match(legacy, /"services" -> ReligiousGateActivity::class\.java/);
-assert.match(webIndex, /id="androidNativeShortcuts"/);
-assert.match(webIndex, /id="androidNativeNotebookBtn"/);
-assert.match(webIndex, /id="androidNativeServicesBtn"/);
-assert.match(webCore, /AnwarAndroidBridge/);
-assert.match(webCore, /OPEN_NATIVE_SCREEN/);
-assert.match(legacy, /AnwarVaultBridge/);
-assert.match(legacy, /AnouarDocumentBridge/);
-assert.match(legacy, /setOf\(SITE_ORIGIN\)/);
-assert.doesNotMatch(legacy, /mofakira-anouar\.pages\.dev|byan80543-tech\.github\.io/);
-assert.match(notebook, /class NativeNotebookActivity/);
-assert.match(manifest, /android:name="\.NativeNotebookActivity"/);
-assert.match(manifest, /android:name="\.LegacyWebActivity"/);
+// Android contains one native home/editor. No generic activity can render the
+// full PWA home behind, underneath or beside the Compose screens.
+assert.match(main, /NativeHomeScreen/);
+assert.match(main, /NativeWritingActivity::class\.java/);
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|NativeProsodyClockActivity|onOpenProsodyClock/);
+assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.doesNotMatch(notebook, /LegacyWebActivity/);
+assert.doesNotMatch(writing, /LegacyWebActivity/);
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.equal(existsSync(legacyActivityPath), false,
+  "the retired full-web activity source must remain deleted");
 
-// Gradle delegates all runtime-file selection to the same reviewed production
-// builder used by Cloudflare. This avoids two independent asset allow-lists.
+// The sole WebView is a 1px hidden, origin-restricted bridge for the shared
+// meter engine, not a notebook/home UI. It loads the isolated prosody bundle.
+assert.match(writing, /visibility = View\.INVISIBLE/);
+assert.match(writing, /NativeProsodyRuntime\(this, prosodyWebView\)/);
+assert.match(runtime, /WebViewAssetLoader\.Builder\(\)/);
+assert.match(runtime, /WebViewCompat\.addWebMessageListener/);
+assert.match(runtime, /allowFileAccess = false/);
+assert.match(runtime, /allowContentAccess = false/);
+assert.match(runtime, /private const val BRIDGE_PATH = "\/assets\/prosody\/native-editor-bridge\.html"/);
+assert.match(runtime, /private const val SITE_ORIGIN = "https:\/\/appassets\.androidplatform\.net"/);
+
+// Reuse the exact reviewed Pages build as a source, but copy ONLY the local
+// prosody engine bundle into the APK. The PWA index/editor/home are not shipped.
 assert.match(gradle, /tasks\.register<Exec>\("buildCanonicalPagesArtifact"\)/);
 assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(gradle, /ANWAR_PAGES_DIST_DIR/);
 assert.match(gradle, /tasks\.register<Sync>\("syncAnwarWebAssets"\)/);
-assert.match(gradle, /dependsOn\(buildCanonicalPagesArtifact\)/);
-assert.match(gradle, /canonicalPagesDist\.map \{ it\.dir\("mofakira-anouar"\) \}/);
+assert.match(gradle, /from\(canonicalPagesDist\.map \{ it\.dir\("mofakira-anouar\/prosody"\) \}\)/);
+assert.match(gradle, /into\(nativeProsodyAssets\)/);
 assert.match(gradle, /dependsOn\(syncAnwarWebAssets\)/);
-assert.doesNotMatch(gradle, /include\("prosody\/\*\.js"\)/,
-  "Gradle must not maintain a separate partial prosody asset list");
+assert.doesNotMatch(gradle, /src\/main\/assets\/www|it\.dir\("mofakira-anouar"\)\s*\}/);
 
-// Android validation and release packaging must run when the prosody page or
-// any of its nested engine/meter modules changes.
-assert.ok((androidWorkflow.match(/- "prosody\/\*\*"/g) || []).length >= 2,
-  "both pull_request and push filters must include all prosody assets");
-assert.match(androidWorkflow, /:app:syncAnwarWebAssets/);
-assert.match(androidWorkflow, /test-android-unified-web-shell\.mjs/);
-assert.match(pagesBuilder, /prosody\/index\.html/);
-assert.match(pagesBuilder, /prosody\/meters\/index\.js/);
-
-// The Gradle sync task creates both directories. Compare their file inventories
-// and bytes so a removed, extra, stale, or altered asset fails the build.
-const pagesApp = resolve(root, "android/app/build/canonical-pages/mofakira-anouar");
-const androidApp = resolve(root, "android/app/src/main/assets/www");
-assert.ok(existsSync(pagesApp), "canonical Cloudflare Pages application artifact was not built");
-assert.ok(existsSync(androidApp), "Android WebView asset directory was not synchronized");
+// The sync task runs immediately before this check. Assert byte parity for the
+// complete prosody folder; stale files, missing meter modules and mismatches fail.
+const pagesProsody = resolve(root, "android/app/build/canonical-pages/mofakira-anouar/prosody");
+const androidProsody = resolve(root, "android/app/src/main/assets/prosody");
+assert.ok(existsSync(pagesProsody), "canonical Pages prosody artifact was not built");
+assert.ok(existsSync(androidProsody), "Android prosody bridge bundle was not synchronized");
 
 function inventory(directory) {
   const result = [];
@@ -80,46 +65,43 @@ function inventory(directory) {
       const full = resolve(folder, entry.name);
       if (entry.isDirectory()) visit(full);
       else if (entry.isFile()) result.push(relative(directory, full).split(sep).join("/"));
-      else throw new Error("Unexpected non-file asset entry: " + full);
+      else throw new Error("Unexpected non-file prosody asset: " + full);
     }
   };
   visit(directory);
   return result.sort();
 }
-
-const pagesFiles = inventory(pagesApp);
-const androidFiles = inventory(androidApp);
-assert.deepEqual(androidFiles, pagesFiles,
-  "Android must contain exactly the canonical Pages app asset set");
-for (const path of pagesFiles) {
-  const pagesBytes = readFileSync(resolve(pagesApp, path));
-  const androidBytes = readFileSync(resolve(androidApp, path));
-  assert.deepEqual(androidBytes, pagesBytes,
-    "Android asset differs from canonical Pages artifact: " + path);
+const canonicalFiles = inventory(pagesProsody);
+const androidFiles = inventory(androidProsody);
+assert.deepEqual(androidFiles, canonicalFiles,
+  "Android must contain exactly the canonical local prosody engine assets");
+for (const relativePath of canonicalFiles) {
+  assert.deepEqual(
+    readFileSync(resolve(androidProsody, relativePath)),
+    readFileSync(resolve(pagesProsody, relativePath)),
+    "Android prosody module differs from the reviewed Pages artifact: " + relativePath
+  );
 }
 
 for (const required of [
-  "index.html",
-  "features.html",
-  "app-core.js",
-  "api-gateway-config.js",
-  "service-worker.js",
-  "manifest.webmanifest",
-  "assets/adhan/beautiful-adhan.ogg",
-  "vendor/jspdf.umd.min.js",
-  "prosody/index.html",
-  "prosody/native-clock.html",
-  "prosody/anwar-prosody-engine.js",
-  "prosody/anwar-prosody-qafiya.js",
-  "prosody/anwar-prosody-ui.js",
-  "prosody/native-editor-bridge.html",
-  "prosody/native-editor-bridge.js",
-  "prosody/meters/index.js"
+  "native-editor-bridge.html",
+  "native-editor-bridge.js",
+  "anwar-poem-text.js",
+  "anwar-prosody-runtime-learning.js",
+  "anwar-prosody-qafiya.js",
+  "anwar-prosody-tashkeel-bridge.js",
+  "anwar-prosody-engine.js"
 ]) {
-  assert.ok(pagesFiles.includes(required), "canonical Pages application is missing required runtime asset: " + required);
+  assert.ok(canonicalFiles.includes(required),
+    "canonical prosody bundle is missing required module: " + required);
 }
+assert.ok(!existsSync(resolve(root, "android/app/src/main/assets/www/index.html")),
+  "the old PWA homepage must not be copied into Android assets");
+assert.match(workflow, /node scripts\/test-android-unified-web-shell\.mjs/);
+assert.match(workflow, /:app:syncAnwarWebAssets/);
+assert.match(pagesBuilder, /prosody\/index\.html/);
 
 console.log(
-  "PASS: Android WebView assets are byte-for-byte identical to the Cloudflare Pages application artifact (" +
-  pagesFiles.length + " files)."
+  "PASS: Android has a single native home/editor and embeds only the canonical offline prosody engine (" +
+  canonicalFiles.length + " files); the legacy PWA homepage is not packaged."
 );
