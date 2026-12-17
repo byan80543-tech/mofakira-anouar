@@ -56,6 +56,7 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var saveButton: View
     private lateinit var analyzeButton: View
     private lateinit var prosodyWebView: WebView
+    private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
 
     private var loading = true
@@ -91,12 +92,12 @@ class NativeWritingActivity : ComponentActivity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
-        val shell = LinearLayout(this).apply {
+        editorShell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setBackgroundColor(Color.WHITE)
         }
-        shell.addView(buildTopToolbar(), LinearLayout.LayoutParams(
+        editorShell.addView(buildTopToolbar(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(58)
         ))
 
@@ -158,7 +159,7 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
         scroll.addView(page)
-        shell.addView(scroll, LinearLayout.LayoutParams(
+        editorShell.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -169,17 +170,17 @@ class NativeWritingActivity : ComponentActivity() {
             visibility = View.GONE
             setPadding(dp(8), 0, dp(8), dp(2))
         }
-        shell.addView(statusText, LinearLayout.LayoutParams(
+        editorShell.addView(statusText, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
         ))
-        shell.addView(buildBottomDock(), LinearLayout.LayoutParams(
+        editorShell.addView(buildBottomDock(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(70)
         ).apply {
             leftMargin = dp(12)
             rightMargin = dp(12)
             bottomMargin = dp(6)
         })
-        root.addView(shell, FrameLayout.LayoutParams(
+        root.addView(editorShell, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
