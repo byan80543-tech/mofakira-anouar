@@ -14,7 +14,7 @@ const nativeAudio = read('android/app/src/main/java/com/anwar/mofakira/NativeAud
 const nativeArtwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
 const nativeRose = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
 const mediaService = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
-const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity is no longer registered');
@@ -65,14 +65,13 @@ assert.match(mediaService, /class NativeMediaService : MediaSessionService/);
 assert.match(mediaService, /persistPlaybackState\(\)/);
 assert.match(mediaService, /restorePlaybackState\(exoPlayer\)/);
 
-assert.match(legacy, /class LegacyWebActivity : Activity\(\)/);
-assert.match(legacy, /WebView/,
-  'the general compatibility WebView remains available for features not yet migrated');
-assert.match(manifest, /android:name="\.LegacyWebActivity"/,
-  'the migration does not remove the general legacy compatibility activity');
+assert.doesNotMatch(manifest, /LegacyWebActivity/,
+  'the full PWA home is no longer registered inside Android');
+assert.equal(exists(legacyActivityPath), false,
+  'the general legacy WebView activity source has been retired with the new native home');
 
 const audioAssetNames = fs.readdirSync(new URL('../android/app/src/main/assets/audio/', import.meta.url)).sort();
 assert.deepEqual(audioAssetNames, ['tulip-cutout.svg'],
   'the audio assets folder retains only the tulip bitmap container consumed by native Android');
 
-console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and original tulip/rose artwork retained. General LegacyWebActivity remains.');
+console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and original tulip/rose artwork retained. The legacy full-screen WebView route is retired.');
