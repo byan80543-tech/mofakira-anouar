@@ -55,23 +55,25 @@ assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 
-assert.match(home, /onClick = onOpenFullExperience/);
+assert.match(home, /onOpenFullExperience/);
 assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /title = "مساحة الكتابة"/);
-assert.match(home, /title = "ساعة العقارب العروضية"/);
-assert.match(home, /onClick = onOpenProsodyClock/);
+assert.match(home, /HomeServiceItem\("النسخة الكاملة"\)/);
+assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(home, /onOpenProsodyClock\(\)/);
+assert.match(home, /HomeSearchField/);
+assert.match(home, /HomeCategoryChip/);
+assert.match(home, /text = "\+ عمل جديد"/);
+assert.match(home, /NativeMemoTopBar/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeProsodyClockActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
-assert.match(home, /المحرر الكامل، تحليل الأبيات والقافية، والأدوات التعليمية/);
-assert.match(home, /title = "الدفتر المحلي"/);
-assert.match(home, /description = "أعمالك الشخصية المشفّرة"/);
-assert.match(home, /onClick = onOpenNotebook/);
+assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
+assert.match(home, /onOpenNotebook\(\)/);
 assert.match(writing, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/);
 assert.match(writing, /Text\("ساعة العقارب العروضية"\)/);
 assert.ok(
-  home.indexOf('title = "مساحة الكتابة"') < home.indexOf('text = "ميزان أنوار والمفكرة الكاملة"'),
-  "writing and prosody are the primary home entries; the full legacy experience remains one tap away"
+  home.indexOf('HomeServiceItem("ساعة العقارب العروضية")') < home.indexOf('HomeServiceItem("النسخة الكاملة")'),
+  "the native prosody clock remains available before the separate full legacy experience"
 );
 assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
 assert.ok(mainActivity.includes('onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }'));

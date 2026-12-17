@@ -88,8 +88,8 @@ test("الشاشة الأصلية تصل إلى الساعة مباشرة من �
   assert.doesNotMatch(main, /BuildConfig\.DEBUG/u);
   assert.match(main, /NativeHomeScreen/u);
   assert.match(main, /NativeProsodyClockActivity::class\.java/u);
-  assert.match(home, /title = "ساعة العقارب العروضية"/u);
-  assert.match(home, /onClick = onOpenProsodyClock/u);
+  assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/u);
+  assert.match(home, /onOpenProsodyClock\(\)/u);
   assert.match(writing, /NativeProsodyClockActivity::class\.java/u);
   assert.match(manifest, /android:name="\.NativeProsodyClockActivity"[\s\S]*?android:exported="false"/u);
 });
