@@ -17,6 +17,7 @@ const [rootGradle, appGradle, mainActivity, theme, home, manifest] = await Promi
 
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.plugin\.compose/);
 assert.match(appGradle, /buildFeatures\s*\{\s*compose\s*=\s*true\s*\}/);
+assert.match(appGradle, /buildConfig = true/);
 assert.match(appGradle, /compose-bom:2026\.06\.01/);
 assert.match(appGradle, /activity-compose:1\.13\.0/);
 assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v1"/);

@@ -7,6 +7,7 @@ android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     compileSdk = 36
     defaultConfig {
