@@ -15,8 +15,12 @@ assert.match(main, /AppUpdateManager\(this\)/,
   'the native home must keep the in-app updater active without a toolbar button');
 assert.match(main, /updateManager\?\.showUpdateDialog\(\)/,
   'the secure update flow must be reachable from the services menu');
-assert.match(home, /HomeServiceItem\("تحديث مفكرة أنوار"\)/,
-  'update access belongs inside the consolidated services menu');
+assert.match(home, /if \(showUpdateOption\)[\s\S]*?HomeServiceItem\("تحديث مفكرة أنوار"\)/,
+  'update access belongs inside the consolidated services menu for production only');
+assert.match(main, /showUpdateOption = updateManager\?\.isSupported == true/,
+  'debug preview packages must not advertise production updates');
+assert.match(updater, /val isSupported: Boolean/,
+  'the updater must expose its package support to the services menu');
 assert.doesNotMatch(home, /AndroidView|ic_update_native|onCreateUpdateButton/,
   'the old refresh control must not return to the home toolbar');
 assert.match(main, /updateManager\?\.onResume\(\)/,
