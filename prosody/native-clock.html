@@ -39,36 +39,69 @@
   <script>
     (() => {
       const root = document.querySelector("#prosody-clock-game");
-      const report = (message) => {
-        if (root) root.dataset.clockError = String(message || "JavaScript module error").slice(0, 500);
+      if (!root) return;
+
+      let unmountClock = null;
+      let mountInProgress = false;
+      root.dataset.clockScriptStarted = "true";
+
+      const report = (error) => {
+        const message = error instanceof Error
+          ? error.name + ": " + error.message
+          : String(error || "Unknown clock initialization error");
+        root.dataset.clockError = message.slice(0, 500);
+        root.dataset.clockState = "failed";
       };
-      window.addEventListener("error", (event) => report(event.message || event.error?.message));
-      window.addEventListener("unhandledrejection", (event) => report(event.reason?.message || event.reason));
-    })();
-  </script>
-  <script type="module">
-    import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1";
 
-    const clockRoot = document.querySelector("#prosody-clock-game");
-    let unmountClock = mountProsodyClock(clockRoot);
+      window.addEventListener("error", (event) => {
+        report(event.message || event.error);
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        report(event.reason);
+      });
 
-    if (!unmountClock) {
-      const message = document.createElement("p");
-      message.setAttribute("role", "alert");
-      message.textContent = "تعذر تشغيل الساعة العروضية؛ أعد فتح الصفحة للمحاولة.";
-      clockRoot.replaceChildren(message);
-    }
+      async function mountClock() {
+        if (mountInProgress || root.dataset.mounted === "true") return;
+        mountInProgress = true;
+        root.dataset.clockState = "loading";
+        delete root.dataset.clockError;
 
-    window.addEventListener("pagehide", () => {
-      unmountClock?.();
-      unmountClock = null;
-    });
+        try {
+          const clockModule = await import(
+            "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1"
+          );
+          if (typeof clockModule.mountProsodyClock !== "function") {
+            throw new Error("The canonical clock module does not export mountProsodyClock.");
+          }
 
-    window.addEventListener("pageshow", () => {
-      if (clockRoot.dataset.mounted !== "true") {
-        unmountClock = mountProsodyClock(clockRoot);
+          unmountClock = clockModule.mountProsodyClock(root);
+          if (typeof unmountClock !== "function" || root.dataset.mounted !== "true") {
+            throw new Error("The canonical clock module did not mount its dial.");
+          }
+          root.dataset.clockState = "mounted";
+        } catch (error) {
+          report(error);
+          const message = document.createElement("p");
+          message.setAttribute("role", "alert");
+          message.textContent = "تعذر تشغيل الساعة العروضية: " + root.dataset.clockError;
+          root.replaceChildren(message);
+        } finally {
+          mountInProgress = false;
+        }
       }
-    });
-  </script>
+
+      window.addEventListener("pagehide", () => {
+        unmountClock?.();
+        unmountClock = null;
+        root.dataset.clockState = "idle";
+      });
+
+      window.addEventListener("pageshow", () => {
+        if (root.dataset.mounted !== "true") void mountClock();
+      });
+
+      void mountClock();
+    })();
+  </script>t>
 </body>
 </html>
