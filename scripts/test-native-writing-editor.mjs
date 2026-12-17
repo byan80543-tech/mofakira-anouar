@@ -144,8 +144,11 @@ assert.match(activity, /private fun showNativeTextTool/);
 // Old full PWA/LegacyWebActivity route is removed. The protected local archive
 // remains reachable so existing private works are not discarded.
 assert.match(home, /onOpenNativeWriting/);
-assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة|ساعة العقارب العروضية|onOpenProsodyClock/);
-assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|NativeProsodyClockActivity|onOpenProsodyClock/);
+assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(home, /onOpenProsodyClock\(\)/);
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
+assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
 assert.match(main, /NativeHomeScreen/);
 assert.match(main, /onOpenNativeWriting = \{ open\(NativeWritingActivity::class\.java\) \}/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
