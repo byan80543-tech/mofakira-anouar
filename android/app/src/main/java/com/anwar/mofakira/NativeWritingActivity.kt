@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -7,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,8 @@ class NativeWritingActivity : ComponentActivity() {
     private val loadingState = mutableStateOf(true)
     private val savingState = mutableStateOf(false)
     private val analyzingState = mutableStateOf(false)
+    private val dirtyState = mutableStateOf(false)
+    private val storageAvailableState = mutableStateOf(true)
     private val saveMessageState = mutableStateOf("تُحفظ المسودة داخل هذا الجهاز بتشفير Android.")
     private val errorState = mutableStateOf<String?>(null)
     private val analysisState = mutableStateOf<NativeProsodyResult?>(null)
@@ -86,6 +90,11 @@ class NativeWritingActivity : ComponentActivity() {
         setContentView(root)
 
         prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                requestExit()
+            }
+        })
 
         composeView.setContent {
             AnwarNativeTheme {
@@ -95,6 +104,7 @@ class NativeWritingActivity : ComponentActivity() {
                     isLoading = loadingState.value,
                     isSaving = savingState.value,
                     isAnalyzing = analyzingState.value,
+                    canSave = storageAvailableState.value,
                     saveMessage = saveMessageState.value,
                     errorMessage = errorState.value,
                     analysis = analysisState.value,
@@ -108,7 +118,7 @@ class NativeWritingActivity : ComponentActivity() {
                     },
                     onSave = ::saveDraft,
                     onAnalyze = ::analyzeText,
-                    onBack = ::finish
+                    onBack = ::requestExit
                 )
             }
         }
@@ -118,6 +128,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun markChanged() {
         if (!loadingState.value) {
+            dirtyState.value = true
             saveMessageState.value = "هناك تغييرات لم تُحفظ بعد."
             errorState.value = null
         }
@@ -131,22 +142,29 @@ class NativeWritingActivity : ComponentActivity() {
                 result.onSuccess { draft ->
                     titleState.value = draft.title
                     textState.value = draft.text
+                    dirtyState.value = false
+                    storageAvailableState.value = true
                     saveMessageState.value = if (draft.updatedAt > 0L) {
                         "استُعيدت آخر مسودة محفوظة على هذا الجهاز."
                     } else {
                         "مساحة كتابة جديدة؛ لم تُنشأ مسودة محفوظة بعد."
                     }
                 }.onFailure {
+                    storageAvailableState.value = false
                     errorState.value = it.message ?: "تعذرت قراءة المسودة المشفرة."
-                    saveMessageState.value = "لم نغيّر بيانات المسودة السابقة."
+                    saveMessageState.value = "الحفظ متوقف حمايةً للمسودة السابقة؛ لم نغيّر بياناتها."
                 }
                 loadingState.value = false
             }
         }
     }
 
-    private fun saveDraft() {
+    private fun saveDraft(exitAfterSave: Boolean = false) {
         if (loadingState.value || savingState.value) return
+        if (!storageAvailableState.value) {
+            errorState.value = "الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح؛ لن نكتب فوقها."
+            return
+        }
         savingState.value = true
         errorState.value = null
         saveMessageState.value = "جارٍ حفظ المسودة المشفرة والتحقق منها…"
@@ -158,7 +176,9 @@ class NativeWritingActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { draft ->
                     titleState.value = draft.title
+                    dirtyState.value = false
                     saveMessageState.value = "حُفظت المسودة المشفرة وتحققنا من قراءتها."
+                    if (exitAfterSave) finish()
                 }.onFailure {
                     errorState.value = it.message ?: "تعذر حفظ المسودة."
                     saveMessageState.value = "توقف الحفظ حمايةً للمسودة السابقة."
@@ -166,6 +186,21 @@ class NativeWritingActivity : ComponentActivity() {
                 savingState.value = false
             }
         }
+    }
+
+    private fun requestExit() {
+        if (loadingState.value || savingState.value) return
+        if (!dirtyState.value) {
+            finish()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("تغييرات غير محفوظة")
+            .setMessage("توجد تغييرات في المسودة الحالية. كيف تريد المتابعة؟")
+            .setPositiveButton("حفظ والخروج") { _, _ -> saveDraft(exitAfterSave = true) }
+            .setNegativeButton("متابعة الكتابة", null)
+            .setNeutralButton("خروج دون حفظ") { _, _ -> finish() }
+            .show()
     }
 
     private fun analyzeText() {
@@ -205,6 +240,7 @@ private fun NativeWritingScreen(
     isLoading: Boolean,
     isSaving: Boolean,
     isAnalyzing: Boolean,
+    canSave: Boolean,
     saveMessage: String,
     errorMessage: String?,
     analysis: NativeProsodyResult?,
@@ -276,7 +312,7 @@ private fun NativeWritingScreen(
                 ) {
                     Button(
                         onClick = onSave,
-                        enabled = !isLoading && !isSaving,
+                        enabled = !isLoading && !isSaving && canSave,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AnwarPalette.Green)
