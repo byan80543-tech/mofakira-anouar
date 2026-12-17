@@ -95,6 +95,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var loading = true
     private var saving = false
     private var analyzing = false
+    private var analysisPinned = false
     private var dirty = false
     private var storageAvailable = true
     private var revision = 0
@@ -647,16 +648,13 @@ class NativeWritingActivity : ComponentActivity() {
             workType
         )
         val enabled = storageAvailable && !loading && !saving && !analyzing &&
-            context.canAnalyzeProsody
+            (context.canAnalyzeProsody || analysisPinned)
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
-        learnButton.contentDescription = if (enabled) {
-            "تحليل القصيدة في مكان الكتابة"
-        } else {
-            context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
-        }
-        if (!context.canAnalyzeProsody && ::analysisPanel.isInitialized) {
-            analysisPanel.visibility = View.GONE
+        learnButton.contentDescription = when {
+            analysisPinned -> "تعلم العروض — اضغط لإخفاء التحليل"
+            enabled -> "تحليل القصيدة في مكان الكتابة"
+            else -> context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
         }
     }
 
@@ -667,7 +665,6 @@ class NativeWritingActivity : ComponentActivity() {
             .setTitle("نوع العمل")
             .setSingleChoiceItems(labels, values.indexOf(workType).coerceAtLeast(0)) { dialog, which ->
                 workType = values[which]
-                analysisPanel.visibility = View.GONE
                 updateProsodyAvailability()
                 dialog.dismiss()
                 markChanged()
@@ -708,7 +705,14 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun analyzeText() {
-        if (loading || analyzing) return
+        if (analyzing) return
+        if (analysisPinned) {
+            analysisPinned = false
+            analysisPanel.visibility = View.GONE
+            learnButton.contentDescription = "تعلم العروض — إظهار التحليل"
+            return
+        }
+        if (loading) return
         val text = bodyInput.text?.toString().orEmpty()
         if (text.isBlank()) {
             Toast.makeText(this, "اكتب بيتاً أو قصيدة قبل الفحص.", Toast.LENGTH_SHORT).show()
@@ -722,10 +726,12 @@ class NativeWritingActivity : ComponentActivity() {
             return
         }
 
+        analysisPinned = true
         analyzing = true
         learnButton.isEnabled = false
         learnButton.alpha = 0.55f
         analysisPanel.visibility = View.VISIBLE
+        learnButton.contentDescription = "تعلم العروض — إخفاء التحليل"
         analysisHeading.text = "يجري تحليل القصيدة…"
         analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
         setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
@@ -1685,7 +1691,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "إخفاء نتيجة الفحص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
                 when (which) {
                     0 -> showToolCenter()
                     1 -> showWorkTypeMenu()
@@ -1694,9 +1700,8 @@ class NativeWritingActivity : ComponentActivity() {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    4 -> analysisPanel.visibility = View.GONE
-                    5 -> saveDraft(showConfirmation = true)
-                    6 -> requestExit()
+                    4 -> saveDraft(showConfirmation = true)
+                    5 -> requestExit()
                 }
             }
             .show()
