@@ -2,18 +2,23 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROSODY_METER_FOOT_TEMPLATES } from "../prosody/anwar-prosody-foot-vocalization.js";
-import { PROSODY_GAME_COMPONENTS } from "../prosody/anwar-prosody-game-atlas.js";
+import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "../prosody/anwar-prosody-game-atlas.js";
 
 /**
  * Exports only the clock's canonical educational data for the Android-native
  * renderer. No HTML, CSS, DOM code, timers, or browser runtime is bundled.
  */
 export function buildNativeProsodyClockCatalog() {
+  const metersByKey = new Map(PROSODY_METER_FOOT_TEMPLATES.map((meter) => [meter.key, meter]));
+
   return {
     schemaVersion: 1,
     intervalMs: 2000,
     stationCount: 12,
-    meters: PROSODY_METER_FOOT_TEMPLATES.map((meter, meterIndex) => ({
+    meters: ORIGINAL_PROSODY_METER_KEYS.map((key, meterIndex) => {
+      const meter = metersByKey.get(key);
+      if (!meter) throw new Error("Missing canonical meter data for " + key);
+      return ({
       key: meter.key,
       name: meter.name,
       form: meter.form,
@@ -26,8 +31,8 @@ export function buildNativeProsodyClockCatalog() {
         segmentation: foot.segmentation,
         pattern: foot.pattern,
         letters: [...foot.letters]
-      }))
-    })),
+      });
+    }),
     units: PROSODY_GAME_COMPONENTS.map((unit) => ({
       id: unit.id,
       title: unit.title,
