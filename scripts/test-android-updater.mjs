@@ -11,10 +11,14 @@ const gradle = read('android/app/build.gradle.kts');
 const providerPaths = read('android/app/src/main/res/xml/update_file_paths.xml');
 const releaseWorkflow = read('.github/workflows/android-release.yml');
 
-assert.match(main, /AppUpdateManager\(this, updateButton\)/,
-  'the native home must connect the in-app updater');
-assert.match(home, /AndroidView\([\s\S]*?R\.drawable\.ic_update_native/,
-  'the update affordance must be a native control in the single Android home');
+assert.match(main, /AppUpdateManager\(this\)/,
+  'the native home must keep the in-app updater active without a toolbar button');
+assert.match(main, /updateManager\?\.showUpdateDialog\(\)/,
+  'the secure update flow must be reachable from the services menu');
+assert.match(home, /HomeServiceItem\("تحديث مفكرة أنوار"\)/,
+  'update access belongs inside the consolidated services menu');
+assert.doesNotMatch(home, /AndroidView|ic_update_native|onCreateUpdateButton/,
+  'the old refresh control must not return to the home toolbar');
 assert.match(main, /updateManager\?\.onResume\(\)/,
   'the updater must resume when the native home returns to foreground');
 assert.match(main, /updateManager\?\.destroy\(\)/,
@@ -28,12 +32,14 @@ assert.match(updater, /activity\.packageName != PRODUCTION_PACKAGE/,
   'debug previews with changing package IDs must not attempt in-place production updates');
 assert.match(updater, /currentInstalledVersionCode\(\)/,
   'the updater must read the installed version from Android package metadata');
-assert.match(updater, /ValueAnimator\.ofFloat\(1f, 1\.075f\)/,
-  'a compatible available update must animate the native update indicator');
-assert.match(updater, /if \(updateAvailable && !destroyed\)/,
-  'the update indicator must pulse only while a compatible update is available');
-assert.match(updater, /stopUpdatePulse\(\)/,
-  'the pulse must stop when the update is ready or the activity is destroyed');
+assert.doesNotMatch(updater, /ImageButton|ValueAnimator|stopUpdatePulse|refreshButtonVisibility/,
+  'the updater must not depend on a toolbar button or a decorative pulse');
+assert.match(updater, /fun showUpdateDialog\(\)/,
+  'the authenticated updater must expose its install flow to the services menu');
+assert.match(updater, /pendingDialogRequest/,
+  'a user request made during an update check must be presented when the check completes');
+assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أنوار»/,
+  'download completion must direct the user to the services menu for installation');
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
 assert.match(updater, /MessageDigest\.getInstance\("SHA-256"\)/,
