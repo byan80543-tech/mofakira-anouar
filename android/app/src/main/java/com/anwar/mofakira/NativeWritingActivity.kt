@@ -52,9 +52,13 @@ class NativeWritingActivity : ComponentActivity() {
 
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
+    private lateinit var editorScroll: ScrollView
+    private lateinit var analysisPanel: LinearLayout
+    private lateinit var analysisHeading: TextView
+    private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
     private lateinit var saveButton: View
-    private lateinit var analyzeButton: View
+    private lateinit var learnButton: View
     private lateinit var prosodyWebView: WebView
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -69,6 +73,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
+    private var workType = "auto"
     private var lastSaveError: String? = null
 
     private val navy = Color.rgb(18, 56, 95)
@@ -101,7 +106,7 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(58)
         ))
 
-        val scroll = ScrollView(this).apply {
+        editorScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -158,8 +163,39 @@ class NativeWritingActivity : ComponentActivity() {
         page.addView(bodyInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
-        scroll.addView(page)
-        editorShell.addView(scroll, LinearLayout.LayoutParams(
+
+        analysisPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(13), dp(11), dp(13), dp(11))
+            background = outlinedBackground(Color.rgb(249, 250, 252), line, 14)
+            visibility = View.GONE
+        }
+        analysisHeading = TextView(this).apply {
+            text = "نتيجة ميزان أنوار"
+            setTextColor(navy)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        analysisDetails = TextView(this).apply {
+            setTextColor(ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setLineSpacing(dp(2).toFloat(), 1.15f)
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        analysisPanel.addView(analysisHeading)
+        analysisPanel.addView(analysisDetails, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(7) })
+        page.addView(analysisPanel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(12)
+            bottomMargin = dp(14)
+        })
+
+        editorScroll.addView(page)
+        editorShell.addView(editorScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -305,7 +341,10 @@ class NativeWritingActivity : ComponentActivity() {
         bodyInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (!loading) markChanged()
+                if (!loading) {
+                    markChanged()
+                    updateProsodyAvailability()
+                }
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
@@ -321,6 +360,7 @@ class NativeWritingActivity : ComponentActivity() {
                     fontSizeSp = draft.fontSizeSp
                     fontFamily = draft.fontFamily
                     paperStyle = draft.paperStyle
+                    workType = draft.workType
                     bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
                     bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
                     applyPaperStyle()
@@ -349,6 +389,7 @@ class NativeWritingActivity : ComponentActivity() {
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
                 saveButton.isEnabled = storageAvailable
+                updateProsodyAvailability()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
             }
@@ -471,11 +512,12 @@ class NativeWritingActivity : ComponentActivity() {
         val size = fontSizeSp
         val family = fontFamily
         val paper = paperStyle
+        val selectedWorkType = workType
         setStatus("جارٍ حفظ العمل على هذا الجهاز…")
 
         storageExecutor.execute {
             val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper)
+                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType)
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
