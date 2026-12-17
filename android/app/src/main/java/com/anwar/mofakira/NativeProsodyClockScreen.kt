@@ -151,12 +151,14 @@ private fun NativeProsodyClockContent(
     val currentTick = catalog.tick(currentIndex)
     val currentMeter = catalog.meters[currentTick.meterIndex]
     val currentFoot = currentMeter.feet[currentTick.footIndex]
-    val activeSlot = ((motionStep % catalog.stationCount) + catalog.stationCount) % catalog.stationCount
+    val activeSlot = NativeClockMotion.stationForStep(motionStep, catalog.stationCount)
     val visibleStations = remember(currentIndex, motionStep, autoJumpMeters) {
         catalog.window(currentIndex, activeSlot, autoJumpMeters)
     }
     val handRotation by animateFloatAsState(
-        targetValue = activeSlot * 30f,
+        // Keep an unwrapped angle. Modulo here makes 330° -> 0° animate
+        // backwards through almost a full revolution at the station boundary.
+        targetValue = NativeClockMotion.angleForStep(motionStep),
         animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
         label = "native-clock-hand"
     )
@@ -184,6 +186,10 @@ private fun NativeProsodyClockContent(
 
     fun flashJump(meterName: String) {
         toastMessage = "انتقال فجائي إلى: بحر " + meterName
+    }
+
+    fun alignHandToTop() {
+        motionStep = NativeClockMotion.alignToStation(motionStep, 0, catalog.stationCount)
     }
 
     fun advanceStep() {
@@ -219,7 +225,7 @@ private fun NativeProsodyClockContent(
         } else {
             currentIndex -= 1
         }
-        motionStep = (motionStep + catalog.stationCount - 1) % catalog.stationCount
+        motionStep -= 1
         persist()
         pulseSpecimen()
     }
@@ -227,7 +233,7 @@ private fun NativeProsodyClockContent(
     fun jumpToNextMeter() {
         val nextMeter = catalog.meters[(currentTick.meterIndex + 1) % catalog.meters.size]
         currentIndex = catalog.ranges.getValue(nextMeter.key).start
-        motionStep = 0
+        alignHandToTop()
         persist()
         flashJump(nextMeter.name)
         pulseSpecimen()
@@ -236,7 +242,7 @@ private fun NativeProsodyClockContent(
     fun changeMeter(meterKey: String) {
         val range = catalog.ranges[meterKey] ?: return
         currentIndex = range.start
-        motionStep = 0
+        alignHandToTop()
         persist()
         flashJump(catalog.meters[range.meterIndex].name)
         pulseSpecimen()
@@ -244,11 +250,11 @@ private fun NativeProsodyClockContent(
 
     fun selectStation(stationIndex: Int) {
         if (stationIndex !in 0 until catalog.stationCount) return
-        val offset = (stationIndex - activeSlot + catalog.stationCount) % catalog.stationCount
+        val offset = NativeClockMotion.shortestDelta(activeSlot, stationIndex, catalog.stationCount)
         val range = catalog.ranges.getValue(currentTick.meterKey)
         val rangeLength = range.end - range.start + 1
         currentIndex = if (autoJumpMeters) {
-            (currentIndex + offset) % catalog.sequence.size
+            catalog.normalize(currentIndex + offset)
         } else {
             range.start + (((currentIndex - range.start + offset) % rangeLength) + rangeLength) % rangeLength
         }
@@ -259,7 +265,7 @@ private fun NativeProsodyClockContent(
 
     fun resetClock() {
         currentIndex = catalog.ranges.getValue(catalog.meters.first().key).start
-        motionStep = 0
+        alignHandToTop()
         persist()
         pulseSpecimen()
     }
