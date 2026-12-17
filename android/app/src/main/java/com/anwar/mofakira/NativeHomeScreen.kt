@@ -53,7 +53,7 @@ fun NativeHomeScreen(
                 NativeWelcomeHeader()
 
                 Card(
-                    onClick = onOpenFullExperience,
+                    onClick = onOpenNotebook,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = AnwarPalette.Green),
@@ -77,8 +77,8 @@ fun NativeHomeScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة",
-                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.86f),
+                                text = "القصائد والنصوص والأفكار في مساحة كتابة Android الأصلية",
+                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -136,25 +136,47 @@ fun NativeHomeScreen(
                         onClick = onOpenPdfLibrary
                     )
                     NativeServiceCard(
-                        title = "الدفتر المحلي المستقل",
-                        description = "أعمال منفصلة مشفرة على الجهاز",
+                        title = "ميزان أنوار",
+                        description = "محرر شعري وتحليل الوزن والقافية",
                         modifier = Modifier.weight(1f),
-                        onClick = onOpenNotebook
+                        onClick = onOpenNativeWriting
                     )
                 }
 
-                NativeServiceCard(
-                    title = "محرر أنوار لأندرويد",
-                    description = "مسودة مشفرة وتحليل من محرك ميزان أنوار الموحّد",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onOpenNativeWriting
+                Text(
+                    text = "مسار التوافق",
+                    color = AnwarPalette.Navy,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
 
-                Text(
-                    text = "تظل المفكرة الكاملة متاحة بالمحرر الموحد، وتُبنى مساحة Android الأصلية تدريجيًا على محرك العروض نفسه.",
-                    color = AnwarPalette.Muted,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Card(
+                    onClick = onOpenFullExperience,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "التجربة الكاملة المضمّنة",
+                            color = AnwarPalette.Navy,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "للوصول إلى الأدوات والوظائف التي لم تنتقل بعد إلى شاشات Android الأصلية.",
+                            color = AnwarPalette.Muted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(4.dp))
             }
         }
@@ -175,7 +197,7 @@ private fun NativeWelcomeHeader() {
             shape = RoundedCornerShape(50)
         ) {
             Text(
-                text = "معاينة أندرويد الأصلية",
+                text = "تطبيق Android الأصلي",
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 color = AnwarPalette.Gold,
                 fontSize = 12.sp,
@@ -189,7 +211,7 @@ private fun NativeWelcomeHeader() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "مساحة عربية للكتابة والمعرفة والخدمات المحلية، بتجربة مصممة لأندرويد.",
+            text = "مساحة عربية للكتابة والمعرفة والخدمات المحلية، بواجهات Android أصلية.",
             color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
             style = MaterialTheme.typography.bodyMedium
         )
