@@ -924,7 +924,7 @@ internal class NativeProsodyDialView(
         val stationSummary = displayedStations.mapIndexed { index, station ->
             "المحطة " + arabicNumber(index + 1) + ": " + station.letter + " " + station.symbol
         }.joinToString("؛ ")
-        return "المحطة النشطة " + arabicNumber(slot + 1) + ". الحرف " + tick.letter +
+        return "ساعة العروض. المحطة النشطة " + arabicNumber(slot + 1) + ". الحرف " + tick.letter +
             " " + tick.state + " ورمزه " + tick.symbol + ". " + stationSummary +
             ". اضغط المركز للتقدم واسحب القرص لاختيار المحطة."
     }
