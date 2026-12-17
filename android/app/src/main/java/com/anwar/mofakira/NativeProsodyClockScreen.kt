@@ -27,7 +27,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -566,7 +565,6 @@ internal class NativeProsodyDialView(
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val symbolFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val symbolRect = android.graphics.RectF()
-    private val stationRect = android.graphics.RectF()
 
     private var rimShader: Shader? = null
     private var faceShader: Shader? = null
@@ -877,6 +875,7 @@ internal class NativeProsodyDialView(
                 isPressed = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 if (region == TOUCH_CENTER) {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     performClick()
                 } else if (region == TOUCH_RING) {
                     val slot = if (dragMoved) {
