@@ -903,45 +903,11 @@ private fun ClockControlButton(
 }
 
 @Composable
-private fun ClockDropdown(
+private fun <T> ClockDropdown(
     label: String,
     selectedLabel: String,
-    options: List<Pair<String, String>>,
-    onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().height(39.dp),
-            shape = CircleShape,
-            contentPadding = ButtonDefaults.ContentPadding,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = NativeClockColors.muted),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF40574E))
-        ) {
-            Text(label + ": " + selectedLabel + " ▾", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (value, title) ->
-                DropdownMenuItem(
-                    text = { Text(title) },
-                    onClick = {
-                        expanded = false
-                        onSelect(value)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClockDropdown(
-    label: String,
-    selectedLabel: String,
-    options: List<Pair<Int, String>>,
-    onSelect: (Int) -> Unit,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
