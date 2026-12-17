@@ -39,6 +39,7 @@ fun NativeHomeScreen(
     onOpenPdfLibrary: () -> Unit,
     onOpenAnouarX: () -> Unit,
     onOpenNativeWriting: () -> Unit,
+    onOpenProsodyClock: () -> Unit,
     onOpenFullExperience: () -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -149,6 +150,13 @@ fun NativeHomeScreen(
                     description = "محرر شعري وتحليل الوزن والقافية بالمحرك المشترك",
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onOpenNativeWriting
+                )
+
+                NativeServiceCard(
+                    title = "ساعة العقارب العروضية",
+                    description = "قرص أصلي تفاعلي لتتبّع المتحرك والساكن في البحور الستة عشر",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenProsodyClock
                 )
 
                 Text(
