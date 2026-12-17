@@ -69,9 +69,14 @@ assert.match(bridge, /لا يُحكم على القافية من شطر مفرد
 assert.doesNotMatch(bridge, /fetch\s*\(/,
   "the native bridge itself must not send poem text to a network endpoint");
 
-assert.match(home, /title = "محرر أنوار لأندرويد"/);
+assert.match(home, /title = "مساحة الكتابة"/);
+assert.match(home, /title = "ساعة العقارب العروضية"/);
 assert.match(home, /onClick = onOpenNativeWriting/);
+assert.match(home, /onClick = onOpenProsodyClock/);
+assert.match(activity, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/);
+assert.match(activity, /Text\("ساعة العقارب العروضية"\)/);
 assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
+assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.match(main, /if\s*\(!BuildConfig\.DEBUG\)/);
 assert.match(main, /LegacyWebActivity::class\.java/);

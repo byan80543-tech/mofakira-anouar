@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09264d">
+  <title>ساعة العقارب العروضية | مفكرة أنوار</title>
+  <style>
+    :root{color-scheme:light;background:#f7f3ea}
+    *{box-sizing:border-box}
+    html,body{min-height:100%;margin:0;background:#f7f3ea;color:#23303a;font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif}
+    .page-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid #e0d8c8;background:rgba(247,243,234,.96);backdrop-filter:blur(12px)}
+    .page-heading{display:grid;gap:2px;min-width:0}
+    .page-heading strong{color:#09264d;font-size:1rem;font-weight:850}
+    .page-heading small{color:#657078;font-size:.72rem}
+    .back-link{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:38px;padding:7px 12px;border:1px solid #c9a96a;border-radius:999px;background:#fff;color:#09264d;text-decoration:none;font-size:.75rem;font-weight:800;white-space:nowrap}
+    main{width:min(1120px,100%);margin:0 auto;padding:14px 10px calc(22px + env(safe-area-inset-bottom))}
+    #prosody-clock-game{width:100%;min-width:0}
+    @media(max-width:420px){
+      .page-header{min-height:58px;padding-inline:10px}
+      .page-heading strong{font-size:.9rem}
+      .page-heading small{font-size:.66rem}
+      .back-link{min-height:35px;padding:6px 9px;font-size:.68rem}
+      main{padding-inline:5px}
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="page-heading">
+      <strong>ساعة العقارب العروضية</strong>
+      <small>ميزان أنوار · البحور الستة عشر</small>
+    </div>
+    <a class="back-link" href="./index.html">العودة إلى ميزان أنوار</a>
+  </header>
+  <main>
+    <section id="prosody-clock-game" aria-label="ساعة أنوار العروضية"></section>
+  </main>
+  <script>
+    (() => {
+      const root = document.querySelector("#prosody-clock-game");
+      if (!root) return;
+
+      let unmountClock = null;
+      let mountInProgress = false;
+      root.dataset.clockScriptStarted = "true";
+
+      const report = (error) => {
+        const message = error instanceof Error
+          ? error.name + ": " + error.message
+          : String(error || "Unknown clock initialization error");
+        root.dataset.clockError = message.slice(0, 500);
+        root.dataset.clockState = "failed";
+      };
+
+      window.addEventListener("error", (event) => {
+        report(event.message || event.error);
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        report(event.reason);
+      });
+
+      async function mountClock() {
+        if (mountInProgress || root.dataset.mounted === "true") return;
+        mountInProgress = true;
+        root.dataset.clockState = "loading";
+        delete root.dataset.clockError;
+
+        try {
+          const clockModule = await import(
+            "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1"
+          );
+          if (typeof clockModule.mountProsodyClock !== "function") {
+            throw new Error("The canonical clock module does not export mountProsodyClock.");
+          }
+
+          unmountClock = clockModule.mountProsodyClock(root);
+          if (typeof unmountClock !== "function" || root.dataset.mounted !== "true") {
+            throw new Error("The canonical clock module did not mount its dial.");
+          }
+          root.dataset.clockState = "mounted";
+        } catch (error) {
+          report(error);
+          const message = document.createElement("p");
+          message.setAttribute("role", "alert");
+          message.textContent = "تعذر تشغيل الساعة العروضية: " + root.dataset.clockError;
+          root.replaceChildren(message);
+        } finally {
+          mountInProgress = false;
+        }
+      }
+
+      window.addEventListener("pagehide", () => {
+        unmountClock?.();
+        unmountClock = null;
+        root.dataset.clockState = "idle";
+      });
+
+      window.addEventListener("pageshow", () => {
+        if (root.dataset.mounted !== "true") void mountClock();
+      });
+
+      void mountClock();
+    })();
+  </script>
+</body>
+</html>

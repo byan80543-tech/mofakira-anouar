@@ -106,6 +106,7 @@ for (const required of [
   "assets/adhan/beautiful-adhan.ogg",
   "vendor/jspdf.umd.min.js",
   "prosody/index.html",
+  "prosody/native-clock.html",
   "prosody/anwar-prosody-engine.js",
   "prosody/anwar-prosody-qafiya.js",
   "prosody/anwar-prosody-ui.js",

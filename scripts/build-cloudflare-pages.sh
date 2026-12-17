@@ -48,7 +48,7 @@ while IFS= read -r -d '' file; do
         assets/tasbih-mosque-emblem.svg|assets/tasbih-tulip-garden.avif|assets/tulip-cutout.svg|\
         assets/adhan/beautiful-adhan.ogg|\
         vendor/jspdf.umd.min.js|vendor/praytime.js|vendor/JSPDF-LICENSE.txt|vendor/PRAYTIME-LICENSE.txt|\
-        prosody/index.html|prosody/native-editor-bridge.html|prosody/native-editor-bridge.js|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
+        prosody/index.html|prosody/native-clock.html|prosody/native-editor-bridge.html|prosody/native-editor-bridge.js|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
         prosody/anwar-meter-grammar.js|prosody/anwar-poem-input.js|prosody/anwar-poem-layout.js|\
         prosody/anwar-poem-text.js|prosody/anwar-prosody-change-challenge.js|prosody/anwar-prosody-clock.js|\
         prosody/anwar-prosody-engine.js|prosody/anwar-prosody-evidence.js|\

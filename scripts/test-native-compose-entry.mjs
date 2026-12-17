@@ -6,12 +6,13 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [rootGradle, appGradle, mainActivity, theme, home, manifest, debugStrings] = await Promise.all([
+const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debugStrings] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/debug/res/values/strings.xml")
 ]);
@@ -39,6 +40,7 @@ for (const screen of [
   "NativeTasbihActivity",
   "NativeAdhkarActivity",
   "NativePdfLibraryActivity",
+  "NativeProsodyClockActivity",
   "LegacyWebActivity"
 ]) {
   assert.ok(mainActivity.includes(screen), `Missing entry route: ${screen}`);
@@ -53,21 +55,27 @@ assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - مع
 
 assert.match(home, /onClick = onOpenFullExperience/);
 assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /title = "محرر أنوار لأندرويد"/);
+assert.match(home, /title = "مساحة الكتابة"/);
+assert.match(home, /title = "ساعة العقارب العروضية"/);
+assert.match(home, /onClick = onOpenProsodyClock/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
+assert.ok(manifest.includes('android:name=".NativeProsodyClockActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
-assert.match(home, /المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة/);
-assert.match(home, /title = "الدفتر المحلي المستقل"/);
-assert.match(home, /description = "أعمال منفصلة مشفرة على الجهاز"/);
+assert.match(home, /المحرر الكامل، تحليل الأبيات والقافية، والأدوات التعليمية/);
+assert.match(home, /title = "الدفتر المحلي"/);
+assert.match(home, /description = "أعمالك الشخصية المشفّرة"/);
 assert.match(home, /onClick = onOpenNotebook/);
+assert.match(writing, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/);
+assert.match(writing, /Text\("ساعة العقارب العروضية"\)/);
 assert.ok(
-  home.indexOf('text = "مفكرة أنوار"') < home.indexOf('title = "الدفتر المحلي المستقل"'),
-  "the canonical full editor is the primary entry and the separate local notebook is secondary"
+  home.indexOf('title = "مساحة الكتابة"') < home.indexOf('text = "ميزان أنوار والمفكرة الكاملة"'),
+  "writing and prosody are the primary home entries; the full legacy experience remains one tap away"
 );
 assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
+assert.ok(mainActivity.includes('onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }'));
 assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
 assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(appGradle, /syncAnwarWebAssets/);
 
-console.log("PASS: native Compose preview is isolated, RTL-aware, and preserves the complete legacy experience.");
+console.log("PASS: native Compose home prioritizes writing and the canonical prosody clock while preserving legacy and service routes.");

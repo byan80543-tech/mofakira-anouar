@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
                     onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenFullExperience = { open(LegacyWebActivity::class.java) }
                 )
             }
