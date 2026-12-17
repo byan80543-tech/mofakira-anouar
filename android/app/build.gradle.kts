@@ -116,5 +116,6 @@ android.sourceSets.getByName("main").assets.srcDir(
 )
 
 tasks.named("preBuild").configure {
-    dependsOn(syncAnwarWebAssets, exportNativeProsodyClockCatalog)
+    dependsOn(syncAnwarWebAssets)
+    dependsOn(exportNativeProsodyClockCatalog)
 }
