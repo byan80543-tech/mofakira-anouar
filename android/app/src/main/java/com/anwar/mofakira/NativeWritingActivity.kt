@@ -17,11 +17,16 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.Html
 import android.text.InputFilter
 import android.text.InputType
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.StyleSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.SuperscriptSpan
+import android.text.style.SubscriptSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -29,15 +34,29 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.PathParser
 import java.util.concurrent.Executors
+import java.util.Locale
+import java.util.Date
+import java.util.UUID
+import java.text.SimpleDateFormat
+import java.security.MessageDigest
+import java.net.URLEncoder
+import java.net.URLDecoder
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
 import kotlin.math.min
 
 /**
@@ -75,6 +94,8 @@ class NativeWritingActivity : ComponentActivity() {
     private var paperStyle = "plain"
     private var workType = "auto"
     private var lastSaveError: String? = null
+    private var toolSelectionStart = 0
+    private var toolSelectionEnd = 0
 
     private val navy = Color.rgb(18, 56, 95)
     private val blue = Color.rgb(49, 91, 155)
@@ -1010,6 +1031,16 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
+        val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
+        if (!canonicalPaths.isNullOrEmpty()) {
+            canonicalPaths.forEach { pathData ->
+                runCatching { PathParser.createPathFromPathData(pathData) }
+                    .getOrNull()
+                    ?.let { canvas.drawPath(it, paint) }
+            }
+            canvas.restore()
+            return
+        }
         val path = Path()
         when (glyph) {
             "back" -> {
