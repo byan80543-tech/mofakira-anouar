@@ -96,6 +96,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var saving = false
     private var analyzing = false
     private var analysisPinned = false
+    private var openToolCenterAfterLoad = false
     private var dirty = false
     private var storageAvailable = true
     private var revision = 0
@@ -125,6 +126,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openToolCenterAfterLoad = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -442,6 +444,12 @@ class NativeWritingActivity : ComponentActivity() {
                 updateProsodyAvailability()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
+                if (storageAvailable && openToolCenterAfterLoad) {
+                    openToolCenterAfterLoad = false
+                    bodyInput.post {
+                        if (!isFinishing && !isDestroyed) showToolCenter()
+                    }
+                }
             }
         }
     }
@@ -2179,6 +2187,10 @@ class NativeWritingActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving) saveDraft()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
     }
 
     override fun onDestroy() {

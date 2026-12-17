@@ -72,7 +72,8 @@ fun NativeHomeScreen(
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
-    onOpenNativeWriting: () -> Unit
+    onOpenNativeWriting: () -> Unit,
+    onOpenWritingTools: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
@@ -99,6 +100,7 @@ fun NativeHomeScreen(
                 onOpenArchive = onOpenPdfLibrary,
                 onOpenQuran = onOpenAudio,
                 onOpenLessons = onOpenLessons,
+                onOpenWritingTools = onOpenWritingTools,
                 onOpenUpdates = onOpenUpdates,
                 showUpdateOption = showUpdateOption,
                 onOpenPrayer = onOpenPrayer,
@@ -213,6 +215,7 @@ private fun NativeMemoTopBar(
     onOpenArchive: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenLessons: () -> Unit,
+    onOpenWritingTools: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenPrayer: () -> Unit,
@@ -265,6 +268,7 @@ private fun NativeMemoTopBar(
                             expanded = servicesExpanded,
                             onDismissRequest = onDismissServices
                         ) {
+                            HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
                             HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
                             HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
                             HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
