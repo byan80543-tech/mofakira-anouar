@@ -163,7 +163,7 @@ internal class NativeProsodyRuntime(context: Context) {
     private fun invoke(
         target: Any,
         methodName: String,
-        parameterTypes: Array<Class<*>>,
+        parameterTypes: Array<out Class<*>>,
         vararg args: Any
     ): Any? = target.javaClass.getMethod(methodName, *parameterTypes).invoke(target, *args)
 
