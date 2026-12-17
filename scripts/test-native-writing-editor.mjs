@@ -78,8 +78,11 @@ assert.match(activity, /Text\("ساعة العقارب العروضية"\)/);
 assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
 assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
-assert.match(main, /if\s*\(!BuildConfig\.DEBUG\)/);
-assert.match(main, /LegacyWebActivity::class\.java/);
+assert.match(main, /NativeHomeScreen/,
+  "the production app enters through its native Compose home");
+assert.match(main, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
+  "the full PWA remains a separate destination, not the native clock renderer");
+assert.doesNotMatch(main, /BuildConfig\.DEBUG/);
 
 assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(gradle, /syncAnwarWebAssets/);
