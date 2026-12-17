@@ -297,7 +297,7 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(12), 0, dp(12), 0)
-            background = rounded(AnwarAndroidPalette.PrimaryContainer, 18)
+            background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 18)
             contentDescription = "ميزان الشعر"
             isClickable = true
             isFocusable = true
