@@ -289,7 +289,7 @@ private fun NativeWritingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("عنوان العمل") },
-                    enabled = !isLoading
+                    enabled = !isLoading && !isSaving && !isAnalyzing
                 )
 
                 OutlinedTextField(
@@ -304,7 +304,7 @@ private fun NativeWritingScreen(
                     },
                     minLines = 7,
                     maxLines = 12,
-                    enabled = !isLoading
+                    enabled = !isLoading && !isSaving && !isAnalyzing
                 )
 
                 Row(
