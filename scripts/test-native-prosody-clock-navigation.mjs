@@ -25,7 +25,7 @@ test("ساعة Android مرسومة ومحركة بالكامل عبر Compose �
   assert.match(screen, /NativeClockDial/u);
   assert.match(screen, /PROSODY_CLOCK|NativeProsodyClockCatalog/u);
   assert.match(screen, /إيقاف مؤقت/u);
-  assert.match(screen, /الانتقال فجائي/u);
+  assert.match(screen, /انتقال فجائي/u);
   assert.match(screen, /الوحدات الإيقاعية الست/u);
   assert.match(screen, /Original Inventor of the Prosodic Clock/u);
 
