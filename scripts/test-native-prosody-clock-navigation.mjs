@@ -46,7 +46,7 @@ test("سجل الساعة المرفق Android بيانات محايدة ولا 
 
   assert.match(exporter, /buildNativeProsodyClockCatalog/u);
   assert.match(exporter, /schemaVersion: 1/u);
-  assert.match(exporter, /PROSODY_CLOCK_METERS/u);
+  assert.match(exporter, /PROSODY_METER_FOOT_TEMPLATES/u);
   assert.match(exporter, /PROSODY_GAME_COMPONENTS/u);
   assert.doesNotMatch(exporter, /document\.|window\.|WebView|native-clock\.html|CLOCK_STYLES/u);
   assert.match(catalogTest, /ORIGINAL_PROSODY_METER_KEYS/u);
