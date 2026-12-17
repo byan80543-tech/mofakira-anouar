@@ -4,7 +4,7 @@ import {
   getProsodyMeterFootTemplate,
   splitProsodyFootLetters
 } from "./anwar-prosody-foot-vocalization.js?v=20261215-basit-default-cadence-1";
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip";
 
 const part = (glyph, symbol) => Object.freeze({ glyph, symbol });
 
