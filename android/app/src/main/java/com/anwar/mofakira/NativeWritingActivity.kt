@@ -53,7 +53,7 @@ class NativeWritingActivity : ComponentActivity() {
     private val analyzingState = mutableStateOf(false)
     private val dirtyState = mutableStateOf(false)
     private val storageAvailableState = mutableStateOf(true)
-    private val saveMessageState = mutableStateOf("تُحفظ المسودة داخل هذا الجهاز بتشفير Android.")
+    private val saveMessageState = mutableStateOf("اضغط «حفظ مشفّر» لتثبيت المسودة على هذا الجهاز.")
     private val errorState = mutableStateOf<String?>(null)
     private val analysisState = mutableStateOf<NativeProsodyResult?>(null)
     private val storageExecutor = Executors.newSingleThreadExecutor()
