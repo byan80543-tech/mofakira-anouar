@@ -128,6 +128,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun markChanged() {
         if (!loadingState.value) {
+            analysisState.value = null
             dirtyState.value = true
             saveMessageState.value = "هناك تغييرات لم تُحفظ بعد."
             errorState.value = null
@@ -214,8 +215,8 @@ class NativeWritingActivity : ComponentActivity() {
         analysisState.value = null
         prosodyRuntime.analyze(textState.value) { result ->
             if (isFinishing || isDestroyed) return@analyze
-            analysisState.value = result
             analyzingState.value = false
+            analysisState.value = result.takeIf { it.success }
             if (!result.success) {
                 errorState.value = result.error ?: "تعذر إكمال التحليل."
             }
@@ -312,7 +313,7 @@ private fun NativeWritingScreen(
                 ) {
                     Button(
                         onClick = onSave,
-                        enabled = !isLoading && !isSaving && canSave,
+                        enabled = !isLoading && !isSaving && !isAnalyzing && canSave,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AnwarPalette.Green)
@@ -321,7 +322,7 @@ private fun NativeWritingScreen(
                     }
                     OutlinedButton(
                         onClick = onAnalyze,
-                        enabled = !isLoading && !isAnalyzing,
+                        enabled = !isLoading && !isAnalyzing && !isSaving,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp)
                     ) {
