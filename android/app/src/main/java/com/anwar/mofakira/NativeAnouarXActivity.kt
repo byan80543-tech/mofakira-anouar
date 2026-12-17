@@ -56,6 +56,8 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+private const val ANOUARX_READER_PREFERENCES = "anouarx_reader"
+
 /**
  * Native Android AnouarX library and reader. Encrypted document bytes and the
  * AndroidKeyStore-backed catalogue retain their existing portable formats.
