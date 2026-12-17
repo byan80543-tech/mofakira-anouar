@@ -17,7 +17,8 @@ internal data class NativeWritingDraft(
     val formats: List<NativeWritingFormatSpan> = emptyList(),
     val fontSizeSp: Int = 22,
     val fontFamily: String = "serif",
-    val paperStyle: String = "plain"
+    val paperStyle: String = "plain",
+    val workType: String = "auto"
 )
 
 internal object NativeWritingStore {
@@ -53,11 +54,13 @@ internal object NativeWritingStore {
         val fontSizeSp = document.optInt("fontSizeSp", 22)
         val fontFamily = document.optString("fontFamily", "serif")
         val paperStyle = document.optString("paperStyle", "plain")
+        val workType = document.optString("workType", "auto")
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
-            paperStyle in setOf("plain", "cream", "ruled", "framed")
+            paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
-        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle)
+        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType)
     }
 
     fun save(
@@ -67,7 +70,8 @@ internal object NativeWritingStore {
         formats: List<NativeWritingFormatSpan> = emptyList(),
         fontSizeSp: Int = 22,
         fontFamily: String = "serif",
-        paperStyle: String = "plain"
+        paperStyle: String = "plain",
+        workType: String = "auto"
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -79,7 +83,8 @@ internal object NativeWritingStore {
         validateFormats(formats, text.length)
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
-            paperStyle in setOf("plain", "cream", "ruled", "framed")
+            paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة." }
 
         // Refuse to replace an unreadable or unsupported prior envelope.
@@ -92,7 +97,8 @@ internal object NativeWritingStore {
             formats.distinct(),
             fontSizeSp,
             fontFamily,
-            paperStyle
+            paperStyle,
+            workType
         )
         val encodedFormats = JSONArray().apply {
             draft.formats.forEach { span ->
@@ -114,6 +120,7 @@ internal object NativeWritingStore {
             .put("fontSizeSp", draft.fontSizeSp)
             .put("fontFamily", draft.fontFamily)
             .put("paperStyle", draft.paperStyle)
+            .put("workType", draft.workType)
             .toString()
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
@@ -126,7 +133,8 @@ internal object NativeWritingStore {
             verified.formats == draft.formats &&
             verified.fontSizeSp == draft.fontSizeSp &&
             verified.fontFamily == draft.fontFamily &&
-            verified.paperStyle == draft.paperStyle
+            verified.paperStyle == draft.paperStyle &&
+            verified.workType == draft.workType
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
     }
