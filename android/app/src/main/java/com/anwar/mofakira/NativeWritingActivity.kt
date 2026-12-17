@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -118,6 +119,7 @@ class NativeWritingActivity : ComponentActivity() {
                     },
                     onSave = { saveDraft() },
                     onAnalyze = ::analyzeText,
+                    onOpenProsodyClock = { startActivity(Intent(this, NativeProsodyClockActivity::class.java)) },
                     onBack = ::requestExit
                 )
             }
@@ -249,6 +251,7 @@ private fun NativeWritingScreen(
     onTextChange: (String) -> Unit,
     onSave: () -> Unit,
     onAnalyze: () -> Unit,
+    onOpenProsodyClock: () -> Unit,
     onBack: () -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -328,6 +331,15 @@ private fun NativeWritingScreen(
                     ) {
                         Text(if (isAnalyzing) "جارٍ التحليل…" else "فحص الوزن والقافية")
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenProsodyClock,
+                    enabled = !isLoading && !isSaving && !isAnalyzing,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("ساعة العقارب العروضية")
                 }
 
                 Text(
