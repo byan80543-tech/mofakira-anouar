@@ -5,20 +5,20 @@ import { PROSODY_METER_FOOT_TEMPLATES } from "../prosody/anwar-prosody-foot-voca
 import { ORIGINAL_PROSODY_METER_KEYS, PROSODY_GAME_COMPONENTS } from "../prosody/anwar-prosody-game-atlas.js";
 
 /**
- * Exports only the clock's canonical educational data for the Android-native
- * renderer. No HTML, CSS, DOM code, timers, or browser runtime is bundled.
+ * Exports only the canonical data required by the Android-native renderer.
+ * It does not import or bundle the web clock renderer, HTML, CSS, or DOM code.
  */
 export function buildNativeProsodyClockCatalog() {
-  const metersByKey = new Map(PROSODY_METER_FOOT_TEMPLATES.map((meter) => [meter.key, meter]));
+  const metersByKey = new Map(
+    PROSODY_METER_FOOT_TEMPLATES.map((meter) => [meter.key, meter])
+  );
+  const meters = ORIGINAL_PROSODY_METER_KEYS.map((key, meterIndex) => {
+    const meter = metersByKey.get(key);
+    if (!meter) {
+      throw new Error("Missing canonical meter data for " + key);
+    }
 
-  return {
-    schemaVersion: 1,
-    intervalMs: 2000,
-    stationCount: 12,
-    meters: ORIGINAL_PROSODY_METER_KEYS.map((key, meterIndex) => {
-      const meter = metersByKey.get(key);
-      if (!meter) throw new Error("Missing canonical meter data for " + key);
-      return ({
+    return {
       key: meter.key,
       name: meter.name,
       form: meter.form,
@@ -31,8 +31,15 @@ export function buildNativeProsodyClockCatalog() {
         segmentation: foot.segmentation,
         pattern: foot.pattern,
         letters: [...foot.letters]
-      });
-    }),
+      }))
+    };
+  });
+
+  return {
+    schemaVersion: 1,
+    intervalMs: 2000,
+    stationCount: 12,
+    meters,
     units: PROSODY_GAME_COMPONENTS.map((unit) => ({
       id: unit.id,
       title: unit.title,
