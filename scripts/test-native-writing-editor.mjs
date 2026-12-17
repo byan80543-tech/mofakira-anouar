@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [activity, runtime, store, bridgeHtml, bridge, home, main, manifest, gradle, workflow, parity] =
+const [activity, classifier, runtime, store, bridgeHtml, bridge, home, main, manifest, gradle, workflow, parity] =
   await Promise.all([
     read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt"),
@@ -37,7 +37,7 @@ assert.match(activity, /applyInlineFormat\("bold"\)/);
 assert.match(activity, /applyInlineFormat\("italic"\)/);
 assert.match(activity, /applyInlineFormat\("underline"\)/);
 assert.match(activity, /NativeEditorGlyphView/);
-assert.match(activity, /NativeWritingFormatSpan/);
+assert.match(activity, /NativeWritingFormatSpan/);\nassert.match(activity, /NativeWritingClassifier\.resolve/);\nassert.match(activity, /renderAnalysisResult/);\nassert.match(activity, /analysisPanel/);\nassert.doesNotMatch(activity, /NativeProsodyClockActivity::class\\.java|AlertDialog\\.Builder\\(this\\)\\s*\\.setTitle\\(if \\(result\\.isSingleHemistich/);\nassert.match(activity, /showWorkTypeMenu/);\nassert.match(classifier, /enum class NativeWritingKind/);\nassert.match(classifier, /canAnalyzeProsody/);\nassert.match(classifier, /"auto"/);\nassert.match(classifier, /"poem"/);\nassert.match(classifier, /"text"/);\nassert.match(classifier, /"idea"/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
 assert.match(activity, /NativeWritingStore\.load/);
 assert.match(activity, /NativeWritingStore\.save/);
@@ -53,7 +53,7 @@ assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /"formats"/);
 assert.match(store, /"fontSizeSp"/);
 assert.match(store, /"fontFamily"/);
-assert.match(store, /"paperStyle"/);
+assert.match(store, /"paperStyle"/);\nassert.match(store, /"workType"/);
 assert.match(store, /validateFormats/);
 assert.match(store, /MAX_FORMAT_SPANS = 5_000/);
 
@@ -100,8 +100,8 @@ assert.doesNotMatch(home, /symbol = "🔒"|symbol = "◉"|symbol = "▣"|symbol 
 assert.doesNotMatch(activity, /NativeProsodyClockActivity::class\.java/);
 assert.match(activity, /تعلم العروض/);
 assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
-assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
-assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
+assert.doesNotMatch(main, /NativeProsodyClockActivity|onOpenProsodyClock|LegacyWebActivity|onOpenFullExperience/);
+assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));\nassert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(main, /NativeHomeScreen/,
   "the production app enters through its native Compose home");
 assert.match(main, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
