@@ -7,9 +7,10 @@ async function source(path) {
 }
 
 test("ساعة أنوار في Android تشغّل وحدة الساعة العروضية المشتركة", async () => {
-  const [page, activity] = await Promise.all([
+  const [page, activity, pagesBuilder] = await Promise.all([
     source("../prosody/native-clock.html"),
-    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt")
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
+    source("./build-cloudflare-pages.sh")
   ]);
 
   assert.match(page, /mountProsodyClock\(clockRoot\)/u);
@@ -17,6 +18,7 @@ test("ساعة أنوار في Android تشغّل وحدة الساعة العر
   assert.match(activity, /CLOCK_PAGE_PATH = "\/assets\/www\/prosody\/native-clock\.html"/u);
   assert.match(activity, /WebViewAssetLoader/u);
   assert.match(activity, /domStorageEnabled = true/u);
+  assert.match(pagesBuilder, /prosody\\/native-clock\\.html/u);
 });
 
 test("مدخل الساعة من الشاشة الرئيسية ومحرر الكتابة مسجل داخل التطبيق", async () => {
