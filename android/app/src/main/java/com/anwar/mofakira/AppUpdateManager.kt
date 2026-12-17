@@ -41,6 +41,9 @@ internal class AppUpdateManager(
         val releaseNotes: String
     )
 
+    val isSupported: Boolean
+        get() = activity.packageName == PRODUCTION_PACKAGE
+
     private val preferences = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var latestUpdate: UpdateInfo? = null
