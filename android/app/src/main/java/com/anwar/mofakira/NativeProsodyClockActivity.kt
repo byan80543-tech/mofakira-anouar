@@ -933,8 +933,7 @@ private fun NativeClockSpecimen(
                 )
                 Text(
                     text = "المحطة " + arabicNumber(activeSlot + 1) + " من ١٢ • الخطوة " +
-                        arabicNumber(tick.meterStart + tick.letterIndex + 1) +
-                        " من " + arabicNumber(totalSteps),
+                        arabicNumber(stepIndex) + " من " + arabicNumber(totalSteps),
                     color = NativeProsodyClockPalette.Muted,
                     fontSize = 10.sp
                 )
