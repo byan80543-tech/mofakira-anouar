@@ -79,6 +79,7 @@ class NativeAudioActivity : Activity() {
     private var lastRosePlaybackWasPlaying = false
 
     private var mode = MODE_QURAN
+    private var radioAutoStartPending = false
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
@@ -128,6 +129,8 @@ class NativeAudioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = normalizeMode(intent.getStringExtra(EXTRA_MODE))
+        radioAutoStartPending = mode == MODE_RADIO &&
+            intent.getBooleanExtra(EXTRA_AUTO_PLAY_RADIO, false)
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")
@@ -321,6 +324,7 @@ class NativeAudioActivity : Activity() {
 
     private fun switchMode(next: String) {
         mode = normalizeMode(next)
+        radioAutoStartPending = false
         renderMode()
         loadCatalogForMode(mode)
     }
@@ -794,17 +798,27 @@ class NativeAudioActivity : Activity() {
                     runOnUiThread {
                         stations = loaded
                         if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
+                            selectedStation = loaded.firstOrNull()
                             renderMode()
                             statusText.text = if (loaded.isNotEmpty()) {
                                 "تم تجهيز ${loaded.size} محطة بث."
                             } else {
                                 "تعذّر تحميل المحطات. تحقق من الاتصال وأعد المحاولة."
                             }
+                            maybeAutoStartRadio()
                         }
                     }
                 }, "Anwar-Native-Radio-Catalog").start()
             }
         }
+    }
+
+    private fun maybeAutoStartRadio() {
+        if (!radioAutoStartPending || mode != MODE_RADIO) return
+        val station = selectedStation ?: stations.firstOrNull() ?: return
+        if (controller == null) return
+        radioAutoStartPending = false
+        playStation(station)
     }
 
     private fun connectPlaybackService() {
@@ -822,6 +836,7 @@ class NativeAudioActivity : Activity() {
                 connected.addListener(playerListener)
                 syncPlayerUi()
                 statusText.text = "المشغل الأصلي جاهز. اختر مادة للاستماع."
+                maybeAutoStartRadio()
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
             }
@@ -1316,6 +1331,7 @@ class NativeAudioActivity : Activity() {
 
     companion object {
         const val EXTRA_MODE = "audio_mode"
+        const val EXTRA_AUTO_PLAY_RADIO = "audio_auto_play_radio"
         const val MODE_QURAN = "quran"
         const val MODE_RADIO = "radio"
         const val MODE_LESSONS = "lessons"
