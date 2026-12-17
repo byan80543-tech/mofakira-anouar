@@ -75,6 +75,22 @@ dependencies {
 val anwarWebSourceRoot = rootProject.projectDir.parentFile
 val canonicalPagesDist = layout.buildDirectory.dir("canonical-pages")
 val anwarWebAssets = layout.projectDirectory.dir("src/main/assets/www")
+val nativeProsodyClockAssets = layout.buildDirectory.dir("generated/nativeProsodyClock")
+val nativeProsodyClockJson = nativeProsodyClockAssets.map { it.file("prosody-clock.json") }
+
+val generateNativeProsodyClock = tasks.register<Exec>("generateNativeProsodyClock") {
+    workingDir(anwarWebSourceRoot)
+    commandLine(
+        "node",
+        "scripts/generate-native-prosody-clock.mjs",
+        nativeProsodyClockJson.get().asFile.absolutePath
+    )
+    outputs.file(nativeProsodyClockJson)
+}
+
+// Native Android reads the clock's canonical meter/letter sequence from this
+// generated asset. The source remains the same prosody module used by the web.
+android.sourceSets.getByName("main").assets.srcDir(nativeProsodyClockAssets)
 
 val buildCanonicalPagesArtifact = tasks.register<Exec>("buildCanonicalPagesArtifact") {
     workingDir(anwarWebSourceRoot)
@@ -89,5 +105,5 @@ val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(syncAnwarWebAssets)
+    dependsOn(syncAnwarWebAssets, generateNativeProsodyClock)
 }
