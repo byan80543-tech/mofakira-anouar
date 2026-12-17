@@ -66,7 +66,6 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import androidx.core.text.HtmlCompat
 import com.anwar.anwarx.AnouarXLibraryStore
-import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import kotlin.math.min
 
 /**
@@ -1803,8 +1802,8 @@ class NativeWritingActivity : ComponentActivity() {
                             val itemId = imported.optString("id")
                             setStatus("أُضيف العمل المشفّر إلى مكتبة AnouarX.")
                             Toast.makeText(this, "تمت إضافة العمل إلى AnouarX.", Toast.LENGTH_SHORT).show()
-                            startActivity(Intent(this, AnouarXReaderActivity::class.java).apply {
-                                putExtra(AnouarXReaderActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
+                            startActivity(Intent(this, NativeAnouarXActivity::class.java).apply {
+                                putExtra(NativeAnouarXActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
                             })
                         }.onFailure { error ->
                             val errorMessage = error.message ?: "تعذّر تصدير وثيقة AnouarX."
