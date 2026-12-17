@@ -146,7 +146,7 @@ internal class NativeProsodyRuntime(
     }
 
     private fun dispatchQueued() {
-        if (!ready || destroyed || webView.isDestroyed) return
+        if (!ready || destroyed) return
         while (queued.isNotEmpty() && pending.size < MAX_PENDING_REQUESTS) {
             val request = queued.removeFirst()
             pending[request.id] = request
