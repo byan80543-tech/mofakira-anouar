@@ -164,6 +164,15 @@ class NativeSecurityRuntimeInstrumentedTest {
 
     @Test
     fun packagedProsodyClockPageMountsTheCanonicalTwelveStationDial() {
+        assertNotNull(
+            "The canonical clock HTML must be included in the APK assets.",
+            context.assets.open("www/prosody/native-clock.html").use { it.readBytes().take(32).toByteArray() }
+        )
+        assertNotNull(
+            "The canonical clock module must be included in the APK assets.",
+            context.assets.open("www/prosody/anwar-prosody-clock.js").use { it.readBytes().take(32).toByteArray() }
+        )
+
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
         val pageReady = CountDownLatch(1)
         val domChecked = CountDownLatch(1)
