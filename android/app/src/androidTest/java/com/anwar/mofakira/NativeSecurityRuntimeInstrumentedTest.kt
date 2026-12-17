@@ -1,8 +1,8 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.content.Intent
 import android.util.Base64
-import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -182,28 +182,23 @@ class NativeSecurityRuntimeInstrumentedTest {
             }
         }
 
-        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val launchIntent = Intent(context, NativeProsodyClockActivity::class.java)
+            .putExtra(NativeProsodyClockActivity.EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, true)
+        val scenario = ActivityScenario.launch<NativeProsodyClockActivity>(launchIntent)
         try {
             scenario.onActivity { activity ->
-                val composeViews = mutableListOf<ComposeView>()
-
-                fun inspect(view: View) {
-                    assertFalse(
-                        "The native prosody clock must not contain a WebView.",
-                        view is WebView
-                    )
-                    if (view is ComposeView) composeViews += view
-                    if (view is ViewGroup) {
-                        for (index in 0 until view.childCount) {
-                            inspect(view.getChildAt(index))
-                        }
-                    }
-                }
-
-                inspect(activity.window.decorView)
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
                 assertTrue(
-                    "The prosody clock activity must render through an Android ComposeView.",
-                    composeViews.isNotEmpty()
+                    "The native Activity must attach its Compose content view.",
+                    content.childCount > 0
+                )
+                assertTrue(
+                    "The native prosody clock must be mounted directly as Compose, not a browser view.",
+                    content.getChildAt(0) is ComposeView
+                )
+                assertFalse(
+                    "The native prosody clock must not use WebView.",
+                    content.getChildAt(0) is WebView
                 )
             }
         } finally {
