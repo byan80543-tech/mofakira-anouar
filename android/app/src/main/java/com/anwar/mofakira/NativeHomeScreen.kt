@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -132,7 +137,11 @@ fun NativeHomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("🌷", fontSize = 16.sp)
+                            HomeGlyphIcon(
+                                glyph = HomeGlyph.FLOWER,
+                                tint = if (darkMode) Color(0xFFE7C6A5) else Color(0xFFB75D77),
+                                modifier = Modifier.size(19.dp)
+                            )
                             Text(
                                 "الخدمات القرآنية والدينية",
                                 color = mainText,
@@ -203,7 +212,7 @@ fun NativeHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة ⭐").forEach { category ->
+                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
                         HomeCategoryChip(
                             label = category,
                             selected = selectedCategory == category,
@@ -315,7 +324,7 @@ private fun NativeMemoTopBar(
                 ) {
                     Box {
                         HomeHeaderAction(
-                            symbol = "◉",
+                            glyph = HomeGlyph.PALETTE,
                             label = "ألوان المفكرة",
                             onClick = { onPaletteExpandedChange(true) }
                         )
@@ -335,17 +344,17 @@ private fun NativeMemoTopBar(
                         }
                     }
                     HomeHeaderAction(
-                        symbol = if (darkMode) "☾" else "☼",
+                        glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
                         label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
                         onClick = onToggleDarkMode
                     )
                     HomeHeaderAction(
-                        symbol = "▣",
+                        glyph = HomeGlyph.RADIO,
                         label = "الصوتيات",
                         onClick = onOpenAudio
                     )
                     HomeHeaderAction(
-                        symbol = "▤",
+                        glyph = HomeGlyph.ARCHIVE,
                         label = "مكتبة الأرشيف",
                         onClick = onOpenArchive
                     )
@@ -357,10 +366,10 @@ private fun NativeMemoTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(
-                        text = "✒",
-                        color = HomeGold,
-                        fontSize = 23.sp
+                    HomeGlyphIcon(
+                        glyph = HomeGlyph.PEN,
+                        tint = HomeGold,
+                        modifier = Modifier.size(23.dp)
                     )
                     Text(
                         text = "مفكرة أنوار",
@@ -374,7 +383,7 @@ private fun NativeMemoTopBar(
                 Spacer(Modifier.weight(1f))
 
                 HomeHeaderAction(
-                    symbol = "🔒",
+                    glyph = HomeGlyph.LOCK,
                     label = "الخزنة المحلية",
                     onClick = onOpenVault
                 )
@@ -383,9 +392,13 @@ private fun NativeMemoTopBar(
     }
 }
 
+private enum class HomeGlyph {
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, FLOWER, PEN
+}
+
 @Composable
 private fun HomeHeaderAction(
-    symbol: String,
+    glyph: HomeGlyph,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -400,12 +413,148 @@ private fun HomeHeaderAction(
         border = BorderStroke(1.dp, HomeGold.copy(alpha = 0.78f))
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = symbol,
-                color = Color(0xFFFFF7E2),
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Medium
-            )
+            HomeGlyphIcon(glyph, Color(0xFFFFF7E2), Modifier.size(23.dp))
+        }
+    }
+}
+
+@Composable
+private fun HomeGlyphIcon(
+    glyph: HomeGlyph,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        withTransform({
+            scale(sx, sy, pivot = Offset.Zero)
+        }) {
+            val stroke = Stroke(width = 1.8f)
+            fun point(x: Float, y: Float) = Offset(x, y)
+            fun drawSegment(x1: Float, y1: Float, x2: Float, y2: Float) {
+                drawLine(tint, point(x1, y1), point(x2, y2), strokeWidth = 1.8f)
+            }
+            fun drawDot(x: Float, y: Float, radius: Float, filled: Boolean = false) {
+                drawCircle(
+                    color = tint,
+                    radius = radius,
+                    center = point(x, y),
+                    style = if (filled) androidx.compose.ui.graphics.drawscope.Fill else stroke
+                )
+            }
+            fun outline(block: Path.() -> Unit) {
+                drawPath(Path().apply(block), tint, style = stroke)
+            }
+
+            when (glyph) {
+                HomeGlyph.PALETTE -> {
+                    outline {
+                        moveTo(12f, 3f)
+                        cubicTo(6f, 3f, 2.5f, 7.2f, 2.5f, 12f)
+                        cubicTo(2.5f, 17.5f, 6.5f, 21f, 12f, 21f)
+                        lineTo(14f, 21f)
+                        cubicTo(16.2f, 21f, 17.2f, 18.2f, 15.5f, 16.7f)
+                        cubicTo(14f, 15.4f, 15f, 13.6f, 17f, 13.6f)
+                        lineTo(19f, 13.6f)
+                        cubicTo(21f, 13.6f, 22f, 12.1f, 21.6f, 10.2f)
+                        cubicTo(20.8f, 5.8f, 16.8f, 3f, 12f, 3f)
+                        close()
+                    }
+                    drawDot(7.5f, 10f, 1f, true)
+                    drawDot(10.6f, 6.9f, 1f, true)
+                    drawDot(15f, 7f, 1f, true)
+                    drawDot(18f, 10.2f, 1f, true)
+                }
+                HomeGlyph.SUN -> {
+                    drawDot(12f, 12f, 4.2f)
+                    drawSegment(12f, 1.8f, 12f, 4.2f)
+                    drawSegment(12f, 19.8f, 12f, 22.2f)
+                    drawSegment(1.8f, 12f, 4.2f, 12f)
+                    drawSegment(19.8f, 12f, 22.2f, 12f)
+                    drawSegment(4.7f, 4.7f, 6.4f, 6.4f)
+                    drawSegment(17.6f, 17.6f, 19.3f, 19.3f)
+                    drawSegment(17.6f, 6.4f, 19.3f, 4.7f)
+                    drawSegment(4.7f, 19.3f, 6.4f, 17.6f)
+                }
+                HomeGlyph.MOON -> outline {
+                    moveTo(19.8f, 15.1f)
+                    cubicTo(16.1f, 16f, 11.9f, 14.2f, 10.4f, 10.6f)
+                    cubicTo(9.4f, 8.2f, 10f, 5.8f, 11.3f, 4.1f)
+                    cubicTo(6.5f, 4.2f, 3f, 8f, 3f, 12.4f)
+                    cubicTo(3f, 17.2f, 6.8f, 21f, 11.6f, 21f)
+                    cubicTo(15.2f, 21f, 18.3f, 18.8f, 19.8f, 15.1f)
+                    close()
+                }
+                HomeGlyph.RADIO -> {
+                    outline {
+                        moveTo(5f, 8.5f)
+                        lineTo(19f, 8.5f)
+                        cubicTo(20.4f, 8.5f, 21.5f, 9.6f, 21.5f, 11f)
+                        lineTo(21.5f, 18.5f)
+                        cubicTo(21.5f, 19.9f, 20.4f, 21f, 19f, 21f)
+                        lineTo(5f, 21f)
+                        cubicTo(3.6f, 21f, 2.5f, 19.9f, 2.5f, 18.5f)
+                        lineTo(2.5f, 11f)
+                        cubicTo(2.5f, 9.6f, 3.6f, 8.5f, 5f, 8.5f)
+                        close()
+                        moveTo(5f, 5.5f)
+                        lineTo(18f, 2.5f)
+                    }
+                    drawSegment(5f, 12f, 10f, 12f)
+                    drawDot(16.5f, 15.2f, 3f)
+                }
+                HomeGlyph.ARCHIVE -> outline {
+                    moveTo(3f, 5f)
+                    lineTo(21f, 5f)
+                    lineTo(21f, 9f)
+                    lineTo(3f, 9f)
+                    close()
+                    moveTo(5f, 9.5f)
+                    lineTo(5f, 20f)
+                    lineTo(19f, 20f)
+                    lineTo(19f, 9.5f)
+                    moveTo(9f, 13f)
+                    lineTo(15f, 13f)
+                    moveTo(9f, 16.5f)
+                    lineTo(15f, 16.5f)
+                }
+                HomeGlyph.LOCK -> {
+                    outline {
+                        moveTo(5f, 10f)
+                        lineTo(19f, 10f)
+                        lineTo(19f, 20.5f)
+                        lineTo(5f, 20.5f)
+                        close()
+                        moveTo(8f, 10f)
+                        lineTo(8f, 7f)
+                        cubicTo(8f, 1.8f, 16f, 1.8f, 16f, 7f)
+                        lineTo(16f, 10f)
+                    }
+                    drawDot(12f, 14.5f, 1f, true)
+                    drawSegment(12f, 15.5f, 12f, 17.5f)
+                }
+                HomeGlyph.FLOWER -> {
+                    drawDot(12f, 12f, 2f)
+                    drawDot(12f, 5.5f, 3.1f)
+                    drawDot(17.7f, 9.3f, 3.1f)
+                    drawDot(15.5f, 16.4f, 3.1f)
+                    drawDot(8.5f, 16.4f, 3.1f)
+                    drawDot(6.3f, 9.3f, 3.1f)
+                    drawSegment(12f, 18.6f, 12f, 23f)
+                }
+                HomeGlyph.PEN -> outline {
+                    moveTo(4f, 17.5f)
+                    lineTo(16.8f, 4.7f)
+                    cubicTo(17.7f, 3.8f, 19.2f, 3.8f, 20.1f, 4.7f)
+                    cubicTo(21f, 5.6f, 21f, 7.1f, 20.1f, 8f)
+                    lineTo(7.3f, 20.8f)
+                    lineTo(3f, 22f)
+                    close()
+                    moveTo(14.8f, 6.7f)
+                    lineTo(18.2f, 10.1f)
+                }
+            }
         }
     }
 }

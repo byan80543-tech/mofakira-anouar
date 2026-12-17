@@ -1,24 +1,37 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
+
+internal data class NativeWritingFormatSpan(
+    val start: Int,
+    val end: Int,
+    val kind: String
+)
 
 internal data class NativeWritingDraft(
     val title: String,
     val text: String,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val formats: List<NativeWritingFormatSpan> = emptyList(),
+    val fontSizeSp: Int = 22,
+    val fontFamily: String = "serif",
+    val paperStyle: String = "plain"
 )
 
 internal object NativeWritingStore {
     private const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
+    private val ALLOWED_FORMATS = setOf("bold", "italic", "underline")
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
+    private const val MAX_FORMAT_SPANS = 5_000
 
     fun load(context: Context): NativeWritingDraft {
         val stored = AnwarEncryptedStore.read(context, NAMESPACE)
-            ?: return NativeWritingDraft("قصيدة جديدة", "", 0L)
+            ?: return NativeWritingDraft("عمل جديد", "", 0L)
         val document = JSONObject(stored)
         require(document.optString("format") == FORMAT &&
             document.optInt("version", -1) == VERSION
@@ -31,31 +44,76 @@ internal object NativeWritingStore {
         val text = document.getString("text")
         val updatedAt = document.getLong("updatedAt")
         require(title.isNotBlank() && updatedAt >= 0L &&
-            title.length <= MAX_TITLE_CHARS && text.length <= MAX_TEXT_CHARS) {
+            title.length <= MAX_TITLE_CHARS && text.length <= MAX_TEXT_CHARS
+        ) {
             "تجاوزت المسودة حدود القراءة الآمنة؛ لم نغيّر النسخة المحفوظة."
         }
-        return NativeWritingDraft(title, text, updatedAt)
+
+        val formats = readFormats(document.optJSONArray("formats"), text.length)
+        val fontSizeSp = document.optInt("fontSizeSp", 22)
+        val fontFamily = document.optString("fontFamily", "serif")
+        val paperStyle = document.optString("paperStyle", "plain")
+        require(fontSizeSp in 14..56 &&
+            fontFamily in setOf("serif", "sans-serif") &&
+            paperStyle in setOf("plain", "cream", "ruled", "framed")
+        ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
+        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle)
     }
 
-    fun save(context: Context, title: String, text: String): NativeWritingDraft {
-        val safeTitle = title.trim().ifEmpty { "قصيدة جديدة" }
+    fun save(
+        context: Context,
+        title: String,
+        text: String,
+        formats: List<NativeWritingFormatSpan> = emptyList(),
+        fontSizeSp: Int = 22,
+        fontFamily: String = "serif",
+        paperStyle: String = "plain"
+    ): NativeWritingDraft {
+        val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
             "عنوان المسودة أطول من الحد المسموح."
         }
         require(text.length <= MAX_TEXT_CHARS) {
             "نص المسودة أطول من الحد الآمن للحفظ."
         }
+        validateFormats(formats, text.length)
+        require(fontSizeSp in 14..56 &&
+            fontFamily in setOf("serif", "sans-serif") &&
+            paperStyle in setOf("plain", "cream", "ruled", "framed")
+        ) { "إعدادات صفحة الكتابة غير مدعومة." }
 
         // Refuse to replace an unreadable or unsupported prior envelope.
         // This keeps a damaged draft intact instead of treating it as empty.
         load(context)
-        val draft = NativeWritingDraft(safeTitle, text, System.currentTimeMillis())
+        val draft = NativeWritingDraft(
+            safeTitle,
+            text,
+            System.currentTimeMillis(),
+            formats.distinct(),
+            fontSizeSp,
+            fontFamily,
+            paperStyle
+        )
+        val encodedFormats = JSONArray().apply {
+            draft.formats.forEach { span ->
+                put(
+                    JSONObject()
+                        .put("start", span.start)
+                        .put("end", span.end)
+                        .put("kind", span.kind)
+                )
+            }
+        }
         val encoded = JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("title", draft.title)
             .put("text", draft.text)
             .put("updatedAt", draft.updatedAt)
+            .put("formats", encodedFormats)
+            .put("fontSizeSp", draft.fontSizeSp)
+            .put("fontFamily", draft.fontFamily)
+            .put("paperStyle", draft.paperStyle)
             .toString()
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
@@ -64,8 +122,51 @@ internal object NativeWritingStore {
         val verified = load(context)
         check(verified.title == draft.title &&
             verified.text == draft.text &&
-            verified.updatedAt == draft.updatedAt
+            verified.updatedAt == draft.updatedAt &&
+            verified.formats == draft.formats &&
+            verified.fontSizeSp == draft.fontSizeSp &&
+            verified.fontFamily == draft.fontFamily &&
+            verified.paperStyle == draft.paperStyle
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
+    }
+
+    private fun readFormats(
+        array: JSONArray?,
+        textLength: Int
+    ): List<NativeWritingFormatSpan> {
+        if (array == null) return emptyList()
+        require(array.length() <= MAX_FORMAT_SPANS) {
+            "تحتوي المسودة على عدد غير آمن من تنسيقات النص؛ احتفظنا بالنسخة كما هي."
+        }
+        val formats = ArrayList<NativeWritingFormatSpan>(array.length())
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: throw IllegalArgumentException("بيانات تنسيق النص غير مكتملة.")
+            formats += NativeWritingFormatSpan(
+                start = item.getInt("start"),
+                end = item.getInt("end"),
+                kind = item.getString("kind")
+            )
+        }
+        validateFormats(formats, textLength)
+        return formats.distinct()
+    }
+
+    private fun validateFormats(
+        formats: List<NativeWritingFormatSpan>,
+        textLength: Int
+    ) {
+        require(formats.size <= MAX_FORMAT_SPANS) {
+            "عدد تنسيقات النص يتجاوز الحد الآمن."
+        }
+        require(formats.all { span ->
+            span.kind in ALLOWED_FORMATS &&
+                span.start >= 0 &&
+                span.end > span.start &&
+                span.end <= textLength
+        }) {
+            "تحتوي المسودة على نطاق تنسيق غير صالح؛ لم نغيّر النسخة المحفوظة."
+        }
     }
 }

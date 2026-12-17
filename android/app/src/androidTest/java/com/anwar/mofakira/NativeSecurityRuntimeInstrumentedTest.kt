@@ -36,14 +36,27 @@ class NativeSecurityRuntimeInstrumentedTest {
         preferences.edit().remove(WRITING_NAMESPACE).commit()
 
         try {
+            val formats = listOf(
+                NativeWritingFormatSpan(0, 5, "bold"),
+                NativeWritingFormatSpan(6, 11, "underline")
+            )
             val saved = NativeWritingStore.save(
                 context,
                 "اختبار سلامة التخزين",
-                "هذا نص خاص لا ينبغي أن يظهر في ملف التفضيلات."
+                "هذا نص خاص لا ينبغي أن يظهر في ملف التفضيلات.",
+                formats,
+                fontSizeSp = 26,
+                fontFamily = "serif",
+                paperStyle = "cream"
             )
 
             assertEquals("اختبار سلامة التخزين", saved.title)
             assertEquals("هذا نص خاص لا ينبغي أن يظهر في ملف التفضيلات.", saved.text)
+            val restored = NativeWritingStore.load(context)
+            assertEquals(formats, restored.formats)
+            assertEquals(26, restored.fontSizeSp)
+            assertEquals("serif", restored.fontFamily)
+            assertEquals("cream", restored.paperStyle)
 
             val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
             assertFalse("Plaintext title must not be stored in the envelope.", envelope.contains(saved.title))
