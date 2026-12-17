@@ -319,7 +319,7 @@ class NativeWritingActivity : ComponentActivity() {
             text = "ميزان الشعر"
             setTextColor(AnwarAndroidPalette.PrimaryDark)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.create("sans-serif", Typeface.MEDIUM)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setPadding(dp(6), 0, 0, 0)
         })
         learnButton = balance
@@ -1885,7 +1885,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun exportCurrentWorkToAnouarX() {
-        if (loading || saving || bodyInput.text.isNullOrBlank()) {
+        if (loading || saving || (bodyInput.text.isNullOrBlank() && captureTables().isEmpty())) {
             Toast.makeText(this, "اكتب عملاً واحفظه قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
             return
         }
