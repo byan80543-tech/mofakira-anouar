@@ -111,12 +111,21 @@ internal class NativeProsodyRuntime(context: Context) {
         val currentSandbox = sandbox
             ?: throw IllegalStateException("محرك JavaScript غير متصل.")
 
-        if (currentSandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)) {
-            appContext.assets.openFd(assetName).use { descriptor ->
-                js.evaluateJavaScriptAsync(descriptor)
-                    .get(BUNDLE_LOAD_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            }
+        val loadedFromDescriptor = if (
+            currentSandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)
+        ) {
+            runCatching {
+                appContext.assets.openFd(assetName).use { descriptor ->
+                    js.evaluateJavaScriptAsync(descriptor)
+                        .get(BUNDLE_LOAD_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                }
+                true
+            }.getOrDefault(false)
         } else {
+            false
+        }
+
+        if (!loadedFromDescriptor) {
             val source = appContext.assets.open(assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
             require(source.isNotBlank() && source.length <= MAX_BUNDLE_CHARS) {
                 "حزمة محرك العروض المحلية فارغة أو تجاوزت الحد الآمن."
