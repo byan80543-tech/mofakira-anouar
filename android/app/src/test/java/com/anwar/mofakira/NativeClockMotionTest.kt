@@ -19,6 +19,16 @@ class NativeClockMotionTest {
     }
 
     @Test
+    fun touchAnglesSnapToTheNearestClockStation() {
+        assertEquals(0, NativeClockMotion.stationForAngle(0f, 12))
+        assertEquals(1, NativeClockMotion.stationForAngle(29f, 12))
+        assertEquals(1, NativeClockMotion.stationForAngle(31f, 12))
+        assertEquals(11, NativeClockMotion.stationForAngle(329f, 12))
+        assertEquals(0, NativeClockMotion.stationForAngle(359f, 12))
+        assertEquals(0, NativeClockMotion.stationForAngle(-1f, 12))
+    }
+
+    @Test
     fun stationSelectionUsesTheShortestDirection() {
         assertEquals(1, NativeClockMotion.shortestDelta(11, 0, 12))
         assertEquals(-1, NativeClockMotion.shortestDelta(0, 11, 12))

@@ -14,6 +14,14 @@ internal object NativeClockMotion {
 
     fun angleForStep(step: Int): Float = step * 30f
 
+    /** Maps a clockwise angle measured from twelve o'clock to the nearest station. */
+    fun stationForAngle(angleDegrees: Float, stationCount: Int): Int {
+        require(stationCount > 0) { "عدد محطات الساعة يجب أن يكون موجبًا." }
+        val normalized = ((angleDegrees % 360f) + 360f) % 360f
+        val stepAngle = 360f / stationCount
+        return ((normalized / stepAngle + 0.5f).toInt() % stationCount)
+    }
+
     /**
      * Returns the shortest signed movement from one dial station to another.
      * A tie on an even-sized dial moves forward, keeping the motion deterministic.
