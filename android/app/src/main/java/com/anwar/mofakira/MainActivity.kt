@@ -9,19 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 
 /**
- * Debug builds use the new native Compose entry screen while the production
- * launcher continues to open the established complete experience. The full
- * experience remains reachable from the native preview for parity testing.
+ * The installed Android app opens its native Compose home on every build.
+ * The established full experience remains an explicit separate destination,
+ * while writing, the prosody clock and native services use Android screens.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (!BuildConfig.DEBUG) {
-            startActivity(Intent(this, LegacyWebActivity::class.java))
-            finish()
-            return
-        }
 
         window.statusBarColor = Color.rgb(9, 38, 77)
         window.navigationBarColor = Color.rgb(9, 38, 77)

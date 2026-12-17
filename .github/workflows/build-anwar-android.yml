@@ -118,8 +118,12 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
-      - name: Validate native prosody clock navigation and local asset origin
-        run: node scripts/test-native-prosody-clock-navigation.mjs
+      - name: Validate native Compose launcher and production navigation
+        run: node scripts/test-native-compose-entry.mjs
+      - name: Verify native clock data matches all sixteen canonical meters
+        run: node --test scripts/test-native-prosody-clock-catalog.mjs
+      - name: Validate Compose clock rendering and strict separation from the web page
+        run: node --test scripts/test-native-prosody-clock-navigation.mjs
       - name: Validate portable notebook archive cryptography and PWA compatibility
         run: node scripts/test-native-notebook-archive.mjs
       - name: Validate two native gateways and icon destinations
@@ -211,6 +215,16 @@ jobs:
           adb shell input keyevent 82
       - name: Run Android instrumentation tests for encrypted storage and the shared prosody bridge
         run: gradle -p android :app:connectedDebugAndroidTest
+      - name: Upload Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-instrumentation-report
+          path: |
+            android/app/build/reports/androidTests/connected/debug/
+            android/app/build/outputs/androidTest-results/connected/debug/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

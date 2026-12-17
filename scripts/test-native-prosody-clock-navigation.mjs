@@ -6,24 +6,55 @@ async function source(path) {
   return readFile(new URL(path, import.meta.url), "utf8");
 }
 
-test("ساعة أنوار في Android تشغّل وحدة الساعة العروضية المشتركة", async () => {
-  const [page, activity, pagesBuilder] = await Promise.all([
-    source("../prosody/native-clock.html"),
+test("ساعة Android مرسومة ومحركة بالكامل عبر Compose وCanvas", async () => {
+  const [activity, screen, catalog, gradle] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
-    source("./build-cloudflare-pages.sh")
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt"),
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockCatalog.kt"),
+    source("../android/app/build.gradle.kts")
   ]);
 
-  assert.match(page, /import\([\s\S]*?\.\/anwar-prosody-clock\.js\?/u);
-  assert.match(page, /clockModule\.mountProsodyClock\(root\)/u);
-  assert.match(page, /clockState = "mounted"/u);
-  assert.match(page, /report\(error\)/u);
-  assert.match(activity, /CLOCK_PAGE_PATH = "\/assets\/www\/prosody\/native-clock\.html"/u);
-  assert.match(activity, /WebViewAssetLoader/u);
-  assert.match(activity, /domStorageEnabled = true/u);
-  assert.match(pagesBuilder, /prosody\/native-clock\.html/u);
+  assert.match(activity, /class NativeProsodyClockActivity : ComponentActivity/);
+  assert.match(activity, /setContent/);
+  assert.match(activity, /NativeProsodyClockScreen/);
+  assert.doesNotMatch(activity, /WebView|WebViewAssetLoader|WebResourceRequest|loadUrl/);
+
+  assert.match(screen, /Canvas\(/u);
+  assert.match(screen, /animateFloatAsState/u);
+  assert.match(screen, /clickable/u);
+  assert.match(screen, /NativeClockDial/u);
+  assert.match(screen, /PROSODY_CLOCK|NativeProsodyClockCatalog/u);
+  assert.match(screen, /إيقاف مؤقت/u);
+  assert.match(screen, /انتقال فجائي/u);
+  assert.match(screen, /الوحدات الإيقاعية الست/u);
+  assert.match(screen, /Original Inventor of the Prosodic Clock/u);
+
+  assert.match(catalog, /prosody-clock-catalog\.json/u);
+  assert.match(catalog, /stationCount == 12/u);
+  assert.match(catalog, /meterArray\.length\(\) == 16/u);
+  assert.match(gradle, /exportNativeProsodyClockCatalog/u);
+  assert.match(gradle, /scripts\/export-native-prosody-clock-catalog\.mjs/u);
+  assert.match(gradle, /generated\/native-clock-assets/u);
 });
 
-test("مدخل الساعة من الشاشة الرئيسية ومحرر الكتابة مسجل داخل التطبيق", async () => {
+test("سجل الساعة المرفق Android بيانات محايدة ولا يحتوي صفحة أو محرك عرض ويب", async () => {
+  const [exporter, catalogTest, activity] = await Promise.all([
+    source("./export-native-prosody-clock-catalog.mjs"),
+    source("./test-native-prosody-clock-catalog.mjs"),
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt")
+  ]);
+
+  assert.match(exporter, /buildNativeProsodyClockCatalog/u);
+  assert.match(exporter, /schemaVersion: 1/u);
+  assert.match(exporter, /PROSODY_METER_FOOT_TEMPLATES/u);
+  assert.match(exporter, /PROSODY_GAME_COMPONENTS/u);
+  assert.doesNotMatch(exporter, /document\.|window\.|WebView|native-clock\.html|CLOCK_STYLES/u);
+  assert.match(catalogTest, /ORIGINAL_PROSODY_METER_KEYS/u);
+  assert.match(catalogTest, /canonical/u);
+  assert.doesNotMatch(activity, /native-clock\.html|anwar-prosody-clock\.js|WebView/u);
+});
+
+test("الشاشة الأصلية تصل إلى الساعة مباشرة من مدخل Android ومحرر الكتابة", async () => {
   const [main, home, writing, manifest] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
@@ -31,25 +62,12 @@ test("مدخل الساعة من الشاشة الرئيسية ومحرر الك
     source("../android/app/src/main/AndroidManifest.xml")
   ]);
 
-  assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/u);
+  assert.doesNotMatch(main, /BuildConfig\.DEBUG/u);
+  assert.match(main, /setContent/u);
+  assert.match(main, /NativeHomeScreen/u);
+  assert.match(main, /open\(NativeProsodyClockActivity::class\.java\)/u);
   assert.match(home, /title = "ساعة العقارب العروضية"/u);
   assert.match(home, /onClick = onOpenProsodyClock/u);
-  assert.match(writing, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/u);
-  assert.match(writing, /Text\("ساعة العقارب العروضية"\)/u);
+  assert.match(writing, /NativeProsodyClockActivity::class\.java/u);
   assert.match(manifest, /android:name="\.NativeProsodyClockActivity"[\s\S]*?android:exported="false"/u);
-});
-
-test("واجهة الساعة لا تعرض محرك ويب بعيدًا ولا تسمح بمغادرة أصول التطبيق", async () => {
-  const activity = await source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt");
-
-  assert.match(activity, /allowFileAccess = false/u);
-  assert.match(activity, /allowContentAccess = false/u);
-  assert.match(activity, /MIXED_CONTENT_NEVER_ALLOW/u);
-  assert.match(activity, /private fun isAllowedLocalPage\(uri: Uri\)/u);
-  assert.match(activity, /uri\.host == SITE_HOST/u);
-  assert.match(activity, /PACKAGED_WEB_PATH/u);
-  assert.match(activity, /assetLoader\.shouldInterceptRequest\(uri\)/u);
-  assert.match(activity, /else \{\s*null\s*\}/u);
-  assert.match(activity, /shouldOverrideUrlLoading/);
-  assert.match(activity, /!isAllowedLocalPage\(request\.url\)/u);
 });

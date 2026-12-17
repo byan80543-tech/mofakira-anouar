@@ -27,10 +27,12 @@ assert.match(appGradle, /activity-compose:1\.13\.0/);
 assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2"/);
 
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
-assert.match(mainActivity, /if\s*\(!BuildConfig\.DEBUG\)/);
 assert.match(mainActivity, /LegacyWebActivity::class\.java/);
 assert.match(mainActivity, /AnwarNativeTheme/);
 assert.match(mainActivity, /NativeHomeScreen/);
+assert.doesNotMatch(mainActivity, /BuildConfig\.DEBUG/);
+assert.match(mainActivity, /setContent\s*\{/);
+assert.match(mainActivity, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
 
 for (const screen of [
   "NativeNotebookActivity",
@@ -78,4 +80,4 @@ assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::c
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(appGradle, /syncAnwarWebAssets/);
 
-console.log("PASS: native Compose home prioritizes writing and the canonical prosody clock while preserving legacy and service routes.");
+console.log("PASS: production launches the native Compose home, prioritizes writing and the native clock, and keeps the legacy destination separate.");
