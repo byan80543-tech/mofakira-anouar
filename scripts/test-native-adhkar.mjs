@@ -54,4 +54,4 @@ assert.match(migration, /لا يوجد حتى الآن استيراد تلقائ
 assert.match(readme, /NativeAdhkarActivity/);
 assert.match(readme, /لا تنتقل تلقائيًا/);
 
-console.log('Native personal adhkar screen, bounded local storage, editor/manager, legacy access and version tests passed.');
+console.log('Native personal adhkar screen, bounded local storage, editor/manager, native-only navigation and version tests passed.');
