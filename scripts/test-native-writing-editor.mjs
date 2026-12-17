@@ -42,6 +42,7 @@ assert.match(runtime, /WebViewCompat\.addWebMessageListener/);
 assert.match(runtime, /setOf\(SITE_ORIGIN\)/);
 assert.match(runtime, /isMainFrame && sourceOrigin\.toString\(\)/);
 assert.ok(runtime.includes("uri.path == BRIDGE_PATH"));
+assert.ok(runtime.includes("MAX_PENDING_REQUESTS = 1"));
 assert.ok(runtime.includes('Uri.parse(webView.url ?: "").path == BRIDGE_PATH'));
 assert.match(runtime, /allowFileAccess = false/);
 assert.match(runtime, /allowContentAccess = false/);
