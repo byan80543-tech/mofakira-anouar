@@ -90,8 +90,8 @@ assert.doesNotMatch(bridge, /fetch\s*\(/,
   "the native bridge itself must not send poem text to a network endpoint");
 
 assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
-assert.match(home, /onOpenProsodyClock\(\)/);
+assert.doesNotMatch(home, /ساعة العقارب العروضية|onOpenProsodyClock/);
+
 assert.match(home, /text = "\+ عمل جديد"/);
 assert.match(home, /HomeGlyphIcon/);
 assert.match(home, /HomeGlyph\.LOCK/);
