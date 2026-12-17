@@ -3,7 +3,7 @@ package com.anwar.mofakira
 import android.app.Activity
 
 /**
- * Debug-only host used by instrumented tests to exercise the packaged local
- * WebView bridge on a real Android runtime. It is not part of release builds.
+ * Debug-only host for instrumentation of the isolated, headless prosody
+ * engine. The activity deliberately creates no browser or custom view.
  */
 class NativeProsodyBridgeTestHostActivity : Activity()
