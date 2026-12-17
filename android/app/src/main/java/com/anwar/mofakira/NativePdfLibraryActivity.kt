@@ -30,12 +30,12 @@ import kotlin.math.sqrt
  * Bookmarks are stored with the Android Keystore-backed encrypted store.
  */
 class NativePdfLibraryActivity : Activity() {
-    private val navy = Color.rgb(9, 38, 77)
-    private val green = Color.rgb(13, 59, 50)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val muted = Color.rgb(101, 112, 120)
-    private val border = Color.rgb(224, 216, 200)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val green = AnwarAndroidPalette.Secondary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val muted = AnwarAndroidPalette.Muted
+    private val border = AnwarAndroidPalette.Outline
 
     private val renderExecutor = Executors.newSingleThreadExecutor()
     private val renderLock = Any()
@@ -61,7 +61,9 @@ class NativePdfLibraryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
         updateLastBookAction()
@@ -172,7 +174,7 @@ class NativePdfLibraryActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
             setPadding(dp(3), dp(3), dp(3), dp(3))
-            setBackgroundColor(Color.rgb(232, 229, 220))
+            setBackgroundColor(AnwarAndroidPalette.SurfaceVariant)
             addView(pageHorizontalScroll, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
