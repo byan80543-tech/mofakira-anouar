@@ -26,8 +26,12 @@ assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="t
 assert.match(manifest, /android:name="\.LegacyWebActivity"[\s\S]*?android:exported="false"/);
 assert.match(nativeHome, /class MainActivity : ComponentActivity\(\)/,
   'the launcher is an AndroidX ComponentActivity host for the native Compose entry');
-assert.match(nativeHome, /if \(!BuildConfig\.DEBUG\) \{[\s\S]*?LegacyWebActivity::class\.java[\s\S]*?finish\(\)/,
-  'the production launcher retains the established complete local PWA entry');
+assert.doesNotMatch(nativeHome, /BuildConfig\.DEBUG/,
+  'the production launcher uses the native Compose home, not a debug-only preview');
+assert.match(nativeHome, /setContent\s*\{[\s\S]*?NativeHomeScreen\(/,
+  'the production launcher opens the Android-native home');
+assert.match(nativeHome, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
+  'the canonical local PWA remains an explicit separate destination');
 assert.match(nativeHome, /setContent\s*\{[\s\S]*?NativeHomeScreen\(/,
   'the isolated debug preview launches the native Compose home');
 assert.match(nativeHome, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
