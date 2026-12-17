@@ -108,12 +108,12 @@ class NativeWritingActivity : ComponentActivity() {
     private var toolSelectionStart = 0
     private var toolSelectionEnd = 0
 
-    private val navy = Color.rgb(18, 56, 95)
-    private val blue = Color.rgb(49, 91, 155)
-    private val gold = Color.rgb(211, 190, 139)
-    private val ink = Color.rgb(43, 49, 56)
-    private val muted = Color.rgb(132, 139, 146)
-    private val line = Color.rgb(231, 232, 234)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val blue = AnwarAndroidPalette.Primary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
+    private val line = AnwarAndroidPalette.Outline
 
     private val autoSaveRunnable = Runnable {
         if (!loading && dirty && !isFinishing && !isDestroyed) {
@@ -123,9 +123,11 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(9, 38, 77)
-        window.navigationBarColor = Color.rgb(9, 38, 77)
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
@@ -200,7 +202,7 @@ class NativeWritingActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(13), dp(11), dp(13), dp(11))
-            background = outlinedBackground(Color.rgb(249, 250, 252), line, 14)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, line, 14)
             visibility = View.GONE
         }
         analysisHeading = TextView(this).apply {
@@ -289,20 +291,20 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(9), 0, dp(9), 0)
-            background = outlinedBackground(Color.rgb(250, 246, 233), gold, 12)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, gold, 12)
             contentDescription = "تعلم العروض"
             isClickable = true
             isFocusable = true
-            foreground = ripple(Color.rgb(120, 91, 38))
+            foreground = ripple(AnwarAndroidPalette.Primary)
             setOnClickListener { analyzeText() }
         }
         learn.addView(
-            NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
+            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.Secondary),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         learn.addView(TextView(this).apply {
             text = "تعلم العروض"
-            setTextColor(Color.rgb(112, 83, 30))
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("serif", Typeface.BOLD)
             setPadding(dp(5), 0, 0, 0)
@@ -1358,7 +1360,7 @@ class NativeWritingActivity : ComponentActivity() {
                     contentDescription = tool.title + ". " + tool.description
                 }
                 row.addView(
-                    NativeEditorGlyphView(this, tool.icon, Color.rgb(47, 76, 110)),
+                    NativeEditorGlyphView(this, tool.icon, AnwarAndroidPalette.Primary),
                     LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
                 )
                 val copy = LinearLayout(this).apply {
@@ -1919,9 +1921,9 @@ class NativeWritingActivity : ComponentActivity() {
             contentDescription = label
             isClickable = true
             isFocusable = true
-            background = ripple(Color.rgb(225, 231, 239), 11)
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 11)
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(61, 83, 104)),
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
             )
             setOnClickListener { action() }
@@ -1934,9 +1936,9 @@ class NativeWritingActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             contentDescription = label
-            background = ripple(Color.rgb(239, 243, 247), 10)
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(45, 76, 113)),
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
             )
             setOnClickListener { action() }
@@ -1952,12 +1954,12 @@ class NativeWritingActivity : ComponentActivity() {
         text = label
         gravity = Gravity.CENTER
         contentDescription = description
-        setTextColor(Color.rgb(37, 51, 62))
+        setTextColor(AnwarAndroidPalette.OnSurface)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
         typeface = Typeface.create("sans-serif", style)
         isClickable = true
         isFocusable = true
-        background = ripple(Color.rgb(239, 243, 247), 10)
+        background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
         setOnClickListener { action() }
     }
 
