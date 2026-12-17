@@ -44,6 +44,7 @@ assert.match(activity, /TableRow\(this\)/);
 assert.match(activity, /writingTables\.addAll\(draft\.tables\)/);
 assert.match(activity, /selectedWorkType, tables/);
 assert.match(activity, /dockGlyphButton\("table", "إدراج جدول حقيقي"/);
+assert.match(activity, /dockGlyphButton\("file", "تصدير العمل إلى AnouarX"/);
 assert.match(activity, /private fun updateSelectedTable/);
 assert.match(activity, /حدد إحدى خلايا الجدول أولاً/);
 assert.match(activity, /rows = table\.rows \+ 1/);
