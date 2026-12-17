@@ -79,8 +79,8 @@ private object NativeClockColors {
     val line = Color(0xFF344A43)
     val ink = Color(0xFFEEF6F2)
     val muted = Color(0xFFA5B8B0)
-    val teal = Color(0xFF2DD4BF)
-    val tealLight = Color(0xFF99F6E4)
+    val teal = Color(0xFF4ADE80)
+    val tealLight = Color(0xFFBBF7D0)
     val gold = Color(0xFFFBBF24)
     val goldLight = Color(0xFFFFE9A6)
     val darkGold = Color(0xFF704D1E)
@@ -333,6 +333,7 @@ private fun NativeProsodyClockContent(
                                 stations = visibleStations,
                                 activeSlot = activeSlot,
                                 handRotation = handRotation,
+                                pulse = pulse,
                                 onStationClick = ::selectStation
                             )
                         }
@@ -502,14 +503,7 @@ private fun ClockHeader(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("ساعة العقارب العروضية", color = NativeClockColors.ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif)
-                    Text("ANOUAR OUMLELILI", color = Color(0xFF8DE4D1), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
-                    Text("The Original Inventor of the Prosodic Clock — Al Hoceima, Morocco.", color = Color(0xFFDCE9E3), fontSize = 9.sp)
-                    Text(
-                        "Original Innovation · All Rights Reserved · No Copying, Reproduction, Imitation, or AI-Based Recreation Permitted.",
-                        color = Color(0xFFD6BD80),
-                        fontSize = 8.sp,
-                        lineHeight = 12.sp
-                    )
+                    Text("أنوار أومليلي", color = NativeClockColors.tealLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text("رجوع", color = NativeClockColors.tealLight, fontSize = 12.sp)
@@ -534,6 +528,7 @@ private fun NativeClockDial(
     stations: List<NativeClockTick>,
     activeSlot: Int,
     handRotation: Float,
+    pulse: Boolean,
     onStationClick: (Int) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -604,6 +599,19 @@ private fun NativeClockDial(
             val handEnd = Offset(
                 centerPoint.x + cos(handAngle).toFloat() * handLength,
                 centerPoint.y + sin(handAngle).toFloat() * handLength
+            )
+            // The moving glow is anchored to the animated hand tip, so the
+            // flash and the pointer always travel on the same path and direction.
+            drawCircle(
+                color = NativeClockColors.gold.copy(alpha = if (pulse) 0.28f else 0.12f),
+                radius = (if (pulse) 10.dp else 6.dp).toPx(),
+                center = handEnd,
+                style = Stroke(width = (if (pulse) 2.dp else 1.dp).toPx())
+            )
+            drawCircle(
+                color = NativeClockColors.goldLight.copy(alpha = if (pulse) 0.72f else 0.36f),
+                radius = (if (pulse) 3.dp else 2.dp).toPx(),
+                center = handEnd
             )
             drawLine(
                 brush = Brush.linearGradient(
