@@ -436,7 +436,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         storageNotice = text("", 11f, AnwarAndroidPalette.Error, true)
         storageNotice.setPadding(dp(12), dp(10), dp(12), dp(10))
-        storageNotice.background = rounded(intArrayOf(Color.rgb(255, 244, 234), Color.rgb(255, 244, 234)), 11, Color.rgb(224, 184, 157))
+        storageNotice.background = rounded(intArrayOf(AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.ErrorContainer), 11, AnwarAndroidPalette.Error)
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
 
@@ -612,7 +612,7 @@ class NativeNotebookActivity : FragmentActivity() {
             alpha = if (active) 1f else 0.9f
             background = rounded(
                 intArrayOf(
-                    if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary,
+                    if (active) AnwarAndroidPalette.Secondary else AnwarAndroidPalette.Primary,
                     if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary
                 ),
                 10,
