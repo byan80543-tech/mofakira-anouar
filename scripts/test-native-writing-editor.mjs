@@ -39,6 +39,14 @@ assert.match(activity, /dockTextButton\("\/"/);
 assert.match(activity, /dockTextButton\("B"/);
 assert.match(activity, /dockGlyphButton\("plus"/);
 assert.match(activity, /textDirection = View\.TEXT_DIRECTION_RTL/);
+assert.match(activity, /gravity = Gravity\.TOP or Gravity\.START/,
+  'Arabic title and body start from the right edge on first focus');
+assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/,
+  'Arabic writing uses logical start alignment');
+assert.match(activity, /private fun setParagraphGravity\(gravity: Int\)/);
+assert.match(activity, /0 -> setParagraphGravity\(Gravity\.START\)/);
+assert.match(activity, /2 -> setParagraphGravity\(Gravity\.END\)/);
+
 assert.match(activity, /TableLayout\(this\)/);
 assert.match(activity, /TableRow\(this\)/);
 assert.match(activity, /writingTables\.addAll\(draft\.tables\)/);
