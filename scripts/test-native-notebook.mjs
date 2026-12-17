@@ -184,8 +184,12 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 assert.match(legacy, /WebView/);
 assert.match(gradle, /versionCode = 23/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.v21"/,
-  'the versioned debug APK installs alongside stable and earlier preview apps without replacing their local vaults');
+assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v1"/,
+  'the Compose preview has its own install identity and local storage separate from stable and older previews');
+assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
+  'the production application id remains unchanged');
+assert.doesNotMatch(gradle, /applicationIdSuffix = "\.preview.v21"/,
+  'the new preview does not replace the existing v21 preview installation');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة 19<\/string>/);
 assert.match(releaseStrings, /<string name="app_name">مفكرة أنوار<\/string>/);
