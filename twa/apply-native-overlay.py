@@ -60,9 +60,9 @@ def main() -> None:
     # Package the same AnouarX reader and encrypted local catalogue into the
     # original-site TWA. This keeps the TWA path on the same format, crypto
     # implementation, integrity checks and reader UI as the Memo APK.
-    anouarx_source = ROOT / "android/anwarx/src/main"
-    anouarx_java = anouarx_source / "java/com/anwar/anwarx"
-    anouarx_assets = anouarx_source / "assets"
+    anouarx_source = OVERLAY / "anouarx"
+    anouarx_java = anouarx_source
+    anouarx_assets = anouarx_source
     for filename in ("MainActivity.java", "AnouarXLibraryStore.java"):
         source = anouarx_java / filename
         require(source)
@@ -77,7 +77,7 @@ def main() -> None:
         shutil.copy2(source, ASSET_DIR / filename)
     shutil.copy2(ROOT / "vault-crypto.js", ASSET_DIR / "vault-crypto.js")
 
-    styles_source = anouarx_source / "res/values/styles.xml"
+    styles_source = anouarx_source / "styles.xml"
     require(styles_source)
     values_dir = APP / "src/main/res/values"
     values_dir.mkdir(parents=True, exist_ok=True)
