@@ -120,7 +120,7 @@ fun NativeHomeScreen(
                     .weight(1f)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
 
                 HomeSearchField(
                     value = searchQuery,
@@ -259,7 +259,7 @@ private fun NativeMemoTopBar(
                 )
                 Box {
                     HomeHeaderAction(
-                        glyph = HomeGlyph.FLOWER,
+                        glyph = HomeGlyph.TOOLS,
                         label = "الخدمات والأدوات",
                         onClick = onToggleServices
                     )
@@ -289,17 +289,46 @@ private fun NativeMemoTopBar(
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 11.dp),
+                    .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                HomeGlyphIcon(glyph = HomeGlyph.PEN, tint = HomeGold, modifier = Modifier.size(19.dp))
-                Text(
-                    text = "مفكرة أنوار",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.08f),
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(24.dp),
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.12f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                HomeGlyphIcon(
+                                    glyph = HomeGlyph.PEN,
+                                    tint = HomeGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "مفكرة أنوار",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                HomeHeaderAction(
+                    glyph = HomeGlyph.LOCK,
+                    label = "الخزنة المحلية",
+                    onClick = onOpenNotebook
                 )
             }
         }
@@ -307,7 +336,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, FLOWER, PEN
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, FLOWER, PEN, TOOLS
 }
 
 @Composable
@@ -319,12 +348,13 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 34.dp, height = 34.dp)
+            .size(width = 32.dp, height = 32.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.12f)
+        color = Color.White.copy(alpha = 0.10f),
+        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             HomeGlyphIcon(glyph, Color.White, Modifier.size(20.dp))
@@ -467,6 +497,28 @@ private fun HomeGlyphIcon(
                     close()
                     moveTo(14.8f, 6.7f)
                     lineTo(18.2f, 10.1f)
+                }
+                HomeGlyph.TOOLS -> outline {
+                    moveTo(4f, 4f)
+                    lineTo(10f, 4f)
+                    lineTo(10f, 10f)
+                    lineTo(4f, 10f)
+                    close()
+                    moveTo(14f, 4f)
+                    lineTo(20f, 4f)
+                    lineTo(20f, 10f)
+                    lineTo(14f, 10f)
+                    close()
+                    moveTo(4f, 14f)
+                    lineTo(10f, 14f)
+                    lineTo(10f, 20f)
+                    lineTo(4f, 20f)
+                    close()
+                    moveTo(14f, 14f)
+                    lineTo(20f, 14f)
+                    lineTo(20f, 20f)
+                    lineTo(14f, 20f)
+                    close()
                 }
             }
         }
