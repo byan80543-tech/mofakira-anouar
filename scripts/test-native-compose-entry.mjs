@@ -27,12 +27,12 @@ assert.match(appGradle, /activity-compose:1\.13\.0/);
 assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2"/);
 
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
-assert.match(mainActivity, /LegacyWebActivity::class\.java/);
+assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience/);
 assert.match(mainActivity, /AnwarNativeTheme/);
 assert.match(mainActivity, /NativeHomeScreen/);
 assert.doesNotMatch(mainActivity, /BuildConfig\.DEBUG/);
 assert.match(mainActivity, /setContent\s*\{/);
-assert.match(mainActivity, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
+assert.doesNotMatch(mainActivity, /onOpenProsodyClock|NativeProsodyClockActivity/);
 
 for (const screen of [
   "NativeNotebookActivity",
@@ -42,24 +42,23 @@ for (const screen of [
   "NativeTasbihActivity",
   "NativeAdhkarActivity",
   "NativePdfLibraryActivity",
-  "NativeProsodyClockActivity",
-  "LegacyWebActivity"
+  "NativeProsodyClockActivity"
 ]) {
   assert.ok(mainActivity.includes(screen), `Missing entry route: ${screen}`);
 }
 
 assert.match(theme, /lightColorScheme/);
 assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
-assert.match(home, /onOpenFullExperience/);
+assert.doesNotMatch(home, /onOpenFullExperience|النسخة الكاملة/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 
 assert.match(home, /onOpenFullExperience/);
 assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /HomeServiceItem\("النسخة الكاملة"\)/);
-assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
-assert.match(home, /onOpenProsodyClock\(\)/);
+assert.doesNotMatch(home, /HomeServiceItem\("النسخة الكاملة"\)/);
+assert.doesNotMatch(home, /ساعة العقارب العروضية|onOpenProsodyClock/);
+
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /text = "\+ عمل جديد"/);
@@ -69,7 +68,7 @@ assert.ok(manifest.includes('android:name=".NativeProsodyClockActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
 assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(home, /onOpenNotebook\(\)/);
-assert.match(writing, /NativeProsodyClockActivity::class\.java/);
+assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java/);
 assert.match(writing, /تعلم العروض/);
 assert.match(writing, /buildBottomDock\(\)/);
 assert.match(writing, /bodyInput = EditText\(this\)/);
@@ -80,7 +79,7 @@ assert.ok(
 assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
 assert.ok(mainActivity.includes('onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }'));
 assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
-assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/);
+assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(appGradle, /syncAnwarWebAssets/);
 
