@@ -73,10 +73,10 @@ assert.ok(gate.includes("NativeLibraryActivity::class.java"),
 assert.ok(gate.includes("مكتبة أنوار الأصلية"));
 assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
   "The library gateway does not expose a legacy web route.");
-assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
-  "The library gateway does not expose a legacy web route.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
+assert.match(manifest, /android:name="\.NativeLibraryActivity"[\s\S]*?android:exported="false"/,
+  "The native PDF library manager is registered as a private Android activity.");
 
 console.log("Native local PDF reader, persisted document access, page rendering and library fallback checks passed.");
