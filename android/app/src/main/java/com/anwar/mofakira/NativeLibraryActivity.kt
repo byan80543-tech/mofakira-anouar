@@ -159,6 +159,7 @@ class NativeLibraryActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_OPEN_PDF || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        val alreadyInLibrary = books.any { it.uri == uri.toString() }
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         if (flags == 0 || data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) {
             status.text = "لم يمنح مزوّد الملفات إذن قراءة دائمًا. اختر الملف من منتقي Android مرة أخرى."
@@ -170,7 +171,11 @@ class NativeLibraryActivity : Activity() {
             val title = queryDisplayName(uri) ?: uri.lastPathSegment ?: "كتاب PDF"
             addBook(uri, title)
         } catch (error: Exception) {
-            runCatching { contentResolver.releasePersistableUriPermission(uri, flags) }
+            // A failed duplicate refresh must never revoke the grant used by
+            // the already-indexed book. Release only a newly acquired grant.
+            if (!alreadyInLibrary) {
+                runCatching { contentResolver.releasePersistableUriPermission(uri, flags) }
+            }
             status.text = error.message ?: "تعذّر إضافة ملف PDF."
         }
     }
@@ -208,12 +213,15 @@ class NativeLibraryActivity : Activity() {
         }
         persistBooks(next)
         if (!storageAvailable) {
-            // Do not retain a document permission when its encrypted index
-            // entry could not be committed and verified.
-            runCatching {
-                contentResolver.releasePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+            // Do not retain a new document permission when its encrypted index
+            // entry could not be committed and verified. A duplicate refresh
+            // keeps the original grant so the previously saved book still opens.
+            if (existing == null) {
+                runCatching {
+                    contentResolver.releasePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
             }
             return
         }
