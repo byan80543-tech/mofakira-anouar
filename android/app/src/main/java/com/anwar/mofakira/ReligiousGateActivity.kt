@@ -86,15 +86,13 @@ class ReligiousGateActivity : Activity() {
 
     private fun openLibraryOptions() {
         val options = arrayOf(
-            "قارئ الكتب PDF الأصلي من الجهاز",
-            "المكتبة الكاملة الحالية"
+            "قارئ الكتب PDF الأصلي من الجهاز"
         )
         AlertDialog.Builder(this)
             .setTitle("مكتبة أنوار")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> startActivity(Intent(this, NativePdfLibraryActivity::class.java))
-                    1 -> startActivity(Intent(this, LegacyWebActivity::class.java))
                 }
             }
             .setNegativeButton("إغلاق", null)
