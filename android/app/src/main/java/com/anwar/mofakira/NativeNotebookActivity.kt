@@ -705,13 +705,13 @@ class NativeNotebookActivity : FragmentActivity() {
             val report = buildString {
                 append("البحر: ")
                 append(result.meterName.ifBlank { "غير محسوم" })
-                append("\\n\\n")
+                append("\n\n")
                 append(result.meterMessage)
                 append("\\n\\nالقافية والروي\\n")
                 if (!result.rawiLetter.isNullOrBlank()) {
                     append("الروي: ")
                     append(result.rawiLetter)
-                    append("\\n")
+                    append("\n")
                 }
                 append(result.qafiyaMessage)
                 if (!result.isSingleHemistich && result.verseCount > 0) {
