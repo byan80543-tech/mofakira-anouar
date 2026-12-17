@@ -58,7 +58,7 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
-const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const legacyActivityPath = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'anwar', 'mofakira', 'LegacyWebActivity.kt');
 const oldController = read('tasbih-controller.js');
 const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
 const oldOpenTests = read('scripts/test-tasbih-open.mjs');
@@ -161,8 +161,10 @@ assert.doesNotMatch(activity, /put\("(transcript|speechText|recognizedWords|audi
 assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
 assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android\.speech\.RecognitionService/);
-assert.match(religiousGate, /LegacyWebActivity::class\.java/);
-assert.match(legacy, /WebView/);
+assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
+
 assert.match(gradle, /versionCode = 23/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
 
