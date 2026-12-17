@@ -14,7 +14,6 @@ class NativeClockMotionTest {
 
     @Test
     fun backwardStepUsesTheCounterClockwiseNeighbour() {
-        assertEquals(-1, -1)
         assertEquals(11, NativeClockMotion.stationForStep(-1, 12))
         assertEquals(-30f, NativeClockMotion.angleForStep(-1), 0f)
     }
