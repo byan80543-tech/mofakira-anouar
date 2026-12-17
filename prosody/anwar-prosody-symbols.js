@@ -9,9 +9,10 @@ export function normalizeProsodySymbol(value) {
   const symbol = String(value ?? "").trim();
   if (symbol === "1" || symbol === "/" || symbol === "١") return "/";
   if (symbol === "0" || symbol === "o" || symbol === "O" || symbol === "٠") return "0";
-  // Silent written letters have no cell in the phonetic sequence. If a caller
-  // accidentally passes a dash sentinel, drop it rather than drawing a symbol.
-  if (symbol === "—" || symbol === "–" || symbol === "-") return "";
+  // A long dash is a visual annotation for a written, unpronounced letter.
+  // It is not a binary weight bit and must never enter the scanner pattern.
+  if (symbol === "—" || symbol === "–" || symbol === "−") return "—";
+  if (symbol === "-") return "";
   return "؟";
 }
 
@@ -26,7 +27,7 @@ export function prosodySymbolState(value) {
   const symbol = normalizeProsodySymbol(value);
   if (symbol === "/") return "is-moving";
   if (symbol === "0") return "is-still";
-  if (symbol === "") return "is-silent";
+  if (symbol === "" || symbol === "—") return "is-silent";
   return "is-unknown";
 }
 
