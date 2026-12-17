@@ -103,7 +103,7 @@ class NativeProsodyClockActivity : Activity() {
         currentIndex = range.start + savedOffset
 
         // The saved letter position and the dial station must be restored as one state.
-        motionStep = savedOffset
+        motionStep = preferences.getInt("motionStep", savedOffset)
         completedCycles = preferences.getInt("completedCycles", 0).coerceAtLeast(0)
         stepPauseMs = preferences.getInt("stepPauseMs", catalog.intervalMs.toInt())
             .takeIf { it in VALID_PAUSES } ?: catalog.intervalMs.toInt()
@@ -141,6 +141,7 @@ class NativeProsodyClockActivity : Activity() {
         preferences.edit()
             .putString("meterKey", tick.meterKey)
             .putInt("stepOffset", currentIndex - range.start)
+            .putInt("motionStep", motionStep)
             .putInt("completedCycles", completedCycles)
             .putInt("stepPauseMs", stepPauseMs)
             .putBoolean("autoJumpMeters", autoJumpMeters)
