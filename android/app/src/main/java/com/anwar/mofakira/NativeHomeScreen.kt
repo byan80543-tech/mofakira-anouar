@@ -37,6 +37,7 @@ fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
+    onOpenNativeWriting: () -> Unit,
     onOpenFullExperience: () -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -142,8 +143,15 @@ fun NativeHomeScreen(
                     )
                 }
 
+                NativeServiceCard(
+                    title = "محرر أنوار لأندرويد",
+                    description = "مسودة مشفرة وتحليل من محرك ميزان أنوار الموحّد",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenNativeWriting
+                )
+
                 Text(
-                    text = "تفتح المفكرة الكاملة المحرك نفسه المضمّن في نسخة الويب، ويبقى الدفتر المحلي مساحة Android مستقلة.",
+                    text = "تظل المفكرة الكاملة متاحة بالمحرر الموحد، وتُبنى مساحة Android الأصلية تدريجيًا على محرك العروض نفسه.",
                     color = AnwarPalette.Muted,
                     style = MaterialTheme.typography.bodySmall
                 )

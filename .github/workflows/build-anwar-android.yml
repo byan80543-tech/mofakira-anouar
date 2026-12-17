@@ -22,6 +22,7 @@ on:
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "scripts/test-native-tasbih.mjs"
       - "scripts/test-native-notebook.mjs"
+      - "scripts/test-native-writing-editor.mjs"
       - "scripts/test-native-notebook-archive.mjs"
       - "scripts/test-native-gateway.mjs"
       - "scripts/test-native-adhan.mjs"
@@ -54,6 +55,7 @@ on:
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "scripts/test-native-tasbih.mjs"
       - "scripts/test-native-notebook.mjs"
+      - "scripts/test-native-writing-editor.mjs"
       - "scripts/test-native-notebook-archive.mjs"
       - "scripts/test-native-audio.mjs"
       - "scripts/test-native-audio-play-mode.mjs"
@@ -109,6 +111,8 @@ jobs:
         run: node scripts/test-native-tasbih.mjs
       - name: Validate native notebook editor, encryption and recovery
         run: node scripts/test-native-notebook.mjs
+      - name: Validate native writing editor, encrypted draft and shared prosody engine
+        run: node scripts/test-native-writing-editor.mjs
       - name: Validate portable notebook archive cryptography and PWA compatibility
         run: node scripts/test-native-notebook-archive.mjs
       - name: Validate two native gateways and icon destinations

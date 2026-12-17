@@ -48,7 +48,7 @@ while IFS= read -r -d '' file; do
         assets/tasbih-mosque-emblem.svg|assets/tasbih-tulip-garden.avif|assets/tulip-cutout.svg|\
         assets/adhan/beautiful-adhan.ogg|\
         vendor/jspdf.umd.min.js|vendor/praytime.js|vendor/JSPDF-LICENSE.txt|vendor/PRAYTIME-LICENSE.txt|\
-        prosody/index.html|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
+        prosody/index.html|prosody/native-editor-bridge.html|prosody/native-editor-bridge.js|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
         prosody/anwar-meter-grammar.js|prosody/anwar-poem-input.js|prosody/anwar-poem-layout.js|\
         prosody/anwar-poem-text.js|prosody/anwar-prosody-change-challenge.js|prosody/anwar-prosody-clock.js|\
         prosody/anwar-prosody-engine.js|prosody/anwar-prosody-evidence.js|\
@@ -189,7 +189,7 @@ APP="$DEST/mofakira-anouar"
 for file in index.html app-core.js api-gateway-config.js service-worker.js manifest.webmanifest origin-manifest.json; do
   test -s "$APP/$file"
 done
-for file in features.html prosody/index.html prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
+for file in features.html prosody/index.html prosody/native-editor-bridge.html prosody/native-editor-bridge.js prosody/anwar-prosody-engine.js prosody/anwar-prosody-scanner.js prosody/anwar-meter-grammar.js prosody/anwar-prosody-ui.js prosody/anwar-prosody-qafiya.js prosody/anwar-tashkeel.js prosody/anwar-prosody-evidence.js; do
   test -s "$APP/$file"
 done
 for file in robots.txt sitemap.xml privacy-security.html privacy-security.json innovation.html anouarx.html features.html; do

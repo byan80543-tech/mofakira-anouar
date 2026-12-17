@@ -23,7 +23,7 @@ assert.match(appGradle, /buildConfig\s*=\s*true/);
 assert.match(appGradle, /buildConfig = true/);
 assert.match(appGradle, /compose-bom:2026\.06\.01/);
 assert.match(appGradle, /activity-compose:1\.13\.0/);
-assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v1"/);
+assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2"/);
 
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
 assert.match(mainActivity, /if\s*\(!BuildConfig\.DEBUG\)/);
@@ -33,6 +33,7 @@ assert.match(mainActivity, /NativeHomeScreen/);
 
 for (const screen of [
   "NativeNotebookActivity",
+  "NativeWritingActivity",
   "NativePrayerActivity",
   "NativeAudioActivity",
   "NativeTasbihActivity",
@@ -48,9 +49,12 @@ assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
 assert.match(home, /onOpenFullExperience/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 
 assert.match(home, /onClick = onOpenFullExperience/);
+assert.match(home, /onOpenNativeWriting/);
+assert.match(home, /title = "محرر أنوار لأندرويد"/);
+assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
 assert.match(home, /المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة/);
 assert.match(home, /title = "الدفتر المحلي المستقل"/);
@@ -60,6 +64,7 @@ assert.ok(
   home.indexOf('text = "مفكرة أنوار"') < home.indexOf('title = "الدفتر المحلي المستقل"'),
   "the canonical full editor is the primary entry and the separate local notebook is secondary"
 );
+assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
 assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
 assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);

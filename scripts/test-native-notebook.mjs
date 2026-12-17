@@ -184,14 +184,14 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 assert.match(legacy, /WebView/);
 assert.match(gradle, /versionCode = 23/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v1"/,
+assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v2"/,
   'the Compose preview has its own install identity and local storage separate from stable and older previews');
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
   'the production application id remains unchanged');
 assert.doesNotMatch(gradle, /applicationIdSuffix = "\.preview.v21"/,
   'the new preview does not replace the existing v21 preview installation');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 assert.match(releaseStrings, /<string name="app_name">مفكرة أنوار<\/string>/);
 assert.doesNotMatch(debugStrings, /التجريبية/);
 assert.match(workflow, /node scripts\/test-native-notebook\.mjs/);

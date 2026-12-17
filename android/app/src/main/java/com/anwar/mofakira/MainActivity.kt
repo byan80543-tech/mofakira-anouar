@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
+                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
                     onOpenFullExperience = { open(LegacyWebActivity::class.java) }
                 )
             }
