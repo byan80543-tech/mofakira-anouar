@@ -16,10 +16,12 @@ const manifest = read("android/app/src/main/AndroidManifest.xml");
 const androidWorkflow = read(".github/workflows/build-anwar-android.yml");
 const pagesBuilder = read("scripts/build-cloudflare-pages.sh");
 
-// Preserve the current migration boundary: the native notebook and all native
-// services remain intact while the complete canonical PWA stays bundled.
-assert.match(main, /LegacyWebActivity::class\.java/,
-  "Android starts with the canonical PWA interface rather than a parallel Kotlin editor");
+// The production launcher is Android-native. The canonical PWA remains
+// bundled as a separate, explicitly reachable compatibility destination.
+assert.match(main, /NativeHomeScreen/,
+  "Android starts with its native Compose home");
+assert.match(main, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
+  "the complete canonical PWA remains available as a separate destination");
 assert.match(legacy, /WebViewAssetLoader\.Builder\(\)/);
 assert.match(legacy, /WebViewClientCompat/);
 assert.match(legacy, /appassets\.androidplatform\.net/);
