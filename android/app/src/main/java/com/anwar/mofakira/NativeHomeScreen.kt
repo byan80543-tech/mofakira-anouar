@@ -102,7 +102,7 @@ fun NativeHomeScreen(
                 onOpenAdhkar = onOpenAdhkar,
                 onOpenLibrary = onOpenPdfLibrary,
                 onOpenProsodyClock = onOpenProsodyClock,
-                onOpenVault = onOpenNotebook,
+                onOpenNotebook = onOpenNotebook,
                 servicesExpanded = servicesExpanded,
                 onToggleServices = { servicesExpanded = !servicesExpanded },
                 onDismissServices = { servicesExpanded = false }
@@ -214,7 +214,7 @@ private fun NativeMemoTopBar(
     onOpenAdhkar: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
-    onOpenVault: () -> Unit,
+    onOpenNotebook: () -> Unit,
     servicesExpanded: Boolean,
     onToggleServices: () -> Unit,
     onDismissServices: () -> Unit
@@ -267,7 +267,7 @@ private fun NativeMemoTopBar(
                             HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
                             HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
                             HomeServiceItem("ساعة العقارب العروضية") { onDismissServices(); onOpenProsodyClock() }
-                            HomeServiceItem("الخزنة المحلية") { onDismissServices(); onOpenVault() }
+                            HomeServiceItem("الخزنة المحلية") { onDismissServices(); onOpenNotebook() }
                         }
                     }
                 }
