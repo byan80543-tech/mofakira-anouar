@@ -77,7 +77,8 @@ assert.match(main, /LegacyWebActivity::class\.java/);
 
 assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(gradle, /syncAnwarWebAssets/);
-assert.match(parity, /prosody\/native-editor-bridge\.html/);
+assert.ok(parity.includes('"prosody/native-editor-bridge.html"'));
+assert.ok(parity.includes('"prosody/native-editor-bridge.js"'));
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
 
