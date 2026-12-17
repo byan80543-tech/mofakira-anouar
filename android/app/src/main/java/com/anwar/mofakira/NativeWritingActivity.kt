@@ -154,7 +154,7 @@ class NativeWritingActivity : ComponentActivity() {
         titleInput = EditText(this).apply {
             hint = "عنوان العمل"
             setTextColor(ink)
-            setHintTextColor(Color.rgb(169, 172, 176))
+            setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.TOP or Gravity.END
@@ -174,7 +174,7 @@ class NativeWritingActivity : ComponentActivity() {
         bodyInput = EditText(this).apply {
             hint = "ابدأ الكتابة هنا… استخدم زر «بيت» لإدراج مساحة بيت شعري"
             setTextColor(ink)
-            setHintTextColor(Color.rgb(164, 168, 173))
+            setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
             typeface = Typeface.create(fontFamily, Typeface.NORMAL)
             gravity = Gravity.TOP or Gravity.END
@@ -1105,7 +1105,7 @@ class NativeWritingActivity : ComponentActivity() {
             setTextColor(ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(dp(10), dp(9), dp(10), dp(9))
-            background = outlinedBackground(Color.rgb(248, 250, 252), line, 9)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, line, 9)
         }
         val status = TextView(this).apply {
             setTextColor(muted)
@@ -1346,7 +1346,7 @@ class NativeWritingActivity : ComponentActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(dp(8), dp(8), dp(8), dp(8))
-                    background = ripple(Color.rgb(241, 244, 247), 9)
+                    background = ripple(AnwarAndroidPalette.SurfaceVariant, 9)
                     isClickable = true
                     isFocusable = true
                     contentDescription = tool.title + ". " + tool.description
