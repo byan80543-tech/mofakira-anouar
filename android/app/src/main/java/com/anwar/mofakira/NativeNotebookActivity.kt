@@ -650,7 +650,8 @@ class NativeNotebookActivity : FragmentActivity() {
             "مكتبة الأعمال AnouarX",
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
-            "استيراد نسخة مشفرة"
+            "استيراد نسخة مشفرة",
+            "فتح مكتبة أنوار الأصلية"
         )
         AlertDialog.Builder(this)
             .setTitle("أرشيف أنوار")
@@ -660,6 +661,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     1 -> showNativeBookExportOptions()
                     2 -> exportPortableBackup()
                     3 -> selectBackupFile()
+                    4 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
                 }
             }
             .setNegativeButton("إغلاق", null)
