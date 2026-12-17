@@ -3,39 +3,16 @@ on:
   pull_request:
     paths:
       - "android/**"
-      # Rebuild the embedded PWA whenever any published web runtime asset changes.
-      - "*.js"
-      - "*.css"
-      - "*.html"
-      - "*.json"
-      - "*.webmanifest"
-      - "*.png"
-      - "*.jpg"
-      - "*.jpeg"
-      - "*.svg"
-      - "*.webp"
-      - "assets/**"
-      - "vendor/**"
       - "prosody/**"
-      - "scripts/test-native-compose-entry.mjs"
-      - "scripts/test-native-tasbih.mjs"
-      - "scripts/test-android-private-storage.mjs"
-      - "scripts/test-android-notebook-auth-bound-key.mjs"
-      - "scripts/test-android-web-vault-device-unlock.mjs"
-      - "scripts/test-native-audio-tulip.mjs"
-      - "scripts/test-native-audio-rose.mjs"
-      - "scripts/test-native-audio-surah-picker.mjs"
-      - "scripts/test-native-audio-play-mode.mjs"
-      - "scripts/test-native-audio.mjs"
-      - "scripts/test-native-web-audio.mjs"
-      - "scripts/test-native-book-export.mjs"
-      - "scripts/test-native-pdf-library-reader.mjs"
-      - "scripts/test-native-library-manager.mjs"
-      - "android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt"
-      - "scripts/generate-native-adhkar-catalog.mjs"
+      - "assets/adhan/**"
       - "official-adhkar.js"
-      - "scripts/build-cloudflare-pages.sh"
-      - "scripts/test-android-unified-web-shell.mjs"
+      - "anwarx-export.js"
+      - "vault-crypto.js"
+      - "scripts/build-native-prosody-bundle.mjs"
+      - "scripts/export-native-prosody-clock-catalog.mjs"
+      - "scripts/generate-native-adhkar-catalog.mjs"
+      - "scripts/test-*.mjs"
+      - "scripts/test-android-*.mjs"
       - ".github/workflows/android-validation.yml"
 permissions:
   contents: read
@@ -57,7 +34,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Verify the native Compose preview entry and preserved full experience
+      - name: Verify the native Android entry and independent color identity
         run: node scripts/test-native-compose-entry.mjs
       - name: Verify encrypted Android private storage and device re-authentication
         run: node scripts/test-android-private-storage.mjs
@@ -71,7 +48,13 @@ jobs:
         run: node scripts/test-native-audio-tulip.mjs
       - name: Verify the native notebook key requires device authentication
         run: node scripts/test-android-notebook-auth-bound-key.mjs
-      - name: Verify the Android WebView vault shield uses the native device lock
+      - name: Verify the private Android archive uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
       - name: Verify native PDF library SAF permissions and encrypted index
         run: node scripts/test-native-library-manager.mjs
+      - name: Verify no website UI or WebView is packaged into Android
+        run: node scripts/test-android-native-separation.mjs
+      - name: Verify native encrypted AnouarX compatibility
+        run: node scripts/test-anwarx-android.mjs
+      - name: Verify the native editor and isolated prosody runtime
+        run: node scripts/test-native-writing-editor.mjs
