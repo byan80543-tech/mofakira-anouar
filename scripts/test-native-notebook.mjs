@@ -30,8 +30,6 @@ assert.equal(fs.existsSync(legacyActivityPath), false,
 
 assert.match(activity, /الخدمات القرآنية والدينية/,
   "the original services button is visible in the notebook");
-assert.match(religiousGate, /LegacyWebActivity::class\.java/,
-  'the complete legacy notebook remains reachable from the religious gateway');
 assert.match(activity, /class NativeNotebookActivity\s*:\s*FragmentActivity\(\)/,
   'the notebook uses FragmentActivity for the AndroidX biometric authentication prompt');
 assert.match(activity, /FLAG_SECURE/,
