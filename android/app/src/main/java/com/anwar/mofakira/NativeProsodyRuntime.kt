@@ -26,7 +26,7 @@ internal data class NativeProsodyResult(
 
 /**
  * Runs the canonical Anwar prosody modules in AndroidX's isolated JavaScript
- * engine. It creates no WebView, DOM, browser page or JavaScript interface.
+ * engine. It creates no browser page, DOM or JavaScript interface.
  * The editor and every visible control remain native Android Views.
  *
  * The runtime is intentionally capability-checked: devices that cannot host
