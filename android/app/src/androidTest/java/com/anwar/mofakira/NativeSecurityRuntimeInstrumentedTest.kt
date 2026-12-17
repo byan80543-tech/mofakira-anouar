@@ -197,13 +197,15 @@ class NativeSecurityRuntimeInstrumentedTest {
                     clock is NativeProsodyClockUi
                 )
                 val nativeClock = clock as NativeProsodyClockUi
-                assertTrue(
-                    "The dial must be a custom Android Canvas View.",
-                    nativeClock.dialView is NativeProsodyDialView
+                assertEquals(
+                    "The custom dial view must be attached directly to the native clock.",
+                    "NativeProsodyDialView",
+                    nativeClock.dialView.javaClass.simpleName
                 )
+                val dialAsView: android.view.View = nativeClock.dialView
                 assertFalse(
                     "The native prosody dial must not use WebView.",
-                    nativeClock.dialView is WebView
+                    dialAsView is WebView
                 )
                 assertTrue(
                     "The native dial must expose an accessible description.",
