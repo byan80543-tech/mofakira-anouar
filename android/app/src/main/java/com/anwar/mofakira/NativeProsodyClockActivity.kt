@@ -467,7 +467,7 @@ class NativeProsodyClockActivity : ComponentActivity() {
         commitState(
             state.copy(
                 currentIndex = nextIndex,
-                motionStep = Math.floorMod(state.motionStep + clockData.stationCount - 1, clockData.stationCount)
+                motionStep = positiveModulo(state.motionStep + clockData.stationCount - 1, clockData.stationCount)
             )
         )
         if (state.isRunning) scheduleTimer()
@@ -518,14 +518,14 @@ class NativeProsodyClockActivity : ComponentActivity() {
     private fun stationSources(state: NativeClockUiState): List<Int> {
         val tick = currentTick(state)
         val range = currentRange(state)
-        val activeSlot = Math.floorMod(state.motionStep, clockData.stationCount)
+        val activeSlot = positiveModulo(state.motionStep, clockData.stationCount)
         val length = range.end - range.start + 1
         return List(clockData.stationCount) { stationIndex ->
             val offset = (stationIndex - activeSlot + clockData.stationCount) % clockData.stationCount
             if (state.autoJumpMeters) {
                 (state.currentIndex + offset) % clockData.sequence.size
             } else {
-                range.start + Math.floorMod(state.currentIndex - range.start + offset, length)
+                range.start + positiveModulo(state.currentIndex - range.start + offset, length)
             }
         }
     }
@@ -533,7 +533,7 @@ class NativeProsodyClockActivity : ComponentActivity() {
     private fun chooseStation(targetSlot: Int) {
         val state = screenState.value ?: return
         if (targetSlot !in 0 until clockData.stationCount) return
-        val activeSlot = Math.floorMod(state.motionStep, clockData.stationCount)
+        val activeSlot = positiveModulo(state.motionStep, clockData.stationCount)
         val offset = (targetSlot - activeSlot + clockData.stationCount) % clockData.stationCount
         val sources = stationSources(state)
         commitState(
@@ -575,13 +575,13 @@ private fun NativeProsodyClockScreen(
     val meter = data.meters[tick.meterIndex]
     val foot = meter.feet[tick.footIndex]
     val range = data.ranges.getValue(tick.meterKey)
-    val activeSlot = Math.floorMod(state.motionStep, data.stationCount)
+    val activeSlot = positiveModulo(state.motionStep, data.stationCount)
     val stationIndices = List(data.stationCount) { stationIndex ->
         val offset = (stationIndex - activeSlot + data.stationCount) % data.stationCount
         if (state.autoJumpMeters) {
             (state.currentIndex + offset) % data.sequence.size
         } else {
-            range.start + Math.floorMod(state.currentIndex - range.start + offset, range.end - range.start + 1)
+            range.start + positiveModulo(state.currentIndex - range.start + offset, range.end - range.start + 1)
         }
     }
     val stations = stationIndices.map(data.sequence::get)
@@ -649,6 +649,7 @@ private fun NativeProsodyClockScreen(
                 NativeClockSpecimen(
                     tick = tick,
                     activeSlot = activeSlot,
+                    stepIndex = state.currentIndex + 1,
                     totalSteps = data.sequence.size
                 )
 
@@ -901,6 +902,7 @@ private fun NativeClockDial(
 private fun NativeClockSpecimen(
     tick: NativeClockTick,
     activeSlot: Int,
+    stepIndex: Int,
     totalSteps: Int
 ) {
     Card(
@@ -1553,3 +1555,9 @@ private fun arabicNumber(value: Int): String =
         if (character in '0'..'9') (character.code + 0x0660 - 0x0030).toChar()
         else character
     }.joinToString("")
+
+
+private fun positiveModulo(value: Int, modulus: Int): Int {
+    require(modulus > 0) { "يجب أن يكون مقام الالتفاف موجبًا." }
+    return ((value % modulus) + modulus) % modulus
+}
