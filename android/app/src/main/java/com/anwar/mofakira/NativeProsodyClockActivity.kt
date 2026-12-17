@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -13,7 +14,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
-import java.io.ByteArrayInputStream
 
 /**
  * Presents the canonical prosody clock from the packaged web assets.
@@ -27,6 +27,12 @@ class NativeProsodyClockActivity : ComponentActivity() {
         private set
 
     internal var isClockPageReady: Boolean = false
+        private set
+
+    internal var lastFinishedUrl: String? = null
+        private set
+
+    internal var lastMainFrameError: String? = null
         private set
 
     internal var onClockPageReadyForTest: (() -> Unit)? = null
@@ -63,8 +69,12 @@ class NativeProsodyClockActivity : ComponentActivity() {
                     view: WebView?,
                     request: WebResourceRequest?
                 ): WebResourceResponse? {
-                    val uri = request?.url ?: return blockedResponse()
-                    return interceptLocalAsset(assetLoader, uri)
+                    val uri = request?.url ?: return null
+                    return if (isAppAssetsOrigin(uri)) {
+                        assetLoader.shouldInterceptRequest(uri)
+                    } else {
+                        null
+                    }
                 }
 
                 @Suppress("DEPRECATION")
@@ -72,28 +82,50 @@ class NativeProsodyClockActivity : ComponentActivity() {
                     view: WebView?,
                     url: String?
                 ): WebResourceResponse? {
-                    val uri = url?.let(Uri::parse) ?: return blockedResponse()
-                    return interceptLocalAsset(assetLoader, uri)
+                    val uri = url?.let(Uri::parse) ?: return null
+                    return if (isAppAssetsOrigin(uri)) {
+                        assetLoader.shouldInterceptRequest(uri)
+                    } else {
+                        null
+                    }
                 }
 
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest
-                ): Boolean {
-                    val uri = request.url
-                    return !isAllowedLocalPage(uri)
+                ): Boolean = !isAllowedLocalPage(request.url)
+
+                override fun onPageCommitVisible(view: WebView?, url: String?) {
+                    super.onPageCommitVisible(view, url)
+                    markClockPageReady(url)
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    val uri = runCatching { Uri.parse(url ?: "") }.getOrNull() ?: return
-                    if (uri.scheme == "https" &&
-                        uri.host == SITE_HOST &&
-                        uri.path == CLOCK_PAGE_PATH
-                    ) {
-                        isClockPageReady = true
-                        onClockPageReadyForTest?.invoke()
+                    lastFinishedUrl = url
+                    markClockPageReady(url)
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        lastMainFrameError = "WebView ${error?.errorCode}: ${error?.description}"
                     }
+                }
+
+                @Suppress("DEPRECATION")
+                override fun onReceivedError(
+                    view: WebView?,
+                    errorCode: Int,
+                    description: String?,
+                    failingUrl: String?
+                ) {
+                    super.onReceivedError(view, errorCode, description, failingUrl)
+                    lastMainFrameError = "WebView $errorCode: $description ($failingUrl)"
                 }
             }
         }
@@ -119,31 +151,25 @@ class NativeProsodyClockActivity : ComponentActivity() {
         clockWebView.loadUrl(CLOCK_PAGE_URL)
     }
 
-    private fun interceptLocalAsset(
-        assetLoader: WebViewAssetLoader,
-        uri: Uri
-    ): WebResourceResponse {
-        if (uri.scheme != "https" || uri.host != SITE_HOST ||
-            !uri.path.orEmpty().startsWith(PACKAGED_WEB_PATH)
-        ) {
-            return blockedResponse()
-        }
-        return assetLoader.shouldInterceptRequest(uri) ?: blockedResponse()
-    }
+    private fun isAppAssetsOrigin(uri: Uri): Boolean =
+        uri.scheme == "https" && uri.host == SITE_HOST
 
     private fun isAllowedLocalPage(uri: Uri): Boolean =
-        uri.scheme == "https" &&
-            uri.host == SITE_HOST &&
+        isAppAssetsOrigin(uri) &&
             uri.path.orEmpty().startsWith(PACKAGED_WEB_PATH)
 
-    private fun blockedResponse() = WebResourceResponse(
-        "text/plain",
-        "utf-8",
-        403,
-        "Blocked",
-        emptyMap(),
-        ByteArrayInputStream(ByteArray(0))
-    )
+    private fun markClockPageReady(url: String?) {
+        val uri = runCatching { Uri.parse(url ?: "") }.getOrNull() ?: return
+        lastFinishedUrl = url
+        if (uri.scheme == "https" &&
+            uri.host == SITE_HOST &&
+            uri.path == CLOCK_PAGE_PATH &&
+            !isClockPageReady
+        ) {
+            isClockPageReady = true
+            onClockPageReadyForTest?.invoke()
+        }
+    }
 
     override fun onDestroy() {
         if (::clockWebView.isInitialized) {
