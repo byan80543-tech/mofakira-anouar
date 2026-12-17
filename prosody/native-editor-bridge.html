@@ -15,6 +15,7 @@
     analyzePoemWithLearning
   } from "./anwar-prosody-runtime-learning.js";
   import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js";
+  import { prepareVersesWithTashkeel } from "./anwar-prosody-tashkeel-bridge.js";
 
   const MAX_INPUT_CHARS = 32_000;
   const MAX_VERSES = 120;
@@ -86,10 +87,8 @@
       // A single hemistich is a supported analysis unit, but it is never
       // described as a complete metrical verse or a poem-level verdict.
       if (lines.length === 1 && parsed.issue) {
-        const [meterReport, rhymeReport] = await Promise.all([
-          analyzeHemistichWithLearning(lines[0]),
-          Promise.resolve(null)
-        ]);
+        const prepared = await prepareVersesWithTashkeel([[lines[0], ""]]);
+        const meterReport = await analyzeHemistichWithLearning(prepared.verses[0]?.[0] ?? lines[0]);
         send({
           type: "result",
           requestId,
