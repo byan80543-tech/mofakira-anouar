@@ -721,7 +721,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 }
                 append(result.qafiyaMessage)
                 if (!result.isSingleHemistich && result.verseCount > 0) {
-                    append("\\n\\nالأبيات المتوافقة: ")
+                    append("\n\nالأبيات المتوافقة: ")
                     append(result.compatibleVerses)
                     append(" من ")
                     append(result.verseCount)
