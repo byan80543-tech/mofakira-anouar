@@ -54,6 +54,16 @@ assert.match(activity, /NativeWritingToolCatalog\.tools/);
 assert.match(activity, /runNativeTool\(tool\)/);
 assert.match(activity, /private fun processNativeText/);
 assert.match(activity, /private fun replaceToolSelection/);
+assert.match(activity, /private fun captureFormats/);
+assert.match(activity, /private fun restoreFormats/);
+assert.match(activity, /ForegroundColorSpan/);
+assert.match(activity, /BackgroundColorSpan/);
+assert.match(activity, /StrikethroughSpan/);
+assert.match(activity, /SuperscriptSpan/);
+assert.match(activity, /SubscriptSpan/);
+assert.match(activity, /RelativeSizeSpan/);
+assert.match(activity, /showSpanColorPicker/);
+assert.match(activity, /"relative-size"/);
 assert.doesNotMatch(activity, /analyzeButton|startActivity\(Intent\(this, NativeProsodyClockActivity/);
 
 // Context detection is local and conservative; prose/ideas/lists do not run
@@ -79,6 +89,9 @@ for (const field of ["formats", "fontSizeSp", "fontFamily", "paperStyle", "workT
 }
 assert.match(store, /validateFormats/);
 assert.match(store, /MAX_FORMAT_SPANS = 5_000/);
+assert.match(store, /"foreground", "background", "relative-size"/);
+assert.match(store, /\.put\("value"/);
+assert.match(store, /value\?\.matches/);
 
 // Canonical prosody engine runs only in a restricted, invisible local bridge.
 assert.match(runtime, /WebViewAssetLoader\.Builder\(\)/);
