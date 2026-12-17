@@ -47,5 +47,5 @@ test("واجهة الساعة لا تعرض محرك ويب بعيدًا ولا 
   assert.match(activity, /assetLoader\.shouldInterceptRequest\(uri\)/u);
   assert.match(activity, /else \{\s*null\s*\}/u);
   assert.match(activity, /shouldOverrideUrlLoading/);
-  assert.match(activity, /!isAllowedLocalPage\\(request\\.url\\)/u);
+  assert.match(activity, /!isAllowedLocalPage\(request\.url\)/u);
 });
