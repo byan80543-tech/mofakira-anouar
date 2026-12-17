@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 
 /**
  * Native Android is the primary application experience in every build variant.
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
+                    onOpenAnouarX = { open(AnouarXReaderActivity::class.java) },
                     onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
                     onOpenFullExperience = { open(LegacyWebActivity::class.java) }
                 )
