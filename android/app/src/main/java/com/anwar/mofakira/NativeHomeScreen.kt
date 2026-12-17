@@ -177,7 +177,7 @@ fun NativeHomeScreen(
                             servicesExpanded = false
                             onOpenAdhkar()
                         }
-                        HomeServiceItem("مكتبة الكتب والوثائق") {
+                        HomeServiceItem("مكتبة أنوار الأصلية") {
                             servicesExpanded = false
                             onOpenPdfLibrary()
                         }
