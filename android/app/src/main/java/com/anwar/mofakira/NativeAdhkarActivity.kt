@@ -44,13 +44,13 @@ class NativeAdhkarActivity : Activity() {
         val source: String
     )
 
-    private val green = Color.rgb(13, 59, 50)
-    private val navy = Color.rgb(9, 38, 77)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val ink = Color.rgb(35, 48, 58)
-    private val muted = Color.rgb(101, 112, 120)
-    private val border = Color.rgb(229, 222, 208)
+    private val green = AnwarAndroidPalette.Secondary
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
+    private val border = AnwarAndroidPalette.Outline
 
     private val entries = mutableListOf<Entry>()
     private val officialEntries = mutableListOf<OfficialDhikr>()
@@ -72,7 +72,9 @@ class NativeAdhkarActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         loadEntries()
@@ -123,7 +125,7 @@ class NativeAdhkarActivity : Activity() {
             bottom = 14
         ))
 
-        val privacyCard = card(Color.rgb(255, 250, 239))
+        val privacyCard = card(AnwarAndroidPalette.SurfaceVariant)
         privacyCard.addView(text(
             "خصوصية وحفظ محلي",
             13f,
@@ -171,7 +173,7 @@ class NativeAdhkarActivity : Activity() {
         }
         content.addView(listContainer, marginTop(14))
 
-        val legacyCard = card(Color.rgb(255, 249, 234), gold)
+        val legacyCard = card(AnwarAndroidPalette.SurfaceVariant, gold)
         legacyCard.addView(text(
             "الأذكار المحفوظة سابقًا",
             13f,
@@ -201,8 +203,8 @@ class NativeAdhkarActivity : Activity() {
         manageButton.text = "إدارة الأذكار المحفوظة (" + size + ")"
 
         if (!storageAvailable) {
-            val warning = card(Color.rgb(255, 244, 234), Color.rgb(224, 184, 157))
-            warning.addView(text(storageFailureMessage, 12f, Color.rgb(133, 63, 43), true))
+            val warning = card(AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error)
+            warning.addView(text(storageFailureMessage, 12f, AnwarAndroidPalette.Error, true))
             listContainer.addView(warning)
             manageButton.isEnabled = false
             manageButton.alpha = 0.45f
@@ -480,12 +482,12 @@ class NativeAdhkarActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
-            actions.addView(button("تعديل", Color.rgb(236, 242, 237), green) {
+            actions.addView(button("تعديل", AnwarAndroidPalette.PrimaryContainer, green) {
                 showEditor(entry)
             }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
                 marginEnd = dp(4)
             })
-            actions.addView(button("حذف", Color.rgb(250, 238, 235), Color.rgb(143, 62, 52)) {
+            actions.addView(button("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 confirmDelete(entry)
             }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
                 marginStart = dp(4)

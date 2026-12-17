@@ -39,8 +39,8 @@ class NativeProsodyClockActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(24, 59, 49)
-        window.navigationBarColor = Color.rgb(245, 242, 233)
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -59,7 +59,7 @@ class NativeProsodyClockActivity : Activity() {
                 text = "تعذر فتح سجل ساعة العروض: " + (error.message ?: "خطأ غير معروف")
                 textSize = 15f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(24, 59, 49))
+                setTextColor(AnwarAndroidPalette.PrimaryDark)
                 setPadding(28, 28, 28, 28)
             }
             setContentView(message)

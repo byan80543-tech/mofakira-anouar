@@ -20,12 +20,12 @@ import android.widget.TextView
  * first Anwar gateway without discarding the first screen.
  */
 class ReligiousGateActivity : Activity() {
-    private val navy = Color.rgb(9, 38, 77)
-    private val green = Color.rgb(13, 59, 50)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val ink = Color.rgb(35, 48, 58)
-    private val muted = Color.rgb(101, 112, 120)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val green = AnwarAndroidPalette.Secondary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
 
     private data class PortalItem(
         val glyph: String,
@@ -37,7 +37,9 @@ class ReligiousGateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildPortal())
     }
@@ -66,7 +68,7 @@ class ReligiousGateActivity : Activity() {
             textSize = 26f
             setTextColor(navy)
             gravity = Gravity.CENTER
-            background = ripple(intArrayOf(Color.WHITE, Color.rgb(255, 253, 248)), 14, gold)
+            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 14, gold)
             isClickable = true
             isFocusable = true
             contentDescription = "إغلاق الخدمات والعودة إلى المفكرة"
@@ -133,7 +135,7 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(10))
-            background = ripple(intArrayOf(Color.WHITE, Color.rgb(255, 253, 248)), 17, Color.rgb(231, 224, 207))
+            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 17, AnwarAndroidPalette.Outline)
             elevation = dp(1).toFloat()
             isClickable = true
             isFocusable = true
@@ -145,7 +147,7 @@ class ReligiousGateActivity : Activity() {
             textSize = 27f
             setTextColor(green)
             gravity = Gravity.CENTER
-            background = rounded(intArrayOf(Color.rgb(249, 241, 222), Color.rgb(249, 241, 222)), 17)
+            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 17)
         }
         tile.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
         tile.addView(text(item.title, 14f, navy, true, top = 8, bottom = 3).apply {

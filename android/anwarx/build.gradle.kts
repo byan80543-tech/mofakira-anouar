@@ -16,18 +16,5 @@ android {
     }
 }
 
-dependencies {
-    implementation("androidx.webkit:webkit:1.13.0")
-}
-
-// Use the exact, shared encryption implementation used by web .anouarx files.
-// The source remains canonical at the repository root; this copy is generated
-// into build inputs and is never edited independently.
-val syncAnouarXCrypto = tasks.register<Copy>("syncAnouarXCrypto") {
-    from(rootProject.projectDir.parentFile.resolve("vault-crypto.js"))
-    into(layout.projectDirectory.dir("src/main/assets"))
-    rename { "vault-crypto.js" }
-}
-tasks.named("preBuild").configure {
-    dependsOn(syncAnouarXCrypto)
-}
+// This module now contains only the encrypted AndroidKeyStore-backed
+// AnouarX library store. All document presentation lives in the app module.

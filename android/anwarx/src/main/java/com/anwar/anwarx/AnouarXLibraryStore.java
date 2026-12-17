@@ -77,7 +77,7 @@ public final class AnouarXLibraryStore {
         backupFile = new File(libraryDirectory, "catalogue.axc.bak");
     }
 
-    synchronized JSONObject getIndex() throws Exception {
+    public synchronized JSONObject getIndex() throws Exception {
         loadCatalogue();
         JSONArray publicItems = new JSONArray();
         JSONArray sourceItems = catalogue.getJSONArray("items");
@@ -208,7 +208,7 @@ public final class AnouarXLibraryStore {
         return result;
     }
 
-    synchronized byte[] readDocument(String id, boolean markOpened) throws Exception {
+    public synchronized byte[] readDocument(String id, boolean markOpened) throws Exception {
         loadCatalogue();
         JSONObject item = findItem(id);
         if (item == null) throw new IllegalArgumentException("لم تعد هذه الوثيقة موجودة في المكتبة.");
@@ -235,7 +235,7 @@ public final class AnouarXLibraryStore {
         return bytes;
     }
 
-    synchronized JSONObject updateMetadata(
+    public synchronized JSONObject updateMetadata(
             String id, String title, String category, JSONArray tags, boolean favorite) throws Exception {
         loadCatalogue();
         JSONObject item = requireItem(id);
@@ -261,7 +261,7 @@ public final class AnouarXLibraryStore {
         return getIndex();
     }
 
-    synchronized JSONObject updatePreview(
+    public synchronized JSONObject updatePreview(
             String id, String title, String kind, String snippet) throws Exception {
         loadCatalogue();
         JSONObject item = requireItem(id);
@@ -286,7 +286,7 @@ public final class AnouarXLibraryStore {
         return getIndex();
     }
 
-    synchronized JSONObject removeDocument(String id) throws Exception {
+    public synchronized JSONObject removeDocument(String id) throws Exception {
         loadCatalogue();
         JSONObject item = requireItem(id);
         File original = documentFile(id);
@@ -319,7 +319,7 @@ public final class AnouarXLibraryStore {
         return getIndex();
     }
 
-    synchronized String getExportFileName(String id) throws Exception {
+    public synchronized String getExportFileName(String id) throws Exception {
         loadCatalogue();
         JSONObject item = requireItem(id);
         String name = cleanFileName(item.optString("fileName"));

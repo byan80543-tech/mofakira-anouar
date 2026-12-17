@@ -6,32 +6,40 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 internal object AnwarPalette {
-    val Navy = Color(0xFF09264D)
-    val Green = Color(0xFF0D3B32)
-    val Gold = Color(0xFFC9A96A)
-    val Paper = Color(0xFFF7F3EA)
-    val Ink = Color(0xFF23303A)
-    val Muted = Color(0xFF657078)
-    val Border = Color(0xFFE0D8C8)
-    val SoftSurface = Color(0xFFFCFAF6)
+    val Primary = Color(AnwarAndroidPalette.Primary)
+    val PrimaryDark = Color(AnwarAndroidPalette.PrimaryDark)
+    val Secondary = Color(AnwarAndroidPalette.Secondary)
+    val Tertiary = Color(AnwarAndroidPalette.Tertiary)
+    val Background = Color(AnwarAndroidPalette.Background)
+    val Surface = Color(AnwarAndroidPalette.Surface)
+    val SurfaceVariant = Color(AnwarAndroidPalette.SurfaceVariant)
+    val PrimaryContainer = Color(AnwarAndroidPalette.PrimaryContainer)
+    val Ink = Color(AnwarAndroidPalette.OnSurface)
+    val Muted = Color(AnwarAndroidPalette.Muted)
+    val Border = Color(AnwarAndroidPalette.Outline)
+    val SoftSurface = Color(AnwarAndroidPalette.SurfaceVariant)
 }
 
 @Composable
 fun AnwarNativeTheme(content: @Composable () -> Unit) {
     val colors = lightColorScheme(
-        primary = AnwarPalette.Navy,
+        primary = AnwarPalette.Primary,
         onPrimary = Color.White,
-        secondary = AnwarPalette.Green,
+        primaryContainer = AnwarPalette.PrimaryContainer,
+        onPrimaryContainer = AnwarPalette.PrimaryDark,
+        secondary = AnwarPalette.Secondary,
         onSecondary = Color.White,
-        tertiary = AnwarPalette.Gold,
-        onTertiary = AnwarPalette.Navy,
-        background = AnwarPalette.Paper,
+        tertiary = AnwarPalette.Tertiary,
+        onTertiary = Color.White,
+        background = AnwarPalette.Background,
         onBackground = AnwarPalette.Ink,
-        surface = Color.White,
+        surface = AnwarPalette.Surface,
         onSurface = AnwarPalette.Ink,
-        surfaceVariant = AnwarPalette.SoftSurface,
+        surfaceVariant = AnwarPalette.SurfaceVariant,
         onSurfaceVariant = AnwarPalette.Muted,
-        outline = AnwarPalette.Border
+        outline = AnwarPalette.Border,
+        error = Color(AnwarAndroidPalette.Error),
+        errorContainer = Color(AnwarAndroidPalette.ErrorContainer)
     )
 
     MaterialTheme(

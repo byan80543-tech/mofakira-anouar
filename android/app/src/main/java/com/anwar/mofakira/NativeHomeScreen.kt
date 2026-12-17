@@ -56,13 +56,13 @@ import android.widget.ImageButton
 import android.graphics.drawable.GradientDrawable
 import android.content.res.ColorStateList
 
-private val HomeNavy = Color(0xFF12385F)
-private val HomeBlue = Color(0xFF315B9B)
-private val HomeGold = Color(0xFFD9C99F)
-private val HomeBorder = Color(0xFFD9DDE2)
-private val HomeSearch = Color(0xFFEAEDF1)
-private val HomeHint = Color(0xFF7D858E)
-private val HomeBanner = Color(0xFFE0EAF8)
+private val HomeNavy = AnwarPalette.Primary
+private val HomeBlue = AnwarPalette.Primary
+private val HomeGold = AnwarPalette.Tertiary
+private val HomeBorder = AnwarPalette.Border
+private val HomeSearch = AnwarPalette.SurfaceVariant
+private val HomeHint = AnwarPalette.Muted
+private val HomeBanner = AnwarPalette.PrimaryContainer
 
 @Composable
 fun NativeHomeScreen(
@@ -79,21 +79,15 @@ fun NativeHomeScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
     var servicesExpanded by rememberSaveable { mutableStateOf(false) }
-    var paletteExpanded by rememberSaveable { mutableStateOf(false) }
     var darkMode by rememberSaveable { mutableStateOf(false) }
-    var selectedPalette by rememberSaveable { mutableStateOf(0) }
 
-    val accent = when (selectedPalette) {
-        1 -> Color(0xFF1B594B)
-        2 -> Color(0xFF8A6A32)
-        else -> HomeBlue
-    }
-    val pageBackground = if (darkMode) Color(0xFF111D2D) else Color.White
-    val mainText = if (darkMode) Color(0xFFE7ECF3) else Color(0xFF303840)
-    val mutedText = if (darkMode) Color(0xFFADB8C6) else HomeHint
-    val searchBackground = if (darkMode) Color(0xFF1D2C42) else HomeSearch
-    val controlBorder = if (darkMode) Color(0xFF46556A) else HomeBorder
-    val bannerBackground = if (darkMode) Color(0xFF243A55) else HomeBanner
+    val accent = AnwarPalette.Primary
+    val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else AnwarPalette.Background
+    val mainText = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink
+    val mutedText = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else HomeHint
+    val searchBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
+    val controlBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
+    val bannerBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurface) else HomeBanner
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
@@ -107,14 +101,7 @@ fun NativeHomeScreen(
                 onOpenAudio = onOpenAudio,
                 onOpenArchive = onOpenPdfLibrary,
                 onOpenVault = onOpenNotebook,
-                paletteExpanded = paletteExpanded,
-                onPaletteExpandedChange = { paletteExpanded = it },
-                selectedPalette = selectedPalette,
                 onCreateUpdateButton = onCreateUpdateButton,
-                onPaletteSelected = {
-                    selectedPalette = it
-                    paletteExpanded = false
-                }
             )
 
             Column(
@@ -134,7 +121,7 @@ fun NativeHomeScreen(
                             .clip(CircleShape)
                             .clickable { servicesExpanded = true },
                         shape = CircleShape,
-                        color = if (darkMode) Color(0xFF1A293D) else Color(0xFFFAFBFC),
+                        color = if (darkMode) Color(AnwarAndroidPalette.DarkSurface) else AnwarPalette.Surface,
                         border = BorderStroke(1.dp, controlBorder)
                     ) {
                         Row(
@@ -144,7 +131,7 @@ fun NativeHomeScreen(
                         ) {
                             HomeGlyphIcon(
                                 glyph = HomeGlyph.FLOWER,
-                                tint = if (darkMode) Color(0xFFE7C6A5) else Color(0xFFB75D77),
+                                tint = if (darkMode) Color(AnwarAndroidPalette.DarkPrimary) else AnwarPalette.Secondary,
                                 modifier = Modifier.size(19.dp)
                             )
                             Text(
@@ -237,7 +224,7 @@ fun NativeHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 15.dp, vertical = 8.dp),
-                        color = if (darkMode) Color(0xFFE5ECF7) else Color(0xFF354252),
+                        color = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink,
                         fontSize = 15.sp,
                         textAlign = TextAlign.End
                     )
@@ -301,11 +288,7 @@ private fun NativeMemoTopBar(
     onOpenAudio: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenVault: () -> Unit,
-    paletteExpanded: Boolean,
-    onPaletteExpandedChange: (Boolean) -> Unit,
-    selectedPalette: Int,
     onCreateUpdateButton: (ImageButton) -> Unit,
-    onPaletteSelected: (Int) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -324,27 +307,6 @@ private fun NativeMemoTopBar(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box {
-                        HomeHeaderAction(
-                            glyph = HomeGlyph.PALETTE,
-                            label = "ألوان المفكرة",
-                            onClick = { onPaletteExpandedChange(true) }
-                        )
-                        DropdownMenu(
-                            expanded = paletteExpanded,
-                            onDismissRequest = { onPaletteExpandedChange(false) }
-                        ) {
-                            HomePaletteItem("أزرق أنوار", HomeBlue, selectedPalette == 0) {
-                                onPaletteSelected(0)
-                            }
-                            HomePaletteItem("أخضر هادئ", Color(0xFF1B594B), selectedPalette == 1) {
-                                onPaletteSelected(1)
-                            }
-                            HomePaletteItem("ذهبي دافئ", Color(0xFF8A6A32), selectedPalette == 2) {
-                                onPaletteSelected(2)
-                            }
-                        }
-                    }
                     HomeHeaderAction(
                         glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
                         label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
@@ -375,7 +337,7 @@ private fun NativeMemoTopBar(
                                     setColor(0x1AFFFFFF)
                                     setStroke(
                                         (resources.displayMetrics.density).toInt().coerceAtLeast(1),
-                                        android.graphics.Color.argb(190, 217, 201, 159)
+                                        android.graphics.Color.argb(190, 158, 195, 207)
                                     )
                                 }
                                 onCreateUpdateButton(this)
@@ -397,7 +359,7 @@ private fun NativeMemoTopBar(
                     )
                     Text(
                         text = "مفكرة أنوار",
-                        color = Color(0xFFF7EFCF),
+                        color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -437,7 +399,7 @@ private fun HomeHeaderAction(
         border = BorderStroke(1.dp, HomeGold.copy(alpha = 0.78f))
     ) {
         Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, Color(0xFFFFF7E2), Modifier.size(23.dp))
+            HomeGlyphIcon(glyph, Color.White, Modifier.size(23.dp))
         }
     }
 }
@@ -675,34 +637,6 @@ private fun HomeServiceItem(
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp
             )
-        },
-        onClick = onClick
-    )
-}
-
-@Composable
-private fun HomePaletteItem(
-    label: String,
-    color: Color,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    DropdownMenuItem(
-        text = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "●",
-                    color = color,
-                    fontSize = 17.sp
-                )
-                Text(
-                    text = if (selected) "$label ✓" else label,
-                    fontSize = 14.sp
-                )
-            }
         },
         onClick = onClick
     )

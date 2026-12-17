@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debugStrings] = await Promise.all([
+const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debugStrings, palette] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
@@ -14,7 +14,8 @@ const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debu
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
-  read("android/app/src/debug/res/values/strings.xml")
+  read("android/app/src/debug/res/values/strings.xml"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt")
 ]);
 
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.plugin\.compose/);
@@ -76,7 +77,14 @@ assert.match(writing, /NativeWritingClassifier\.resolve/);
 assert.match(writing, /analysisPanel/);
 
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 3<\/string>/);
-assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
-assert.match(appGradle, /syncAnwarWebAssets/);
+assert.match(appGradle, /androidx\.javascriptengine:javascriptengine:1\.1\.1/);
+assert.match(appGradle, /bundleNativeProsodyEngine/);
+assert.match(appGradle, /build-native-prosody-bundle\.mjs/);
+assert.doesNotMatch(appGradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
+assert.match(palette, /#305B6C/);
+assert.match(palette, /#23434F/);
+assert.match(palette, /#F4F7F8/);
+assert.doesNotMatch(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
+assert.doesNotMatch(writing, /android\.webkit|WebView|prosodyWebView/);
 
 console.log("PASS: Android starts on one native home; the old PWA home and separate prosody route are absent.");

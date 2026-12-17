@@ -35,7 +35,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.WebView
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -66,14 +65,13 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import androidx.core.text.HtmlCompat
 import com.anwar.anwarx.AnouarXLibraryStore
-import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import kotlin.math.min
 
 /**
  * Native full-page writing editor. The web editor's page-first arrangement,
  * inline title, formatting dock and optional insert tools are reproduced as
- * Android Views. The hidden WebView is reserved for the canonical local
- * prosody bridge; no web editor UI is loaded here.
+ * Android Views. The canonical prosody engine runs in AndroidX's isolated
+ * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
 class NativeWritingActivity : ComponentActivity() {
     private val storageExecutor = Executors.newSingleThreadExecutor()
@@ -88,7 +86,6 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var statusText: TextView
     private lateinit var saveButton: View
     private lateinit var learnButton: View
-    private lateinit var prosodyWebView: WebView
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
 
@@ -108,12 +105,12 @@ class NativeWritingActivity : ComponentActivity() {
     private var toolSelectionStart = 0
     private var toolSelectionEnd = 0
 
-    private val navy = Color.rgb(18, 56, 95)
-    private val blue = Color.rgb(49, 91, 155)
-    private val gold = Color.rgb(211, 190, 139)
-    private val ink = Color.rgb(43, 49, 56)
-    private val muted = Color.rgb(132, 139, 146)
-    private val line = Color.rgb(231, 232, 234)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val blue = AnwarAndroidPalette.Primary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
+    private val line = AnwarAndroidPalette.Outline
 
     private val autoSaveRunnable = Runnable {
         if (!loading && dirty && !isFinishing && !isDestroyed) {
@@ -123,9 +120,11 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(9, 38, 77)
-        window.navigationBarColor = Color.rgb(9, 38, 77)
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
@@ -155,7 +154,7 @@ class NativeWritingActivity : ComponentActivity() {
         titleInput = EditText(this).apply {
             hint = "عنوان العمل"
             setTextColor(ink)
-            setHintTextColor(Color.rgb(169, 172, 176))
+            setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.TOP or Gravity.END
@@ -175,7 +174,7 @@ class NativeWritingActivity : ComponentActivity() {
         bodyInput = EditText(this).apply {
             hint = "ابدأ الكتابة هنا… استخدم زر «بيت» لإدراج مساحة بيت شعري"
             setTextColor(ink)
-            setHintTextColor(Color.rgb(164, 168, 173))
+            setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
             typeface = Typeface.create(fontFamily, Typeface.NORMAL)
             gravity = Gravity.TOP or Gravity.END
@@ -200,7 +199,7 @@ class NativeWritingActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(13), dp(11), dp(13), dp(11))
-            background = outlinedBackground(Color.rgb(249, 250, 252), line, 14)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, line, 14)
             visibility = View.GONE
         }
         analysisHeading = TextView(this).apply {
@@ -252,16 +251,11 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        // A 1px invisible WebView executes only the app's trusted local
-        // prosody modules. The user never sees or types into a WebView.
-        prosodyWebView = WebView(this).apply {
-            visibility = View.INVISIBLE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-        root.addView(prosodyWebView, FrameLayout.LayoutParams(1, 1))
         setContentView(root)
 
-        prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        // The visible editor is all-native; the canonical meter engine runs
+        // in a separate AndroidX JavaScript sandbox process.
+        prosodyRuntime = NativeProsodyRuntime(this).also { it.attach() }
         installTextWatchers()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -289,20 +283,20 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(9), 0, dp(9), 0)
-            background = outlinedBackground(Color.rgb(250, 246, 233), gold, 12)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, gold, 12)
             contentDescription = "تعلم العروض"
             isClickable = true
             isFocusable = true
-            foreground = ripple(Color.rgb(120, 91, 38))
+            foreground = ripple(AnwarAndroidPalette.Primary)
             setOnClickListener { analyzeText() }
         }
         learn.addView(
-            NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
+            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.Secondary),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         learn.addView(TextView(this).apply {
             text = "تعلم العروض"
-            setTextColor(Color.rgb(112, 83, 30))
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("serif", Typeface.BOLD)
             setPadding(dp(5), 0, 0, 0)
@@ -1111,7 +1105,7 @@ class NativeWritingActivity : ComponentActivity() {
             setTextColor(ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(dp(10), dp(9), dp(10), dp(9))
-            background = outlinedBackground(Color.rgb(248, 250, 252), line, 9)
+            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, line, 9)
         }
         val status = TextView(this).apply {
             setTextColor(muted)
@@ -1352,13 +1346,13 @@ class NativeWritingActivity : ComponentActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(dp(8), dp(8), dp(8), dp(8))
-                    background = ripple(Color.rgb(241, 244, 247), 9)
+                    background = ripple(AnwarAndroidPalette.SurfaceVariant, 9)
                     isClickable = true
                     isFocusable = true
                     contentDescription = tool.title + ". " + tool.description
                 }
                 row.addView(
-                    NativeEditorGlyphView(this, tool.icon, Color.rgb(47, 76, 110)),
+                    NativeEditorGlyphView(this, tool.icon, AnwarAndroidPalette.Primary),
                     LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
                 )
                 val copy = LinearLayout(this).apply {
@@ -1801,8 +1795,8 @@ class NativeWritingActivity : ComponentActivity() {
                             val itemId = imported.optString("id")
                             setStatus("أُضيف العمل المشفّر إلى مكتبة AnouarX.")
                             Toast.makeText(this, "تمت إضافة العمل إلى AnouarX.", Toast.LENGTH_SHORT).show()
-                            startActivity(Intent(this, AnouarXReaderActivity::class.java).apply {
-                                putExtra(AnouarXReaderActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
+                            startActivity(Intent(this, NativeAnouarXActivity::class.java).apply {
+                                putExtra(NativeAnouarXActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
                             })
                         }.onFailure { error ->
                             val errorMessage = error.message ?: "تعذّر تصدير وثيقة AnouarX."
@@ -1919,9 +1913,9 @@ class NativeWritingActivity : ComponentActivity() {
             contentDescription = label
             isClickable = true
             isFocusable = true
-            background = ripple(Color.rgb(225, 231, 239), 11)
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 11)
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(61, 83, 104)),
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
             )
             setOnClickListener { action() }
@@ -1934,9 +1928,9 @@ class NativeWritingActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             contentDescription = label
-            background = ripple(Color.rgb(239, 243, 247), 10)
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(45, 76, 113)),
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
             )
             setOnClickListener { action() }
@@ -1952,12 +1946,12 @@ class NativeWritingActivity : ComponentActivity() {
         text = label
         gravity = Gravity.CENTER
         contentDescription = description
-        setTextColor(Color.rgb(37, 51, 62))
+        setTextColor(AnwarAndroidPalette.OnSurface)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
         typeface = Typeface.create("sans-serif", style)
         isClickable = true
         isFocusable = true
-        background = ripple(Color.rgb(239, 243, 247), 10)
+        background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
         setOnClickListener { action() }
     }
 
@@ -1999,10 +1993,6 @@ class NativeWritingActivity : ComponentActivity() {
     override fun onDestroy() {
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
-        if (::prosodyWebView.isInitialized) {
-            prosodyWebView.stopLoading()
-            prosodyWebView.destroy()
-        }
         storageExecutor.shutdown()
         super.onDestroy()
     }

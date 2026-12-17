@@ -6,9 +6,9 @@ const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'ut
 const bridge = read('twa-native-bridge.js');
 const exporter = read('anwarx-export.js');
 const prayer = read('prayer-times.js');
-const anouarXReader = read('android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java');
+const anouarXReader = read('twa/native-overlay/anouarx/MainActivity.java');
 const anouarXLibrary = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
-const anouarXHtml = read('android/anwarx/src/main/assets/index.html');
+const anouarXHtml = read('twa/native-overlay/anouarx/index.html');
 const html = read('index.html');
 const worker = read('service-worker.js');
 const twaManifest = JSON.parse(read('twa/twa-manifest.json'));

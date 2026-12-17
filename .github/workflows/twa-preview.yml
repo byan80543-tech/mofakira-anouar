@@ -17,22 +17,6 @@ on:
       - "scripts/build-cloudflare-pages.sh"
       - ".github/workflows/twa-preview.yml"
       - ".github/workflows/twa-release.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "twa/**"
-      - "android/anwarx/**"
-      - "vault-crypto.js"
-      - "index.html"
-      - "prayer-times.js"
-      - "service-worker.js"
-      - "twa-native-bridge.js"
-      - "assets/adhan/**"
-      - ".well-known/assetlinks.json"
-      - "scripts/build-cloudflare-pages.sh"
-      - ".github/workflows/twa-preview.yml"
-      - ".github/workflows/twa-release.yml"
   workflow_dispatch:
 
 permissions:
@@ -44,7 +28,7 @@ concurrency:
 
 jobs:
   validate-and-build:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # This separate wrapper preview runs only on its dedicated maintenance branch or manual dispatch.
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

@@ -103,7 +103,9 @@ assert.match(activity, /weightSum = 5f/, "all five filters share one visible row
 assert.match(activity, /LinearLayout.LayoutParams\(\s*0,\s*dp\(38\),\s*1f\s*\)/, "filter chips share the available width");
 assert.match(activity, /Gravity.TOP or Gravity.CENTER_HORIZONTAL/, "the empty-state message stays near the top of the writing area");
 assert.match(activity, /applySavedAppearance\(screen\)/, "the chosen notebook appearance is restored at startup");
-assert.match(activity, /preferences.getInt\("palette_color"/, "the selected palette is persisted and restored");
+assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook uses the shared Android palette");
+assert.match(activity, /AnwarAndroidPalette\.PrimaryDark/, "the native notebook chrome uses the shared Android primary");
+assert.doesNotMatch(activity, /preferences\.getInt\("palette_color"/, "website-like per-screen palette overrides are removed");
 
 assert.match(activity, /put\("text", note\.text\)/,
   'native records store plain text using the legacy-compatible text field');

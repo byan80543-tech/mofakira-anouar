@@ -9,9 +9,16 @@ import { parsePoemText } from "./anwar-poem-text.js";
   const MAX_INPUT_CHARS = 32_000;
   const MAX_VERSES = 120;
 
+  // Host adapter for the isolated Android engine. It has no document or DOM.
+  globalThis.AnwarProsodyNativeBridge ??= {
+    postMessage(raw) {
+      globalThis.__ANWAR_NATIVE_RESPONSE = String(raw);
+    }
+  };
+
   function send(message) {
     try {
-      window.AnwarProsodyNativeBridge?.postMessage(JSON.stringify(message));
+      globalThis.AnwarProsodyNativeBridge?.postMessage(JSON.stringify(message));
     } catch {
       // A missing native receiver is not a reason to expose source text elsewhere.
     }
@@ -56,7 +63,7 @@ import { parsePoemText } from "./anwar-poem-text.js";
     };
   }
 
-  window.analyzeNativePoem = async function analyzeNativePoem(request) {
+  globalThis.analyzeNativePoem = async function analyzeNativePoem(request) {
     const requestId = Number(request?.requestId);
     const sourceText = typeof request?.text === "string" ? request.text : "";
 

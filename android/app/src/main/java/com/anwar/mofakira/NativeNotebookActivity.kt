@@ -50,7 +50,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
-import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
 import android.util.Base64
@@ -114,13 +113,13 @@ class NativeNotebookActivity : FragmentActivity() {
         val richHtml: String = ""
     )
 
-    private val navy = Color.rgb(9, 38, 77)
-    private val green = Color.rgb(13, 59, 50)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val ink = Color.rgb(35, 48, 58)
-    private val muted = Color.rgb(101, 112, 120)
-    private val border = Color.rgb(224, 216, 200)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val green = AnwarAndroidPalette.Secondary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
+    private val border = AnwarAndroidPalette.Outline
     private val fontChoices = listOf("serif" to "نسخي", "sans-serif" to "حديث")
     private val textColorChoices = listOf(
         "ink" to "فحمي",
@@ -190,7 +189,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setTextColor(navy)
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(Color.rgb(247, 243, 234))
+            setBackgroundColor(AnwarAndroidPalette.Background)
         })
         authenticateBeforeOpening()
     }
@@ -301,7 +300,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 setTextColor(navy)
                 gravity = Gravity.CENTER
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setBackgroundColor(Color.rgb(247, 243, 234))
+                setBackgroundColor(AnwarAndroidPalette.Background)
             })
         }
     }
@@ -327,7 +326,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setTextColor(navy)
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(Color.rgb(247, 243, 234))
+            setBackgroundColor(AnwarAndroidPalette.Background)
         })
         authenticateBeforeOpening()
     }
@@ -336,7 +335,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(Color.rgb(233, 236, 241))
+            setBackgroundColor(AnwarAndroidPalette.Background)
         }
 
         val toolbar = LinearLayout(this).apply {
@@ -344,7 +343,7 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = rounded(intArrayOf(Color.rgb(8, 38, 76), Color.rgb(23, 77, 118)), 0)
+            background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Primary), 0)
         }
         toolbar.addView(
             toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط") {
@@ -359,11 +358,11 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(5), 0, dp(5), 0)
         }
-        brand.addView(text("مفكرة أنوار", 20f, Color.rgb(255, 242, 197), true).apply {
+        brand.addView(text("مفكرة أنوار", 20f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        brand.addView(text("✒", 23f, Color.rgb(231, 193, 109), true).apply {
+        brand.addView(text("✒", 23f, AnwarAndroidPalette.Tertiary, true).apply {
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(27), dp(42)))
         toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
@@ -378,9 +377,6 @@ class NativeNotebookActivity : FragmentActivity() {
         toolbar.addView(toolbarIconButton("☼", "تبديل الوضع الليلي والنهاري") {
             toggleNotebookTheme(shell)
         }, LinearLayout.LayoutParams(dp(39), dp(42)))
-        toolbar.addView(toolbarIconButton("🎨", "تغيير ألوان المفكرة") {
-            showPalettePicker(shell)
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
         shell.addView(toolbar)
 
         val serviceRow = LinearLayout(this).apply {
@@ -388,30 +384,30 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(9), dp(6), dp(9), dp(6))
-            setBackgroundColor(Color.rgb(225, 237, 248))
+            setBackgroundColor(AnwarAndroidPalette.SurfaceVariant)
         }
         val prayerButton = actionButton(
             "🕌  مواقيت الصلاة والأذان",
-            Color.rgb(239, 245, 251),
-            Color.rgb(35, 59, 80)
+            AnwarAndroidPalette.Surface,
+            AnwarAndroidPalette.OnSurface
         ) {
             startActivity(Intent(this@NativeNotebookActivity, NativePrayerActivity::class.java))
         }.apply {
             textSize = 12f
             setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(Color.rgb(245, 249, 253), Color.rgb(229, 239, 249)), 25, Color.rgb(205, 218, 231))
+            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
             contentDescription = "مواقيت الصلاة والأذان"
         }
         val serviceButton = actionButton(
             "🌷  الخدمات القرآنية والدينية  ⌄",
-            Color.rgb(239, 245, 251),
-            Color.rgb(35, 59, 80)
+            AnwarAndroidPalette.Surface,
+            AnwarAndroidPalette.OnSurface
         ) {
             startActivity(Intent(this@NativeNotebookActivity, ReligiousGateActivity::class.java))
         }.apply {
             textSize = 12f
             setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(Color.rgb(245, 249, 253), Color.rgb(229, 239, 249)), 25, Color.rgb(205, 218, 231))
+            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
             contentDescription = "الخدمات القرآنية والدينية"
         }
         serviceRow.addView(prayerButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
@@ -423,7 +419,7 @@ class NativeNotebookActivity : FragmentActivity() {
         shell.addView(serviceRow)
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(233, 236, 241))
+            setBackgroundColor(AnwarAndroidPalette.Background)
             isFillViewport = true
             clipToPadding = false
         }
@@ -438,9 +434,9 @@ class NativeNotebookActivity : FragmentActivity() {
         countLabel.visibility = View.GONE
         rootContent.addView(countLabel)
 
-        storageNotice = text("", 11f, Color.rgb(133, 63, 43), true)
+        storageNotice = text("", 11f, AnwarAndroidPalette.Error, true)
         storageNotice.setPadding(dp(12), dp(10), dp(12), dp(10))
-        storageNotice.background = rounded(intArrayOf(Color.rgb(255, 244, 234), Color.rgb(255, 244, 234)), 11, Color.rgb(224, 184, 157))
+        storageNotice.background = rounded(intArrayOf(AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.ErrorContainer), 11, AnwarAndroidPalette.Error)
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
 
@@ -455,7 +451,7 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = rounded(intArrayOf(Color.rgb(235, 238, 243), Color.rgb(235, 238, 243)), 11, Color.rgb(211, 216, 224))
+            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 11, AnwarAndroidPalette.Outline)
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -475,7 +471,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         streakLabel = text("", 14f, navy, true)
         streakLabel.setPadding(dp(12), dp(11), dp(12), dp(11))
-        streakLabel.background = rounded(intArrayOf(Color.rgb(219, 230, 246), Color.rgb(219, 230, 246)), 10)
+        streakLabel.background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer), 10)
         streakLabel.visibility = View.GONE
         rootContent.addView(streakLabel, marginBottom(10))
 
@@ -501,12 +497,12 @@ class NativeNotebookActivity : FragmentActivity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
-        addButton = actionButton("+ عمل جديد", Color.rgb(43, 87, 154), Color.WHITE) {
+        addButton = actionButton("+ عمل جديد", AnwarAndroidPalette.Primary, Color.WHITE) {
             showEditor(null)
         }.apply {
             textSize = 18f
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = rounded(intArrayOf(Color.rgb(43, 87, 154), Color.rgb(43, 87, 154)), 9)
+            background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 9)
         }
         shell.addView(addButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
@@ -526,7 +522,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            background = rounded(intArrayOf(Color.rgb(37, 78, 119), Color.rgb(37, 78, 119)), 10, Color.rgb(199, 169, 106))
+            background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 10, AnwarAndroidPalette.Tertiary)
             contentDescription = label
             isClickable = true
             isFocusable = true
@@ -616,11 +612,11 @@ class NativeNotebookActivity : FragmentActivity() {
             alpha = if (active) 1f else 0.9f
             background = rounded(
                 intArrayOf(
-                    if (active) Color.rgb(13, 83, 70) else Color.rgb(37, 78, 119),
-                    if (active) Color.rgb(13, 83, 70) else Color.rgb(37, 78, 119)
+                    if (active) AnwarAndroidPalette.Secondary else AnwarAndroidPalette.Primary,
+                    if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary
                 ),
                 10,
-                Color.rgb(199, 169, 106)
+                AnwarAndroidPalette.Tertiary
             )
         }
     }
@@ -657,7 +653,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("أرشيف أنوار")
             .setItems(choices) { _, which ->
                 when (which) {
-                    0 -> startActivity(Intent(this, AnouarXReaderActivity::class.java))
+                    0 -> startActivity(Intent(this, NativeAnouarXActivity::class.java))
                     1 -> showNativeBookExportOptions()
                     2 -> exportPortableBackup()
                     3 -> selectBackupFile()
@@ -992,13 +988,13 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun applySavedAppearance(shell: View) {
         val dark = preferences.getBoolean("night_mode", false)
-        val savedPalette = preferences.getInt("palette_color", Color.rgb(233, 236, 241))
-        val background = if (dark) Color.rgb(27, 29, 34) else savedPalette
+        val background = if (dark) AnwarAndroidPalette.DarkBackground else AnwarAndroidPalette.Background
         shell.setBackgroundColor(background)
         rootContent.setBackgroundColor(background)
-        val bars = if (dark) Color.rgb(18, 25, 35) else Color.rgb(8, 38, 76)
-        window.statusBarColor = bars
-        window.navigationBarColor = bars
+        window.statusBarColor = if (dark) AnwarAndroidPalette.DarkSurface else AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = background
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 
     private fun toggleNotebookTheme(shell: View) {
@@ -1006,29 +1002,6 @@ class NativeNotebookActivity : FragmentActivity() {
         preferences.edit().putBoolean("night_mode", dark).apply()
         applySavedAppearance(shell)
         Toast.makeText(this, if (dark) "الوضع الليلي" else "الوضع النهاري", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun showPalettePicker(shell: View) {
-        val labels = arrayOf("أزرق هادئ", "أخضر مريح", "بنفسجي", "وردي ناعم", "عنبر دافئ", "رمادي أنيق")
-        val colors = intArrayOf(
-            Color.rgb(233, 236, 241),
-            Color.rgb(234, 241, 236),
-            Color.rgb(240, 237, 245),
-            Color.rgb(246, 237, 239),
-            Color.rgb(244, 240, 230),
-            Color.rgb(233, 237, 240)
-        )
-        AlertDialog.Builder(this)
-            .setTitle("تخصيص ألوان المفكرة")
-            .setItems(labels) { _, which ->
-                preferences.edit().putInt("palette_color", colors[which]).apply()
-                if (!preferences.getBoolean("night_mode", false)) {
-                    shell.setBackgroundColor(colors[which])
-                    rootContent.setBackgroundColor(colors[which])
-                }
-            }
-            .setNegativeButton("إغلاق", null)
-            .show()
     }
 
     private fun writingStreakDays(): Int {
@@ -1068,7 +1041,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val selected = activeFilter == key
             val chip = actionButton(
                 label,
-                if (selected) Color.rgb(43, 87, 154) else Color.WHITE,
+                if (selected) AnwarAndroidPalette.Primary else Color.WHITE,
                 if (selected) Color.WHITE else ink
             ) {
                 activeFilter = key
@@ -1079,9 +1052,9 @@ class NativeNotebookActivity : FragmentActivity() {
             chip.maxLines = 1
             chip.setPadding(dp(2), dp(5), dp(2), dp(5))
             chip.background = rounded(
-                intArrayOf(if (selected) Color.rgb(43, 87, 154) else Color.WHITE, if (selected) Color.rgb(43, 87, 154) else Color.WHITE),
+                intArrayOf(if (selected) AnwarAndroidPalette.Primary else Color.WHITE, if (selected) AnwarAndroidPalette.Primary else Color.WHITE),
                 22,
-                if (selected) Color.rgb(43, 87, 154) else border
+                if (selected) AnwarAndroidPalette.Primary else border
             )
             filterContainer.addView(chip, LinearLayout.LayoutParams(
                 0,
@@ -1206,23 +1179,23 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        actions.addView(actionButton("فتح وتحرير", Color.rgb(235, 242, 237), green) {
+        actions.addView(actionButton("فتح وتحرير", AnwarAndroidPalette.PrimaryContainer, green) {
             showEditor(note)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
-        actions.addView(actionButton(if (note.pinned) "إلغاء التثبيت" else "تثبيت", Color.rgb(250, 246, 234), navy) {
+        actions.addView(actionButton(if (note.pinned) "إلغاء التثبيت" else "تثبيت", AnwarAndroidPalette.SurfaceVariant, navy) {
             togglePin(note)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
             marginStart = dp(3)
             marginEnd = dp(3)
         })
-        actions.addView(actionButton("حذف", Color.rgb(250, 238, 235), Color.rgb(143, 62, 52)) {
+        actions.addView(actionButton("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
             confirmDelete(note)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
         if (!storageAvailable) actions.visibility = View.GONE
         card.addView(actions, marginTop(10))
         val historyButton = actionButton(
             "سجل الإصدارات · " + note.history.size,
-            Color.rgb(247, 243, 234),
+            AnwarAndroidPalette.Background,
             navy
         ) { showHistory(note) }.apply {
             textSize = 11f
@@ -1337,8 +1310,8 @@ class NativeNotebookActivity : FragmentActivity() {
         ): TextView {
             val button = actionButton(
                 label,
-                if (selected) Color.rgb(219, 230, 246) else Color.WHITE,
-                if (selected) Color.rgb(43, 87, 154) else ink,
+                if (selected) AnwarAndroidPalette.PrimaryContainer else Color.WHITE,
+                if (selected) AnwarAndroidPalette.Primary else ink,
                 onClick
             ).apply {
                 textSize = 11f

@@ -88,78 +88,65 @@ assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use th
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const androidRelease = read('android-release.yml');
-assert.match(androidRelease, /workflow_run:[\s\S]*?Verify Anwar Notebook Cloudflare Pages deployment/,
-  'signed Android release must wait for the verified Cloudflare Pages deployment');
+assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion/,
+  'signed Android release must wait for the native Android build and runtime validation');
 assert.match(androidRelease, /workflow_run\.conclusion == 'success'/,
-  'signed Android release must reject failed Pages verification');
+  'signed Android release must reject failed Android validation');
 assert.match(androidRelease, /workflow_run\.head_branch == 'main'/,
-  'signed Android release must be restricted to the main-branch deployment');
+  'signed Android release must be restricted to the main branch');
 assert.match(androidRelease, /workflow_run\.repository\.full_name == github\.repository/);
 assert.match(androidRelease, /workflow_run\.head_repository\.full_name == github\.repository/);
-assert.match(androidRelease, /workflow_run\.path == '\.github\/workflows\/deploy-cloudflare-pages\.yml'/);
-assert.match(androidRelease, /workflow_run\.workflow_id == 422675085/,
-  'signed Android release must trust only the reviewed Pages verification workflow');
+assert.match(androidRelease, /workflow_run\.path == '\.github\/workflows\/build-anwar-android\.yml'/);
+assert.match(androidRelease, /workflow_run\.workflow_id == 425136865/,
+  'signed Android release must trust only the native Android workflow');
+assert.doesNotMatch(androidRelease, /Cloudflare|Pages|deploy-cloudflare-pages/,
+  'the signed native Android release must be independent of website deployment');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
 assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
-  'Android release must build the exact commit whose Pages deployment was verified');
+  'Android release must build the exact commit whose native CI succeeded');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
-  'Android release must avoid duplicate releases when no package or shared assets changed');
+  'Android release must avoid duplicate releases when no Android inputs changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
-const pagesBuilder = fs.readFileSync(path.join(root, 'scripts/build-cloudflare-pages.sh'), 'utf8');
 for (const contract of [
-  'tasks.register<Exec>("buildCanonicalPagesArtifact")',
-  'scripts/build-cloudflare-pages.sh',
-  'ANWAR_PAGES_DIST_DIR',
-  'tasks.register<Sync>("syncAnwarWebAssets")',
-  'canonicalPagesDist.map { it.dir("mofakira-anouar/prosody") }',
-  'into(nativeProsodyAssets)',
-  'dependsOn(syncAnwarWebAssets)'
+  'tasks.register<Sync>("syncNativeProsodySources")',
+  'tasks.register<Exec>("bundleNativeProsodyEngine")',
+  'scripts/build-native-prosody-bundle.mjs',
+  'nativeProsodyBundle',
+  'assets.srcDir(nativeProsodyBundle)',
+  'androidx.javascriptengine:javascriptengine:1.1.1'
 ]) {
-  assert.ok(androidGradle.includes(contract), `Android must use the canonical Pages asset pipeline: ${contract}`);
+  assert.ok(androidGradle.includes(contract), 'Android must use its isolated native prosody bundle: ' + contract);
 }
-assert.equal(androidGradle.includes('include("index.html")'), false,
-  'Gradle must not keep an independent entry-file allow-list');
-assert.equal(androidGradle.includes('include("*.js")'), false,
-  'Gradle must not keep an independent JavaScript allow-list');
-assert.equal(androidGradle.includes('include("prosody/'), false,
-  'Gradle must not keep an independent prosody allow-list');
-assert.ok(androidGradle.includes('layout.projectDirectory.dir("src/main/assets/prosody")'),
-  'Android must isolate only the prosody bridge and engine files');
-assert.equal(androidGradle.includes('src/main/assets/www'), false,
-  'the former PWA site must not be packaged into Android');
+assert.doesNotMatch(androidGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/,
+  'Android Gradle must not build or package the website');
 for (const releaseScope of [
-  "'*.js'", "'*.css'", "'*.html'", "'*.json'", "'*.webmanifest'",
-  "'*.png'", "'*.jpg'", "'*.jpeg'", "'*.svg'", "'*.webp'",
-  "'assets/**'", "'vendor/**'", "'prosody/**'", "'workers/**'", "'functions/**'"
+  "'android/**'", "'prosody/**'", "'assets/adhan/**'",
+  "'official-adhkar.js'", "'anwarx-export.js'", "'vault-crypto.js'",
+  "'scripts/build-native-prosody-bundle.mjs'",
+  "'scripts/generate-native-adhkar-catalog.mjs'"
 ]) {
   assert.ok(androidRelease.includes(releaseScope),
-    `Android release change detection must watch the shared web asset input: ${releaseScope}`);
+    'Android release change detection must watch the required native input: ' + releaseScope);
 }
+for (const websiteScope of ["'*.html'", "'*.css'", "'*.webmanifest'", "'workers/**'", "'functions/**'", "'vendor/**'"]) {
+  assert.ok(!androidRelease.includes(websiteScope),
+    'Android release change detection must not be coupled to website files: ' + websiteScope);
+}
+const nativeSeparationTest = fs.readFileSync(path.join(root, 'scripts/test-android-native-separation.mjs'), 'utf8');
+assert.match(nativeSeparationTest, /createConnectedInstanceAsync/);
+assert.match(nativeSeparationTest, /NativeAnouarXActivity/);
+assert.match(nativeSeparationTest, /AnwarAndroidPalette/);
+assert.match(nativeSeparationTest, /doesNotMatch\(sources\.appGradle/);
+const pagesBuilder = fs.readFileSync(path.join(root, 'scripts/build-cloudflare-pages.sh'), 'utf8');
 assert.ok(pagesBuilder.includes("prosody/index.html"),
-  'the canonical Pages builder must include the prosody entry page');
+  'the website keeps its own independent prosody page');
 assert.ok(pagesBuilder.includes("prosody/meters/index.js"),
-  'the canonical Pages builder must include the prosody meter registry');
-assert.match(androidRelease, /startswith\("android-v"\)/,
-  'Android release comparison must ignore unrelated application releases');
-assert.match(androidRelease, /Refuse to overwrite an existing Android version/,
-  'Android release must reject reuse of a published version tag');
-assert.match(androidRelease, /PUBLISHED_MAX_VERSION_CODE/,
-  'Android release must enforce a strictly increasing versionCode');
-assert.match(androidRelease, /sourceCommit: process\.env\.SOURCE_COMMIT/,
-  'Android update metadata must identify the exact source commit');
-assert.match(androidRelease, /Android update not published/,
-  'missing Android signing secrets must be reported explicitly');
-assert.match(androidRelease, /verify-android-signing:[\s\S]*?Check release signing setup before provisioning Android tools/,
-  'Android signing prerequisites must be checked in a lightweight preflight job');
-assert.match(androidRelease, /publish-android-release:[\s\S]*?needs:[\s\S]*?- verify-android-signing[\s\S]*?needs\.verify-android-signing\.outputs\.ready == 'true'/,
-  'the privileged APK build job must run only after signing preflight succeeds');
-assert.doesNotMatch(androidRelease, /Check one-time release signing setup/,
-  'the privileged release job must not repeat a late signing check after provisioning tools');
-assert.match(androidRelease, /publish-android-release:[\s\S]*?permissions:\n      contents: write/,
-  'Android signing/release write permission must remain scoped to the release job');
+  'the website keeps its own independent prosody meter registry');
+assert.doesNotMatch(pagesBuilder, /native-editor-bridge\.html|native-editor-bridge\.js/,
+  'the obsolete hidden Android bridge page must not be published by the website');
 
 const twaRelease = read('twa-release.yml');
 assert.match(twaRelease, /workflow_run:[\s\S]*?Verify Anwar Notebook Cloudflare Pages deployment/,

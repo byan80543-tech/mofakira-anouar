@@ -12,8 +12,8 @@ const appCore=read('../app-core.js');
 const toolCenter=read('../anwar-tool-center.js');
 const exporter=read('../anwarx-export.js');
 const css=read('../anwarx-export.css');
-const readerCss=read('../android/anwarx/src/main/assets/styles.css');
-const reader=read('../android/anwarx/src/main/assets/anwarx.js');
+const readerCss=read('../twa/native-overlay/anouarx/styles.css');
+const reader=read('../twa/native-overlay/anouarx/anwarx.js');
 const worker=read('../service-worker.js');
 const freshness=read('./test-asset-version-freshness.mjs');
 
