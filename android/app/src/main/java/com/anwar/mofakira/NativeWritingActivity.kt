@@ -35,7 +35,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.WebView
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -71,8 +70,8 @@ import kotlin.math.min
 /**
  * Native full-page writing editor. The web editor's page-first arrangement,
  * inline title, formatting dock and optional insert tools are reproduced as
- * Android Views. The hidden WebView is reserved for the canonical local
- * prosody bridge; no web editor UI is loaded here.
+ * Android Views. The canonical prosody engine runs in AndroidX's isolated
+ * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
 class NativeWritingActivity : ComponentActivity() {
     private val storageExecutor = Executors.newSingleThreadExecutor()
@@ -87,7 +86,6 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var statusText: TextView
     private lateinit var saveButton: View
     private lateinit var learnButton: View
-    private lateinit var prosodyWebView: WebView
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
 
@@ -253,16 +251,11 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        // A 1px invisible WebView executes only the app's trusted local
-        // prosody modules. The user never sees or types into a WebView.
-        prosodyWebView = WebView(this).apply {
-            visibility = View.INVISIBLE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-        root.addView(prosodyWebView, FrameLayout.LayoutParams(1, 1))
         setContentView(root)
 
-        prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        // The visible editor is all-native; the canonical meter engine runs
+        // in a separate AndroidX JavaScript sandbox process.
+        prosodyRuntime = NativeProsodyRuntime(this).also { it.attach() }
         installTextWatchers()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -2000,10 +1993,6 @@ class NativeWritingActivity : ComponentActivity() {
     override fun onDestroy() {
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
-        if (::prosodyWebView.isInitialized) {
-            prosodyWebView.stopLoading()
-            prosodyWebView.destroy()
-        }
         storageExecutor.shutdown()
         super.onDestroy()
     }
