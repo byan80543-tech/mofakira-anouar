@@ -399,7 +399,7 @@ private fun HomeHeaderAction(
         border = BorderStroke(1.dp, HomeGold.copy(alpha = 0.78f))
     ) {
         Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, Color(0xFFFFF7E2), Modifier.size(23.dp))
+            HomeGlyphIcon(glyph, Color.White, Modifier.size(23.dp))
         }
     }
 }
