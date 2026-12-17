@@ -9,19 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 
 /**
- * Debug builds use the new native Compose entry screen while the production
- * launcher continues to open the established complete experience. The full
- * experience remains reachable from the native preview for parity testing.
+ * Native Android is the primary application experience in every build variant.
+ *
+ * The packaged web experience remains available only as an explicit compatibility
+ * destination while individual features continue moving to native screens.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (!BuildConfig.DEBUG) {
-            startActivity(Intent(this, LegacyWebActivity::class.java))
-            finish()
-            return
-        }
 
         window.statusBarColor = Color.rgb(9, 38, 77)
         window.navigationBarColor = Color.rgb(9, 38, 77)
@@ -35,7 +30,10 @@ class MainActivity : ComponentActivity() {
                     onOpenAudio = {
                         startActivity(
                             Intent(this, NativeAudioActivity::class.java)
-                                .putExtra(NativeAudioActivity.EXTRA_MODE, NativeAudioActivity.MODE_QURAN)
+                                .putExtra(
+                                    NativeAudioActivity.EXTRA_MODE,
+                                    NativeAudioActivity.MODE_QURAN
+                                )
                         )
                     },
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
