@@ -13,8 +13,10 @@ test("ساعة أنوار في Android تشغّل وحدة الساعة العر
     source("./build-cloudflare-pages.sh")
   ]);
 
-  assert.match(page, /mountProsodyClock\(clockRoot\)/u);
-  assert.match(page, /from "\.\/anwar-prosody-clock\.js\?/u);
+  assert.match(page, /import\([\s\S]*?\.\/anwar-prosody-clock\.js\?/u);
+  assert.match(page, /clockModule\.mountProsodyClock\(root\)/u);
+  assert.match(page, /clockState = "mounted"/u);
+  assert.match(page, /report\(error\)/u);
   assert.match(activity, /CLOCK_PAGE_PATH = "\/assets\/www\/prosody\/native-clock\.html"/u);
   assert.match(activity, /WebViewAssetLoader/u);
   assert.match(activity, /domStorageEnabled = true/u);
