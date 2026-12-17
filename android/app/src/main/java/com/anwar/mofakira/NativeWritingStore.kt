@@ -24,10 +24,14 @@ internal object NativeWritingStore {
             document.optInt("version", -1) == VERSION
         ) { "صيغة مسودة الكتابة المشفرة غير مدعومة؛ احتفظنا بالبيانات كما هي." }
 
-        val title = document.optString("title", "قصيدة جديدة")
-        val text = document.optString("text", "")
-        val updatedAt = document.optLong("updatedAt", 0L)
-        require(title.length <= MAX_TITLE_CHARS && text.length <= MAX_TEXT_CHARS) {
+        require(document.has("title") && document.has("text") && document.has("updatedAt")) {
+            "حقول المسودة المشفرة ناقصة؛ احتفظنا بالبيانات كما هي ولم نكتب فوقها."
+        }
+        val title = document.getString("title")
+        val text = document.getString("text")
+        val updatedAt = document.getLong("updatedAt")
+        require(title.isNotBlank() && updatedAt >= 0L &&
+            title.length <= MAX_TITLE_CHARS && text.length <= MAX_TEXT_CHARS) {
             "تجاوزت المسودة حدود القراءة الآمنة؛ لم نغيّر النسخة المحفوظة."
         }
         return NativeWritingDraft(title, text, updatedAt)
