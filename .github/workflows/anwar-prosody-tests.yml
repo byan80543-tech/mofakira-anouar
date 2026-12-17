@@ -4,6 +4,10 @@ name: Anwar Prosody Tests
 permissions:
   contents: read
 
+concurrency:
+  group: anwar-prosody-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -30,6 +34,7 @@ on:
 jobs:
   prosody-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
