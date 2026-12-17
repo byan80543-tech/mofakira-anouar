@@ -1528,7 +1528,7 @@ class NativeWritingActivity : ComponentActivity() {
             "date-difference", "age-calculator" -> showDateTool(tool)
             "gradient", "contrast", "palette" -> showTextSettingsMenu()
             "draw" -> showNativeToolInfo(tool, "لوحة الرسم اللمسي ستُضاف كمساحة داخلية مستقلة دون فتح واجهة ويب.")
-            "export-anwarx" -> showNativeToolInfo(tool, "يُصدّر ملف AnouarX من مكتبة الأعمال المحفوظة؛ لم يبدأ التصدير من هذه المسودة المنفردة.")
+            "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
     }
