@@ -289,8 +289,8 @@ class NativePrayerActivity : Activity() {
 
         statusText = text("تُحفظ الإعدادات على هذا الجهاز.", 11f, muted, top = 11)
         root.addView(statusText)
-        root.addView(makeButton("فتح بقية خدمات المفكرة", Color.WHITE, green) {
-            startActivity(Intent(this, LegacyWebActivity::class.java))
+        root.addView(makeButton("الخدمات القرآنية والدينية", Color.WHITE, green) {
+            startActivity(Intent(this, ReligiousGateActivity::class.java))
         }, marginTop(dp(18)))
         return scroll
     }
