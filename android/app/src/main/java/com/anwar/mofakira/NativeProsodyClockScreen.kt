@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
@@ -545,6 +546,14 @@ private fun NativeClockDial(
                 radius = dialRadius
             )
             drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.055f), Color.Transparent),
+                    center = Offset(size.width * 0.37f, size.height * 0.28f),
+                    radius = dialRadius * 0.76f
+                ),
+                radius = dialRadius
+            )
+            drawCircle(
                 brush = Brush.linearGradient(
                     colors = listOf(Color(0xFF71877D), Color(0xFF273B34), Color(0xFF51675D), Color(0xFF1A2C26), Color(0xFF71847A), Color(0xFF293D36))
                 ),
@@ -574,7 +583,7 @@ private fun NativeClockDial(
             val rivetPositions = listOf(0.15f to 0.15f, 0.85f to 0.15f, 0.15f to 0.85f, 0.85f to 0.85f)
             rivetPositions.forEach { (x, y) ->
                 val point = Offset(size.width * x, size.height * y)
-                drawCircle(Color(0xFF687A6D), radius = 4.dp.toPx(), center = point)
+                drawCircle(Color(0xFF687A6D), radius = 3.5.dp.toPx(), center = point)
                 drawCircle(
                     brush = Brush.radialGradient(listOf(Color(0xFFFFF6C8), Color(0xFFC9A44E), Color(0xFF66552E))),
                     radius = 2.8.dp.toPx(),
@@ -584,7 +593,8 @@ private fun NativeClockDial(
 
             val centerPoint = Offset(size.width / 2f, size.height / 2f)
             val handAngle = (handRotation - 90f) * PI / 180.0
-            val handLength = (size.minDimension * 0.32f) - 24.5.dp.toPx()
+            val handInset = if (size.minDimension <= 420.dp.toPx()) 24.5.dp.toPx() else 27.dp.toPx()
+            val handLength = (size.minDimension * 0.32f) - handInset
             val handEnd = Offset(
                 centerPoint.x + cos(handAngle).toFloat() * handLength,
                 centerPoint.y + sin(handAngle).toFloat() * handLength
