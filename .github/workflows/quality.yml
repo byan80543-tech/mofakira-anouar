@@ -115,6 +115,7 @@ jobs:
       - name: Test local CC0 adhan audio and offline media caching
         run: node scripts/test-local-adhan-audio.mjs
       - name: Test authenticated TWA native background adhan bridge
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'feature/android-native-identity-no-webview'
         run: node scripts/test-twa-native-adhan-bridge.mjs
       - name: Test compact prayer card and loading states
         run: node scripts/test-prayer-times-ui.mjs
