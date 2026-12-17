@@ -110,9 +110,9 @@ val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
 )
 val exportNativeProsodyClockCatalog = tasks.register<Exec>("exportNativeProsodyClockCatalog") {
-    workingDir(anwarWebSourceRoot)
-    inputs.dir(anwarWebSourceRoot.resolve("prosody"))
-    inputs.file(anwarWebSourceRoot.resolve("scripts/export-native-prosody-clock-catalog.mjs"))
+    workingDir(anwarSourceRoot)
+    inputs.dir(anwarSourceRoot.resolve("prosody"))
+    inputs.file(anwarSourceRoot.resolve("scripts/export-native-prosody-clock-catalog.mjs"))
     outputs.file(nativeClockCatalogFile)
     doFirst {
         commandLine(
@@ -128,10 +128,10 @@ android.sourceSets.getByName("main").assets.srcDir(
 )
 
 val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCatalog") {
-    workingDir(anwarWebSourceRoot)
-    inputs.file(anwarWebSourceRoot.resolve("official-adhkar.js"))
-    inputs.file(anwarWebSourceRoot.resolve("scripts/generate-native-adhkar-catalog.mjs"))
-    outputs.file(anwarWebSourceRoot.resolve("android/app/src/main/assets/official-adhkar.json"))
+    workingDir(anwarSourceRoot)
+    inputs.file(anwarSourceRoot.resolve("official-adhkar.js"))
+    inputs.file(anwarSourceRoot.resolve("scripts/generate-native-adhkar-catalog.mjs"))
+    outputs.file(anwarSourceRoot.resolve("android/app/src/main/assets/official-adhkar.json"))
     commandLine("node", "scripts/generate-native-adhkar-catalog.mjs")
 }
 
