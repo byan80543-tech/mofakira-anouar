@@ -4,66 +4,33 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      # Android packages the shared web shell into the APK. Rebuild when any
-      # packaged web asset changes, not only when Kotlin sources change.
       - "android/**"
-      - "*.js"
-      - "*.css"
-      - "*.html"
-      - "*.json"
-      - "*.webmanifest"
-      - "assets/**"
-      - "vendor/**"
-      - "workers/**"
-      - "functions/**"
       - "prosody/**"
-      - "prayer-times.js"
+      - "assets/adhan/**"
       - "official-adhkar.js"
+      - "anwarx-export.js"
+      - "vault-crypto.js"
+      - "scripts/build-native-prosody-bundle.mjs"
+      - "scripts/export-native-prosody-clock-catalog.mjs"
       - "scripts/generate-native-adhkar-catalog.mjs"
-      - "scripts/test-native-tasbih.mjs"
-      - "scripts/test-native-notebook.mjs"
-      - "scripts/test-native-writing-editor.mjs"
-      - "scripts/test-native-notebook-archive.mjs"
-      - "scripts/test-native-gateway.mjs"
-      - "scripts/test-native-adhan.mjs"
-      - "scripts/test-native-audio.mjs"
-      - "scripts/test-native-audio-play-mode.mjs"
-      - "scripts/test-native-book-export.mjs"
-      - "scripts/test-native-pdf-library-reader.mjs"
-      - "scripts/test-native-library-manager.mjs"
-      - "scripts/test-native-web-audio.mjs"
-      - "scripts/test-android-unified-web-shell.mjs"
-      - "scripts/test-native-adhkar.mjs"
+      - "scripts/test-*.mjs"
+      - "scripts/test-android-*.mjs"
       - ".github/workflows/build-anwar-android.yml"
   push:
     branches: [main]
     paths:
-      # Keep the downloadable debug APK aligned with the shared web shell.
       - "android/**"
-      - "*.js"
-      - "*.css"
-      - "*.html"
-      - "*.json"
-      - "*.webmanifest"
-      - "assets/**"
-      - "vendor/**"
-      - "workers/**"
-      - "functions/**"
       - "prosody/**"
-      - ".github/workflows/build-anwar-android.yml"
-      - "prayer-times.js"
+      - "assets/adhan/**"
       - "official-adhkar.js"
+      - "anwarx-export.js"
+      - "vault-crypto.js"
+      - "scripts/build-native-prosody-bundle.mjs"
+      - "scripts/export-native-prosody-clock-catalog.mjs"
       - "scripts/generate-native-adhkar-catalog.mjs"
-      - "scripts/test-native-tasbih.mjs"
-      - "scripts/test-native-notebook.mjs"
-      - "scripts/test-native-writing-editor.mjs"
-      - "scripts/test-native-notebook-archive.mjs"
-      - "scripts/test-native-audio.mjs"
-      - "scripts/test-native-audio-play-mode.mjs"
-      - "scripts/test-native-web-audio.mjs"
-      - "scripts/test-native-adhkar.mjs"
+      - "scripts/test-*.mjs"
+      - "scripts/test-android-*.mjs"
       - ".github/workflows/build-anwar-android.yml"
-
 permissions:
   contents: read
 
@@ -129,18 +96,18 @@ jobs:
         run: node scripts/test-native-compose-entry.mjs
       - name: Verify native clock data matches all sixteen canonical meters
         run: node --test scripts/test-native-prosody-clock-catalog.mjs
-      - name: Validate Compose clock rendering and strict separation from the web page
+      - name: Validate the native clock independently from website pages
         run: node --test scripts/test-native-prosody-clock-navigation.mjs
-      - name: Validate portable notebook archive cryptography and PWA compatibility
+      - name: Validate portable notebook archive compatibility
         run: node scripts/test-native-notebook-archive.mjs
       - name: Validate two native gateways and icon destinations
         run: node scripts/test-native-gateway.mjs
-      - name: Validate fully native audio and retired dedicated WebView shell
+      - name: Validate fully native audio and retired legacy screen
         run: node scripts/test-native-web-audio.mjs
-      - name: Build the canonical Cloudflare Pages application artifact and sync Android assets
-        run: gradle -p android :app:syncAnwarWebAssets
-      - name: Verify byte-for-byte parity between Cloudflare and Android web assets
-        run: node scripts/test-android-unified-web-shell.mjs
+      - name: Bundle the canonical prosody calculation modules for Android only
+        run: gradle -p android :app:bundleNativeProsodyEngine
+      - name: Verify native Android separation from website UI and assets
+        run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
       - name: Install Android API 35 emulator image for runtime security tests
@@ -221,7 +188,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
-      - name: Run Android instrumentation tests for encrypted storage and the shared prosody bridge
+      - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
         if: always()
