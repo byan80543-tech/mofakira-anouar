@@ -38,7 +38,8 @@ class MainActivity : ComponentActivity() {
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
-                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) }
+                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onOpenWritingTools = { openWritingTools() }
                 )
             }
         }
@@ -64,6 +65,13 @@ class MainActivity : ComponentActivity() {
         startActivity(
             Intent(this, NativeAudioActivity::class.java)
                 .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
+        )
+    }
+
+    private fun openWritingTools() {
+        startActivity(
+            Intent(this, NativeWritingActivity::class.java)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
         )
     }
 }
