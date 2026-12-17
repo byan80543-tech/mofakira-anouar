@@ -41,8 +41,8 @@ assert.match(runtime, /WebViewAssetLoader\.Builder\(\)/);
 assert.match(runtime, /WebViewCompat\.addWebMessageListener/);
 assert.match(runtime, /setOf\(SITE_ORIGIN\)/);
 assert.match(runtime, /isMainFrame && sourceOrigin\.toString\(\)/);
-assert.match(runtime, /uri\\.path == BRIDGE_PATH/);
-assert.match(runtime, /Uri\\.parse\\(webView\\.url \\?: ""\\)\\.path == BRIDGE_PATH/);
+assert.ok(runtime.includes("uri.path == BRIDGE_PATH"));
+assert.ok(runtime.includes('Uri.parse(webView.url ?: "").path == BRIDGE_PATH'));
 assert.match(runtime, /allowFileAccess = false/);
 assert.match(runtime, /allowContentAccess = false/);
 assert.match(runtime, /window\.analyzeNativePoem\(\$payload\)/);
@@ -56,9 +56,9 @@ for (const sharedModule of [
 ]) {
   assert.ok(bridge.includes(sharedModule), "native bridge must call canonical module: " + sharedModule);
 }
-assert.match(bridgeHtml, /Content-Security-Policy/);
-assert.match(bridgeHtml, /<script type="module" src="\\.\\/native-editor-bridge\\.js"><\\/script>/);
-assert.doesNotMatch(bridgeHtml, /<script type="module">/);
+assert.ok(bridgeHtml.includes("Content-Security-Policy"));
+assert.ok(bridgeHtml.includes('<script type="module" src="./native-editor-bridge.js"></script>'));
+assert.ok(!bridgeHtml.includes('<script type="module">'));
 assert.match(bridge, /parsePoemText/);
 assert.match(bridge, /MAX_VERSES/);
 assert.match(bridge, /window\.analyzeNativePoem/);
