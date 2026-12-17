@@ -284,7 +284,7 @@ private fun NativeMemoTopBar(
                 Text(
                     text = "مفكرة أنوار",
                     color = Color.White,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
@@ -306,7 +306,7 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 40.dp, height = 40.dp)
+            .size(width = 34.dp, height = 34.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -314,7 +314,7 @@ private fun HomeHeaderAction(
         color = Color.White.copy(alpha = 0.12f)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, Color.White, Modifier.size(23.dp))
+            HomeGlyphIcon(glyph, Color.White, Modifier.size(20.dp))
         }
     }
 }
