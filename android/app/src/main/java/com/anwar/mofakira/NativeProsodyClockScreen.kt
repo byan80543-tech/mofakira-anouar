@@ -896,7 +896,12 @@ internal class NativeProsodyDialView(
                 parent?.requestDisallowInterceptTouchEvent(false)
                 displayedTick?.let { tick ->
                     val station = NativeClockMotion.stationForAngle(rotationDegrees, 12)
-                    setReading(tick, station, animate = true) {}
+                    setReading(
+                        tick = tick,
+                        motionStep = station,
+                        stations = displayedStations,
+                        animate = true
+                    ) {}
                 }
                 return true
             }
