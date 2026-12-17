@@ -1,9 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  PROSODY_CLOCK_METERS
-} from "../prosody/anwar-prosody-clock.js";
+import { PROSODY_METER_FOOT_TEMPLATES } from "../prosody/anwar-prosody-foot-vocalization.js";
 import { PROSODY_GAME_COMPONENTS } from "../prosody/anwar-prosody-game-atlas.js";
 
 /**
@@ -15,11 +13,11 @@ export function buildNativeProsodyClockCatalog() {
     schemaVersion: 1,
     intervalMs: 2000,
     stationCount: 12,
-    meters: PROSODY_CLOCK_METERS.map((meter) => ({
+    meters: PROSODY_METER_FOOT_TEMPLATES.map((meter, meterIndex) => ({
       key: meter.key,
       name: meter.name,
       form: meter.form,
-      meterIndex: meter.meterIndex,
+      meterIndex,
       feet: meter.feet.map((foot) => ({
         key: foot.key,
         name: foot.name,
