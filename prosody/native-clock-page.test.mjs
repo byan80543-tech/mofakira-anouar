@@ -8,7 +8,8 @@ test("صفحة الساعة المستقلة تستخدم محرك الساعة 
   assert.match(source, /id="prosody-clock-game"/u);
   assert.match(source, /from "\.\/anwar-prosody-clock\.js\?v=20261215-clock-letter-teaching-guide-1"/u);
   assert.match(source, /mountProsodyClock\(clockRoot\)/u);
-  assert.match(source, /window\.addEventListener\("pagehide", \(\) => unmountClock\(\)/u);
+  assert.match(source, /window\.addEventListener\("pagehide",[\s\S]*?unmountClock\?\.\(\)/u);
+  assert.match(source, /window\.addEventListener\("pageshow",[\s\S]*?clockRoot\.dataset\.mounted/u);
   assert.match(source, /الساعة العروضية/u);
   assert.match(source, /العودة إلى ميزان أنوار/u);
 });
