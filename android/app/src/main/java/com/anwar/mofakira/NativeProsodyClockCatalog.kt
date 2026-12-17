@@ -92,7 +92,7 @@ internal data class NativeProsodyClockCatalog(
         val normalized = Normalizer.normalize(tick.letter, Normalizer.Form.NFC)
         val marks = normalized.filter { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
         val reason = if (tick.symbol == "/") {
-            val movement = marks.firstNotNullOfOrNull { MOVEMENT_MARKS[it] }
+            val movement = marks.mapNotNull { MOVEMENT_MARKS[it] }.firstOrNull()
             movement?.let { "عليه $it" } ?: "تظهر عليه حركة في الضبط العروضي المعتمد"
         } else {
             if ('\u0652' in marks) {
