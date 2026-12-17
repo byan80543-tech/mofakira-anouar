@@ -979,34 +979,6 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
-    private fun insertNativeTemplate(id: String) {
-        val date = SimpleDateFormat("d MMMM yyyy", Locale("ar")).format(Date())
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        val value = when (id) {
-            "date" -> date
-            "time" -> time
-            "divider" -> "\n────────────────────\n"
-            "quote" -> "\n«  »\n"
-            "checklist" -> "\n☐ بند أول\n☐ بند ثانٍ\n"
-            "bullets" -> "\n• بند أول\n• بند ثانٍ\n"
-            "numbered" -> "\n1. بند أول\n2. بند ثانٍ\n"
-            "footnote" -> " [١]"
-            "pagebreak" -> "\n\n──────── فاصل صفحة ────────\n\n"
-            "poem-couplet" -> "\n\n"
-            else -> null
-        }
-        if (value != null) {
-            insertTextAtCursor(value)
-            return
-        }
-        when (id) {
-            "symbols" -> runNativeCustomTool(
-                NativeWritingTool(id, "الرموز", "arabic", "punctuation", "", "custom")
-            )
-            else -> Toast.makeText(this, "لم يُضبط قالب الإدراج لهذه الأداة بعد.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun runNativeCommand(tool: NativeWritingTool) {
         when (tool.command) {
             "bold" -> applyInlineFormat("bold")
@@ -1161,7 +1133,7 @@ class NativeWritingActivity : ComponentActivity() {
         })
         content.addView(output, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { minHeight = dp(100) })
+        ))
         content.addView(status)
         val dialog = AlertDialog.Builder(this)
             .setTitle(tool.title)
@@ -1774,7 +1746,7 @@ class NativeWritingActivity : ComponentActivity() {
             setHintTextColor(muted)
         }
         val message = TextView(this).apply {
-            text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
+            this.text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setPadding(0, dp(4), 0, dp(8))
