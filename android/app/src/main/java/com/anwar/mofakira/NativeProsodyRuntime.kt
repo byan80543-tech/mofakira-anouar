@@ -84,7 +84,8 @@ internal class NativeProsodyRuntime(
             "AnwarProsodyNativeBridge",
             setOf(SITE_ORIGIN)
         ) { _, message: WebMessageCompat, sourceOrigin, isMainFrame, _ ->
-            if (isMainFrame && sourceOrigin.toString().trimEnd('/') == SITE_ORIGIN) {
+            if (isMainFrame && sourceOrigin.toString().trimEnd('/') == SITE_ORIGIN &&
+                Uri.parse(webView.url ?: "").path == BRIDGE_PATH) {
                 handleEngineMessage(message.data)
             }
         }
@@ -113,7 +114,7 @@ internal class NativeProsodyRuntime(
                 val uri = request.url
                 return !(uri.scheme == "https" &&
                     uri.host == SITE_HOST &&
-                    uri.path?.startsWith("/assets/www/prosody/") == true)
+                    uri.path == BRIDGE_PATH)
             }
         }
 
@@ -249,7 +250,8 @@ internal class NativeProsodyRuntime(
     companion object {
         private const val SITE_HOST = "appassets.androidplatform.net"
         private const val SITE_ORIGIN = "https://appassets.androidplatform.net"
-        private const val BRIDGE_URL = "$SITE_ORIGIN/assets/www/prosody/native-editor-bridge.html"
+        private const val BRIDGE_PATH = "/assets/www/prosody/native-editor-bridge.html"
+        private const val BRIDGE_URL = SITE_ORIGIN + BRIDGE_PATH
         private const val MAX_INPUT_CHARS = 32_000
         private const val MAX_RESPONSE_CHARS = 64 * 1024
         private const val MAX_PENDING_REQUESTS = 2
