@@ -37,6 +37,7 @@ fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
+    onOpenAnouarX: () -> Unit,
     onOpenNativeWriting: () -> Unit,
     onOpenFullExperience: () -> Unit
 ) {
@@ -136,12 +137,19 @@ fun NativeHomeScreen(
                         onClick = onOpenPdfLibrary
                     )
                     NativeServiceCard(
-                        title = "ميزان أنوار",
-                        description = "محرر شعري وتحليل الوزن والقافية",
+                        title = "مكتبة AnouarX",
+                        description = "قراءة الأعمال والوثائق المحلية",
                         modifier = Modifier.weight(1f),
-                        onClick = onOpenNativeWriting
+                        onClick = onOpenAnouarX
                     )
                 }
+
+                NativeServiceCard(
+                    title = "ميزان أنوار",
+                    description = "محرر شعري وتحليل الوزن والقافية بالمحرك المشترك",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenNativeWriting
+                )
 
                 Text(
                     text = "مسار التوافق",
