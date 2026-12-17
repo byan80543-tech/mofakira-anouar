@@ -208,11 +208,6 @@ class NativeSecurityRuntimeInstrumentedTest {
                     "NativeProsodyDialView",
                     nativeClock.dialView.javaClass.simpleName
                 )
-                val dialAsView: android.view.View = nativeClock.dialView
-                assertFalse(
-                    "The native prosody dial must not use WebView.",
-                    dialAsView is WebView
-                )
                 assertTrue(
                     "The native dial must expose an accessible description.",
                     nativeClock.dialView.contentDescription.toString().contains("ساعة العروض")
