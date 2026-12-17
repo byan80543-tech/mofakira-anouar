@@ -6,7 +6,6 @@ import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
-import androidx.compose.ui.platform.ComposeView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -166,7 +165,7 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
-    fun packagedProsodyClockUsesNativeComposeAndCanonicalClockData() {
+    fun packagedProsodyClockUsesNativeDialAndCanonicalClockData() {
         val catalog = NativeProsodyClockCatalog.load(context)
         assertEquals("The Android clock must expose the original sixteen meters.", 16, catalog.meters.size)
         assertEquals("The Android dial must expose twelve stations.", 12, catalog.stationCount)
@@ -192,13 +191,23 @@ class NativeSecurityRuntimeInstrumentedTest {
                     "The native Activity must attach its Compose content view.",
                     content.childCount > 0
                 )
+                val clock = content.getChildAt(0)
                 assertTrue(
-                    "The native prosody clock must be mounted directly as Compose, not a browser view.",
-                    content.getChildAt(0) is ComposeView
+                    "The clock must use its native Android View hierarchy.",
+                    clock is NativeProsodyClockUi
+                )
+                val nativeClock = clock as NativeProsodyClockUi
+                assertTrue(
+                    "The dial must be a custom Android Canvas View.",
+                    nativeClock.dialView is NativeProsodyDialView
                 )
                 assertFalse(
-                    "The native prosody clock must not use WebView.",
-                    content.getChildAt(0) is WebView
+                    "The native prosody dial must not use WebView.",
+                    nativeClock.dialView is WebView
+                )
+                assertTrue(
+                    "The native dial must expose an accessible description.",
+                    nativeClock.dialView.contentDescription.toString().contains("ساعة العروض")
                 )
             }
         } finally {
