@@ -108,6 +108,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var toolSelectionStart = 0
     private var toolSelectionEnd = 0
     private val writingTables = mutableListOf<NativeWritingTable>()
+    private var selectedTableId: String? = null
 
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
@@ -1514,8 +1515,7 @@ class NativeWritingActivity : ComponentActivity() {
             }
             "search-replace" -> showSearchReplaceDialog()
             "table" -> promptForTable()
-            "table-add-row", "table-add-column", "table-delete" ->
-                showNativeToolInfo(tool, "تعديل بنية جدول فعلي يتطلب جدولاً محدداً؛ لم نغيّر النص الحالي.")
+            "table-add-row", "table-add-column", "table-delete" -> updateSelectedTable(tool.id, tool)
             "link" -> promptForLink()
             "export-text" -> shareCurrentText()
             "calculator", "percentage", "proportion", "average", "unit-converter" ->
@@ -1526,6 +1526,55 @@ class NativeWritingActivity : ComponentActivity() {
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
+    }
+
+    private fun updateSelectedTable(action: String, tool: NativeWritingTool) {
+        val tableIndex = writingTables.indexOfFirst { it.id == selectedTableId }
+            .takeIf { it >= 0 }
+            ?: writingTables.lastIndex
+        if (tableIndex < 0) {
+            showNativeToolInfo(tool, "أدرج جدولاً أو حدد إحدى خلاياه أولاً.")
+            return
+        }
+
+        val table = writingTables[tableIndex]
+        when (action) {
+            "table-add-row" -> {
+                if (table.rows >= 20) {
+                    showNativeToolInfo(tool, "بلغ الجدول الحد الأعلى للصفوف.")
+                    return
+                }
+                writingTables[tableIndex] = table.copy(
+                    rows = table.rows + 1,
+                    cells = table.cells + List(table.columns) { "" }
+                )
+            }
+            "table-add-column" -> {
+                if (table.columns >= 8) {
+                    showNativeToolInfo(tool, "بلغ الجدول الحد الأعلى للأعمدة.")
+                    return
+                }
+                val expanded = buildList {
+                    repeat(table.rows) { row ->
+                        val offset = row * table.columns
+                        addAll(table.cells.subList(offset, offset + table.columns))
+                        add("")
+                    }
+                }
+                writingTables[tableIndex] = table.copy(
+                    columns = table.columns + 1,
+                    cells = expanded
+                )
+            }
+            "table-delete" -> {
+                writingTables.removeAt(tableIndex)
+                selectedTableId = writingTables.lastOrNull()?.id
+            }
+            else -> return
+        }
+        renderTables()
+        markChanged()
+        Toast.makeText(this, "تم تحديث بنية الجدول.", Toast.LENGTH_SHORT).show()
     }
 
     private fun showNativeToolInfo(tool: NativeWritingTool, message: String? = null) {
@@ -1587,12 +1636,14 @@ class NativeWritingActivity : ComponentActivity() {
                 val cells = MutableList(rowCount * columnCount) { index ->
                     if (index < columnCount) "عنوان ${index + 1}" else ""
                 }
-                writingTables += NativeWritingTable(
+                val table = NativeWritingTable(
                     id = UUID.randomUUID().toString(),
                     rows = rowCount,
                     columns = columnCount,
                     cells = cells
                 )
+                writingTables += table
+                selectedTableId = table.id
                 renderTables()
                 markChanged()
                 tableContainer.post {
@@ -1636,6 +1687,7 @@ class NativeWritingActivity : ComponentActivity() {
                 background = ripple(AnwarAndroidPalette.ErrorContainer, 18)
                 setOnClickListener {
                     writingTables.removeAll { it.id == table.id }
+                    if (selectedTableId == table.id) selectedTableId = writingTables.lastOrNull()?.id
                     renderTables()
                     markChanged()
                 }
@@ -1677,6 +1729,9 @@ class NativeWritingActivity : ComponentActivity() {
                             3
                         )
                         contentDescription = "الصف ${rowIndex + 1}، العمود ${columnIndex + 1}"
+                    }
+                    cell.setOnFocusChangeListener { _, hasFocus ->
+                        if (hasFocus) selectedTableId = table.id
                     }
                     cell.addTextChangedListener(object : TextWatcher {
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
