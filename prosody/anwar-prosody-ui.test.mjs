@@ -315,13 +315,14 @@ test("live weight panel maps scanner trace to per-letter symbols and exposes a f
   assert.doesNotMatch(ui, /liveMeterSelect|liveWeightStatus|populateLiveMeterSelect/u);
   assert.ok(ui.includes('criticalReview?.status === "confirmed-break"'));
   assert.ok(ui.includes('node.dataset.trailingBit = trailingBit'));
-  assert.ok(ui.includes('node.dataset.recent = "true"'));
-  assert.ok(ui.includes('.filter(token => token.state !== "silent")'), "only spoken letters remain in the aligned live sequence");
-  assert.ok(ui.includes('if (token.state === "silent") continue;'), "silent orthographic letters must not leave blank glyph columns");
-  assert.ok(ui.includes('const displayedBits = bits || "؟"'), "the live renderer must never synthesize a dash");
+  assert.ok(!ui.includes('node.dataset.recent = "true"'), "the live strip must not pulse the latest letter on each keystroke");
+  assert.ok(!ui.includes('.filter(token => token.state !== "silent")'), "silent letters remain visible as annotations");
+  assert.ok(!ui.includes('if (token.state === "silent") continue;'), "silent letters keep their written glyph in the live strip");
+  assert.ok(ui.includes('const isSilent = token.state === "silent"'));
+  assert.ok(ui.includes('const displayedBits = isSilent ? "—" : bits || "؟"'), "the silent marker is visual only and carries no binary weight bits");
   assert.ok(html.includes(".live-token[data-state=\"error\"]"));
-  assert.ok(html.includes("@keyframes live-zero-arrive"));
-  assert.ok(html.includes("prefers-reduced-motion:reduce"));
+  assert.ok(html.includes(".prosody-game-symbol.is-silent{"));
+  assert.doesNotMatch(html, /data-recent|live-zero-arrive|@keyframes live-zero-arrive/u);
   assert.ok(html.includes("white-space:nowrap"));
   assert.ok(html.includes("overflow-x:auto"));
   assert.ok(html.includes("grid-template-columns:auto minmax(0,1fr)"));
@@ -524,7 +525,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-positive-verdict-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-positive-verdict-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-16-v689"));
+  assert.ok(sw.includes("anwar-shell-2026-12-17-v690"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
@@ -623,8 +624,7 @@ test("every prosody surface uses the shared slash-and-zero symbol component", as
   ]) {
     const source = await readFile(new URL(name, root), "utf8");
     assert.ok(source.includes("createProsodySymbolRow("), name);
-    const symbolModuleVersion = name === "anwar-prosody-jigsaw.js" ? "official-symbol-cells-manual-scale" : "official-pattern-text";
-    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261212-" + symbolModuleVersion), name);
+    assert.ok(source.includes("anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip"), name);
   }
   assert.ok(html.includes(".prosody-game-symbol{"));
   assert.ok(html.includes("flex:0 1 27px"));
