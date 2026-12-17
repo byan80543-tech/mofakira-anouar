@@ -54,7 +54,7 @@ assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - مع
 assert.match(home, /onClick = onOpenFullExperience/);
 assert.match(home, /onOpenNativeWriting/);
 assert.match(home, /title = "محرر أنوار لأندرويد"/);
-assert.match(manifest, /android:name="\\.NativeWritingActivity"/);
+assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
 assert.match(home, /المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة/);
 assert.match(home, /title = "الدفتر المحلي المستقل"/);
