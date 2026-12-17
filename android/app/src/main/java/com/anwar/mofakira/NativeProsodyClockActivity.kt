@@ -238,6 +238,9 @@ private data class NativeProsodyClockData(
                 }
             }
 
+            val sourceStationCount = root.optInt("stationCount", -1)
+            require(sourceStationCount == 12) { "عدد محطات ساعة أنوار غير متوافق." }
+
             val unitsJson = root.getJSONArray("units")
             val units = ArrayList<NativeClockUnit>(unitsJson.length())
             for (index in 0 until unitsJson.length()) {
@@ -261,7 +264,7 @@ private data class NativeProsodyClockData(
                 units = units,
                 ranges = starts,
                 intervalMs = root.optLong("intervalMs", 2000L).coerceIn(1000L, 3000L),
-                stationCount = root.optInt("stationCount", 12).coerceIn(12, 12)
+                stationCount = sourceStationCount
             )
         }
 
@@ -365,9 +368,10 @@ class NativeProsodyClockActivity : ComponentActivity() {
         val savedKey = prefs.getString(KEY_METER, firstMeter.key) ?: firstMeter.key
         val range = clockData.ranges[savedKey] ?: clockData.ranges.getValue(firstMeter.key)
         val offset = prefs.getInt(KEY_STEP_OFFSET, 0).coerceIn(0, range.end - range.start)
-        val pause = prefs.getInt(KEY_STEP_PAUSE, 2000).takeIf {
+        val defaultPause = clockData.intervalMs.toInt()
+        val pause = prefs.getInt(KEY_STEP_PAUSE, defaultPause).takeIf {
             it in VALID_PAUSES
-        } ?: 2000
+        } ?: defaultPause
         return NativeClockUiState(
             currentIndex = range.start + offset,
             motionStep = 0,
