@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildNativeProsodyClockCatalog } from "./export-native-prosody-clock-catalog.mjs";
-import { PROSODY_CLOCK_METERS } from "../prosody/anwar-prosody-clock.js";
+import { PROSODY_METER_FOOT_TEMPLATES } from "../prosody/anwar-prosody-foot-vocalization.js";
 import { ORIGINAL_PROSODY_METER_KEYS } from "../prosody/anwar-prosody-game-atlas.js";
 
 test("Android receives the same canonical sixteen-meter clock data in a neutral JSON contract", () => {
@@ -15,7 +15,7 @@ test("Android receives the same canonical sixteen-meter clock data in a neutral 
   assert.equal(catalog.units.length, 6);
 
   for (const [meterIndex, meter] of catalog.meters.entries()) {
-    const source = PROSODY_CLOCK_METERS[meterIndex];
+    const source = PROSODY_METER_FOOT_TEMPLATES[meterIndex];
     assert.equal(meter.name, source.name);
     assert.equal(meter.form, source.form);
     assert.equal(meter.feet.length, source.feet.length);
