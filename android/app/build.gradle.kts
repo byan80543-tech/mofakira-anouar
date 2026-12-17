@@ -92,6 +92,29 @@ val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
     into(anwarWebAssets)
 }
 
+// Generate a data-only contract for the native Compose clock. The Android
+// screen never loads the web clock page, its CSS, or its JavaScript runtime.
+val nativeClockCatalogFile = layout.buildDirectory.file(
+    "generated/native-clock-assets/prosody-clock-catalog.json"
+)
+val exportNativeProsodyClockCatalog = tasks.register<Exec>("exportNativeProsodyClockCatalog") {
+    workingDir(anwarWebSourceRoot)
+    inputs.dir(anwarWebSourceRoot.resolve("prosody"))
+    inputs.file(anwarWebSourceRoot.resolve("scripts/export-native-prosody-clock-catalog.mjs"))
+    outputs.file(nativeClockCatalogFile)
+    doFirst {
+        commandLine(
+            "node",
+            "scripts/export-native-prosody-clock-catalog.mjs",
+            nativeClockCatalogFile.get().asFile.absolutePath
+        )
+    }
+}
+
+android.sourceSets.getByName("main").assets.srcDir(
+    layout.buildDirectory.dir("generated/native-clock-assets")
+)
+
 tasks.named("preBuild").configure {
-    dependsOn(syncAnwarWebAssets)
+    dependsOn(syncAnwarWebAssets, exportNativeProsodyClockCatalog)
 }
