@@ -95,9 +95,9 @@ internal class NativeProsodyClockUi(
     private val tokenScroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         overScrollMode = View.OVER_SCROLL_NEVER
-        addView(tokenRow, HorizontalScrollView.LayoutParams(
-            LayoutParams.WRAP_CONTENT,
-            LayoutParams.MATCH_PARENT
+        addView(tokenRow, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
         ))
     }
 
@@ -237,9 +237,9 @@ internal class NativeProsodyClockUi(
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            addView(controls, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(controls, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         row.addView(scroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.96f))
@@ -722,12 +722,6 @@ internal class NativeProsodyDialView(
             val x = cx + cos(angle).toFloat() * stationRadius
             val y = cy + sin(angle).toFloat() * stationRadius
             val active = stationIndex == activeSlot
-            stationRect.set(
-                x - bubbleRadius,
-                y - bubbleRadius,
-                x + bubbleRadius,
-                y + bubbleRadius
-            )
             stationFillPaint.color = if (active) 0xFFFFF0CC.toInt() else 0xFFFFFEFA.toInt()
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
             stationStrokePaint.color = if (active) 0xFFD4A54E.toInt() else 0xFFE2D9C7.toInt()
