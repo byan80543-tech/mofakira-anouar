@@ -20,6 +20,8 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(activity, /setContentView\(clockUi\)/u);
   assert.match(activity, /Handler\(Looper\.getMainLooper\(\)\)/u);
   assert.match(activity, /scheduleAutoAdvance/u);
+  assert.match(activity, /putInt\("motionStep", motionStep\)/u);
+  assert.match(activity, /getInt\("motionStep", savedOffset\)/u);
   assert.doesNotMatch(activity, /setContent\s*\{|WebView|NativeProsodyClockScreen\(/u);
 
   assert.match(screen, /class NativeProsodyClockUi\s*\(/u);
@@ -27,6 +29,12 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /override fun onDraw\(canvas: Canvas\)/u);
   assert.match(screen, /ValueAnimator\.ofFloat/u);
   assert.match(screen, /override fun onTouchEvent\(event: MotionEvent\)/u);
+  assert.match(screen, /displayedStations\.forEachIndexed/u);
+  assert.match(screen, /station\.letter/u);
+  assert.match(screen, /station\.symbol/u);
+  assert.match(screen, /catalog\.window\(state\.currentIndex, state\.activeSlot, state\.autoJumpMeters\)/u);
+  assert.match(screen, /onSizeChanged\(w: Int, h: Int/u);
+  assert.match(screen, /ACTION_CANCEL/u);
   assert.match(screen, /performHapticFeedback/u);
   assert.match(screen, /RippleDrawable/u);
   assert.match(screen, /GradientDrawable/u);
