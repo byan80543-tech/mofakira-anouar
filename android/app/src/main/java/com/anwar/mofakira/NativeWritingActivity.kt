@@ -1842,7 +1842,9 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus")
         val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
+            ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
         if (!canonicalPaths.isNullOrEmpty()) {
             canonicalPaths.forEach { pathData ->
                 runCatching { PathParser.createPathFromPathData(pathData) }
