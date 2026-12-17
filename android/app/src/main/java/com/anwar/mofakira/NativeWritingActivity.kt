@@ -27,6 +27,8 @@ import android.text.style.StrikethroughSpan
 import android.text.style.SuperscriptSpan
 import android.text.style.SubscriptSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -459,25 +461,52 @@ class NativeWritingActivity : ComponentActivity() {
         val editable = bodyInput.text ?: return emptyList()
         if (editable.isEmpty()) return emptyList()
         val result = mutableListOf<NativeWritingFormatSpan>()
+
+        fun add(start: Int, end: Int, kind: String, value: String? = null) {
+            if (start >= 0 && end > start && end <= editable.length) {
+                result += NativeWritingFormatSpan(start, end, kind, value)
+            }
+        }
+
         editable.getSpans(0, editable.length, StyleSpan::class.java).forEach { span ->
             val start = editable.getSpanStart(span)
             val end = editable.getSpanEnd(span)
-            if (start < 0 || end <= start) return@forEach
             when (span.style) {
-                Typeface.BOLD -> result += NativeWritingFormatSpan(start, end, "bold")
-                Typeface.ITALIC -> result += NativeWritingFormatSpan(start, end, "italic")
+                Typeface.BOLD -> add(start, end, "bold")
+                Typeface.ITALIC -> add(start, end, "italic")
                 Typeface.BOLD_ITALIC -> {
-                    result += NativeWritingFormatSpan(start, end, "bold")
-                    result += NativeWritingFormatSpan(start, end, "italic")
+                    add(start, end, "bold")
+                    add(start, end, "italic")
                 }
             }
         }
         editable.getSpans(0, editable.length, UnderlineSpan::class.java).forEach { span ->
-            val start = editable.getSpanStart(span)
-            val end = editable.getSpanEnd(span)
-            if (start >= 0 && end > start) {
-                result += NativeWritingFormatSpan(start, end, "underline")
-            }
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "underline")
+        }
+        editable.getSpans(0, editable.length, StrikethroughSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "strike")
+        }
+        editable.getSpans(0, editable.length, SuperscriptSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "superscript")
+        }
+        editable.getSpans(0, editable.length, SubscriptSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "subscript")
+        }
+        editable.getSpans(0, editable.length, ForegroundColorSpan::class.java).forEach { span ->
+            val value = String.format(Locale.US, "#%06X", 0xFFFFFF and span.foregroundColor)
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "foreground", value)
+        }
+        editable.getSpans(0, editable.length, BackgroundColorSpan::class.java).forEach { span ->
+            val value = String.format(Locale.US, "#%06X", 0xFFFFFF and span.backgroundColor)
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "background", value)
+        }
+        editable.getSpans(0, editable.length, RelativeSizeSpan::class.java).forEach { span ->
+            add(
+                editable.getSpanStart(span),
+                editable.getSpanEnd(span),
+                "relative-size",
+                span.sizeChange.toString()
+            )
         }
         return result.distinct()
     }
@@ -486,20 +515,26 @@ class NativeWritingActivity : ComponentActivity() {
         val editable = bodyInput.text ?: return
         formats.forEach { item ->
             if (item.start < 0 || item.end > editable.length || item.end <= item.start) return@forEach
-            when (item.kind) {
-                "bold" -> editable.setSpan(
-                    StyleSpan(Typeface.BOLD), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                "italic" -> editable.setSpan(
-                    StyleSpan(Typeface.ITALIC), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                "underline" -> editable.setSpan(
-                    UnderlineSpan(), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
+            val restored = runCatching {
+                when (item.kind) {
+                    "bold" -> StyleSpan(Typeface.BOLD)
+                    "italic" -> StyleSpan(Typeface.ITALIC)
+                    "underline" -> UnderlineSpan()
+                    "strike" -> StrikethroughSpan()
+                    "superscript" -> SuperscriptSpan()
+                    "subscript" -> SubscriptSpan()
+                    "foreground" -> ForegroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
+                    "background" -> BackgroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
+                    "relative-size" -> RelativeSizeSpan((item.value ?: return@runCatching null).toFloat())
+                    else -> null
+                }
+            }.getOrNull() ?: return@forEach
+            editable.setSpan(
+                restored,
+                item.start,
+                item.end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
     }
 
@@ -539,6 +574,7 @@ class NativeWritingActivity : ComponentActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
+                updateProsodyAvailability()
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
@@ -781,18 +817,61 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showTextSettingsMenu() {
         AlertDialog.Builder(this)
             .setTitle("الخط وشكل الصفحة")
-            .setItems(arrayOf("حجم الخط", "نوع الخط", "شكل الورقة")) { _, which ->
+            .setItems(arrayOf(
+                "حجم الخط",
+                "نوع الخط",
+                "شكل الورقة",
+                "لون النص المحدد",
+                "تمييز النص المحدد"
+            )) { _, which ->
                 when (which) {
                     0 -> showFontSizeMenu()
                     1 -> showFontFamilyMenu()
                     2 -> showPaperStyleMenu()
+                    3 -> showSpanColorPicker(background = false)
+                    4 -> showSpanColorPicker(background = true)
                 }
             }
             .show()
     }
 
+    private fun showSpanColorPicker(background: Boolean) {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) {
+            Toast.makeText(this, "حدد النص أولاً لتطبيق اللون.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val colors = intArrayOf(
+            Color.rgb(35, 49, 62),
+            Color.BLACK,
+            Color.rgb(43, 87, 154),
+            Color.rgb(32, 115, 78),
+            Color.rgb(150, 73, 56),
+            Color.rgb(130, 82, 150),
+            Color.rgb(181, 132, 44),
+            Color.rgb(255, 242, 168)
+        )
+        val labels = arrayOf(
+            "فحمي", "أسود", "أزرق", "أخضر", "قرميدي", "بنفسجي", "ذهبي", "أصفر فاتح"
+        )
+        AlertDialog.Builder(this)
+            .setTitle(if (background) "تمييز النص" else "لون النص")
+            .setItems(labels) { _, which ->
+                val selected = colors[which]
+                val target = bodyInput.text ?: return@setItems
+                val span: Any = if (background) BackgroundColorSpan(selected) else ForegroundColorSpan(selected)
+                target.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                bodyInput.setSelection(end)
+                markChanged()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     private fun showFontSizeMenu() {
-        val values = intArrayOf(14, 16, 18, 20, 22, 24, 28, 32, 40)
+        val values = intArrayOf(14, 16, 18, 20, 22, 24, 28, 32, 40, 56)
         AlertDialog.Builder(this)
             .setTitle("حجم الخط")
             .setSingleChoiceItems(values.map { it.toString() }.toTypedArray(), values.indexOf(fontSizeSp)) { dialog, which ->
