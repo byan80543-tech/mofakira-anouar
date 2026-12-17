@@ -7,7 +7,8 @@ const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt'
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
-const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 const workflow = read('.github/workflows/build-anwar-android.yml');
 const migration = read('android/NATIVE_APP_MIGRATION.md');
 const readme = read('android/README.md');
@@ -17,16 +18,15 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
 assert.match(activity, /الخدمات القرآنية والدينية/);
-assert.match(home, /LegacyWebActivity::class\.java/,
-  "the launcher opens the exact canonical web notebook first");
-assert.match(legacy, /AnwarAndroidBridge/,
-  "the canonical web shell has a dedicated native navigation bridge");
-assert.match(legacy, /handleAndroidNavigationMessage/,
-  "native navigation messages are validated by the Android host");
-assert.match(legacy, /"notebook" -> NativeNotebookActivity::class\.java/,
-  "the pre-existing encrypted Kotlin notebook remains reachable");
-assert.match(legacy, /"services" -> ReligiousGateActivity::class\.java/,
-  "native media and system services remain reachable from the web shell");
+assert.match(home, /NativeHomeScreen/);
+assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.match(home, /NativeNotebookActivity::class\.java/,
+  "the native home retains access to the existing protected archive");
+assert.match(nativeHome, /HomeServiceItem\("الخزنة المحلية"\)/);
+assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.equal(fs.existsSync(legacyActivityPath), false,
+  "the old in-app web activity is removed while the encrypted notebook remains native");
 
 assert.match(activity, /الخدمات القرآنية والدينية/,
   "the original services button is visible in the notebook");
@@ -181,7 +181,7 @@ assert.match(activity, /notes_backup_v1/);
 assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
-assert.match(legacy, /WebView/);
+assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity/);
 assert.match(gradle, /versionCode = 23/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v2"/,
