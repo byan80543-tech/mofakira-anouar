@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -425,7 +426,7 @@ private fun HomeSearchField(
             .height(56.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
-            .then(Modifier)
+            .border(1.dp, border, RoundedCornerShape(11.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
