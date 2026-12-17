@@ -109,14 +109,16 @@ assert.match(store, /value\?\.matches/);
 
 // The canonical prosody engine runs in AndroidX's isolated JavaScript engine.
 // The UI and document contain no browser view, page, WebView client or DOM.
-assert.match(runtime, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O/);\nassert.match(runtime, /Class\.forName\(SANDBOX_CLASS\)/);
+assert.match(runtime, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O/);
+assert.match(runtime, /Class\.forName\(SANDBOX_CLASS\)/);
 assert.match(runtime, /createConnectedInstanceAsync/);
 assert.match(runtime, /"createIsolate"/);
-assert.match(runtime, /JS_FEATURE_PROMISE_RETURN/);\nassert.match(runtime, /JS_FEATURE_EVALUATE_FROM_FD/);
+assert.match(runtime, /JS_FEATURE_PROMISE_RETURN/);
+assert.match(runtime, /JS_FEATURE_EVALUATE_FROM_FD/);
 assert.match(runtime, /native-prosody-engine\.js/);
 assert.match(runtime, /evaluateJavaScriptAsync/);
-assert.match(runtime, /isolate\.close\(\)/);
-assert.match(runtime, /sandbox\?\.close\(\)/);
+assert.match(runtime, /getMethod\("close"\)/);
+assert.match(runtime, /sandbox\?\.javaClass\?\.getMethod\("close"\)/);
 assert.doesNotMatch(runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\.analyzeNativePoem/);
 assert.doesNotMatch(activity, /WebView|android\.webkit|prosodyWebView|AnouarXReaderActivity/);
 
