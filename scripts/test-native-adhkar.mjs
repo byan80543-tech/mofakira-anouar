@@ -52,6 +52,6 @@ assert.ok(gradle.includes('versionName = "0.10.4"'));
 assert.match(migration, /أذكار التحصين الشخصية/);
 assert.match(migration, /لا يوجد حتى الآن استيراد تلقائي/);
 assert.match(readme, /NativeAdhkarActivity/);
-assert.match(readme, /لا تنتقل تلقائيًا/);
+assert.match(readme, /لا يوجد استيراد تلقائي من Chrome\\/PWA/);
 
 console.log('Native personal adhkar screen, bounded local storage, editor/manager, native-only navigation and version tests passed.');
