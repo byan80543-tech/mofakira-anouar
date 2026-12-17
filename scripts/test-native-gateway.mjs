@@ -11,6 +11,14 @@ const gradle = read('android/app/build.gradle.kts');
 const workflow = read('.github/workflows/build-anwar-android.yml');
 
 assert.match(main, /NativeHomeScreen/, 'The production launcher opens the native Android home.');
+assert.match(main, /onOpenRadio = \{ openAudio\(NativeAudioActivity\.MODE_RADIO, autoPlayRadio = true\) \}/,
+  'the radio shortcut opens the radio mode and requests immediate playback');
+assert.match(main, /onOpenQuran = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.match(main, /onOpenLessons = \{ openAudio\(NativeAudioActivity\.MODE_LESSONS\) \}/);
+assert.match(main, /onOpenToolCenter =/);
+assert.doesNotMatch(main, /AppUpdateManager|onCreateUpdateButton/,
+  'the non-functional update control is removed from the native launcher');
+
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/,
   'the Android launcher exposes only native destinations');
 assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/,
@@ -18,6 +26,13 @@ assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::cl
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
   'the primary home opens the native library manager, not a web reader');
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
+assert.match(home, /HomeGlyph\.TOOLS/);
+assert.match(home, /تشغيل الإذاعة مباشرة/);
+assert.match(home, /HomeServiceItem\("مركز أدوات أنوار"\)/);
+assert.match(home, /HomeHeaderAction\([\s\S]*?HomeGlyph\.RADIO/);
+assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|ic_update_native|AndroidView/,
+  'the decorative banner and update web-like control are absent from the native home');
+
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
