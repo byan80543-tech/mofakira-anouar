@@ -7,7 +7,8 @@ import org.json.JSONObject
 internal data class NativeWritingFormatSpan(
     val start: Int,
     val end: Int,
-    val kind: String
+    val kind: String,
+    val value: String? = null
 )
 
 internal data class NativeWritingDraft(
@@ -17,14 +18,18 @@ internal data class NativeWritingDraft(
     val formats: List<NativeWritingFormatSpan> = emptyList(),
     val fontSizeSp: Int = 22,
     val fontFamily: String = "serif",
-    val paperStyle: String = "plain"
+    val paperStyle: String = "plain",
+    val workType: String = "auto"
 )
 
 internal object NativeWritingStore {
     private const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
-    private val ALLOWED_FORMATS = setOf("bold", "italic", "underline")
+    private val ALLOWED_FORMATS = setOf(
+        "bold", "italic", "underline", "strike", "superscript", "subscript",
+        "foreground", "background", "relative-size"
+    )
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
     private const val MAX_FORMAT_SPANS = 5_000
@@ -53,11 +58,13 @@ internal object NativeWritingStore {
         val fontSizeSp = document.optInt("fontSizeSp", 22)
         val fontFamily = document.optString("fontFamily", "serif")
         val paperStyle = document.optString("paperStyle", "plain")
+        val workType = document.optString("workType", "auto")
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
-            paperStyle in setOf("plain", "cream", "ruled", "framed")
+            paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
-        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle)
+        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType)
     }
 
     fun save(
@@ -67,7 +74,8 @@ internal object NativeWritingStore {
         formats: List<NativeWritingFormatSpan> = emptyList(),
         fontSizeSp: Int = 22,
         fontFamily: String = "serif",
-        paperStyle: String = "plain"
+        paperStyle: String = "plain",
+        workType: String = "auto"
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -79,7 +87,8 @@ internal object NativeWritingStore {
         validateFormats(formats, text.length)
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
-            paperStyle in setOf("plain", "cream", "ruled", "framed")
+            paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة." }
 
         // Refuse to replace an unreadable or unsupported prior envelope.
@@ -92,7 +101,8 @@ internal object NativeWritingStore {
             formats.distinct(),
             fontSizeSp,
             fontFamily,
-            paperStyle
+            paperStyle,
+            workType
         )
         val encodedFormats = JSONArray().apply {
             draft.formats.forEach { span ->
@@ -101,6 +111,7 @@ internal object NativeWritingStore {
                         .put("start", span.start)
                         .put("end", span.end)
                         .put("kind", span.kind)
+                        .put("value", span.value ?: "")
                 )
             }
         }
@@ -114,6 +125,7 @@ internal object NativeWritingStore {
             .put("fontSizeSp", draft.fontSizeSp)
             .put("fontFamily", draft.fontFamily)
             .put("paperStyle", draft.paperStyle)
+            .put("workType", draft.workType)
             .toString()
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
@@ -126,7 +138,8 @@ internal object NativeWritingStore {
             verified.formats == draft.formats &&
             verified.fontSizeSp == draft.fontSizeSp &&
             verified.fontFamily == draft.fontFamily &&
-            verified.paperStyle == draft.paperStyle
+            verified.paperStyle == draft.paperStyle &&
+            verified.workType == draft.workType
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
     }
@@ -146,7 +159,8 @@ internal object NativeWritingStore {
             formats += NativeWritingFormatSpan(
                 start = item.getInt("start"),
                 end = item.getInt("end"),
-                kind = item.getString("kind")
+                kind = item.getString("kind"),
+                value = item.optString("value").takeIf { it.isNotEmpty() }
             )
         }
         validateFormats(formats, textLength)
@@ -164,7 +178,12 @@ internal object NativeWritingStore {
             span.kind in ALLOWED_FORMATS &&
                 span.start >= 0 &&
                 span.end > span.start &&
-                span.end <= textLength
+                span.end <= textLength &&
+                when (span.kind) {
+                    "foreground", "background" -> span.value?.matches(Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")) == true
+                    "relative-size" -> span.value?.toFloatOrNull()?.let { it in 0.5f..3.0f } == true
+                    else -> span.value == null
+                }
         }) {
             "تحتوي المسودة على نطاق تنسيق غير صالح؛ لم نغيّر النسخة المحفوظة."
         }

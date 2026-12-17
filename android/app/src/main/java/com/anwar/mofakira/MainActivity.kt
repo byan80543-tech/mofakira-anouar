@@ -5,15 +5,16 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageButton
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 
 /**
- * The installed Android app opens its native Compose home on every build.
- * The established full experience remains an explicit separate destination,
- * while writing, the prosody clock and native services use Android screens.
+ * The installed Android app opens one native home. Writing and app services
+ * stay on Android screens; the former in-app PWA home is retired.
  */
 class MainActivity : ComponentActivity() {
+    private var updateManager: AppUpdateManager? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -35,12 +36,26 @@ class MainActivity : ComponentActivity() {
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
-                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
-                    onOpenFullExperience = { open(LegacyWebActivity::class.java) }
+                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onCreateUpdateButton = { updateButton ->
+                        updateManager?.destroy()
+                        updateManager = AppUpdateManager(this, updateButton).also { it.start() }
+                    }
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateManager?.onResume()
+    }
+
+    override fun onDestroy() {
+        updateManager?.destroy()
+        updateManager = null
+        super.onDestroy()
     }
 
     private fun open(destination: Class<out Activity>) {

@@ -17,11 +17,18 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.Html
 import android.text.InputFilter
 import android.text.InputType
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.StyleSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.SuperscriptSpan
+import android.text.style.SubscriptSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -29,15 +36,37 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.PathParser
 import java.util.concurrent.Executors
+import java.util.Locale
+import java.util.Date
+import java.util.UUID
+import java.text.SimpleDateFormat
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.net.URLEncoder
+import java.net.URLDecoder
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import androidx.core.text.HtmlCompat
+import com.anwar.anwarx.AnouarXLibraryStore
+import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import kotlin.math.min
 
 /**
@@ -52,9 +81,13 @@ class NativeWritingActivity : ComponentActivity() {
 
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
+    private lateinit var editorScroll: ScrollView
+    private lateinit var analysisPanel: LinearLayout
+    private lateinit var analysisHeading: TextView
+    private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
     private lateinit var saveButton: View
-    private lateinit var analyzeButton: View
+    private lateinit var learnButton: View
     private lateinit var prosodyWebView: WebView
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -69,7 +102,10 @@ class NativeWritingActivity : ComponentActivity() {
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
+    private var workType = "auto"
     private var lastSaveError: String? = null
+    private var toolSelectionStart = 0
+    private var toolSelectionEnd = 0
 
     private val navy = Color.rgb(18, 56, 95)
     private val blue = Color.rgb(49, 91, 155)
@@ -101,7 +137,7 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(58)
         ))
 
-        val scroll = ScrollView(this).apply {
+        editorScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -158,8 +194,39 @@ class NativeWritingActivity : ComponentActivity() {
         page.addView(bodyInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
-        scroll.addView(page)
-        editorShell.addView(scroll, LinearLayout.LayoutParams(
+
+        analysisPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(13), dp(11), dp(13), dp(11))
+            background = outlinedBackground(Color.rgb(249, 250, 252), line, 14)
+            visibility = View.GONE
+        }
+        analysisHeading = TextView(this).apply {
+            text = "نتيجة ميزان أنوار"
+            setTextColor(navy)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        analysisDetails = TextView(this).apply {
+            setTextColor(ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setLineSpacing(dp(2).toFloat(), 1.15f)
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        analysisPanel.addView(analysisHeading)
+        analysisPanel.addView(analysisDetails, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(7) })
+        page.addView(analysisPanel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(12)
+            bottomMargin = dp(14)
+        })
+
+        editorScroll.addView(page)
+        editorShell.addView(editorScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -226,12 +293,12 @@ class NativeWritingActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             foreground = ripple(Color.rgb(120, 91, 38))
-            setOnClickListener {
-                startActivity(Intent(this@NativeWritingActivity, NativeProsodyClockActivity::class.java))
-            }
+            setOnClickListener { analyzeText() }
         }
-        learn.addView(NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
-            LinearLayout.LayoutParams(dp(22), dp(22)))
+        learn.addView(
+            NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
         learn.addView(TextView(this).apply {
             text = "تعلم العروض"
             setTextColor(Color.rgb(112, 83, 30))
@@ -239,20 +306,26 @@ class NativeWritingActivity : ComponentActivity() {
             typeface = Typeface.create("serif", Typeface.BOLD)
             setPadding(dp(5), 0, 0, 0)
         })
-        toolbar.addView(learn, LinearLayout.LayoutParams(
+        learnButton = learn
+        toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)
         ).apply { marginEnd = dp(6) })
 
         saveButton = iconButton("save", "حفظ العمل الآن", 42) {
             saveDraft(showConfirmation = true)
         }
+        toolbar.addView(iconButton("export", "تصدير العمل إلى AnouarX المشفر", 42) {
+            exportCurrentWorkToAnouarX()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(5)
+        })
+
         toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(5)
         })
-        analyzeButton = iconButton("analyze", "فحص الوزن والقافية", 42) {
-            analyzeText()
-        }
-        toolbar.addView(analyzeButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+        toolbar.addView(iconButton("clipboard", "فتح مركز أدوات أنوار", 42) {
+            showToolCenter()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(5)
         })
         toolbar.addView(iconButton("more", "أدوات إضافية", 42) {
@@ -305,7 +378,10 @@ class NativeWritingActivity : ComponentActivity() {
         bodyInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (!loading) markChanged()
+                if (!loading) {
+                    markChanged()
+                    updateProsodyAvailability()
+                }
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
@@ -321,6 +397,7 @@ class NativeWritingActivity : ComponentActivity() {
                     fontSizeSp = draft.fontSizeSp
                     fontFamily = draft.fontFamily
                     paperStyle = draft.paperStyle
+                    workType = draft.workType
                     bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
                     bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
                     applyPaperStyle()
@@ -349,6 +426,7 @@ class NativeWritingActivity : ComponentActivity() {
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
                 saveButton.isEnabled = storageAvailable
+                updateProsodyAvailability()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
             }
@@ -374,6 +452,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun scheduleAutoSave() {
         mainHandler.removeCallbacks(autoSaveRunnable)
         mainHandler.postDelayed(autoSaveRunnable, 750L)
+        updateProsodyAvailability()
     }
 
     private fun setStatus(message: String) {
@@ -401,25 +480,52 @@ class NativeWritingActivity : ComponentActivity() {
         val editable = bodyInput.text ?: return emptyList()
         if (editable.isEmpty()) return emptyList()
         val result = mutableListOf<NativeWritingFormatSpan>()
+
+        fun add(start: Int, end: Int, kind: String, value: String? = null) {
+            if (start >= 0 && end > start && end <= editable.length) {
+                result += NativeWritingFormatSpan(start, end, kind, value)
+            }
+        }
+
         editable.getSpans(0, editable.length, StyleSpan::class.java).forEach { span ->
             val start = editable.getSpanStart(span)
             val end = editable.getSpanEnd(span)
-            if (start < 0 || end <= start) return@forEach
             when (span.style) {
-                Typeface.BOLD -> result += NativeWritingFormatSpan(start, end, "bold")
-                Typeface.ITALIC -> result += NativeWritingFormatSpan(start, end, "italic")
+                Typeface.BOLD -> add(start, end, "bold")
+                Typeface.ITALIC -> add(start, end, "italic")
                 Typeface.BOLD_ITALIC -> {
-                    result += NativeWritingFormatSpan(start, end, "bold")
-                    result += NativeWritingFormatSpan(start, end, "italic")
+                    add(start, end, "bold")
+                    add(start, end, "italic")
                 }
             }
         }
         editable.getSpans(0, editable.length, UnderlineSpan::class.java).forEach { span ->
-            val start = editable.getSpanStart(span)
-            val end = editable.getSpanEnd(span)
-            if (start >= 0 && end > start) {
-                result += NativeWritingFormatSpan(start, end, "underline")
-            }
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "underline")
+        }
+        editable.getSpans(0, editable.length, StrikethroughSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "strike")
+        }
+        editable.getSpans(0, editable.length, SuperscriptSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "superscript")
+        }
+        editable.getSpans(0, editable.length, SubscriptSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "subscript")
+        }
+        editable.getSpans(0, editable.length, ForegroundColorSpan::class.java).forEach { span ->
+            val value = String.format(Locale.US, "#%06X", 0xFFFFFF and span.foregroundColor)
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "foreground", value)
+        }
+        editable.getSpans(0, editable.length, BackgroundColorSpan::class.java).forEach { span ->
+            val value = String.format(Locale.US, "#%06X", 0xFFFFFF and span.backgroundColor)
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "background", value)
+        }
+        editable.getSpans(0, editable.length, RelativeSizeSpan::class.java).forEach { span ->
+            add(
+                editable.getSpanStart(span),
+                editable.getSpanEnd(span),
+                "relative-size",
+                span.sizeChange.toString()
+            )
         }
         return result.distinct()
     }
@@ -428,20 +534,26 @@ class NativeWritingActivity : ComponentActivity() {
         val editable = bodyInput.text ?: return
         formats.forEach { item ->
             if (item.start < 0 || item.end > editable.length || item.end <= item.start) return@forEach
-            when (item.kind) {
-                "bold" -> editable.setSpan(
-                    StyleSpan(Typeface.BOLD), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                "italic" -> editable.setSpan(
-                    StyleSpan(Typeface.ITALIC), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                "underline" -> editable.setSpan(
-                    UnderlineSpan(), item.start, item.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
+            val restored = runCatching {
+                when (item.kind) {
+                    "bold" -> StyleSpan(Typeface.BOLD)
+                    "italic" -> StyleSpan(Typeface.ITALIC)
+                    "underline" -> UnderlineSpan()
+                    "strike" -> StrikethroughSpan()
+                    "superscript" -> SuperscriptSpan()
+                    "subscript" -> SubscriptSpan()
+                    "foreground" -> ForegroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
+                    "background" -> BackgroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
+                    "relative-size" -> RelativeSizeSpan((item.value ?: return@runCatching null).toFloat())
+                    else -> null
+                }
+            }.getOrNull() ?: return@forEach
+            editable.setSpan(
+                restored,
+                item.start,
+                item.end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
     }
 
@@ -471,15 +583,17 @@ class NativeWritingActivity : ComponentActivity() {
         val size = fontSizeSp
         val family = fontFamily
         val paper = paperStyle
+        val selectedWorkType = workType
         setStatus("جارٍ حفظ العمل على هذا الجهاز…")
 
         storageExecutor.execute {
             val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper)
+                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType)
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
+                updateProsodyAvailability()
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
@@ -526,41 +640,101 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun updateProsodyAvailability() {
+        if (!::learnButton.isInitialized || !::bodyInput.isInitialized) return
+        val context = NativeWritingClassifier.resolve(
+            bodyInput.text?.toString().orEmpty(),
+            workType
+        )
+        val enabled = storageAvailable && !loading && !saving && !analyzing &&
+            context.canAnalyzeProsody
+        learnButton.isEnabled = enabled
+        learnButton.alpha = if (enabled) 1f else 0.42f
+        learnButton.contentDescription = if (enabled) {
+            "تحليل القصيدة في مكان الكتابة"
+        } else {
+            context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
+        }
+        if (!context.canAnalyzeProsody && ::analysisPanel.isInitialized) {
+            analysisPanel.visibility = View.GONE
+        }
+    }
+
+    private fun showWorkTypeMenu() {
+        val labels = arrayOf("تلقائي — تتعرف المفكرة إلى نوع الكتابة", "قصيدة", "نص", "فكرة")
+        val values = arrayOf("auto", "poem", "text", "idea")
+        AlertDialog.Builder(this)
+            .setTitle("نوع العمل")
+            .setSingleChoiceItems(labels, values.indexOf(workType).coerceAtLeast(0)) { dialog, which ->
+                workType = values[which]
+                analysisPanel.visibility = View.GONE
+                updateProsodyAvailability()
+                dialog.dismiss()
+                markChanged()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun renderAnalysisResult(result: NativeProsodyResult) {
+        analysisPanel.visibility = View.VISIBLE
+        analysisHeading.text = if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار"
+        analysisDetails.text = if (!result.success) {
+            result.error ?: "تعذّر إكمال التحليل."
+        } else {
+            buildString {
+                append("البحر: ")
+                append(result.meterName.ifBlank { "غير محسوم" })
+                append("\n")
+                append(result.meterMessage)
+                append("\n\nالروي: ")
+                append(result.rawiLetter ?: "غير محسوم من النص الحالي")
+                append("\n")
+                append(result.qafiyaMessage)
+                if (result.verseCount > 0 && !result.isSingleHemistich) {
+                    append("\n\nالأبيات المتوافقة: ")
+                    append(result.compatibleVerses)
+                    append(" من ")
+                    append(result.verseCount)
+                }
+            }
+        }
+        editorScroll.post {
+            if (!isFinishing && !isDestroyed) {
+                val bottom = analysisPanel.bottom + dp(18)
+                editorScroll.smoothScrollTo(0, (bottom - editorScroll.height).coerceAtLeast(0))
+            }
+        }
+    }
+
     private fun analyzeText() {
         if (loading || analyzing) return
         val text = bodyInput.text?.toString().orEmpty()
         if (text.isBlank()) {
-            Toast.makeText(this, "اكتب نصاً أو بيتاً قبل الفحص.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "اكتب بيتاً أو قصيدة قبل الفحص.", Toast.LENGTH_SHORT).show()
             bodyInput.requestFocus()
             return
         }
+        val context = NativeWritingClassifier.resolve(text, workType)
+        if (!context.canAnalyzeProsody) {
+            setStatus(context.explanation)
+            updateProsodyAvailability()
+            return
+        }
+
         analyzing = true
-        analyzeButton.isEnabled = false
-        setStatus("يجري تحليل النص بمحرك ميزان أنوار…")
+        learnButton.isEnabled = false
+        learnButton.alpha = 0.55f
+        analysisPanel.visibility = View.VISIBLE
+        analysisHeading.text = "يجري تحليل القصيدة…"
+        analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
+        setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
         prosodyRuntime.analyze(text) { result ->
             if (isFinishing || isDestroyed) return@analyze
             analyzing = false
-            analyzeButton.isEnabled = true
-            if (result.success) {
-                val rhyme = "الروي: " + (result.rawiLetter ?: "غير محسوم") +
-                    "\n\n" + result.qafiyaMessage
-                AlertDialog.Builder(this)
-                    .setTitle(if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار")
-                    .setMessage(
-                        "البحر: " + result.meterName.ifBlank { "غير محسوم" } +
-                            "\n\n" + result.meterMessage + "\n\n" + rhyme
-                    )
-                    .setPositiveButton("العودة إلى الكتابة", null)
-                    .setNeutralButton("ساعة العروض") { _, _ ->
-                        startActivity(Intent(this, NativeProsodyClockActivity::class.java))
-                    }
-                    .show()
-                setStatus("اكتمل الفحص؛ بقيت صفحة الكتابة كما هي.")
-            } else {
-                val message = result.error ?: "تعذّر إكمال التحليل."
-                setStatus(message)
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            }
+            renderAnalysisResult(result)
+            updateProsodyAvailability()
+            setStatus(if (result.success) "اكتمل التحليل داخل صفحة الكتابة." else "تعذّر إكمال التحليل.")
             hideStatusAfterDelay()
         }
     }
@@ -662,18 +836,61 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showTextSettingsMenu() {
         AlertDialog.Builder(this)
             .setTitle("الخط وشكل الصفحة")
-            .setItems(arrayOf("حجم الخط", "نوع الخط", "شكل الورقة")) { _, which ->
+            .setItems(arrayOf(
+                "حجم الخط",
+                "نوع الخط",
+                "شكل الورقة",
+                "لون النص المحدد",
+                "تمييز النص المحدد"
+            )) { _, which ->
                 when (which) {
                     0 -> showFontSizeMenu()
                     1 -> showFontFamilyMenu()
                     2 -> showPaperStyleMenu()
+                    3 -> showSpanColorPicker(background = false)
+                    4 -> showSpanColorPicker(background = true)
                 }
             }
             .show()
     }
 
+    private fun showSpanColorPicker(background: Boolean) {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) {
+            Toast.makeText(this, "حدد النص أولاً لتطبيق اللون.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val colors = intArrayOf(
+            Color.rgb(35, 49, 62),
+            Color.BLACK,
+            Color.rgb(43, 87, 154),
+            Color.rgb(32, 115, 78),
+            Color.rgb(150, 73, 56),
+            Color.rgb(130, 82, 150),
+            Color.rgb(181, 132, 44),
+            Color.rgb(255, 242, 168)
+        )
+        val labels = arrayOf(
+            "فحمي", "أسود", "أزرق", "أخضر", "قرميدي", "بنفسجي", "ذهبي", "أصفر فاتح"
+        )
+        AlertDialog.Builder(this)
+            .setTitle(if (background) "تمييز النص" else "لون النص")
+            .setItems(labels) { _, which ->
+                val selected = colors[which]
+                val target = bodyInput.text ?: return@setItems
+                val span: Any = if (background) BackgroundColorSpan(selected) else ForegroundColorSpan(selected)
+                target.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                bodyInput.setSelection(end)
+                markChanged()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     private fun showFontSizeMenu() {
-        val values = intArrayOf(14, 16, 18, 20, 22, 24, 28, 32, 40)
+        val values = intArrayOf(14, 16, 18, 20, 22, 24, 28, 32, 40, 56)
         AlertDialog.Builder(this)
             .setTitle("حجم الخط")
             .setSingleChoiceItems(values.map { it.toString() }.toTypedArray(), values.indexOf(fontSizeSp)) { dialog, which ->
@@ -762,23 +979,922 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun runNativeCommand(tool: NativeWritingTool) {
+        when (tool.command) {
+            "bold" -> applyInlineFormat("bold")
+            "italic" -> applyInlineFormat("italic")
+            "underline" -> applyInlineFormat("underline")
+            "strikeThrough" -> applySelectedSpan(StrikethroughSpan())
+            "superscript" -> applySelectedSpan(SuperscriptSpan())
+            "subscript" -> applySelectedSpan(SubscriptSpan())
+            "justifyRight" -> setParagraphGravity(Gravity.END)
+            "justifyCenter" -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
+            "justifyLeft" -> setParagraphGravity(Gravity.START)
+            "justifyFull" -> setParagraphGravity(Gravity.END)
+            "insertUnorderedList" -> insertTextAtCursor("\n• ")
+            "insertOrderedList" -> insertTextAtCursor("\n1. ")
+            "indent" -> insertTextAtCursor("    ")
+            "outdent" -> removeIndentAtCursor()
+            "formatBlock" -> applyTextBlock(tool.value ?: "P")
+            "removeFormat" -> removeSelectedFormatting()
+            else -> Toast.makeText(this, "هذا الأمر غير متاح في نمط الكتابة الحالي.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applySelectedSpan(span: Any) {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) {
+            Toast.makeText(this, "حدد النص أولاً.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        editable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        bodyInput.setSelection(end)
+        markChanged()
+    }
+
+    private fun setParagraphGravity(gravity: Int) {
+        bodyInput.gravity = Gravity.TOP or gravity
+        markChanged()
+    }
+
+    private fun applyTextBlock(block: String) {
+        val editable = bodyInput.text ?: return
+        var start = bodyInput.selectionStart.coerceAtLeast(0)
+        var end = bodyInput.selectionEnd.coerceAtLeast(0)
+        if (start == end) {
+            val text = editable.toString()
+            start = (text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
+            val lineEnd = text.indexOf('\n', start)
+            end = if (lineEnd < 0) text.length else lineEnd
+        }
+        end = end.coerceAtMost(editable.length)
+        if (end <= start) return
+        when (block.uppercase(Locale.ROOT)) {
+            "H1" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.55f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "H2" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.3f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "H3" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.15f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "BLOCKQUOTE" -> {
+                editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(0.96f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            else -> removeSelectedFormatting()
+        }
+        bodyInput.setSelection(end)
+        markChanged()
+    }
+
+    private fun removeSelectedFormatting() {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) return
+        editable.getSpans(start, end, Any::class.java).forEach { span ->
+            if (span is StyleSpan || span is UnderlineSpan || span is StrikethroughSpan ||
+                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan
+            ) editable.removeSpan(span)
+        }
+        markChanged()
+    }
+
+    private fun removeIndentAtCursor() {
+        val editable = bodyInput.text ?: return
+        val cursor = bodyInput.selectionStart.coerceIn(0, editable.length)
+        val text = editable.toString()
+        val lineStart = (text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
+        val count = (0..3).takeWhile {
+            lineStart + it < editable.length && editable[lineStart + it] == ' '
+        }.count()
+        if (count > 0) {
+            editable.delete(lineStart, lineStart + count)
+            bodyInput.setSelection((cursor - count).coerceAtLeast(lineStart))
+            markChanged()
+        }
+    }
+
+    private fun showNativeTextTool(tool: NativeWritingTool) {
+        val editable = bodyInput.text ?: return
+        val start = toolSelectionStart.coerceIn(0, editable.length)
+        val end = toolSelectionEnd.coerceIn(start, editable.length)
+        val initial = if (end > start) editable.subSequence(start, end).toString() else editable.toString()
+        val input = EditText(this).apply {
+            setText(initial)
+            minLines = 5
+            maxLines = 9
+            gravity = Gravity.TOP or Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            setTextColor(ink)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = outlinedBackground(Color.WHITE, line, 9)
+        }
+        val output = TextView(this).apply {
+            text = "تظهر المعاينة هنا دون تغيير النص الأصلي."
+            minHeight = dp(90)
+            setTextColor(ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = outlinedBackground(Color.rgb(248, 250, 252), line, 9)
+        }
+        val status = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+        }
+        var resultValue: String? = null
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        content.addView(TextView(this).apply {
+            text = "النص المدخل"
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        })
+        content.addView(input, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(115)
+        ))
+        content.addView(TextView(this).apply {
+            text = "المعاينة — لن يتغير الأصل حتى تعتمد النتيجة"
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(0, dp(8), 0, dp(3))
+        })
+        content.addView(output, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        content.addView(status)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(tool.title)
+            .setView(content)
+            .setNegativeButton("إغلاق", null)
+            .setNeutralButton("نسخ", null)
+            .setPositiveButton("إدراج النتيجة", null)
+            .create()
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                runCatching { processNativeText(tool.id, s?.toString().orEmpty()) }
+                    .onSuccess {
+                        resultValue = it
+                        output.text = it
+                        status.text = "المعاينة محدثة محلياً."
+                    }
+                    .onFailure {
+                        resultValue = null
+                        output.text = ""
+                        status.text = it.message ?: "تعذّر تنفيذ التحويل."
+                    }
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        runCatching { processNativeText(tool.id, initial) }
+            .onSuccess { resultValue = it; output.text = it }
+            .onFailure { status.text = it.message ?: "تعذّر تنفيذ التحويل." }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val value = resultValue
+                if (!value.isNullOrBlank()) {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(tool.title, value))
+                    status.text = "نُسخت النتيجة."
+                }
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = resultValue
+                if (value.isNullOrBlank()) {
+                    status.text = "لا توجد نتيجة صالحة لإدراجها."
+                } else {
+                    replaceToolSelection(value)
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun processNativeText(id: String, source: String): String {
+        require(source.length <= 100_000) { "تجاوز النص الحد الآمن لهذه الأداة." }
+        return when (id) {
+            "clean-spacing" -> source.replace('\u00A0', ' ')
+                .lineSequence().map { it.replace(Regex("[ \\t]+"), " ").trim() }
+                .joinToString("\n").replace(Regex("\n{3,}"), "\n\n")
+            "punctuation" -> source.replace(Regex("\\.{3,}"), "…")
+                .replace(Regex(",\\s*"), "، ")
+                .replace(Regex(";\\s*"), "؛ ")
+                .replace(Regex("\\?\\s*"), "؟ ")
+                .replace(Regex("[ \\t]+([،؛؟!…])"), "$1")
+            "digits-ar" -> source.map { ch ->
+                if (ch in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[ch - '0'] else ch
+            }.joinToString("")
+            "digits-latin" -> source.map { ch ->
+                when (ch) {
+                    in '٠'..'٩' -> ('0'.code + (ch.code - '٠'.code)).toChar()
+                    in '۰'..'۹' -> ('0'.code + (ch.code - '۰'.code)).toChar()
+                    else -> ch
+                }
+            }.joinToString("")
+            "strip-diacritics" -> source.replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+            "strip-tatweel" -> source.replace("ـ", "")
+            "normalize-alif" -> source.replace(Regex("[أإآٱ]"), "ا")
+            "unique-lines" -> source.lineSequence().distinctBy { it.trim() }.joinToString("\n")
+            "sort-lines" -> source.lines().sortedWith(compareBy { it }).joinToString("\n")
+            "reverse-lines" -> source.lines().reversed().joinToString("\n")
+            "remove-empty-lines" -> source.lineSequence().filter { it.isNotBlank() }.joinToString("\n")
+            "split-sentences" -> source.replace(Regex("([.!؟?؛…])\\s*"), "$1\n")
+            "extract-links" -> Regex(
+                """(?:https?://|www\.)[^\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}""",
+                RegexOption.IGNORE_CASE
+            ).findAll(source).map { it.value }.distinct().joinToString("\n")
+            "slug" -> source.trim().lowercase(Locale.ROOT)
+                .replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-')
+            "reverse-text" -> source.reversed()
+            "json-format", "json-minify" -> {
+                val parsed = JSONTokener(source).nextValue()
+                val indent = if (id == "json-format") 2 else 0
+                when (parsed) {
+                    is JSONObject -> parsed.toString(indent)
+                    is JSONArray -> parsed.toString(indent)
+                    else -> parsed.toString()
+                }
+            }
+            "url-encode" -> URLEncoder.encode(source, "UTF-8")
+            "url-decode" -> URLDecoder.decode(source, "UTF-8")
+            "base64-encode" -> Base64.encodeToString(source.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            "base64-decode" -> String(Base64.decode(source.trim(), Base64.DEFAULT), Charsets.UTF_8)
+            "html-escape" -> source.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;")
+            "html-unescape" -> Html.fromHtml(source).toString()
+            "csv-to-json" -> {
+                val rows = source.lines().filter { it.isNotBlank() }.map { it.split(',').map(String::trim) }
+                require(rows.size >= 2) { "أدخل صف عناوين وصف بيانات واحداً على الأقل." }
+                val keys = rows.first()
+                JSONArray().apply {
+                    rows.drop(1).forEach { row ->
+                        put(JSONObject().apply {
+                            keys.forEachIndexed { index, key -> put(key, row.getOrNull(index).orEmpty()) }
+                        })
+                    }
+                }.toString(2)
+            }
+            "json-to-csv" -> {
+                val array = JSONTokener(source).nextValue() as? JSONArray
+                    ?: throw IllegalArgumentException("يجب إدخال مصفوفة كائنات JSON.")
+                val objects = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                val keys = objects.flatMap { it.keys().asSequence().toList() }.distinct()
+                (listOf(keys.joinToString(",")) + objects.map { obj ->
+                    keys.joinToString(",") { key ->
+                        "\"" + obj.optString(key).replace("\"", "\"\"") + "\""
+                    }
+                }).joinToString("\n")
+            }
+            else -> throw IllegalArgumentException("لم تُنقل هذه المعالجة بعد إلى محرك Android.")
+        }
+    }
+
+    private fun replaceToolSelection(value: String) {
+        val editable = bodyInput.text ?: return
+        val start = toolSelectionStart.coerceIn(0, editable.length)
+        val end = toolSelectionEnd.coerceIn(start, editable.length)
+        editable.replace(start, end, value)
+        bodyInput.setSelection((start + value.length).coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        markChanged()
+    }
+
+    private fun showToolCenter() {
+        toolSelectionStart = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        toolSelectionEnd = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(bodyInput.length())
+
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+        }
+        val search = EditText(this).apply {
+            hint = "ابحث عن أداة بالاسم أو الوظيفة…"
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setPadding(dp(11), dp(9), dp(11), dp(9))
+            background = outlinedBackground(Color.WHITE, line, 10)
+        }
+        shell.addView(search, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+        ))
+
+        val categoryNames = listOf(NativeWritingToolCategory("all", "كل الأدوات")) +
+            NativeWritingToolCatalog.categories.filter { it.id != "all" }
+        val categorySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@NativeWritingActivity,
+                android.R.layout.simple_spinner_item,
+                categoryNames.map { it.title }
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        }
+        shell.addView(categorySpinner, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(5) })
+
+        val count = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setPadding(dp(3), dp(4), dp(3), dp(4))
+        }
+        shell.addView(count)
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(list)
+        }
+        shell.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(390)
+        ))
+
+        var dialog: AlertDialog? = null
+        fun render() {
+            list.removeAllViews()
+            val selectedCategory = categoryNames.getOrNull(categorySpinner.selectedItemPosition)?.id ?: "all"
+            val term = search.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val matching = NativeWritingToolCatalog.tools.filter { tool ->
+                (selectedCategory == "all" || tool.category == selectedCategory) &&
+                    (term.isBlank() ||
+                        (tool.title + " " + tool.description).lowercase(Locale.ROOT).contains(term))
+            }
+            count.text = "يعرض " + matching.size + " من " + NativeWritingToolCatalog.tools.size + " أداة"
+            matching.forEach { tool ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    background = ripple(Color.rgb(241, 244, 247), 9)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = tool.title + ". " + tool.description
+                }
+                row.addView(
+                    NativeEditorGlyphView(this, tool.icon, Color.rgb(47, 76, 110)),
+                    LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
+                )
+                val copy = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                }
+                copy.addView(TextView(this).apply {
+                    text = tool.title
+                    setTextColor(ink)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                })
+                copy.addView(TextView(this).apply {
+                    text = tool.description
+                    setTextColor(muted)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                })
+                row.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.setOnClickListener {
+                    dialog?.dismiss()
+                    runNativeTool(tool)
+                }
+                list.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(4) })
+            }
+            if (matching.isEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "لا توجد أدوات مطابقة لهذا البحث."
+                    setTextColor(muted)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(10), dp(20), dp(10), dp(20))
+                })
+            }
+        }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        categorySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) = render()
+        }
+        dialog = AlertDialog.Builder(this)
+            .setTitle("مركز أدوات أنوار")
+            .setView(shell)
+            .setNegativeButton("إغلاق", null)
+            .create()
+        render()
+        dialog?.show()
+        dialog?.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.96f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun runNativeTool(tool: NativeWritingTool) {
+        val editable = bodyInput.text
+        toolSelectionStart = toolSelectionStart.coerceIn(0, editable.length)
+        toolSelectionEnd = toolSelectionEnd.coerceIn(toolSelectionStart, editable.length)
+        bodyInput.requestFocus()
+        bodyInput.setSelection(toolSelectionStart, toolSelectionEnd)
+        when (tool.mode) {
+            "insert" -> insertNativeTemplate(tool.id)
+            "command" -> runNativeCommand(tool)
+            "text" -> showNativeTextTool(tool)
+            "page" -> if (tool.id == "prosody-meter") analyzeText() else showNativeToolInfo(tool)
+            "custom" -> runNativeCustomTool(tool)
+            else -> showNativeToolInfo(tool)
+        }
+    }
+
+    private fun insertNativeTemplate(id: String) {
+        val date = SimpleDateFormat("d MMMM yyyy", Locale("ar")).format(Date())
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val value = when (id) {
+            "date" -> date
+            "time" -> time
+            "divider" -> "\n────────────────────\n"
+            "quote" -> "\n«  »\n"
+            "checklist" -> "\n☐ بند أول\n☐ بند ثانٍ\n"
+            "bullets" -> "\n• بند أول\n• بند ثانٍ\n"
+            "numbered" -> "\n1. بند أول\n2. بند ثانٍ\n"
+            "footnote" -> " [١]"
+            "pagebreak" -> "\n\n──────── فاصل صفحة ────────\n\n"
+            "poem-couplet" -> "\n\n"
+            else -> null
+        }
+        if (value != null) {
+            insertTextAtCursor(value)
+        } else if (id == "symbols") {
+            runNativeCustomTool(NativeWritingTool(id, "الرموز", "arabic", "punctuation", "", "custom"))
+        } else {
+            Toast.makeText(this, "لم يُضبط قالب الإدراج لهذه الأداة بعد.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun runNativeCustomTool(tool: NativeWritingTool) {
+        when (tool.id) {
+            "format-panel" -> showTextSettingsMenu()
+            "document-statistics" -> {
+                val text = bodyInput.text?.toString().orEmpty()
+                val words = Regex("\\S+").findAll(text).count()
+                val lines = text.lineSequence().count()
+                val minutes = if (words == 0) 0 else (words + 179) / 180
+                AlertDialog.Builder(this)
+                    .setTitle("إحصاءات المستند")
+                    .setMessage(
+                        "الكلمات: " + words + "\nالأحرف: " + text.length +
+                            "\nالأسطر: " + lines + "\nمدة القراءة التقريبية: " + minutes + " دقيقة"
+                    )
+                    .setPositiveButton("إغلاق", null).show()
+            }
+            "uuid" -> insertTextAtCursor(UUID.randomUUID().toString())
+            "sha256" -> {
+                val bytes = MessageDigest.getInstance("SHA-256")
+                    .digest(bodyInput.text?.toString().orEmpty().toByteArray(Charsets.UTF_8))
+                val digest = bytes.joinToString("") { "%02x".format(it) }
+                AlertDialog.Builder(this).setTitle("بصمة SHA-256").setMessage(digest)
+                    .setPositiveButton("إغلاق", null)
+                    .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(digest) }.show()
+            }
+            "password" -> {
+                val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%_-"
+                val random = java.security.SecureRandom()
+                val value = (1..20).map { chars[random.nextInt(chars.length)] }.joinToString("")
+                AlertDialog.Builder(this).setTitle("كلمة مرور محلية").setMessage(value)
+                    .setPositiveButton("إغلاق", null)
+                    .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+            }
+            "symbols" -> {
+                val values = arrayOf("،", "؛", "؟", "…", "—", "ـ", "«", "»", "٪", "°", "§", "※", "✓", "☐", "•")
+                AlertDialog.Builder(this).setTitle("الرموز وعلامات الترقيم")
+                    .setItems(values) { _, which -> insertTextAtCursor(values[which]) }.show()
+            }
+            "search-replace" -> showSearchReplaceDialog()
+            "table" -> promptForTable()
+            "table-add-row", "table-add-column", "table-delete" ->
+                showNativeToolInfo(tool, "تعديل بنية جدول فعلي يتطلب جدولاً محدداً؛ لم نغيّر النص الحالي.")
+            "link" -> promptForLink()
+            "export-text" -> shareCurrentText()
+            "calculator", "percentage", "proportion", "average", "unit-converter" ->
+                showNumericTool(tool)
+            "date-difference", "age-calculator" -> showDateTool(tool)
+            "gradient", "contrast", "palette" -> showTextSettingsMenu()
+            "draw" -> showNativeToolInfo(tool, "لوحة الرسم اللمسي ستُضاف كمساحة داخلية مستقلة دون فتح واجهة ويب.")
+            "export-anwarx" -> exportCurrentWorkToAnouarX()
+            else -> showNativeToolInfo(tool)
+        }
+    }
+
+    private fun showNativeToolInfo(tool: NativeWritingTool, message: String? = null) {
+        AlertDialog.Builder(this)
+            .setTitle(tool.title)
+            .setMessage(message ?: tool.description)
+            .setPositiveButton("إغلاق", null)
+            .show()
+    }
+
+    private fun showSearchReplaceDialog() {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        val find = EditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
+        val replace = EditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
+        fields.addView(find)
+        fields.addView(replace)
+        AlertDialog.Builder(this)
+            .setTitle("بحث واستبدال")
+            .setView(fields)
+            .setPositiveButton("استبدال الكل") { _, _ ->
+                val needle = find.text.toString()
+                if (needle.isNotEmpty()) {
+                    val value = bodyInput.text.toString().replace(needle, replace.text.toString())
+                    bodyInput.setText(value)
+                    bodyInput.setSelection(value.length)
+                    markChanged()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun promptForTable() {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        val rows = EditText(this).apply {
+            hint = "عدد الصفوف"
+            setText("3")
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        val columns = EditText(this).apply {
+            hint = "عدد الأعمدة"
+            setText("3")
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        fields.addView(rows)
+        fields.addView(columns)
+        AlertDialog.Builder(this).setTitle("جدول نصي داخل الصفحة").setView(fields)
+            .setPositiveButton("إدراج") { _, _ ->
+                val rowCount = rows.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 3
+                val columnCount = columns.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 3
+                val header = (1..columnCount).joinToString("\t") { "عمود " + it }
+                val body = (1 until rowCount).joinToString("\n") {
+                    (1..columnCount).joinToString("\t") { "…" }
+                }
+                insertTextAtCursor("\n" + header + "\n" + body + "\n")
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun promptForLink() {
+        val input = EditText(this).apply {
+            hint = "https://"
+            setSingleLine(true)
+            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            setText("https://")
+        }
+        AlertDialog.Builder(this).setTitle("إدراج رابط آمن").setView(input)
+            .setPositiveButton("إدراج") { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.startsWith("https://") || value.contains('@')) {
+                    insertTextAtCursor(value)
+                } else {
+                    Toast.makeText(this, "أدخل رابط HTTPS أو بريداً إلكترونياً.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun shareCurrentText() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, currentTitle())
+            putExtra(Intent.EXTRA_TEXT, bodyInput.text?.toString().orEmpty())
+        }
+        startActivity(Intent.createChooser(intent, "تصدير النص"))
+    }
+
+    private fun showNumericTool(tool: NativeWritingTool) {
+        val input = EditText(this).apply {
+            hint = "أدخل الأرقام مفصولة بفواصل"
+            setSingleLine(false)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        AlertDialog.Builder(this).setTitle(tool.title).setView(input)
+            .setPositiveButton("حساب") { _, _ ->
+                val values = Regex("-?\\d+(?:\\.\\d+)?").findAll(input.text.toString())
+                    .map { it.value.toDouble() }.toList()
+                val result = when (tool.id) {
+                    "calculator" -> values.sum().takeIf { values.isNotEmpty() }
+                    "percentage" -> if (values.size >= 2) values[0] * values[1] / 100.0 else null
+                    "average" -> values.takeIf { it.isNotEmpty() }?.average()
+                    "proportion" -> if (values.size >= 3 && values[0] != 0.0) values[1] * values[2] / values[0] else null
+                    "unit-converter" -> convertSimpleUnit(input.text.toString())
+                    else -> null
+                }
+                if (result != null && result.isFinite()) {
+                    val value = result.toString()
+                    AlertDialog.Builder(this).setTitle("النتيجة").setMessage(value)
+                        .setPositiveButton("إغلاق", null)
+                        .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+                } else {
+                    Toast.makeText(this, "أدخل أرقاماً ووحدة مدعومة لهذه العملية.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun convertSimpleUnit(source: String): Double? {
+        val match = Regex("""^\s*(-?\d+(?:\.\d+)?)\s*(km|m|cm|mm|kg|g|c|f)\s*$""", RegexOption.IGNORE_CASE)
+            .matchEntire(source) ?: return null
+        val number = match.groupValues[1].toDoubleOrNull() ?: return null
+        return when (match.groupValues[2].lowercase(Locale.ROOT)) {
+            "km" -> number * 1000.0
+            "m" -> number
+            "cm" -> number / 100.0
+            "mm" -> number / 1000.0
+            "kg" -> number * 1000.0
+            "g" -> number
+            "c" -> (number * 9.0 / 5.0) + 32.0
+            "f" -> (number - 32.0) * 5.0 / 9.0
+            else -> null
+        }
+    }
+
+    private fun showDateTool(tool: NativeWritingTool) {
+        val input = EditText(this).apply {
+            hint = "YYYY-MM-DD, YYYY-MM-DD"
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this).setTitle(tool.title)
+            .setMessage("أدخل التاريخين بصيغة سنة-شهر-يوم.")
+            .setView(input)
+            .setPositiveButton("حساب") { _, _ ->
+                runCatching {
+                    val parts = input.text.toString().split(',').map {
+                        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }.parse(it.trim())
+                            ?: throw IllegalArgumentException()
+                    }
+                    require(parts.size == 2)
+                    kotlin.math.abs((parts[1].time - parts[0].time) / 86_400_000L)
+                }.onSuccess { days ->
+                    val value = days.toString() + " يوماً"
+                    AlertDialog.Builder(this).setTitle("الفارق").setMessage(value)
+                        .setPositiveButton("إغلاق", null)
+                        .setNeutralButton("إدراج") { _, _ -> insertTextAtCursor(value) }.show()
+                }.onFailure {
+                    Toast.makeText(this, "تحقق من التاريخين.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("نسخ النص", "تحديد كل النص", "فحص الوزن والقافية", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "إخفاء نتيجة الفحص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
                 when (which) {
-                    0 -> copyText()
-                    1 -> {
+                    0 -> showToolCenter()
+                    1 -> showWorkTypeMenu()
+                    2 -> copyText()
+                    3 -> {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    2 -> analyzeText()
-                    3 -> saveDraft(showConfirmation = true)
-                    4 -> requestExit()
+                    4 -> analysisPanel.visibility = View.GONE
+                    5 -> saveDraft(showConfirmation = true)
+                    6 -> requestExit()
                 }
             }
             .show()
     }
+
+    private fun exportCurrentWorkToAnouarX() {
+        if (loading || saving || bodyInput.text.isNullOrBlank()) {
+            Toast.makeText(this, "اكتب عملاً واحفظه قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val context = NativeWritingClassifier.resolve(bodyInput.text.toString(), workType)
+        val title = currentTitle()
+        val text = bodyInput.text.toString()
+        val html = runCatching {
+            HtmlCompat.toHtml(bodyInput.text, HtmlCompat.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
+        }.getOrElse {
+            text.lineSequence().joinToString("") { line ->
+                "<p>" + escapeHtmlForAnouarX(line) + "</p>"
+            }
+        }
+        val kind = if (context.canAnalyzeProsody) "poem" else "document"
+        val createdAt = java.text.SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            Locale.US
+        ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(Date())
+        val payload = JSONObject()
+            .put("format", "anouarx-document-content")
+            .put("version", 1)
+            .put("title", title)
+            .put("text", text)
+            .put("createdAt", createdAt)
+            .put("html", html)
+            .put("fontFamily", fontFamily)
+            .put("fontSizeSp", fontSizeSp)
+            .put("paperStyle", paperStyle)
+            .toString()
+        if (payload.toByteArray(Charsets.UTF_8).size > 8 * 1024 * 1024) {
+            Toast.makeText(this, "حجم العمل أكبر من الحد المسموح لتصدير AnouarX.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val password = EditText(this).apply {
+            hint = "عبارة مرور ملف AnouarX (12 محرفاً على الأقل)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(ink)
+            setHintTextColor(muted)
+        }
+        val message = TextView(this).apply {
+            this.text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(6), dp(18), dp(4))
+            addView(message)
+            addView(password, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(50)
+            ))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("تصدير العمل إلى AnouarX")
+            .setView(content)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("تشفير وإضافة إلى المكتبة", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pass = password.text?.toString().orEmpty()
+                val charCount = pass.codePointCount(0, pass.length)
+                if (charCount !in 12..128 || pass.toByteArray(Charsets.UTF_8).size > 512) {
+                    password.error = "استخدم 12 إلى 128 محرفاً (بحد أقصى 512 بايت)."
+                    return@setOnClickListener
+                }
+                password.text?.clear()
+                dialog.dismiss()
+                setStatus("يجري تشفير وثيقة AnouarX وإضافتها إلى المكتبة المحلية…")
+                storageExecutor.execute {
+                    val result = runCatching {
+                        val encrypted = createAnouarXDocument(
+                            pass, payload, title, kind, createdAt
+                        )
+                        try {
+                            AnouarXLibraryStore.getInstance(this)
+                                .importDocument(encrypted, "AnouarX-" + UUID.randomUUID().toString().take(8) + ".anouarx")
+                        } finally {
+                            encrypted.fill(0)
+                        }
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        result.onSuccess { imported ->
+                            val itemId = imported.optString("id")
+                            setStatus("أُضيف العمل المشفّر إلى مكتبة AnouarX.")
+                            Toast.makeText(this, "تمت إضافة العمل إلى AnouarX.", Toast.LENGTH_SHORT).show()
+                            startActivity(Intent(this, AnouarXReaderActivity::class.java).apply {
+                                putExtra(AnouarXReaderActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
+                            })
+                        }.onFailure { error ->
+                            val errorMessage = error.message ?: "تعذّر تصدير وثيقة AnouarX."
+                            setStatus(errorMessage)
+                            Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun createAnouarXDocument(
+        password: String,
+        plaintext: String,
+        title: String,
+        kind: String,
+        createdAt: String
+    ): ByteArray {
+        val passwordBytes = password.toByteArray(Charsets.UTF_8)
+        require(password.codePointCount(0, password.length) in 12..128 && passwordBytes.size <= 512) {
+            "عبارة مرور AnouarX يجب أن تكون من 12 إلى 128 محرفاً."
+        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iterations = 600_000
+        val blockInput = ByteArray(salt.size + 4)
+        System.arraycopy(salt, 0, blockInput, 0, salt.size)
+        blockInput[blockInput.lastIndex] = 1
+
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
+        var u = mac.doFinal(blockInput)
+        val derived = u.copyOf()
+        try {
+            for (iteration in 2..iterations) {
+                val next = mac.doFinal(u)
+                for (index in derived.indices) {
+                    derived[index] = (derived[index].toInt() xor next[index].toInt()).toByte()
+                }
+                u.fill(0)
+                u = next
+            }
+        } finally {
+            u.fill(0)
+            blockInput.fill(0)
+            passwordBytes.fill(0)
+        }
+
+        val salt64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val aad = listOf(
+            "anwar-vault",
+            "1",
+            "PBKDF2-HMAC-SHA-256",
+            "AES-256-GCM",
+            iterations.toString(),
+            salt64
+        ).joinToString("|").toByteArray(Charsets.UTF_8)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(derived, "AES"), GCMParameterSpec(128, iv))
+        cipher.updateAAD(aad)
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        derived.fill(0)
+        aad.fill(0)
+
+        val envelope = JSONObject()
+            .put("format", "anwar-vault")
+            .put("version", 1)
+            .put("kdf", "PBKDF2-HMAC-SHA-256")
+            .put("iterations", iterations)
+            .put("cipher", "AES-256-GCM")
+            .put("salt", salt64)
+            .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+
+        val wrapper = JSONObject()
+            .put("format", "anouarx-document")
+            .put("version", 1)
+            .put("id", UUID.randomUUID().toString())
+            .put("title", title.take(200))
+            .put("kind", kind)
+            .put("createdAt", createdAt)
+            .put("updatedAt", createdAt)
+            .put("envelope", envelope)
+        ciphertext.fill(0)
+        salt.fill(0)
+        iv.fill(0)
+        return wrapper.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    private fun escapeHtmlForAnouarX(value: String): String =
+        value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
 
     private fun copyText() {
         val title = titleInput.text?.toString()?.trim().orEmpty()
@@ -911,6 +2027,18 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus")
+        val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
+            ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
+        if (!canonicalPaths.isNullOrEmpty()) {
+            canonicalPaths.forEach { pathData ->
+                runCatching { PathParser.createPathFromPathData(pathData) }
+                    .getOrNull()
+                    ?.let { canvas.drawPath(it, paint) }
+            }
+            canvas.restore()
+            return
+        }
         val path = Path()
         when (glyph) {
             "back" -> {
@@ -932,6 +2060,11 @@ private class NativeEditorGlyphView(
                 path.moveTo(19f, 7f); path.lineTo(21.2f, 13f)
                 path.moveTo(16.5f, 13f); path.quadTo(19f, 16f, 21.5f, 13f)
                 path.moveTo(8.5f, 21f); path.lineTo(15.5f, 21f)
+            }
+            "export" -> {
+                canvas.drawRoundRect(RectF(3f, 14f, 21f, 21f), 2f, 2f, paint)
+                path.moveTo(12f, 3f); path.lineTo(12f, 15f)
+                path.moveTo(7.5f, 10f); path.lineTo(12f, 15f); path.lineTo(16.5f, 10f)
             }
             "analyze" -> {
                 canvas.drawCircle(10f, 10f, 6f, paint)

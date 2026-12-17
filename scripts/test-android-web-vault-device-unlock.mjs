@@ -1,25 +1,45 @@
-import fs from 'node:fs';
-import assert from 'node:assert/strict';
-const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const activity=read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
-const web=read('vault-device-unlock.js');
-const core=read('app-core.js');
-assert.match(activity,/"AnwarVaultBridge"[\s\S]*?setOf\(SITE_ORIGIN\)[\s\S]*?isMainFrame/,'vault bridge is restricted to the packaged app origin and main frame');
-assert.match(activity,/KeyGenParameterSpec\.Builder\([\s\S]*?VAULT_UNLOCK_KEY_ALIAS/,'a dedicated Android Keystore key wraps the web-vault password');
-assert.match(activity,/setUserAuthenticationRequired\(true\)/,'the wrapped password key requires device authentication');
-assert.match(activity,/AES\/GCM\/NoPadding/,'the password wrapper uses authenticated encryption');
-assert.match(activity,/VAULT_UNLOCK_AAD/,'the wrapper authenticates a fixed application-specific context');
-assert.match(activity,/KeyProperties\.AUTH_DEVICE_CREDENTIAL/,'the Keystore key is bound specifically to Android device credentials');
-assert.match(activity,/createConfirmDeviceCredentialIntent\([\s\S]*?نمط أو PIN أو كلمة مرور قفل الجهاز/,'the Android system credential screen requests the device pattern/PIN/password');
-assert.match(activity,/completeVaultDeviceAuthentication\(resultCode == Activity\.RESULT_OK\)/,'only a successful Android credential result unlocks the bridge operation');
-assert.doesNotMatch(activity,/putString\(VAULT_UNLOCK_RECORD,\s*secret/,'the master password is never stored as a plaintext preference');
-assert.match(web,/nativeProtectPassword/,'web setup can bind the master password to the Android bridge');
-assert.match(web,/nativeUnlockPassword/,'web unlock can request the wrapped password from Android');
-assert.match(core,/nativeDeviceBridge/,'the vault gate detects the Android-native path');
-assert.match(core,/const trustedDeviceOrigin=!!\(deviceApi&&deviceApi\.isTrustedOrigin\(\)\)/,'the shield recognizes only the exact trusted TWA origin');
-assert.match(core,/const webDeviceSupported=!!\(deviceApi&&trustedDeviceOrigin&&deviceApi\.supported\(\)\)/,'web device unlock requires both the trusted origin and supported WebAuthn authentication');
-assert.match(core,/const deviceEntryAvailable=mode==='unlock'&&\(nativeDeviceBridge\|\|trustedDeviceOrigin\)/,'the device entry is available only for the packaged Android bridge or trusted TWA origin');
-assert.match(core,/if\(deviceApi&&deviceApi\.nativeBridgeAvailable\(\)\)/,'the packaged Android app uses native device-credential authentication before the password fallback');
-assert.match(core,/submitVaultForm\(\{preventDefault\(\)\{\}\}\,password\)/,'the existing password-based vault decryptor remains the final unlock path');
-assert.match(core,/AnwarDeviceUnlock\.nativeProtectPassword\(password\)/,'native setup only wraps the already-verified master password');
-console.log('Android WebView vault device-credential bridge checks passed.');
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
+const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
+const manifest = read("android/app/src/main/AndroidManifest.xml");
+const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const encryptedStore = read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
+const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
+
+// The retired WebView home must not be part of the installed Android app.
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
+assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.doesNotMatch(writing, /LegacyWebActivity/);
+await assert.rejects(
+  fs.promises.readFile(new URL("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt", import.meta.url)),
+  (error) => error && error.code === "ENOENT",
+  "the retired LegacyWebActivity source must remain deleted"
+);
+
+// Existing private archive remains available behind Android device authentication.
+assert.match(main, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
+assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
+assert.match(notebook, /private fun authenticateBeforeOpening\(\)/);
+assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
+assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
+assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
+assert.match(notebook, /setUserAuthenticationParameters\(/);
+assert.match(notebook, /openAfterDeviceAuthentication\(\)/);
+assert.match(notebook, /REQUEST_DEVICE_UNLOCK/);
+assert.match(notebook, /notes\.clear\(\)/,
+  "the native archive clears in-memory note content when the activity is backgrounded");
+assert.match(notebook, /FLAG_SECURE/);
+assert.match(encryptedStore, /AES\/GCM\/NoPadding/);
+assert.match(encryptedStore, /AndroidKeyStore/);
+assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
+
+// Writing drafts are separately encrypted and read back before being considered saved.
+assert.match(writing, /NativeWritingStore\.load/);
+assert.match(writing, /NativeWritingStore\.save/);
+assert.match(writing, /NativeWritingClassifier\.resolve/);
+
+console.log("PASS: legacy WebView home is retired; the protected native archive remains device-authenticated and encrypted.");

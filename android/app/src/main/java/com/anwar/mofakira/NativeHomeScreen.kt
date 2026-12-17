@@ -51,6 +51,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.ImageButton
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
 
 private val HomeNavy = Color(0xFF12385F)
 private val HomeBlue = Color(0xFF315B9B)
@@ -68,9 +72,9 @@ fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
-    onOpenNativeWriting: () -> Unit,
     onOpenProsodyClock: () -> Unit,
-    onOpenFullExperience: () -> Unit
+    onOpenNativeWriting: () -> Unit,
+    onCreateUpdateButton: (ImageButton) -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
@@ -106,6 +110,7 @@ fun NativeHomeScreen(
                 paletteExpanded = paletteExpanded,
                 onPaletteExpandedChange = { paletteExpanded = it },
                 selectedPalette = selectedPalette,
+                onCreateUpdateButton = onCreateUpdateButton,
                 onPaletteSelected = {
                     selectedPalette = it
                     paletteExpanded = false
@@ -143,7 +148,7 @@ fun NativeHomeScreen(
                                 modifier = Modifier.size(19.dp)
                             )
                             Text(
-                                "الخدمات القرآنية والدينية",
+                                "الخدمات والأدوات",
                                 color = mainText,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
@@ -172,21 +177,17 @@ fun NativeHomeScreen(
                             servicesExpanded = false
                             onOpenAdhkar()
                         }
-                        HomeServiceItem("ساعة العقارب العروضية") {
-                            servicesExpanded = false
-                            onOpenProsodyClock()
-                        }
                         HomeServiceItem("مكتبة الكتب والوثائق") {
                             servicesExpanded = false
                             onOpenPdfLibrary()
                         }
+                        HomeServiceItem("ساعة العقارب العروضية") {
+                            servicesExpanded = false
+                            onOpenProsodyClock()
+                        }
                         HomeServiceItem("الخزنة المحلية") {
                             servicesExpanded = false
                             onOpenNotebook()
-                        }
-                        HomeServiceItem("النسخة الكاملة") {
-                            servicesExpanded = false
-                            onOpenFullExperience()
                         }
                     }
                 }
@@ -303,6 +304,7 @@ private fun NativeMemoTopBar(
     paletteExpanded: Boolean,
     onPaletteExpandedChange: (Boolean) -> Unit,
     selectedPalette: Int,
+    onCreateUpdateButton: (ImageButton) -> Unit,
     onPaletteSelected: (Int) -> Unit
 ) {
     Box(
@@ -357,6 +359,28 @@ private fun NativeMemoTopBar(
                         glyph = HomeGlyph.ARCHIVE,
                         label = "مكتبة الأرشيف",
                         onClick = onOpenArchive
+                    )
+                    AndroidView(
+                        modifier = Modifier.size(39.dp),
+                        factory = { context ->
+                            ImageButton(context).apply {
+                                setImageResource(R.drawable.ic_update_native)
+                                imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                                scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+                                setPadding(7, 7, 7, 7)
+                                contentDescription = "البحث عن تحديثات مفكرة أنوار"
+                                background = GradientDrawable().apply {
+                                    shape = GradientDrawable.RECTANGLE
+                                    cornerRadius = 11f * resources.displayMetrics.density
+                                    setColor(0x1AFFFFFF)
+                                    setStroke(
+                                        (resources.displayMetrics.density).toInt().coerceAtLeast(1),
+                                        android.graphics.Color.argb(190, 217, 201, 159)
+                                    )
+                                }
+                                onCreateUpdateButton(this)
+                            }
+                        }
                     )
                 }
 

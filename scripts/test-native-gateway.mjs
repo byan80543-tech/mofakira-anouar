@@ -10,8 +10,10 @@ const gradle = read('android/app/build.gradle.kts');
 const workflow = read('.github/workflows/build-anwar-android.yml');
 
 assert.match(main, /NativeHomeScreen/, 'The production launcher opens the native Android home.');
-assert.match(main, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
-  'The canonical PWA remains accessible as a separate full-experience destination.');
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/,
+  'the Android launcher exposes only native destinations');
+assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/,
+  'the native prosody clock remains independently reachable from the home menu');
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
@@ -39,10 +41,11 @@ assert.match(portal, /NativeAudioActivity::class\.java/);
 assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
-assert.match(portal, /LegacyWebActivity::class\.java/);
+assert.doesNotMatch(portal, /LegacyWebActivity/);
 assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
 
 assert.match(manifest, /android:name="\.ReligiousGateActivity"/);
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
 assert.match(manifest, /android:name="\.NativeAudioActivity"/,

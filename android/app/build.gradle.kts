@@ -73,12 +73,12 @@ dependencies {
 }
 
 
-// The Android WebView must receive the exact same reviewed application artifact
-// that Cloudflare Pages publishes. Reuse the production artifact builder instead
-// of maintaining a second, drifting Gradle include-list.
+// The only web-derived payload embedded in Android is the reviewed local
+// prosody engine bridge and its modules. The PWA index, notebook UI, web
+// editor and general website assets are not copied into the APK.
 val anwarWebSourceRoot = rootProject.projectDir.parentFile
 val canonicalPagesDist = layout.buildDirectory.dir("canonical-pages")
-val anwarWebAssets = layout.projectDirectory.dir("src/main/assets/www")
+val nativeProsodyAssets = layout.projectDirectory.dir("src/main/assets/prosody")
 
 val buildCanonicalPagesArtifact = tasks.register<Exec>("buildCanonicalPagesArtifact") {
     workingDir(anwarWebSourceRoot)
@@ -88,8 +88,8 @@ val buildCanonicalPagesArtifact = tasks.register<Exec>("buildCanonicalPagesArtif
 
 val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
     dependsOn(buildCanonicalPagesArtifact)
-    from(canonicalPagesDist.map { it.dir("mofakira-anouar") })
-    into(anwarWebAssets)
+    from(canonicalPagesDist.map { it.dir("mofakira-anouar/prosody") })
+    into(nativeProsodyAssets)
 }
 
 // Generate a data-only contract for the native Compose clock. The Android

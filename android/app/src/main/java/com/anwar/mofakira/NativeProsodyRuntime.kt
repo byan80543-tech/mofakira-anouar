@@ -250,7 +250,7 @@ internal class NativeProsodyRuntime(
     companion object {
         private const val SITE_HOST = "appassets.androidplatform.net"
         private const val SITE_ORIGIN = "https://appassets.androidplatform.net"
-        private const val BRIDGE_PATH = "/assets/www/prosody/native-editor-bridge.html"
+        private const val BRIDGE_PATH = "/assets/prosody/native-editor-bridge.html"
         private const val BRIDGE_URL = SITE_ORIGIN + BRIDGE_PATH
         private const val MAX_INPUT_CHARS = 32_000
         private const val MAX_RESPONSE_CHARS = 64 * 1024

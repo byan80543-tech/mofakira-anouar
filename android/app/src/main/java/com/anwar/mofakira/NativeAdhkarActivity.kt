@@ -2,7 +2,6 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -142,20 +141,17 @@ class NativeAdhkarActivity : Activity() {
 
         val legacyCard = card(Color.rgb(255, 249, 234), gold)
         legacyCard.addView(text(
-            "الأذكار المحفوظة في النسخة السابقة",
+            "الأذكار المحفوظة سابقًا",
             13f,
             navy,
             true,
             bottom = 5
         ))
         legacyCard.addView(text(
-            "تبقى محفوظة في شاشة المفكرة الكاملة، ولم نغيّرها أو ننقلها تلقائيًا. افتح النسخة الكاملة للوصول إليها وإلى خيارات الخطوط.",
+            "تبقى بيانات النسخة السابقة في مساحة تخزينها الأصلية دون تعديل أو استبدال، وهي مستقلة عن الأذكار المحلية الجديدة في Android.",
             11f,
             muted
         ))
-        legacyCard.addView(button("فتح النسخة الكاملة", Color.WHITE, navy) {
-            startActivity(Intent(this, LegacyWebActivity::class.java))
-        }, marginTop(10))
         content.addView(legacyCard, marginTop(18))
 
         return root

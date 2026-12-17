@@ -38,7 +38,13 @@ class NativeSecurityRuntimeInstrumentedTest {
         try {
             val formats = listOf(
                 NativeWritingFormatSpan(0, 5, "bold"),
-                NativeWritingFormatSpan(6, 11, "underline")
+                NativeWritingFormatSpan(6, 11, "underline"),
+                NativeWritingFormatSpan(12, 17, "strike"),
+                NativeWritingFormatSpan(18, 23, "superscript"),
+                NativeWritingFormatSpan(24, 29, "subscript"),
+                NativeWritingFormatSpan(30, 34, "foreground", "#1F5AA6"),
+                NativeWritingFormatSpan(35, 39, "background", "#FFF2A8"),
+                NativeWritingFormatSpan(40, 44, "relative-size", "1.25")
             )
             val saved = NativeWritingStore.save(
                 context,
@@ -47,7 +53,8 @@ class NativeSecurityRuntimeInstrumentedTest {
                 formats,
                 fontSizeSp = 26,
                 fontFamily = "serif",
-                paperStyle = "cream"
+                paperStyle = "cream",
+                workType = "poem"
             )
 
             assertEquals("اختبار سلامة التخزين", saved.title)
@@ -57,6 +64,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(26, restored.fontSizeSp)
             assertEquals("serif", restored.fontFamily)
             assertEquals("cream", restored.paperStyle)
+            assertEquals("poem", restored.workType)
 
             val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
             assertFalse("Plaintext title must not be stored in the envelope.", envelope.contains(saved.title))

@@ -62,9 +62,9 @@ assert.match(gate, /private fun openLibraryOptions\(\)/);
 assert.match(gate, /قارئ الكتب PDF الأصلي من الجهاز/);
 assert.match(gate, /NativePdfLibraryActivity::class\.java/,
   "The library gateway opens the new native PDF reader.");
-assert.match(gate, /المكتبة الكاملة الحالية/);
-assert.match(gate, /LegacyWebActivity::class\.java/,
-  "The complete existing library remains available during migration.");
+assert.doesNotMatch(gate, /LegacyWebActivity|المكتبة الكاملة الحالية/,
+  "The native PDF library gateway no longer falls back to the retired PWA.");
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
 

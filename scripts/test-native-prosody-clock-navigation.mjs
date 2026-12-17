@@ -77,7 +77,7 @@ test("سجل الساعة المرفق Android بيانات محايدة ولا 
   assert.doesNotMatch(screen, /WebView|https?:\/\//u);
 });
 
-test("الشاشة الأصلية تصل إلى الساعة مباشرة من مدخل Android ومحرر الكتابة", async () => {
+test("الساعة العروضية أداة Android أصلية مستقلة ويمكن فتحها من قائمة الأدوات", async () => {
   const [main, home, writing, manifest] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
@@ -87,9 +87,9 @@ test("الشاشة الأصلية تصل إلى الساعة مباشرة من �
 
   assert.doesNotMatch(main, /BuildConfig\.DEBUG/u);
   assert.match(main, /NativeHomeScreen/u);
-  assert.match(main, /NativeProsodyClockActivity::class\.java/u);
+  assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/u);
   assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/u);
   assert.match(home, /onOpenProsodyClock\(\)/u);
-  assert.match(writing, /NativeProsodyClockActivity::class\.java/u);
+  assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/u);
   assert.match(manifest, /android:name="\.NativeProsodyClockActivity"[\s\S]*?android:exported="false"/u);
 });
