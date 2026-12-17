@@ -45,6 +45,7 @@ assert.match(activity, /writingTables\.addAll\(draft\.tables\)/);
 assert.match(activity, /selectedWorkType, tables/);
 assert.match(activity, /dockGlyphButton\("table", "إدراج جدول حقيقي"/);
 assert.match(activity, /private fun updateSelectedTable/);
+assert.match(activity, /حدد إحدى خلايا الجدول أولاً/);
 assert.match(activity, /rows = table\.rows \+ 1/);
 assert.match(activity, /columns = table\.columns \+ 1/);
 assert.match(activity, /writingTables\.removeAt\(tableIndex\)/);
