@@ -1,4 +1,4 @@
-/* 2026-12-16 v689 refreshes the offline shell after the final security history and app metadata updates. */
+/* 2026-12-17 v690 refreshes the offline shell after the final security history and app metadata updates. */
 /* v669 refreshes the offline shell after the final focused-scansion layout adjustment. */
 /* v665 refines the central rights-hub checks and refreshes the offline shell. */
 /* v657 refreshes the focused prosody results dialog and its updated UI module. */
@@ -161,7 +161,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-16-v689';
+const CACHE_NAME='anwar-shell-2026-12-17-v690';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -186,8 +186,8 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-meter-challenge.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1',
  './prosody/anwar-prosody-symbols.js',
- './prosody/anwar-prosody-symbols.js?v=20261212-official-pattern-text',
- './prosody/anwar-prosody-symbols.js?v=20261212-official-symbol-cells-manual-scale',
+ './prosody/anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip',
+ './prosody/anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip',
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
  './prosody/anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1',
