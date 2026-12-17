@@ -97,7 +97,7 @@ assert.match(home, /HomeGlyphIcon/);
 assert.match(home, /HomeGlyph\.LOCK/);
 assert.match(home, /HomeGlyph\.RADIO/);
 assert.doesNotMatch(home, /symbol = "🔒"|symbol = "◉"|symbol = "▣"|symbol = "▤"|Text\("🌷"/);
-assert.match(activity, /NativeProsodyClockActivity::class\.java/);
+assert.doesNotMatch(activity, /NativeProsodyClockActivity::class\.java/);
 assert.match(activity, /تعلم العروض/);
 assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
 assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
