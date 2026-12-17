@@ -53,8 +53,17 @@ assert.ok(activity.includes("private fun persistEncryptedBookmark(bookmark: Read
 assert.ok(activity.includes("AnwarEncryptedStore.write(this, BOOKMARK_STORE_NAMESPACE, json)"));
 assert.ok(activity.includes("AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) == json"));
 assert.ok(activity.includes('LEGACY_PREFERENCES_NAME = "anwar_native_pdf_library_v1"'));
-assert.ok(activity.includes("legacyPreferences.edit()"),
+const migrationStart = activity.indexOf("private fun migrateLegacyBookmark()");
+const migrationEnd = activity.indexOf("private fun persistCurrentBookmark()", migrationStart);
+const migration = activity.slice(migrationStart, migrationEnd);
+assert.ok(migration.includes("val legacy = legacyPreferences"));
+assert.ok(migration.includes("persistEncryptedBookmark(bookmark)"));
+assert.ok(migration.includes("check(decodeBookmark(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) ?: \"\") == bookmark)"));
+assert.ok(migration.indexOf("check(decodeBookmark") < migration.indexOf("legacy.edit()"),
   "legacy plaintext bookmark keys are removed only after encrypted read-back succeeds");
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_URI)"));
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_NAME)"));
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_PAGE)");
 assert.doesNotMatch(activity, /preferences\.edit\(\)\.put(String|Int)\(KEY_LAST/,
   "new PDF bookmark updates never write the legacy plaintext preferences");
 assert.match(activity, /private fun changePage\(delta: Int\)/);
