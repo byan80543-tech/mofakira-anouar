@@ -50,7 +50,6 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
 
-private const val ANOUARX_READER_PREFERENCES = "anouarx_reader"
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
