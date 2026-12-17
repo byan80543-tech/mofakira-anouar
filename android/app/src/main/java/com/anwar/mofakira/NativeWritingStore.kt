@@ -11,6 +11,13 @@ internal data class NativeWritingFormatSpan(
     val value: String? = null
 )
 
+internal data class NativeWritingTable(
+    val id: String,
+    val rows: Int,
+    val columns: Int,
+    val cells: List<String>
+)
+
 internal data class NativeWritingDraft(
     val title: String,
     val text: String,
@@ -19,7 +26,8 @@ internal data class NativeWritingDraft(
     val fontSizeSp: Int = 22,
     val fontFamily: String = "serif",
     val paperStyle: String = "plain",
-    val workType: String = "auto"
+    val workType: String = "auto",
+    val tables: List<NativeWritingTable> = emptyList()
 )
 
 internal object NativeWritingStore {
@@ -33,6 +41,9 @@ internal object NativeWritingStore {
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
     private const val MAX_FORMAT_SPANS = 5_000
+    private const val MAX_TABLES = 48
+    private const val MAX_TABLE_CELLS = 2_048
+    private const val MAX_TABLE_CELL_CHARS = 1_200
 
     fun load(context: Context): NativeWritingDraft {
         val stored = AnwarEncryptedStore.read(context, NAMESPACE)
@@ -59,12 +70,13 @@ internal object NativeWritingStore {
         val fontFamily = document.optString("fontFamily", "serif")
         val paperStyle = document.optString("paperStyle", "plain")
         val workType = document.optString("workType", "auto")
+        val tables = readTables(document.optJSONArray("tables"))
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
             paperStyle in setOf("plain", "cream", "ruled", "framed") &&
             workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
-        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType)
+        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType, tables)
     }
 
     fun save(
@@ -75,7 +87,8 @@ internal object NativeWritingStore {
         fontSizeSp: Int = 22,
         fontFamily: String = "serif",
         paperStyle: String = "plain",
-        workType: String = "auto"
+        workType: String = "auto",
+        tables: List<NativeWritingTable> = emptyList()
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -85,6 +98,7 @@ internal object NativeWritingStore {
             "نص المسودة أطول من الحد الآمن للحفظ."
         }
         validateFormats(formats, text.length)
+        validateTables(tables)
         require(fontSizeSp in 14..56 &&
             fontFamily in setOf("serif", "sans-serif") &&
             paperStyle in setOf("plain", "cream", "ruled", "framed") &&
@@ -102,7 +116,8 @@ internal object NativeWritingStore {
             fontSizeSp,
             fontFamily,
             paperStyle,
-            workType
+            workType,
+            tables.toList()
         )
         val encodedFormats = JSONArray().apply {
             draft.formats.forEach { span ->
@@ -126,6 +141,19 @@ internal object NativeWritingStore {
             .put("fontFamily", draft.fontFamily)
             .put("paperStyle", draft.paperStyle)
             .put("workType", draft.workType)
+            .put("tables", JSONArray().apply {
+                draft.tables.forEach { table ->
+                    put(
+                        JSONObject()
+                            .put("id", table.id)
+                            .put("rows", table.rows)
+                            .put("columns", table.columns)
+                            .put("cells", JSONArray().apply {
+                                table.cells.forEach { put(it) }
+                            })
+                    )
+                }
+            })
             .toString()
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
@@ -139,9 +167,53 @@ internal object NativeWritingStore {
             verified.fontSizeSp == draft.fontSizeSp &&
             verified.fontFamily == draft.fontFamily &&
             verified.paperStyle == draft.paperStyle &&
-            verified.workType == draft.workType
+            verified.workType == draft.workType &&
+            verified.tables == draft.tables
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
+    }
+
+    private fun readTables(array: JSONArray?): List<NativeWritingTable> {
+        // Existing encrypted drafts predate tables; absence means an empty table list.
+        if (array == null) return emptyList()
+        require(array.length() <= MAX_TABLES) {
+            "تحتوي المسودة على عدد غير آمن من الجداول؛ احتفظنا بالنسخة كما هي."
+        }
+        val result = ArrayList<NativeWritingTable>(array.length())
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: throw IllegalArgumentException("بيانات الجدول غير مكتملة.")
+            val cellsArray = item.optJSONArray("cells")
+                ?: throw IllegalArgumentException("خلايا الجدول غير مكتملة.")
+            val cells = ArrayList<String>(cellsArray.length())
+            for (cellIndex in 0 until cellsArray.length()) {
+                cells += cellsArray.optString(cellIndex, "")
+            }
+            result += NativeWritingTable(
+                id = item.getString("id"),
+                rows = item.getInt("rows"),
+                columns = item.getInt("columns"),
+                cells = cells
+            )
+        }
+        validateTables(result)
+        return result
+    }
+
+    private fun validateTables(tables: List<NativeWritingTable>) {
+        require(tables.size <= MAX_TABLES) { "عدد الجداول يتجاوز الحد الآمن." }
+        val ids = mutableSetOf<String>()
+        var totalCells = 0
+        tables.forEach { table ->
+            require(
+                table.id.isNotBlank() && table.id.length <= 80 && ids.add(table.id) &&
+                    table.rows in 1..20 && table.columns in 1..8 &&
+                    table.cells.size == table.rows * table.columns &&
+                    table.cells.all { it.length <= MAX_TABLE_CELL_CHARS }
+            ) { "تحتوي المسودة على بنية جدول غير صالحة؛ لم نغيّر النسخة السابقة." }
+            totalCells += table.cells.size
+        }
+        require(totalCells <= MAX_TABLE_CELLS) { "إجمالي خلايا الجداول يتجاوز الحد الآمن." }
     }
 
     private fun readFormats(
