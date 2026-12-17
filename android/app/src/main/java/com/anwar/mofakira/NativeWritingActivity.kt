@@ -648,13 +648,13 @@ class NativeWritingActivity : ComponentActivity() {
             workType
         )
         val enabled = storageAvailable && !loading && !saving && !analyzing &&
-            context.canAnalyzeProsody
+            (context.canAnalyzeProsody || analysisPinned)
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
-        learnButton.contentDescription = if (enabled) {
-            "تحليل القصيدة في مكان الكتابة"
-        } else {
-            context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
+        learnButton.contentDescription = when {
+            analysisPinned -> "تعلم العروض — اضغط لإخفاء التحليل"
+            enabled -> "تحليل القصيدة في مكان الكتابة"
+            else -> context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
         }
     }
 
