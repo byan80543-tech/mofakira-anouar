@@ -43,7 +43,7 @@ assert.match(nativePrayer, /requestNotificationAccess\(\)/);
 assert.match(nativePrayer, /requestExactAlarmAccess\(\)/);
 assert.match(nativePrayer, /AdhanPlaybackService\.EXTRA_TEST_MODE/);
 assert.match(nativePrayer, /تفعيل الأذان خارج التطبيق/);
-assert.match(nativePrayer, /فتح الخدمات القرآنية والدينية/);
+assert.match(nativePrayer, /Intent\(this, ReligiousGateActivity::class\.java\)/);
 
 assert.match(scheduler, /setAlarmClock/);
 assert.match(scheduler, /AlarmClockInfo/);
