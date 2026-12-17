@@ -6,10 +6,12 @@ test("صفحة الساعة المستقلة تستخدم محرك الساعة 
   const source = await readFile(new URL("./native-clock.html", import.meta.url), "utf8");
 
   assert.match(source, /id="prosody-clock-game"/u);
-  assert.match(source, /from "\.\/anwar-prosody-clock\.js\?v=20261215-clock-letter-teaching-guide-1"/u);
-  assert.match(source, /mountProsodyClock\(clockRoot\)/u);
+  assert.match(source, /await import\([\s\S]*?"\.\/anwar-prosody-clock\.js\?v=20261215-clock-letter-teaching-guide-1"/u);
+  assert.match(source, /clockModule\.mountProsodyClock\(root\)/u);
+  assert.match(source, /clockState = "mounted"/u);
+  assert.match(source, /clockState = "failed"/u);
   assert.match(source, /window\.addEventListener\("pagehide",[\s\S]*?unmountClock\?\.\(\)/u);
-  assert.match(source, /window\.addEventListener\("pageshow",[\s\S]*?clockRoot\.dataset\.mounted/u);
+  assert.match(source, /window\.addEventListener\("pageshow",[\s\S]*?root\.dataset\.mounted/u);
   assert.match(source, /الساعة العروضية/u);
   assert.match(source, /العودة إلى ميزان أنوار/u);
 });
