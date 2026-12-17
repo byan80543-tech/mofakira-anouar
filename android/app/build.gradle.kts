@@ -14,8 +14,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.10.4"
+        versionCode = 24
+        versionName = "0.10.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -32,7 +32,7 @@ android {
     buildTypes {
         getByName("debug") {
             // Previews are kept apart from the production app and earlier previews.
-            applicationIdSuffix = ".preview.nativecompose.v2"
+            applicationIdSuffix = ".preview.nativecompose.v3"
             versionNameSuffix = "-preview"
         }
         getByName("release") {
@@ -115,7 +115,16 @@ android.sourceSets.getByName("main").assets.srcDir(
     layout.buildDirectory.dir("generated/native-clock-assets")
 )
 
+val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCatalog") {
+    workingDir(anwarWebSourceRoot)
+    inputs.file(anwarWebSourceRoot.resolve("official-adhkar.js"))
+    inputs.file(anwarWebSourceRoot.resolve("scripts/generate-native-adhkar-catalog.mjs"))
+    outputs.file(anwarWebSourceRoot.resolve("android/app/src/main/assets/official-adhkar.json"))
+    commandLine("node", "scripts/generate-native-adhkar-catalog.mjs")
+}
+
 tasks.named("preBuild").configure {
     dependsOn(syncAnwarWebAssets)
     dependsOn(exportNativeProsodyClockCatalog)
+    dependsOn(generateNativeAdhkarCatalog)
 }

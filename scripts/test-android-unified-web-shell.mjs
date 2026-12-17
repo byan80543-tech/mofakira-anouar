@@ -52,6 +52,8 @@ assert.match(gradle, /tasks\.register<Sync>\("syncAnwarWebAssets"\)/);
 assert.match(gradle, /from\(canonicalPagesDist\.map \{ it\.dir\("mofakira-anouar\/prosody"\) \}\)/);
 assert.match(gradle, /into\(nativeProsodyAssets\)/);
 assert.match(gradle, /dependsOn\(syncAnwarWebAssets\)/);
+assert.match(gradle, /tasks\.register<Exec>\("generateNativeAdhkarCatalog"\)/);
+assert.match(gradle, /dependsOn\(generateNativeAdhkarCatalog\)/);
 assert.doesNotMatch(gradle, /src\/main\/assets\/www|it\.dir\("mofakira-anouar"\)\s*\}/);
 
 // The sync task runs immediately before this check. Assert byte parity for the

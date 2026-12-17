@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const home = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const portal = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
@@ -14,6 +15,9 @@ assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/,
   'the Android launcher exposes only native destinations');
 assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/,
   'the native prosody clock remains independently reachable from the home menu');
+assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
+  'the primary home opens the native library manager, not a web reader');
+assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
@@ -42,6 +46,8 @@ assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
 assert.doesNotMatch(portal, /LegacyWebActivity/);
+assert.match(portal, /مكتبة أنوار الأصلية/);
+assert.match(portal, /NativeLibraryActivity::class\.java/);
 assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
 
 assert.match(manifest, /android:name="\.ReligiousGateActivity"/);
@@ -50,9 +56,9 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
 assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
-assert.match(gradle, /versionCode = 23/);
-assert.match(gradle, /versionName = "0.10.4"/);
-assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v2"/,
+assert.match(gradle, /versionCode = 24/);
+assert.match(gradle, /versionName = "0.10.5"/);
+assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
   'the native preview uses its isolated installation identity');
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
   'the production application identity is unchanged');

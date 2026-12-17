@@ -21,17 +21,27 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * Native personal protective-adhkar notebook.
+ * Native protective-adhkar screen.
  *
- * Entries are private to this app installation. The legacy web store is left
- * untouched and remains reachable until a separately tested import/export
- * bridge is available.
+ * The canonical adhkar catalog is bundled locally. User-created entries live
+ * in a separate Android Keystore-backed encrypted store; the earlier web data
+ * remains independent and is never imported or overwritten implicitly.
  */
 class NativeAdhkarActivity : Activity() {
     private data class Entry(
         val id: String,
         val text: String,
         val updatedAt: Long
+    )
+
+    private data class OfficialDhikr(
+        val id: String,
+        val title: String,
+        val text: String,
+        val period: String,
+        val count: Int?,
+        val occasion: String,
+        val source: String
     )
 
     private val green = Color.rgb(13, 59, 50)
@@ -43,12 +53,18 @@ class NativeAdhkarActivity : Activity() {
     private val border = Color.rgb(229, 222, 208)
 
     private val entries = mutableListOf<Entry>()
+    private val officialEntries = mutableListOf<OfficialDhikr>()
+    private var selectedPeriod = PERIOD_MORNING
+    private var officialCatalogFailureMessage = ""
     private var storageAvailable = true
     private var storageFailureMessage = ""
 
     private lateinit var listContainer: LinearLayout
     private lateinit var countLabel: TextView
     private lateinit var manageButton: TextView
+    private lateinit var officialCountLabel: TextView
+    private lateinit var officialContainer: LinearLayout
+    private lateinit var periodButtons: LinearLayout
 
     private var managerDialog: AlertDialog? = null
     private var managerContent: LinearLayout? = null
@@ -60,6 +76,7 @@ class NativeAdhkarActivity : Activity() {
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         loadEntries()
+        loadOfficialCatalog()
         setContentView(buildScreen())
         renderEntries()
     }
@@ -121,10 +138,25 @@ class NativeAdhkarActivity : Activity() {
         ))
         content.addView(privacyCard)
 
-        countLabel = text("لا توجد أذكار محفوظة بعد", 12f, muted, top = 18, bottom = 8)
+        content.addView(text("الأذكار الواردة", 16f, navy, true, top = 18, bottom = 8))
+        periodButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        content.addView(periodButtons)
+        officialCountLabel = text("جارٍ تحميل الأذكار…", 11f, muted, top = 8, bottom = 5)
+        content.addView(officialCountLabel)
+        officialContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        content.addView(officialContainer)
+
+        content.addView(text("أذكارك الخاصة", 16f, navy, true, top = 20, bottom = 5))
+        countLabel = text("لا توجد أذكار محفوظة بعد", 12f, muted, top = 3, bottom = 8)
         content.addView(countLabel)
 
-        content.addView(button("＋  إضافة ذكر", green, Color.WHITE) {
+        content.addView(button("＋  إضافة ذكر خاص", green, Color.WHITE) {
             showEditor(null)
         }, marginTop(3))
 
@@ -159,6 +191,7 @@ class NativeAdhkarActivity : Activity() {
 
     private fun renderEntries() {
         listContainer.removeAllViews()
+        renderOfficialEntries()
         val size = entries.size
         countLabel.text = if (size == 0) {
             "لا توجد أذكار محفوظة بعد"
@@ -202,6 +235,101 @@ class NativeAdhkarActivity : Activity() {
                 setTextIsSelectable(true)
             })
             listContainer.addView(item, marginTop(8))
+        }
+    }
+
+    private fun loadOfficialCatalog() {
+        officialEntries.clear()
+        officialCatalogFailureMessage = ""
+        try {
+            val raw = assets.open("official-adhkar.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val array = JSONArray(raw)
+            require(array.length() >= 35) { "فهرس الأذكار غير مكتمل." }
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("id").trim()
+                val title = item.optString("title").trim()
+                val value = item.optString("text").trim()
+                val period = item.optString("period")
+                if (id.isBlank() || title.isBlank() || value.isBlank() || period !in SUPPORTED_PERIODS) continue
+                val count = if (item.isNull("count")) null else item.optInt("count").takeIf { it > 0 }
+                officialEntries.add(
+                    OfficialDhikr(
+                        id = id,
+                        title = title,
+                        text = value,
+                        period = period,
+                        count = count,
+                        occasion = item.optString("occasion"),
+                        source = item.optString("source")
+                    )
+                )
+            }
+            require(officialEntries.size >= 35) { "فهرس الأذكار غير مكتمل." }
+        } catch (error: Exception) {
+            officialEntries.clear()
+            officialCatalogFailureMessage = "تعذّر تحميل فهرس الأذكار المضمّن: " +
+                (error.message ?: "ملف غير صالح")
+        }
+    }
+
+    private fun renderOfficialEntries() {
+        officialContainer.removeAllViews()
+        periodButtons.removeAllViews()
+        val periods = listOf(
+            PERIOD_MORNING to "أذكار الصباح",
+            PERIOD_EVENING to "أذكار المساء",
+            PERIOD_DAILY to "أذكار يومية",
+            PERIOD_TASBIH to "أذكار التسبيح"
+        )
+        periods.forEach { (period, label) ->
+            val selected = selectedPeriod == period
+            val chip = button(
+                label,
+                if (selected) green else Color.WHITE,
+                if (selected) Color.WHITE else navy
+            ) {
+                selectedPeriod = period
+                renderOfficialEntries()
+            }.apply {
+                textSize = 10f
+                setPadding(dp(7), dp(9), dp(7), dp(9))
+            }
+            periodButtons.addView(
+                chip,
+                LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+            )
+        }
+
+        val visible = officialEntries.filter { it.period == selectedPeriod }
+        officialCountLabel.text = when {
+            officialCatalogFailureMessage.isNotBlank() ->
+                officialCatalogFailureMessage + " بقيت أذكارك الخاصة محفوظة."
+            officialEntries.isEmpty() -> "لا توجد أذكار واردة في هذا القسم."
+            else -> "عدد الأذكار في هذا القسم: " + visible.size
+        }
+        if (visible.isEmpty()) return
+
+        visible.forEachIndexed { index, item ->
+            val entryCard = card(Color.WHITE)
+            entryCard.addView(text(item.title, 13f, green, true, bottom = 7))
+            entryCard.addView(text(item.text, 18f, ink).apply {
+                setLineSpacing(dp(6).toFloat(), 1.05f)
+                setTextIsSelectable(true)
+            })
+            val metadata = buildList {
+                item.count?.let { add("التكرار الوارد: $it") }
+                if (item.occasion.isNotBlank()) add(item.occasion)
+                if (item.source.isNotBlank()) add("المصدر: " + item.source)
+            }
+            if (metadata.isNotEmpty()) {
+                entryCard.addView(text(metadata.joinToString("\n"), 10f, muted, top = 9))
+            }
+            officialContainer.addView(entryCard, marginTop(if (index == 0) 2 else 8))
         }
     }
 
@@ -499,5 +627,10 @@ class NativeAdhkarActivity : Activity() {
         private const val STORE_NAMESPACE = "personal.adhkar.entries.v1"
         private const val MAX_TEXT_LENGTH = 3000
         private const val MAX_ENTRIES = 100
+        private const val PERIOD_MORNING = "morning"
+        private const val PERIOD_EVENING = "evening"
+        private const val PERIOD_DAILY = "daily"
+        private const val PERIOD_TASBIH = "tasbih"
+        private val SUPPORTED_PERIODS = setOf(PERIOD_MORNING, PERIOD_EVENING, PERIOD_DAILY, PERIOD_TASBIH)
     }
 }

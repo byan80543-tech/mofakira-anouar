@@ -30,6 +30,8 @@ on:
       - "scripts/test-native-web-audio.mjs"
       - "scripts/test-native-book-export.mjs"
       - "scripts/test-native-pdf-library-reader.mjs"
+      - "scripts/test-native-library-manager.mjs"
+      - "android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt"
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "official-adhkar.js"
       - "scripts/build-cloudflare-pages.sh"
@@ -71,3 +73,5 @@ jobs:
         run: node scripts/test-android-notebook-auth-bound-key.mjs
       - name: Verify the Android WebView vault shield uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
+      - name: Verify native PDF library SAF permissions and encrypted index
+        run: node scripts/test-native-library-manager.mjs

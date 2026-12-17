@@ -8,6 +8,8 @@ const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHome
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
+const generator = read('scripts/generate-native-adhkar-catalog.mjs');
+const canonicalSource = read('official-adhkar.js');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 const migration = read('android/NATIVE_APP_MIGRATION.md');
 const readme = read('android/README.md');
@@ -17,7 +19,25 @@ assert.match(manifest, /android:name="\.NativeAdhkarActivity"[\s\S]*?android:exp
 assert.match(religiousGate, /"أذكار التحصين"[\s\S]*?NativeAdhkarActivity::class\.java/,
   'the religious gateway opens the native personal adhkar screen');
 assert.match(activity, /class NativeAdhkarActivity : Activity\(\)/);
-assert.doesNotMatch(activity, /WebView|WEB_MESSAGE_LISTENER|http:\/\/|https:\/\//,
+assert.match(activity, /data class OfficialDhikr/);
+assert.match(activity, /assets\.open\("official-adhkar\.json"\)/,
+  'the official catalog is bundled locally and never fetched from a server');
+assert.match(activity, /private fun loadOfficialCatalog\(\)/);
+assert.match(activity, /private fun renderOfficialEntries\(\)/);
+for (const period of ['PERIOD_MORNING', 'PERIOD_EVENING', 'PERIOD_DAILY', 'PERIOD_TASBIH']) {
+  assert.ok(activity.includes(period), 'native official catalog supports ' + period);
+}
+for (const label of ['أذكار الصباح', 'أذكار المساء', 'أذكار يومية', 'أذكار التسبيح']) {
+  assert.ok(activity.includes(label), 'native official catalog exposes ' + label);
+}
+assert.ok(activity.includes('item.count') && activity.includes('item.occasion') && activity.includes('item.source'),
+  'the stated repetitions, occasions and source notes remain visible');
+assert.match(generator, /official-adhkar\.js/);
+assert.match(generator, /official-adhkar\.json/);
+assert.match(canonicalSource, /ANWAR_OFFICIAL_ADHKAR/);
+assert.match(gradle, /generateNativeAdhkarCatalog/);
+assert.match(gradle, /dependsOn\(generateNativeAdhkarCatalog\)/);
+assert.doesNotMatch(activity, /WebView|WEB_MESSAGE_LISTENER|http:\/\/|https?:\/\//,
   'the native personal notes screen has no web or remote service dependency');
 assert.match(activity, /PREFS_NAME = "anwar_personal_adhkar"/);
 assert.match(activity, /KEY_ENTRIES = "entries_v1"/);
@@ -47,8 +67,8 @@ assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity|onOpen
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false,
   'the general PWA WebView activity is retired; personal adhkar remain in the encrypted native screen');
-assert.match(gradle, /versionCode = 23/);
-assert.ok(gradle.includes('versionName = "0.10.4"'));
+assert.match(gradle, /versionCode = 24/);
+assert.ok(gradle.includes('versionName = "0.10.5"'));
 assert.match(migration, /أذكار التحصين الشخصية/);
 assert.match(migration, /لا يوجد حتى الآن استيراد تلقائي/);
 assert.match(readme, /NativeAdhkarActivity/);
