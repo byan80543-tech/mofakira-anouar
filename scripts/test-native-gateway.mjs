@@ -24,7 +24,9 @@ assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provid
 assert.match(notebook, /أرشيف أنوار/, 'The archive control remains available.');
 assert.match(notebook, /تشغيل إذاعة القرآن/, 'The radio toolbar control remains available.');
 assert.match(notebook, /تبديل الوضع الليلي والنهاري/, 'The theme control remains available.');
-assert.match(notebook, /تغيير ألوان المفكرة/, 'The palette control remains available.');
+assert.match(notebook, /AnwarAndroidPalette\.Background/, 'the notebook uses the shared Android surface palette');
+assert.match(notebook, /AnwarAndroidPalette\.PrimaryDark/, 'the notebook uses the shared Android primary color');
+assert.doesNotMatch(notebook, /تغيير ألوان المفكرة/, 'the competing per-screen palette control is removed');
 assert.match(notebook, /لا شيء هنا بعد/, 'The empty state matches the original copy.');
 assert.match(notebook, /"all" to "الكل"/, 'The all filter remains present.');
 assert.match(notebook, /weightSum = 5f/, 'All five filters fit in one row.');
