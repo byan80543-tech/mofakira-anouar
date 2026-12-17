@@ -36,6 +36,16 @@
   <main>
     <section id="prosody-clock-game" aria-label="ساعة أنوار العروضية"></section>
   </main>
+  <script>
+    (() => {
+      const root = document.querySelector("#prosody-clock-game");
+      const report = (message) => {
+        if (root) root.dataset.clockError = String(message || "JavaScript module error").slice(0, 500);
+      };
+      window.addEventListener("error", (event) => report(event.message || event.error?.message));
+      window.addEventListener("unhandledrejection", (event) => report(event.reason?.message || event.reason));
+    })();
+  </script>
   <script type="module">
     import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1";
 
