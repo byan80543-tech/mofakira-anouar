@@ -16,6 +16,7 @@ android {
         targetSdk = 35
         versionCode = 23
         versionName = "0.10.4"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         create("release") {
@@ -66,6 +67,9 @@ dependencies {
     implementation("androidx.media3:media3-session:1.11.1")
     implementation(project(":anwarx"))
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }
 
 

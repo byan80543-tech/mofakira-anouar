@@ -73,7 +73,7 @@ concurrency:
 jobs:
   android-debug-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,6 +130,85 @@ jobs:
         run: node scripts/test-android-unified-web-shell.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
+      - name: Install Android API 35 emulator image for runtime security tests
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Create Android API 35 test device
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/anwar-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name anwar-security-api35 --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/anwar-security-api35.avd"
+
+          if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
+            echo "::error::The API 35 AVD definition was not created in ANDROID_AVD_HOME."
+            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-security-api35.ini" -print 2>/dev/null || true
+            exit 1
+          fi
+
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+      - name: Enable KVM hardware acceleration for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm
+
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            echo "::error::The runner cannot access /dev/kvm; x86_64 Android emulation requires KVM acceleration."
+            ls -l /dev/kvm || true
+            exit 1
+          fi
+
+          ls -l /dev/kvm
+      - name: Boot Android emulator
+        run: |
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$RUNNER_TEMP/anwar-avd}"
+          EMULATOR_LOG="$RUNNER_TEMP/anwar-emulator.log"
+          if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
+            echo "::error::The API 35 AVD definition is missing from the shared emulator directory."
+            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-security-api35.ini" -print 2>/dev/null || true
+            exit 1
+          fi
+          "$ANDROID_HOME/emulator/emulator" -avd anwar-security-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -accel auto > "$EMULATOR_LOG" 2>&1 &
+          EMULATOR_PID=$!
+
+          if ! timeout 180s adb wait-for-device; then
+            echo "::error::Android emulator did not register with ADB within 180 seconds."
+            tail -n 120 "$EMULATOR_LOG" || true
+            kill "$EMULATOR_PID" 2>/dev/null || true
+            exit 1
+          fi
+
+          booted=false
+          for attempt in {1..60}; do
+            completed="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$completed" == "1" ]]; then
+              booted=true
+              break
+            fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "::error::Android emulator exited before completing boot."
+              tail -n 120 "$EMULATOR_LOG" || true
+              exit 1
+            fi
+            sleep 3
+          done
+
+          if [[ "$booted" != "true" ]]; then
+            echo "::error::Android emulator did not finish booting within 180 seconds."
+            adb logcat -d -t 250 2>/dev/null || true
+            tail -n 120 "$EMULATOR_LOG" || true
+            exit 1
+          fi
+
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+      - name: Run Android instrumentation tests for encrypted storage and the shared prosody bridge
+        run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
