@@ -33,6 +33,7 @@ assert.match(mainActivity, /NativeHomeScreen/);
 
 for (const screen of [
   "NativeNotebookActivity",
+  "NativeWritingActivity",
   "NativePrayerActivity",
   "NativeAudioActivity",
   "NativeTasbihActivity",
@@ -51,6 +52,9 @@ assert.match(manifest, /android:exported="true"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android<\/string>/);
 
 assert.match(home, /onClick = onOpenFullExperience/);
+assert.match(home, /onOpenNativeWriting/);
+assert.match(home, /title = "محرر أنوار لأندرويد"/);
+assert.match(manifest, /android:name="\\.NativeWritingActivity"/);
 assert.match(home, /text = "مفكرة أنوار"/);
 assert.match(home, /المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة/);
 assert.match(home, /title = "الدفتر المحلي المستقل"/);
