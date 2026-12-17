@@ -49,7 +49,7 @@ assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
 assert.match(home, /onOpenFullExperience/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 
 assert.match(home, /onClick = onOpenFullExperience/);
 assert.match(home, /onOpenNativeWriting/);
