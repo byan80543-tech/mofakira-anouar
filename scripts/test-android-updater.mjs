@@ -2,17 +2,26 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const activity = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const home = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const icon = read('android/app/src/main/res/drawable/ic_update_native.xml');
 const updater = read('android/app/src/main/java/com/anwar/mofakira/AppUpdateManager.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
 const providerPaths = read('android/app/src/main/res/xml/update_file_paths.xml');
 const releaseWorkflow = read('.github/workflows/android-release.yml');
 
-assert.match(activity, /AppUpdateManager\(this, updateButton\)/,
-  'the native WebView shell must expose the in-app update affordance');
-assert.match(activity, /Gravity\.TOP or Gravity\.END/,
-  'the update affordance must float above the existing original web interface');
+assert.match(main, /AppUpdateManager\(this, updateButton\)/,
+  'the native home must connect the in-app updater');
+assert.match(home, /AndroidView\([\s\S]*?R\.drawable\.ic_update_native/,
+  'the update affordance must be a native control in the single Android home');
+assert.match(main, /updateManager\?\.onResume\(\)/,
+  'the updater must resume when the native home returns to foreground');
+assert.match(main, /updateManager\?\.destroy\(\)/,
+  'the updater must release its receiver and animator with the native home lifecycle');
+assert.match(icon, /<vector/);
+assert.match(icon, /android:pathData/);
+assert.doesNotMatch(main + home, /LegacyWebActivity|onOpenFullExperience/);
 assert.match(updater, /releases\/latest/,
   'the updater must inspect the latest published release');
 assert.match(updater, /activity\.packageName != PRODUCTION_PACKAGE/,
