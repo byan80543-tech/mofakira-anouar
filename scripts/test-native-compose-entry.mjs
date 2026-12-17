@@ -64,6 +64,12 @@ assert.match(home, /onOpenNotebook\(\)/);
 assert.match(home, /تشغيل الإذاعة مباشرة/);
 assert.match(home, /الخدمات والأدوات/);
 assert.match(home, /HomeServiceItem\("مركز أدوات أنوار"\)/);
+assert.match(home, /HomeGlyph\.TOOLS/);
+assert.match(home, /size\(width = 32\.dp, height = 32\.dp\)/);
+assert.match(home, /HomeGlyph\.PEN/);
+assert.match(home, /HomeGlyph\.LOCK/);
+assert.match(mainActivity, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+
 assert.match(home, /onOpenWritingTools/);
 assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/);
 assert.match(writing, /getBooleanExtra\(EXTRA_OPEN_TOOL_CENTER, false\)/);
