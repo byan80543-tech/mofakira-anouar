@@ -538,7 +538,12 @@ internal class NativeProsodyDialView(
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val symbolFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val symbolRect = android.graphics.RectF()
 
+    private var rimShader: Shader? = null
+    private var faceShader: Shader? = null
+    private var centerShader: Shader? = null
     private var displayedTick: NativeClockTick? = null
     private var rotationDegrees = 0f
     private var animator: ValueAnimator? = null
@@ -556,6 +561,39 @@ internal class NativeProsodyDialView(
         isFocusable = true
         contentDescription = "ساعة العروض ذات اثنتي عشرة محطة. المس القرص لاختيار محطة، أو المركز للتقدم."
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val side = minOf(w.toFloat(), h.toFloat())
+        if (side <= 0f) return
+        val cx = w / 2f
+        val cy = h / 2f
+        val radius = side * 0.465f
+        rimShader = RadialGradient(
+            cx - radius * 0.24f,
+            cy - radius * 0.30f,
+            radius * 1.52f,
+            intArrayOf(0xFFFFE8A9.toInt(), 0xFFD1A452.toInt(), 0xFF87602C.toInt(), 0xFFCF9F48.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        faceShader = RadialGradient(
+            cx - radius * 0.23f,
+            cy - radius * 0.28f,
+            radius * 1.42f,
+            intArrayOf(Color.WHITE, 0xFFFFFBF0.toInt(), 0xFFF0E5CB.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        centerShader = RadialGradient(
+            cx - radius * 0.10f,
+            cy - radius * 0.14f,
+            radius * 0.67f,
+            intArrayOf(Color.WHITE, 0xFFFFF9E9.toInt(), 0xFFF0E4C8.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
     }
 
     fun setReading(
@@ -612,30 +650,11 @@ internal class NativeProsodyDialView(
         val cy = height / 2f
         val radius = side * 0.465f
 
-        rimPaint.shader = RadialGradient(
-            cx - radius * 0.24f,
-            cy - radius * 0.30f,
-            radius * 1.52f,
-            intArrayOf(
-                0xFFFFE8A9.toInt(),
-                0xFFD1A452.toInt(),
-                0xFF87602C.toInt(),
-                0xFFCF9F48.toInt()
-            ),
-            null,
-            Shader.TileMode.CLAMP
-        )
+        rimPaint.shader = rimShader
         canvas.drawCircle(cx, cy, radius, rimPaint)
         rimPaint.shader = null
 
-        facePaint.shader = RadialGradient(
-            cx - radius * 0.23f,
-            cy - radius * 0.28f,
-            radius * 1.42f,
-            intArrayOf(Color.WHITE, 0xFFFFFBF0.toInt(), 0xFFF0E5CB.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
+        facePaint.shader = faceShader
         canvas.drawCircle(cx, cy, radius - dp(5f), facePaint)
         facePaint.shader = null
 
@@ -696,14 +715,7 @@ internal class NativeProsodyDialView(
         canvas.drawCircle(endX, endY, dp(3.3f), glowPaint)
 
         // The centre plate covers the pointer's base and keeps the live letter legible.
-        facePaint.shader = RadialGradient(
-            cx - radius * 0.10f,
-            cy - radius * 0.14f,
-            radius * 0.67f,
-            intArrayOf(Color.WHITE, 0xFFFFF9E9.toInt(), 0xFFF0E4C8.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
+        facePaint.shader = centerShader
         canvas.drawCircle(cx, cy, radius * 0.455f, facePaint)
         facePaint.shader = null
         ringPaint.color = 0xFFB88C45.toInt()
@@ -727,16 +739,14 @@ internal class NativeProsodyDialView(
             val symbolColor = if (tick.symbol == "/") GOLD_DARK else GREEN
             val symbolWidth = radius * 0.39f
             val symbolHeight = radius * 0.19f
-            val symbolRect = android.graphics.RectF(
+            symbolRect.set(
                 cx - symbolWidth / 2f,
                 cy + radius * 0.105f,
                 cx + symbolWidth / 2f,
                 cy + radius * 0.105f + symbolHeight
             )
-            val symbolFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (tick.symbol == "/") 0xFFFFEEC4.toInt() else 0xFFE1F0E6.toInt()
-            }
-            canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFill)
+            symbolFillPaint.color = if (tick.symbol == "/") 0xFFFFEEC4.toInt() else 0xFFE1F0E6.toInt()
+            canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFillPaint)
             centerSymbolPaint.color = symbolColor
             centerSymbolPaint.textSize = (radius * 0.15f).coerceAtLeast(dp(13f))
             val symbolY = symbolRect.centerY() -
