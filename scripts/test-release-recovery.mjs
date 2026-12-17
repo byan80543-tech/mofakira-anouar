@@ -14,7 +14,7 @@ const recovery = read('RELEASE-RECOVERY.md');
 assert.match(pages, /workflow_run\.head_sha/);
 assert.match(pages, /github\.event\.workflow_run\.conclusion == 'success'/);
 assert.match(pages, /github\.event\.workflow_run\.head_branch == 'main'/);
-assert.match(android, /workflow_run\.name == 'Verify Anwar Notebook Cloudflare Pages deployment'/);
+assert.match(android, /workflow_run\\.name == 'Build Anwar Android Companion'/);
 assert.match(android, /workflow_run\.head_sha \|\| github\.sha/);
 assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/);
 assert.match(android, /MessageDigest|sha256sum/);
