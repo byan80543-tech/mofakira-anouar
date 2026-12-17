@@ -83,7 +83,6 @@ fun NativeHomeScreen(
     val mutedText = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else HomeHint
     val searchBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
     val controlBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
-    val bannerBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurface) else HomeBanner
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
@@ -281,7 +280,7 @@ private fun NativeMemoTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                HomeGlyphIcon(HomeGlyph.PEN, HomeGold, Modifier.size(19.dp))
+                HomeGlyphIcon(glyph = HomeGlyph.PEN, tint = HomeGold, modifier = Modifier.size(19.dp))
                 Text(
                     text = "مفكرة أنوار",
                     color = Color.White,
