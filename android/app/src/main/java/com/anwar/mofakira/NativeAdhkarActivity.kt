@@ -21,11 +21,11 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * Native personal protective-adhkar notebook.
+ * Native protective-adhkar screen.
  *
- * Entries are private to this app installation. The legacy web store is left
- * untouched and remains reachable until a separately tested import/export
- * bridge is available.
+ * The canonical adhkar catalog is bundled locally. User-created entries live
+ * in a separate Android Keystore-backed encrypted store; the earlier web data
+ * remains independent and is never imported or overwritten implicitly.
  */
 class NativeAdhkarActivity : Activity() {
     private data class Entry(
