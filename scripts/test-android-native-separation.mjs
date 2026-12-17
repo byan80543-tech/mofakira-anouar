@@ -48,12 +48,12 @@ assert.doesNotMatch(sources.writer, /android\.webkit|WebView|prosodyWebView|Lega
 // isolated AndroidX JavaScript engine, with no page, DOM, browser view or bridge.
 assert.match(sources.writer, /NativeProsodyRuntime\(this\)/);
 assert.doesNotMatch(sources.writer, /WebView|android\.webkit|prosodyWebView/);
-assert.match(sources.runtime, /JavaScriptSandbox\.isSupported\(\)/);
+assert.match(sources.runtime, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O/);\nassert.match(sources.runtime, /Class\.forName\(SANDBOX_CLASS\)/);
 assert.match(sources.runtime, /createConnectedInstanceAsync/);
-assert.match(sources.runtime, /createIsolate\(\)/);
+assert.match(sources.runtime, /"createIsolate"/);
 assert.match(sources.runtime, /native-prosody-engine\.js/);
 assert.match(sources.runtime, /evaluateJavaScriptAsync/);
-assert.doesNotMatch(sources.runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\./);
+assert.match(sources.runtime, /getMethod\("close"\)/);\nassert.doesNotMatch(sources.runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\./);
 assert.match(sources.bridge, /globalThis\.analyzeNativePoem/);
 assert.match(sources.bridge, /globalThis\.AnwarProsodyNativeBridge/);
 assert.match(sources.bridge, /__ANWAR_NATIVE_RESPONSE/);
