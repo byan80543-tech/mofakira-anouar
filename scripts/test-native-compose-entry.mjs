@@ -62,7 +62,7 @@ assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\
 assert.match(home, /onOpenProsodyClock\(\)/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
-assert.match(home, /text = "\\+ عمل جديد"/);
+assert.match(home, /text = "\+ عمل جديد"/);
 assert.match(home, /NativeMemoTopBar/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeProsodyClockActivity"'));
