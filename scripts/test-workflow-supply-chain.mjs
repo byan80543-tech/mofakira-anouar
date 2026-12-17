@@ -136,7 +136,7 @@ for (const websiteScope of ["'*.html'", "'*.css'", "'*.webmanifest'", "'workers/
     'Android release change detection must not be coupled to website files: ' + websiteScope);
 }
 const nativeSeparationTest = fs.readFileSync(path.join(root, 'scripts/test-android-native-separation.mjs'), 'utf8');
-assert.match(nativeSeparationTest, /JavaScriptSandbox/);
+assert.match(nativeSeparationTest, /createConnectedInstanceAsync/);
 assert.match(nativeSeparationTest, /NativeAnouarXActivity/);
 assert.match(nativeSeparationTest, /AnwarAndroidPalette/);
 assert.match(nativeSeparationTest, /doesNotMatch\(sources\.appGradle/);
