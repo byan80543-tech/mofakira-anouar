@@ -47,7 +47,8 @@ class NativeSecurityRuntimeInstrumentedTest {
                 formats,
                 fontSizeSp = 26,
                 fontFamily = "serif",
-                paperStyle = "cream"
+                paperStyle = "cream",
+                workType = "poem"
             )
 
             assertEquals("اختبار سلامة التخزين", saved.title)
@@ -57,6 +58,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(26, restored.fontSizeSp)
             assertEquals("serif", restored.fontFamily)
             assertEquals("cream", restored.paperStyle)
+            assertEquals("poem", restored.workType)
 
             val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
             assertFalse("Plaintext title must not be stored in the envelope.", envelope.contains(saved.title))
