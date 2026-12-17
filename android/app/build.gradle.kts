@@ -31,7 +31,7 @@ android {
     buildTypes {
         getByName("debug") {
             // Previews are kept apart from the production app and earlier previews.
-            applicationIdSuffix = ".preview.nativecompose.v2"
+            applicationIdSuffix = ".preview.nativecompose.v3"
             versionNameSuffix = "-preview"
         }
         getByName("release") {
