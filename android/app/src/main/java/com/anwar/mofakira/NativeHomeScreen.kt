@@ -51,10 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import android.widget.ImageButton
-import android.graphics.drawable.GradientDrawable
-import android.content.res.ColorStateList
 
 private val HomeNavy = AnwarPalette.Primary
 private val HomeBlue = AnwarPalette.Primary
@@ -62,19 +58,19 @@ private val HomeGold = AnwarPalette.Tertiary
 private val HomeBorder = AnwarPalette.Border
 private val HomeSearch = AnwarPalette.SurfaceVariant
 private val HomeHint = AnwarPalette.Muted
-private val HomeBanner = AnwarPalette.PrimaryContainer
 
 @Composable
 fun NativeHomeScreen(
     onOpenNotebook: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenAudio: () -> Unit,
+    onOpenRadio: () -> Unit,
+    onOpenLessons: () -> Unit,
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
-    onOpenNativeWriting: () -> Unit,
-    onCreateUpdateButton: (ImageButton) -> Unit
+    onOpenNativeWriting: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
@@ -98,10 +94,19 @@ fun NativeHomeScreen(
             NativeMemoTopBar(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
-                onOpenAudio = onOpenAudio,
+                onOpenRadio = onOpenRadio,
                 onOpenArchive = onOpenPdfLibrary,
+                onOpenQuran = onOpenAudio,
+                onOpenLessons = onOpenLessons,
+                onOpenPrayer = onOpenPrayer,
+                onOpenTasbih = onOpenTasbih,
+                onOpenAdhkar = onOpenAdhkar,
+                onOpenLibrary = onOpenPdfLibrary,
+                onOpenProsodyClock = onOpenProsodyClock,
                 onOpenVault = onOpenNotebook,
-                onCreateUpdateButton = onCreateUpdateButton,
+                servicesExpanded = servicesExpanded,
+                onToggleServices = { servicesExpanded = !servicesExpanded },
+                onDismissServices = { servicesExpanded = false }
             )
 
             Column(
@@ -110,76 +115,7 @@ fun NativeHomeScreen(
                     .weight(1f)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(3.dp))
-
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { servicesExpanded = true },
-                        shape = CircleShape,
-                        color = if (darkMode) Color(AnwarAndroidPalette.DarkSurface) else AnwarPalette.Surface,
-                        border = BorderStroke(1.dp, controlBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            HomeGlyphIcon(
-                                glyph = HomeGlyph.FLOWER,
-                                tint = if (darkMode) Color(AnwarAndroidPalette.DarkPrimary) else AnwarPalette.Secondary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                            Text(
-                                "الخدمات والأدوات",
-                                color = mainText,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text("⌄", color = mutedText, fontSize = 18.sp)
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = servicesExpanded,
-                        onDismissRequest = { servicesExpanded = false }
-                    ) {
-                        HomeServiceItem("مواقيت الصلاة والأذان") {
-                            servicesExpanded = false
-                            onOpenPrayer()
-                        }
-                        HomeServiceItem("القرآن والصوتيات") {
-                            servicesExpanded = false
-                            onOpenAudio()
-                        }
-                        HomeServiceItem("السبحة") {
-                            servicesExpanded = false
-                            onOpenTasbih()
-                        }
-                        HomeServiceItem("أذكار التحصين") {
-                            servicesExpanded = false
-                            onOpenAdhkar()
-                        }
-                        HomeServiceItem("مكتبة أنوار الأصلية") {
-                            servicesExpanded = false
-                            onOpenPdfLibrary()
-                        }
-                        HomeServiceItem("ساعة العقارب العروضية") {
-                            servicesExpanded = false
-                            onOpenProsodyClock()
-                        }
-                        HomeServiceItem("الخزنة المحلية") {
-                            servicesExpanded = false
-                            onOpenNotebook()
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(6.dp))
 
                 HomeSearchField(
                     value = searchQuery,
@@ -214,21 +150,6 @@ fun NativeHomeScreen(
 
                 Spacer(Modifier.height(9.dp))
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = bannerBackground
-                ) {
-                    Text(
-                        text = "اكتب اليوم لتبدأ سلسلتك",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 15.dp, vertical = 8.dp),
-                        color = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink,
-                        fontSize = 15.sp,
-                        textAlign = TextAlign.End
-                    )
-                }
 
                 Box(
                     modifier = Modifier
@@ -285,93 +206,88 @@ fun NativeHomeScreen(
 private fun NativeMemoTopBar(
     darkMode: Boolean,
     onToggleDarkMode: () -> Unit,
-    onOpenAudio: () -> Unit,
+    onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
+    onOpenQuran: () -> Unit,
+    onOpenLessons: () -> Unit,
+    onOpenPrayer: () -> Unit,
+    onOpenTasbih: () -> Unit,
+    onOpenAdhkar: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenProsodyClock: () -> Unit,
     onOpenVault: () -> Unit,
-    onCreateUpdateButton: (ImageButton) -> Unit,
+    servicesExpanded: Boolean,
+    onToggleServices: () -> Unit,
+    onDismissServices: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(54.dp)
             .background(HomeNavy)
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 8.dp),
+                    .align(Alignment.CenterStart)
+                    .padding(start = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeHeaderAction(
-                        glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
-                        label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
-                        onClick = onToggleDarkMode
-                    )
-                    HomeHeaderAction(
-                        glyph = HomeGlyph.RADIO,
-                        label = "الصوتيات",
-                        onClick = onOpenAudio
-                    )
-                    HomeHeaderAction(
-                        glyph = HomeGlyph.ARCHIVE,
-                        label = "مكتبة الأرشيف",
-                        onClick = onOpenArchive
-                    )
-                    AndroidView(
-                        modifier = Modifier.size(39.dp),
-                        factory = { context ->
-                            ImageButton(context).apply {
-                                setImageResource(R.drawable.ic_update_native)
-                                imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
-                                scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-                                setPadding(7, 7, 7, 7)
-                                contentDescription = "البحث عن تحديثات مفكرة أنوار"
-                                background = GradientDrawable().apply {
-                                    shape = GradientDrawable.RECTANGLE
-                                    cornerRadius = 11f * resources.displayMetrics.density
-                                    setColor(0x1AFFFFFF)
-                                    setStroke(
-                                        (resources.displayMetrics.density).toInt().coerceAtLeast(1),
-                                        android.graphics.Color.argb(190, 158, 195, 207)
-                                    )
-                                }
-                                onCreateUpdateButton(this)
-                            }
-                        }
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    HomeGlyphIcon(
-                        glyph = HomeGlyph.PEN,
-                        tint = HomeGold,
-                        modifier = Modifier.size(23.dp)
-                    )
-                    Text(
-                        text = "مفكرة أنوار",
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
                 HomeHeaderAction(
-                    glyph = HomeGlyph.LOCK,
-                    label = "الخزنة المحلية",
-                    onClick = onOpenVault
+                    glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
+                    label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
+                    onClick = onToggleDarkMode
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.RADIO,
+                    label = "تشغيل الإذاعة مباشرة",
+                    onClick = onOpenRadio
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.ARCHIVE,
+                    label = "مكتبة الأرشيف",
+                    onClick = onOpenArchive
+                )
+                Box {
+                    HomeHeaderAction(
+                        glyph = HomeGlyph.FLOWER,
+                        label = "الخدمات والأدوات",
+                        onClick = onToggleServices
+                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        DropdownMenu(
+                            expanded = servicesExpanded,
+                            onDismissRequest = onDismissServices
+                        ) {
+                            HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
+                            HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
+                            HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
+                            HomeServiceItem("مواقيت الصلاة والأذان") { onDismissServices(); onOpenPrayer() }
+                            HomeServiceItem("السبحة") { onDismissServices(); onOpenTasbih() }
+                            HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
+                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
+                            HomeServiceItem("ساعة العقارب العروضية") { onDismissServices(); onOpenProsodyClock() }
+                            HomeServiceItem("الخزنة المحلية") { onDismissServices(); onOpenVault() }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                HomeGlyphIcon(HomeGlyph.PEN, HomeGold, Modifier.size(19.dp))
+                Text(
+                    text = "مفكرة أنوار",
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
                 )
             }
         }
@@ -391,12 +307,12 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 39.dp, height = 39.dp)
+            .size(width = 40.dp, height = 40.dp)
             .semantics { contentDescription = label }
+            .clip(CircleShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(11.dp),
-        color = Color.White.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, HomeGold.copy(alpha = 0.78f))
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.12f)
     ) {
         Box(contentAlignment = Alignment.Center) {
             HomeGlyphIcon(glyph, Color.White, Modifier.size(23.dp))
@@ -575,13 +491,14 @@ private fun HomeSearchField(
             textStyle = TextStyle(
                 color = textColor,
                 fontSize = 16.sp,
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.End,
+                textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
             ),
             cursorBrush = SolidColor(accent),
             decorationBox = { innerTextField ->
                 Box(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterStart
+                    contentAlignment = Alignment.CenterEnd
                 ) {
                     if (value.isEmpty()) {
                         Text(
