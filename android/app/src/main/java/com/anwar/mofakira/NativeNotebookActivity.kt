@@ -154,8 +154,8 @@ class NativeNotebookActivity : FragmentActivity() {
     private var pendingImportJson: String? = null
     private var pendingBookPdf: ByteArray? = null
     private var prosodyAnalysisPending = false
-    private lateinit var prosodyWebView: WebView
-    private lateinit var prosodyRuntime: NativeProsodyRuntime
+    private var prosodyWebView: WebView? = null
+    private var prosodyRuntime: NativeProsodyRuntime? = null
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
@@ -293,12 +293,13 @@ class NativeNotebookActivity : FragmentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-        prosodyWebView = WebView(this).apply {
+        val hiddenProsodyView = WebView(this).apply {
             visibility = View.INVISIBLE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
-        nativeRoot.addView(prosodyWebView, FrameLayout.LayoutParams(1, 1))
-        prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        prosodyWebView = hiddenProsodyView
+        nativeRoot.addView(hiddenProsodyView, FrameLayout.LayoutParams(1, 1))
+        prosodyRuntime = NativeProsodyRuntime(this, hiddenProsodyView).also { it.attach() }
         setContentView(nativeRoot)
         applySavedAppearance(screen)
         renderFilters()
@@ -673,11 +674,15 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun destroyProsodyRuntime() {
-        if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
-        if (::prosodyWebView.isInitialized) {
-            prosodyWebView.stopLoading()
-            prosodyWebView.destroy()
+        prosodyRuntime?.destroy()
+        prosodyRuntime = null
+        prosodyWebView?.let { view ->
+            runCatching {
+                view.stopLoading()
+                view.destroy()
+            }
         }
+        prosodyWebView = null
     }
 
     private fun analyzeNativeProsody(source: String, selectedType: String) {
@@ -689,9 +694,10 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "اكتب شطرًا أو قصيدة قبل التحليل.", Toast.LENGTH_SHORT).show()
             return
         }
-        if (!::prosodyRuntime.isInitialized || prosodyAnalysisPending) return
+        val runtime = prosodyRuntime ?: return
+        if (prosodyAnalysisPending) return
         prosodyAnalysisPending = true
-        prosodyRuntime.analyze(source) { result ->
+        runtime.analyze(source) { result ->
             prosodyAnalysisPending = false
             if (isFinishing || isDestroyed || !authenticated) return@analyze
             if (!result.success) {
@@ -707,7 +713,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 append(result.meterName.ifBlank { "غير محسوم" })
                 append("\n\n")
                 append(result.meterMessage)
-                append("\\n\\nالقافية والروي\\n")
+                append("\n\nالقافية والروي\n")
                 if (!result.rawiLetter.isNullOrBlank()) {
                     append("الروي: ")
                     append(result.rawiLetter)
