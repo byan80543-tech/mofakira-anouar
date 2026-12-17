@@ -41,7 +41,12 @@ class MainActivity : ComponentActivity() {
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
                     onOpenAnouarX = { open(AnouarXReaderActivity::class.java) },
-                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onOpenNativeWriting = {
+                        startActivity(
+                            Intent(this, NativeNotebookActivity::class.java)
+                                .putExtra(NativeNotebookActivity.EXTRA_OPEN_NEW_POEM, true)
+                        )
+                    },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenFullExperience = { open(LegacyWebActivity::class.java) }
                 )
