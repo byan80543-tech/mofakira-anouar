@@ -136,7 +136,7 @@ jobs:
           sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
       - name: Create Android API 35 test device
         run: |
-          printf 'no\n' | avdmanager create avd --force --name anwar-security-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          printf 'no\n' | avdmanager create avd --force --name anwar-security-api35 --package "system-images;android-35;google_apis;x86_64"
       - name: Boot Android emulator
         run: |
           EMULATOR_LOG="$RUNNER_TEMP/anwar-emulator.log"
