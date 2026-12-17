@@ -27,7 +27,8 @@ class NativeProsodyClockActivity : ComponentActivity() {
         setContent {
             AnwarNativeTheme {
                 NativeProsodyClockScreen(
-                    isHostActive = isScreenActive.value,
+                    isHostActive = isScreenActive.value &&
+                        !intent.getBooleanExtra(EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, false),
                     onBack = { finish() }
                 )
             }
@@ -42,5 +43,10 @@ class NativeProsodyClockActivity : ComponentActivity() {
     override fun onStop() {
         isScreenActive.value = false
         super.onStop()
+    }
+
+    companion object {
+        const val EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST =
+            "com.anwar.mofakira.extra.PAUSE_CLOCK_FOR_INSTRUMENTATION"
     }
 }
