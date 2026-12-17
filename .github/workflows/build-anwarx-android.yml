@@ -7,10 +7,9 @@ on:
       - "android/app/**"
       - "android/settings.gradle.kts"
       - "anwarx-export.js"
-      - "index.html"
-      - "service-worker.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
+      - "scripts/test-android-native-separation.mjs"
       - ".github/workflows/build-anwarx-android.yml"
   push:
     branches: [main]
@@ -19,13 +18,11 @@ on:
       - "android/app/**"
       - "android/settings.gradle.kts"
       - "anwarx-export.js"
-      - "index.html"
-      - "service-worker.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
+      - "scripts/test-android-native-separation.mjs"
       - ".github/workflows/build-anwarx-android.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
 
@@ -66,17 +63,18 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check JavaScript syntax
+      - name: Check portable format and native runtime source syntax
         run: |
-          node --check android/anwarx/src/main/assets/anwarx.js
-          node --check android/anwarx/src/main/assets/library.js
           node --check anwarx-export.js
           node --check vault-crypto.js
+          node --check scripts/build-native-prosody-bundle.mjs
+          node --check scripts/test-anwarx-android.mjs
+          node --check scripts/test-android-native-separation.mjs
 
       - name: Verify portable document compatibility and cryptography
         run: node scripts/test-anwarx-android.mjs
 
-      - name: Build Memo with embedded AnouarX reader
+      - name: Build Memo with the native AnouarX reader
         run: gradle -p android :app:assembleDebug
 
       - name: Upload integrated Memo APK
