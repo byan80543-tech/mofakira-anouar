@@ -72,6 +72,7 @@ fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
+    onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
     onCreateUpdateButton: (ImageButton) -> Unit
 ) {
@@ -147,7 +148,7 @@ fun NativeHomeScreen(
                                 modifier = Modifier.size(19.dp)
                             )
                             Text(
-                                "الخدمات القرآنية والدينية",
+                                "الخدمات والأدوات",
                                 color = mainText,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
@@ -179,6 +180,10 @@ fun NativeHomeScreen(
                         HomeServiceItem("مكتبة الكتب والوثائق") {
                             servicesExpanded = false
                             onOpenPdfLibrary()
+                        }
+                        HomeServiceItem("ساعة العقارب العروضية") {
+                            servicesExpanded = false
+                            onOpenProsodyClock()
                         }
                         HomeServiceItem("الخزنة المحلية") {
                             servicesExpanded = false
