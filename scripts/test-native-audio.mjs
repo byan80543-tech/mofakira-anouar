@@ -20,6 +20,7 @@ const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRose
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt');
 const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
@@ -30,6 +31,16 @@ assert.match(gradle, /androidx\.media3:media3-session:1\.11\.1/);
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:name="\.NativeAudioActivity"[\s\S]*?android:exported="false"/);
+assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
+assert.match(main, /NativeRadioQuickLaunchActivity::class\.java/);
+assert.match(radioLauncher, /class NativeRadioQuickLaunchActivity : Activity\(\)/);
+assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
+assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
+assert.match(radioLauncher, /player\.prepare\(\)/);
+assert.match(radioLauncher, /player\.play\(\)/);
+assert.match(radioLauncher, /finish\(\)/);
+assert.doesNotMatch(radioLauncher, /setContentView|NativeAudioActivity::class\.java/,
+  'the home radio button starts the shared native audio service without opening a radio screen');
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the retired audio WebView activity is no longer registered');
 assert.equal(
