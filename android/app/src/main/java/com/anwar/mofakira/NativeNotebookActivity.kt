@@ -669,6 +669,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun destroyProsodyRuntime() {
+        prosodyAnalysisPending = false
         prosodyRuntime?.destroy()
         prosodyRuntime = null
         prosodyWebView?.let { view ->
