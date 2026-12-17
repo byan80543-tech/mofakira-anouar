@@ -31,4 +31,9 @@ for (const mode of ["MODE_QURAN", "MODE_RADIO", "MODE_LESSONS"]) {
 }
 assert.ok(manifest.includes('android:name=".NativeAudioActivity"'),
   "The native audio activity must be registered in AndroidManifest.xml.");
+assert.ok(activity.includes("EXTRA_AUTO_PLAY_RADIO"), "The native radio route carries an auto-play intent.");
+assert.ok(activity.includes("radioAutoStartPending"), "The radio launch waits for native catalog and player readiness.");
+assert.ok(activity.includes("maybeAutoStartRadio()"), "The first available station starts after both service and catalog connect.");
+assert.ok(activity.includes("playStation(station)"), "Direct radio launch calls the actual native station playback method.");
+
 console.log("Native audio entry routing checks passed.");
