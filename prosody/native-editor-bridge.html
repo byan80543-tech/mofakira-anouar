@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
   <title>محرك ميزان أنوار المحلي</title>
 </head>
 <body>
@@ -88,7 +88,7 @@
       if (lines.length === 1 && parsed.issue) {
         const [meterReport, rhymeReport] = await Promise.all([
           analyzeHemistichWithLearning(lines[0]),
-          Promise.resolve(analyzePoemQafiya([{ ajuz: lines[0] }]))
+          Promise.resolve(null)
         ]);
         send({
           type: "result",
@@ -97,7 +97,14 @@
           result: {
             verseCount: 1,
             meter: summarizeMeter(meterReport, 1, true),
-            qafiya: summarizeRhyme(rhymeReport)
+            qafiya: {
+              status: "insufficient-evidence",
+              message: "لا يُحكم على القافية من شطر مفرد؛ أدخل العجز أو بقية الأبيات لفحص الروي والسناد.",
+              rawiStatus: "unknown",
+              rawiLetter: null,
+              rawiConfidence: "none",
+              rawiStable: false
+            }
           }
         });
         return;
