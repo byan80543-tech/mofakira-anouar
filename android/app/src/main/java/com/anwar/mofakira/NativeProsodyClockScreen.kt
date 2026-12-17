@@ -551,7 +551,7 @@ private fun NativeClockDial(
                 style = Stroke(width = 5.dp.toPx())
             )
             drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.10f), radius = dialRadius * 0.96f, style = Stroke(width = 1.2.dp.toPx()))
-            drawCircle(Color(0xFF ACBDB5).copy(alpha = 0.16f), radius = dialRadius * 0.84f, style = Stroke(width = 0.7.dp.toPx()))
+            drawCircle(Color(0xFFACBDB5).copy(alpha = 0.16f), radius = dialRadius * 0.84f, style = Stroke(width = 0.7.dp.toPx()))
             drawCircle(Color(0xFFFBBF24).copy(alpha = 0.18f), radius = dialRadius * 0.68f, style = Stroke(width = 1.dp.toPx()))
             drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.22f), radius = dialRadius * 0.50f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
 
