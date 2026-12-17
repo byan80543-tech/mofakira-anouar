@@ -14,7 +14,10 @@ internal data class NativeWritingDraft(
     val title: String,
     val text: String,
     val updatedAt: Long,
-    val formats: List<NativeWritingFormatSpan> = emptyList()
+    val formats: List<NativeWritingFormatSpan> = emptyList(),
+    val fontSizeSp: Int = 22,
+    val fontFamily: String = "serif",
+    val paperStyle: String = "plain"
 )
 
 internal object NativeWritingStore {
@@ -47,14 +50,24 @@ internal object NativeWritingStore {
         }
 
         val formats = readFormats(document.optJSONArray("formats"), text.length)
-        return NativeWritingDraft(title, text, updatedAt, formats)
+        val fontSizeSp = document.optInt("fontSizeSp", 22)
+        val fontFamily = document.optString("fontFamily", "serif")
+        val paperStyle = document.optString("paperStyle", "plain")
+        require(fontSizeSp in 14..56 &&
+            fontFamily in setOf("serif", "sans-serif") &&
+            paperStyle in setOf("plain", "cream", "ruled", "framed")
+        ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
+        return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle)
     }
 
     fun save(
         context: Context,
         title: String,
         text: String,
-        formats: List<NativeWritingFormatSpan> = emptyList()
+        formats: List<NativeWritingFormatSpan> = emptyList(),
+        fontSizeSp: Int = 22,
+        fontFamily: String = "serif",
+        paperStyle: String = "plain"
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -64,6 +77,10 @@ internal object NativeWritingStore {
             "نص المسودة أطول من الحد الآمن للحفظ."
         }
         validateFormats(formats, text.length)
+        require(fontSizeSp in 14..56 &&
+            fontFamily in setOf("serif", "sans-serif") &&
+            paperStyle in setOf("plain", "cream", "ruled", "framed")
+        ) { "إعدادات صفحة الكتابة غير مدعومة." }
 
         // Refuse to replace an unreadable or unsupported prior envelope.
         // This keeps a damaged draft intact instead of treating it as empty.
@@ -72,7 +89,10 @@ internal object NativeWritingStore {
             safeTitle,
             text,
             System.currentTimeMillis(),
-            formats.distinct()
+            formats.distinct(),
+            fontSizeSp,
+            fontFamily,
+            paperStyle
         )
         val encodedFormats = JSONArray().apply {
             draft.formats.forEach { span ->
@@ -91,6 +111,9 @@ internal object NativeWritingStore {
             .put("text", draft.text)
             .put("updatedAt", draft.updatedAt)
             .put("formats", encodedFormats)
+            .put("fontSizeSp", draft.fontSizeSp)
+            .put("fontFamily", draft.fontFamily)
+            .put("paperStyle", draft.paperStyle)
             .toString()
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
@@ -100,7 +123,10 @@ internal object NativeWritingStore {
         check(verified.title == draft.title &&
             verified.text == draft.text &&
             verified.updatedAt == draft.updatedAt &&
-            verified.formats == draft.formats
+            verified.formats == draft.formats &&
+            verified.fontSizeSp == draft.fontSizeSp &&
+            verified.fontFamily == draft.fontFamily &&
+            verified.paperStyle == draft.paperStyle
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
     }
