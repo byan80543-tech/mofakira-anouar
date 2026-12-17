@@ -39,8 +39,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: anwar-twa-preview
-  cancel-in-progress: false
+  group: anwar-twa-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-and-build:
