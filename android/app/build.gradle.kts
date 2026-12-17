@@ -85,6 +85,18 @@ val generateNativeProsodyClock = tasks.register<Exec>("generateNativeProsodyCloc
         "scripts/generate-native-prosody-clock.mjs",
         nativeProsodyClockJson.get().asFile.absolutePath
     )
+    inputs.files(
+        fileTree(anwarWebSourceRoot) {
+            include(
+                "scripts/generate-native-prosody-clock.mjs",
+                "prosody/anwar-prosody-clock.js",
+                "prosody/anwar-prosody-foot-vocalization.js",
+                "prosody/anwar-prosody-game-atlas.js",
+                "prosody/anwar-prosody-scanner.js",
+                "prosody/meters/**"
+            )
+        }
+    )
     outputs.file(nativeProsodyClockJson)
 }
 
