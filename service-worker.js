@@ -187,7 +187,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-meter-changes.js?v=20261214-meter-change-game-1',
  './prosody/anwar-prosody-symbols.js',
  './prosody/anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip',
- './prosody/anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip',
+
  './prosody/anwar-prosody-game-atlas.js',
  './prosody/anwar-prosody-jigsaw.js',
  './prosody/anwar-prosody-jigsaw.js?v=20261215-basit-default-cadence-1',
