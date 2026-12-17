@@ -27,11 +27,11 @@ import java.util.UUID
 class NativeLibraryActivity : Activity() {
     private data class Book(val id: String, val uri: String, val title: String, val addedAt: Long)
 
-    private val navy = Color.rgb(9, 38, 77)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val muted = Color.rgb(101, 112, 120)
-    private val border = Color.rgb(224, 216, 200)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val muted = AnwarAndroidPalette.Muted
+    private val border = AnwarAndroidPalette.Outline
 
     private lateinit var list: LinearLayout
     private lateinit var status: TextView
@@ -43,7 +43,9 @@ class NativeLibraryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
         loadBooks()
@@ -82,7 +84,7 @@ class NativeLibraryActivity : Activity() {
             openPicker()
         }, matchWrap(dp(48)))
 
-        count = text("0 كتاب", 12f, Color.rgb(13, 59, 50), true, top = 14, bottom = 5)
+        count = text("0 كتاب", 12f, AnwarAndroidPalette.Secondary, true, top = 14, bottom = 5)
         root.addView(count)
         status = text("تُحفظ قائمة الكتب مشفرة داخل التطبيق.", 11f, muted, bottom = 8)
         root.addView(status)
@@ -288,7 +290,7 @@ class NativeLibraryActivity : Activity() {
         list.removeAllViews()
         count.text = books.size.toString() + " كتاب"
         if (!storageAvailable) {
-            list.addView(text(storageError, 12f, Color.rgb(145, 48, 35), true, top = 10))
+            list.addView(text(storageError, 12f, AnwarAndroidPalette.Error, true, top = 10))
             return
         }
         if (books.isEmpty()) {
@@ -322,7 +324,7 @@ class NativeLibraryActivity : Activity() {
             actions.addView(actionButton("فتح الكتاب", gold, navy) {
                 openBook(book)
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
-            actions.addView(actionButton("إزالة من المكتبة", Color.rgb(250, 242, 239), Color.rgb(138, 46, 34)) {
+            actions.addView(actionButton("إزالة من المكتبة", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 removeBook(book)
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(3) })
             card.addView(actions)
