@@ -5,6 +5,7 @@ import android.graphics.Color
 /**
  * One Android-only design language shared by native app screens.
  * Kept intentionally separate from the website palette.
+ * Native chrome must use this shared contract; document styling remains user-controlled.
  */
 internal object AnwarAndroidPalette {
     val Primary = Color.rgb(48, 91, 108)             // #305B6C
