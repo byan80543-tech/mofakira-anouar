@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const read = (path) => readFileSync(resolve(root, path), "utf8");
+const paths = {
+  main: "android/app/src/main/java/com/anwar/mofakira/MainActivity.kt",
+  home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
+  writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
+  runtime: "android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt",
+  reader: "android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt",
+  palette: "android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt",
+  theme: "android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt",
+  manifest: "android/app/src/main/AndroidManifest.xml",
+  appGradle: "android/app/build.gradle.kts",
+  storageGradle: "android/anwarx/build.gradle.kts",
+  storageManifest: "android/anwarx/src/main/AndroidManifest.xml",
+  storage: "android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java",
+  bridge: "prosody/native-editor-bridge.js",
+  bundler: "scripts/build-native-prosody-bundle.mjs",
+  webBuilder: "scripts/build-cloudflare-pages.sh"
+};
+const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [key, read(path)]));
+
+// Main experience is composed of native Android screens, not an embedded site.
+assert.match(sources.main, /NativeHomeScreen/);
+assert.match(sources.main, /NativeWritingActivity::class\.java/);
+assert.doesNotMatch(sources.main, /LegacyWebActivity|onOpenFullExperience|WebView/);
+assert.doesNotMatch(sources.home, /LegacyWebActivity|onOpenFullExperience|HomePaletteItem|paletteExpanded|selectedPalette/);
+assert.doesNotMatch(sources.manifest, /LegacyWebActivity|android\.webkit|WebView/);
+assert.match(sources.manifest, /android:name="\.NativeAnouarXActivity"/);
+assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt")), false);
+
+// One application identity palette is shared across Android activities.
+// User-controlled paper and text colors remain document formatting, not app chrome.
+assert.match(sources.palette, /#305B6C/);
+assert.match(sources.palette, /#23434F/);
+assert.match(sources.palette, /#F4F7F8/);
+assert.match(sources.palette, /#E7EEF1/);
+assert.match(sources.theme, /AnwarPalette\.Primary/);
+assert.doesNotMatch(sources.palette, /#09264D|#0D3B32|#C9A96A|#F7F3EA/);
+assert.doesNotMatch(sources.home, /paletteExpanded|selectedPalette|HomePaletteItem/);
+assert.doesNotMatch(sources.writer, /android\.webkit|WebView|prosodyWebView|LegacyWebActivity/);
+
+// The writing editor is native; the shared prosody logic uses a headless,
+// isolated AndroidX JavaScript engine, with no page, DOM, browser view or bridge.
+assert.match(sources.writer, /NativeProsodyRuntime\(this\)/);
+assert.doesNotMatch(sources.writer, /WebView|android\.webkit|prosodyWebView/);
+assert.match(sources.runtime, /JavaScriptSandbox\.isSupported\(\)/);
+assert.match(sources.runtime, /createConnectedInstanceAsync/);
+assert.match(sources.runtime, /createIsolate\(\)/);
+assert.match(sources.runtime, /native-prosody-engine\.js/);
+assert.match(sources.runtime, /evaluateJavaScriptAsync/);
+assert.doesNotMatch(sources.runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\./);
+assert.match(sources.bridge, /globalThis\.analyzeNativePoem/);
+assert.match(sources.bridge, /globalThis\.AnwarProsodyNativeBridge/);
+assert.match(sources.bridge, /__ANWAR_NATIVE_RESPONSE/);
+assert.doesNotMatch(sources.bridge, /window\.|document\.|fetch\s*\(/);
+
+// Android stages only the calculation modules and emits a single local asset.
+// It never invokes the Cloudflare Pages builder or syncs pages, CSS or HTML.
+assert.match(sources.appGradle, /androidx\.javascriptengine:javascriptengine:1\.1\.1/);
+assert.match(sources.appGradle, /syncNativeProsodySources/);
+assert.match(sources.appGradle, /bundleNativeProsodyEngine/);
+assert.match(sources.appGradle, /build-native-prosody-bundle\.mjs/);
+assert.match(sources.appGradle, /assets\.srcDir\(nativeProsodyBundle\)/);
+assert.doesNotMatch(sources.appGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/);
+assert.doesNotMatch(sources.webBuilder, /prosody\/native-editor-bridge\.html|prosody\/native-editor-bridge\.js/);
+assert.match(sources.bundler, /esbuild@0\.25\.12/);
+assert.match(sources.bundler, /native-editor-bridge\.js/);
+assert.match(sources.bundler, /--bundle/);
+assert.match(sources.bundler, /--format=iife/);
+assert.equal(existsSync(resolve(root, "prosody/native-editor-bridge.html")), false);
+assert.equal(existsSync(resolve(root, "android/app/src/main/assets/www/index.html")), false);
+
+// AnouarX uses only native Android UI; the former embedded website reader is gone.
+assert.match(sources.reader, /class NativeAnouarXActivity : Activity\(\)/);
+assert.doesNotMatch(sources.reader, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
+assert.match(sources.reader, /ACTION_OPEN_DOCUMENT/);
+assert.match(sources.reader, /ACTION_CREATE_DOCUMENT/);
+assert.match(sources.reader, /createConfirmDeviceCredentialIntent/);
+assert.match(sources.reader, /AES\/GCM\/NoPadding/);
+assert.match(sources.reader, /PBKDF2-HMAC-SHA-256/);
+assert.match(sources.reader, /store\.importDocument/);
+assert.match(sources.reader, /store\.readDocument/);
+assert.match(sources.reader, /store\.updateMetadata/);
+assert.match(sources.reader, /store\.removeDocument/);
+assert.match(sources.reader, /anouarx-document/);
+assert.match(sources.reader, /anwar-paper-document/);
+assert.match(sources.storage, /AndroidKeyStore/);
+assert.match(sources.storage, /writeCatalogueAtomically/);
+assert.match(sources.storageGradle, /id\("com\.android\.library"\)/);
+assert.doesNotMatch(sources.storageGradle, /androidx\.webkit|assets|WebView/);
+assert.doesNotMatch(sources.storageManifest, /<activity|WebView/);
+assert.equal(existsSync(resolve(root, "android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java")), false);
+for (const path of [
+  "android/anwarx/src/main/assets/index.html",
+  "android/anwarx/src/main/assets/anwarx.js",
+  "android/anwarx/src/main/assets/library.js",
+  "android/anwarx/src/main/assets/styles.css"
+]) assert.equal(existsSync(resolve(root, path)), false, "Legacy AnouarX browser asset remains: " + path);
+
+// The entire storage module is browser-free; do not reintroduce a WebView later.
+function collectSourceFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(directory, entry.name);
+    return entry.isDirectory() ? collectSourceFiles(path) : /\.(kt|java)$/.test(entry.name) ? [path] : [];
+  });
+}
+for (const file of collectSourceFiles(resolve(root, "android/anwarx/src/main/java"))) {
+  const source = readFileSync(file, "utf8");
+  assert.doesNotMatch(source, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/,
+    "The AnouarX storage module must remain browser-free: " + relative(root, file).split(sep).join("/"));
+}
+
+console.log("PASS: Android UI is native, AnouarX is a native reader, and the shared prosody engine runs headlessly without shipping website pages or WebView.");
