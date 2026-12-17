@@ -42,8 +42,17 @@ assert.match(reader, /BOOKMARK_STORE_NAMESPACE = "native_pdf_reader_bookmark_v2"
 assert.match(reader, /private fun migrateLegacyBookmark\(\)/);
 assert.match(reader, /AnwarEncryptedStore\.write\(this, BOOKMARK_STORE_NAMESPACE, json\)/);
 assert.match(reader, /AnwarEncryptedStore\.read\(this, BOOKMARK_STORE_NAMESPACE\) == json/);
-assert.match(reader, /legacyPreferences\.edit\(\)/,
+const migrationStart = reader.indexOf("private fun migrateLegacyBookmark()");
+const migrationEnd = reader.indexOf("private fun persistCurrentBookmark()", migrationStart);
+const migration = reader.slice(migrationStart, migrationEnd);
+assert.ok(migration.includes("val legacy = legacyPreferences"));
+assert.ok(migration.includes("persistEncryptedBookmark(bookmark)"));
+assert.ok(migration.includes("check(decodeBookmark(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) ?: \"\") == bookmark)"));
+assert.ok(migration.indexOf("check(decodeBookmark") < migration.indexOf("legacy.edit()"),
   "legacy bookmark preferences are removed only after encrypted read-back succeeds");
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_URI)"));
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_NAME)"));
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_PAGE)"));
 
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
