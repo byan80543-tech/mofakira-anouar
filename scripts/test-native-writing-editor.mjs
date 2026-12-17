@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridgeHtml, bridge, home, main, manifest, gradle, workflow, parity
+  bridge, home, main, manifest, gradle, workflow, parity
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -16,7 +16,6 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingToolCatalog.kt"),
-  read("prosody/native-editor-bridge.html"),
   read("prosody/native-editor-bridge.js"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
@@ -108,37 +107,41 @@ assert.match(store, /"foreground", "background", "relative-size"/);
 assert.match(store, /\.put\("value"/);
 assert.match(store, /value\?\.matches/);
 
-// Canonical prosody engine runs only in a restricted, invisible local bridge.
-assert.match(runtime, /WebViewAssetLoader\.Builder\(\)/);
-assert.match(runtime, /WebViewCompat\.addWebMessageListener/);
-assert.match(runtime, /setOf\(SITE_ORIGIN\)/);
-assert.match(runtime, /isMainFrame && sourceOrigin\.toString\(\)/);
-assert.ok(runtime.includes("uri.path == BRIDGE_PATH"));
-assert.ok(runtime.includes("MAX_PENDING_REQUESTS = 1"));
-assert.ok(runtime.includes('Uri.parse(webView.url ?: "").path == BRIDGE_PATH'));
-assert.match(runtime, /allowFileAccess = false/);
-assert.match(runtime, /allowContentAccess = false/);
-assert.match(runtime, /window\.analyzeNativePoem\(\$payload\)/);
-assert.doesNotMatch(runtime, /addJavascriptInterface/);
-assert.doesNotMatch(runtime, /webView\.isDestroyed/);
+// The canonical prosody engine runs in AndroidX's isolated JavaScript engine.
+// The UI and document contain no browser view, page, WebView client or DOM.
+assert.match(runtime, /JavaScriptSandbox\.isSupported\(\)/);
+assert.match(runtime, /createConnectedInstanceAsync/);
+assert.match(runtime, /createIsolate\(\)/);
+assert.match(runtime, /JS_FEATURE_PROMISE_RETURN/);
+assert.match(runtime, /native-prosody-engine\.js/);
+assert.match(runtime, /evaluateJavaScriptAsync/);
+assert.match(runtime, /isolate\.close\(\)/);
+assert.match(runtime, /sandbox\?\.close\(\)/);
+assert.doesNotMatch(runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\.analyzeNativePoem/);
+assert.doesNotMatch(activity, /WebView|android\.webkit|prosodyWebView|AnouarXReaderActivity/);
 
 for (const sharedModule of [
   "analyzeHemistichWithLearning",
   "analyzePoemWithLearning",
   "analyzePoemQafiya"
 ]) {
-  assert.ok(bridge.includes(sharedModule), "native bridge must call canonical module: " + sharedModule);
+  assert.ok(bridge.includes(sharedModule), "native engine must call canonical module: " + sharedModule);
 }
-assert.ok(bridgeHtml.includes("Content-Security-Policy"));
-assert.ok(bridgeHtml.includes('<script type="module" src="./native-editor-bridge.js"></script>'));
-assert.ok(!bridgeHtml.includes('<script type="module">'));
 assert.match(bridge, /parsePoemText/);
 assert.match(bridge, /MAX_VERSES/);
-assert.match(bridge, /window\.analyzeNativePoem/);
-assert.match(bridge, /AnwarProsodyNativeBridge\?\.postMessage/);
+assert.match(bridge, /globalThis\.analyzeNativePoem/);
+assert.match(bridge, /globalThis\.AnwarProsodyNativeBridge/);
+assert.match(bridge, /__ANWAR_NATIVE_RESPONSE/);
 assert.match(bridge, /شطر مفرد/);
 assert.match(bridge, /لا يُحكم على القافية من شطر مفرد/);
-assert.doesNotMatch(bridge, /fetch\s*\(/);
+assert.doesNotMatch(bridge, /window\.|document\.|fetch\s*\(/);
+
+assert.match(gradle, /syncNativeProsodySources/);
+assert.match(gradle, /bundleNativeProsodyEngine/);
+assert.match(gradle, /build-native-prosody-bundle\.mjs/);
+assert.match(gradle, /androidx\.javascriptengine:javascriptengine:1\.1\.1/);
+assert.doesNotMatch(gradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
+assert.doesNotMatch(gradle, /src\/main\/assets\/prosody/);
 
 // The web editor catalog is fully represented in Android by native models and
 // vector paths. UI commands route into Android Views, not the web shell.
@@ -166,8 +169,6 @@ assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
-assert.match(gradle, /syncAnwarWebAssets/);
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
 assert.ok(parity.includes("78 أداة"));
