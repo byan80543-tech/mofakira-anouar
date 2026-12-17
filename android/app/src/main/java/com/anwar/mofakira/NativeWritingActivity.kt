@@ -1530,10 +1530,8 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun updateSelectedTable(action: String, tool: NativeWritingTool) {
         val tableIndex = writingTables.indexOfFirst { it.id == selectedTableId }
-            .takeIf { it >= 0 }
-            ?: writingTables.lastIndex
         if (tableIndex < 0) {
-            showNativeToolInfo(tool, "أدرج جدولاً أو حدد إحدى خلاياه أولاً.")
+            showNativeToolInfo(tool, "حدد إحدى خلايا الجدول أولاً.")
             return
         }
 
