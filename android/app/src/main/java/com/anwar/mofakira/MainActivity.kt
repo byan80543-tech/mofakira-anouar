@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     onOpenPdfLibrary = { open(NativePdfLibraryActivity::class.java) },
                     onOpenAnouarX = { open(AnouarXReaderActivity::class.java) },
                     onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenFullExperience = { open(LegacyWebActivity::class.java) }
                 )
             }
