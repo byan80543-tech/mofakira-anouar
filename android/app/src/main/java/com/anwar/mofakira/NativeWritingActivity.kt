@@ -1237,7 +1237,7 @@ class NativeWritingActivity : ComponentActivity() {
             "remove-empty-lines" -> source.lineSequence().filter { it.isNotBlank() }.joinToString("\n")
             "split-sentences" -> source.replace(Regex("([.!؟?؛…])\\s*"), "$1\n")
             "extract-links" -> Regex(
-                """(?:https?://|www\\.)[^\\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}""",
+                """(?:https?://|www\.)[^\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}""",
                 RegexOption.IGNORE_CASE
             ).findAll(source).map { it.value }.distinct().joinToString("\n")
             "slug" -> source.trim().lowercase(Locale.ROOT)
@@ -1660,7 +1660,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun convertSimpleUnit(source: String): Double? {
-        val match = Regex("""^\\s*(-?\\d+(?:\\.\\d+)?)\\s*(km|m|cm|mm|kg|g|c|f)\\s*$""", RegexOption.IGNORE_CASE)
+        val match = Regex("""^\s*(-?\d+(?:\.\d+)?)\s*(km|m|cm|mm|kg|g|c|f)\s*$""", RegexOption.IGNORE_CASE)
             .matchEntire(source) ?: return null
         val number = match.groupValues[1].toDoubleOrNull() ?: return null
         return when (match.groupValues[2].lowercase(Locale.ROOT)) {
