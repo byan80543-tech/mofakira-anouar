@@ -1012,6 +1012,197 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun showNativeTextTool(tool: NativeWritingTool) {
+        val editable = bodyInput.text ?: return
+        val start = toolSelectionStart.coerceIn(0, editable.length)
+        val end = toolSelectionEnd.coerceIn(start, editable.length)
+        val initial = if (end > start) editable.subSequence(start, end).toString() else editable.toString()
+        val input = EditText(this).apply {
+            setText(initial)
+            minLines = 5
+            maxLines = 9
+            gravity = Gravity.TOP or Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            setTextColor(ink)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = outlinedBackground(Color.WHITE, line, 9)
+        }
+        val output = TextView(this).apply {
+            text = "تظهر المعاينة هنا دون تغيير النص الأصلي."
+            minHeight = dp(90)
+            setTextColor(ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = outlinedBackground(Color.rgb(248, 250, 252), line, 9)
+        }
+        val status = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+        }
+        var resultValue: String? = null
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+        }
+        content.addView(TextView(this).apply {
+            text = "النص المدخل"
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        })
+        content.addView(input, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(115)
+        ))
+        content.addView(TextView(this).apply {
+            text = "المعاينة — لن يتغير الأصل حتى تعتمد النتيجة"
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(0, dp(8), 0, dp(3))
+        })
+        content.addView(output, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { minHeight = dp(100) })
+        content.addView(status)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(tool.title)
+            .setView(content)
+            .setNegativeButton("إغلاق", null)
+            .setNeutralButton("نسخ", null)
+            .setPositiveButton("إدراج النتيجة", null)
+            .create()
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                runCatching { processNativeText(tool.id, s?.toString().orEmpty()) }
+                    .onSuccess {
+                        resultValue = it
+                        output.text = it
+                        status.text = "المعاينة محدثة محلياً."
+                    }
+                    .onFailure {
+                        resultValue = null
+                        output.text = ""
+                        status.text = it.message ?: "تعذّر تنفيذ التحويل."
+                    }
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        runCatching { processNativeText(tool.id, initial) }
+            .onSuccess { resultValue = it; output.text = it }
+            .onFailure { status.text = it.message ?: "تعذّر تنفيذ التحويل." }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val value = resultValue
+                if (!value.isNullOrBlank()) {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(tool.title, value))
+                    status.text = "نُسخت النتيجة."
+                }
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = resultValue
+                if (value.isNullOrBlank()) {
+                    status.text = "لا توجد نتيجة صالحة لإدراجها."
+                } else {
+                    replaceToolSelection(value)
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun processNativeText(id: String, source: String): String {
+        require(source.length <= 100_000) { "تجاوز النص الحد الآمن لهذه الأداة." }
+        return when (id) {
+            "clean-spacing" -> source.replace('\u00A0', ' ')
+                .lineSequence().map { it.replace(Regex("[ \\t]+"), " ").trim() }
+                .joinToString("\n").replace(Regex("\n{3,}"), "\n\n")
+            "punctuation" -> source.replace(Regex("\\.{3,}"), "…")
+                .replace(Regex(",\\s*"), "، ")
+                .replace(Regex(";\\s*"), "؛ ")
+                .replace(Regex("\\?\\s*"), "؟ ")
+                .replace(Regex("[ \\t]+([،؛؟!…])"), "$1")
+            "digits-ar" -> source.map { ch ->
+                if (ch in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[ch - '0'] else ch
+            }.joinToString("")
+            "digits-latin" -> source.map { ch ->
+                when (ch) {
+                    in '٠'..'٩' -> ('0'.code + (ch.code - '٠'.code)).toChar()
+                    in '۰'..'۹' -> ('0'.code + (ch.code - '۰'.code)).toChar()
+                    else -> ch
+                }
+            }.joinToString("")
+            "strip-diacritics" -> source.replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+            "strip-tatweel" -> source.replace("ـ", "")
+            "normalize-alif" -> source.replace(Regex("[أإآٱ]"), "ا")
+            "unique-lines" -> source.lineSequence().distinctBy { it.trim() }.joinToString("\n")
+            "sort-lines" -> source.lines().sortedWith(compareBy { it }).joinToString("\n")
+            "reverse-lines" -> source.lines().reversed().joinToString("\n")
+            "remove-empty-lines" -> source.lineSequence().filter { it.isNotBlank() }.joinToString("\n")
+            "split-sentences" -> source.replace(Regex("([.!؟?؛…])\\s*"), "$1\n")
+            "extract-links" -> Regex(
+                """(?:https?://|www\\.)[^\\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}""",
+                RegexOption.IGNORE_CASE
+            ).findAll(source).map { it.value }.distinct().joinToString("\n")
+            "slug" -> source.trim().lowercase(Locale.ROOT)
+                .replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-')
+            "reverse-text" -> source.reversed()
+            "json-format", "json-minify" -> {
+                val parsed = JSONTokener(source).nextValue()
+                val indent = if (id == "json-format") 2 else 0
+                when (parsed) {
+                    is JSONObject -> parsed.toString(indent)
+                    is JSONArray -> parsed.toString(indent)
+                    else -> parsed.toString()
+                }
+            }
+            "url-encode" -> URLEncoder.encode(source, "UTF-8")
+            "url-decode" -> URLDecoder.decode(source, "UTF-8")
+            "base64-encode" -> Base64.encodeToString(source.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            "base64-decode" -> String(Base64.decode(source.trim(), Base64.DEFAULT), Charsets.UTF_8)
+            "html-escape" -> source.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;")
+            "html-unescape" -> Html.fromHtml(source).toString()
+            "csv-to-json" -> {
+                val rows = source.lines().filter { it.isNotBlank() }.map { it.split(',').map(String::trim) }
+                require(rows.size >= 2) { "أدخل صف عناوين وصف بيانات واحداً على الأقل." }
+                val keys = rows.first()
+                JSONArray().apply {
+                    rows.drop(1).forEach { row ->
+                        put(JSONObject().apply {
+                            keys.forEachIndexed { index, key -> put(key, row.getOrNull(index).orEmpty()) }
+                        })
+                    }
+                }.toString(2)
+            }
+            "json-to-csv" -> {
+                val array = JSONTokener(source).nextValue() as? JSONArray
+                    ?: throw IllegalArgumentException("يجب إدخال مصفوفة كائنات JSON.")
+                val objects = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                val keys = objects.flatMap { it.keys().asSequence().toList() }.distinct()
+                (listOf(keys.joinToString(",")) + objects.map { obj ->
+                    keys.joinToString(",") { key ->
+                        "\"" + obj.optString(key).replace("\"", "\"\"") + "\""
+                    }
+                }).joinToString("\n")
+            }
+            else -> throw IllegalArgumentException("لم تُنقل هذه المعالجة بعد إلى محرك Android.")
+        }
+    }
+
+    private fun replaceToolSelection(value: String) {
+        val editable = bodyInput.text ?: return
+        val start = toolSelectionStart.coerceIn(0, editable.length)
+        val end = toolSelectionEnd.coerceIn(start, editable.length)
+        editable.replace(start, end, value)
+        bodyInput.setSelection((start + value.length).coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        markChanged()
+    }
+
     private fun showToolCenter() {
         toolSelectionStart = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
         toolSelectionEnd = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(bodyInput.length())
