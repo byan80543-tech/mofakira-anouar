@@ -168,6 +168,7 @@ class NativeSecurityRuntimeInstrumentedTest {
         val pageReady = CountDownLatch(1)
         val domChecked = CountDownLatch(1)
         val domResult = AtomicReference<String?>()
+        val loadDiagnostics = AtomicReference("لم تبدأ الصفحة بعد")
 
         try {
             scenario.onActivity { activity ->
@@ -178,9 +179,18 @@ class NativeSecurityRuntimeInstrumentedTest {
                 }
             }
 
+            val didLoad = pageReady.await(30, TimeUnit.SECONDS)
+            if (!didLoad) {
+                scenario.onActivity { activity ->
+                    loadDiagnostics.set(
+                        "url=${activity.lastFinishedUrl}; error=${activity.lastMainFrameError}; " +
+                            "current=${activity.clockWebView.url}"
+                    )
+                }
+            }
             assertTrue(
-                "The packaged prosody clock page did not finish loading.",
-                pageReady.await(30, TimeUnit.SECONDS)
+                "The packaged prosody clock page did not finish loading. ${loadDiagnostics.get()}",
+                didLoad
             )
 
             scenario.onActivity { activity ->
