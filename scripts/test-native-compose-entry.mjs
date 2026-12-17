@@ -23,7 +23,7 @@ assert.match(appGradle, /buildConfig\s*=\s*true/);
 assert.match(appGradle, /buildConfig = true/);
 assert.match(appGradle, /compose-bom:2026\.06\.01/);
 assert.match(appGradle, /activity-compose:1\.13\.0/);
-assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v1"/);
+assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2"/);
 
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
 assert.match(mainActivity, /if\s*\(!BuildConfig\.DEBUG\)/);
