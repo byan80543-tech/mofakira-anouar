@@ -881,20 +881,179 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun showToolCenter() {
+        toolSelectionStart = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        toolSelectionEnd = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(bodyInput.length())
+
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+        }
+        val search = EditText(this).apply {
+            hint = "ابحث عن أداة بالاسم أو الوظيفة…"
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setPadding(dp(11), dp(9), dp(11), dp(9))
+            background = outlinedBackground(Color.WHITE, line, 10)
+        }
+        shell.addView(search, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+        ))
+
+        val categoryNames = listOf(NativeWritingToolCategory("all", "كل الأدوات")) +
+            NativeWritingToolCatalog.categories.filter { it.id != "all" }
+        val categorySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@NativeWritingActivity,
+                android.R.layout.simple_spinner_item,
+                categoryNames.map { it.title }
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        }
+        shell.addView(categorySpinner, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(5) })
+
+        val count = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setPadding(dp(3), dp(4), dp(3), dp(4))
+        }
+        shell.addView(count)
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(list)
+        }
+        shell.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(390)
+        ))
+
+        var dialog: AlertDialog? = null
+        fun render() {
+            list.removeAllViews()
+            val selectedCategory = categoryNames.getOrNull(categorySpinner.selectedItemPosition)?.id ?: "all"
+            val term = search.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val matching = NativeWritingToolCatalog.tools.filter { tool ->
+                (selectedCategory == "all" || tool.category == selectedCategory) &&
+                    (term.isBlank() ||
+                        (tool.title + " " + tool.description).lowercase(Locale.ROOT).contains(term))
+            }
+            count.text = "يعرض " + matching.size + " من " + NativeWritingToolCatalog.tools.size + " أداة"
+            matching.forEach { tool ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    background = ripple(Color.rgb(241, 244, 247), 9)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = tool.title + ". " + tool.description
+                }
+                row.addView(
+                    NativeEditorGlyphView(this, tool.icon, Color.rgb(47, 76, 110)),
+                    LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
+                )
+                val copy = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                }
+                copy.addView(TextView(this).apply {
+                    text = tool.title
+                    setTextColor(ink)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                })
+                copy.addView(TextView(this).apply {
+                    text = tool.description
+                    setTextColor(muted)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                })
+                row.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.setOnClickListener {
+                    dialog?.dismiss()
+                    runNativeTool(tool)
+                }
+                list.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(4) })
+            }
+            if (matching.isEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "لا توجد أدوات مطابقة لهذا البحث."
+                    setTextColor(muted)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(10), dp(20), dp(10), dp(20))
+                })
+            }
+        }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        categorySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) = render()
+        }
+        dialog = AlertDialog.Builder(this)
+            .setTitle("مركز أدوات أنوار")
+            .setView(shell)
+            .setNegativeButton("إغلاق", null)
+            .create()
+        render()
+        dialog?.show()
+        dialog?.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.96f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun runNativeTool(tool: NativeWritingTool) {
+        val editable = bodyInput.text
+        toolSelectionStart = toolSelectionStart.coerceIn(0, editable.length)
+        toolSelectionEnd = toolSelectionEnd.coerceIn(toolSelectionStart, editable.length)
+        bodyInput.requestFocus()
+        bodyInput.setSelection(toolSelectionStart, toolSelectionEnd)
+        when (tool.mode) {
+            "insert" -> insertNativeTemplate(tool.id)
+            "command" -> runNativeCommand(tool)
+            "text" -> showNativeTextTool(tool)
+            "page" -> if (tool.id == "prosody-meter") analyzeText() else showNativeToolInfo(tool)
+            "custom" -> runNativeCustomTool(tool)
+            else -> showNativeToolInfo(tool)
+        }
+    }
+
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("نوع العمل", "نسخ النص", "تحديد كل النص", "إخفاء نتيجة الفحص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "إخفاء نتيجة الفحص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
                 when (which) {
-                    0 -> showWorkTypeMenu()
-                    1 -> copyText()
-                    2 -> {
+                    0 -> showToolCenter()
+                    1 -> showWorkTypeMenu()
+                    2 -> copyText()
+                    3 -> {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    3 -> analysisPanel.visibility = View.GONE
-                    4 -> saveDraft(showConfirmation = true)
-                    5 -> requestExit()
+                    4 -> analysisPanel.visibility = View.GONE
+                    5 -> saveDraft(showConfirmation = true)
+                    6 -> requestExit()
                 }
             }
             .show()
