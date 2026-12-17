@@ -262,12 +262,12 @@ class NativeWritingActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             foreground = ripple(Color.rgb(120, 91, 38))
-            setOnClickListener {
-                startActivity(Intent(this@NativeWritingActivity, NativeProsodyClockActivity::class.java))
-            }
+            setOnClickListener { analyzeText() }
         }
-        learn.addView(NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
-            LinearLayout.LayoutParams(dp(22), dp(22)))
+        learn.addView(
+            NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
         learn.addView(TextView(this).apply {
             text = "تعلم العروض"
             setTextColor(Color.rgb(112, 83, 30))
@@ -275,7 +275,8 @@ class NativeWritingActivity : ComponentActivity() {
             typeface = Typeface.create("serif", Typeface.BOLD)
             setPadding(dp(5), 0, 0, 0)
         })
-        toolbar.addView(learn, LinearLayout.LayoutParams(
+        learnButton = learn
+        toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)
         ).apply { marginEnd = dp(6) })
 
@@ -283,12 +284,6 @@ class NativeWritingActivity : ComponentActivity() {
             saveDraft(showConfirmation = true)
         }
         toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginEnd = dp(5)
-        })
-        analyzeButton = iconButton("analyze", "فحص الوزن والقافية", 42) {
-            analyzeText()
-        }
-        toolbar.addView(analyzeButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(5)
         })
         toolbar.addView(iconButton("more", "أدوات إضافية", 42) {
@@ -415,6 +410,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun scheduleAutoSave() {
         mainHandler.removeCallbacks(autoSaveRunnable)
         mainHandler.postDelayed(autoSaveRunnable, 750L)
+        updateProsodyAvailability()
     }
 
     private fun setStatus(message: String) {
@@ -568,41 +564,101 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun updateProsodyAvailability() {
+        if (!::learnButton.isInitialized || !::bodyInput.isInitialized) return
+        val context = NativeWritingClassifier.resolve(
+            bodyInput.text?.toString().orEmpty(),
+            workType
+        )
+        val enabled = storageAvailable && !loading && !saving && !analyzing &&
+            context.canAnalyzeProsody
+        learnButton.isEnabled = enabled
+        learnButton.alpha = if (enabled) 1f else 0.42f
+        learnButton.contentDescription = if (enabled) {
+            "تحليل القصيدة في مكان الكتابة"
+        } else {
+            context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
+        }
+        if (!context.canAnalyzeProsody && ::analysisPanel.isInitialized) {
+            analysisPanel.visibility = View.GONE
+        }
+    }
+
+    private fun showWorkTypeMenu() {
+        val labels = arrayOf("تلقائي — تتعرف المفكرة إلى نوع الكتابة", "قصيدة", "نص", "فكرة")
+        val values = arrayOf("auto", "poem", "text", "idea")
+        AlertDialog.Builder(this)
+            .setTitle("نوع العمل")
+            .setSingleChoiceItems(labels, values.indexOf(workType).coerceAtLeast(0)) { dialog, which ->
+                workType = values[which]
+                analysisPanel.visibility = View.GONE
+                updateProsodyAvailability()
+                dialog.dismiss()
+                markChanged()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun renderAnalysisResult(result: NativeProsodyResult) {
+        analysisPanel.visibility = View.VISIBLE
+        analysisHeading.text = if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار"
+        analysisDetails.text = if (!result.success) {
+            result.error ?: "تعذّر إكمال التحليل."
+        } else {
+            buildString {
+                append("البحر: ")
+                append(result.meterName.ifBlank { "غير محسوم" })
+                append("\n")
+                append(result.meterMessage)
+                append("\n\nالروي: ")
+                append(result.rawiLetter ?: "غير محسوم من النص الحالي")
+                append("\n")
+                append(result.qafiyaMessage)
+                if (result.verseCount > 0 && !result.isSingleHemistich) {
+                    append("\n\nالأبيات المتوافقة: ")
+                    append(result.compatibleVerses)
+                    append(" من ")
+                    append(result.verseCount)
+                }
+            }
+        }
+        editorScroll.post {
+            if (!isFinishing && !isDestroyed) {
+                val bottom = analysisPanel.bottom + dp(18)
+                editorScroll.smoothScrollTo(0, (bottom - editorScroll.height).coerceAtLeast(0))
+            }
+        }
+    }
+
     private fun analyzeText() {
         if (loading || analyzing) return
         val text = bodyInput.text?.toString().orEmpty()
         if (text.isBlank()) {
-            Toast.makeText(this, "اكتب نصاً أو بيتاً قبل الفحص.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "اكتب بيتاً أو قصيدة قبل الفحص.", Toast.LENGTH_SHORT).show()
             bodyInput.requestFocus()
             return
         }
+        val context = NativeWritingClassifier.resolve(text, workType)
+        if (!context.canAnalyzeProsody) {
+            setStatus(context.explanation)
+            updateProsodyAvailability()
+            return
+        }
+
         analyzing = true
-        analyzeButton.isEnabled = false
-        setStatus("يجري تحليل النص بمحرك ميزان أنوار…")
+        learnButton.isEnabled = false
+        learnButton.alpha = 0.55f
+        analysisPanel.visibility = View.VISIBLE
+        analysisHeading.text = "يجري تحليل القصيدة…"
+        analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
+        setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
         prosodyRuntime.analyze(text) { result ->
             if (isFinishing || isDestroyed) return@analyze
             analyzing = false
-            analyzeButton.isEnabled = true
-            if (result.success) {
-                val rhyme = "الروي: " + (result.rawiLetter ?: "غير محسوم") +
-                    "\n\n" + result.qafiyaMessage
-                AlertDialog.Builder(this)
-                    .setTitle(if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار")
-                    .setMessage(
-                        "البحر: " + result.meterName.ifBlank { "غير محسوم" } +
-                            "\n\n" + result.meterMessage + "\n\n" + rhyme
-                    )
-                    .setPositiveButton("العودة إلى الكتابة", null)
-                    .setNeutralButton("ساعة العروض") { _, _ ->
-                        startActivity(Intent(this, NativeProsodyClockActivity::class.java))
-                    }
-                    .show()
-                setStatus("اكتمل الفحص؛ بقيت صفحة الكتابة كما هي.")
-            } else {
-                val message = result.error ?: "تعذّر إكمال التحليل."
-                setStatus(message)
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            }
+            renderAnalysisResult(result)
+            updateProsodyAvailability()
+            setStatus(if (result.success) "اكتمل التحليل داخل صفحة الكتابة." else "تعذّر إكمال التحليل.")
             hideStatusAfterDelay()
         }
     }
@@ -807,16 +863,17 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("نسخ النص", "تحديد كل النص", "فحص الوزن والقافية", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("نوع العمل", "نسخ النص", "تحديد كل النص", "إخفاء نتيجة الفحص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
                 when (which) {
-                    0 -> copyText()
-                    1 -> {
+                    0 -> showWorkTypeMenu()
+                    1 -> copyText()
+                    2 -> {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    2 -> analyzeText()
-                    3 -> saveDraft(showConfirmation = true)
-                    4 -> requestExit()
+                    3 -> analysisPanel.visibility = View.GONE
+                    4 -> saveDraft(showConfirmation = true)
+                    5 -> requestExit()
                 }
             }
             .show()
