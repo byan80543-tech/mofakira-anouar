@@ -116,7 +116,7 @@ class NativeWritingActivity : ComponentActivity() {
                         textState.value = it.take(NativeWritingStore.MAX_TEXT_CHARS)
                         markChanged()
                     },
-                    onSave = ::saveDraft,
+                    onSave = { saveDraft() },
                     onAnalyze = ::analyzeText,
                     onBack = ::requestExit
                 )
