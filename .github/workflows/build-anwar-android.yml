@@ -20,6 +20,7 @@ on:
       - "prayer-times.js"
       - "official-adhkar.js"
       - "scripts/generate-native-adhkar-catalog.mjs"
+      - "scripts/generate-native-prosody-clock.mjs"
       - "scripts/test-native-tasbih.mjs"
       - "scripts/test-native-notebook.mjs"
       - "scripts/test-native-writing-editor.mjs"
