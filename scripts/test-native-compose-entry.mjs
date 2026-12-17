@@ -64,6 +64,7 @@ assert.ok(
   home.indexOf('text = "مفكرة أنوار"') < home.indexOf('title = "الدفتر المحلي المستقل"'),
   "the canonical full editor is the primary entry and the separate local notebook is secondary"
 );
+assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
 assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
 assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
