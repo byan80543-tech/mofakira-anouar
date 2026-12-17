@@ -165,7 +165,7 @@ assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
 
-assert.match(gradle, /versionCode = 23/);
+assert.match(gradle, /versionCode = 24/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
 
 assert.ok(oldController.includes("preferences.set('tasbih'"),
