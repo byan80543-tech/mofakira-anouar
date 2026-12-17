@@ -40,16 +40,25 @@
     import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1";
 
     const clockRoot = document.querySelector("#prosody-clock-game");
-    const unmountClock = mountProsodyClock(clockRoot);
+    let unmountClock = mountProsodyClock(clockRoot);
 
     if (!unmountClock) {
       const message = document.createElement("p");
       message.setAttribute("role", "alert");
       message.textContent = "تعذر تشغيل الساعة العروضية؛ أعد فتح الصفحة للمحاولة.";
       clockRoot.replaceChildren(message);
-    } else {
-      window.addEventListener("pagehide", () => unmountClock(), { once: true });
     }
+
+    window.addEventListener("pagehide", () => {
+      unmountClock?.();
+      unmountClock = null;
+    });
+
+    window.addEventListener("pageshow", () => {
+      if (clockRoot.dataset.mounted !== "true") {
+        unmountClock = mountProsodyClock(clockRoot);
+      }
+    });
   </script>
 </body>
 </html>
