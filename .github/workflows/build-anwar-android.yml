@@ -118,8 +118,12 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
-      - name: Validate native prosody clock navigation and local asset origin
-        run: node scripts/test-native-prosody-clock-navigation.mjs
+      - name: Validate native Compose launcher and production navigation
+        run: node scripts/test-native-compose-entry.mjs
+      - name: Verify native clock data matches all sixteen canonical meters
+        run: node --test scripts/test-native-prosody-clock-catalog.mjs
+      - name: Validate Compose clock rendering and strict separation from the web page
+        run: node --test scripts/test-native-prosody-clock-navigation.mjs
       - name: Validate portable notebook archive cryptography and PWA compatibility
         run: node scripts/test-native-notebook-archive.mjs
       - name: Validate two native gateways and icon destinations
