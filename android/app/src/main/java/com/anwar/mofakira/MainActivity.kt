@@ -9,9 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 
 /**
- * The installed Android app opens its native Compose home on every build.
- * The established full experience remains an explicit separate destination,
- * while writing, the prosody clock and native services use Android screens.
+ * The installed Android app opens one native home. Writing and app services
+ * stay on Android screens; the former in-app PWA home is retired.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
