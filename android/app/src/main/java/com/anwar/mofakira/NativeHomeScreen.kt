@@ -67,6 +67,7 @@ fun NativeHomeScreen(
     onOpenRadio: () -> Unit,
     onOpenLessons: () -> Unit,
     onOpenUpdates: () -> Unit,
+    showUpdateOption: Boolean,
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
@@ -99,6 +100,7 @@ fun NativeHomeScreen(
                 onOpenQuran = onOpenAudio,
                 onOpenLessons = onOpenLessons,
                 onOpenUpdates = onOpenUpdates,
+                showUpdateOption = showUpdateOption,
                 onOpenPrayer = onOpenPrayer,
                 onOpenTasbih = onOpenTasbih,
                 onOpenAdhkar = onOpenAdhkar,
@@ -212,6 +214,7 @@ private fun NativeMemoTopBar(
     onOpenQuran: () -> Unit,
     onOpenLessons: () -> Unit,
     onOpenUpdates: () -> Unit,
+    showUpdateOption: Boolean,
     onOpenPrayer: () -> Unit,
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
@@ -265,7 +268,9 @@ private fun NativeMemoTopBar(
                             HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
                             HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
                             HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
-                            HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
+                            if (showUpdateOption) {
+                                HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
+                            }
                             HomeServiceItem("مواقيت الصلاة والأذان") { onDismissServices(); onOpenPrayer() }
                             HomeServiceItem("السبحة") { onDismissServices(); onOpenTasbih() }
                             HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
