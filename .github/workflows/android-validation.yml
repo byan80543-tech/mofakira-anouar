@@ -17,6 +17,7 @@ on:
       - "assets/**"
       - "vendor/**"
       - "prosody/**"
+      - "scripts/test-native-compose-entry.mjs"
       - "scripts/test-native-tasbih.mjs"
       - "scripts/test-android-private-storage.mjs"
       - "scripts/test-android-notebook-auth-bound-key.mjs"
@@ -63,6 +64,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      - name: Verify the native Compose preview entry and preserved full experience
+        run: node scripts/test-native-compose-entry.mjs
       - name: Test the native tasbih screen, catalog and preserved features
         run: node scripts/test-native-tasbih.mjs
       - name: Verify encrypted Android private storage and device re-authentication
