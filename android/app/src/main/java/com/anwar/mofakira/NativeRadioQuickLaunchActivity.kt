@@ -19,7 +19,7 @@ import java.util.concurrent.Executor
  * the radio continues in NativeMediaService without opening a radio screen.
  */
 class NativeRadioQuickLaunchActivity : Activity() {
-    private val directExecutor = Executor { it.run() }
+    private val mainExecutor = Executor { command -> runOnUiThread(command) }
     private var controller: MediaController? = null
     private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
 
@@ -63,7 +63,7 @@ class NativeRadioQuickLaunchActivity : Activity() {
                 ).show()
                 finish()
             }
-        }, directExecutor)
+        }, mainExecutor)
     }
 
     override fun onDestroy() {
