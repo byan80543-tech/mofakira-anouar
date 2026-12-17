@@ -164,8 +164,8 @@ class NativeWritingActivity : ComponentActivity() {
             setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -185,8 +185,8 @@ class NativeWritingActivity : ComponentActivity() {
             setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
             typeface = Typeface.create(fontFamily, Typeface.NORMAL)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or
@@ -993,9 +993,9 @@ class NativeWritingActivity : ComponentActivity() {
             .setTitle("الفقرة وأدوات النص")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> bodyInput.gravity = Gravity.TOP or Gravity.END
-                    1 -> bodyInput.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                    2 -> bodyInput.gravity = Gravity.TOP or Gravity.START
+                    0 -> setParagraphGravity(Gravity.START)
+                    1 -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
+                    2 -> setParagraphGravity(Gravity.END)
                     3 -> copyText()
                     4 -> {
                         bodyInput.requestFocus()
