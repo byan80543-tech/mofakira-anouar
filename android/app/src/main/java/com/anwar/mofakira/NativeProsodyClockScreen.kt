@@ -1,1007 +1,868 @@
 package com.anwar.mofakira
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.app.AlertDialog
 import android.content.Context
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import android.content.res.Configuration
+import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.round
 import kotlin.math.sin
 
-private object NativeClockColors {
-    val background = Color(0xFF0B1110)
-    val low = Color(0xFF101816)
-    val panel = Color(0xFF17221F)
-    val panelRaised = Color(0xFF1D2B27)
-    val line = Color(0xFF344A43)
-    val ink = Color(0xFFEEF6F2)
-    val muted = Color(0xFFA5B8B0)
-    val teal = Color(0xFF4ADE80)
-    val tealLight = Color(0xFFBBF7D0)
-    val gold = Color(0xFFFBBF24)
-    val goldLight = Color(0xFFFFE9A6)
-    val darkGold = Color(0xFF704D1E)
+internal data class NativeProsodyClockUiState(
+    val meter: NativeClockMeter,
+    val foot: NativeClockFoot,
+    val tick: NativeClockTick,
+    val activeSlot: Int,
+    val motionStep: Int,
+    val currentIndex: Int,
+    val totalSteps: Int,
+    val completedCycles: Int,
+    val wantsToRun: Boolean,
+    val autoJumpMeters: Boolean,
+    val stepPauseMs: Int,
+    val explanation: String
+)
+
+internal interface NativeProsodyClockActions {
+    fun onBack()
+    fun onSelectMeter(key: String)
+    fun onSelectStation(station: Int)
+    fun onNext()
+    fun onPrevious()
+    fun onPlayPause()
+    fun onReset()
+    fun onToggleAutoJump()
+    fun onSelectPause(milliseconds: Int)
 }
 
-@Composable
-internal fun NativeProsodyClockScreen(
-    isHostActive: Boolean,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val catalog = remember { runCatching { NativeProsodyClockCatalog.load(context) }.getOrNull() }
-    BackHandler(onBack = onBack)
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        if (catalog == null) {
-            Scaffold(containerColor = NativeClockColors.background) { padding ->
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text("ساعة العقارب العروضية", color = NativeClockColors.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "تعذر قراءة سجل الساعة المضمّن في التطبيق. أعد تثبيت النسخة بعد اكتمال بنائها.",
-                        color = NativeClockColors.muted
-                    )
-                    ClockControlButton("رجوع", onClick = onBack, primary = true)
-                }
-            }
-        } else {
-            NativeProsodyClockContent(catalog = catalog, context = context, isHostActive = isHostActive, onBack = onBack)
-        }
-    }
-}
-
-@Composable
-private fun NativeProsodyClockContent(
-    catalog: NativeProsodyClockCatalog,
+/**
+ * Compact Android-native instrument.
+ * The UI is made from platform Views. The dial is one custom Canvas view:
+ * its hand, selected station and centre reading share one animation timeline.
+ */
+internal class NativeProsodyClockUi(
     context: Context,
-    isHostActive: Boolean,
-    onBack: () -> Unit
-) {
-    val preferences = remember(context) {
-        context.getSharedPreferences("anwar_prosody_clock_preferences_v3", Context.MODE_PRIVATE)
-    }
-    val initialState = remember(catalog, preferences) {
-        val firstMeter = catalog.meters.first()
-        val savedKey = preferences.getString("meterKey", firstMeter.key) ?: firstMeter.key
-        val range = catalog.ranges[savedKey] ?: catalog.ranges.getValue(firstMeter.key)
-        val savedOffset = preferences.getInt("stepOffset", 0).coerceIn(0, range.end - range.start)
-        Triple(
-            range.start + savedOffset,
-            preferences.getInt("completedCycles", 0).coerceAtLeast(0),
-            preferences.getInt("stepPauseMs", catalog.intervalMs.toInt()).takeIf { it in VALID_PAUSES } ?: catalog.intervalMs.toInt()
-        )
-    }
+    private val catalog: NativeProsodyClockCatalog,
+    private val actions: NativeProsodyClockActions
+) : FrameLayout(context) {
 
-    var currentIndex by remember(catalog) { mutableStateOf(initialState.first) }
-    var motionStep by remember(catalog) { mutableStateOf(0) }
-    var completedCycles by remember(catalog) { mutableStateOf(initialState.second) }
-    var stepPauseMs by remember(catalog) { mutableStateOf(initialState.third) }
-    var autoJumpMeters by remember(catalog) { mutableStateOf(preferences.getBoolean("autoJumpMeters", true)) }
-    var wantsToRun by remember(catalog) { mutableStateOf(true) }
-    var toastMessage by remember { mutableStateOf("") }
-    var pulseKey by remember { mutableStateOf(0) }
-    var pulse by remember { mutableStateOf(false) }
-
-    val currentTick = catalog.tick(currentIndex)
-    val currentMeter = catalog.meters[currentTick.meterIndex]
-    val currentFoot = currentMeter.feet[currentTick.footIndex]
-    val activeSlot = NativeClockMotion.stationForStep(motionStep, catalog.stationCount)
-    val visibleStations = remember(currentIndex, motionStep, autoJumpMeters) {
-        catalog.window(currentIndex, activeSlot, autoJumpMeters)
-    }
-    val handRotation by animateFloatAsState(
-        // Keep an unwrapped angle. Modulo here makes 330° -> 0° animate
-        // backwards through almost a full revolution at the station boundary.
-        targetValue = NativeClockMotion.angleForStep(motionStep),
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-        label = "native-clock-hand"
-    )
-    val specimenScale by animateFloatAsState(
-        targetValue = if (pulse) 1.025f else 1f,
-        animationSpec = tween(durationMillis = if (pulse) 100 else 180, easing = FastOutSlowInEasing),
-        label = "native-clock-specimen"
+    internal val dialView = NativeProsodyDialView(
+        context = context,
+        onStationSelected = actions::onSelectStation,
+        onAdvance = actions::onNext
     )
 
-    fun persist() {
-        val tick = catalog.tick(currentIndex)
-        val range = catalog.ranges.getValue(tick.meterKey)
-        preferences.edit()
-            .putString("meterKey", tick.meterKey)
-            .putInt("stepOffset", currentIndex - range.start)
-            .putInt("completedCycles", completedCycles)
-            .putInt("stepPauseMs", stepPauseMs)
-            .putBoolean("autoJumpMeters", autoJumpMeters)
-            .apply()
+    private val meterButton = makePill("اختر البحر", 15f)
+    private val cyclesLabel = makeText("الدورات ٠", 10f, MUTED, bold = true)
+    private val footName = makeText("", 19f, INK, bold = true, serif = true)
+    private val footPosition = makeText("", 10f, MUTED, bold = true)
+    private val explanation = makeText("", 10f, MUTED)
+    private val tokenRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+    }
+    private val tokenScroll = HorizontalScrollView(context).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        addView(tokenRow, HorizontalScrollView.LayoutParams(
+            LayoutParams.WRAP_CONTENT,
+            LayoutParams.MATCH_PARENT
+        ))
     }
 
-    fun pulseSpecimen() {
-        pulseKey += 1
+    private val previousButton = makeAction("السابق", SECONDARY, 11f) { actions.onPrevious() }
+    private val nextButton = makeAction("الخطوة التالية", PRIMARY, 11f) { actions.onNext() }
+    private val playButton = makeAction("إيقاف مؤقت", ACCENT, 11f) { actions.onPlayPause() }
+    private val speedButton = makeAction("السرعة ٢ ث", SECONDARY, 10f) { showPauseOptions() }
+    private val autoButton = makeAction("تنقّل تلقائي", SECONDARY, 10f) { actions.onToggleAutoJump() }
+    private val guideButton = makeAction("الدليل", SECONDARY, 10f) { showGuide() }
+    private val resetButton = makeAction("إعادة", SECONDARY, 10f) { actions.onReset() }
+
+    private var displayedState: NativeProsodyClockUiState? = null
+    private val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    init {
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        setBackgroundColor(PAPER)
+        if (landscape) buildLandscape() else buildPortrait()
+        meterButton.setOnClickListener { showMeters() }
     }
 
-    fun flashJump(meterName: String) {
-        toastMessage = "انتقال فجائي إلى: بحر " + meterName
+    fun render(state: NativeProsodyClockUiState, animate: Boolean) {
+        cyclesLabel.text = "الدورات " + arabicNumber(state.completedCycles)
+        playButton.text = if (state.wantsToRun) "إيقاف مؤقت" else "استئناف"
+        autoButton.text = if (state.autoJumpMeters) "تلقائي ✓" else "تثبيت البحر"
+        speedButton.text = "كل " + pauseLabel(state.stepPauseMs)
+
+        dialView.setReading(state.tick, state.motionStep, animate) {
+            applyReading(state)
+        }
+        if (!animate) applyReading(state)
     }
 
-    fun alignHandToTop() {
-        motionStep = NativeClockMotion.alignToStation(motionStep, 0, catalog.stationCount)
+    private fun applyReading(state: NativeProsodyClockUiState) {
+        displayedState = state
+        meterButton.text = "بحر " + state.meter.name + "   ▾"
+        footName.text = state.foot.vocalized
+        footPosition.text =
+            "الحرف " + arabicNumber(state.tick.letterIndex + 1) + " من " +
+                arabicNumber(state.tick.footLetterCount) + "   •   التفعيلة " +
+                arabicNumber(state.tick.footIndex + 1) + " من " + arabicNumber(state.meter.feet.size)
+        explanation.text = state.explanation
+        renderFootTokens(state.foot, state.tick.letterIndex)
     }
 
-    fun advanceStep() {
-        val tick = catalog.tick(currentIndex)
-        val range = catalog.ranges.getValue(tick.meterKey)
-        if (currentIndex >= range.end) {
-            completedCycles += 1
-            if (autoJumpMeters) {
-                val nextMeter = catalog.meters[(tick.meterIndex + 1) % catalog.meters.size]
-                currentIndex = catalog.ranges.getValue(nextMeter.key).start
-                flashJump(nextMeter.name)
-            } else {
-                currentIndex = range.start
+    private fun renderFootTokens(foot: NativeClockFoot, activeLetter: Int) {
+        tokenRow.removeAllViews()
+        foot.letters.forEachIndexed { index, letter ->
+            val symbol = if (foot.pattern[index] == '1') "/" else "0"
+            val active = index == activeLetter
+            val token = TextView(context).apply {
+                text = letter + "\n" + symbol
+                gravity = Gravity.CENTER
+                textDirection = View.TEXT_DIRECTION_RTL
+                textSize = 12f
+                typeface = Typeface.create("serif", Typeface.BOLD)
+                setTextColor(
+                    if (active) INK
+                    else if (symbol == "/") GOLD_DARK else GREEN
+                )
+                background = rounded(
+                    if (active) GOLD_SOFT else Color.WHITE,
+                    if (active) GOLD else BORDER,
+                    11f
+                )
+                setPadding(dp(8), dp(2), dp(8), dp(2))
+                minWidth = dp(38)
             }
-        } else {
-            currentIndex += 1
+            tokenRow.addView(token, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(if (landscape) 34 else 40)
+            ).apply {
+                marginStart = dp(4)
+                marginEnd = dp(2)
+            })
         }
-        motionStep += 1
-        persist()
-        pulseSpecimen()
+        tokenScroll.post { tokenScroll.fullScroll(View.FOCUS_RIGHT) }
     }
 
-    fun stepBackward() {
-        val tick = catalog.tick(currentIndex)
-        val range = catalog.ranges.getValue(tick.meterKey)
-        if (currentIndex <= range.start) {
-            if (autoJumpMeters) {
-                val previousMeter = catalog.meters[(tick.meterIndex - 1 + catalog.meters.size) % catalog.meters.size]
-                currentIndex = catalog.ranges.getValue(previousMeter.key).end
-            } else {
-                currentIndex = range.end
-            }
-        } else {
-            currentIndex -= 1
+    private fun buildPortrait() {
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(12), dp(6), dp(12), dp(8))
         }
-        motionStep -= 1
-        persist()
-        pulseSpecimen()
+        addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+
+        column.addView(buildHeader(false), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+        ))
+        column.addView(meterButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+        ).apply { topMargin = dp(5) })
+        column.addView(dialView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply {
+            topMargin = dp(2)
+            bottomMargin = dp(1)
+        })
+        column.addView(buildReadingPanel(false), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(3) })
+        column.addView(buildControls(false), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+        ).apply { topMargin = dp(5) })
+        column.addView(buildSettings(false), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(38)
+        ).apply { topMargin = dp(4) })
     }
 
-    fun jumpToNextMeter() {
-        val nextMeter = catalog.meters[(currentTick.meterIndex + 1) % catalog.meters.size]
-        currentIndex = catalog.ranges.getValue(nextMeter.key).start
-        alignHandToTop()
-        persist()
-        flashJump(nextMeter.name)
-        pulseSpecimen()
-    }
-
-    fun changeMeter(meterKey: String) {
-        val range = catalog.ranges[meterKey] ?: return
-        currentIndex = range.start
-        alignHandToTop()
-        persist()
-        flashJump(catalog.meters[range.meterIndex].name)
-        pulseSpecimen()
-    }
-
-    fun selectStation(stationIndex: Int) {
-        if (stationIndex !in 0 until catalog.stationCount) return
-        val offset = NativeClockMotion.shortestDelta(activeSlot, stationIndex, catalog.stationCount)
-        val range = catalog.ranges.getValue(currentTick.meterKey)
-        val rangeLength = range.end - range.start + 1
-        currentIndex = if (autoJumpMeters) {
-            catalog.normalize(currentIndex + offset)
-        } else {
-            range.start + (((currentIndex - range.start + offset) % rangeLength) + rangeLength) % rangeLength
+    private fun buildLandscape() {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(5), dp(6), dp(5))
         }
-        motionStep += offset
-        persist()
-        pulseSpecimen()
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        row.addView(dialView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.04f))
+
+        val controls = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(5), 0, dp(5), 0)
+        }
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(controls, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        row.addView(scroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.96f))
+
+        controls.addView(buildHeader(true), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(28)
+        ))
+        controls.addView(meterButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(32)
+        ).apply { topMargin = dp(3) })
+        controls.addView(buildReadingPanel(true), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(4) })
+        controls.addView(buildControls(true), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(36)
+        ).apply { topMargin = dp(4) })
+        controls.addView(buildSettings(true), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(30)
+        ).apply { topMargin = dp(4) })
     }
 
-    fun resetClock() {
-        currentIndex = catalog.ranges.getValue(catalog.meters.first().key).start
-        alignHandToTop()
-        persist()
-        pulseSpecimen()
+    private fun buildHeader(compact: Boolean): View {
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val titles = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titles.addView(makeText("ساعة العَروض", if (compact) 15f else 19f, INK, bold = true))
+        if (!compact) titles.addView(makeText("مفكرة أنوار", 10f, MUTED, bold = true))
+        header.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        header.addView(makeAction("رجوع", SECONDARY, if (compact) 9f else 10f) {
+            actions.onBack()
+        }.apply {
+            minWidth = dp(if (compact) 42 else 58)
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            if (compact) dp(26) else dp(34)
+        ))
+        return header
     }
 
-    LaunchedEffect(currentIndex, wantsToRun, isHostActive, stepPauseMs, autoJumpMeters) {
-        if (wantsToRun && isHostActive) {
-            delay(stepPauseMs.toLong())
-            advanceStep()
-        }
-    }
-    LaunchedEffect(pulseKey) {
-        if (pulseKey > 0) {
-            pulse = true
-            delay(200)
-            pulse = false
-        }
-    }
-    LaunchedEffect(toastMessage) {
-        if (toastMessage.isNotBlank()) {
-            delay(2100)
-            toastMessage = ""
-        }
-    }
-
-    Scaffold(containerColor = NativeClockColors.background) { contentPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .padding(contentPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ClockHeader(
-                completedCycles = completedCycles,
-                autoJumpMeters = autoJumpMeters,
-                toastMessage = toastMessage,
-                onBack = onBack
+    private fun buildReadingPanel(compact: Boolean): View {
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                dp(if (compact) 7 else 10),
+                dp(if (compact) 5 else 8),
+                dp(if (compact) 7 else 10),
+                dp(if (compact) 5 else 8)
             )
+            background = rounded(SURFACE, BORDER, 15f)
+        }
+        val top = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(footName, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(footPosition, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        panel.addView(top)
+        explanation.maxLines = if (compact) 1 else 2
+        explanation.ellipsize = TextUtils.TruncateAt.END
+        panel.addView(explanation, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(2) })
+        panel.addView(tokenScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(if (compact) 35 else 42)
+        ).apply { topMargin = dp(3) })
+        return panel
+    }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClockBadge(
-                    text = if (wantsToRun) "الساعة تعمل" else "الساعة متوقفة مؤقتًا",
-                    accent = wantsToRun,
-                    modifier = Modifier.weight(1f)
-                )
-                ClockBadge(
-                    text = if (autoJumpMeters) "التنقل التلقائي" else "تثبيت البحر",
-                    accent = false,
-                    modifier = Modifier.weight(1f)
-                )
+    private fun buildControls(compact: Boolean): View {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        row.addView(nextButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f).apply {
+            marginEnd = dp(4)
+        })
+        row.addView(playButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+            marginEnd = dp(4)
+        })
+        row.addView(previousButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.9f))
+        nextButton.textSize = if (compact) 10f else 11f
+        playButton.textSize = if (compact) 10f else 11f
+        previousButton.textSize = if (compact) 9f else 10f
+        return row
+    }
+
+    private fun buildSettings(compact: Boolean): View {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val buttons = listOf(speedButton, autoButton, resetButton, guideButton)
+        buttons.forEachIndexed { index, button ->
+            button.textSize = if (compact) 8.5f else 9.5f
+            row.addView(button, LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                1f
+            ).apply {
+                if (index != buttons.lastIndex) marginEnd = dp(4)
+            })
+        }
+        return row
+    }
+
+    private fun showMeters() {
+        val labels = catalog.meters.map { "بحر " + it.name }.toTypedArray()
+        AlertDialog.Builder(context)
+            .setTitle("اختر البحر")
+            .setItems(labels) { _, which -> actions.onSelectMeter(catalog.meters[which].key) }
+            .show()
+    }
+
+    private fun showPauseOptions() {
+        val pauses = listOf(1000, 1500, 2000, 3000)
+        val labels = pauses.map(::pauseLabel).toTypedArray()
+        AlertDialog.Builder(context)
+            .setTitle("الفاصل بين الخطوات")
+            .setSingleChoiceItems(labels, pauses.indexOf(displayedState?.stepPauseMs ?: 2000)) { dialog, which ->
+                actions.onSelectPause(pauses[which])
+                dialog.dismiss()
             }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
 
-            ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 10.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val dialSize = maxWidth.coerceAtMost(when { maxWidth <= 420.dp -> 340.dp; maxWidth <= 650.dp -> 390.dp; else -> 430.dp })
-                        Box(
-                            modifier = Modifier.align(Alignment.Center).size(dialSize)
-                        ) {
-                            NativeClockDial(
-                                stations = visibleStations,
-                                activeSlot = activeSlot,
-                                handRotation = handRotation,
-                                pulse = pulse,
-                                onStationClick = ::selectStation
-                            )
-                        }
-                    }
-
-                    ClockSpecimen(
-                        tick = currentTick,
-                        station = activeSlot + 1,
-                        step = currentIndex + 1,
-                        totalSteps = catalog.sequence.size,
-                        scale = specimenScale
+    private fun showGuide() {
+        val units = catalog.units
+        val labels = units.map { it.title + "  ·  " + it.pattern }.toTypedArray()
+        AlertDialog.Builder(context)
+            .setTitle("الوحدات الإيقاعية")
+            .setItems(labels) { _, which ->
+                AlertDialog.Builder(context)
+                    .setTitle(units[which].title)
+                    .setMessage(
+                        "النمط: " + units[which].pattern +
+                            "\n\nتتكون التفعيلة من تعاقب المتحرك (/) والساكن (0)."
                     )
-                }
+                    .setPositiveButton("تم", null)
+                    .show()
             }
-
-            ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("البحر العروضي الحالي", color = Color(0xFF88A097), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("بحر " + currentMeter.name, color = NativeClockColors.ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif)
-                        }
-                        ClockDropdown(
-                            label = "اختر البحر",
-                            selectedLabel = currentMeter.name,
-                            options = catalog.meters.map { it.key to ("بحر " + it.name) },
-                            onSelect = ::changeMeter
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Text(currentTick.footVocalized, color = NativeClockColors.tealLight, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(
-                            "الحرف " + arabicNumber(currentTick.letterIndex + 1) + " من " +
-                                arabicNumber(currentTick.footLetterCount) + " • التفعيلة " +
-                                arabicNumber(currentTick.footIndex + 1) + " من " + arabicNumber(currentTick.meterFootCount),
-                            color = NativeClockColors.muted,
-                            fontSize = 11.sp
-                        )
-                    }
-
-                    Surface(
-                        color = Color(0xFF1B2A25),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF2DD4BF).copy(alpha = 0.17f), RoundedCornerShape(10.dp))
-                    ) {
-                        Text(
-                            catalog.explain(currentTick),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            color = Color(0xFFE0EBE5),
-                            fontSize = 12.sp,
-                            lineHeight = 21.sp
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ClockTag(currentTick.state + " · " + currentTick.symbol)
-                        ClockTag("النمط: " + currentTick.footPattern.map { if (it == '1') "/" else "0" }.joinToString(""))
-                        ClockTag(currentTick.segmentation?.let { "التقسيم: " + it } ?: "التفعيلة من السجل الصوتي المعتمد")
-                    }
-
-                    Text("حروف ورموز التفعيلة الحالية:", color = Color(0xFF91A79D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        currentFoot.letters.forEachIndexed { index, letter ->
-                            ClockToken(letter, if (currentFoot.pattern[index] == '1') "/" else "0", index == currentTick.letterIndex)
-                        }
-                    }
-
-                    Text("تفعيلات البحر الكاملة:", color = Color(0xFF91A79D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        currentMeter.feet.forEachIndexed { index, foot ->
-                            ClockFootChip(foot.name, index == currentTick.footIndex)
-                        }
-                    }
-                }
+            .setNeutralButton("شرح المحطة الحالية") { _, _ ->
+                val message = displayedState?.explanation ?: "اختر محطة لعرض شرحها."
+                AlertDialog.Builder(context)
+                    .setTitle("الحرف والرمز")
+                    .setMessage(message)
+                    .setPositiveButton("تم", null)
+                    .show()
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    ClockControlButton(
-                        text = if (wantsToRun) "إيقاف مؤقت" else "استئناف الحركة",
-                        primary = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = { wantsToRun = !wantsToRun }
-                    )
-                    ClockControlButton("⏮ خطوة للخلف", modifier = Modifier.weight(1f), onClick = ::stepBackward)
-                    ClockControlButton("خطوة للأمام ⏭", modifier = Modifier.weight(1f), onClick = ::advanceStep)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    ClockControlButton("إعادة من البداية", modifier = Modifier.weight(1f), onClick = ::resetClock)
-                    ClockControlButton("⚡ انتقال فجائي للبحر التالي", modifier = Modifier.weight(1f), onClick = ::jumpToNextMeter)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ClockDropdown(
-                        label = "وقفة الخطوة",
-                        selectedLabel = pauseLabel(stepPauseMs),
-                        options = VALID_PAUSES.map { it to pauseLabel(it) },
-                        onSelect = { selected ->
-                            stepPauseMs = selected
-                            persist()
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ClockControlButton(
-                        text = if (autoJumpMeters) "التدوير التلقائي: مفعّل" else "تثبيت البحر الحالي",
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            autoJumpMeters = !autoJumpMeters
-                            persist()
-                        }
-                    )
-                }
-            }
-
-            ClockGuide(catalog = catalog, currentMeter = currentMeter)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    "التفعيلة " + arabicNumber(currentTick.footIndex + 1) + " من " +
-                        arabicNumber(currentTick.meterFootCount) + " · " + currentTick.state,
-                    color = Color(0xFF93A99F),
-                    fontSize = 11.sp
-                )
-                Text(if (wantsToRun && isHostActive) "الساعة تعمل" else "الساعة متوقفة مؤقتًا", color = NativeClockColors.teal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(6.dp))
-        }
+            .show()
     }
-}
 
-@Composable
-private fun ClockHeader(
-    completedCycles: Int,
-    autoJumpMeters: Boolean,
-    toastMessage: String,
-    onBack: () -> Unit
-) {
-    ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("ساعة العقارب العروضية", color = NativeClockColors.ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif)
-                    Text("أنوار أومليلي", color = NativeClockColors.tealLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-                    Text("رجوع", color = NativeClockColors.tealLight, fontSize = 12.sp)
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                ClockBadge("الدورات المكتملة: " + arabicNumber(completedCycles), accent = true)
-                ClockBadge(if (autoJumpMeters) "التنقل التلقائي بين البحور" else "تثبيت البحر الحالي", accent = false)
-            }
-            if (toastMessage.isNotBlank()) {
-                ClockBadge(toastMessage, accent = true, modifier = Modifier.fillMaxWidth())
-            }
+    private fun makeText(
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean = false,
+        serif: Boolean = false
+    ): TextView = TextView(context).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+        gravity = Gravity.CENTER_VERTICAL
+        if (bold) setTypeface(
+            if (serif) Typeface.create("serif", Typeface.BOLD) else Typeface.DEFAULT,
+            Typeface.BOLD
+        ) else if (serif) {
+            typeface = Typeface.create("serif", Typeface.NORMAL)
         }
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        textDirection = View.TEXT_DIRECTION_RTL
     }
-}
 
-@Composable
-private fun NativeClockDial(
-    stations: List<NativeClockTick>,
-    activeSlot: Int,
-    handRotation: Float,
-    pulse: Boolean,
-    onStationClick: (Int) -> Unit
-) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val diameter = maxWidth
-        val center = diameter * 0.5f
-        val radius = diameter * 0.32f
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val dialRadius = size.minDimension * 0.49f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF23332E), Color(0xFF14201C), NativeClockColors.background),
-                    center = Offset(size.width * 0.50f, size.height * 0.42f),
-                    radius = dialRadius
-                ),
-                radius = dialRadius
+    private fun makePill(value: String, size: Float): TextView =
+        makeText(value, size, INK, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = RippleDrawable(
+                ColorStateList.valueOf(Color.argb(36, 24, 55, 47)),
+                rounded(SURFACE, BORDER, 13f),
+                null
             )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.055f), Color.Transparent),
-                    center = Offset(size.width * 0.37f, size.height * 0.28f),
-                    radius = dialRadius * 0.76f
-                ),
-                radius = dialRadius
-            )
-            drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF71877D), Color(0xFF273B34), Color(0xFF51675D), Color(0xFF1A2C26), Color(0xFF71847A), Color(0xFF293D36))
-                ),
-                radius = dialRadius,
-                style = Stroke(width = 5.dp.toPx())
-            )
-            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.10f), radius = dialRadius * 0.96f, style = Stroke(width = 1.2.dp.toPx()))
-            drawCircle(Color(0xFFACBDB5).copy(alpha = 0.18f), radius = dialRadius * 0.98f, style = Stroke(width = 0.7.dp.toPx()))
-            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.20f), radius = dialRadius * 0.69f, style = Stroke(width = 1.dp.toPx()))
-            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.23f), radius = dialRadius * 0.51f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
-
-            repeat(60) { index ->
-                val angle = (index * 6.0 - 90.0) * PI / 180.0
-                val major = index % 5 == 0
-                val outer = dialRadius * 0.97f
-                val inner = dialRadius * if (major) 0.92f else 0.945f
-                val start = Offset(size.width / 2f + cos(angle).toFloat() * inner, size.height / 2f + sin(angle).toFloat() * inner)
-                val end = Offset(size.width / 2f + cos(angle).toFloat() * outer, size.height / 2f + sin(angle).toFloat() * outer)
-                drawLine(
-                    color = if (major) NativeClockColors.gold.copy(alpha = 0.74f) else NativeClockColors.teal.copy(alpha = 0.40f),
-                    start = start,
-                    end = end,
-                    strokeWidth = if (major) 1.6.dp.toPx() else 0.7.dp.toPx()
-                )
-            }
-
-            val rivetPositions = listOf(0.15f to 0.15f, 0.85f to 0.15f, 0.15f to 0.85f, 0.85f to 0.85f)
-            rivetPositions.forEach { (x, y) ->
-                val point = Offset(size.width * x, size.height * y)
-                drawCircle(Color(0xFF687A6D), radius = 3.5.dp.toPx(), center = point)
-                drawCircle(
-                    brush = Brush.radialGradient(listOf(Color(0xFFFFF6C8), Color(0xFFC9A44E), Color(0xFF66552E))),
-                    radius = 2.8.dp.toPx(),
-                    center = point
-                )
-            }
-
-            val centerPoint = Offset(size.width / 2f, size.height / 2f)
-            val handAngle = (handRotation - 90f) * PI / 180.0
-            val handInset = if (size.minDimension <= 420.dp.toPx()) 24.5.dp.toPx() else 27.dp.toPx()
-            val handLength = (size.minDimension * 0.32f) - handInset
-            val handEnd = Offset(
-                centerPoint.x + cos(handAngle).toFloat() * handLength,
-                centerPoint.y + sin(handAngle).toFloat() * handLength
-            )
-            // The moving glow is anchored to the animated hand tip, so the
-            // flash and the pointer always travel on the same path and direction.
-            drawCircle(
-                color = NativeClockColors.gold.copy(alpha = if (pulse) 0.28f else 0.12f),
-                radius = (if (pulse) 10.dp else 6.dp).toPx(),
-                center = handEnd,
-                style = Stroke(width = (if (pulse) 2.dp else 1.dp).toPx())
-            )
-            drawCircle(
-                color = NativeClockColors.goldLight.copy(alpha = if (pulse) 0.72f else 0.36f),
-                radius = (if (pulse) 3.dp else 2.dp).toPx(),
-                center = handEnd
-            )
-            drawLine(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF76521D), Color(0xFFBD8F38), Color(0xFFFFF0B7), Color(0xFFD4A548), Color(0xFF674719)),
-                    start = centerPoint,
-                    end = handEnd
-                ),
-                start = centerPoint,
-                end = handEnd,
-                strokeWidth = 2.5.dp.toPx()
-            )
-            drawLine(
-                color = Color(0xFFFFF7D6).copy(alpha = 0.72f),
-                start = Offset(centerPoint.x + 1.dp.toPx(), centerPoint.y),
-                end = Offset(centerPoint.x + cos(handAngle).toFloat() * (handLength - 10.dp.toPx()) + 1.dp.toPx(), centerPoint.y + sin(handAngle).toFloat() * (handLength - 10.dp.toPx())),
-                strokeWidth = 0.7.dp.toPx()
-            )
-            val arrowBase = Offset(
-                centerPoint.x + cos(handAngle).toFloat() * (handLength - 7.dp.toPx()),
-                centerPoint.y + sin(handAngle).toFloat() * (handLength - 7.dp.toPx())
-            )
-            val sideAngle = handAngle + PI / 2.0
-            val arrow = Path().apply {
-                moveTo(handEnd.x, handEnd.y)
-                lineTo(
-                    arrowBase.x + cos(sideAngle).toFloat() * 4.dp.toPx(),
-                    arrowBase.y + sin(sideAngle).toFloat() * 4.dp.toPx()
-                )
-                lineTo(
-                    arrowBase.x - cos(sideAngle).toFloat() * 4.dp.toPx(),
-                    arrowBase.y - sin(sideAngle).toFloat() * 4.dp.toPx()
-                )
-                close()
-            }
-            drawPath(arrow, brush = Brush.linearGradient(listOf(Color(0xFFFFF4C9), Color(0xFFA87525)), start = arrowBase, end = handEnd))
-            drawCircle(Color(0xFF09100D), radius = 15.dp.toPx(), center = centerPoint)
-            drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFFFF4C5), Color(0xFFD8AD4E), Color(0xFF966C25), Color(0xFF382A15))),
-                radius = 12.5.dp.toPx(),
-                center = centerPoint
-            )
-            drawCircle(Color(0xFF26312B), radius = 3.dp.toPx(), center = centerPoint)
+            isClickable = true
+            isFocusable = true
         }
 
-        val compactDial = diameter <= 420.dp
-        val stationSize = if (compactDial) 39.dp else 44.dp
-        stations.forEachIndexed { index, station ->
-            val angle = (index * 30.0 - 90.0) * PI / 180.0
-            val x = center + radius * cos(angle).toFloat() - stationSize / 2f
-            val y = center + radius * sin(angle).toFloat() - stationSize / 2f
-            val current = index == activeSlot
-            val symbolSize = stationSize - if (current) 8.dp else 16.dp
-            Box(
-                modifier = Modifier.offset(x = x, y = y)
-                    .size(stationSize)
-                    .clip(CircleShape)
-                    .clickable { onStationClick(index) },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier.size(symbolSize)
-                        .shadow(if (current) 8.dp else 3.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(
-                            if (current) Brush.radialGradient(
-                                listOf(Color(0xFFFFFCE0), Color(0xFFFFF1B0), Color(0xFFFFDC72), Color(0xFFF2B844), Color(0xFFDCA83E), Color(0xFF704D1E))
-                            ) else Brush.linearGradient(
-                                listOf(Color(0xFF1A2924), Color(0xFF080D0B))
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (current) Color(0xFFFFEFAE) else Color(0x4DA8BDB7),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        station.symbol,
-                        color = if (current) Color(0xFF34260B) else if (station.symbol == "/") NativeClockColors.gold else NativeClockColors.teal,
-                        fontSize = if (current) 18.sp else 16.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-
-            val letterX = center + (radius + 39.dp) * cos(angle).toFloat() - 20.dp
-            val letterY = center + (radius + 39.dp) * sin(angle).toFloat() - 14.dp
-            Box(
-                modifier = Modifier.offset(x = letterX, y = letterY).size(width = 40.dp, height = 28.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    station.letter,
-                    color = if (current) Color(0xFFFFE9A6) else Color(0xFFD4E1DC),
-                    fontSize = if (current) { if (compactDial) 17.sp else 19.sp } else { if (compactDial) 14.sp else 16.sp },
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Serif,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClockSpecimen(
-    tick: NativeClockTick,
-    station: Int,
-    step: Int,
-    totalSteps: Int,
-    scale: Float
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(RoundedCornerShape(17.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF20312C), Color(0xFF121B18))))
-            .border(1.dp, Color(0xFF2DD4BF).copy(alpha = 0.42f), RoundedCornerShape(17.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("الحرف والرمز النشط الآن", color = Color(0xFFA8BCB4), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-            Text("المحطة " + arabicNumber(station) + " من ١٢", color = NativeClockColors.muted, fontSize = 10.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tick.letter, color = NativeClockColors.ink, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif)
-            Box(
-                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp))
-                    .background(if (tick.symbol == "/") Color(0x33FBBF24) else Color(0x332DD4BF))
-                    .border(1.dp, if (tick.symbol == "/") Color(0x88FBBF24) else Color(0x882DD4BF), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(tick.symbol, color = if (tick.symbol == "/") NativeClockColors.gold else NativeClockColors.teal, fontSize = 23.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ClockBadge(if (tick.state == "متحرك") "حرف متحرك" else "حرف ساكن", accent = tick.symbol == "/")
-                Text("خطوة " + arabicNumber(step) + " من " + arabicNumber(totalSteps), color = NativeClockColors.muted, fontSize = 9.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClockGuide(catalog: NativeProsodyClockCatalog, currentMeter: NativeClockMeter) {
-    ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 15.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("مرشد ساعة أنوار العروضية", color = NativeClockColors.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                ClockBadge("١٦ بحرًا", accent = false)
-            }
-            Text("تعلّم كيف يتكوّن الوزن من المتحرك والساكن:", color = Color(0xFFA9BBB3), fontSize = 12.sp, lineHeight = 19.sp)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("المتحرك (/): حرف عليه فتحة أو ضمة أو كسرة. توضّح الساعة حركته وسبب اعتباره متحركًا.", color = NativeClockColors.ink, fontSize = 12.sp, lineHeight = 20.sp)
-                Text("الساكن (0): حرف عليه سكون أو حرف مد. توضّح الساعة سبب اعتباره ساكنًا.", color = NativeClockColors.ink, fontSize = 12.sp, lineHeight = 20.sp)
-            }
-            Text(
-                "تتبّع الحروف حرفًا حرفًا، وتعرّف على سبب حركة كل حرف أو سكونه، حتى تفهم كيف تنتظم الحروف في التفعيلات.",
-                color = Color(0xFFDCE8E2),
-                fontSize = 12.sp,
-                lineHeight = 21.sp
-            )
-
-            ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 10.dp, inner = true) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("الوحدات الإيقاعية الست في الميزان", color = NativeClockColors.gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    catalog.units.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                            pair.forEach { unit ->
-                                Row(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
-                                        .background(Color(0xFF1B2823))
-                                        .border(1.dp, Color(0xFF2A3B34), RoundedCornerShape(9.dp))
-                                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(unit.title, color = NativeClockColors.ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        unit.pattern.map { if (it == '1') "/" else "0" }.joinToString(" "),
-                                        color = NativeClockColors.gold,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF101815)).border(1.dp, NativeClockColors.line, RoundedCornerShape(10.dp))
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("البحر " + arabicNumber(currentMeter.meterIndex + 1) + " من ١٦", color = NativeClockColors.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(currentMeter.form, color = Color(0xFF8DE4D1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Text("تسلسل البحر الحالي", color = Color(0xFF91A79D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .clip(RoundedCornerShape(10.dp)).background(Color(0xFF101815))
-                    .border(1.dp, NativeClockColors.line, RoundedCornerShape(10.dp)).padding(9.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                currentMeter.feet.forEachIndexed { index, foot ->
-                    Text(
-                        foot.name + if (index < currentMeter.feet.lastIndex) " ·" else "",
-                        color = Color(0xFFEBD59B),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif,
-                        maxLines = 1
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                ClockLegendDot("متحرك", NativeClockColors.gold)
-                ClockLegendDot("ساكن", NativeClockColors.teal)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClockLegendDot(label: String, color: Color) {
-    Row(
-        modifier = Modifier.clip(CircleShape).background(Color(0xFF23332E)).padding(horizontal = 9.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, color = NativeClockColors.ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun ClockTag(text: String) {
-    Surface(
-        color = Color(0xFF202F2A),
-        shape = CircleShape,
-        modifier = Modifier.border(1.dp, Color(0xFF354941), CircleShape)
-    ) {
-        Text(text, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFDCE9E3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun ClockToken(letter: String, symbol: String, isCurrent: Boolean) {
-    Column(
-        modifier = Modifier.clip(RoundedCornerShape(9.dp))
-            .background(if (isCurrent) Brush.linearGradient(listOf(Color(0x44FBBF24), Color(0x332DD4BF))) else Brush.linearGradient(listOf(Color(0xFF1C2924), Color(0xFF1C2924))))
-            .border(1.dp, if (isCurrent) NativeClockColors.gold else Color(0xFF3A4D44), RoundedCornerShape(9.dp))
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(letter, color = if (isCurrent) Color.White else Color(0xFFC2D0C9), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-        Text(symbol, color = if (symbol == "/") NativeClockColors.gold else NativeClockColors.teal, fontSize = 11.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-    }
-}
-
-@Composable
-private fun ClockFootChip(name: String, isCurrent: Boolean) {
-    Surface(
-        color = if (isCurrent) NativeClockColors.teal else Color(0xFF202E29),
-        shape = CircleShape,
-        modifier = Modifier.border(1.dp, if (isCurrent) Color(0xFF8ADCC9) else Color(0xFF354940), CircleShape)
-    ) {
-        Text(name, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (isCurrent) Color(0xFF06231D) else Color(0xFFB4C4BC), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-    }
-}
-
-@Composable
-private fun ClockBadge(text: String, accent: Boolean, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.border(1.dp, if (accent) NativeClockColors.teal.copy(alpha = 0.40f) else Color(0xFF40564D), CircleShape),
-        color = if (accent) Color(0x1A2DD4BF) else Color(0x66040A09),
-        shape = CircleShape
-    ) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            color = if (accent) NativeClockColors.tealLight else Color(0xFFDCE9E3),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center
+    private fun makeAction(
+        value: String,
+        fill: Int,
+        size: Float,
+        action: () -> Unit
+    ): TextView = TextView(context).apply {
+        text = value
+        textSize = size
+        setTextColor(if (fill == PRIMARY || fill == ACCENT) Color.WHITE else INK)
+        gravity = Gravity.CENTER
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        setPadding(dp(7), dp(2), dp(7), dp(2))
+        background = RippleDrawable(
+            ColorStateList.valueOf(Color.argb(36, 24, 55, 47)),
+            rounded(fill, if (fill == PRIMARY) PRIMARY else BORDER, 13f),
+            null
         )
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            animate().cancel()
+            scaleX = 0.97f
+            scaleY = 0.97f
+            animate().scaleX(1f).scaleY(1f)
+                .setDuration(135)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+            action()
+        }
+    }
+
+    private fun rounded(fill: Int, stroke: Int, radius: Float): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), stroke)
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun pauseLabel(milliseconds: Int): String = when (milliseconds) {
+        1000 -> "١ ث"
+        1500 -> "١٫٥ ث"
+        2000 -> "٢ ث"
+        3000 -> "٣ ث"
+        else -> "٢ ث"
+    }
+
+    companion object {
+        private const val PAPER = 0xFFF5F2E9.toInt()
+        private const val SURFACE = 0xFFFFFEFA.toInt()
+        private const val INK = 0xFF183B31.toInt()
+        private const val MUTED = 0xFF718179.toInt()
+        private const val GREEN = 0xFF267154.toInt()
+        private const val GOLD = 0xFFD4A54E.toInt()
+        private const val GOLD_DARK = 0xFF986D25.toInt()
+        private const val GOLD_SOFT = 0xFFFFF0CC.toInt()
+        private const val BORDER = 0xFFE5DDCB.toInt()
+        private const val PRIMARY = 0xFF246A50.toInt()
+        private const val SECONDARY = 0xFFFDFBF5.toInt()
+        private const val ACCENT = 0xFFB48638.toInt()
     }
 }
 
-@Composable
-private fun ClockControlButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    onClick: () -> Unit
-) {
-    if (primary) {
-        Button(
-            onClick = onClick,
-            modifier = modifier.height(39.dp),
-            shape = CircleShape,
-            contentPadding = ButtonDefaults.ContentPadding,
-            colors = ButtonDefaults.buttonColors(containerColor = NativeClockColors.teal, contentColor = Color(0xFF05201D))
-        ) {
-            Text(text, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            modifier = modifier.height(39.dp),
-            shape = CircleShape,
-            contentPadding = ButtonDefaults.ContentPadding,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = NativeClockColors.ink),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B5048))
-        ) {
-            Text(text, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-}
+/**
+ * One native dial owns the complete visual state. The moving hand and the
+ * letter/symbol reading settle together; the centre is never driven by a
+ * separate animation or a web-style flash.
+ */
+internal class NativeProsodyDialView(
+    context: Context,
+    private val onStationSelected: (Int) -> Unit,
+    private val onAdvance: () -> Unit
+) : View(context) {
 
-@Composable
-private fun <T> ClockDropdown(
-    label: String,
-    selectedLabel: String,
-    options: List<Pair<T, String>>,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().height(39.dp),
-            shape = CircleShape,
-            contentPadding = ButtonDefaults.ContentPadding,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = NativeClockColors.muted),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF40574E))
-        ) {
-            Text(label + ": " + selectedLabel + " ▾", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    private val density = resources.displayMetrics.density
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("serif", Typeface.BOLD)
+    }
+    private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val centerLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("serif", Typeface.BOLD)
+        color = INK
+    }
+    private val centerSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    private val centerStatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        color = MUTED
+    }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private var displayedTick: NativeClockTick? = null
+    private var rotationDegrees = 0f
+    private var animator: ValueAnimator? = null
+    private var touchRegion = TOUCH_NONE
+    private var lastTouchAngle = 0f
+    private var dragRotation = 0f
+    private var dragMoved = false
+    private var lastDragSlot = 0
+    private var downX = 0f
+    private var downY = 0f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    init {
+        isClickable = true
+        isFocusable = true
+        contentDescription = "ساعة العروض ذات اثنتي عشرة محطة. المس القرص لاختيار محطة، أو المركز للتقدم."
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    fun setReading(
+        tick: NativeClockTick,
+        motionStep: Int,
+        animate: Boolean,
+        onSettled: () -> Unit
+    ) {
+        animator?.cancel()
+        val targetSlot = NativeClockMotion.stationForStep(motionStep, 12)
+        val baseTarget = targetSlot * 30f
+        val target = baseTarget + 360f * round((rotationDegrees - baseTarget) / 360f)
+        if (!animate || width <= 0 || height <= 0 || abs(target - rotationDegrees) < 0.5f) {
+            rotationDegrees = target
+            displayedTick = tick
+            contentDescription = dialDescription(tick, targetSlot)
+            invalidate()
+            onSettled()
+            return
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (value, title) ->
-                DropdownMenuItem(
-                    text = { Text(title) },
-                    onClick = {
-                        expanded = false
-                        onSelect(value)
+
+        var cancelled = false
+        val runningAnimator = ValueAnimator.ofFloat(rotationDegrees, target).apply {
+            duration = (190L + abs(target - rotationDegrees).toLong() * 1.5f).toLong().coerceIn(190L, 360L)
+            interpolator = DecelerateInterpolator(1.35f)
+            addUpdateListener {
+                rotationDegrees = it.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (cancelled) return
+                    rotationDegrees = target
+                    displayedTick = tick
+                    contentDescription = dialDescription(tick, targetSlot)
+                    invalidate()
+                    onSettled()
+                }
+            })
+        }
+        this.animator = runningAnimator
+        runningAnimator.start()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val side = minOf(width.toFloat(), height.toFloat())
+        if (side <= 0f) return
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = side * 0.465f
+
+        rimPaint.shader = RadialGradient(
+            cx - radius * 0.24f,
+            cy - radius * 0.30f,
+            radius * 1.52f,
+            intArrayOf(
+                0xFFFFE8A9.toInt(),
+                0xFFD1A452.toInt(),
+                0xFF87602C.toInt(),
+                0xFFCF9F48.toInt()
+            ),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius, rimPaint)
+        rimPaint.shader = null
+
+        facePaint.shader = RadialGradient(
+            cx - radius * 0.23f,
+            cy - radius * 0.28f,
+            radius * 1.42f,
+            intArrayOf(Color.WHITE, 0xFFFFFBF0.toInt(), 0xFFF0E5CB.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius - dp(5f), facePaint)
+        facePaint.shader = null
+
+        ringPaint.color = 0xFFFFFCF1.toInt()
+        ringPaint.strokeWidth = dp(2f)
+        canvas.drawCircle(cx, cy, radius - dp(8f), ringPaint)
+        ringPaint.color = 0xFFA6B18B4F.toInt()
+        ringPaint.strokeWidth = dp(1f)
+        canvas.drawCircle(cx, cy, radius - dp(13f), ringPaint)
+        ringPaint.color = 0x668A9D8D
+        ringPaint.strokeWidth = dp(1f)
+        canvas.drawCircle(cx, cy, radius * 0.46f, ringPaint)
+
+        for (index in 0 until 60) {
+            val major = index % 5 == 0
+            val angle = Math.toRadians(index * 6.0 - 90.0)
+            val outer = radius * 0.93f
+            val inner = outer - if (major) radius * 0.075f else radius * 0.03f
+            val startX = cx + cos(angle).toFloat() * inner
+            val startY = cy + sin(angle).toFloat() * inner
+            val endX = cx + cos(angle).toFloat() * outer
+            val endY = cy + sin(angle).toFloat() * outer
+            tickPaint.color = if (major) GREEN else 0xFFB99B66.toInt()
+            tickPaint.strokeWidth = if (major) dp(2f) else dp(1f)
+            canvas.drawLine(startX, startY, endX, endY, tickPaint)
+        }
+
+        val numberRadius = radius * 0.77f
+        numberPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(11f))
+        val activeSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
+        for (number in 1..12) {
+            val angle = Math.toRadians(number * 30.0 - 90.0)
+            val x = cx + cos(angle).toFloat() * numberRadius
+            val y = cy + sin(angle).toFloat() * numberRadius -
+                (numberPaint.fontMetrics.ascent + numberPaint.fontMetrics.descent) / 2f
+            numberPaint.color = if (number % 12 == activeSlot) GOLD_DARK else INK
+            canvas.drawText(arabicNumber(number), x, y, numberPaint)
+        }
+
+        val handRadians = Math.toRadians(rotationDegrees.toDouble() - 90.0)
+        val handStartRadius = radius * 0.31f
+        val handEndRadius = radius * 0.68f
+        val startX = cx + cos(handRadians).toFloat() * handStartRadius
+        val startY = cy + sin(handRadians).toFloat() * handStartRadius
+        val endX = cx + cos(handRadians).toFloat() * handEndRadius
+        val endY = cy + sin(handRadians).toFloat() * handEndRadius
+
+        handPaint.color = 0xFF164B38.toInt()
+        handPaint.strokeWidth = dp(5f)
+        canvas.drawLine(startX, startY, endX, endY, handPaint)
+        handPaint.color = 0xFFD7AE61.toInt()
+        handPaint.strokeWidth = dp(1.7f)
+        canvas.drawLine(startX, startY, endX, endY, handPaint)
+
+        glowPaint.color = 0x55D4A54E
+        canvas.drawCircle(endX, endY, dp(8f), glowPaint)
+        glowPaint.color = GOLD
+        canvas.drawCircle(endX, endY, dp(3.3f), glowPaint)
+
+        // The centre plate covers the pointer's base and keeps the live letter legible.
+        facePaint.shader = RadialGradient(
+            cx - radius * 0.10f,
+            cy - radius * 0.14f,
+            radius * 0.67f,
+            intArrayOf(Color.WHITE, 0xFFFFF9E9.toInt(), 0xFFF0E4C8.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius * 0.455f, facePaint)
+        facePaint.shader = null
+        ringPaint.color = 0xFFB88C45.toInt()
+        ringPaint.strokeWidth = dp(1.3f)
+        canvas.drawCircle(cx, cy, radius * 0.455f, ringPaint)
+
+        val tick = displayedTick
+        if (tick != null) {
+            val letterSize = (radius * 0.30f).coerceAtLeast(dp(21f))
+            centerLetterPaint.textSize = letterSize
+            var actualSize = letterSize
+            while (centerLetterPaint.measureText(tick.letter) > radius * 0.63f && actualSize > dp(17f)) {
+                actualSize *= 0.88f
+                centerLetterPaint.textSize = actualSize
+            }
+            centerLetterPaint.color = INK
+            val letterY = cy - radius * 0.055f -
+                (centerLetterPaint.fontMetrics.ascent + centerLetterPaint.fontMetrics.descent) / 2f
+            canvas.drawText(tick.letter, cx, letterY, centerLetterPaint)
+
+            val symbolColor = if (tick.symbol == "/") GOLD_DARK else GREEN
+            val symbolWidth = radius * 0.39f
+            val symbolHeight = radius * 0.19f
+            val symbolRect = android.graphics.RectF(
+                cx - symbolWidth / 2f,
+                cy + radius * 0.105f,
+                cx + symbolWidth / 2f,
+                cy + radius * 0.105f + symbolHeight
+            )
+            val symbolFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (tick.symbol == "/") 0xFFFFEEC4.toInt() else 0xFFE1F0E6.toInt()
+            }
+            canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFill)
+            centerSymbolPaint.color = symbolColor
+            centerSymbolPaint.textSize = (radius * 0.15f).coerceAtLeast(dp(13f))
+            val symbolY = symbolRect.centerY() -
+                (centerSymbolPaint.fontMetrics.ascent + centerSymbolPaint.fontMetrics.descent) / 2f
+            canvas.drawText(tick.symbol, cx, symbolY, centerSymbolPaint)
+
+            centerStatePaint.textSize = (radius * 0.073f).coerceAtLeast(dp(8f))
+            canvas.drawText(tick.state, cx, cy + radius * 0.365f, centerStatePaint)
+        } else {
+            centerLetterPaint.textSize = radius * 0.25f
+            canvas.drawText("أنوار", cx, cy, centerLetterPaint)
+        }
+
+        hubPaint.shader = RadialGradient(
+            cx - dp(1f), cy - dp(1f), dp(6f),
+            intArrayOf(0xFFFFF2C9.toInt(), GOLD, 0xFF76501F.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, dp(5f), hubPaint)
+        hubPaint.shader = null
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = minOf(width.toFloat(), height.toFloat()) * 0.465f
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val distance = hypot(event.x - cx, event.y - cy)
+                touchRegion = when {
+                    distance <= radius * 0.42f -> TOUCH_CENTER
+                    distance <= radius * 1.06f -> TOUCH_RING
+                    else -> TOUCH_NONE
+                }
+                if (touchRegion == TOUCH_NONE) return false
+                parent?.requestDisallowInterceptTouchEvent(true)
+                downX = event.x
+                downY = event.y
+                dragMoved = false
+                lastTouchAngle = angleFromPoint(event.x, event.y, cx, cy)
+                dragRotation = rotationDegrees
+                lastDragSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
+                if (touchRegion == TOUCH_RING) {
+                    animator?.cancel()
+                    isPressed = true
+                }
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (touchRegion == TOUCH_RING) {
+                    if (hypot(event.x - downX, event.y - downY) > touchSlop) dragMoved = true
+                    if (dragMoved) {
+                        val raw = angleFromPoint(event.x, event.y, cx, cy)
+                        var delta = raw - lastTouchAngle
+                        if (delta > 180f) delta -= 360f
+                        if (delta < -180f) delta += 360f
+                        dragRotation += delta
+                        lastTouchAngle = raw
+                        rotationDegrees = dragRotation
+                        val nextSlot = NativeClockMotion.stationForAngle(dragRotation, 12)
+                        if (nextSlot != lastDragSlot) {
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            lastDragSlot = nextSlot
+                        }
+                        invalidate()
                     }
-                )
+                    return true
+                }
+                return touchRegion == TOUCH_CENTER
+            }
+            MotionEvent.ACTION_UP -> {
+                val region = touchRegion
+                touchRegion = TOUCH_NONE
+                isPressed = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                if (region == TOUCH_CENTER) {
+                    performClick()
+                } else if (region == TOUCH_RING) {
+                    val slot = if (dragMoved) {
+                        NativeClockMotion.stationForAngle(dragRotation, 12)
+                    } else {
+                        NativeClockMotion.stationForAngle(angleFromPoint(event.x, event.y, cx, cy), 12)
+                    }
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED)
+                    onStationSelected(slot)
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                touchRegion = TOUCH_NONE
+                isPressed = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return true
             }
         }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        onAdvance()
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        animator = null
+        super.onDetachedFromWindow()
+    }
+
+    private fun dialDescription(tick: NativeClockTick, slot: Int): String =
+        "المحطة " + arabicNumber(slot + 1) + " من ١٢. الحرف " + tick.letter +
+            " " + tick.state + " ورمزه " + tick.symbol +
+            ". اضغط المركز للتقدم واسحب القرص للتنقل."
+
+    private fun angleFromPoint(x: Float, y: Float, cx: Float, cy: Float): Float {
+        val degrees = Math.toDegrees(kotlin.math.atan2((y - cy).toDouble(), (x - cx).toDouble())).toFloat() + 90f
+        return ((degrees % 360f) + 360f) % 360f
+    }
+
+    private fun dp(value: Float): Float = value * density
+
+    companion object {
+        private const val TOUCH_NONE = 0
+        private const val TOUCH_CENTER = 1
+        private const val TOUCH_RING = 2
+        private const val INK = 0xFF183B31.toInt()
+        private const val MUTED = 0xFF718179.toInt()
+        private const val GREEN = 0xFF267154.toInt()
+        private const val GOLD = 0xFFD4A54E.toInt()
+        private const val GOLD_DARK = 0xFF986D25.toInt()
     }
 }
-
-@Composable
-private fun ClockPanel(
-    modifier: Modifier = Modifier,
-    padding: androidx.compose.ui.unit.Dp,
-    inner: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(if (inner) 13.dp else 18.dp),
-        colors = CardDefaults.cardColors(containerColor = if (inner) Color(0xFF0F1714) else NativeClockColors.panel),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (inner) Color(0xFF2E423B) else Color(0xFF30443E))
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(padding)
-        ) {
-            content()
-        }
-    }
-}
-
-private fun pauseLabel(value: Int): String = when (value) {
-    1000 -> "١ ثانية"
-    1500 -> "١٫٥ ثانية"
-    2000 -> "٢ ثانية"
-    3000 -> "٣ ثوانٍ"
-    else -> "٢ ثانية"
-}
-
-private val VALID_PAUSES = setOf(1000, 1500, 2000, 3000)
