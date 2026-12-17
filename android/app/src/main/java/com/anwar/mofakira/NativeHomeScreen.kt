@@ -52,7 +52,7 @@ fun NativeHomeScreen(
                 NativeWelcomeHeader()
 
                 Card(
-                    onClick = onOpenNotebook,
+                    onClick = onOpenFullExperience,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = AnwarPalette.Green),
@@ -70,19 +70,19 @@ fun NativeHomeScreen(
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
-                                text = "دفتر الكتابة المحلي",
+                                text = "مفكرة أنوار",
                                 color = androidx.compose.ui.graphics.Color.White,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "القصائد والنصوص والأفكار المحفوظة على الجهاز",
+                                text = "المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة",
                                 color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.86f),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
                         Text(
-                            text = "فتح",
+                            text = "فتح المفكرة",
                             color = AnwarPalette.Gold,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -135,15 +135,15 @@ fun NativeHomeScreen(
                         onClick = onOpenPdfLibrary
                     )
                     NativeServiceCard(
-                        title = "المفكرة الكاملة",
-                        description = "محرر الويب وميزان العروض والقافية",
+                        title = "الدفتر المحلي المستقل",
+                        description = "أعمال منفصلة مشفرة على الجهاز",
                         modifier = Modifier.weight(1f),
-                        onClick = onOpenFullExperience
+                        onClick = onOpenNotebook
                     )
                 }
 
                 Text(
-                    text = "تستمر معاينة الواجهة الأصلية بالتوازي مع التجربة الكاملة الحالية.",
+                    text = "تفتح المفكرة الكاملة المحرك نفسه المضمّن في نسخة الويب، ويبقى الدفتر المحلي مساحة Android مستقلة.",
                     color = AnwarPalette.Muted,
                     style = MaterialTheme.typography.bodySmall
                 )
