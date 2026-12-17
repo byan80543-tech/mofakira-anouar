@@ -1,205 +1,524 @@
 package com.anwar.mofakira
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.view.WindowManager
 import android.webkit.WebView
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.concurrent.Executors
+import kotlin.math.min
 
+/**
+ * Native full-page writing editor. The web editor's page-first arrangement,
+ * inline title, formatting dock and optional insert tools are reproduced as
+ * Android Views. The hidden WebView is reserved for the canonical local
+ * prosody bridge; no web editor UI is loaded here.
+ */
 class NativeWritingActivity : ComponentActivity() {
-    private val titleState = mutableStateOf("قصيدة جديدة")
-    private val textState = mutableStateOf("")
-    private val loadingState = mutableStateOf(true)
-    private val savingState = mutableStateOf(false)
-    private val analyzingState = mutableStateOf(false)
-    private val dirtyState = mutableStateOf(false)
-    private val storageAvailableState = mutableStateOf(true)
-    private val saveMessageState = mutableStateOf("اضغط «حفظ مشفّر» لتثبيت المسودة على هذا الجهاز.")
-    private val errorState = mutableStateOf<String?>(null)
-    private val analysisState = mutableStateOf<NativeProsodyResult?>(null)
     private val storageExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
+    private lateinit var titleInput: EditText
+    private lateinit var bodyInput: EditText
+    private lateinit var statusText: TextView
+    private lateinit var saveButton: View
+    private lateinit var analyzeButton: View
     private lateinit var prosodyWebView: WebView
     private lateinit var prosodyRuntime: NativeProsodyRuntime
+
+    private var loading = true
+    private var saving = false
+    private var analyzing = false
+    private var dirty = false
+    private var storageAvailable = true
+    private var revision = 0
+    private var saveAfterCurrent = false
+    private var fontSizeSp = 22
+    private var fontFamily = "serif"
+    private var paperStyle = "plain"
+    private var lastSaveError: String? = null
+
+    private val navy = Color.rgb(18, 56, 95)
+    private val blue = Color.rgb(49, 91, 155)
+    private val gold = Color.rgb(211, 190, 139)
+    private val ink = Color.rgb(43, 49, 56)
+    private val muted = Color.rgb(132, 139, 146)
+    private val line = Color.rgb(231, 232, 234)
+
+    private val autoSaveRunnable = Runnable {
+        if (!loading && dirty && !isFinishing && !isDestroyed) {
+            if (saving) scheduleAutoSave() else saveDraft()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(9, 38, 77)
         window.navigationBarColor = Color.rgb(9, 38, 77)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        val root = FrameLayout(this)
-        val composeView = ComposeView(this)
-        root.addView(
-            composeView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(Color.WHITE)
+        }
+        shell.addView(buildTopToolbar(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(58)
+        ))
 
-        // A non-visible, origin-restricted WebView runs the exact packaged
-        // prosody modules. Compose owns the writing UI; no rules are copied to Kotlin.
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            setBackgroundColor(Color.WHITE)
+        }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(24), dp(24), dp(24), dp(36))
+            setBackgroundColor(Color.WHITE)
+            minimumHeight = (resources.displayMetrics.heightPixels - dp(190)).coerceAtLeast(dp(420))
+        }
+
+        titleInput = EditText(this).apply {
+            hint = "عنوان العمل"
+            setTextColor(ink)
+            setHintTextColor(Color.rgb(169, 172, 176))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.TOP or Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(NativeWritingStore.MAX_TITLE_CHARS))
+            setPadding(0, dp(4), 0, dp(8))
+            background = null
+            maxLines = 2
+            contentDescription = "عنوان العمل داخل صفحة الكتابة"
+        }
+        page.addView(titleInput, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        bodyInput = EditText(this).apply {
+            hint = "ابدأ الكتابة هنا… استخدم زر «بيت» لإدراج مساحة بيت شعري"
+            setTextColor(ink)
+            setHintTextColor(Color.rgb(164, 168, 173))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
+            typeface = Typeface.create(fontFamily, Typeface.NORMAL)
+            gravity = Gravity.TOP or Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            setPadding(0, dp(5), 0, dp(32))
+            background = null
+            minLines = 14
+            setLineSpacing(dp(3).toFloat(), 1.35f)
+            isVerticalScrollBarEnabled = false
+            contentDescription = "مساحة الكتابة الحرة"
+        }
+        page.addView(bodyInput, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(6) })
+        scroll.addView(page)
+        shell.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        statusText = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(dp(8), 0, dp(8), dp(2))
+        }
+        shell.addView(statusText, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
+        ))
+        shell.addView(buildBottomDock(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(70)
+        ).apply {
+            leftMargin = dp(12)
+            rightMargin = dp(12)
+            bottomMargin = dp(6)
+        })
+        root.addView(shell, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
+        // A 1px invisible WebView executes only the app's trusted local
+        // prosody modules. The user never sees or types into a WebView.
         prosodyWebView = WebView(this).apply {
             visibility = View.INVISIBLE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
-        root.addView(
-            prosodyWebView,
-            FrameLayout.LayoutParams(1, 1)
-        )
+        root.addView(prosodyWebView, FrameLayout.LayoutParams(1, 1))
         setContentView(root)
 
         prosodyRuntime = NativeProsodyRuntime(this, prosodyWebView).also { it.attach() }
+        installTextWatchers()
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                requestExit()
-            }
+            override fun handleOnBackPressed() = requestExit()
         })
-
-        composeView.setContent {
-            AnwarNativeTheme {
-                NativeWritingScreen(
-                    title = titleState.value,
-                    text = textState.value,
-                    isLoading = loadingState.value,
-                    isSaving = savingState.value,
-                    isAnalyzing = analyzingState.value,
-                    canSave = storageAvailableState.value,
-                    saveMessage = saveMessageState.value,
-                    errorMessage = errorState.value,
-                    analysis = analysisState.value,
-                    onTitleChange = {
-                        titleState.value = it.take(NativeWritingStore.MAX_TITLE_CHARS)
-                        markChanged()
-                    },
-                    onTextChange = {
-                        textState.value = it.take(NativeWritingStore.MAX_TEXT_CHARS)
-                        markChanged()
-                    },
-                    onSave = { saveDraft() },
-                    onAnalyze = ::analyzeText,
-                    onOpenProsodyClock = { startActivity(Intent(this, NativeProsodyClockActivity::class.java)) },
-                    onBack = ::requestExit
-                )
-            }
-        }
-
         loadDraft()
     }
 
-    private fun markChanged() {
-        if (!loadingState.value) {
-            analysisState.value = null
-            dirtyState.value = true
-            saveMessageState.value = "هناك تغييرات لم تُحفظ بعد."
-            errorState.value = null
+    private fun buildTopToolbar(): View {
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(Color.WHITE)
         }
+        toolbar.addView(iconButton("back", "العودة إلى المفكرة", 42) {
+            requestExit()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+
+        toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+
+        val learn = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(9), 0, dp(9), 0)
+            background = outlinedBackground(Color.rgb(250, 246, 233), gold, 12)
+            contentDescription = "تعلم العروض"
+            isClickable = true
+            isFocusable = true
+            foreground = ripple(Color.rgb(120, 91, 38))
+            setOnClickListener {
+                startActivity(Intent(this@NativeWritingActivity, NativeProsodyClockActivity::class.java))
+            }
+        }
+        learn.addView(NativeEditorGlyphView(this, "balance", Color.rgb(126, 96, 36)),
+            LinearLayout.LayoutParams(dp(22), dp(22)))
+        learn.addView(TextView(this).apply {
+            text = "تعلم العروض"
+            setTextColor(Color.rgb(112, 83, 30))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create("serif", Typeface.BOLD)
+            setPadding(dp(5), 0, 0, 0)
+        })
+        toolbar.addView(learn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)
+        ).apply { marginEnd = dp(6) })
+
+        saveButton = iconButton("save", "حفظ العمل الآن", 42) {
+            saveDraft(showConfirmation = true)
+        }
+        toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(5)
+        })
+        analyzeButton = iconButton("analyze", "فحص الوزن والقافية", 42) {
+            analyzeText()
+        }
+        toolbar.addView(analyzeButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(5)
+        })
+        toolbar.addView(iconButton("more", "أدوات إضافية", 42) {
+            showMoreMenu()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        return toolbar
+    }
+
+    private fun buildBottomDock(): View {
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            background = outlinedBackground(Color.WHITE, line, 20)
+            elevation = dp(3).toFloat()
+        }
+        dock.addView(dockGlyphButton("list", "أدوات الفقرة") {
+            showParagraphMenu()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        dock.addView(dockTextButton("Aa", "الخط والتنسيق", 21f, Typeface.BOLD) {
+            showTextSettingsMenu()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f))
+        dock.addView(dockDivider(), LinearLayout.LayoutParams(dp(1), dp(42)))
+        dock.addView(dockTextButton("U", "تسطير النص", 22f, Typeface.BOLD) {
+            applyInlineFormat("underline")
+        }.apply { paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
+        dock.addView(dockTextButton("/", "تمييل النص", 23f, Typeface.ITALIC) {
+            applyInlineFormat("italic")
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
+        dock.addView(dockTextButton("B", "تغليظ النص", 23f, Typeface.BOLD) {
+            applyInlineFormat("bold")
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
+        dock.addView(dockDivider(), LinearLayout.LayoutParams(dp(1), dp(42)))
+        dock.addView(dockGlyphButton("plus", "إدراج داخل الصفحة") {
+            showInsertMenu()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        return dock
+    }
+
+    private fun installTextWatchers() {
+        titleInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!loading) markChanged()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        bodyInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!loading) markChanged()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
     }
 
     private fun loadDraft() {
+        setStatus("جارٍ استعادة آخر صفحة كتابة…")
         storageExecutor.execute {
             val result = runCatching { NativeWritingStore.load(this) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { draft ->
-                    titleState.value = draft.title
-                    textState.value = draft.text
-                    dirtyState.value = false
-                    storageAvailableState.value = true
-                    saveMessageState.value = if (draft.updatedAt > 0L) {
-                        "استُعيدت آخر مسودة محفوظة على هذا الجهاز."
-                    } else {
-                        "مساحة كتابة جديدة؛ لم تُنشأ مسودة محفوظة بعد."
-                    }
-                }.onFailure {
-                    storageAvailableState.value = false
-                    errorState.value = it.message ?: "تعذرت قراءة المسودة المشفرة."
-                    saveMessageState.value = "الحفظ متوقف حمايةً للمسودة السابقة؛ لم نغيّر بياناتها."
+                    fontSizeSp = draft.fontSizeSp
+                    fontFamily = draft.fontFamily
+                    paperStyle = draft.paperStyle
+                    bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
+                    bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
+                    applyPaperStyle()
+                    val bodyFirstLine = firstBodyLine(draft.text)
+                    val showTitle = draft.title != bodyFirstLine &&
+                        !(draft.text.isBlank() && draft.title == "عمل جديد")
+                    titleInput.setText(if (showTitle) draft.title else "")
+                    bodyInput.setText(draft.text)
+                    restoreFormats(draft.formats)
+                    dirty = false
+                    storageAvailable = true
+                    lastSaveError = null
+                    setStatus(
+                        if (draft.updatedAt > 0L && draft.text.isNotBlank())
+                            "استُعيدت آخر كتابة محفوظة."
+                        else
+                            "صفحة بيضاء جاهزة للكتابة."
+                    )
+                }.onFailure { error ->
+                    storageAvailable = false
+                    lastSaveError = error.message ?: "تعذّرت قراءة المسودة المشفرة."
+                    setStatus("توقف الحفظ حمايةً للمسودة السابقة؛ لم نغيّر بياناتها.")
+                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
                 }
-                loadingState.value = false
+                loading = false
+                bodyInput.isEnabled = storageAvailable
+                titleInput.isEnabled = storageAvailable
+                saveButton.isEnabled = storageAvailable
+                if (draftIsBlank()) bodyInput.requestFocus()
+                hideStatusAfterDelay()
             }
         }
     }
 
-    private fun saveDraft(exitAfterSave: Boolean = false) {
-        if (loadingState.value || savingState.value) return
-        if (!storageAvailableState.value) {
-            errorState.value = "الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح؛ لن نكتب فوقها."
+    private fun draftIsBlank(): Boolean =
+        titleInput.text.isNullOrBlank() && bodyInput.text.isNullOrBlank()
+
+    private fun firstBodyLine(text: String): String =
+        text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+            ?.take(80).orEmpty()
+
+    private fun markChanged() {
+        if (loading) return
+        revision++
+        dirty = true
+        lastSaveError = null
+        setStatus("تغييرات غير محفوظة")
+        scheduleAutoSave()
+    }
+
+    private fun scheduleAutoSave() {
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        mainHandler.postDelayed(autoSaveRunnable, 750L)
+    }
+
+    private fun setStatus(message: String) {
+        statusText.text = message
+        statusText.visibility = View.VISIBLE
+    }
+
+    private fun hideStatusAfterDelay() {
+        mainHandler.postDelayed({
+            if (!dirty && lastSaveError == null && !isFinishing && !isDestroyed) {
+                statusText.visibility = View.GONE
+            }
+        }, 2500L)
+    }
+
+    private fun currentTitle(): String {
+        val explicitTitle = titleInput.text?.toString()?.trim().orEmpty()
+        if (explicitTitle.isNotEmpty()) return explicitTitle.take(NativeWritingStore.MAX_TITLE_CHARS)
+        return firstBodyLine(bodyInput.text?.toString().orEmpty())
+            .ifBlank { "عمل جديد" }
+            .take(NativeWritingStore.MAX_TITLE_CHARS)
+    }
+
+    private fun captureFormats(): List<NativeWritingFormatSpan> {
+        val editable = bodyInput.text ?: return emptyList()
+        if (editable.isEmpty()) return emptyList()
+        val result = mutableListOf<NativeWritingFormatSpan>()
+        editable.getSpans(0, editable.length, StyleSpan::class.java).forEach { span ->
+            val start = editable.getSpanStart(span)
+            val end = editable.getSpanEnd(span)
+            if (start < 0 || end <= start) return@forEach
+            when (span.style) {
+                Typeface.BOLD -> result += NativeWritingFormatSpan(start, end, "bold")
+                Typeface.ITALIC -> result += NativeWritingFormatSpan(start, end, "italic")
+                Typeface.BOLD_ITALIC -> {
+                    result += NativeWritingFormatSpan(start, end, "bold")
+                    result += NativeWritingFormatSpan(start, end, "italic")
+                }
+            }
+        }
+        editable.getSpans(0, editable.length, UnderlineSpan::class.java).forEach { span ->
+            val start = editable.getSpanStart(span)
+            val end = editable.getSpanEnd(span)
+            if (start >= 0 && end > start) {
+                result += NativeWritingFormatSpan(start, end, "underline")
+            }
+        }
+        return result.distinct()
+    }
+
+    private fun restoreFormats(formats: List<NativeWritingFormatSpan>) {
+        val editable = bodyInput.text ?: return
+        formats.forEach { item ->
+            if (item.start < 0 || item.end > editable.length || item.end <= item.start) return@forEach
+            when (item.kind) {
+                "bold" -> editable.setSpan(
+                    StyleSpan(Typeface.BOLD), item.start, item.end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                "italic" -> editable.setSpan(
+                    StyleSpan(Typeface.ITALIC), item.start, item.end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                "underline" -> editable.setSpan(
+                    UnderlineSpan(), item.start, item.end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+    }
+
+    private fun saveDraft(
+        exitAfterSave: Boolean = false,
+        showConfirmation: Boolean = false
+    ) {
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        if (loading || saving) {
+            if (exitAfterSave) saveAfterCurrent = true
             return
         }
-        savingState.value = true
-        errorState.value = null
-        saveMessageState.value = "جارٍ حفظ المسودة المشفرة والتحقق منها…"
-        val title = titleState.value
-        val text = textState.value
+        if (!storageAvailable) {
+            setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
+            return
+        }
+        if (!dirty && !exitAfterSave) {
+            if (showConfirmation) Toast.makeText(this, "العمل محفوظ بالفعل.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        saving = true
+        val saveRevision = revision
+        val title = currentTitle()
+        val text = bodyInput.text?.toString().orEmpty()
+        val formats = captureFormats()
+        val size = fontSizeSp
+        val family = fontFamily
+        val paper = paperStyle
+        setStatus("جارٍ حفظ العمل على هذا الجهاز…")
+
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.save(this, title, text) }
+            val result = runCatching {
+                NativeWritingStore.save(this, title, text, formats, size, family, paper)
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                result.onSuccess { draft ->
-                    titleState.value = draft.title
-                    dirtyState.value = false
-                    saveMessageState.value = "حُفظت المسودة المشفرة وتحققنا من قراءتها."
-                    if (exitAfterSave) finish()
-                }.onFailure {
-                    errorState.value = it.message ?: "تعذر حفظ المسودة."
-                    saveMessageState.value = "توقف الحفظ حمايةً للمسودة السابقة."
+                saving = false
+                result.onSuccess {
+                    storageAvailable = true
+                    lastSaveError = null
+                    if (revision == saveRevision) {
+                        dirty = false
+                        setStatus("حُفظ العمل وتحققنا من قراءته.")
+                        if (showConfirmation) {
+                            Toast.makeText(this, "تم حفظ العمل.", Toast.LENGTH_SHORT).show()
+                        }
+                        if (exitAfterSave || saveAfterCurrent) {
+                            saveAfterCurrent = false
+                            finish()
+                        } else {
+                            hideStatusAfterDelay()
+                        }
+                    } else {
+                        dirty = true
+                        setStatus("وصلت تغييرات جديدة؛ سيُحفظ آخر تعديل.")
+                        scheduleAutoSave()
+                    }
+                }.onFailure { error ->
+                    lastSaveError = error.message ?: "تعذّر حفظ العمل."
+                    setStatus("توقف الحفظ حمايةً للنسخة السابقة.")
+                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
+                    if (exitAfterSave || saveAfterCurrent) saveAfterCurrent = false
                 }
-                savingState.value = false
             }
         }
     }
 
     private fun requestExit() {
-        if (loadingState.value || savingState.value) return
-        if (!dirtyState.value) {
+        if (loading || saving) return
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        if (!dirty) {
             finish()
             return
         }
         AlertDialog.Builder(this)
             .setTitle("تغييرات غير محفوظة")
-            .setMessage("توجد تغييرات في المسودة الحالية. كيف تريد المتابعة؟")
+            .setMessage("توجد تعديلات على صفحة الكتابة. كيف تريد المتابعة؟")
             .setPositiveButton("حفظ والخروج") { _, _ -> saveDraft(exitAfterSave = true) }
             .setNegativeButton("متابعة الكتابة", null)
             .setNeutralButton("خروج دون حفظ") { _, _ -> finish() }
@@ -207,25 +526,356 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun analyzeText() {
-        if (loadingState.value || analyzingState.value) return
-        if (textState.value.isBlank()) {
-            errorState.value = "اكتب شطرًا أو قصيدة قبل الفحص."
+        if (loading || analyzing) return
+        val text = bodyInput.text?.toString().orEmpty()
+        if (text.isBlank()) {
+            Toast.makeText(this, "اكتب نصاً أو بيتاً قبل الفحص.", Toast.LENGTH_SHORT).show()
+            bodyInput.requestFocus()
             return
         }
-        analyzingState.value = true
-        errorState.value = null
-        analysisState.value = null
-        prosodyRuntime.analyze(textState.value) { result ->
+        analyzing = true
+        analyzeButton.isEnabled = false
+        setStatus("يجري تحليل النص بمحرك ميزان أنوار…")
+        prosodyRuntime.analyze(text) { result ->
             if (isFinishing || isDestroyed) return@analyze
-            analyzingState.value = false
-            analysisState.value = result.takeIf { it.success }
-            if (!result.success) {
-                errorState.value = result.error ?: "تعذر إكمال التحليل."
+            analyzing = false
+            analyzeButton.isEnabled = true
+            if (result.success) {
+                val rhyme = "الروي: " + (result.rawiLetter ?: "غير محسوم") +
+                    "\n\n" + result.qafiyaMessage
+                AlertDialog.Builder(this)
+                    .setTitle(if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار")
+                    .setMessage(
+                        "البحر: " + result.meterName.ifBlank { "غير محسوم" } +
+                            "\n\n" + result.meterMessage + "\n\n" + rhyme
+                    )
+                    .setPositiveButton("العودة إلى الكتابة", null)
+                    .setNeutralButton("ساعة العروض") { _, _ ->
+                        startActivity(Intent(this, NativeProsodyClockActivity::class.java))
+                    }
+                    .show()
+                setStatus("اكتمل الفحص؛ بقيت صفحة الكتابة كما هي.")
+            } else {
+                val message = result.error ?: "تعذّر إكمال التحليل."
+                setStatus(message)
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
+            hideStatusAfterDelay()
         }
     }
 
+    private fun applyInlineFormat(kind: String) {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) {
+            Toast.makeText(this, "حدد النص الذي تريد تنسيقه أولاً.", Toast.LENGTH_SHORT).show()
+            bodyInput.requestFocus()
+            return
+        }
+        when (kind) {
+            "bold" -> toggleStyleSpan(editable, start, end, Typeface.BOLD)
+            "italic" -> toggleStyleSpan(editable, start, end, Typeface.ITALIC)
+            "underline" -> {
+                val spans = editable.getSpans(start, end, UnderlineSpan::class.java)
+                val applied = spans.any {
+                    editable.getSpanStart(it) <= start && editable.getSpanEnd(it) >= end
+                }
+                if (applied) spans.forEach { editable.removeSpan(it) }
+                else editable.setSpan(UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        bodyInput.setSelection(end.coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        markChanged()
+    }
+
+    private fun toggleStyleSpan(editable: Editable, start: Int, end: Int, style: Int) {
+        val spans = editable.getSpans(start, end, StyleSpan::class.java)
+        val applied = spans.any { span ->
+            val hasStyle = when (style) {
+                Typeface.BOLD -> span.style == Typeface.BOLD || span.style == Typeface.BOLD_ITALIC
+                Typeface.ITALIC -> span.style == Typeface.ITALIC || span.style == Typeface.BOLD_ITALIC
+                else -> false
+            }
+            hasStyle && editable.getSpanStart(span) <= start && editable.getSpanEnd(span) >= end
+        }
+        if (applied) {
+            spans.filter { it.style == style || it.style == Typeface.BOLD_ITALIC }
+                .forEach { editable.removeSpan(it) }
+        } else {
+            editable.setSpan(StyleSpan(style), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    private fun showInsertMenu() {
+        val items = arrayOf(
+            "بيت شعري (إدراج سطر جديد)",
+            "قائمة نقطية",
+            "قائمة مرقمة",
+            "عنوان فرعي"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("إدراج داخل الصفحة")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> insertPoetryVerse()
+                    1 -> insertTextAtCursor("\n• ")
+                    2 -> insertTextAtCursor("\n1. ")
+                    3 -> {
+                        insertTextAtCursor("\n")
+                        val length = bodyInput.text?.length ?: 0
+                        if (length > 0) {
+                            bodyInput.text?.setSpan(
+                                StyleSpan(Typeface.BOLD), length - 1, length,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                            markChanged()
+                        }
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun insertPoetryVerse() {
+        // A verse slot is optional. The blank page remains ordinary free writing.
+        insertTextAtCursor("\n\n")
+        Toast.makeText(
+            this,
+            "أُدرجت مساحة للبيت. اكتب الصدر والعجز بالطريقة التي تناسبك.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun insertTextAtCursor(value: String) {
+        val editable = bodyInput.text ?: return
+        val start = bodyInput.selectionStart.coerceIn(0, editable.length)
+        val end = bodyInput.selectionEnd.coerceIn(start, editable.length)
+        editable.replace(start, end, value)
+        bodyInput.setSelection((start + value.length).coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        markChanged()
+    }
+
+    private fun showTextSettingsMenu() {
+        AlertDialog.Builder(this)
+            .setTitle("الخط وشكل الصفحة")
+            .setItems(arrayOf("حجم الخط", "نوع الخط", "شكل الورقة")) { _, which ->
+                when (which) {
+                    0 -> showFontSizeMenu()
+                    1 -> showFontFamilyMenu()
+                    2 -> showPaperStyleMenu()
+                }
+            }
+            .show()
+    }
+
+    private fun showFontSizeMenu() {
+        val values = intArrayOf(14, 16, 18, 20, 22, 24, 28, 32, 40)
+        AlertDialog.Builder(this)
+            .setTitle("حجم الخط")
+            .setSingleChoiceItems(values.map { it.toString() }.toTypedArray(), values.indexOf(fontSizeSp)) { dialog, which ->
+                fontSizeSp = values[which]
+                bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
+                dialog.dismiss()
+                markChanged()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun showFontFamilyMenu() {
+        val labels = arrayOf("نسخي", "حديث")
+        val values = arrayOf("serif", "sans-serif")
+        AlertDialog.Builder(this)
+            .setTitle("نوع الخط")
+            .setSingleChoiceItems(labels, values.indexOf(fontFamily).coerceAtLeast(0)) { dialog, which ->
+                fontFamily = values[which]
+                bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
+                dialog.dismiss()
+                markChanged()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun showPaperStyleMenu() {
+        val labels = arrayOf("بيضاء", "كريمية", "مخططة", "مؤطرة")
+        val values = arrayOf("plain", "cream", "ruled", "framed")
+        AlertDialog.Builder(this)
+            .setTitle("شكل صفحة الكتابة")
+            .setSingleChoiceItems(labels, values.indexOf(paperStyle).coerceAtLeast(0)) { dialog, which ->
+                paperStyle = values[which]
+                applyPaperStyle()
+                dialog.dismiss()
+                markChanged()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun applyPaperStyle() {
+        val background = when (paperStyle) {
+            "cream" -> Color.rgb(255, 251, 239)
+            "ruled", "framed", "plain" -> Color.WHITE
+            else -> Color.WHITE
+        }
+        titleInput.setBackgroundColor(Color.TRANSPARENT)
+        bodyInput.background = if (paperStyle == "framed") {
+            outlinedBackground(background, Color.rgb(225, 218, 201), 8)
+        } else {
+            null
+        }
+        bodyInput.setPadding(
+            if (paperStyle == "framed") dp(5) else 0,
+            dp(5),
+            if (paperStyle == "framed") dp(5) else 0,
+            dp(32)
+        )
+        editorShell.setBackgroundColor(background)
+    }
+
+    private fun showParagraphMenu() {
+        val items = arrayOf(
+            "محاذاة إلى اليمين",
+            "توسيط الفقرة",
+            "محاذاة إلى اليسار",
+            "نسخ النص",
+            "تحديد الكل"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("الفقرة وأدوات النص")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> bodyInput.gravity = Gravity.TOP or Gravity.END
+                    1 -> bodyInput.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    2 -> bodyInput.gravity = Gravity.TOP or Gravity.START
+                    3 -> copyText()
+                    4 -> {
+                        bodyInput.requestFocus()
+                        bodyInput.selectAll()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showMoreMenu() {
+        AlertDialog.Builder(this)
+            .setTitle("أدوات أنوار")
+            .setItems(arrayOf("نسخ النص", "تحديد كل النص", "فحص الوزن والقافية", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+                when (which) {
+                    0 -> copyText()
+                    1 -> {
+                        bodyInput.requestFocus()
+                        bodyInput.selectAll()
+                    }
+                    2 -> analyzeText()
+                    3 -> saveDraft(showConfirmation = true)
+                    4 -> requestExit()
+                }
+            }
+            .show()
+    }
+
+    private fun copyText() {
+        val title = titleInput.text?.toString()?.trim().orEmpty()
+        val body = bodyInput.text?.toString().orEmpty()
+        val text = listOf(title, body).filter { it.isNotEmpty() }.joinToString("\n")
+        if (text.isBlank()) {
+            Toast.makeText(this, "لا يوجد نص لنسخه بعد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("مفكرة أنوار", text))
+        Toast.makeText(this, "نُسخ النص.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun iconButton(glyph: String, label: String, sizeDp: Int, action: () -> Unit): View =
+        FrameLayout(this).apply {
+            contentDescription = label
+            isClickable = true
+            isFocusable = true
+            background = ripple(Color.rgb(225, 231, 239), 11)
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(61, 83, 104)),
+                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
+            )
+            setOnClickListener { action() }
+            minimumWidth = dp(sizeDp)
+            minimumHeight = dp(sizeDp)
+        }
+
+    private fun dockGlyphButton(glyph: String, label: String, action: () -> Unit): View =
+        FrameLayout(this).apply {
+            isClickable = true
+            isFocusable = true
+            contentDescription = label
+            background = ripple(Color.rgb(239, 243, 247), 10)
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, glyph, Color.rgb(45, 76, 113)),
+                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
+            )
+            setOnClickListener { action() }
+        }
+
+    private fun dockTextButton(
+        label: String,
+        description: String,
+        textSize: Float,
+        style: Int,
+        action: () -> Unit
+    ): TextView = TextView(this).apply {
+        text = label
+        gravity = Gravity.CENTER
+        contentDescription = description
+        setTextColor(Color.rgb(37, 51, 62))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
+        typeface = Typeface.create("sans-serif", style)
+        isClickable = true
+        isFocusable = true
+        background = ripple(Color.rgb(239, 243, 247), 10)
+        setOnClickListener { action() }
+    }
+
+    private fun dockDivider(): View = View(this).apply { setBackgroundColor(line) }
+
+    private fun ripple(color: Int, radius: Int = 10): RippleDrawable {
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radius).toFloat()
+            setColor(Color.WHITE)
+        }
+        return RippleDrawable(
+            android.content.res.ColorStateList.valueOf(color),
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(radius).toFloat()
+                setColor(Color.TRANSPARENT)
+            },
+            mask
+        )
+    }
+
+    private fun outlinedBackground(fill: Int, stroke: Int, radius: Int): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radius).toFloat()
+            setColor(fill)
+            setStroke(dp(1), stroke)
+        }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    override fun onPause() {
+        super.onPause()
+        if (::bodyInput.isInitialized && !loading && dirty && !saving) saveDraft()
+    }
+
     override fun onDestroy() {
+        mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
         if (::prosodyWebView.isInitialized) {
             prosodyWebView.stopLoading()
@@ -236,185 +886,75 @@ class NativeWritingActivity : ComponentActivity() {
     }
 }
 
-@Composable
-private fun NativeWritingScreen(
-    title: String,
-    text: String,
-    isLoading: Boolean,
-    isSaving: Boolean,
-    isAnalyzing: Boolean,
-    canSave: Boolean,
-    saveMessage: String,
-    errorMessage: String?,
-    analysis: NativeProsodyResult?,
-    onTitleChange: (String) -> Unit,
-    onTextChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onAnalyze: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
-    onBack: () -> Unit
-) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Scaffold(containerColor = AnwarPalette.Paper) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = "محرر أنوار لأندرويد",
-                            color = AnwarPalette.Navy,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "كتابة محلية ومحرك عروض موحّد",
-                            color = AnwarPalette.Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    TextButton(onClick = onBack) { Text("رجوع") }
-                }
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = onTitleChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("عنوان العمل") },
-                    enabled = !isLoading && !isSaving && !isAnalyzing
-                )
-
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp),
-                    label = { Text("النص الشعري") },
-                    placeholder = {
-                        Text("اكتب شطرًا واحدًا، أو افصل الصدر عن العجز بعلامة …، أو اكتب كل شطر في سطر.")
-                    },
-                    minLines = 7,
-                    maxLines = 12,
-                    enabled = !isLoading && !isSaving && !isAnalyzing
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = onSave,
-                        enabled = !isLoading && !isSaving && !isAnalyzing && canSave,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AnwarPalette.Green)
-                    ) {
-                        Text(if (isSaving) "جارٍ الحفظ…" else "حفظ مشفّر")
-                    }
-                    OutlinedButton(
-                        onClick = onAnalyze,
-                        enabled = !isLoading && !isAnalyzing && !isSaving,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(if (isAnalyzing) "جارٍ التحليل…" else "فحص الوزن والقافية")
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = onOpenProsodyClock,
-                    enabled = !isLoading && !isSaving && !isAnalyzing,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("ساعة العقارب العروضية")
-                }
-
-                Text(
-                    text = if (isLoading) "جارٍ استعادة المسودة…" else saveMessage,
-                    color = AnwarPalette.Muted,
-                    style = MaterialTheme.typography.bodySmall
-                )
-
-                if (!errorMessage.isNullOrBlank()) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFFF2EF)),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(
-                            text = errorMessage,
-                            modifier = Modifier.padding(14.dp),
-                            color = androidx.compose.ui.graphics.Color(0xFF8B2E25),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-
-                if (analysis != null) {
-                    NativeProsodyResultCard(analysis)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
+/** Path-drawn Android glyphs; these are vector-like native icons, not emoji. */
+private class NativeEditorGlyphView(
+    context: Context,
+    private val glyph: String,
+    private val tint: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
-}
 
-@Composable
-private fun NativeProsodyResultCard(result: NativeProsodyResult) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
-        shape = RoundedCornerShape(18.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار",
-                color = AnwarPalette.Navy,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "البحر: " + result.meterName.ifBlank { "غير محسوم" },
-                color = AnwarPalette.Green,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(result.meterMessage, color = AnwarPalette.Ink, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = "القافية والروي",
-                color = AnwarPalette.Navy,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "الروي: " + (result.rawiLetter ?: "غير محسوم من النص الحالي"),
-                color = AnwarPalette.Ink,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(result.qafiyaMessage, color = AnwarPalette.Ink, style = MaterialTheme.typography.bodyMedium)
-            if (!result.isSingleHemistich && result.verseCount > 0) {
-                Text(
-                    text = "الأبيات المتوافقة: ${result.compatibleVerses} من ${result.verseCount}",
-                    color = AnwarPalette.Muted,
-                    fontSize = 12.sp
-                )
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = min(width, height).toFloat() * 0.76f / 24f
+        if (unit <= 0f) return
+        canvas.save()
+        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
+        canvas.scale(unit, unit)
+        paint.color = tint
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.8f
+        val path = Path()
+        when (glyph) {
+            "back" -> {
+                path.moveTo(15.5f, 4.5f); path.lineTo(8f, 12f); path.lineTo(15.5f, 19.5f)
+                path.moveTo(8.5f, 12f); path.lineTo(21f, 12f)
+            }
+            "save" -> {
+                canvas.drawRoundRect(RectF(3.5f, 3f, 20.5f, 21f), 2f, 2f, paint)
+                path.moveTo(7f, 3.5f); path.lineTo(7f, 9.5f); path.lineTo(17f, 9.5f); path.lineTo(17f, 3.5f)
+                path.moveTo(7.5f, 21f); path.lineTo(7.5f, 14f); path.lineTo(16.5f, 14f); path.lineTo(16.5f, 21f)
+            }
+            "balance" -> {
+                path.moveTo(12f, 3f); path.lineTo(12f, 20f)
+                path.moveTo(4f, 7f); path.lineTo(20f, 7f)
+                path.moveTo(12f, 5f); path.lineTo(5f, 7f); path.lineTo(2.8f, 13f)
+                path.moveTo(5f, 7f); path.lineTo(7.2f, 13f)
+                path.moveTo(2.5f, 13f); path.quadTo(5f, 16f, 7.5f, 13f)
+                path.moveTo(12f, 5f); path.lineTo(19f, 7f); path.lineTo(16.8f, 13f)
+                path.moveTo(19f, 7f); path.lineTo(21.2f, 13f)
+                path.moveTo(16.5f, 13f); path.quadTo(19f, 16f, 21.5f, 13f)
+                path.moveTo(8.5f, 21f); path.lineTo(15.5f, 21f)
+            }
+            "analyze" -> {
+                canvas.drawCircle(10f, 10f, 6f, paint)
+                path.moveTo(14.5f, 14.5f); path.lineTo(21f, 21f)
+            }
+            "more" -> {
+                canvas.drawCircle(5f, 12f, 1f, paint)
+                canvas.drawCircle(12f, 12f, 1f, paint)
+                canvas.drawCircle(19f, 12f, 1f, paint)
+            }
+            "list" -> {
+                path.moveTo(8f, 6f); path.lineTo(21f, 6f)
+                path.moveTo(8f, 12f); path.lineTo(21f, 12f)
+                path.moveTo(8f, 18f); path.lineTo(21f, 18f)
+                canvas.drawCircle(4f, 6f, 0.9f, paint)
+                canvas.drawCircle(4f, 12f, 0.9f, paint)
+                canvas.drawCircle(4f, 18f, 0.9f, paint)
+            }
+            "plus" -> {
+                path.moveTo(12f, 4f); path.lineTo(12f, 20f)
+                path.moveTo(4f, 12f); path.lineTo(20f, 12f)
             }
         }
+        canvas.drawPath(path, paint)
+        canvas.restore()
     }
 }
