@@ -15,6 +15,11 @@ assert.match(library, /class NativeLibraryActivity : Activity\(\)/);
 assert.match(library, /Intent\.ACTION_OPEN_DOCUMENT/);
 assert.match(library, /Intent\.FLAG_GRANT_PERSISTABLE_URI_PERMISSION/);
 assert.match(library, /takePersistableUriPermission\(uri, flags\)/);
+assert.match(library, /val alreadyInLibrary = books\.any \{ it\.uri == uri\.toString\(\) \}/);
+assert.match(library, /if \(!alreadyInLibrary\) \{[\s\S]*?releasePersistableUriPermission\(uri, flags\)/,
+  "a failed re-selection never releases the existing saved book's permission");
+assert.match(library, /if \(existing == null\) \{[\s\S]*?releasePersistableUriPermission\(/,
+  "a failed new-book commit releases only its newly acquired permission");
 assert.match(library, /releasePersistableUriPermission/);
 assert.match(library, /PdfRenderer\(fd\)/,
   "selected PDF files are validated by Android's native PdfRenderer");
