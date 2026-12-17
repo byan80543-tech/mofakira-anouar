@@ -109,6 +109,7 @@ for (const required of [
   "prosody/anwar-prosody-engine.js",
   "prosody/anwar-prosody-qafiya.js",
   "prosody/anwar-prosody-ui.js",
+  "prosody/native-editor-bridge.html",
   "prosody/meters/index.js"
 ]) {
   assert.ok(pagesFiles.includes(required), "canonical Pages application is missing required runtime asset: " + required);
