@@ -6,13 +6,14 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [rootGradle, appGradle, mainActivity, theme, home, manifest] = await Promise.all([
+const [rootGradle, appGradle, mainActivity, theme, home, manifest, debugStrings] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
-  read("android/app/src/main/AndroidManifest.xml")
+  read("android/app/src/main/AndroidManifest.xml"),
+  read("android/app/src/debug/res/values/strings.xml")
 ]);
 
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.plugin\.compose/);
@@ -47,6 +48,7 @@ assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
 assert.match(home, /onOpenFullExperience/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android<\/string>/);
 
 assert.match(home, /onClick = onOpenFullExperience/);
 assert.match(home, /text = "مفكرة أنوار"/);
