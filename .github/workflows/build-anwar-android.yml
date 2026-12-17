@@ -139,13 +139,13 @@ jobs:
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "system-images;android-35;default;x86_64"
       - name: Create Android API 35 test device
         run: |
           export ANDROID_AVD_HOME="$RUNNER_TEMP/anwar-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
-          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name anwar-security-api35 --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/anwar-security-api35.avd"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name anwar-native-clock-api35 --package "system-images;android-35;default;x86_64" --path "$ANDROID_AVD_HOME/anwar-security-api35.avd"
 
           if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
             echo "::error::The API 35 AVD definition was not created in ANDROID_AVD_HOME."
@@ -172,12 +172,13 @@ jobs:
         run: |
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$RUNNER_TEMP/anwar-avd}"
           EMULATOR_LOG="$RUNNER_TEMP/anwar-emulator.log"
+          echo "ANWAR_EMULATOR_LOG=$EMULATOR_LOG" >> "$GITHUB_ENV"
           if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
             echo "::error::The API 35 AVD definition is missing from the shared emulator directory."
             find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-security-api35.ini" -print 2>/dev/null || true
             exit 1
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd anwar-security-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -accel auto > "$EMULATOR_LOG" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd anwar-native-clock-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto > "$EMULATOR_LOG" 2>&1 &
           EMULATOR_PID=$!
 
           if ! timeout 180s adb wait-for-device; then
@@ -223,6 +224,7 @@ jobs:
           path: |
             android/app/build/reports/androidTests/connected/debug/
             android/app/build/outputs/androidTest-results/connected/debug/
+            ${{ runner.temp }}/anwar-emulator.log
           if-no-files-found: warn
           retention-days: 7
       - name: Upload debug APK
