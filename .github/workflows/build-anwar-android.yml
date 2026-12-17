@@ -139,16 +139,39 @@ jobs:
           printf 'no\n' | avdmanager create avd --force --name anwar-security-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
       - name: Boot Android emulator
         run: |
-          "$ANDROID_HOME/emulator/emulator" -avd anwar-security-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/anwar-emulator.log" 2>&1 &
-          adb wait-for-device
+          EMULATOR_LOG="$RUNNER_TEMP/anwar-emulator.log"
+          "$ANDROID_HOME/emulator/emulator" -avd anwar-security-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -accel auto > "$EMULATOR_LOG" 2>&1 &
+          EMULATOR_PID=$!
+
+          if ! timeout 180s adb wait-for-device; then
+            echo "::error::Android emulator did not register with ADB within 180 seconds."
+            tail -n 120 "$EMULATOR_LOG" || true
+            kill "$EMULATOR_PID" 2>/dev/null || true
+            exit 1
+          fi
+
+          booted=false
           for attempt in {1..60}; do
-            booted="$(adb shell getprop sys.boot_completed | tr -d '\r')"
-            if [[ "$booted" == "1" ]]; then
+            completed="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$completed" == "1" ]]; then
+              booted=true
               break
+            fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "::error::Android emulator exited before completing boot."
+              tail -n 120 "$EMULATOR_LOG" || true
+              exit 1
             fi
             sleep 3
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+
+          if [[ "$booted" != "true" ]]; then
+            echo "::error::Android emulator did not finish booting within 180 seconds."
+            adb logcat -d -t 250 2>/dev/null || true
+            tail -n 120 "$EMULATOR_LOG" || true
+            exit 1
+          fi
+
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
