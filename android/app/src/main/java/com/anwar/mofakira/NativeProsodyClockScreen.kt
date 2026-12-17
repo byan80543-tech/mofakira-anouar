@@ -88,6 +88,11 @@ internal class NativeProsodyClockUi(
         gravity = Gravity.CENTER_VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
     }
+    private val tokenViews = mutableListOf<TextView>()
+    private val tokenNormalBackgrounds = mutableListOf<GradientDrawable>()
+    private val tokenActiveBackgrounds = mutableListOf<GradientDrawable>()
+    private val tokenSymbols = mutableListOf<String>()
+    private var renderedFootKey: String? = null
     private val tokenScroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         overScrollMode = View.OVER_SCROLL_NEVER
@@ -139,35 +144,46 @@ internal class NativeProsodyClockUi(
     }
 
     private fun renderFootTokens(foot: NativeClockFoot, activeLetter: Int) {
-        tokenRow.removeAllViews()
-        foot.letters.forEachIndexed { index, letter ->
-            val symbol = if (foot.pattern[index] == '1') "/" else "0"
-            val active = index == activeLetter
-            val token = TextView(context).apply {
-                text = letter + "\n" + symbol
-                gravity = Gravity.CENTER
-                textDirection = View.TEXT_DIRECTION_RTL
-                textSize = 12f
-                typeface = Typeface.create("serif", Typeface.BOLD)
-                setTextColor(
-                    if (active) INK
-                    else if (symbol == "/") GOLD_DARK else GREEN
-                )
-                background = rounded(
-                    if (active) GOLD_SOFT else Color.WHITE,
-                    if (active) GOLD else BORDER,
-                    11f
-                )
-                setPadding(dp(8), dp(2), dp(8), dp(2))
-                minWidth = dp(38)
+        if (renderedFootKey != foot.key || tokenViews.size != foot.letters.size) {
+            renderedFootKey = foot.key
+            tokenRow.removeAllViews()
+            tokenViews.clear()
+            tokenNormalBackgrounds.clear()
+            tokenActiveBackgrounds.clear()
+            tokenSymbols.clear()
+
+            foot.letters.forEachIndexed { index, letter ->
+                val symbol = if (foot.pattern[index] == '1') "/" else "0"
+                val token = TextView(context).apply {
+                    text = letter + "\n" + symbol
+                    gravity = Gravity.CENTER
+                    textDirection = View.TEXT_DIRECTION_RTL
+                    textSize = 12f
+                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    setPadding(dp(8), dp(2), dp(8), dp(2))
+                    minWidth = dp(38)
+                }
+                tokenViews += token
+                tokenSymbols += symbol
+                tokenNormalBackgrounds += rounded(Color.WHITE, BORDER, 11f)
+                tokenActiveBackgrounds += rounded(GOLD_SOFT, GOLD, 11f)
+                tokenRow.addView(token, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(if (landscape) 34 else 40)
+                ).apply {
+                    marginStart = dp(4)
+                    marginEnd = dp(2)
+                })
             }
-            tokenRow.addView(token, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(if (landscape) 34 else 40)
-            ).apply {
-                marginStart = dp(4)
-                marginEnd = dp(2)
-            })
+        }
+
+        tokenViews.forEachIndexed { index, token ->
+            val active = index == activeLetter
+            token.setTextColor(
+                if (active) INK
+                else if (tokenSymbols[index] == "/") GOLD_DARK else GREEN
+            )
+            token.background = if (active) tokenActiveBackgrounds[index] else tokenNormalBackgrounds[index]
         }
         tokenScroll.post { tokenScroll.fullScroll(View.FOCUS_RIGHT) }
     }
@@ -841,6 +857,10 @@ internal class NativeProsodyDialView(
                 touchRegion = TOUCH_NONE
                 isPressed = false
                 parent?.requestDisallowInterceptTouchEvent(false)
+                displayedTick?.let { tick ->
+                    val station = NativeClockMotion.stationForAngle(rotationDegrees, 12)
+                    setReading(tick, station, animate = true) {}
+                }
                 return true
             }
         }
