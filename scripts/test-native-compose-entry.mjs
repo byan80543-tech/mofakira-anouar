@@ -48,4 +48,19 @@ assert.match(home, /onOpenFullExperience/);
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
 
+assert.match(home, /onClick = onOpenFullExperience/);
+assert.match(home, /text = "مفكرة أنوار"/);
+assert.match(home, /المحرر الكامل وميزان العروض والقافية من حزمة الويب الموحدة/);
+assert.match(home, /title = "الدفتر المحلي المستقل"/);
+assert.match(home, /description = "أعمال منفصلة مشفرة على الجهاز"/);
+assert.match(home, /onClick = onOpenNotebook/);
+assert.ok(
+  home.indexOf('text = "مفكرة أنوار"') < home.indexOf('title = "الدفتر المحلي المستقل"'),
+  "the canonical full editor is the primary entry and the separate local notebook is secondary"
+);
+assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
+assert.match(mainActivity, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/);
+assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
+assert.match(appGradle, /syncAnwarWebAssets/);
+
 console.log("PASS: native Compose preview is isolated, RTL-aware, and preserves the complete legacy experience.");
