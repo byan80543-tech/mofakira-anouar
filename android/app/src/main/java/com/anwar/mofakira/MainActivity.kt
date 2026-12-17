@@ -12,8 +12,11 @@ import androidx.activity.compose.setContent
  * stay on Android screens; the former in-app PWA home is retired.
  */
 class MainActivity : ComponentActivity() {
+    private var updateManager: AppUpdateManager? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        updateManager = AppUpdateManager(this).also { it.start() }
 
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
@@ -29,6 +32,7 @@ class MainActivity : ComponentActivity() {
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
                     onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
+                    onOpenUpdates = { updateManager?.showUpdateDialog() },
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
@@ -39,6 +43,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    override fun onResume() {
+        super.onResume()
+        updateManager?.onResume()
+    }
+
+    override fun onDestroy() {
+        updateManager?.destroy()
+        updateManager = null
+        super.onDestroy()
+    }
 
     private fun open(destination: Class<out Activity>) {
         startActivity(Intent(this, destination))
