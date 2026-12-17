@@ -7,11 +7,13 @@ async function source(path) {
 }
 
 test("ساعة Android مرسومة ومحركة بالكامل عبر Compose وCanvas", async () => {
-  const [activity, screen, catalog, gradle] = await Promise.all([
+  const [activity, screen, catalog, gradle, motion, motionTests] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockCatalog.kt"),
-    source("../android/app/build.gradle.kts")
+    source("../android/app/build.gradle.kts"),
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeClockMotion.kt"),
+    source("../android/app/src/test/java/com/anwar/mofakira/NativeClockMotionTest.kt")
   ]);
 
   assert.match(activity, /class NativeProsodyClockActivity : ComponentActivity/);
@@ -27,7 +29,18 @@ test("ساعة Android مرسومة ومحركة بالكامل عبر Compose �
   assert.match(screen, /إيقاف مؤقت/u);
   assert.match(screen, /انتقال فجائي/u);
   assert.match(screen, /الوحدات الإيقاعية الست/u);
-  assert.match(screen, /Original Inventor of the Prosodic Clock/u);
+  assert.match(screen, /NativeClockMotion\.angleForStep\(motionStep\)/u);
+  assert.match(screen, /NativeClockMotion\.shortestDelta\(activeSlot, stationIndex/u);
+  assert.match(screen, /pulse = pulse/u);
+  assert.match(screen, /center = handEnd/u);
+  assert.match(screen, /أنوار أومليلي/u);
+  assert.doesNotMatch(screen, /The Original Inventor|Original Innovation|AI-Based Recreation/u);
+  assert.match(screen, /val teal = Color\(0xFF4ADE80\)/u);
+  assert.match(motion, /stationForStep/u);
+  assert.match(motion, /angleForStep/u);
+  assert.match(motion, /shortestDelta/u);
+  assert.match(motionTests, /forwardWrapContinuesPastOneFullTurnWithoutReversing/u);
+  assert.match(motionTests, /stationSelectionUsesTheShortestDirection/u);
 
   assert.match(catalog, /prosody-clock-catalog\.json/u);
   assert.match(catalog, /stationCount == 12/u);
