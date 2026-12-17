@@ -162,6 +162,57 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
     }
 
+    @Test
+    fun packagedProsodyClockPageMountsTheCanonicalTwelveStationDial() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val pageReady = CountDownLatch(1)
+        val domChecked = CountDownLatch(1)
+        val domResult = AtomicReference<String?>()
+
+        try {
+            scenario.onActivity { activity ->
+                if (activity.isClockPageReady) {
+                    pageReady.countDown()
+                } else {
+                    activity.onClockPageReadyForTest = { pageReady.countDown() }
+                }
+            }
+
+            assertTrue(
+                "The packaged prosody clock page did not finish loading.",
+                pageReady.await(30, TimeUnit.SECONDS)
+            )
+
+            scenario.onActivity { activity ->
+                activity.clockWebView.evaluateJavascript(
+                    """
+                    (() => {
+                      const root = document.querySelector("#prosody-clock-game");
+                      const dial = root?.querySelector(".prosody-clock-dial");
+                      const stations = root?.querySelectorAll(".prosody-clock-station").length ?? 0;
+                      return Boolean(root?.dataset.mounted === "true" && dial && stations === 12);
+                    })()
+                    """.trimIndent()
+                ) { value ->
+                    domResult.set(value)
+                    domChecked.countDown()
+                }
+            }
+
+            assertTrue(
+                "The clock DOM did not respond to its readiness check.",
+                domChecked.await(10, TimeUnit.SECONDS)
+            )
+            assertEquals(
+                "The native page must mount the original dial with exactly twelve stations.",
+                "true",
+                domResult.get()
+            )
+        } finally {
+            scenario.close()
+        }
+    }
+
     companion object {
         private const val STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
