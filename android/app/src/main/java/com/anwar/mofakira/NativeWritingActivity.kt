@@ -323,6 +323,11 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(5)
         })
+        toolbar.addView(iconButton("clipboard", "فتح مركز أدوات أنوار", 42) {
+            showToolCenter()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(5)
+        })
         toolbar.addView(iconButton("more", "أدوات إضافية", 42) {
             showMoreMenu()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
