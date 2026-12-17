@@ -23,7 +23,7 @@ assert.match(appGradle, /compose\s*=\s*true/);
 assert.match(appGradle, /buildConfig\s*=\s*true/);
 assert.match(appGradle, /compose-bom:2026\.06\.01/);
 assert.match(appGradle, /activity-compose:1\.13\.0/);
-assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2"/);
+assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v3"/);
 
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
 assert.match(mainActivity, /AnwarNativeTheme/);
@@ -40,7 +40,8 @@ for (const screen of [
   "NativeAudioActivity",
   "NativeTasbihActivity",
   "NativeAdhkarActivity",
-  "NativePdfLibraryActivity"
+  "NativePdfLibraryActivity",
+  "NativeLibraryActivity"
 ]) {
   assert.ok(mainActivity.includes(screen), "Missing native destination: " + screen);
 }
@@ -55,6 +56,8 @@ assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeGlyphIcon/);
 assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
+assert.match(mainActivity, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
 assert.match(home, /onOpenProsodyClock\(\)/);
 assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(home, /onOpenNotebook\(\)/);
@@ -71,7 +74,7 @@ assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActiv
 assert.match(writing, /NativeWritingClassifier\.resolve/);
 assert.match(writing, /analysisPanel/);
 
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 3<\/string>/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
 assert.match(appGradle, /syncAnwarWebAssets/);
 
