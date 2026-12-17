@@ -61,7 +61,7 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.webkit:webkit:1.13.0")
+    implementation("androidx.javascriptengine:javascriptengine:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
@@ -73,27 +73,39 @@ dependencies {
 }
 
 
-// The only web-derived payload embedded in Android is the reviewed local
-// prosody engine bridge and its modules. The PWA index, notebook UI, web
-// editor and general website assets are not copied into the APK.
-val anwarWebSourceRoot = rootProject.projectDir.parentFile
-val canonicalPagesDist = layout.buildDirectory.dir("canonical-pages")
-val nativeProsodyAssets = layout.projectDirectory.dir("src/main/assets/prosody")
+// Android stages only the canonical prosody computation modules. The source
+// modules stay under build/ and are bundled into one headless engine asset;
+// no website page, HTML, CSS, or loose browser runtime is packaged.
+val anwarSourceRoot = rootProject.projectDir.parentFile
+val nativeProsodySources = layout.buildDirectory.dir("native-prosody-source")
+val nativeProsodyBundle = layout.buildDirectory.dir("generated/native-prosody-assets")
 
-val buildCanonicalPagesArtifact = tasks.register<Exec>("buildCanonicalPagesArtifact") {
-    workingDir(anwarWebSourceRoot)
-    commandLine("bash", "scripts/build-cloudflare-pages.sh")
-    environment("ANWAR_PAGES_DIST_DIR", canonicalPagesDist.get().asFile.absolutePath)
+val syncNativeProsodySources = tasks.register<Sync>("syncNativeProsodySources") {
+    from(anwarSourceRoot.resolve("prosody")) {
+        include("*.js")
+        include("meters/*.js")
+    }
+    into(nativeProsodySources)
 }
 
-val syncAnwarWebAssets = tasks.register<Sync>("syncAnwarWebAssets") {
-    dependsOn(buildCanonicalPagesArtifact)
-    from(canonicalPagesDist.map { it.dir("mofakira-anouar/prosody") })
-    into(nativeProsodyAssets)
+val bundleNativeProsodyEngine = tasks.register<Exec>("bundleNativeProsodyEngine") {
+    dependsOn(syncNativeProsodySources)
+    workingDir(anwarSourceRoot)
+    inputs.dir(nativeProsodySources)
+    inputs.file(anwarSourceRoot.resolve("scripts/build-native-prosody-bundle.mjs"))
+    outputs.file(nativeProsodyBundle.map { it.file("native-prosody-engine.js") })
+    doFirst {
+        commandLine(
+            "node",
+            "scripts/build-native-prosody-bundle.mjs",
+            nativeProsodySources.get().asFile.absolutePath,
+            nativeProsodyBundle.get().asFile.absolutePath
+        )
+    }
 }
 
-// Generate a data-only contract for the native Compose clock. The Android
-// screen never loads the web clock page, its CSS, or its JavaScript runtime.
+android.sourceSets.getByName("main").assets.srcDir(nativeProsodyBundle)
+
 val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
 )
@@ -124,7 +136,7 @@ val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCata
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(syncAnwarWebAssets)
+    dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
 }
