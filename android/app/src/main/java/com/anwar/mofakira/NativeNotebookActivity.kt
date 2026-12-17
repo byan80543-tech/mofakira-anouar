@@ -50,7 +50,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
-import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
 import android.util.Base64
@@ -654,7 +653,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("أرشيف أنوار")
             .setItems(choices) { _, which ->
                 when (which) {
-                    0 -> startActivity(Intent(this, AnouarXReaderActivity::class.java))
+                    0 -> startActivity(Intent(this, NativeAnouarXActivity::class.java))
                     1 -> showNativeBookExportOptions()
                     2 -> exportPortableBackup()
                     3 -> selectBackupFile()
