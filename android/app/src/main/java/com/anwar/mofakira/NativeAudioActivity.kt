@@ -51,13 +51,13 @@ import java.util.concurrent.Executor
  * The playback engine lives in NativeMediaService and is not tied to this screen.
  */
 class NativeAudioActivity : Activity() {
-    private val navy = Color.rgb(9, 38, 77)
-    private val blue = Color.rgb(18, 69, 116)
-    private val green = Color.rgb(13, 59, 50)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val ink = Color.rgb(35, 48, 58)
-    private val muted = Color.rgb(101, 112, 120)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val blue = AnwarAndroidPalette.Primary
+    private val green = AnwarAndroidPalette.Secondary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
     private val handler = Handler(Looper.getMainLooper())
     private val directExecutor = Executor { it.run() }
 
@@ -129,7 +129,9 @@ class NativeAudioActivity : Activity() {
         super.onCreate(savedInstanceState)
         mode = normalizeMode(intent.getStringExtra(EXTRA_MODE))
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
         connectPlaybackService()
@@ -234,7 +236,7 @@ class NativeAudioActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(Color.WHITE)
                 cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-                setStroke(dp(1), Color.rgb(225, 219, 207))
+                setStroke(dp(1), AnwarAndroidPalette.Outline)
             }
         }
         nowPlayingText = text("لا يوجد تشغيل نشط", 12f, navy, true)
@@ -293,7 +295,7 @@ class NativeAudioActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
         }
-        controls.addView(actionButton("السابق", Color.rgb(249, 247, 241), navy) {
+        controls.addView(actionButton("السابق", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToPreviousMediaItem()
         }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
         playPauseButton = NativeRosePlayButton(
@@ -305,10 +307,10 @@ class NativeAudioActivity : Activity() {
         controls.addView(playPauseButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             marginStart = dp(3); marginEnd = dp(3)
         })
-        controls.addView(actionButton("التالي", Color.rgb(249, 247, 241), navy) {
+        controls.addView(actionButton("التالي", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToNextMediaItem()
         }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-        controls.addView(actionButton("إيقاف", Color.rgb(249, 239, 236), Color.rgb(135, 45, 35)) {
+        controls.addView(actionButton("إيقاف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
             controller?.stop()
             controller?.clearMediaItems()
             syncPlayerUi()
@@ -332,7 +334,7 @@ class NativeAudioActivity : Activity() {
         tabButtons.forEach { (key, button) ->
             val selected = key == mode
             button.background = rounded(if (selected) navy else Color.WHITE, 11,
-                if (selected) gold else Color.rgb(225, 219, 207))
+                if (selected) gold else AnwarAndroidPalette.Outline)
             button.setTextColor(if (selected) Color.WHITE else navy)
         }
         when (mode) {
@@ -355,7 +357,7 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, Color.rgb(225, 219, 207))
+            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
         }
         contentArea.addView(search, matchWrap(dp(46)))
         val reciterList = ListView(this).apply {
@@ -457,12 +459,12 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, Color.rgb(225, 219, 207))
+            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
         }
         pickerContent.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
 
         val surahList = ListView(this).apply {
-            divider = ColorDrawable(Color.rgb(235, 231, 222))
+            divider = ColorDrawable(AnwarAndroidPalette.SurfaceVariant)
             dividerHeight = dp(1)
             setBackgroundColor(Color.WHITE)
             isNestedScrollingEnabled = true
@@ -728,7 +730,7 @@ class NativeAudioActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(12), dp(12), dp(12), dp(12))
-                background = rounded(Color.WHITE, 13, Color.rgb(225, 219, 207))
+                background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
             }
             val copy = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -742,8 +744,8 @@ class NativeAudioActivity : Activity() {
                     widthDp = 36,
                     heightDp = 38,
                     radiusDp = 9,
-                    borderColor = Color.rgb(213, 227, 210),
-                    backgroundColor = Color.rgb(251, 248, 235)
+                    borderColor = AnwarAndroidPalette.Outline,
+                    backgroundColor = AnwarAndroidPalette.SurfaceVariant
                 ),
                 LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
             )
@@ -842,7 +844,7 @@ class NativeAudioActivity : Activity() {
             background = rounded(
                 if (continuousSelected) gold else Color.WHITE,
                 11,
-                if (continuousSelected) navy else Color.rgb(225, 219, 207)
+                if (continuousSelected) navy else AnwarAndroidPalette.Outline
             )
             setTextColor(navy)
         }
@@ -850,7 +852,7 @@ class NativeAudioActivity : Activity() {
             background = rounded(
                 if (continuousSelected) Color.WHITE else gold,
                 11,
-                if (continuousSelected) Color.rgb(225, 219, 207) else navy
+                if (continuousSelected) AnwarAndroidPalette.Outline else navy
             )
             setTextColor(navy)
         }
@@ -1117,18 +1119,18 @@ class NativeAudioActivity : Activity() {
                 badgeWidth = 48
                 badgeHeight = 48
                 badgeRadius = 24
-                badgeBorder = Color.rgb(223, 197, 141)
-                badgeBackground = Color.rgb(255, 250, 240)
+                badgeBorder = AnwarAndroidPalette.Tertiary
+                badgeBackground = AnwarAndroidPalette.Surface
                 badgeCircle = true
                 cardRadius = 17
-                normalStart = Color.rgb(247, 248, 250)
-                normalEnd = Color.rgb(233, 237, 242)
-                selectedStart = Color.rgb(247, 248, 250)
-                selectedEnd = Color.rgb(233, 237, 242)
-                normalBorder = Color.rgb(212, 217, 223)
+                normalStart = AnwarAndroidPalette.SurfaceVariant
+                normalEnd = AnwarAndroidPalette.SurfaceVariant
+                selectedStart = AnwarAndroidPalette.SurfaceVariant
+                selectedEnd = AnwarAndroidPalette.SurfaceVariant
+                normalBorder = AnwarAndroidPalette.Outline
                 selectedBorder = gold
-                normalText = Color.rgb(23, 42, 58)
-                selectedText = Color.rgb(23, 42, 58)
+                normalText = AnwarAndroidPalette.OnSurface
+                selectedText = AnwarAndroidPalette.OnSurface
                 textSize = 16f
                 roseViewSize = 42
                 roseArtworkSize = 31
@@ -1138,17 +1140,17 @@ class NativeAudioActivity : Activity() {
                 badgeWidth = 39
                 badgeHeight = 43
                 badgeRadius = 10
-                badgeBorder = Color.rgb(213, 227, 210)
-                badgeBackground = Color.rgb(251, 248, 235)
+                badgeBorder = AnwarAndroidPalette.Outline
+                badgeBackground = AnwarAndroidPalette.SurfaceVariant
                 badgeCircle = false
                 cardRadius = 13
-                normalStart = Color.rgb(240, 247, 240)
-                normalEnd = Color.rgb(229, 240, 230)
-                selectedStart = Color.rgb(45, 112, 77)
-                selectedEnd = Color.rgb(32, 86, 59)
-                normalBorder = Color.rgb(201, 221, 204)
-                selectedBorder = Color.rgb(36, 92, 67)
-                normalText = Color.rgb(37, 77, 50)
+                normalStart = AnwarAndroidPalette.SurfaceVariant
+                normalEnd = AnwarAndroidPalette.PrimaryContainer
+                selectedStart = AnwarAndroidPalette.Primary
+                selectedEnd = AnwarAndroidPalette.PrimaryDark
+                normalBorder = AnwarAndroidPalette.Outline
+                selectedBorder = AnwarAndroidPalette.PrimaryDark
+                normalText = AnwarAndroidPalette.OnSurface
                 selectedText = Color.WHITE
                 textSize = 14f
                 roseViewSize = 42
@@ -1159,17 +1161,17 @@ class NativeAudioActivity : Activity() {
                 badgeWidth = 36
                 badgeHeight = 38
                 badgeRadius = 9
-                badgeBorder = Color.rgb(213, 227, 210)
-                badgeBackground = Color.rgb(251, 248, 235)
+                badgeBorder = AnwarAndroidPalette.Outline
+                badgeBackground = AnwarAndroidPalette.SurfaceVariant
                 badgeCircle = false
                 cardRadius = 12
-                normalStart = Color.rgb(240, 247, 240)
-                normalEnd = Color.rgb(229, 240, 230)
-                selectedStart = Color.rgb(45, 112, 77)
-                selectedEnd = Color.rgb(32, 86, 59)
-                normalBorder = Color.rgb(201, 221, 204)
-                selectedBorder = Color.rgb(36, 92, 67)
-                normalText = Color.rgb(37, 77, 50)
+                normalStart = AnwarAndroidPalette.SurfaceVariant
+                normalEnd = AnwarAndroidPalette.PrimaryContainer
+                selectedStart = AnwarAndroidPalette.Primary
+                selectedEnd = AnwarAndroidPalette.PrimaryDark
+                normalBorder = AnwarAndroidPalette.Outline
+                selectedBorder = AnwarAndroidPalette.PrimaryDark
+                normalText = AnwarAndroidPalette.OnSurface
                 selectedText = Color.WHITE
                 textSize = 13f
                 roseViewSize = 36
@@ -1288,7 +1290,7 @@ class NativeAudioActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = rounded(backgroundColor, 11, if (backgroundColor == Color.WHITE) Color.rgb(226, 220, 208) else null)
+        background = rounded(backgroundColor, 11, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
