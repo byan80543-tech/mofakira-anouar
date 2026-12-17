@@ -1461,16 +1461,21 @@ private fun BinaryPattern(pattern: List<String>) {
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         pattern.forEach { value ->
+            val symbol = when (value) {
+                "1" -> "/"
+                "0" -> "0"
+                else -> value
+            }
             Text(
-                text = value,
+                text = symbol,
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))
                     .background(
-                        if (value == "/" || value == "1") Color(0xFF47391D)
+                        if (symbol == "/") Color(0xFF47391D)
                         else Color(0xFF123D36)
                     )
                     .padding(horizontal = 6.dp, vertical = 3.dp),
-                color = if (value == "/" || value == "1") NativeProsodyClockPalette.Gold
+                color = if (symbol == "/") NativeProsodyClockPalette.Gold
                 else NativeProsodyClockPalette.Teal,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Black,
