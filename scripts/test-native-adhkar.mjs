@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
-const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 const migration = read('android/NATIVE_APP_MIGRATION.md');
 const readme = read('android/README.md');
 
@@ -41,10 +42,11 @@ assert.match(activity, /entries\.removeAll \{ it\.id == entry\.id \}/);
 assert.match(activity, /UUID\.randomUUID\(\)/);
 assert.match(activity, /managerContent\?\.let \{ populateManager\(it\) \}/,
   'the separate manager refreshes when an entry changes');
-assert.match(activity, /LegacyWebActivity::class\.java/,
-  'the previous web notebook remains reachable for older notes and its font catalogue');
-assert.match(legacy, /WEB_MESSAGE_LISTENER/,
-  'the existing web compatibility activity is retained');
+assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/,
+  'the retired web home is not used by the native adhkar flow');
+assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.equal(fs.existsSync(legacyActivityPath), false,
+  'the general PWA WebView activity is retired; personal adhkar remain in the encrypted native screen');
 assert.match(gradle, /versionCode = 23/);
 assert.ok(gradle.includes('versionName = "0.10.4"'));
 assert.match(migration, /أذكار التحصين الشخصية/);
