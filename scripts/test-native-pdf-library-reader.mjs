@@ -63,7 +63,7 @@ assert.ok(migration.indexOf("check(decodeBookmark") < migration.indexOf("legacy.
   "legacy plaintext bookmark keys are removed only after encrypted read-back succeeds");
 assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_URI)"));
 assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_NAME)"));
-assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_PAGE)");
+assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_PAGE)"));
 assert.doesNotMatch(activity, /preferences\.edit\(\)\.put(String|Int)\(KEY_LAST/,
   "new PDF bookmark updates never write the legacy plaintext preferences");
 assert.match(activity, /private fun changePage\(delta: Int\)/);
