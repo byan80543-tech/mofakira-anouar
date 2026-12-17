@@ -50,6 +50,7 @@ assert.match(activity, /renderAnalysisResult/);
 assert.match(activity, /showWorkTypeMenu/);
 assert.match(activity, /NativeWritingClassifier\.resolve/);
 assert.match(activity, /private fun showToolCenter/);
+assert.match(activity, /iconButton\("clipboard", "فتح مركز أدوات أنوار"/);
 assert.match(activity, /NativeWritingToolCatalog\.tools/);
 assert.match(activity, /runNativeTool\(tool\)/);
 assert.match(activity, /private fun processNativeText/);
