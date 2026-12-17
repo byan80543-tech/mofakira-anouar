@@ -94,7 +94,6 @@ fun NativeHomeScreen(
                 .background(pageBackground)
         ) {
             NativeMemoTopBar(
-                accent = accent,
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
                 onOpenAudio = onOpenAudio,
@@ -287,7 +286,6 @@ fun NativeHomeScreen(
 
 @Composable
 private fun NativeMemoTopBar(
-    accent: Color,
     darkMode: Boolean,
     onToggleDarkMode: () -> Unit,
     onOpenAudio: () -> Unit,
@@ -307,79 +305,81 @@ private fun NativeMemoTopBar(
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box {
-                    HomeHeaderAction(
-                        symbol = "◉",
-                        label = "ألوان المفكرة",
-                        onClick = { onPaletteExpandedChange(true) }
-                    )
-                    DropdownMenu(
-                        expanded = paletteExpanded,
-                        onDismissRequest = { onPaletteExpandedChange(false) }
-                    ) {
-                        HomePaletteItem("أزرق أنوار", HomeBlue, selectedPalette == 0) {
-                            onPaletteSelected(0)
-                        }
-                        HomePaletteItem("أخضر هادئ", Color(0xFF1B594B), selectedPalette == 1) {
-                            onPaletteSelected(1)
-                        }
-                        HomePaletteItem("ذهبي دافئ", Color(0xFF8A6A32), selectedPalette == 2) {
-                            onPaletteSelected(2)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box {
+                        HomeHeaderAction(
+                            symbol = "◉",
+                            label = "ألوان المفكرة",
+                            onClick = { onPaletteExpandedChange(true) }
+                        )
+                        DropdownMenu(
+                            expanded = paletteExpanded,
+                            onDismissRequest = { onPaletteExpandedChange(false) }
+                        ) {
+                            HomePaletteItem("أزرق أنوار", HomeBlue, selectedPalette == 0) {
+                                onPaletteSelected(0)
+                            }
+                            HomePaletteItem("أخضر هادئ", Color(0xFF1B594B), selectedPalette == 1) {
+                                onPaletteSelected(1)
+                            }
+                            HomePaletteItem("ذهبي دافئ", Color(0xFF8A6A32), selectedPalette == 2) {
+                                onPaletteSelected(2)
+                            }
                         }
                     }
+                    HomeHeaderAction(
+                        symbol = if (darkMode) "☾" else "☼",
+                        label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
+                        onClick = onToggleDarkMode
+                    )
+                    HomeHeaderAction(
+                        symbol = "▣",
+                        label = "الصوتيات",
+                        onClick = onOpenAudio
+                    )
+                    HomeHeaderAction(
+                        symbol = "▤",
+                        label = "مكتبة الأرشيف",
+                        onClick = onOpenArchive
+                    )
                 }
+
+                Spacer(Modifier.weight(1f))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        text = "✒",
+                        color = HomeGold,
+                        fontSize = 23.sp
+                    )
+                    Text(
+                        text = "مفكرة أنوار",
+                        color = Color(0xFFF7EFCF),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+
+                Spacer(Modifier.weight(1f))
+
                 HomeHeaderAction(
-                    symbol = if (darkMode) "☾" else "☼",
-                    label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
-                    onClick = onToggleDarkMode
-                )
-                HomeHeaderAction(
-                    symbol = "▣",
-                    label = "الصوتيات",
-                    onClick = onOpenAudio
-                )
-                HomeHeaderAction(
-                    symbol = "▤",
-                    label = "مكتبة الأرشيف",
-                    onClick = onOpenArchive
+                    symbol = "🔒",
+                    label = "الخزنة المحلية",
+                    onClick = onOpenVault
                 )
             }
         }
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 42.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Text(
-                text = "✒",
-                color = HomeGold,
-                fontSize = 23.sp
-            )
-            Text(
-                text = "مفكرة أنوار",
-                color = Color(0xFFF7EFCF),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-        }
-
-        HomeHeaderAction(
-            symbol = "🔒",
-            label = "الخزنة المحلية",
-            onClick = onOpenVault,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 9.dp)
-        )
     }
 }
 
