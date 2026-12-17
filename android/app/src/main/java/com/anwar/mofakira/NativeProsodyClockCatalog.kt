@@ -108,8 +108,8 @@ internal data class NativeProsodyClockCatalog(
                 }
             }
         }
-        return "الحرف (\${tick.letter}) \${tick.state}؛ $reason، لذلك رمزه (\${tick.symbol}). وهو المحطة " +
-            "\${arabicNumber(tick.letterIndex + 1)} من تفعيلة (\${tick.footVocalized})."
+        return "الحرف (${tick.letter}) ${tick.state}؛ $reason، لذلك رمزه (${tick.symbol}). وهو المحطة " +
+            "${arabicNumber(tick.letterIndex + 1)} من تفعيلة (${tick.footVocalized})."
     }
 
     companion object {
@@ -142,7 +142,7 @@ internal data class NativeProsodyClockCatalog(
                             val letters = List(lettersJson.length()) { lettersJson.getString(it) }
                             val pattern = foot.getString("pattern")
                             require(pattern.length == letters.size && pattern.all { it == '1' || it == '0' }) {
-                                "نمط التفعيلة لا يطابق حروفها: \${foot.optString("name")}"
+                                "نمط التفعيلة لا يطابق حروفها: ${foot.optString("name")}"
                             }
                             add(
                                 NativeClockFoot(
@@ -157,7 +157,7 @@ internal data class NativeProsodyClockCatalog(
                             )
                         }
                     }
-                    require(feet.isNotEmpty()) { "سجل البحر لا يحتوي تفعيلات: \${item.optString("name")}" }
+                    require(feet.isNotEmpty()) { "سجل البحر لا يحتوي تفعيلات: ${item.optString("name")}" }
                     add(
                         NativeClockMeter(
                             key = item.getString("key"),
@@ -189,7 +189,7 @@ internal data class NativeProsodyClockCatalog(
                     foot.letters.forEachIndexed { letterIndex, letter ->
                         val symbol = if (foot.pattern[letterIndex] == '1') "/" else "0"
                         sequence += NativeClockTick(
-                            id = "\${meter.key}-$footIndex-$letterIndex",
+                            id = "${meter.key}-$footIndex-$letterIndex",
                             meterKey = meter.key,
                             meterName = meter.name,
                             meterIndex = meter.meterIndex,
