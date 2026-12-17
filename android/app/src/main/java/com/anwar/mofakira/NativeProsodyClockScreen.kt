@@ -633,7 +633,7 @@ internal class NativeProsodyDialView(
 
         var cancelled = false
         val runningAnimator = ValueAnimator.ofFloat(rotationDegrees, target).apply {
-            duration = (190L + abs(target - rotationDegrees).toLong() * 1.5f).toLong().coerceIn(190L, 360L)
+            duration = (190f + abs(target - rotationDegrees) * 1.5f).toLong().coerceIn(190L, 360L)
             interpolator = DecelerateInterpolator(1.35f)
             addUpdateListener {
                 rotationDegrees = it.animatedValue as Float
