@@ -24,8 +24,14 @@ assert.match(manifest, /android:foregroundServiceType="mediaPlayback"/);
 assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
 assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.match(manifest, /android:name="\.LegacyWebActivity"[\s\S]*?android:exported="false"/);
-assert.match(nativeHome, /class MainActivity : Activity\(\)/);
-assert.match(nativeHome, /LegacyWebActivity::class\.java/, 'the launcher opens the canonical local PWA shell');
+assert.match(nativeHome, /class MainActivity : ComponentActivity\(\)/,
+  'the launcher is an AndroidX ComponentActivity host for the native Compose entry');
+assert.match(nativeHome, /if \(!BuildConfig\.DEBUG\) \{[\s\S]*?LegacyWebActivity::class\.java[\s\S]*?finish\(\)/,
+  'the production launcher retains the established complete local PWA entry');
+assert.match(nativeHome, /setContent\s*\{[\s\S]*?NativeHomeScreen\(/,
+  'the isolated debug preview launches the native Compose home');
+assert.match(nativeHome, /onOpenFullExperience = \{ open\(LegacyWebActivity::class\.java\) \}/,
+  'the full local PWA experience remains reachable during native migration');
 assert.match(notebook, /الخدمات القرآنية والدينية/);
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'the native notebook exposes the native prayer screen directly');
 assert.match(notebook, /ReligiousGateActivity::class\.java/);
