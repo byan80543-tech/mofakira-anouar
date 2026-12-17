@@ -21,7 +21,10 @@ const legacyActivityPath = resolve(root, "android/app/src/main/java/com/anwar/mo
 // full PWA home behind, underneath or beside the Compose screens.
 assert.match(main, /NativeHomeScreen/);
 assert.match(main, /NativeWritingActivity::class\.java/);
-assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|NativeProsodyClockActivity|onOpenProsodyClock/);
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
+assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
+assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(home, /onOpenProsodyClock\(\)/);
 assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.doesNotMatch(notebook, /LegacyWebActivity/);
 assert.doesNotMatch(writing, /LegacyWebActivity/);
