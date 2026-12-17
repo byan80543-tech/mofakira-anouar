@@ -18,7 +18,7 @@ test("ساعة أنوار في Android تشغّل وحدة الساعة العر
   assert.match(activity, /CLOCK_PAGE_PATH = "\/assets\/www\/prosody\/native-clock\.html"/u);
   assert.match(activity, /WebViewAssetLoader/u);
   assert.match(activity, /domStorageEnabled = true/u);
-  assert.match(pagesBuilder, /prosody\\/native-clock\\.html/u);
+  assert.match(pagesBuilder, /prosody\/native-clock\.html/u);
 });
 
 test("مدخل الساعة من الشاشة الرئيسية ومحرر الكتابة مسجل داخل التطبيق", async () => {
