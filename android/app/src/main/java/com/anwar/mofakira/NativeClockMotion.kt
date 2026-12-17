@@ -19,7 +19,7 @@ internal object NativeClockMotion {
         require(stationCount > 0) { "عدد محطات الساعة يجب أن يكون موجبًا." }
         val normalized = ((angleDegrees % 360f) + 360f) % 360f
         val stepAngle = 360f / stationCount
-        return (kotlin.math.floor(normalized / stepAngle + 0.5f).toInt() % stationCount)
+        return ((normalized / stepAngle + 0.5f).toInt() % stationCount)
     }
 
     /**
