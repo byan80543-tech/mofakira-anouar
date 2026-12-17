@@ -42,6 +42,9 @@ internal object NativeWritingStore {
             "نص المسودة أطول من الحد الآمن للحفظ."
         }
 
+        // Refuse to replace an unreadable or unsupported prior envelope.
+        // This keeps a damaged draft intact instead of treating it as empty.
+        load(context)
         val draft = NativeWritingDraft(safeTitle, text, System.currentTimeMillis())
         val encoded = JSONObject()
             .put("format", FORMAT)
