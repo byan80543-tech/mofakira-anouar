@@ -15,7 +15,8 @@ test("Android receives the same canonical sixteen-meter clock data in a neutral 
   assert.equal(catalog.units.length, 6);
 
   for (const [meterIndex, meter] of catalog.meters.entries()) {
-    const source = PROSODY_METER_FOOT_TEMPLATES[meterIndex];
+    const source = PROSODY_METER_FOOT_TEMPLATES.find((item) => item.key === meter.key);
+    assert.ok(source, `Missing canonical source for ${meter.key}`);
     assert.equal(meter.name, source.name);
     assert.equal(meter.form, source.form);
     assert.equal(meter.feet.length, source.feet.length);
