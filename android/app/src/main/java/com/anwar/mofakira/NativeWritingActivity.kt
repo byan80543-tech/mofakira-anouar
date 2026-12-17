@@ -164,8 +164,8 @@ class NativeWritingActivity : ComponentActivity() {
             setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -185,8 +185,8 @@ class NativeWritingActivity : ComponentActivity() {
             setHintTextColor(AnwarAndroidPalette.Muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
             typeface = Typeface.create(fontFamily, Typeface.NORMAL)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or
@@ -993,9 +993,9 @@ class NativeWritingActivity : ComponentActivity() {
             .setTitle("الفقرة وأدوات النص")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> bodyInput.gravity = Gravity.TOP or Gravity.END
-                    1 -> bodyInput.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                    2 -> bodyInput.gravity = Gravity.TOP or Gravity.START
+                    0 -> setParagraphGravity(Gravity.START)
+                    1 -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
+                    2 -> setParagraphGravity(Gravity.END)
                     3 -> copyText()
                     4 -> {
                         bodyInput.requestFocus()
@@ -1014,10 +1014,10 @@ class NativeWritingActivity : ComponentActivity() {
             "strikeThrough" -> applySelectedSpan(StrikethroughSpan())
             "superscript" -> applySelectedSpan(SuperscriptSpan())
             "subscript" -> applySelectedSpan(SubscriptSpan())
-            "justifyRight" -> setParagraphGravity(Gravity.END)
+            "justifyRight" -> setParagraphGravity(Gravity.START)
             "justifyCenter" -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
-            "justifyLeft" -> setParagraphGravity(Gravity.START)
-            "justifyFull" -> setParagraphGravity(Gravity.END)
+            "justifyLeft" -> setParagraphGravity(Gravity.END)
+            "justifyFull" -> setParagraphGravity(Gravity.START)
             "insertUnorderedList" -> insertTextAtCursor("\n• ")
             "insertOrderedList" -> insertTextAtCursor("\n1. ")
             "indent" -> insertTextAtCursor("    ")
@@ -1043,6 +1043,11 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun setParagraphGravity(gravity: Int) {
         bodyInput.gravity = Gravity.TOP or gravity
+        bodyInput.textAlignment = when (gravity) {
+            Gravity.CENTER_HORIZONTAL -> View.TEXT_ALIGNMENT_CENTER
+            Gravity.END -> View.TEXT_ALIGNMENT_VIEW_END
+            else -> View.TEXT_ALIGNMENT_VIEW_START
+        }
         markChanged()
     }
 
@@ -1118,9 +1123,10 @@ class NativeWritingActivity : ComponentActivity() {
             setText(initial)
             minLines = 5
             maxLines = 9
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             setTextColor(ink)
             setPadding(dp(10), dp(9), dp(10), dp(9))
@@ -1315,8 +1321,10 @@ class NativeWritingActivity : ComponentActivity() {
             textSize = 14f
             setTextColor(ink)
             setHintTextColor(muted)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(11), dp(9), dp(11), dp(9))
             background = outlinedBackground(Color.WHITE, line, 10)
@@ -1721,9 +1729,10 @@ class NativeWritingActivity : ComponentActivity() {
                         maxLines = 4
                         minWidth = dp(54)
                         minHeight = dp(46)
-                        gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                        textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+                        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
                         layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        textDirection = View.TEXT_DIRECTION_RTL
                         textDirection = View.TEXT_DIRECTION_RTL
                         inputType = InputType.TYPE_CLASS_TEXT or
                             InputType.TYPE_TEXT_FLAG_MULTI_LINE or
@@ -1901,20 +1910,46 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun exportCurrentWorkToAnouarX() {
-        if (loading || saving || bodyInput.text.isNullOrBlank()) {
-            Toast.makeText(this, "اكتب عملاً واحفظه قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
+        if (loading || saving || (bodyInput.text.isNullOrBlank() && writingTables.isEmpty())) {
+            Toast.makeText(this, "اكتب عملاً أو أدرج جدولاً قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
             return
         }
         val context = NativeWritingClassifier.resolve(bodyInput.text.toString(), workType)
         val title = currentTitle()
-        val text = bodyInput.text.toString()
-        val html = runCatching {
+        val bodyText = bodyInput.text?.toString().orEmpty()
+        val tableText = writingTables.joinToString("\n\n") { table ->
+            (0 until table.rows).joinToString("\n") { row ->
+                (0 until table.columns).joinToString("\t") { column ->
+                    table.cells.getOrElse(row * table.columns + column) { "" }
+                }
+            }
+        }
+        val text = listOf(bodyText, tableText).filter { it.isNotBlank() }.joinToString("\n\n")
+        val bodyHtml = runCatching {
             HtmlCompat.toHtml(bodyInput.text, HtmlCompat.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
         }.getOrElse {
-            text.lineSequence().joinToString("") { line ->
+            bodyText.lineSequence().joinToString("") { line ->
                 "<p>" + escapeHtmlForAnouarX(line) + "</p>"
             }
         }
+        val tablesHtml = writingTables.joinToString("") { table ->
+            buildString {
+                append("<table><tbody>")
+                repeat(table.rows) { row ->
+                    append("<tr>")
+                    repeat(table.columns) { column ->
+                        val value = table.cells.getOrElse(row * table.columns + column) { "" }
+                        val tag = if (row == 0) "th" else "td"
+                        append("<").append(tag).append(">")
+                        append(escapeHtmlForAnouarX(value))
+                        append("</").append(tag).append(">")
+                    }
+                    append("</tr>")
+                }
+                append("</tbody></table>")
+            }
+        }
+        val html = bodyHtml + tablesHtml
         val kind = if (context.canAnalyzeProsody) "poem" else "document"
         val createdAt = java.text.SimpleDateFormat(
             "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
@@ -2097,7 +2132,14 @@ class NativeWritingActivity : ComponentActivity() {
     private fun copyText() {
         val title = titleInput.text?.toString()?.trim().orEmpty()
         val body = bodyInput.text?.toString().orEmpty()
-        val text = listOf(title, body).filter { it.isNotEmpty() }.joinToString("\n")
+        val tables = writingTables.joinToString("\n\n") { table ->
+            (0 until table.rows).joinToString("\n") { row ->
+                (0 until table.columns).joinToString("\t") { column ->
+                    table.cells.getOrElse(row * table.columns + column) { "" }
+                }
+            }
+        }
+        val text = listOf(title, body, tables).filter { it.isNotEmpty() }.joinToString("\n\n")
         if (text.isBlank()) {
             Toast.makeText(this, "لا يوجد نص لنسخه بعد.", Toast.LENGTH_SHORT).show()
             return
