@@ -720,11 +720,11 @@ private fun NativeClockDial(
     BoxWithConstraints(
         modifier = modifier
             .shadow(16.dp, CircleShape)
-            .clip(CircleShape)
             .background(
                 Brush.radialGradient(
                     colors = listOf(Color(0xFF263832), Color(0xFF14201C), Color(0xFF0A100E))
-                )
+                ),
+                CircleShape
             )
             .border(
                 BorderStroke(
@@ -798,7 +798,7 @@ private fun NativeClockDial(
             }
 
             rotate(activeSlot * 30f, pivot = center) {
-                val handLength = radius * 0.64f
+                val handLength = radius * 0.48f
                 val tip = Offset(center.x, center.y - handLength)
                 drawLine(
                     brush = Brush.horizontalGradient(
