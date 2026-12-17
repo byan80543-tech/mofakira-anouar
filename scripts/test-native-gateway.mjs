@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const home = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const portal = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
