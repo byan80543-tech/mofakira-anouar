@@ -254,7 +254,7 @@ internal class NativeProsodyRuntime(
         private const val BRIDGE_URL = SITE_ORIGIN + BRIDGE_PATH
         private const val MAX_INPUT_CHARS = 32_000
         private const val MAX_RESPONSE_CHARS = 64 * 1024
-        private const val MAX_PENDING_REQUESTS = 2
+        private const val MAX_PENDING_REQUESTS = 1
         private const val REQUEST_TIMEOUT_MS = 90_000L
         private const val ENGINE_READY_TIMEOUT_MS = 20_000L
     }
