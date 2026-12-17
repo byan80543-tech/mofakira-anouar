@@ -68,10 +68,6 @@
             android:name=".NativeAdhkarActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:exported="false" />
-        <activity
-            android:name=".LegacyWebActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
-            android:exported="false" />
         <receiver
             android:name=".alarm.PrayerAlarmReceiver"
             android:enabled="true"
