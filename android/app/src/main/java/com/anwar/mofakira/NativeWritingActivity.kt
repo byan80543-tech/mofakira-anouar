@@ -42,6 +42,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.TableLayout
+import android.widget.TableRow
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -80,6 +82,7 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
     private lateinit var editorScroll: ScrollView
+    private lateinit var tableContainer: LinearLayout
     private lateinit var analysisPanel: LinearLayout
     private lateinit var analysisHeading: TextView
     private lateinit var analysisDetails: TextView
@@ -104,6 +107,8 @@ class NativeWritingActivity : ComponentActivity() {
     private var lastSaveError: String? = null
     private var toolSelectionStart = 0
     private var toolSelectionEnd = 0
+    private val writingTables = mutableListOf<NativeWritingTable>()
+    private var selectedTableId: String? = null
 
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
@@ -160,6 +165,7 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.TOP or Gravity.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_END
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(NativeWritingStore.MAX_TITLE_CHARS))
             setPadding(0, dp(4), 0, dp(8))
@@ -180,6 +186,7 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.TOP or Gravity.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_END
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
@@ -195,6 +202,14 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
 
+        tableContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        page.addView(tableContainer, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
+
         analysisPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -203,7 +218,7 @@ class NativeWritingActivity : ComponentActivity() {
             visibility = View.GONE
         }
         analysisHeading = TextView(this).apply {
-            text = "نتيجة ميزان أنوار"
+            text = "نتيجة ميزان الشعر"
             setTextColor(navy)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -241,7 +256,7 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
         ))
         editorShell.addView(buildBottomDock(), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(70)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(102)
         ).apply {
             leftMargin = dp(12)
             rightMargin = dp(12)
@@ -275,90 +290,90 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(iconButton("back", "العودة إلى المفكرة", 42) {
             requestExit()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
-
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
-        val learn = LinearLayout(this).apply {
+        val meter = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(9), 0, dp(9), 0)
-            background = outlinedBackground(AnwarAndroidPalette.SurfaceVariant, gold, 12)
-            contentDescription = "تعلم العروض"
+            setPadding(dp(12), 0, dp(12), 0)
+            background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 18)
+            contentDescription = "ميزان الشعر"
             isClickable = true
             isFocusable = true
-            foreground = ripple(AnwarAndroidPalette.Primary)
+            foreground = ripple(AnwarAndroidPalette.Primary, 18)
             setOnClickListener { analyzeText() }
         }
-        learn.addView(
-            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.Secondary),
+        meter.addView(
+            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.PrimaryDark),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
-        learn.addView(TextView(this).apply {
-            text = "تعلم العروض"
+        meter.addView(TextView(this).apply {
+            text = "ميزان الشعر"
             setTextColor(AnwarAndroidPalette.PrimaryDark)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.create("serif", Typeface.BOLD)
-            setPadding(dp(5), 0, 0, 0)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(6), 0, 0, 0)
         })
-        learnButton = learn
+        learnButton = meter
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)
-        ).apply { marginEnd = dp(6) })
-
-        saveButton = iconButton("save", "حفظ العمل الآن", 42) {
-            saveDraft(showConfirmation = true)
-        }
-        toolbar.addView(iconButton("export", "تصدير العمل إلى AnouarX المشفر", 42) {
-            exportCurrentWorkToAnouarX()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginEnd = dp(5)
-        })
-
-        toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginEnd = dp(5)
-        })
-        toolbar.addView(iconButton("clipboard", "فتح مركز أدوات أنوار", 42) {
-            showToolCenter()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginEnd = dp(5)
-        })
-        toolbar.addView(iconButton("more", "أدوات إضافية", 42) {
-            showMoreMenu()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        ))
+        toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         return toolbar
     }
 
     private fun buildBottomDock(): View {
         val dock = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(6), dp(5), dp(6), dp(5))
+            setPadding(dp(5), dp(5), dp(5), dp(5))
             background = outlinedBackground(Color.WHITE, line, 20)
             elevation = dp(3).toFloat()
         }
-        dock.addView(dockGlyphButton("list", "أدوات الفقرة") {
-            showParagraphMenu()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        dock.addView(dockTextButton("Aa", "الخط والتنسيق", 21f, Typeface.BOLD) {
-            showTextSettingsMenu()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f))
-        dock.addView(dockDivider(), LinearLayout.LayoutParams(dp(1), dp(42)))
-        dock.addView(dockTextButton("U", "تسطير النص", 22f, Typeface.BOLD) {
+        fun actionRow(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER
+        }
+        fun addAction(row: LinearLayout, view: View, weight: Float = 1f) {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(40), weight).apply {
+                leftMargin = dp(2)
+                rightMargin = dp(2)
+            })
+        }
+
+        val formatting = actionRow()
+        addAction(formatting, dockGlyphButton("list", "أدوات الفقرة") { showParagraphMenu() })
+        addAction(formatting, dockTextButton("Aa", "الخط والتنسيق", 20f, Typeface.BOLD) { showTextSettingsMenu() })
+        addAction(formatting, dockTextButton("U", "تسطير النص", 21f, Typeface.BOLD) {
             applyInlineFormat("underline")
-        }.apply { paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
-        dock.addView(dockTextButton("/", "تمييل النص", 23f, Typeface.ITALIC) {
+        }.apply { paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG })
+        addAction(formatting, dockTextButton("/", "تمييل النص", 22f, Typeface.ITALIC) {
             applyInlineFormat("italic")
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
-        dock.addView(dockTextButton("B", "تغليظ النص", 23f, Typeface.BOLD) {
+        })
+        addAction(formatting, dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
             applyInlineFormat("bold")
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f))
-        dock.addView(dockDivider(), LinearLayout.LayoutParams(dp(1), dp(42)))
-        dock.addView(dockGlyphButton("plus", "إدراج داخل الصفحة") {
-            showInsertMenu()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        })
+        addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        dock.addView(formatting, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+        ))
+
+        val documentTools = actionRow()
+        addAction(documentTools, dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
+        addAction(documentTools, dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
+        saveButton = dockGlyphButton("save", "حفظ العمل الآن") {
+            saveDraft(showConfirmation = true)
+        }
+        addAction(documentTools, saveButton)
+        addAction(documentTools, dockGlyphButton("export", "تصدير العمل إلى AnouarX") {
+            exportCurrentWorkToAnouarX()
+        })
+        addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
+        dock.addView(documentTools, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+        ).apply { topMargin = dp(3) })
         return dock
     }
 
@@ -402,6 +417,9 @@ class NativeWritingActivity : ComponentActivity() {
                     titleInput.setText(if (showTitle) draft.title else "")
                     bodyInput.setText(draft.text)
                     restoreFormats(draft.formats)
+                    writingTables.clear()
+                    writingTables.addAll(draft.tables)
+                    renderTables()
                     dirty = false
                     storageAvailable = true
                     lastSaveError = null
@@ -429,7 +447,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun draftIsBlank(): Boolean =
-        titleInput.text.isNullOrBlank() && bodyInput.text.isNullOrBlank()
+        titleInput.text.isNullOrBlank() && bodyInput.text.isNullOrBlank() && writingTables.isEmpty()
 
     private fun firstBodyLine(text: String): String =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
@@ -579,11 +597,12 @@ class NativeWritingActivity : ComponentActivity() {
         val family = fontFamily
         val paper = paperStyle
         val selectedWorkType = workType
+        val tables = writingTables.toList()
         setStatus("جارٍ حفظ العمل على هذا الجهاز…")
 
         storageExecutor.execute {
             val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType)
+                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType, tables)
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -646,9 +665,9 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
         learnButton.contentDescription = when {
-            analysisPinned -> "تعلم العروض — اضغط لإخفاء التحليل"
+            analysisPinned -> "ميزان الشعر — اضغط لإخفاء التحليل"
             enabled -> "تحليل القصيدة في مكان الكتابة"
-            else -> context.explanation + " زر تعلم العروض يتفعّل عند كتابة قصيدة."
+            else -> context.explanation + " زر ميزان الشعر يتفعّل عند كتابة قصيدة."
         }
     }
 
@@ -669,7 +688,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun renderAnalysisResult(result: NativeProsodyResult) {
         analysisPanel.visibility = View.VISIBLE
-        analysisHeading.text = if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان أنوار"
+        analysisHeading.text = if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان الشعر"
         analysisDetails.text = if (!result.success) {
             result.error ?: "تعذّر إكمال التحليل."
         } else {
@@ -703,7 +722,7 @@ class NativeWritingActivity : ComponentActivity() {
         if (analysisPinned) {
             analysisPinned = false
             analysisPanel.visibility = View.GONE
-            learnButton.contentDescription = "تعلم العروض — إظهار التحليل"
+            learnButton.contentDescription = "ميزان الشعر — إظهار التحليل"
             return
         }
         if (loading) return
@@ -725,7 +744,7 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = false
         learnButton.alpha = 0.55f
         analysisPanel.visibility = View.VISIBLE
-        learnButton.contentDescription = "تعلم العروض — إخفاء التحليل"
+        learnButton.contentDescription = "ميزان الشعر — إخفاء التحليل"
         analysisHeading.text = "يجري تحليل القصيدة…"
         analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
         setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
@@ -1496,8 +1515,7 @@ class NativeWritingActivity : ComponentActivity() {
             }
             "search-replace" -> showSearchReplaceDialog()
             "table" -> promptForTable()
-            "table-add-row", "table-add-column", "table-delete" ->
-                showNativeToolInfo(tool, "تعديل بنية جدول فعلي يتطلب جدولاً محدداً؛ لم نغيّر النص الحالي.")
+            "table-add-row", "table-add-column", "table-delete" -> updateSelectedTable(tool.id, tool)
             "link" -> promptForLink()
             "export-text" -> shareCurrentText()
             "calculator", "percentage", "proportion", "average", "unit-converter" ->
@@ -1508,6 +1526,53 @@ class NativeWritingActivity : ComponentActivity() {
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
+    }
+
+    private fun updateSelectedTable(action: String, tool: NativeWritingTool) {
+        val tableIndex = writingTables.indexOfFirst { it.id == selectedTableId }
+        if (tableIndex < 0) {
+            showNativeToolInfo(tool, "حدد إحدى خلايا الجدول أولاً.")
+            return
+        }
+
+        val table = writingTables[tableIndex]
+        when (action) {
+            "table-add-row" -> {
+                if (table.rows >= 20) {
+                    showNativeToolInfo(tool, "بلغ الجدول الحد الأعلى للصفوف.")
+                    return
+                }
+                writingTables[tableIndex] = table.copy(
+                    rows = table.rows + 1,
+                    cells = table.cells + List(table.columns) { "" }
+                )
+            }
+            "table-add-column" -> {
+                if (table.columns >= 8) {
+                    showNativeToolInfo(tool, "بلغ الجدول الحد الأعلى للأعمدة.")
+                    return
+                }
+                val expanded = buildList {
+                    repeat(table.rows) { row ->
+                        val offset = row * table.columns
+                        addAll(table.cells.subList(offset, offset + table.columns))
+                        add("")
+                    }
+                }
+                writingTables[tableIndex] = table.copy(
+                    columns = table.columns + 1,
+                    cells = expanded
+                )
+            }
+            "table-delete" -> {
+                writingTables.removeAt(tableIndex)
+                selectedTableId = writingTables.lastOrNull()?.id
+            }
+            else -> return
+        }
+        renderTables()
+        markChanged()
+        Toast.makeText(this, "تم تحديث بنية الجدول.", Toast.LENGTH_SHORT).show()
     }
 
     private fun showNativeToolInfo(tool: NativeWritingTool, message: String? = null) {
@@ -1562,18 +1627,144 @@ class NativeWritingActivity : ComponentActivity() {
         }
         fields.addView(rows)
         fields.addView(columns)
-        AlertDialog.Builder(this).setTitle("جدول نصي داخل الصفحة").setView(fields)
-            .setPositiveButton("إدراج") { _, _ ->
+        AlertDialog.Builder(this).setTitle("جدول قابل للتحرير").setView(fields)
+            .setPositiveButton("إدراج الجدول") { _, _ ->
                 val rowCount = rows.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 3
                 val columnCount = columns.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 3
-                val header = (1..columnCount).joinToString("\t") { "عمود " + it }
-                val body = (1 until rowCount).joinToString("\n") {
-                    (1..columnCount).joinToString("\t") { "…" }
+                val cells = MutableList(rowCount * columnCount) { index ->
+                    if (index < columnCount) "عنوان ${index + 1}" else ""
                 }
-                insertTextAtCursor("\n" + header + "\n" + body + "\n")
+                val table = NativeWritingTable(
+                    id = UUID.randomUUID().toString(),
+                    rows = rowCount,
+                    columns = columnCount,
+                    cells = cells
+                )
+                writingTables += table
+                selectedTableId = table.id
+                renderTables()
+                markChanged()
+                tableContainer.post {
+                    editorScroll.smoothScrollTo(0, tableContainer.bottom.coerceAtLeast(0))
+                }
+                Toast.makeText(this, "أُدرج جدول حقيقي بخلايا قابلة للتحرير.", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("إلغاء", null)
             .show()
+    }
+
+    private fun renderTables() {
+        if (!::tableContainer.isInitialized) return
+        tableContainer.removeAllViews()
+        writingTables.forEachIndexed { tableIndex, table ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+                background = outlinedBackground(Color.WHITE, line, 9)
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            heading.addView(TextView(this).apply {
+                text = "جدول ${tableIndex + 1}"
+                setTextColor(navy)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }, LinearLayout.LayoutParams(0, dp(34), 1f))
+            heading.addView(TextView(this).apply {
+                text = "×"
+                setTextColor(AnwarAndroidPalette.Error)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                gravity = Gravity.CENTER
+                contentDescription = "حذف الجدول ${tableIndex + 1}"
+                isClickable = true
+                isFocusable = true
+                background = ripple(AnwarAndroidPalette.ErrorContainer, 18)
+                setOnClickListener {
+                    writingTables.removeAll { it.id == table.id }
+                    if (selectedTableId == table.id) selectedTableId = writingTables.lastOrNull()?.id
+                    renderTables()
+                    markChanged()
+                }
+            }, LinearLayout.LayoutParams(dp(40), dp(36)))
+            card.addView(heading)
+
+            val grid = TableLayout(this).apply {
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setStretchAllColumns(true)
+            }
+            repeat(table.rows) { rowIndex ->
+                val tableRow = TableRow(this).apply {
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                repeat(table.columns) { columnIndex ->
+                    val cellIndex = rowIndex * table.columns + columnIndex
+                    val cell = EditText(this).apply {
+                        setText(table.cells.getOrElse(cellIndex) { "" })
+                        hint = if (rowIndex == 0) "عنوان" else ""
+                        setTextColor(ink)
+                        setHintTextColor(muted)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        minLines = 1
+                        maxLines = 4
+                        minWidth = dp(54)
+                        minHeight = dp(46)
+                        gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                        textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+                        layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        textDirection = View.TEXT_DIRECTION_RTL
+                        inputType = InputType.TYPE_CLASS_TEXT or
+                            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        setPadding(dp(7), dp(5), dp(7), dp(5))
+                        background = outlinedBackground(
+                            if (rowIndex == 0) AnwarAndroidPalette.SurfaceVariant else Color.WHITE,
+                            line,
+                            3
+                        )
+                        contentDescription = "الصف ${rowIndex + 1}، العمود ${columnIndex + 1}"
+                    }
+                    cell.setOnFocusChangeListener { _, hasFocus ->
+                        if (hasFocus) selectedTableId = table.id
+                    }
+                    cell.addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                            val currentIndex = writingTables.indexOfFirst { it.id == table.id }
+                            if (currentIndex < 0) return
+                            val updatedCells = writingTables[currentIndex].cells.toMutableList()
+                            if (cellIndex in updatedCells.indices) {
+                                updatedCells[cellIndex] = s?.toString().orEmpty().take(1_200)
+                                writingTables[currentIndex] = writingTables[currentIndex].copy(cells = updatedCells)
+                                markChanged()
+                            }
+                        }
+                        override fun afterTextChanged(s: Editable?) = Unit
+                    })
+                    tableRow.addView(cell, TableRow.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f
+                    ).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+                }
+                grid.addView(tableRow, TableLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            card.addView(grid, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            tableContainer.addView(card, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(if (tableIndex == 0) 2 else 10) })
+        }
     }
 
     private fun promptForLink() {

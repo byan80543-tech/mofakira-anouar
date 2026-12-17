@@ -1,6 +1,5 @@
 package com.anwar.mofakira
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -12,9 +11,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
-import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.ImageButton
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -34,8 +30,7 @@ import kotlin.concurrent.thread
  * Android always owns the final installation confirmation.
  */
 internal class AppUpdateManager(
-    private val activity: Activity,
-    private val actionButton: ImageButton
+    private val activity: Activity
 ) {
     private data class UpdateInfo(
         val versionName: String,
@@ -46,6 +41,9 @@ internal class AppUpdateManager(
         val releaseNotes: String
     )
 
+    val isSupported: Boolean
+        get() = activity.packageName == PRODUCTION_PACKAGE
+
     private val preferences = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var latestUpdate: UpdateInfo? = null
@@ -55,7 +53,7 @@ internal class AppUpdateManager(
     private var verifyingDownload = false
     private var awaitingInstallPermission = false
     private var destroyed = false
-    private var updatePulseAnimator: ValueAnimator? = null
+    private var pendingDialogRequest = false
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -79,8 +77,6 @@ internal class AppUpdateManager(
             receiverRegistered = true
         }
 
-        actionButton.setOnClickListener { showUpdateDialog() }
-        refreshButtonVisibility()
         if (downloadId > 0L) inspectDownload(downloadId)
         checkForUpdate(force = true)
     }
@@ -90,7 +86,6 @@ internal class AppUpdateManager(
         if (isInstalledVersionNewerThanPending()) {
             clearPendingUpdate()
             latestUpdate = null
-            refreshButtonVisibility()
             Toast.makeText(activity, "تم تحديث مفكرة أنوار بنجاح.", Toast.LENGTH_LONG).show()
             checkForUpdate(force = true)
             return
@@ -115,74 +110,53 @@ internal class AppUpdateManager(
 
     fun destroy() {
         destroyed = true
-        stopUpdatePulse()
         if (receiverRegistered) {
             runCatching { activity.unregisterReceiver(downloadReceiver) }
             receiverRegistered = false
         }
     }
 
-    private fun refreshButtonVisibility() {
-        val preparedFile = preparedApkFile()
-        val updateAvailable = latestUpdate != null && preparedFile == null && !verifyingDownload
-        actionButton.visibility =
-            if (latestUpdate != null || preparedFile != null) View.VISIBLE else View.GONE
-        actionButton.isEnabled = !verifyingDownload
-        actionButton.contentDescription =
-            if (preparedFile != null) "تثبيت تحديث مفكرة أنوار" else "تحديث جديد متاح لمفكرة أنوار"
-
-        if (updateAvailable && !destroyed) {
-            startUpdatePulse()
-        } else {
-            stopUpdatePulse()
-        }
-    }
-
     /**
-     * A restrained pulse makes a verified, available update discoverable
-     * without animating the control when no compatible release exists.
+     * Opens the release flow from the compact services menu. No toolbar
+     * indicator or animated update button is required.
      */
-    private fun startUpdatePulse() {
-        if (updatePulseAnimator?.isRunning == true) return
-
-        updatePulseAnimator = ValueAnimator.ofFloat(1f, 1.075f).apply {
-            duration = 900L
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { animator ->
-                val scale = animator.animatedValue as Float
-                actionButton.scaleX = scale
-                actionButton.scaleY = scale
-                actionButton.alpha = 1f - ((scale - 1f) * 1.4f)
-            }
-            start()
-        }
-    }
-
-    private fun stopUpdatePulse() {
-        updatePulseAnimator?.cancel()
-        updatePulseAnimator = null
-        actionButton.scaleX = 1f
-        actionButton.scaleY = 1f
-        actionButton.alpha = 1f
-    }
-
-    private fun showUpdateDialog() {
-        val prepared = preparedApkFile()
-        if (prepared != null) {
-            val targetName = preferences.getString(KEY_PENDING_VERSION_NAME, "الإصدار الجديد")
-                ?: "الإصدار الجديد"
-            AlertDialog.Builder(activity)
-                .setTitle("التحديث جاهز")
-                .setMessage("تم تنزيل مفكرة أنوار " + targetName + " والتحقق من سلامة الملف. يمكنك الآن تثبيته عبر Android.")
-                .setPositiveButton("تثبيت الآن") { _, _ -> installPreparedUpdate() }
-                .setNegativeButton("لاحقاً", null)
-                .show()
+    fun showUpdateDialog() {
+        if (activity.packageName != PRODUCTION_PACKAGE) {
+            Toast.makeText(
+                activity,
+                "تثبيت التحديثات المباشرة متاح عند استخدام النسخة الإنتاجية.",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
 
-        val update = latestUpdate ?: return
+        if (preparedApkFile() != null) {
+            showPreparedUpdateDialog()
+            return
+        }
+        val update = latestUpdate
+        if (update != null) {
+            showAvailableUpdateDialog(update)
+            return
+        }
+
+        pendingDialogRequest = true
+        Toast.makeText(activity, "جارٍ التحقق من وجود تحديث لمفكرة أنوار…", Toast.LENGTH_SHORT).show()
+        checkForUpdate(force = true)
+    }
+
+    private fun showPreparedUpdateDialog() {
+        val targetName = preferences.getString(KEY_PENDING_VERSION_NAME, "الإصدار الجديد")
+            ?: "الإصدار الجديد"
+        AlertDialog.Builder(activity)
+            .setTitle("التحديث جاهز")
+            .setMessage("تم تنزيل مفكرة أنوار " + targetName + " والتحقق من سلامة الملف. يمكنك الآن تثبيته عبر Android.")
+            .setPositiveButton("تثبيت الآن") { _, _ -> installPreparedUpdate() }
+            .setNegativeButton("لاحقاً", null)
+            .show()
+    }
+
+    private fun showAvailableUpdateDialog(update: UpdateInfo) {
         AlertDialog.Builder(activity)
             .setTitle("تحديث جديد لمفكرة أنوار")
             .setMessage(
@@ -215,12 +189,24 @@ internal class AppUpdateManager(
                         preferences.edit().putString(KEY_NOTIFIED_VERSION, result.versionName).apply()
                         Toast.makeText(
                             activity,
-                            "يتوفر تحديث جديد لمفكرة أنوار. اضغط أيقونة التحديث.",
+                            "يتوفر تحديث جديد لمفكرة أنوار. افتح الخدمات ثم «تحديث مفكرة أنوار».",
                             Toast.LENGTH_LONG
                         ).show()
                     }
                 }
-                refreshButtonVisibility()
+                if (pendingDialogRequest) {
+                    pendingDialogRequest = false
+                    val prepared = preparedApkFile()
+                    when {
+                        prepared != null -> showPreparedUpdateDialog()
+                        result != null -> showAvailableUpdateDialog(result)
+                        else -> Toast.makeText(
+                            activity,
+                            "تعذّر العثور على تحديث الآن؛ تحقق من الاتصال وحاول مجدداً.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
             }
         }
     }
@@ -347,7 +333,6 @@ internal class AppUpdateManager(
                         "تعذّر تنزيل التحديث (رمز " + reason + "). يمكنك المحاولة مجدداً.",
                         Toast.LENGTH_LONG
                     ).show()
-                    refreshButtonVisibility()
                 }
             }
         }
@@ -356,7 +341,6 @@ internal class AppUpdateManager(
     private fun verifyAndPrepare(downloadUri: Uri) {
         if (verifyingDownload) return
         verifyingDownload = true
-        refreshButtonVisibility()
         val expectedDigest = preferences.getString(KEY_PENDING_SHA256, null).orEmpty()
         val targetCode = preferences.getLong(KEY_PENDING_VERSION_CODE, -1L)
         thread(name = "AnwarVerifyAppUpdate") {
@@ -417,11 +401,10 @@ internal class AppUpdateManager(
                     preferences.edit().putString(KEY_VERIFIED_APK_PATH, prepared.absolutePath).apply()
                     Toast.makeText(
                         activity,
-                        "اكتمل تنزيل التحديث والتحقق من سلامته. اضغط أيقونة التحديث للتثبيت.",
+                        "اكتمل تنزيل التحديث والتحقق من سلامته. افتح الخدمات ثم «تحديث مفكرة أنوار» للتثبيت.",
                         Toast.LENGTH_LONG
                     ).show()
                 }
-                refreshButtonVisibility()
             }
         }
     }
@@ -434,7 +417,6 @@ internal class AppUpdateManager(
     private fun installPreparedUpdate() {
         val file = preparedApkFile()
         if (file == null) {
-            refreshButtonVisibility()
             latestUpdate?.let { showUpdateDialog() }
             return
         }

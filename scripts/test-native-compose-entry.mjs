@@ -61,6 +61,11 @@ assert.match(mainActivity, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::c
 assert.match(home, /onOpenProsodyClock\(\)/);
 assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(home, /onOpenNotebook\(\)/);
+assert.match(home, /تشغيل الإذاعة مباشرة/);
+assert.match(home, /الخدمات والأدوات/);
+assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|onCreateUpdateButton/);
+assert.match(mainActivity, /NativeRadioQuickLaunchActivity::class\.java/);
+assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
 
 assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
@@ -70,7 +75,8 @@ assert.match(manifest, /android:name="\.NativeLibraryActivity"/);
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"/, "the internal PDF reader is reached through the native library manager.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-assert.match(writing, /تعلم العروض/);
+assert.match(writing, /ميزان الشعر/);
+assert.doesNotMatch(writing, /تعلم العروض/);
 assert.match(writing, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);

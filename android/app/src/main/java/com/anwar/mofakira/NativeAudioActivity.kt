@@ -79,6 +79,7 @@ class NativeAudioActivity : Activity() {
     private var lastRosePlaybackWasPlaying = false
 
     private var mode = MODE_QURAN
+    private var radioAutoStartPending = false
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
@@ -128,6 +129,7 @@ class NativeAudioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = normalizeMode(intent.getStringExtra(EXTRA_MODE))
+        radioAutoStartPending = mode == MODE_RADIO
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")
@@ -321,8 +323,10 @@ class NativeAudioActivity : Activity() {
 
     private fun switchMode(next: String) {
         mode = normalizeMode(next)
+        radioAutoStartPending = mode == MODE_RADIO
         renderMode()
         loadCatalogForMode(mode)
+        startDefaultRadioIfReady()
     }
 
     private fun renderMode() {
@@ -794,15 +798,20 @@ class NativeAudioActivity : Activity() {
                     runOnUiThread {
                         stations = loaded
                         if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
+                            selectedStation = stations.firstOrNull()
                             renderMode()
                             statusText.text = if (loaded.isNotEmpty()) {
                                 "تم تجهيز ${loaded.size} محطة بث."
                             } else {
                                 "تعذّر تحميل المحطات. تحقق من الاتصال وأعد المحاولة."
                             }
+                            startDefaultRadioIfReady()
                         }
                     }
                 }, "Anwar-Native-Radio-Catalog").start()
+            } else {
+                if (selectedStation == null) selectedStation = stations.firstOrNull()
+                startDefaultRadioIfReady()
             }
         }
     }
@@ -821,11 +830,26 @@ class NativeAudioActivity : Activity() {
                 controller = connected
                 connected.addListener(playerListener)
                 syncPlayerUi()
-                statusText.text = "المشغل الأصلي جاهز. اختر مادة للاستماع."
+                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "المشغل الأصلي جاهز. اختر مادة للاستماع."
+                startDefaultRadioIfReady()
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
             }
         }, directExecutor)
+    }
+
+    private fun startDefaultRadioIfReady() {
+        if (!radioAutoStartPending || mode != MODE_RADIO || isFinishing || isDestroyed) return
+        val player = controller ?: return
+        val station = selectedStation ?: stations.firstOrNull() ?: return
+        selectedStation = station
+        val mediaId = "radio:${station.url}"
+        if (player.isPlaying && player.currentMediaItem?.mediaId == mediaId) {
+            radioAutoStartPending = false
+            return
+        }
+        radioAutoStartPending = false
+        playStation(station)
     }
 
     private fun setQuranPlaybackMode(nextMode: String) {
