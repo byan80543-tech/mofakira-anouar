@@ -63,7 +63,7 @@ def main() -> None:
     anouarx_source = OVERLAY / "anouarx"
     anouarx_java = anouarx_source
     anouarx_assets = anouarx_source
-    destination = APP / "src/main/java/com/anwar/anouarx"
+    destination = APP / "src/main/java/com/anwar/anwarx"
     destination.mkdir(parents=True, exist_ok=True)
     reader_source = anouarx_java / "MainActivity.java"
     require(reader_source)
