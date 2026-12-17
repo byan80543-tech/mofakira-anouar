@@ -367,7 +367,7 @@ class NativeWritingActivity : ComponentActivity() {
             saveDraft(showConfirmation = true)
         }
         addAction(documentTools, saveButton)
-        addAction(documentTools, dockGlyphButton("export", "تصدير العمل إلى AnouarX") {
+        addAction(documentTools, dockGlyphButton("file", "تصدير العمل إلى AnouarX") {
             exportCurrentWorkToAnouarX()
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
