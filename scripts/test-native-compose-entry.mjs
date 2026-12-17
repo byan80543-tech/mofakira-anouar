@@ -30,9 +30,9 @@ assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
 assert.match(mainActivity, /LegacyWebActivity::class\.java/);
 assert.match(mainActivity, /AnwarNativeTheme/);
 assert.match(mainActivity, /NativeHomeScreen/);
-assert.doesNotMatch(mainActivity, /BuildConfig\\.DEBUG/);
-assert.match(mainActivity, /setContent\\s*\\{/);
-assert.match(mainActivity, /onOpenProsodyClock = \\{ open\\(NativeProsodyClockActivity::class\\.java\\) \\}/);
+assert.doesNotMatch(mainActivity, /BuildConfig\.DEBUG/);
+assert.match(mainActivity, /setContent\s*\{/);
+assert.match(mainActivity, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
 
 for (const screen of [
   "NativeNotebookActivity",
