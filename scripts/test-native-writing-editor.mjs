@@ -45,6 +45,16 @@ assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.c
 assert.doesNotMatch(activity, /LegacyWebActivity|NativeProsodyClockActivity::class\.java|onOpenProsodyClock/);
 assert.match(activity, /learnButton = learn/);
 assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
+assert.match(activity, /private var analysisPinned = false/);
+assert.match(activity, /if \(analysisPinned\) \{/,
+  "the Learn Prosody button toggles an already displayed result off on the second tap");
+assert.match(activity, /analysisPinned = true/,
+  "analysis remains pinned after the asynchronous result returns");
+assert.doesNotMatch(activity, /if \(!context\.canAnalyzeProsody && ::analysisPanel\.isInitialized\)/,
+  "editing or classifier refreshes must not dismiss a pinned analysis");
+assert.doesNotMatch(activity, /إخفاء نتيجة الفحص/,
+  "the Learn Prosody button is the single explicit dismissal control");
+
 assert.match(activity, /analysisPanel = LinearLayout/);
 assert.match(activity, /renderAnalysisResult/);
 assert.match(activity, /showWorkTypeMenu/);
