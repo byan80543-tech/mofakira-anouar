@@ -215,6 +215,16 @@ jobs:
           adb shell input keyevent 82
       - name: Run Android instrumentation tests for encrypted storage and the shared prosody bridge
         run: gradle -p android :app:connectedDebugAndroidTest
+      - name: Upload Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-instrumentation-report
+          path: |
+            android/app/build/reports/androidTests/connected/debug/
+            android/app/build/outputs/androidTest-results/connected/debug/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
