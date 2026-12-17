@@ -53,12 +53,20 @@ import java.util.Date
 import java.util.UUID
 import java.text.SimpleDateFormat
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.net.URLEncoder
 import java.net.URLDecoder
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import androidx.core.text.HtmlCompat
+import com.anwar.anwarx.AnouarXLibraryStore
+import com.anwar.anwarx.MainActivity as AnouarXReaderActivity
 import kotlin.math.min
 
 /**
@@ -306,6 +314,12 @@ class NativeWritingActivity : ComponentActivity() {
         saveButton = iconButton("save", "حفظ العمل الآن", 42) {
             saveDraft(showConfirmation = true)
         }
+        toolbar.addView(iconButton("export", "تصدير العمل إلى AnouarX المشفر", 42) {
+            exportCurrentWorkToAnouarX()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(5)
+        })
+
         toolbar.addView(saveButton, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(5)
         })
@@ -1711,6 +1725,200 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun exportCurrentWorkToAnouarX() {
+        if (loading || saving || bodyInput.text.isNullOrBlank()) {
+            Toast.makeText(this, "اكتب عملاً واحفظه قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val context = NativeWritingClassifier.resolve(bodyInput.text.toString(), workType)
+        val title = currentTitle()
+        val text = bodyInput.text.toString()
+        val html = runCatching {
+            HtmlCompat.toHtml(bodyInput.text, HtmlCompat.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
+        }.getOrElse {
+            text.lineSequence().joinToString("") { line ->
+                "<p>" + escapeHtmlForAnouarX(line) + "</p>"
+            }
+        }
+        val kind = if (context.canAnalyzeProsody) "poem" else "document"
+        val createdAt = java.text.SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            Locale.US
+        ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(Date())
+        val payload = JSONObject()
+            .put("format", "anouarx-document-content")
+            .put("version", 1)
+            .put("title", title)
+            .put("text", text)
+            .put("createdAt", createdAt)
+            .put("html", html)
+            .put("fontFamily", fontFamily)
+            .put("fontSizeSp", fontSizeSp)
+            .put("paperStyle", paperStyle)
+            .toString()
+        if (payload.toByteArray(Charsets.UTF_8).size > 8 * 1024 * 1024) {
+            Toast.makeText(this, "حجم العمل أكبر من الحد المسموح لتصدير AnouarX.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val password = EditText(this).apply {
+            hint = "عبارة مرور ملف AnouarX (12 محرفاً على الأقل)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(ink)
+            setHintTextColor(muted)
+        }
+        val message = TextView(this).apply {
+            text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(6), dp(18), dp(4))
+            addView(message)
+            addView(password, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(50)
+            ))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("تصدير العمل إلى AnouarX")
+            .setView(content)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("تشفير وإضافة إلى المكتبة", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pass = password.text?.toString().orEmpty()
+                val charCount = pass.codePointCount(0, pass.length)
+                if (charCount !in 12..128 || pass.toByteArray(Charsets.UTF_8).size > 512) {
+                    password.error = "استخدم 12 إلى 128 محرفاً (بحد أقصى 512 بايت)."
+                    return@setOnClickListener
+                }
+                password.text?.clear()
+                dialog.dismiss()
+                setStatus("يجري تشفير وثيقة AnouarX وإضافتها إلى المكتبة المحلية…")
+                storageExecutor.execute {
+                    val result = runCatching {
+                        val encrypted = createAnouarXDocument(
+                            pass, payload, title, kind, createdAt
+                        )
+                        try {
+                            AnouarXLibraryStore.getInstance(this)
+                                .importDocument(encrypted, "AnouarX-" + UUID.randomUUID().toString().take(8) + ".anouarx")
+                        } finally {
+                            encrypted.fill(0)
+                        }
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        result.onSuccess { imported ->
+                            val itemId = imported.optString("id")
+                            setStatus("أُضيف العمل المشفّر إلى مكتبة AnouarX.")
+                            Toast.makeText(this, "تمت إضافة العمل إلى AnouarX.", Toast.LENGTH_SHORT).show()
+                            startActivity(Intent(this, AnouarXReaderActivity::class.java).apply {
+                                putExtra(AnouarXReaderActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
+                            })
+                        }.onFailure { error ->
+                            val errorMessage = error.message ?: "تعذّر تصدير وثيقة AnouarX."
+                            setStatus(errorMessage)
+                            Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun createAnouarXDocument(
+        password: String,
+        plaintext: String,
+        title: String,
+        kind: String,
+        createdAt: String
+    ): ByteArray {
+        val passwordBytes = password.toByteArray(Charsets.UTF_8)
+        require(password.codePointCount(0, password.length) in 12..128 && passwordBytes.size <= 512) {
+            "عبارة مرور AnouarX يجب أن تكون من 12 إلى 128 محرفاً."
+        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iterations = 600_000
+        val blockInput = ByteArray(salt.size + 4)
+        System.arraycopy(salt, 0, blockInput, 0, salt.size)
+        blockInput[blockInput.lastIndex] = 1
+
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
+        var u = mac.doFinal(blockInput)
+        val derived = u.copyOf()
+        try {
+            for (iteration in 2..iterations) {
+                val next = mac.doFinal(u)
+                for (index in derived.indices) {
+                    derived[index] = (derived[index].toInt() xor next[index].toInt()).toByte()
+                }
+                u.fill(0)
+                u = next
+            }
+        } finally {
+            u.fill(0)
+            blockInput.fill(0)
+            passwordBytes.fill(0)
+        }
+
+        val salt64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val aad = listOf(
+            "anwar-vault",
+            "1",
+            "PBKDF2-HMAC-SHA-256",
+            "AES-256-GCM",
+            iterations.toString(),
+            salt64
+        ).joinToString("|").toByteArray(Charsets.UTF_8)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(derived, "AES"), GCMParameterSpec(128, iv))
+        cipher.updateAAD(aad)
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        derived.fill(0)
+        aad.fill(0)
+
+        val envelope = JSONObject()
+            .put("format", "anwar-vault")
+            .put("version", 1)
+            .put("kdf", "PBKDF2-HMAC-SHA-256")
+            .put("iterations", iterations)
+            .put("cipher", "AES-256-GCM")
+            .put("salt", salt64)
+            .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+
+        val wrapper = JSONObject()
+            .put("format", "anouarx-document")
+            .put("version", 1)
+            .put("id", UUID.randomUUID().toString())
+            .put("title", title.take(200))
+            .put("kind", kind)
+            .put("createdAt", createdAt)
+            .put("updatedAt", createdAt)
+            .put("envelope", envelope)
+        ciphertext.fill(0)
+        salt.fill(0)
+        iv.fill(0)
+        return wrapper.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    private fun escapeHtmlForAnouarX(value: String): String =
+        value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
+
     private fun copyText() {
         val title = titleInput.text?.toString()?.trim().orEmpty()
         val body = bodyInput.text?.toString().orEmpty()
@@ -1875,6 +2083,11 @@ private class NativeEditorGlyphView(
                 path.moveTo(19f, 7f); path.lineTo(21.2f, 13f)
                 path.moveTo(16.5f, 13f); path.quadTo(19f, 16f, 21.5f, 13f)
                 path.moveTo(8.5f, 21f); path.lineTo(15.5f, 21f)
+            }
+            "export" -> {
+                canvas.drawRoundRect(RectF(3f, 14f, 21f, 21f), 2f, 2f, paint)
+                path.moveTo(12f, 3f); path.lineTo(12f, 15f)
+                path.moveTo(7.5f, 10f); path.lineTo(12f, 15f); path.lineTo(16.5f, 10f)
             }
             "analyze" -> {
                 canvas.drawCircle(10f, 10f, 6f, paint)
