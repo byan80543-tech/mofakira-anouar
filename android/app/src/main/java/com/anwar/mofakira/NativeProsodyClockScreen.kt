@@ -92,7 +92,7 @@ internal class NativeProsodyClockUi(
     private val tokenNormalBackgrounds = mutableListOf<GradientDrawable>()
     private val tokenActiveBackgrounds = mutableListOf<GradientDrawable>()
     private val tokenSymbols = mutableListOf<String>()
-    private var renderedFootKey: String? = null
+    private var renderedFootSignature: String? = null
     private val tokenScroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         overScrollMode = View.OVER_SCROLL_NEVER
@@ -126,7 +126,8 @@ internal class NativeProsodyClockUi(
         autoButton.text = if (state.autoJumpMeters) "تلقائي ✓" else "تثبيت البحر"
         speedButton.text = "كل " + pauseLabel(state.stepPauseMs)
 
-        dialView.setReading(state.tick, state.motionStep, animate) {
+        val stations = catalog.window(state.currentIndex, state.activeSlot, state.autoJumpMeters)
+        dialView.setReading(state.tick, state.motionStep, stations, animate) {
             applyReading(state)
         }
     }
@@ -144,8 +145,9 @@ internal class NativeProsodyClockUi(
     }
 
     private fun renderFootTokens(foot: NativeClockFoot, activeLetter: Int) {
-        if (renderedFootKey != foot.key || tokenViews.size != foot.letters.size) {
-            renderedFootKey = foot.key
+        val signature = foot.key + "|" + foot.pattern + "|" + foot.letters.joinToString("|")
+        if (renderedFootSignature != signature || tokenViews.size != foot.letters.size) {
+            renderedFootSignature = signature
             tokenRow.removeAllViews()
             tokenViews.clear()
             tokenNormalBackgrounds.clear()
@@ -530,9 +532,17 @@ internal class NativeProsodyDialView(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val stationLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("serif", Typeface.BOLD)
+    }
+    private val stationSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    private val stationFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
     }
     private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -556,11 +566,13 @@ internal class NativeProsodyDialView(
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val symbolFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val symbolRect = android.graphics.RectF()
+    private val stationRect = android.graphics.RectF()
 
     private var rimShader: Shader? = null
     private var faceShader: Shader? = null
     private var centerShader: Shader? = null
     private var displayedTick: NativeClockTick? = null
+    private var displayedStations: List<NativeClockTick> = emptyList()
     private var rotationDegrees = 0f
     private var animator: ValueAnimator? = null
     private var touchRegion = TOUCH_NONE
@@ -615,9 +627,11 @@ internal class NativeProsodyDialView(
     fun setReading(
         tick: NativeClockTick,
         motionStep: Int,
+        stations: List<NativeClockTick>,
         animate: Boolean,
         onSettled: () -> Unit
     ) {
+        require(stations.size == 12) { "يجب أن يعرض قرص العروض اثنتي عشرة محطة." }
         animator?.cancel()
         val targetSlot = NativeClockMotion.stationForStep(motionStep, 12)
         val baseTarget = targetSlot * 30f
@@ -625,6 +639,7 @@ internal class NativeProsodyDialView(
         if (!animate || width <= 0 || height <= 0 || abs(target - rotationDegrees) < 0.5f) {
             rotationDegrees = target
             displayedTick = tick
+            displayedStations = stations
             contentDescription = dialDescription(tick, targetSlot)
             invalidate()
             onSettled()
@@ -648,6 +663,7 @@ internal class NativeProsodyDialView(
                     if (cancelled) return
                     rotationDegrees = target
                     displayedTick = tick
+                    displayedStations = stations
                     contentDescription = dialDescription(tick, targetSlot)
                     invalidate()
                     onSettled()
@@ -698,16 +714,37 @@ internal class NativeProsodyDialView(
             canvas.drawLine(startX, startY, endX, endY, tickPaint)
         }
 
-        val numberRadius = radius * 0.77f
-        numberPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(11f))
+        val stationRadius = radius * 0.765f
+        val bubbleRadius = radius * 0.115f
         val activeSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
-        for (number in 1..12) {
-            val angle = Math.toRadians(number * 30.0 - 90.0)
-            val x = cx + cos(angle).toFloat() * numberRadius
-            val y = cy + sin(angle).toFloat() * numberRadius -
-                (numberPaint.fontMetrics.ascent + numberPaint.fontMetrics.descent) / 2f
-            numberPaint.color = if (number % 12 == activeSlot) GOLD_DARK else INK
-            canvas.drawText(arabicNumber(number), x, y, numberPaint)
+        stationLetterPaint.textSize = (radius * 0.108f).coerceAtLeast(dp(10f))
+        stationSymbolPaint.textSize = (radius * 0.075f).coerceAtLeast(dp(8f))
+        displayedStations.forEachIndexed { stationIndex, station ->
+            val angle = Math.toRadians(stationIndex * 30.0 - 90.0)
+            val x = cx + cos(angle).toFloat() * stationRadius
+            val y = cy + sin(angle).toFloat() * stationRadius
+            val active = stationIndex == activeSlot
+            stationRect.set(
+                x - bubbleRadius,
+                y - bubbleRadius,
+                x + bubbleRadius,
+                y + bubbleRadius
+            )
+            stationFillPaint.color = if (active) 0xFFFFF0CC.toInt() else 0xFFFFFEFA.toInt()
+            canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
+            stationStrokePaint.color = if (active) 0xFFD4A54E.toInt() else 0xFFE2D9C7.toInt()
+            stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(1f)
+            canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
+
+            stationLetterPaint.color = INK
+            val letterY = y - radius * 0.012f -
+                (stationLetterPaint.fontMetrics.ascent + stationLetterPaint.fontMetrics.descent) / 2f
+            canvas.drawText(station.letter, x, letterY, stationLetterPaint)
+
+            stationSymbolPaint.color = if (station.symbol == "/") GOLD_DARK else GREEN
+            val symbolY = y + radius * 0.072f -
+                (stationSymbolPaint.fontMetrics.ascent + stationSymbolPaint.fontMetrics.descent) / 2f
+            canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
         }
 
         val handRadians = Math.toRadians(rotationDegrees.toDouble() - 90.0)
@@ -794,7 +831,7 @@ internal class NativeProsodyDialView(
             MotionEvent.ACTION_DOWN -> {
                 val distance = hypot(event.x - cx, event.y - cy)
                 touchRegion = when {
-                    distance <= radius * 0.42f -> TOUCH_CENTER
+                    distance <= radius * 0.47f -> TOUCH_CENTER
                     distance <= radius * 1.06f -> TOUCH_RING
                     else -> TOUCH_NONE
                 }
@@ -879,10 +916,14 @@ internal class NativeProsodyDialView(
         super.onDetachedFromWindow()
     }
 
-    private fun dialDescription(tick: NativeClockTick, slot: Int): String =
-        "المحطة " + arabicNumber(slot + 1) + " من ١٢. الحرف " + tick.letter +
-            " " + tick.state + " ورمزه " + tick.symbol +
-            ". اضغط المركز للتقدم واسحب القرص للتنقل."
+    private fun dialDescription(tick: NativeClockTick, slot: Int): String {
+        val stationSummary = displayedStations.mapIndexed { index, station ->
+            "المحطة " + arabicNumber(index + 1) + ": " + station.letter + " " + station.symbol
+        }.joinToString("؛ ")
+        return "المحطة النشطة " + arabicNumber(slot + 1) + ". الحرف " + tick.letter +
+            " " + tick.state + " ورمزه " + tick.symbol + ". " + stationSummary +
+            ". اضغط المركز للتقدم واسحب القرص لاختيار المحطة."
+    }
 
     private fun angleFromPoint(x: Float, y: Float, cx: Float, cy: Float): Float {
         val degrees = Math.toDegrees(kotlin.math.atan2((y - cy).toDouble(), (x - cx).toDouble())).toFloat() + 90f
