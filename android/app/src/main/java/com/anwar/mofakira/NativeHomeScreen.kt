@@ -114,7 +114,7 @@ fun NativeHomeScreen(
                     .weight(1f)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
 
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -129,11 +129,11 @@ fun NativeHomeScreen(
                         border = BorderStroke(1.dp, controlBorder)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("🌷", fontSize = 18.sp)
+                            Text("🌷", fontSize = 16.sp)
                             Text(
                                 "الخدمات القرآنية والدينية",
                                 color = mainText,
@@ -195,7 +195,7 @@ fun NativeHomeScreen(
                     accent = accent
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(9.dp))
 
                 Row(
                     modifier = Modifier
@@ -216,7 +216,7 @@ fun NativeHomeScreen(
                     }
                 }
 
-                Spacer(Modifier.height(11.dp))
+                Spacer(Modifier.height(9.dp))
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,7 +227,7 @@ fun NativeHomeScreen(
                         text = "اكتب اليوم لتبدأ سلسلتك",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 15.dp, vertical = 15.dp),
+                            .padding(horizontal = 15.dp, vertical = 8.dp),
                         color = if (darkMode) Color(0xFFE5ECF7) else Color(0xFF354252),
                         fontSize = 15.sp,
                         textAlign = TextAlign.End
@@ -239,7 +239,7 @@ fun NativeHomeScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(bottom = 8.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.TopCenter
                 ) {
                     val emptyMessage = when {
                         searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
@@ -247,6 +247,7 @@ fun NativeHomeScreen(
                         else -> "لا شيء هنا بعد"
                     }
                     Text(
+                        modifier = Modifier.padding(top = 32.dp),
                         text = emptyMessage,
                         color = mutedText,
                         fontSize = 19.sp,
@@ -261,7 +262,7 @@ fun NativeHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(70.dp),
+                    .height(42.dp),
                 shape = RoundedCornerShape(13.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
@@ -274,7 +275,7 @@ fun NativeHomeScreen(
             ) {
                 Text(
                     text = "+ عمل جديد",
-                    fontSize = 22.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -299,7 +300,7 @@ private fun NativeMemoTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(70.dp)
+            .height(50.dp)
             .background(HomeNavy)
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -392,7 +393,7 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 39.dp, height = 42.dp)
+            .size(width = 39.dp, height = 39.dp)
             .semantics { contentDescription = label }
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(11.dp),
@@ -423,7 +424,7 @@ private fun HomeSearchField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(34.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
             .border(1.dp, border, RoundedCornerShape(11.dp))
@@ -481,7 +482,7 @@ private fun HomeCategoryChip(
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
             color = if (selected) Color.White else textColor,
             fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
