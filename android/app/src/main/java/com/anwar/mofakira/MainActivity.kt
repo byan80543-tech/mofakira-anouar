@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
                     onOpenNotebook = { open(NativeNotebookActivity::class.java) },
                     onOpenPrayer = { open(NativePrayerActivity::class.java) },
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
-                    onOpenRadio = { openAudio(NativeAudioActivity.MODE_RADIO) },
+                    onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
                     onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
