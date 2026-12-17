@@ -561,9 +561,9 @@ private fun NativeClockDial(
                 style = Stroke(width = 5.dp.toPx())
             )
             drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.10f), radius = dialRadius * 0.96f, style = Stroke(width = 1.2.dp.toPx()))
-            drawCircle(Color(0xFFACBDB5).copy(alpha = 0.16f), radius = dialRadius * 0.84f, style = Stroke(width = 0.7.dp.toPx()))
-            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.20f), radius = dialRadius * 0.84f, style = Stroke(width = 1.dp.toPx()))
-            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.23f), radius = dialRadius * 0.75f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
+            drawCircle(Color(0xFFACBDB5).copy(alpha = 0.18f), radius = dialRadius * 0.98f, style = Stroke(width = 0.7.dp.toPx()))
+            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.20f), radius = dialRadius * 0.69f, style = Stroke(width = 1.dp.toPx()))
+            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.23f), radius = dialRadius * 0.51f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
 
             repeat(60) { index ->
                 val angle = (index * 6.0 - 90.0) * PI / 180.0
