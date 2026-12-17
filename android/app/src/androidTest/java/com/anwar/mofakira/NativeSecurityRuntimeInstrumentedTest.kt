@@ -209,7 +209,13 @@ class NativeSecurityRuntimeInstrumentedTest {
                       const root = document.querySelector("#prosody-clock-game");
                       const dial = root?.querySelector(".prosody-clock-dial");
                       const stations = root?.querySelectorAll(".prosody-clock-station").length ?? 0;
-                      return Boolean(root?.dataset.mounted === "true" && dial && stations === 12);
+                      return JSON.stringify({
+                        root: Boolean(root),
+                        mounted: root?.dataset.mounted ?? null,
+                        dial: Boolean(dial),
+                        stations,
+                        error: root?.dataset.clockError ?? null
+                      });
                     })()
                     """.trimIndent()
                 ) { value ->
@@ -223,8 +229,8 @@ class NativeSecurityRuntimeInstrumentedTest {
                 domChecked.await(10, TimeUnit.SECONDS)
             )
             assertEquals(
-                "The native page must mount the original dial with exactly twelve stations.",
-                "true",
+                "Clock DOM state must show a mounted dial with twelve stations: " + domResult.get(),
+                "\"{\\\"root\\\":true,\\\"mounted\\\":\\\"true\\\",\\\"dial\\\":true,\\\"stations\\\":12,\\\"error\\\":null}\"",
                 domResult.get()
             )
         } finally {
