@@ -69,8 +69,7 @@ fun NativeHomeScreen(
     onOpenAdhkar: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenNativeWriting: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
-    onOpenFullExperience: () -> Unit
+    
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
@@ -172,10 +171,6 @@ fun NativeHomeScreen(
                             servicesExpanded = false
                             onOpenAdhkar()
                         }
-                        HomeServiceItem("ساعة العقارب العروضية") {
-                            servicesExpanded = false
-                            onOpenProsodyClock()
-                        }
                         HomeServiceItem("مكتبة الكتب والوثائق") {
                             servicesExpanded = false
                             onOpenPdfLibrary()
@@ -183,10 +178,6 @@ fun NativeHomeScreen(
                         HomeServiceItem("الخزنة المحلية") {
                             servicesExpanded = false
                             onOpenNotebook()
-                        }
-                        HomeServiceItem("النسخة الكاملة") {
-                            servicesExpanded = false
-                            onOpenFullExperience()
                         }
                     }
                 }
