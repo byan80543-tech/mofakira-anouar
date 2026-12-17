@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
-import android.webkit.WebView
-import android.widget.FrameLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -133,22 +131,15 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
-    fun packagedWebViewBridgeExecutesTheCanonicalProsodyModules() {
+    fun packagedIsolatedProsodyEngineExecutesTheCanonicalModules() {
         val scenario = ActivityScenario.launch(NativeProsodyBridgeTestHostActivity::class.java)
         val runtimeRef = AtomicReference<NativeProsodyRuntime?>()
-        val webViewRef = AtomicReference<WebView?>()
         val resultRef = AtomicReference<NativeProsodyResult?>()
         val resultLatch = CountDownLatch(1)
 
         try {
             scenario.onActivity { activity ->
-                val webView = WebView(activity)
-                webViewRef.set(webView)
-                activity.setContentView(FrameLayout(activity).apply {
-                    addView(webView, FrameLayout.LayoutParams(1, 1))
-                })
-
-                val runtime = NativeProsodyRuntime(activity, webView)
+                val runtime = NativeProsodyRuntime(activity)
                 runtimeRef.set(runtime)
                 runtime.attach()
                 runtime.analyze("كَتَبَ") { result ->
@@ -158,12 +149,12 @@ class NativeSecurityRuntimeInstrumentedTest {
             }
 
             assertTrue(
-                "The local bridge did not return an analysis result before the test deadline.",
+                "The isolated prosody engine did not return before the test deadline.",
                 resultLatch.await(100, TimeUnit.SECONDS)
             )
             val result = resultRef.get()
             assertNotNull("The runtime callback must return a structured result.", result)
-            assertTrue("The packaged shared prosody engine failed: " + result?.error, result?.success == true)
+            assertTrue("The packaged canonical prosody engine failed: " + result?.error, result?.success == true)
             assertTrue("A single input hemistich must retain its explicit result type.", result?.isSingleHemistich == true)
             assertEquals(
                 "A single hemistich must not produce a poem-level rhyme verdict.",
@@ -173,13 +164,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertFalse("The analysis response should include a useful meter explanation.", result?.meterMessage.isNullOrBlank())
         } finally {
             runCatching {
-                scenario.onActivity {
-                    runtimeRef.get()?.destroy()
-                    webViewRef.get()?.apply {
-                        stopLoading()
-                        destroy()
-                    }
-                }
+                scenario.onActivity { runtimeRef.get()?.destroy() }
             }
             scenario.close()
         }
