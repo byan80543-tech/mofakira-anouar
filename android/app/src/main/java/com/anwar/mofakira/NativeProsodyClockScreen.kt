@@ -124,7 +124,6 @@ internal class NativeProsodyClockUi(
         dialView.setReading(state.tick, state.motionStep, animate) {
             applyReading(state)
         }
-        if (!animate) applyReading(state)
     }
 
     private fun applyReading(state: NativeProsodyClockUiState) {
@@ -258,6 +257,13 @@ internal class NativeProsodyClockUi(
         titles.addView(makeText("ساعة العَروض", if (compact) 15f else 19f, INK, bold = true))
         if (!compact) titles.addView(makeText("مفكرة أنوار", 10f, MUTED, bold = true))
         header.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        cyclesLabel.textSize = if (compact) 8f else 9f
+        cyclesLabel.setPadding(dp(6), 0, dp(6), 0)
+        cyclesLabel.background = rounded(SURFACE, BORDER, 10f)
+        header.addView(cyclesLabel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            if (compact) dp(23) else dp(28)
+        ).apply { marginEnd = dp(5) })
         header.addView(makeAction("رجوع", SECONDARY, if (compact) 9f else 10f) {
             actions.onBack()
         }.apply {
