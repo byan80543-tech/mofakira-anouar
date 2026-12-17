@@ -2,8 +2,11 @@ package com.anwar.mofakira
 
 import android.content.Context
 import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.compose.ui.platform.ComposeView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -163,93 +166,46 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
-    fun packagedProsodyClockPageMountsTheCanonicalTwelveStationDial() {
-        assertNotNull(
-            "The canonical clock HTML must be included in the APK assets.",
-            context.assets.open("www/prosody/native-clock.html").use { it.readBytes().take(32).toByteArray() }
-        )
-        assertNotNull(
-            "The canonical clock module must be included in the APK assets.",
-            context.assets.open("www/prosody/anwar-prosody-clock.js").use { it.readBytes().take(32).toByteArray() }
-        )
+    fun packagedProsodyClockUsesNativeComposeAndCanonicalClockData() {
+        val catalog = NativeProsodyClockCatalog.load(context)
+        assertEquals("The Android clock must expose the original sixteen meters.", 16, catalog.meters.size)
+        assertEquals("The Android dial must expose twelve stations.", 12, catalog.stationCount)
+        assertTrue("The canonical clock sequence must contain letters.", catalog.sequence.isNotEmpty())
+        assertEquals(catalog.meters.first().key, catalog.tick(0).meterKey)
+        catalog.meters.forEach { meter ->
+            meter.feet.forEach { foot ->
+                assertEquals(
+                    "Every canonical foot must keep one binary symbol per letter.",
+                    foot.letters.size,
+                    foot.pattern.length
+                )
+            }
+        }
 
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
-        val pageReady = CountDownLatch(1)
-        val domResult = AtomicReference<JSONObject?>()
-        val loadDiagnostics = AtomicReference("لم تبدأ الصفحة بعد")
-
         try {
             scenario.onActivity { activity ->
-                if (activity.isClockPageReady) {
-                    pageReady.countDown()
-                } else {
-                    activity.onClockPageReadyForTest = { pageReady.countDown() }
-                }
-            }
+                val composeViews = mutableListOf<ComposeView>()
 
-            val didLoad = pageReady.await(30, TimeUnit.SECONDS)
-            if (!didLoad) {
-                scenario.onActivity { activity ->
-                    loadDiagnostics.set(
-                        "url=${activity.lastFinishedUrl}; error=${activity.lastMainFrameError}; " +
-                            "current=${activity.clockWebView.url}"
+                fun inspect(view: View) {
+                    assertFalse(
+                        "The native prosody clock must not contain a WebView.",
+                        view is WebView
                     )
-                }
-            }
-            assertTrue(
-                "The packaged prosody clock page did not finish loading. ${loadDiagnostics.get()}",
-                didLoad
-            )
-
-            val domDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-            while (System.nanoTime() < domDeadline) {
-                val probeLatch = CountDownLatch(1)
-                scenario.onActivity { activity ->
-                    activity.clockWebView.evaluateJavascript(
-                        """
-                        (() => {
-                          const root = document.querySelector("#prosody-clock-game");
-                          const dial = root?.querySelector(".prosody-clock-dial");
-                          return {
-                            root: Boolean(root),
-                            scriptStarted: root?.dataset.clockScriptStarted ?? null,
-                            state: root?.dataset.clockState ?? null,
-                            mounted: root?.dataset.mounted ?? null,
-                            dial: Boolean(dial),
-                            stations: root?.querySelectorAll(".prosody-clock-station").length ?? 0,
-                            error: root?.dataset.clockError ?? null
-                          };
-                        })()
-                        """.trimIndent()
-                    ) { value ->
-                        domResult.set(runCatching { JSONObject(value ?: "{}") }.getOrNull())
-                        probeLatch.countDown()
+                    if (view is ComposeView) composeViews += view
+                    if (view is ViewGroup) {
+                        for (index in 0 until view.childCount) {
+                            inspect(view.getChildAt(index))
+                        }
                     }
                 }
 
+                inspect(activity.window.decorView)
                 assertTrue(
-                    "The clock DOM probe did not respond.",
-                    probeLatch.await(3, TimeUnit.SECONDS)
+                    "The prosody clock activity must render through an Android ComposeView.",
+                    composeViews.isNotEmpty()
                 )
-                val state = domResult.get()?.optString("state")
-                if (state == "mounted" || state == "failed") break
-                Thread.sleep(250)
             }
-
-            val clockDom = domResult.get()
-            assertNotNull(
-                "The clock DOM did not expose initialization state: " + clockDom,
-                clockDom
-            )
-            assertEquals(
-                "The canonical clock module must finish mounting: " + clockDom,
-                "mounted",
-                clockDom?.optString("state")
-            )
-            assertEquals("true", clockDom?.optString("scriptStarted"))
-            assertEquals("true", clockDom?.optString("mounted"))
-            assertTrue("The original dial element must be present: " + clockDom, clockDom?.optBoolean("dial") == true)
-            assertEquals("The original dial must contain twelve stations: " + clockDom, 12, clockDom?.optInt("stations"))
         } finally {
             scenario.close()
         }
