@@ -1,5 +1,7 @@
 package com.anwar.mofakira
 
+private const val ANOUARX_READER_PREFERENCES = "anouarx_reader"
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.KeyguardManager
@@ -212,7 +214,7 @@ class NativeAnouarXActivity : Activity() {
             .apply { setPadding(0, dp(4), 0, dp(10)) })
         search = EditText(this).apply {
             hint = "ابحث في العناوين والمقتطفات والوسوم"
-            singleLine = true
+            isSingleLine = true
             textSize = 14f
             setTextColor(AnwarAndroidPalette.OnSurface)
             setHintTextColor(AnwarAndroidPalette.Muted)
@@ -638,14 +640,14 @@ class NativeAnouarXActivity : Activity() {
             Toast.makeText(this, "موضع الملف المفتوح لمرة واحدة لا يُضاف إلى المكتبة.", Toast.LENGTH_SHORT).show()
             return
         }
-        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+        getSharedPreferences(ANOUARX_READER_PREFERENCES, MODE_PRIVATE).edit()
             .putInt("bookmark_" + id, readerScroller?.scrollY ?: 0).apply()
         Toast.makeText(this, "حُفظ موضع القراءة.", Toast.LENGTH_SHORT).show()
     }
 
     private fun restoreBookmark() {
         val id = openedId ?: return
-        val offset = getSharedPreferences(PREFERENCES, MODE_PRIVATE).getInt("bookmark_" + id, 0)
+        val offset = getSharedPreferences(ANOUARX_READER_PREFERENCES, MODE_PRIVATE).getInt("bookmark_" + id, 0)
         readerScroller?.post { readerScroller?.smoothScrollTo(0, offset) }
     }
 
