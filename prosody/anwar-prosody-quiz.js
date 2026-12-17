@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip";
 import { PROSODY_GLOSSARY_ITEMS, PROSODY_GLOSSARY_SOURCES, getProsodyGlossaryItem } from "./anwar-prosody-glossary.js?v=20261215-basit-default-cadence-1";
 import { PROSODY_GAME_MODES, PROSODY_GAME_COMPONENTS, PROSODY_GAME_BUILD_CHALLENGES, PROSODY_GAME_VERSES, PROSODY_GAME_TRUE_FALSE, getProsodyGameMode } from "./anwar-prosody-game-atlas.js?v=20261215-basit-default-cadence-1";
 import { mountProsodyClock } from "./anwar-prosody-clock.js?v=20261215-clock-letter-teaching-guide-1";
