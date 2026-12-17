@@ -35,7 +35,7 @@ assert.match(notebook, /notes\.clear\(\)/,
 assert.match(notebook, /FLAG_SECURE/);
 assert.match(encryptedStore, /AES\/GCM\/NoPadding/);
 assert.match(encryptedStore, /AndroidKeyStore/);
-assert.match(encryptedStore, /setUserAuthenticationRequired/);
+assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
 
 // Writing drafts are separately encrypted and read back before being considered saved.
 assert.match(writing, /NativeWritingStore\.load/);
