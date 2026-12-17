@@ -23,7 +23,7 @@ test("Android receives the same canonical sixteen-meter clock data in a neutral 
     for (const [footIndex, foot] of meter.feet.entries()) {
       const canonical = source.feet[footIndex];
       assert.equal(foot.vocalized, canonical.vocalized);
-      assert.equal(foot.pattern, canonical.pattern.join(""));
+      assert.equal(foot.pattern, canonical.pattern);
       assert.deepEqual(foot.letters, canonical.letters);
       assert.equal(foot.letters.length, foot.pattern.length);
       assert.ok([...foot.pattern].every((bit) => bit === "1" || bit === "0"));
