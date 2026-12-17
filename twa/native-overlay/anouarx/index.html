@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1b3448">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AnouarX</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vault-crypto.js"></script>
+  <script defer src="library.js"></script>
+  <script defer src="anwarx.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-mark" id="brandMark" aria-hidden="true">AX</div>
+      <div class="brand-copy">
+        <p class="eyebrow">ANOUAR OUMLILI</p>
+        <h1>AnouarX</h1>
+        <p class="subheading">عارض وثائق AnouarX الخاصة</p>
+      </div>
+      <button id="ownerSecret" class="owner-secret" type="button" aria-label="سجل الملكية"></button>
+    </header>
+
+    <section class="home-panel library-panel" id="homePanel">
+      <div class="library-heading">
+        <div>
+          <p class="eyebrow">ANOUARX · PRIVATE LIBRARY</p>
+          <h2>مكتبة أعمالك</h2>
+          <p class="library-intro">مكتبة محلية تحفظ نسخ أعمالك المشفّرة داخل مساحة التطبيق الخاصة، وتعرضها في بطاقات قراءة مرتبة.</p>
+        </div>
+        <div class="library-heading-mark" aria-hidden="true">AX</div>
+      </div>
+
+      <div class="library-stat-grid" aria-label="ملخص المكتبة">
+        <div class="library-stat">
+          <span id="libraryCount" class="library-stat-value">0</span>
+          <span class="library-stat-label">عمل محفوظ</span>
+        </div>
+        <div class="library-stat">
+          <span id="libraryFavorites" class="library-stat-value">0</span>
+          <span class="library-stat-label">مفضلة</span>
+        </div>
+        <div class="library-stat">
+          <span id="libraryStorage" class="library-stat-value">0 MB</span>
+          <span class="library-stat-label">مساحة مستخدمة</span>
+        </div>
+      </div>
+
+      <div class="library-main-actions">
+        <button class="primary-button" id="importLibraryButton" type="button">إضافة عمل إلى المكتبة</button>
+        <button class="quiet-button library-open-once" id="chooseFileButton" type="button">فتح ملف دون إضافته</button>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="library-search-wrap">
+          <label for="librarySearch">البحث في المكتبة</label>
+          <input id="librarySearch" type="search" maxlength="100" autocomplete="off" placeholder="عنوان أو مقتطف أو وسم">
+        </div>
+        <div class="library-filter-wrap">
+          <label for="libraryFilter">التصنيف والتصفية</label>
+          <select id="libraryFilter">
+            <option value="all">كل الأعمال</option>
+            <option value="favorites">المفضلة</option>
+            <option value="recent">قُرئت مؤخرًا</option>
+            <option value="قصائد">قصائد</option>
+            <option value="نصوص أدبية">نصوص أدبية</option>
+            <option value="مقالات وبحوث">مقالات وبحوث</option>
+            <option value="كتب ومراجع">كتب ومراجع</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div class="library-sort-wrap">
+          <label for="librarySort">ترتيب الأعمال</label>
+          <select id="librarySort">
+            <option value="recent">الأحدث إضافة</option>
+            <option value="opened">آخر قراءة</option>
+            <option value="title">العنوان أبجديًا</option>
+            <option value="size">الحجم الأكبر</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="library-results-heading">
+        <h3>الأعمال المحفوظة</h3>
+        <span id="libraryResultCount" class="library-result-count">0 نتيجة</span>
+      </div>
+      <div id="libraryGrid" class="library-grid" aria-live="polite"></div>
+
+      <div id="libraryEmptyState" class="library-empty-state" hidden>
+        <div class="library-empty-mark" aria-hidden="true">AX</div>
+        <h3 id="libraryEmptyTitle">مكتبتك تبدأ بعملك الأول</h3>
+        <p id="libraryEmptyCopy">أضف وثائق AnouarX المشفّرة لتنشئ مكتبة محلية مستقلة. تُنسخ الوثيقة إلى مساحة التطبيق الخاصة؛ ولا يرسل AnouarX محتواها إلى خادم.</p>
+        <button class="primary-button" id="emptyImportButton" type="button">إضافة أول عمل</button>
+      </div>
+
+      <p class="library-privacy-note">لا يرفع AnouarX الأعمال إلى خادم ولا يزامن المكتبة سحابيًا. فهرس العناوين والتصنيفات والوسوم والمعاينات القصيرة مشفّر محليًا. حذف عمل من المكتبة لا يحذف الملف الأصلي الذي استوردته.</p>
+      <p class="library-storage-note">الحد المحلي: 256 ميغابايت إجمالًا، و300 عمل، و12 ميغابايت للوثيقة الواحدة. صدّر نسخك المشفّرة قبل إزالة التطبيق؛ فالنسخ الداخلية تُحذف مع بيانات التطبيق عند إزالته.</p>
+      <p class="micro-ownership" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO · PRIVATE PROPERTY · 2026</p>
+    </section>
+
+    <section id="openFormPanel" class="access-panel" hidden>
+      <div class="access-icon" aria-hidden="true">⌑</div>
+      <p class="eyebrow">ENCRYPTED DOCUMENT</p>
+      <h2>فتح الوثيقة</h2>
+      <p id="selectedFile" class="selected-file"></p>
+      <form id="openForm" class="form-stack">
+        <label for="openPassword">عبارة مرور مفكرة أنوار الأساسية</label>
+        <input id="openPassword" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="primary-button" id="openButton" type="submit">فتح المستند</button>
+        <button class="quiet-button" id="cancelOpenButton" type="button">إلغاء</button>
+      </form>
+    </section>
+
+    <section id="documentPanel" class="document-viewer" hidden aria-live="polite">
+      <div class="viewer-toolbar">
+        <button id="closeDocumentButton" class="quiet-button" type="button">عودة</button>
+        <span class="viewer-file-label">ANOUARX · DOCUMENT</span>
+        <div class="toolbar-actions">
+          <button id="contentsButton" class="tool-button" type="button" aria-expanded="false">الفهرس</button>
+          <button id="pageJumpButton" class="tool-button" type="button" aria-expanded="false">صفحة</button>
+          <button id="searchToggleButton" class="tool-button" type="button" aria-expanded="false">بحث</button>
+          <button id="bookmarkButton" class="tool-button" type="button" aria-expanded="false">إشارة</button>
+          <button id="decreaseFontButton" class="tool-button font-tool" type="button" aria-label="تصغير الخط">A−</button>
+          <button id="increaseFontButton" class="tool-button font-tool" type="button" aria-label="تكبير الخط">A+</button>
+          <button id="printButton" class="print-button" type="button" aria-label="طباعة أو حفظ PDF">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="readerTools" class="reader-tools" hidden>
+        <section id="contentsPanel" class="reader-tool-panel" hidden>
+          <h3>فهرس العمل</h3>
+          <p id="contentsEmpty" class="tool-empty" hidden>لا توجد عناوين داخل هذا العمل.</p>
+          <nav id="contentsList" class="contents-list" aria-label="عناوين المستند"></nav>
+        </section>
+        <section id="pageJumpPanel" class="reader-tool-panel" hidden>
+          <form id="pageJumpForm" class="search-form">
+            <label for="pageJumpInput">الانتقال إلى صفحة محددة</label>
+            <div class="search-input-row">
+              <input id="pageJumpInput" type="number" min="1" max="1" inputmode="numeric" required>
+              <button class="quiet-button" type="submit">انتقال</button>
+            </div>
+          </form>
+          <p id="pageJumpStatus" class="tool-empty" aria-live="polite">أدخل رقم الصفحة للانتقال إليها مباشرة.</p>
+        </section>
+        <section id="searchPanel" class="reader-tool-panel" hidden>
+          <form id="searchForm" class="search-form">
+            <label for="searchInput">ابحث داخل العمل</label>
+            <div class="search-input-row">
+              <input id="searchInput" type="search" maxlength="100" autocomplete="off" placeholder="اكتب كلمة أو عبارة">
+              <button class="quiet-button" type="submit">بحث</button>
+            </div>
+          </form>
+          <p id="searchStatus" class="tool-empty" aria-live="polite">يبحث AnouarX داخل النص المفتوح محليًا.</p>
+          <div id="searchResults" class="search-results"></div>
+        </section>
+        <section id="bookmarksPanel" class="reader-tool-panel" hidden>
+          <h3>علامات القراءة</h3>
+          <p id="bookmarksEmpty" class="tool-empty">لم تضف علامة قراءة بعد.</p>
+          <div id="bookmarksList" class="bookmarks-list"></div>
+          <p class="tool-footnote">تظل العلامات في جلسة القراءة الحالية فقط، ولا يُحفظ معها نص العمل.</p>
+        </section>
+      </div>
+      <div id="paperPages" class="paper-pages">
+        <article id="paperPage" class="paper-page">
+          <div class="paper-topline">
+            <span>ANOUARX DOCUMENT</span>
+            <span class="paper-mark">AX</span>
+          </div>
+          <h2 id="openedTitle" class="paper-title"></h2>
+          <div id="openedContent" class="paper-content"></div>
+          <div class="paper-footer">
+            <span>ANOUARX</span>
+            <span class="paper-page-number">1</span>
+          </div>
+          <span class="paper-watermark" aria-hidden="true">ANOUAR OUMLILI · AL HOCEIMA · MOROCCO</span>
+        </article>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite">التطبيق محمي بقفل الهاتف.</p>
+
+    <aside id="libraryEditOverlay" class="library-edit-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="libraryEditHeading">
+      <section class="library-edit-card">
+        <button id="libraryEditClose" class="owner-close" type="button" aria-label="إغلاق">×</button>
+        <p class="eyebrow">LOCAL CATALOGUE</p>
+        <h2 id="libraryEditHeading">بيانات العمل</h2>
+        <form id="libraryEditForm" class="library-edit-form">
+          <label for="libraryEditTitle">عنوان العرض</label>
+          <input id="libraryEditTitle" type="text" maxlength="200" required>
+          <label for="libraryEditCategory">التصنيف</label>
+          <select id="libraryEditCategory">
+            <option value="قصائد">قصائد</option>
+            <option value="نصوص أدبية">نصوص أدبية</option>
+            <option value="مقالات وبحوث">مقالات وبحوث</option>
+            <option value="كتب ومراجع">كتب ومراجع</option>
+            <option value="أخرى">أخرى</option>
+            <option value="custom">تصنيف مخصص…</option>
+          </select>
+          <div id="libraryCustomCategoryWrap" hidden>
+            <label for="libraryCustomCategory">اسم التصنيف المخصص</label>
+            <input id="libraryCustomCategory" type="text" maxlength="40" placeholder="اكتب التصنيف">
+          </div>
+          <label for="libraryEditTags">الوسوم</label>
+          <input id="libraryEditTags" type="text" maxlength="240" placeholder="افصل الوسوم بفواصل">
+          <label class="library-favorite-toggle" for="libraryEditFavorite">
+            <input id="libraryEditFavorite" type="checkbox">
+            <span>إضافة إلى المفضلة</span>
+          </label>
+          <div class="library-edit-actions">
+            <button class="primary-button" type="submit">حفظ بيانات العمل</button>
+            <button id="libraryEditCancel" class="quiet-button" type="button">إلغاء</button>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <aside id="ownerCard" class="owner-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="ownerHeading">
+      <div class="owner-card">
+        <button id="closeOwnerCard" class="owner-close" type="button" aria-label="إغلاق">×</button>
+        <p class="owner-overline">PRIVATE PROPERTY RECORD</p>
+        <h2 id="ownerHeading">OWNERSHIP RECORD</h2>
+        <div class="owner-rule"></div>
+        <p class="owner-label">REGISTERED OWNER</p>
+        <p class="owner-name">ANOUAR OUMLILI</p>
+        <p class="owner-place">AL HOCEIMA · MOROCCO</p>
+        <div class="owner-rule"></div>
+        <p class="owner-rights">© 2026 ANOUAR OUMLILI<br>ALL RIGHTS RESERVED</p>
+        <p class="owner-footnote">This application and its original identity are privately owned. Unauthorized copying or redistribution is not permitted.</p>
+      </div>
+    </aside>
+
+    <footer>ANOUARX <span>•</span> PRIVATE DOCUMENT VIEWER</footer>
+  </main>
+</body>
+</html>
