@@ -50,6 +50,12 @@ internal class NativeProsodyRuntime(
     private var ready = false
     private var destroyed = false
     private var unavailableReason: String? = null
+    private val engineReadyTimeout = Runnable {
+        if (!ready && !destroyed) {
+            unavailableReason = "تعذر تهيئة محرك ميزان أنوار المحلي؛ تحقق من ملفات التطبيق ثم أعد فتح المحرر."
+            failQueued(unavailableReason!!)
+        }
+    }
 
     fun attach() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -111,6 +117,7 @@ internal class NativeProsodyRuntime(
             }
         }
 
+        mainHandler.postDelayed(engineReadyTimeout, ENGINE_READY_TIMEOUT_MS)
         webView.loadUrl(BRIDGE_URL)
     }
 
@@ -176,6 +183,7 @@ internal class NativeProsodyRuntime(
                     failQueued(unavailableReason!!)
                 } else {
                     ready = true
+                    mainHandler.removeCallbacks(engineReadyTimeout)
                     dispatchQueued()
                 }
             }
@@ -229,6 +237,7 @@ internal class NativeProsodyRuntime(
         ready = false
         failQueued("أُغلقت جلسة التحليل.")
         pending.keys.toList().forEach { finishRequest(it, failure("أُغلقت جلسة التحليل.")) }
+        mainHandler.removeCallbacks(engineReadyTimeout)
         mainHandler.removeCallbacksAndMessages(null)
     }
 
@@ -245,5 +254,6 @@ internal class NativeProsodyRuntime(
         private const val MAX_RESPONSE_CHARS = 64 * 1024
         private const val MAX_PENDING_REQUESTS = 2
         private const val REQUEST_TIMEOUT_MS = 90_000L
+        private const val ENGINE_READY_TIMEOUT_MS = 20_000L
     }
 }
