@@ -66,5 +66,5 @@ if (payload.meters.length !== 16 || payload.sequence.length === 0 ||
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, JSON.stringify(payload), "utf8");
 process.stdout.write(
-  `Generated native prosody clock: ${payload.meters.length} meters, ${payload.sequence.length} stations, ${payload.units.length} rhythmic units.\\n`
+  `Generated native prosody clock: ${payload.meters.length} meters, ${payload.sequence.length} stations, ${payload.units.length} rhythmic units.\n`
 );
