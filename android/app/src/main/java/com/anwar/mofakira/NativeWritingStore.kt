@@ -7,7 +7,8 @@ import org.json.JSONObject
 internal data class NativeWritingFormatSpan(
     val start: Int,
     val end: Int,
-    val kind: String
+    val kind: String,
+    val value: String? = null
 )
 
 internal data class NativeWritingDraft(
@@ -25,7 +26,10 @@ internal object NativeWritingStore {
     private const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
-    private val ALLOWED_FORMATS = setOf("bold", "italic", "underline")
+    private val ALLOWED_FORMATS = setOf(
+        "bold", "italic", "underline", "strike", "superscript", "subscript",
+        "foreground", "background", "relative-size"
+    )
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
     private const val MAX_FORMAT_SPANS = 5_000
@@ -107,6 +111,7 @@ internal object NativeWritingStore {
                         .put("start", span.start)
                         .put("end", span.end)
                         .put("kind", span.kind)
+                        .put("value", span.value ?: "")
                 )
             }
         }
@@ -154,7 +159,8 @@ internal object NativeWritingStore {
             formats += NativeWritingFormatSpan(
                 start = item.getInt("start"),
                 end = item.getInt("end"),
-                kind = item.getString("kind")
+                kind = item.getString("kind"),
+                value = item.optString("value").takeIf { it.isNotEmpty() }
             )
         }
         validateFormats(formats, textLength)
@@ -172,7 +178,12 @@ internal object NativeWritingStore {
             span.kind in ALLOWED_FORMATS &&
                 span.start >= 0 &&
                 span.end > span.start &&
-                span.end <= textLength
+                span.end <= textLength &&
+                when (span.kind) {
+                    "foreground", "background" -> span.value?.matches(Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")) == true
+                    "relative-size" -> span.value?.toFloatOrNull()?.let { it in 0.5f..3.0f } == true
+                    else -> span.value == null
+                }
         }) {
             "تحتوي المسودة على نطاق تنسيق غير صالح؛ لم نغيّر النسخة المحفوظة."
         }
