@@ -72,7 +72,7 @@ assert.doesNotMatch(bridge, /fetch\s*\(/,
 assert.match(home, /onOpenNativeWriting/);
 assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
 assert.match(home, /onOpenProsodyClock\(\)/);
-assert.match(home, /text = "\\+ عمل جديد"/);
+assert.match(home, /text = "\+ عمل جديد"/);
 assert.match(activity, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/);
 assert.match(activity, /Text\("ساعة العقارب العروضية"\)/);
 assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
