@@ -19,7 +19,9 @@ const artwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioAr
 const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
-const legacy = read('android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
 assert.match(gradle, /versionCode = 23/);
 assert.match(gradle, /versionName = "0.10.4"/);
@@ -123,9 +125,12 @@ const radioToolbar = notebook.slice(notebook.indexOf('radioToolbarButton ='), no
 assert.doesNotMatch(radioToolbar, /startActivity|NativeAudioActivity/,
   'the home radio button starts and pauses the shared player directly instead of opening the audio library');
 
-assert.match(legacy, /class LegacyWebActivity : Activity\(\)/);
-assert.match(legacy, /WebView/,
-  'the generic legacy activity remains available for features that have not yet migrated');
-assert.match(manifest, /android:name="\.LegacyWebActivity"/);
+assert.match(main, /NativeHomeScreen\(/);
+assert.match(main, /NativeAudioActivity::class\.java/);
+assert.match(nativeHome, /onOpenAudio/);
+assert.doesNotMatch(nativeHome + main, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.doesNotMatch(manifest, /LegacyWebActivity/);
+assert.equal(fs.existsSync(legacyActivityPath), false,
+  'the retired generic WebView activity must not remain in the Android app');
 
 console.log('Native Media3 audio is fully native: Quran, radio, lessons, devotional playback, tulip, native rose, seek and volume controls; audio WebView resources are retired.');
