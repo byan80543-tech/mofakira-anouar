@@ -114,7 +114,8 @@ for (const contract of [
   'scripts/build-cloudflare-pages.sh',
   'ANWAR_PAGES_DIST_DIR',
   'tasks.register<Sync>("syncAnwarWebAssets")',
-  'canonicalPagesDist.map { it.dir("mofakira-anouar") }',
+  'canonicalPagesDist.map { it.dir("mofakira-anouar/prosody") }',
+  'into(nativeProsodyAssets)',
   'dependsOn(syncAnwarWebAssets)'
 ]) {
   assert.ok(androidGradle.includes(contract), `Android must use the canonical Pages asset pipeline: ${contract}`);
@@ -125,6 +126,10 @@ assert.equal(androidGradle.includes('include("*.js")'), false,
   'Gradle must not keep an independent JavaScript allow-list');
 assert.equal(androidGradle.includes('include("prosody/'), false,
   'Gradle must not keep an independent prosody allow-list');
+assert.ok(androidGradle.includes('layout.projectDirectory.dir("src/main/assets/prosody")'),
+  'Android must isolate only the prosody bridge and engine files');
+assert.equal(androidGradle.includes('src/main/assets/www'), false,
+  'the former PWA site must not be packaged into Android');
 for (const releaseScope of [
   "'*.js'", "'*.css'", "'*.html'", "'*.json'", "'*.webmanifest'",
   "'*.png'", "'*.jpg'", "'*.jpeg'", "'*.svg'", "'*.webp'",
