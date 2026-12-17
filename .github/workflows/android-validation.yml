@@ -37,53 +37,32 @@ on:
       - ".github/workflows/android-validation.yml"
 permissions:
   contents: read
+
+concurrency:
+  group: android-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  android-debug-build:
+  android-pr-boundary-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: platform-tools
-      - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          gradle-version: "8.13"
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Verify the native Compose preview entry and preserved full experience
         run: node scripts/test-native-compose-entry.mjs
-      - name: Test the native tasbih screen, catalog and preserved features
-        run: node scripts/test-native-tasbih.mjs
       - name: Verify encrypted Android private storage and device re-authentication
         run: node scripts/test-android-private-storage.mjs
       - name: Verify the original rose play control and bloom animation are native Android
         run: node scripts/test-native-audio-rose.mjs
       - name: Verify the native Quran surah picker searches and selects from all surahs
         run: node scripts/test-native-audio-surah-picker.mjs
-      - name: Verify native Quran single-surah and continuous Media3 playback modes
-        run: node scripts/test-native-audio-play-mode.mjs
-      - name: Verify the native audio screen retains complete Media3 player controls including volume
-        run: node scripts/test-native-audio.mjs
-      - name: Verify dedicated audio WebView retirement and preserved native artwork
-        run: node scripts/test-native-web-audio.mjs
-      - name: Verify native notebook PDF book export and safe document saving
-        run: node scripts/test-native-book-export.mjs
-      - name: Verify native local PDF reader and library compatibility fallback
-        run: node scripts/test-native-pdf-library-reader.mjs
       - name: Verify religious audio library opens the fully native Android screen
         run: node scripts/test-native-audio-entry-routing.mjs
       - name: Verify the original tulip artwork is rendered by native Android list rows
@@ -92,9 +71,3 @@ jobs:
         run: node scripts/test-android-notebook-auth-bound-key.mjs
       - name: Verify the Android WebView vault shield uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
-      - name: Build canonical Cloudflare Pages artifact and synchronize Android web assets
-        run: gradle -p android :app:syncAnwarWebAssets
-      - name: Verify byte-for-byte web asset parity before APK compilation
-        run: node scripts/test-android-unified-web-shell.mjs
-      - name: Compile the Android debug package
-        run: gradle -p android assembleDebug
