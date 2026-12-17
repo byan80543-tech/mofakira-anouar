@@ -42,7 +42,6 @@ for (const screen of [
   "NativeTasbihActivity",
   "NativeAdhkarActivity",
   "NativePdfLibraryActivity",
-  "NativeProsodyClockActivity"
 ]) {
   assert.ok(mainActivity.includes(screen), `Missing entry route: ${screen}`);
 }
@@ -54,7 +53,7 @@ assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
 assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 2<\/string>/);
 
-assert.match(home, /onOpenFullExperience/);
+
 assert.match(home, /onOpenNativeWriting/);
 assert.doesNotMatch(home, /HomeServiceItem\("النسخة الكاملة"\)/);
 assert.doesNotMatch(home, /ساعة العقارب العروضية|onOpenProsodyClock/);
@@ -72,12 +71,9 @@ assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java/);
 assert.match(writing, /تعلم العروض/);
 assert.match(writing, /buildBottomDock\(\)/);
 assert.match(writing, /bodyInput = EditText\(this\)/);
-assert.ok(
-  home.indexOf('HomeServiceItem("ساعة العقارب العروضية")') < home.indexOf('HomeServiceItem("النسخة الكاملة")'),
-  "the native prosody clock remains available before the separate full legacy experience"
-);
+assert.doesNotMatch(home, /ساعة العقارب العروضية|النسخة الكاملة|onOpenFullExperience/);
 assert.ok(mainActivity.includes('onOpenNativeWriting = { open(NativeWritingActivity::class.java) }'));
-assert.ok(mainActivity.includes('onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }'));
+assert.ok(!mainActivity.includes("NativeProsodyClockActivity"));
 assert.match(mainActivity, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
 assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience/);
 assert.match(appGradle, /scripts\/build-cloudflare-pages\.sh/);
