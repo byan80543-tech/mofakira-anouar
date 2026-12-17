@@ -881,6 +881,137 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
+    private fun insertNativeTemplate(id: String) {
+        val date = SimpleDateFormat("d MMMM yyyy", Locale("ar")).format(Date())
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val value = when (id) {
+            "date" -> date
+            "time" -> time
+            "divider" -> "\n────────────────────\n"
+            "quote" -> "\n«  »\n"
+            "checklist" -> "\n☐ بند أول\n☐ بند ثانٍ\n"
+            "bullets" -> "\n• بند أول\n• بند ثانٍ\n"
+            "numbered" -> "\n1. بند أول\n2. بند ثانٍ\n"
+            "footnote" -> " [١]"
+            "pagebreak" -> "\n\n──────── فاصل صفحة ────────\n\n"
+            "poem-couplet" -> "\n\n"
+            else -> null
+        }
+        if (value != null) {
+            insertTextAtCursor(value)
+            return
+        }
+        when (id) {
+            "symbols" -> runNativeCustomTool(
+                NativeWritingTool(id, "الرموز", "arabic", "punctuation", "", "custom")
+            )
+            else -> Toast.makeText(this, "لم يُضبط قالب الإدراج لهذه الأداة بعد.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun runNativeCommand(tool: NativeWritingTool) {
+        when (tool.command) {
+            "bold" -> applyInlineFormat("bold")
+            "italic" -> applyInlineFormat("italic")
+            "underline" -> applyInlineFormat("underline")
+            "strikeThrough" -> applySelectedSpan(StrikethroughSpan())
+            "superscript" -> applySelectedSpan(SuperscriptSpan())
+            "subscript" -> applySelectedSpan(SubscriptSpan())
+            "justifyRight" -> setParagraphGravity(Gravity.END)
+            "justifyCenter" -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
+            "justifyLeft" -> setParagraphGravity(Gravity.START)
+            "justifyFull" -> setParagraphGravity(Gravity.END)
+            "insertUnorderedList" -> insertTextAtCursor("\n• ")
+            "insertOrderedList" -> insertTextAtCursor("\n1. ")
+            "indent" -> insertTextAtCursor("    ")
+            "outdent" -> removeIndentAtCursor()
+            "formatBlock" -> applyTextBlock(tool.value ?: "P")
+            "removeFormat" -> removeSelectedFormatting()
+            else -> Toast.makeText(this, "هذا الأمر غير متاح في نمط الكتابة الحالي.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applySelectedSpan(span: Any) {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) {
+            Toast.makeText(this, "حدد النص أولاً.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        editable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        bodyInput.setSelection(end)
+        markChanged()
+    }
+
+    private fun setParagraphGravity(gravity: Int) {
+        bodyInput.gravity = Gravity.TOP or gravity
+        markChanged()
+    }
+
+    private fun applyTextBlock(block: String) {
+        val editable = bodyInput.text ?: return
+        var start = bodyInput.selectionStart.coerceAtLeast(0)
+        var end = bodyInput.selectionEnd.coerceAtLeast(0)
+        if (start == end) {
+            val text = editable.toString()
+            start = (text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
+            val lineEnd = text.indexOf('\n', start)
+            end = if (lineEnd < 0) text.length else lineEnd
+        }
+        end = end.coerceAtMost(editable.length)
+        if (end <= start) return
+        when (block.uppercase(Locale.ROOT)) {
+            "H1" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.55f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "H2" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.3f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "H3" -> {
+                editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(1.15f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            "BLOCKQUOTE" -> {
+                editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                editable.setSpan(RelativeSizeSpan(0.96f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            else -> removeSelectedFormatting()
+        }
+        bodyInput.setSelection(end)
+        markChanged()
+    }
+
+    private fun removeSelectedFormatting() {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(editable.length)
+        if (end <= start) return
+        editable.getSpans(start, end, Any::class.java).forEach { span ->
+            if (span is StyleSpan || span is UnderlineSpan || span is StrikethroughSpan ||
+                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan
+            ) editable.removeSpan(span)
+        }
+        markChanged()
+    }
+
+    private fun removeIndentAtCursor() {
+        val editable = bodyInput.text ?: return
+        val cursor = bodyInput.selectionStart.coerceIn(0, editable.length)
+        val text = editable.toString()
+        val lineStart = (text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
+        val count = (0..3).takeWhile {
+            lineStart + it < editable.length && editable[lineStart + it] == ' '
+        }.count()
+        if (count > 0) {
+            editable.delete(lineStart, lineStart + count)
+            bodyInput.setSelection((cursor - count).coerceAtLeast(lineStart))
+            markChanged()
+        }
+    }
+
     private fun showToolCenter() {
         toolSelectionStart = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
         toolSelectionEnd = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(bodyInput.length())
