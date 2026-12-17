@@ -69,8 +69,10 @@ assert.ok(manifest.includes('android:name=".NativeProsodyClockActivity"'));
 assert.match(home, /text = "مفكرة أنوار"/);
 assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(home, /onOpenNotebook\(\)/);
-assert.match(writing, /onOpenProsodyClock = \{ startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\) \}/);
-assert.match(writing, /Text\("ساعة العقارب العروضية"\)/);
+assert.match(writing, /NativeProsodyClockActivity::class\.java/);
+assert.match(writing, /تعلم العروض/);
+assert.match(writing, /buildBottomDock\(\)/);
+assert.match(writing, /bodyInput = EditText\(this\)/);
 assert.ok(
   home.indexOf('HomeServiceItem("ساعة العقارب العروضية")') < home.indexOf('HomeServiceItem("النسخة الكاملة")'),
   "the native prosody clock remains available before the separate full legacy experience"
