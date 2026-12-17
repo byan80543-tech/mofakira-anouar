@@ -57,13 +57,13 @@ private data class NativePrayerVoice(val key: String, val label: String)
  * compatibility activity, so both screens see the same prayer configuration.
  */
 class NativePrayerActivity : Activity() {
-    private val navy = Color.rgb(9, 38, 77)
-    private val blue = Color.rgb(18, 69, 116)
-    private val green = Color.rgb(13, 59, 50)
-    private val gold = Color.rgb(201, 169, 106)
-    private val cream = Color.rgb(247, 243, 234)
-    private val ink = Color.rgb(35, 48, 58)
-    private val muted = Color.rgb(101, 112, 120)
+    private val navy = AnwarAndroidPalette.PrimaryDark
+    private val blue = AnwarAndroidPalette.Primary
+    private val green = AnwarAndroidPalette.Secondary
+    private val gold = AnwarAndroidPalette.Tertiary
+    private val cream = AnwarAndroidPalette.Background
+    private val ink = AnwarAndroidPalette.OnSurface
+    private val muted = AnwarAndroidPalette.Muted
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var cityInput: EditText
@@ -132,7 +132,9 @@ class NativePrayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.navigationBarColor = cream
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(buildScreen())
@@ -197,7 +199,7 @@ class NativePrayerActivity : Activity() {
         todayRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            background = rounded(Color.WHITE, 15, Color.rgb(229, 222, 208))
+            background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
             setPadding(dp(13), dp(5), dp(13), dp(5))
         }
         root.addView(todayRows)
@@ -219,7 +221,7 @@ class NativePrayerActivity : Activity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(Color.rgb(250, 249, 245), 10, Color.rgb(221, 214, 201))
+            background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
         }
         locationCard.addView(cityInput, matchWrap(dp(48)))
         root.addView(locationCard)
@@ -306,10 +308,10 @@ class NativePrayerActivity : Activity() {
                 intArrayOf(navy, blue)
             ).apply { cornerRadius = dp(18).toFloat() }
         }
-        box.addView(text("الصلاة القادمة", 12f, Color.rgb(235, 225, 200), true, bottom = 5).apply { gravity = Gravity.CENTER })
+        box.addView(text("الصلاة القادمة", 12f, AnwarAndroidPalette.DarkPrimary, true, bottom = 5).apply { gravity = Gravity.CENTER })
         nextPrayerName = text("بانتظار المواقيت", 21f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
         nextPrayerTime = text("--:--", 27f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
-        countdownText = text("--:--:--", 13f, Color.rgb(235, 225, 200), true).apply { gravity = Gravity.CENTER }
+        countdownText = text("--:--:--", 13f, AnwarAndroidPalette.DarkPrimary, true).apply { gravity = Gravity.CENTER }
         box.addView(nextPrayerName)
         box.addView(nextPrayerTime)
         box.addView(countdownText)
@@ -460,7 +462,7 @@ class NativePrayerActivity : Activity() {
                 row.addView(text(clockFormat.format(Date(event.optLong("timestamp"))), 14f, green, true))
                 todayRows.addView(row)
                 if (index != todayEvents.lastIndex) {
-                    val divider = View(this).apply { setBackgroundColor(Color.rgb(238, 233, 222)) }
+                    val divider = View(this).apply { setBackgroundColor(AnwarAndroidPalette.SurfaceVariant) }
                     todayRows.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
                 }
             }
@@ -595,7 +597,7 @@ class NativePrayerActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(Color.WHITE, 15, Color.rgb(229, 222, 208))
+        background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
     }
 
     private fun sectionHeading(value: String) = text(value, 15f, green, true, top = 19, bottom = 8)
@@ -632,7 +634,7 @@ class NativePrayerActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(10), dp(9), dp(10), dp(9))
-        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) Color.rgb(226, 220, 208) else null)
+        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
