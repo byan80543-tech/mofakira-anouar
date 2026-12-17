@@ -188,7 +188,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             scenario.onActivity { activity ->
                 val content = activity.findViewById<ViewGroup>(android.R.id.content)
                 assertTrue(
-                    "The native Activity must attach its Compose content view.",
+                    "The native Activity must attach its platform View hierarchy.",
                     content.childCount > 0
                 )
                 val clock = content.getChildAt(0)
