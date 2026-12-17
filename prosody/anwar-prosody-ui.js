@@ -1,4 +1,4 @@
-import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261212-official-pattern-text";
+import { createProsodySymbolRow } from "./anwar-prosody-symbols.js?v=20261217-silent-letter-steady-strip";
 import { analyzePoemWithLearning } from "./anwar-prosody-runtime-learning.js";
 import { analyzePoemQafiya } from "./anwar-prosody-qafiya.js?v=20261216-positive-verdict-1";
 import { PROSODY_WITNESSES } from "./anwar-prosody-evidence.js";
@@ -396,27 +396,23 @@ function renderLiveHalf(container, hemistichAnalysis, criticalReview = null, sid
   const fragment = document.createDocumentFragment();
   let symbolIndex = 0;
   let tokenCount = 0;
-  const allTokens = (letterMap.words || []).flatMap(word => word.tokens || [])
-    .filter(token => token.state !== "silent");
-  const latestTokenIndex = allTokens.length - 1;
   for (const word of letterMap.words || []) {
     const wordNode = element("span", "live-word");
     for (const token of word.tokens || []) {
-      if (token.state === "silent") continue;
+      const isSilent = token.state === "silent";
       const bits = String(token.bits || "");
       const binary = bits.match(/[01]/gu) || [];
       const start = symbolIndex;
       const end = start + binary.length - 1;
       const isError = binary.length > 0
         && [...errorIndexes].some(index => index >= start && index <= end);
-      const state = isError ? "error" : token.state || "unresolved";
+      const state = isError ? "error" : isSilent ? "silent" : token.state || "unresolved";
       const node = element("span", "live-token");
       node.dataset.state = state;
       const trailingBit = /[01]$/u.exec(bits)?.[0] || "";
       if (trailingBit) node.dataset.trailingBit = trailingBit;
-      if (tokenCount === latestTokenIndex) node.dataset.recent = "true";
-      node.title = token.note || "حرف من النص";
-      const displayedBits = bits || "؟";
+      node.title = token.note || (isSilent ? "حرف مكتوب لا ينطق" : "حرف من النص");
+      const displayedBits = isSilent ? "—" : bits || "؟";
       node.append(createProsodySymbolRow(displayedBits, "live-token-bits", { errorIndexes: isError ? new Set(binary.map((_, index) => index)) : undefined }));
       node.append(element("span", "live-token-glyph", token.text || token.letter || ""));
       wordNode.append(node);
