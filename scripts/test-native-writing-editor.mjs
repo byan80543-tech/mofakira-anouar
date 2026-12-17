@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (path) => readFile(resolve(root, path), "utf8");
+
+const [activity, runtime, store, bridge, home, main, manifest, gradle, workflow, parity] =
+  await Promise.all([
+    read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
+    read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt"),
+    read("android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt"),
+    read("prosody/native-editor-bridge.html"),
+    read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
+    read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
+    read("android/app/src/main/AndroidManifest.xml"),
+    read("android/app/build.gradle.kts"),
+    read(".github/workflows/build-anwar-android.yml"),
+    read("scripts/test-android-unified-web-shell.mjs")
+  ]);
+
+assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
+assert.match(activity, /NativeWritingScreen/);
+assert.match(activity, /حفظ مشفّر/);
+assert.match(activity, /فحص الوزن والقافية/);
+assert.match(activity, /NativeWritingStore\.load/);
+assert.match(activity, /NativeWritingStore\.save/);
+assert.match(activity, /NativeProsodyRuntime/);
+assert.match(activity, /View\.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/);
+assert.match(activity, /prosodyRuntime\.destroy\(\)/);
+
+assert.match(store, /native-writing-draft-v1/);
+assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
+assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(store, /val verified = load\(context\)/);
+assert.match(store, /MAX_TEXT_CHARS = 50_000/);
+
+assert.match(runtime, /WebViewAssetLoader\.Builder\(\)/);
+assert.match(runtime, /WebViewCompat\.addWebMessageListener/);
+assert.match(runtime, /setOf\(SITE_ORIGIN\)/);
+assert.match(runtime, /isMainFrame && sourceOrigin\.toString\(\)/);
+assert.match(runtime, /settings\.allowFileAccess = false/);
+assert.match(runtime, /settings\.allowContentAccess = false/);
+assert.match(runtime, /window\.analyzeNativePoem\(\$payload\)/);
+assert.doesNotMatch(runtime, /addJavascriptInterface/);
+assert.doesNotMatch(runtime, /webView\.isDestroyed/);
+
+for (const sharedModule of [
+  "analyzeHemistichWithLearning",
+  "analyzePoemWithLearning",
+  "analyzePoemQafiya"
+]) {
+  assert.ok(bridge.includes(sharedModule), "native bridge must call canonical module: " + sharedModule);
+}
+assert.match(bridge, /parsePoemText/);
+assert.match(bridge, /MAX_VERSES/);
+assert.match(bridge, /window\.analyzeNativePoem/);
+assert.match(bridge, /AnwarProsodyNativeBridge\?\.postMessage/);
+assert.match(bridge, /شطر مفرد/);
+assert.match(bridge, /لا يُحكم على القافية من شطر مفرد/);
+assert.doesNotMatch(bridge, /fetch\s*\(/,
+  "the native bridge itself must not send poem text to a network endpoint");
+
+assert.match(home, /title = "محرر أنوار لأندرويد"/);
+assert.match(home, /onClick = onOpenNativeWriting/);
+assert.ok(main.includes("onOpenNativeWriting = { open(NativeWritingActivity::class.java) }"));
+assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
+assert.match(main, /if\s*\(!BuildConfig\.DEBUG\)/);
+assert.match(main, /LegacyWebActivity::class\.java/);
+
+assert.match(gradle, /scripts\/build-cloudflare-pages\.sh/);
+assert.match(gradle, /syncAnwarWebAssets/);
+assert.match(parity, /prosody\/native-editor-bridge\.html/);
+assert.match(workflow, /test-native-writing-editor\.mjs/);
+assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
+
+console.log("PASS: native writing editor, encrypted draft boundary, and shared offline prosody bridge are wired.");
