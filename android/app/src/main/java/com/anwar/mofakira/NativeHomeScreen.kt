@@ -212,7 +212,7 @@ fun NativeHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة ⭐").forEach { category ->
+                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
                         HomeCategoryChip(
                             label = category,
                             selected = selectedCategory == category,
