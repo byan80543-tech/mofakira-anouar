@@ -156,6 +156,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var prosodyAnalysisPending = false
     private var prosodyWebView: WebView? = null
     private var prosodyRuntime: NativeProsodyRuntime? = null
+    private var prosodyHost: FrameLayout? = null
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
@@ -293,13 +294,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-        val hiddenProsodyView = WebView(this).apply {
-            visibility = View.INVISIBLE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-        prosodyWebView = hiddenProsodyView
-        nativeRoot.addView(hiddenProsodyView, FrameLayout.LayoutParams(1, 1))
-        prosodyRuntime = NativeProsodyRuntime(this, hiddenProsodyView).also { it.attach() }
+        prosodyHost = nativeRoot
         setContentView(nativeRoot)
         applySavedAppearance(screen)
         renderFilters()
@@ -313,8 +308,8 @@ class NativeNotebookActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (authenticated && !externalActivityPending && !isChangingConfigurations && !isFinishing) {
-            destroyProsodyRuntime()
             authenticated = false
+            destroyProsodyRuntime()
             notebookOpened = false
             authenticationRequiredOnResume = true
             notes.clear()
@@ -678,11 +673,29 @@ class NativeNotebookActivity : FragmentActivity() {
         prosodyRuntime = null
         prosodyWebView?.let { view ->
             runCatching {
+                (view.parent as? ViewGroup)?.removeView(view)
                 view.stopLoading()
                 view.destroy()
             }
         }
         prosodyWebView = null
+        prosodyHost = null
+    }
+
+    private fun ensureProsodyRuntime(): NativeProsodyRuntime? {
+        prosodyRuntime?.let { return it }
+        if (!authenticated || isFinishing || isDestroyed) return null
+        val host = prosodyHost ?: return null
+        val view = WebView(this).apply {
+            visibility = View.INVISIBLE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        host.addView(view, FrameLayout.LayoutParams(1, 1))
+        prosodyWebView = view
+        return NativeProsodyRuntime(this, view).also { runtime ->
+            prosodyRuntime = runtime
+            runtime.attach()
+        }
     }
 
     private fun analyzeNativeProsody(source: String, selectedType: String) {
@@ -694,7 +707,10 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "اكتب شطرًا أو قصيدة قبل التحليل.", Toast.LENGTH_SHORT).show()
             return
         }
-        val runtime = prosodyRuntime ?: return
+        val runtime = ensureProsodyRuntime() ?: run {
+            Toast.makeText(this, "تعذر تهيئة محرك ميزان أنوار المحلي.", Toast.LENGTH_LONG).show()
+            return
+        }
         if (prosodyAnalysisPending) return
         prosodyAnalysisPending = true
         runtime.analyze(source) { result ->
