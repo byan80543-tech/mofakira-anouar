@@ -28,7 +28,8 @@ assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v2
 assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
 assert.match(mainActivity, /AnwarNativeTheme/);
 assert.match(mainActivity, /NativeHomeScreen/);
-assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience|NativeProsodyClockActivity|onOpenProsodyClock/);
+assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience/);
+assert.match(mainActivity, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
 assert.doesNotMatch(mainActivity, /BuildConfig\.DEBUG/);
 assert.match(mainActivity, /setContent\s*\{/);
 
@@ -52,7 +53,9 @@ assert.match(home, /NativeMemoTopBar/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeGlyphIcon/);
-assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة|ساعة العقارب العروضية|onOpenProsodyClock/);
+assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(home, /onOpenProsodyClock\(\)/);
 assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(home, /onOpenNotebook\(\)/);
 
