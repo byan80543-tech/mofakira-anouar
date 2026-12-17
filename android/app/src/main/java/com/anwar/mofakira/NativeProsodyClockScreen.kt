@@ -318,7 +318,7 @@ private fun NativeProsodyClockContent(
             ClockPanel(modifier = Modifier.fillMaxWidth(), padding = 10.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val dialSize = maxWidth.coerceAtMost(360.dp)
+                        val dialSize = maxWidth.coerceAtMost(when { maxWidth <= 420.dp -> 340.dp; maxWidth <= 650.dp -> 390.dp; else -> 430.dp })
                         Box(
                             modifier = Modifier.align(Alignment.Center).size(dialSize)
                         ) {
@@ -553,14 +553,14 @@ private fun NativeClockDial(
             )
             drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.10f), radius = dialRadius * 0.96f, style = Stroke(width = 1.2.dp.toPx()))
             drawCircle(Color(0xFFACBDB5).copy(alpha = 0.16f), radius = dialRadius * 0.84f, style = Stroke(width = 0.7.dp.toPx()))
-            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.18f), radius = dialRadius * 0.68f, style = Stroke(width = 1.dp.toPx()))
-            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.22f), radius = dialRadius * 0.50f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
+            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.20f), radius = dialRadius * 0.84f, style = Stroke(width = 1.dp.toPx()))
+            drawCircle(Color(0xFF2DD4BF).copy(alpha = 0.23f), radius = dialRadius * 0.75f, style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))))
 
             repeat(60) { index ->
                 val angle = (index * 6.0 - 90.0) * PI / 180.0
                 val major = index % 5 == 0
-                val outer = dialRadius * if (major) 0.47f else 0.465f
-                val inner = dialRadius * if (major) 0.425f else 0.445f
+                val outer = dialRadius * 0.97f
+                val inner = dialRadius * if (major) 0.92f else 0.945f
                 val start = Offset(size.width / 2f + cos(angle).toFloat() * inner, size.height / 2f + sin(angle).toFloat() * inner)
                 val end = Offset(size.width / 2f + cos(angle).toFloat() * outer, size.height / 2f + sin(angle).toFloat() * outer)
                 drawLine(
@@ -632,34 +632,47 @@ private fun NativeClockDial(
             drawCircle(Color(0xFF26312B), radius = 3.dp.toPx(), center = centerPoint)
         }
 
+        val compactDial = diameter <= 420.dp
+        val stationSize = if (compactDial) 39.dp else 44.dp
         stations.forEachIndexed { index, station ->
             val angle = (index * 30.0 - 90.0) * PI / 180.0
-            val x = center + radius * cos(angle).toFloat() - 22.dp
-            val y = center + radius * sin(angle).toFloat() - 22.dp
+            val x = center + radius * cos(angle).toFloat() - stationSize / 2f
+            val y = center + radius * sin(angle).toFloat() - stationSize / 2f
             val current = index == activeSlot
+            val symbolSize = stationSize - if (current) 8.dp else 16.dp
             Box(
                 modifier = Modifier.offset(x = x, y = y)
-                    .size(44.dp)
+                    .size(stationSize)
                     .clip(CircleShape)
-                    .clickable { onStationClick(index) }
-                    .background(
-                        if (current) Brush.radialGradient(listOf(Color(0xFFFFFCE0), Color(0xFFFFF1B0), Color(0xFFFFDC72), Color(0xFFF2B844), Color(0xFF704D1E)))
-                        else Brush.linearGradient(listOf(Color(0xFF1A2924), Color(0xFF080D0B)))
-                    )
-                    .border(
-                        width = if (current) 1.dp else 0.7.dp,
-                        color = if (current) Color(0xFFFFEFAE) else Color(0xFF60756B).copy(alpha = 0.5f),
-                        shape = CircleShape
-                    ),
+                    .clickable { onStationClick(index) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    station.symbol,
-                    color = if (current) Color(0xFF34260B) else if (station.symbol == "/") NativeClockColors.gold else NativeClockColors.teal,
-                    fontSize = if (current) 18.sp else 16.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace
-                )
+                Box(
+                    modifier = Modifier.size(symbolSize)
+                        .shadow(if (current) 8.dp else 3.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(
+                            if (current) Brush.radialGradient(
+                                listOf(Color(0xFFFFFCE0), Color(0xFFFFF1B0), Color(0xFFFFDC72), Color(0xFFF2B844), Color(0xFFDCA83E), Color(0xFF704D1E))
+                            ) else Brush.linearGradient(
+                                listOf(Color(0xFF1A2924), Color(0xFF080D0B))
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (current) Color(0xFFFFEFAE) else Color(0x4DA8BDB7),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        station.symbol,
+                        color = if (current) Color(0xFF34260B) else if (station.symbol == "/") NativeClockColors.gold else NativeClockColors.teal,
+                        fontSize = if (current) 18.sp else 16.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
 
             val letterX = center + (radius + 39.dp) * cos(angle).toFloat() - 20.dp
@@ -671,7 +684,7 @@ private fun NativeClockDial(
                 Text(
                     station.letter,
                     color = if (current) Color(0xFFFFE9A6) else Color(0xFFD4E1DC),
-                    fontSize = if (current) 17.sp else 15.sp,
+                    fontSize = if (current) { if (compactDial) 17.sp else 19.sp } else { if (compactDial) 14.sp else 16.sp },
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Serif,
                     textAlign = TextAlign.Center,
