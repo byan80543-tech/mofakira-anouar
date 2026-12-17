@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   analyze:
-    name: Analyze JavaScript, Python, and GitHub Actions
+    name: Analyze JavaScript and Python
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
