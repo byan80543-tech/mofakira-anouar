@@ -40,7 +40,6 @@ for (const screen of [
   "NativeAudioActivity",
   "NativeTasbihActivity",
   "NativeAdhkarActivity",
-  "NativePdfLibraryActivity",
   "NativeLibraryActivity"
 ]) {
   assert.ok(mainActivity.includes(screen), "Missing native destination: " + screen);
@@ -66,6 +65,8 @@ assert.match(manifest, /android:name="\.MainActivity"/);
 assert.match(manifest, /android:exported="true"/);
 assert.match(manifest, /android:name="\.NativeWritingActivity"/);
 assert.match(manifest, /android:name="\.NativeNotebookActivity"/);
+assert.match(manifest, /android:name="\.NativeLibraryActivity"/);
+assert.match(manifest, /android:name="\.NativePdfLibraryActivity"/, "the internal PDF reader is reached through the native library manager.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 assert.match(writing, /تعلم العروض/);
