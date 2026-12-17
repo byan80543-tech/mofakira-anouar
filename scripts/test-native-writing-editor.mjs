@@ -53,6 +53,10 @@ assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /NativeWritingToolCatalog\.tools/);
 assert.match(activity, /runNativeTool\(tool\)/);
 assert.match(activity, /private fun processNativeText/);
+assert.ok(activity.includes('"""(?:https?://|www\\\\.)[^\\\\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}"""'),
+  "link extraction uses single regex escapes inside Kotlin raw strings");
+assert.ok(activity.includes('"""^\\\\s*(-?\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(km|m|cm|mm|kg|g|c|f)\\\\s*$"""'),
+  "unit conversion uses working whitespace and number patterns inside Kotlin raw strings");
 assert.match(activity, /private fun replaceToolSelection/);
 assert.match(activity, /private fun captureFormats/);
 assert.match(activity, /private fun restoreFormats/);
