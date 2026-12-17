@@ -145,11 +145,11 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/anwar-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
-          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name anwar-native-clock-api35 --package "system-images;android-35;default;x86_64" --path "$ANDROID_AVD_HOME/anwar-security-api35.avd"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name anwar-native-clock-api35 --package "system-images;android-35;default;x86_64" --path "$ANDROID_AVD_HOME/anwar-native-clock-api35.avd"
 
-          if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
+          if [[ ! -f "$ANDROID_AVD_HOME/anwar-native-clock-api35.ini" ]]; then
             echo "::error::The API 35 AVD definition was not created in ANDROID_AVD_HOME."
-            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-security-api35.ini" -print 2>/dev/null || true
+            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-native-clock-api35.ini" -print 2>/dev/null || true
             exit 1
           fi
 
@@ -173,9 +173,9 @@ jobs:
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$RUNNER_TEMP/anwar-avd}"
           EMULATOR_LOG="$RUNNER_TEMP/anwar-emulator.log"
           echo "ANWAR_EMULATOR_LOG=$EMULATOR_LOG" >> "$GITHUB_ENV"
-          if [[ ! -f "$ANDROID_AVD_HOME/anwar-security-api35.ini" ]]; then
+          if [[ ! -f "$ANDROID_AVD_HOME/anwar-native-clock-api35.ini" ]]; then
             echo "::error::The API 35 AVD definition is missing from the shared emulator directory."
-            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-security-api35.ini" -print 2>/dev/null || true
+            find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-native-clock-api35.ini" -print 2>/dev/null || true
             exit 1
           fi
           "$ANDROID_HOME/emulator/emulator" -avd anwar-native-clock-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto > "$EMULATOR_LOG" 2>&1 &
