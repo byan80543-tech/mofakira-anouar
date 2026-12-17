@@ -24,7 +24,7 @@ export function buildNativeProsodyClockCatalog() {
         vocalized: foot.vocalized,
         rule: foot.rule,
         segmentation: foot.segmentation,
-        pattern: foot.pattern.join(""),
+        pattern: foot.pattern,
         letters: [...foot.letters]
       }))
     })),
