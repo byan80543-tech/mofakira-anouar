@@ -6,12 +6,13 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [activity, runtime, store, bridge, home, main, manifest, gradle, workflow, parity] =
+const [activity, runtime, store, bridgeHtml, bridge, home, main, manifest, gradle, workflow, parity] =
   await Promise.all([
     read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt"),
     read("prosody/native-editor-bridge.html"),
+    read("prosody/native-editor-bridge.js"),
     read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
     read("android/app/src/main/AndroidManifest.xml"),
@@ -53,6 +54,9 @@ for (const sharedModule of [
 ]) {
   assert.ok(bridge.includes(sharedModule), "native bridge must call canonical module: " + sharedModule);
 }
+assert.match(bridgeHtml, /Content-Security-Policy/);
+assert.match(bridgeHtml, /<script type="module" src="\\.\\/native-editor-bridge\\.js"><\\/script>/);
+assert.doesNotMatch(bridgeHtml, /<script type="module">/);
 assert.match(bridge, /parsePoemText/);
 assert.match(bridge, /MAX_VERSES/);
 assert.match(bridge, /window\.analyzeNativePoem/);
