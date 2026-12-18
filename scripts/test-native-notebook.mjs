@@ -98,7 +98,7 @@ assert.match(activity, /normalizeRichHtml\(Html\.toHtml\(value\)\)/, "native ric
 assert.match(activity, /StyleSpan\(Typeface\.BOLD\)/, "bold formatting is available");
 assert.match(activity, /StyleSpan\(Typeface\.ITALIC\)/, "italic formatting is available");
 assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available");
-assert.match(activity, /BackgroundColorSpan\(colors\[value\] \?\? Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
+assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
 assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
