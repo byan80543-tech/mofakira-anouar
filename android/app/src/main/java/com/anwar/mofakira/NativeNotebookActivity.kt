@@ -1233,7 +1233,6 @@ class NativeNotebookActivity : FragmentActivity() {
         var selectedTextSize = existing?.sizeSp ?: 20
         var selectedTextColor = existing?.textColor ?: Color.rgb(35, 48, 58)
         var selectedPaper = existing?.paper ?: "plain"
-        var selectedHighlight = Color.rgb(255, 242, 168)
 
         // The title is part of the page itself, not a separate boxed form field.
         val titleInput = EditText(this).apply {
@@ -1274,7 +1273,7 @@ class NativeNotebookActivity : FragmentActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            minLines = 14
+            minLines = 4
             maxLines = 100
             setHorizontallyScrolling(false)
             filters = arrayOf(InputFilter.LengthFilter(MAX_CONTENT_LENGTH))
@@ -1727,7 +1726,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         val writingRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = ViewGroup.LAYOUT_DIRECTION_LTR
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
             gravity = Gravity.CENTER
         }
         addDockAction(writingRow, editorDockGlyphButton("type", "نوع العمل") {
