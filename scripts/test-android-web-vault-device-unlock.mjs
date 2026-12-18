@@ -47,7 +47,7 @@ const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf(
 assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
   "the in-app shield locks the writing space, independently of device authentication");
-assert.ok(home.includes("private fun unlockWritingSpace"));
+assert.ok(main.includes("private fun unlockWritingSpace"));
 assert.ok(home.includes('label = "قفل الكتابة"'));
 assert.ok(home.includes("HomeGlyph.SHIELD"));
 assert.ok(home.includes("writingSpaceLocked"));
