@@ -3133,3 +3133,100 @@ class NativeNotebookActivity : FragmentActivity() {
         private val ALLOWED_TYPES = setOf("poem", "text", "idea")
     }
 }
+
+
+/** Small path-drawn Android icons for the notebook toolbar (no emoji glyphs). */
+private class NativeNotebookToolbarGlyphView(
+    context: android.content.Context,
+    private val glyph: String,
+    private val tint: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = minOf(width, height).toFloat() * 0.82f / 24f
+        if (unit <= 0f) return
+        canvas.save()
+        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
+        canvas.scale(unit, unit)
+        val path = Path()
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            canvas.drawLine(x1, y1, x2, y2, paint)
+        }
+        fun circle(x: Float, y: Float, radius: Float) {
+            canvas.drawCircle(x, y, radius, paint)
+        }
+        fun outline(block: Path.() -> Unit) {
+            canvas.drawPath(Path().apply(block), paint)
+        }
+        when (glyph) {
+            "lock" -> {
+                outline {
+                    moveTo(5f, 10f); lineTo(19f, 10f); lineTo(19f, 21f)
+                    lineTo(5f, 21f); close()
+                    moveTo(8f, 10f); lineTo(8f, 7f)
+                    cubicTo(8f, 1.5f, 16f, 1.5f, 16f, 7f); lineTo(16f, 10f)
+                }
+                circle(12f, 14.5f, 1f)
+                line(12f, 15.5f, 12f, 18f)
+            }
+            "archive" -> {
+                outline {
+                    moveTo(3f, 5f); lineTo(21f, 5f); lineTo(21f, 9f)
+                    lineTo(3f, 9f); close()
+                    moveTo(5f, 9.5f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 9.5f)
+                }
+                line(9f, 13f, 15f, 13f)
+                line(9f, 16.5f, 15f, 16.5f)
+            }
+            "radio" -> {
+                outline {
+                    moveTo(5f, 8.5f); lineTo(19f, 8.5f)
+                    cubicTo(20.4f, 8.5f, 21.5f, 9.6f, 21.5f, 11f)
+                    lineTo(21.5f, 18.5f)
+                    cubicTo(21.5f, 19.9f, 20.4f, 21f, 19f, 21f)
+                    lineTo(5f, 21f)
+                    cubicTo(3.6f, 21f, 2.5f, 19.9f, 2.5f, 18.5f)
+                    lineTo(2.5f, 11f)
+                    cubicTo(2.5f, 9.6f, 3.6f, 8.5f, 5f, 8.5f)
+                    close()
+                    moveTo(5f, 5.5f); lineTo(18f, 2.5f)
+                }
+                line(5f, 12f, 10f, 12f)
+                circle(16.5f, 15.2f, 3f)
+            }
+            "theme" -> {
+                circle(12f, 12f, 4.1f)
+                line(12f, 1.7f, 12f, 4f); line(12f, 20f, 12f, 22.3f)
+                line(1.7f, 12f, 4f, 12f); line(20f, 12f, 22.3f, 12f)
+                line(4.6f, 4.6f, 6.3f, 6.3f); line(17.7f, 17.7f, 19.4f, 19.4f)
+                line(17.7f, 6.3f, 19.4f, 4.6f); line(4.6f, 19.4f, 6.3f, 17.7f)
+            }
+            "tools" -> {
+                outline {
+                    moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close()
+                    moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close()
+                    moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close()
+                    moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close()
+                }
+            }
+            "pen" -> {
+                outline {
+                    moveTo(4f, 17.5f); lineTo(16.8f, 4.7f)
+                    cubicTo(17.7f, 3.8f, 19.2f, 3.8f, 20.1f, 4.7f)
+                    cubicTo(21f, 5.6f, 21f, 7.1f, 20.1f, 8f)
+                    lineTo(7.3f, 20.8f); lineTo(3f, 22f); close()
+                }
+                line(14.8f, 6.7f, 18.2f, 10.1f)
+            }
+        }
+        canvas.restore()
+    }
+}
