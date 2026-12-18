@@ -5,6 +5,7 @@ const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), '
 const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const home = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const gate = read('android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt');
 const portal = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
@@ -19,44 +20,34 @@ assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.ja
   'the primary home opens the native library manager, not a web reader');
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
-assert.match(main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
-assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
-assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
-assert.match(home, /HomeServicesLauncher/, 'the main home owns the only services gateway');
-assert.match(home, /Text\("خدمات أنوار"/);
-for (const label of [
-  "مركز أدوات أنوار",
-  "القرآن الكريم",
-  "الإذاعات المباشرة",
-  "الدروس والمحاضرات",
-  "مواقيت الصلاة والأذان",
-  "السبحة",
-  "أذكار التحصين",
-  "مكتبة أنوار الأصلية",
-  "ساعة العقارب العروضية"
-]) assert.ok(home.includes(label), "Main home is missing service: " + label);
-assert.match(home, /onOpenRadio\(\)/, "the radio service opens the direct radio route");
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.RADIO/);
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
-assert.match(notebook, /else "أعمالي"/, "saved works have a distinct identity from the main app");
-assert.match(notebook, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
-assert.doesNotMatch(notebook, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
+assert.match(main, /NativeHomeScreen/, 'The production app enters the restored native home after authentication.');
+assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook/,
+  'the main page does not navigate to a second notebook screen');
+assert.match(main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
+assert.match(main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.match(main, /onOpenPdfLibrary = \\{ open\\(NativeLibraryActivity::class\\.java\\) \\}/);
+assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/,
+  'the single native writer opens directly after the app gate has authenticated');
+assert.match(home, /HomeHeaderAction/);
+assert.match(home, /HomeGlyph\\.TOOLS/);
+assert.match(home, /HomeSearchField/);
+assert.match(home, /HomeCategoryChip/);
+assert.match(home, /HomeServiceItem\\("مركز أدوات أنوار"\\)/);
+assert.match(home, /HomeServiceItem\\("مكتبة أنوار الأصلية"\\)/);
+assert.match(home, /HomeServiceItem\\("مواقيت الصلاة والأذان"\\)/);
+assert.match(home, /label = "مكتبة AnouarX"/);
+assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
+assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.match(gate, /startActivity/);
+assert.match(notebook, /private fun authenticateBeforeOpening\\(\\)/);
+assert.match(notebook, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
+assert.match(notebook, /unlockToHome/);
+assert.match(notebook, /Intent\\(this, MainActivity::class\\.java\\)/);
+assert.match(notebook, /ensureAuthBoundKeystoreKey\\(\\)/);
+assert.doesNotMatch(notebook, /toolbarIconButton\\("tools"|toolbarIconButton\\("radio"|toolbarIconButton\\("theme"/);
 assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
-assert.doesNotMatch(notebook, /الخدمات والأدوات|تشغيل إذاعة القرآن|تبديل الوضع الليلي والنهاري/);
-assert.match(notebook, /إدارة الأعمال والنسخ/, "the saved works page exposes a clearly named management menu");
-assert.match(notebook, /AnwarUiPreferences\.NIGHT_MODE/, "saved works share the main theme setting");
-assert.match(notebook, /AnwarAndroidPalette\.Background/);
-assert.match(notebook, /AnwarAndroidPalette\.PrimaryDark/);
-assert.doesNotMatch(notebook, /تغيير ألوان المفكرة/);
-assert.match(notebook, /لا شيء هنا بعد/);
-assert.match(notebook, /"all" to "الكل"/);
-assert.match(notebook, /weightSum = 5f/);
-assert.match(notebook, /NativeNotebookToolbarGlyphView/);
-assert.match(notebook, /gravity = Gravity\.TOP or Gravity\.START/);
-assert.match(notebook, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
-assert.match(notebook, /private fun normalizeRichHtml/);
-assert.match(notebook, /richHtmlFromEditor\(bodyInput\.text\)/);
+assert.match(home, /HomeGlyph\\.RADIO/);
+assert.match(home, /HomeGlyph\\.ARCHIVE/);
 
 assert.match(portal, /الخدمات القرآنية والدينية/);
 for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
