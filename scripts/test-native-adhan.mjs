@@ -24,7 +24,9 @@ assert.match(manifest, /SCHEDULE_EXACT_ALARM/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:foregroundServiceType="mediaPlayback"/);
 assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
-assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+assert.match(manifest, /android:name="\.NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="false"/);
+assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(main + home + notebook + religiousGate + nativePrayer, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/,
   "native app screens must not expose the retired full-web destination");
