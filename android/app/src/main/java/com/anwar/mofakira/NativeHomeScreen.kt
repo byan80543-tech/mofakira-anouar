@@ -73,7 +73,8 @@ fun NativeHomeScreen(
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
-    onOpenWritingTools: () -> Unit
+    onOpenWritingTools: () -> Unit,
+    onLockApp: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
@@ -110,7 +111,8 @@ fun NativeHomeScreen(
                 onOpenProsodyClock = onOpenProsodyClock,
                 servicesExpanded = servicesExpanded,
                 onToggleServices = { servicesExpanded = !servicesExpanded },
-                onDismissServices = { servicesExpanded = false }
+                onDismissServices = { servicesExpanded = false },
+                onLockApp = onLockApp
             )
 
             Column(
@@ -224,7 +226,8 @@ private fun NativeMemoTopBar(
     onOpenProsodyClock: () -> Unit,
     servicesExpanded: Boolean,
     onToggleServices: () -> Unit,
-    onDismissServices: () -> Unit
+    onDismissServices: () -> Unit,
+    onLockApp: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -232,28 +235,20 @@ private fun NativeMemoTopBar(
             .height(54.dp)
             .background(HomeNavy)
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HomeHeaderAction(
-                    glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
-                    label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
-                    onClick = onToggleDarkMode
-                )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.RADIO,
-                    label = "تشغيل الإذاعة مباشرة",
-                    onClick = onOpenRadio
-                )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.ARCHIVE,
-                    label = "مكتبة AnouarX",
-                    onClick = onOpenArchive
+                    glyph = HomeGlyph.LOCK,
+                    label = "قفل المفكرة",
+                    onClick = onLockApp,
+                    iconTint = HomeGold
                 )
                 Box {
                     HomeHeaderAction(
@@ -281,54 +276,28 @@ private fun NativeMemoTopBar(
                         }
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.08f),
-                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(24.dp),
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.12f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                HomeGlyphIcon(
-                                    glyph = HomeGlyph.PEN,
-                                    tint = HomeGold,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = "مفكرة أنوار",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
+                HomeHeaderAction(
+                    glyph = HomeGlyph.ARCHIVE,
+                    label = "مكتبة AnouarX",
+                    onClick = onOpenArchive
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.RADIO,
+                    label = "تشغيل الإذاعة مباشرة",
+                    onClick = onOpenRadio
+                )
+                HomeHeaderAction(
+                    glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
+                    label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
+                    onClick = onToggleDarkMode
+                )
             }
         }
     }
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, PEN
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS
 }
 
 @Composable
@@ -336,7 +305,8 @@ private fun HomeHeaderAction(
     glyph: HomeGlyph,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconTint: Color = Color.White
 ) {
     Surface(
         modifier = modifier
@@ -349,7 +319,7 @@ private fun HomeHeaderAction(
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
     ) {
         Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, Color.White, Modifier.size(21.dp))
+            HomeGlyphIcon(glyph, iconTint, Modifier.size(21.dp))
         }
     }
 }
@@ -477,17 +447,6 @@ private fun HomeGlyphIcon(
                     drawDot(8f, 6f, 2f, true)
                     drawDot(15.5f, 12f, 2f, true)
                     drawDot(10.5f, 18f, 2f, true)
-                }
-                HomeGlyph.PEN -> outline {
-                    moveTo(4f, 17.5f)
-                    lineTo(16.8f, 4.7f)
-                    cubicTo(17.7f, 3.8f, 19.2f, 3.8f, 20.1f, 4.7f)
-                    cubicTo(21f, 5.6f, 21f, 7.1f, 20.1f, 8f)
-                    lineTo(7.3f, 20.8f)
-                    lineTo(3f, 22f)
-                    close()
-                    moveTo(14.8f, 6.7f)
-                    lineTo(18.2f, 10.1f)
                 }
             }
         }
