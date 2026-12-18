@@ -180,11 +180,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingTools() {
-        if (!NativeInnerLockSession.isUnlocked()) {
-            openPrimaryWriting(openTools = true)
-            return
-        }
-        val latestWorkId = writingCards.maxByOrNull { it.updatedAt }?.id
+        val latestWorkId = writingCards.firstOrNull()?.id
         if (latestWorkId != null) {
             openWritingWork(latestWorkId, openTools = true)
         } else {
