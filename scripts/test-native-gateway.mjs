@@ -24,7 +24,7 @@ assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = fal
 assert.match(main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
 assert.match(home, /HomeServicesLauncher/, 'the main home owns the only services gateway');
-assert.match(home, /text = "خدمات أنوار"/);
+assert.match(home, /Text\("خدمات أنوار"/);
 for (const label of [
   "مركز أدوات أنوار",
   "القرآن الكريم",
