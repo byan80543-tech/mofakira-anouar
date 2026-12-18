@@ -27,12 +27,12 @@ internal object NativeWritingLibraryStore {
     private val ID_PATTERN = Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
 
     @Synchronized
-fun listWorks(context: Context): List<NativeWritingCard> =
+    fun listWorks(context: Context): List<NativeWritingCard> =
         readEntries(context).mapNotNull { (id, snapshot) -> cardFrom(id, snapshot) }
             .sortedByDescending { it.updatedAt }
 
     @Synchronized
-fun loadWork(context: Context, id: String): NativeWritingDraft {
+    fun loadWork(context: Context, id: String): NativeWritingDraft {
         requireValidId(id)
         val snapshot = readEntries(context)[id]
             ?: return NativeWritingDraft("عمل جديد", "", 0L)
@@ -40,7 +40,7 @@ fun loadWork(context: Context, id: String): NativeWritingDraft {
     }
 
     @Synchronized
-fun saveWork(
+    fun saveWork(
         context: Context,
         id: String,
         title: String,
@@ -83,7 +83,7 @@ fun saveWork(
 
     /** Restores one work only; other cards remain unchanged. */
     @Synchronized
-fun restoreWork(context: Context, id: String, original: NativeWritingDraft) {
+    fun restoreWork(context: Context, id: String, original: NativeWritingDraft) {
         requireValidId(id)
         val entries = readEntries(context)
         if (original.updatedAt <= 0L) {
