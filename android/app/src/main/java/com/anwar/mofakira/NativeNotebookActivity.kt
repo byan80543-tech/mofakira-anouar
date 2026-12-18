@@ -391,7 +391,7 @@ class NativeNotebookActivity : FragmentActivity() {
             marginEnd = dp(5)
         })
 
-        toolbar.addView(toolbarIconButton("archive", "أرشيف أنوار") {
+        toolbar.addView(toolbarIconButton("archive", "إدارة الأعمال والنسخ") {
             showArchiveMenu()
         }, LinearLayout.LayoutParams(dp(34), dp(34)))
         shell.addView(toolbar)
