@@ -1896,8 +1896,6 @@ class NativeWritingActivity : ComponentActivity() {
             "calculator", "percentage", "proportion", "average", "unit-converter" ->
                 showNumericTool(tool)
             "date-difference", "age-calculator" -> showDateTool(tool)
-            "gradient", "contrast", "palette" -> showTextSettingsMenu()
-            "draw" -> showNativeToolInfo(tool, "لوحة الرسم اللمسي ستُضاف كمساحة داخلية مستقلة دون فتح واجهة ويب.")
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
