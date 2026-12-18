@@ -9,8 +9,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.graphics.drawable.GradientDrawable
@@ -35,9 +37,12 @@ import android.text.style.AlignmentSpan
 import android.text.style.TabStopSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.PopupMenu
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -155,13 +160,12 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var filterContainer: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var countLabel: TextView
-    private lateinit var streakLabel: TextView
     private lateinit var addButton: TextView
     private lateinit var moreButton: TextView
     private lateinit var storageNotice: TextView
     private lateinit var importButton: TextView
     private lateinit var exportButton: TextView
-    private var radioToolbarButton: TextView? = null
+    private var radioToolbarButton: FrameLayout? = null
     private var radioController: MediaController? = null
     private var radioControllerFuture: ListenableFuture<MediaController>? = null
     private var radioActionPending = false
@@ -342,81 +346,48 @@ class NativeNotebookActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(7), dp(7), dp(7), dp(7))
+            setPadding(dp(7), dp(6), dp(7), dp(6))
             background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Primary), 0)
         }
-        toolbar.addView(
-            toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط") {
-                lockNotebookAndAuthenticate()
-            },
-            LinearLayout.LayoutParams(dp(39), dp(42))
-        )
+        toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
+            lockNotebookAndAuthenticate()
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(5), 0, dp(5), 0)
+            setPadding(dp(7), dp(2), dp(7), dp(2))
+            background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
-        brand.addView(text("مفكرة أنوار", 20f, Color.WHITE, true).apply {
+        brand.addView(text("مفكرة أنوار", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        brand.addView(text("✒", 23f, AnwarAndroidPalette.Tertiary, true).apply {
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(dp(27), dp(42)))
-        toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
+        brand.addView(NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Tertiary),
+            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
+        toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+            marginStart = dp(5)
+            marginEnd = dp(5)
+        })
 
-        toolbar.addView(toolbarIconButton("▤", "أرشيف أنوار") {
+        toolbar.addView(toolbarIconButton("archive", "أرشيف أنوار") {
             showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
-        radioToolbarButton = toolbarIconButton("📻", "تشغيل إذاعة القرآن") {
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        radioToolbarButton = toolbarIconButton("radio", "تشغيل إذاعة القرآن") {
             toggleRadioPlayback()
         }
-        toolbar.addView(radioToolbarButton, LinearLayout.LayoutParams(dp(39), dp(42)))
-        toolbar.addView(toolbarIconButton("☼", "تبديل الوضع الليلي والنهاري") {
+        toolbar.addView(radioToolbarButton, LinearLayout.LayoutParams(dp(34), dp(34)))
+        toolbar.addView(toolbarIconButton("theme", "تبديل الوضع الليلي والنهاري") {
             toggleNotebookTheme(shell)
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
-        shell.addView(toolbar)
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
 
-        val serviceRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(9), dp(6), dp(9), dp(6))
-            setBackgroundColor(AnwarAndroidPalette.SurfaceVariant)
+        lateinit var servicesButton: FrameLayout
+        servicesButton = toolbarIconButton("tools", "الخدمات والأدوات") {
+            showServicesMenu(servicesButton)
         }
-        val prayerButton = actionButton(
-            "🕌  مواقيت الصلاة والأذان",
-            AnwarAndroidPalette.Surface,
-            AnwarAndroidPalette.OnSurface
-        ) {
-            startActivity(Intent(this@NativeNotebookActivity, NativePrayerActivity::class.java))
-        }.apply {
-            textSize = 12f
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
-            contentDescription = "مواقيت الصلاة والأذان"
-        }
-        val serviceButton = actionButton(
-            "🌷  الخدمات القرآنية والدينية  ⌄",
-            AnwarAndroidPalette.Surface,
-            AnwarAndroidPalette.OnSurface
-        ) {
-            startActivity(Intent(this@NativeNotebookActivity, ReligiousGateActivity::class.java))
-        }.apply {
-            textSize = 12f
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
-            contentDescription = "الخدمات القرآنية والدينية"
-        }
-        serviceRow.addView(prayerButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            marginEnd = dp(4)
-        })
-        serviceRow.addView(serviceButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            marginStart = dp(4)
-        })
-        shell.addView(serviceRow)
+        toolbar.addView(servicesButton, LinearLayout.LayoutParams(dp(34), dp(34)))
+        shell.addView(toolbar)
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
