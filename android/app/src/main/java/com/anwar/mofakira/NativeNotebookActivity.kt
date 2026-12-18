@@ -633,8 +633,8 @@ class NativeNotebookActivity : FragmentActivity() {
                     if (active) AnwarAndroidPalette.Secondary else AnwarAndroidPalette.Primary,
                     if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary
                 ),
-                10,
-                AnwarAndroidPalette.Tertiary
+                18,
+                Color.rgb(108, 143, 148)
             )
         }
     }
