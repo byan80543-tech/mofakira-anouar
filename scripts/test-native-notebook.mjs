@@ -137,6 +137,19 @@ assert.match(activity, /val paper: String/);
 assert.match(activity, /private fun showOptionPicker/);
 assert.match(activity, /private fun fontTypeface/);
 assert.match(activity, /private fun paperBackground/);
+const editorScreen = activity.slice(
+  activity.indexOf('private fun showEditor'),
+  activity.indexOf('private fun applyParagraphAlignment')
+);
+assert.match(editorScreen, /textSize = 27f/, 'the work title is embedded in the writing page');
+assert.match(editorScreen, /background = null/, 'the default page has no title or writing-frame border');
+assert.match(editorScreen, /addView\(bodyInput, LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*0,\s*1f/s,
+  'the native writing area expands to fill the page');
+assert.match(editorScreen, /addView\(toolsScroll/, 'writing tools sit below the writing area');
+assert.match(editorScreen, /setLayout\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*LinearLayout\.LayoutParams\.MATCH_PARENT\s*\)/s,
+  'the editor opens as a full-screen surface');
+assert.doesNotMatch(editorScreen, /contentFrame|contentHeading|dialogScroll|setTitle\(if \(existing == null\)/,
+  'the previous boxed modal editor and separate heading are retired');
 assert.match(activity, /private fun textColorFor/);
 assert.match(activity, /private fun exportPortableBackup/);
 assert.match(activity, /private fun selectBackupFile/);
@@ -164,7 +177,7 @@ assert.match(activity, /paperChoices/);
 assert.match(activity, /selectedTextSize/);
 assert.match(activity, /bodyInput\.textSize = selectedTextSize\.toFloat\(\)/);
 assert.match(activity, /bodyInput\.typeface = fontTypeface\(value\)/);
-assert.match(activity, /bodyInput\.background = paperBackground\(selectedPaper, 12\)/);
+assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null else paperBackground\(selectedPaper, 12\)/);
 assert.match(activity, /root\.optInt\("formatVersion", -1\)/);
 assert.match(activity, /body\.isBlank\(\)/,
   'empty work cannot be silently saved');
