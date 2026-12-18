@@ -60,10 +60,6 @@ private val HomeBorder = AnwarPalette.Border
 private val HomeSearch = AnwarPalette.SurfaceVariant
 private val HomeHint = AnwarPalette.Muted
 
-private fun formatWritingCardDate(timestamp: Long): String =
-    java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm", java.util.Locale("ar"))
-        .format(java.util.Date(timestamp))
-
 @Composable
 internal fun NativeHomeScreen(
     onOpenPrayer: () -> Unit,
