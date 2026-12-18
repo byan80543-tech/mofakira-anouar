@@ -17,7 +17,16 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
-assert.match(activity, /الخدمات القرآنية والدينية/);
+assert.match(activity, /الخدمات والأدوات/);
+assert.match(activity, /toolbarIconButton\("tools", "الخدمات والأدوات"/);
+assert.match(activity, /private fun showServicesMenu\(anchor: View\)/);
+assert.match(activity, /PopupMenu\(this, anchor\)/);
+assert.match(activity, /menu\.menu\.add\("القرآن الكريم"\)/);
+assert.match(activity, /menu\.menu\.add\("الدروس والمحاضرات"\)/);
+assert.match(activity, /NativeNotebookToolbarGlyphView/);
+assert.doesNotMatch(activity, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/);
+assert.match(activity, /gravity = Gravity\.TOP or Gravity\.START/);
+assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
 assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /NativeNotebookActivity::class\.java/,
@@ -28,8 +37,8 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false,
   "the old in-app web activity is removed while the encrypted notebook remains native");
 
-assert.match(activity, /الخدمات القرآنية والدينية/,
-  "the original services button is visible in the notebook");
+assert.match(activity, /الخدمات والأدوات/,
+  "the unified native services button is visible in the notebook");
 assert.match(activity, /class NativeNotebookActivity\s*:\s*FragmentActivity\(\)/,
   'the notebook uses FragmentActivity for the AndroidX biometric authentication prompt');
 assert.match(activity, /FLAG_SECURE/,
@@ -42,7 +51,7 @@ assert.match(activity, /createConfirmDeviceCredentialIntent/,
   'older Android versions use the system device-credential confirmation screen');
 assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
-assert.ok(activity.includes('toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط")') &&
+assert.ok(activity.includes('toolbarIconButton("lock", "قفل المفكرة وطلب النمط")') &&
   activity.includes('lockNotebookAndAuthenticate()'),
   'the notebook shield explicitly locks the session and starts device re-authentication');
 const manualLock = activity.slice(

@@ -9,8 +9,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.graphics.drawable.GradientDrawable
@@ -35,9 +37,12 @@ import android.text.style.AlignmentSpan
 import android.text.style.TabStopSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.PopupMenu
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -155,13 +160,12 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var filterContainer: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var countLabel: TextView
-    private lateinit var streakLabel: TextView
     private lateinit var addButton: TextView
     private lateinit var moreButton: TextView
     private lateinit var storageNotice: TextView
     private lateinit var importButton: TextView
     private lateinit var exportButton: TextView
-    private var radioToolbarButton: TextView? = null
+    private var radioToolbarButton: FrameLayout? = null
     private var radioController: MediaController? = null
     private var radioControllerFuture: ListenableFuture<MediaController>? = null
     private var radioActionPending = false
@@ -342,82 +346,48 @@ class NativeNotebookActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(7), dp(7), dp(7), dp(7))
+            setPadding(dp(7), dp(6), dp(7), dp(6))
             background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Primary), 0)
         }
-        toolbar.addView(
-            toolbarIconButton("🛡️", "قفل المفكرة وطلب النمط") {
-                lockNotebookAndAuthenticate()
-            },
-            LinearLayout.LayoutParams(dp(39), dp(42))
-        )
+        toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
+            lockNotebookAndAuthenticate()
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(5), 0, dp(5), 0)
+            setPadding(dp(7), dp(2), dp(7), dp(2))
+            background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
-        brand.addView(text("مفكرة أنوار", 20f, Color.WHITE, true).apply {
+        brand.addView(text("مفكرة أنوار", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        brand.addView(text("✒", 23f, AnwarAndroidPalette.Tertiary, true).apply {
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(dp(27), dp(42)))
-        toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
+        brand.addView(NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Tertiary),
+            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
+        toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+            marginStart = dp(5)
+            marginEnd = dp(5)
+        })
 
-        toolbar.addView(toolbarIconButton("▤", "أرشيف أنوار") {
+        toolbar.addView(toolbarIconButton("archive", "أرشيف أنوار") {
             showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
-        radioToolbarButton = toolbarIconButton("📻", "تشغيل إذاعة القرآن") {
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        radioToolbarButton = toolbarIconButton("radio", "تشغيل إذاعة القرآن") {
             toggleRadioPlayback()
         }
-        toolbar.addView(radioToolbarButton, LinearLayout.LayoutParams(dp(39), dp(42)))
-        toolbar.addView(toolbarIconButton("☼", "تبديل الوضع الليلي والنهاري") {
+        toolbar.addView(radioToolbarButton, LinearLayout.LayoutParams(dp(34), dp(34)))
+        toolbar.addView(toolbarIconButton("theme", "تبديل الوضع الليلي والنهاري") {
             toggleNotebookTheme(shell)
-        }, LinearLayout.LayoutParams(dp(39), dp(42)))
+        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+
+        lateinit var servicesButton: FrameLayout
+        servicesButton = toolbarIconButton("tools", "الخدمات والأدوات") {
+            showServicesMenu(servicesButton)
+        }
+        toolbar.addView(servicesButton, LinearLayout.LayoutParams(dp(34), dp(34)))
         shell.addView(toolbar)
-
-        val serviceRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(9), dp(6), dp(9), dp(6))
-            setBackgroundColor(AnwarAndroidPalette.SurfaceVariant)
-        }
-        val prayerButton = actionButton(
-            "🕌  مواقيت الصلاة والأذان",
-            AnwarAndroidPalette.Surface,
-            AnwarAndroidPalette.OnSurface
-        ) {
-            startActivity(Intent(this@NativeNotebookActivity, NativePrayerActivity::class.java))
-        }.apply {
-            textSize = 12f
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
-            contentDescription = "مواقيت الصلاة والأذان"
-        }
-        val serviceButton = actionButton(
-            "🌷  الخدمات القرآنية والدينية  ⌄",
-            AnwarAndroidPalette.Surface,
-            AnwarAndroidPalette.OnSurface
-        ) {
-            startActivity(Intent(this@NativeNotebookActivity, ReligiousGateActivity::class.java))
-        }.apply {
-            textSize = 12f
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 25, AnwarAndroidPalette.Outline)
-            contentDescription = "الخدمات القرآنية والدينية"
-        }
-        serviceRow.addView(prayerButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            marginEnd = dp(4)
-        })
-        serviceRow.addView(serviceButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            marginStart = dp(4)
-        })
-        shell.addView(serviceRow)
-
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
             isFillViewport = true
@@ -426,7 +396,7 @@ class NativeNotebookActivity : FragmentActivity() {
         rootContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(13), dp(12), dp(13), dp(18))
+            setPadding(dp(13), dp(6), dp(13), dp(18))
         }
         scroll.addView(rootContent)
 
@@ -469,12 +439,6 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         rootContent.addView(filterContainer, marginBottom(8))
 
-        streakLabel = text("", 14f, navy, true)
-        streakLabel.setPadding(dp(12), dp(11), dp(12), dp(11))
-        streakLabel.background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer), 10)
-        streakLabel.visibility = View.GONE
-        rootContent.addView(streakLabel, marginBottom(10))
-
         // These actions are opened from «أرشيف أنوار», not shown as extra buttons
         // in the compact writing screen.
         exportButton = actionButton("تصدير نسخة مشفرة", Color.WHITE, navy) { exportPortableBackup() }
@@ -515,19 +479,73 @@ class NativeNotebookActivity : FragmentActivity() {
         return shell
     }
 
-    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = glyph
-            textSize = if (glyph == "🔒" || glyph == "📻" || glyph == "🎨") 21f else 23f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 10, AnwarAndroidPalette.Tertiary)
+    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): FrameLayout =
+        FrameLayout(this).apply {
+            background = rounded(
+                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
+                18,
+                Color.rgb(108, 143, 148)
+            )
             contentDescription = label
             isClickable = true
             isFocusable = true
+            addView(
+                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, Color.WHITE),
+                FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER)
+            )
             setOnClickListener { onClick() }
         }
+
+    private fun showServicesMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        menu.menu.add("مركز أدوات أنوار").setOnMenuItemClickListener {
+            startActivity(
+                Intent(this, NativeWritingActivity::class.java)
+                    .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+            )
+            true
+        }
+        menu.menu.add("القرآن الكريم").setOnMenuItemClickListener {
+            openNativeAudio(NativeAudioActivity.MODE_QURAN)
+            true
+        }
+        menu.menu.add("الدروس والمحاضرات").setOnMenuItemClickListener {
+            openNativeAudio(NativeAudioActivity.MODE_LESSONS)
+            true
+        }
+        menu.menu.add("مواقيت الصلاة والأذان").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativePrayerActivity::class.java))
+            true
+        }
+        menu.menu.add("أذكار التحصين").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeAdhkarActivity::class.java))
+            true
+        }
+        menu.menu.add("السبحة").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeTasbihActivity::class.java))
+            true
+        }
+        menu.menu.add("مكتبة أنوار الأصلية").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeLibraryActivity::class.java))
+            true
+        }
+        menu.menu.add("مكتبة الأعمال AnouarX").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeAnouarXActivity::class.java))
+            true
+        }
+        menu.menu.add("ساعة العقارب العروضية").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeProsodyClockActivity::class.java))
+            true
+        }
+        menu.show()
+    }
+
+    private fun openNativeAudio(mode: String) {
+        startActivity(
+            Intent(this, NativeAudioActivity::class.java)
+                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
+        )
+    }
 
     private fun toggleRadioPlayback() {
         if (radioActionPending) return
@@ -615,8 +633,8 @@ class NativeNotebookActivity : FragmentActivity() {
                     if (active) AnwarAndroidPalette.Secondary else AnwarAndroidPalette.Primary,
                     if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary
                 ),
-                10,
-                AnwarAndroidPalette.Tertiary
+                18,
+                Color.rgb(108, 143, 148)
             )
         }
     }
@@ -1085,12 +1103,6 @@ class NativeNotebookActivity : FragmentActivity() {
             .sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt })
 
         countLabel.text = "الأعمال المحفوظة على هذا الجهاز: " + notes.size
-        val activeStreak = writingStreakDays()
-        streakLabel.visibility = if (activeStreak > 0) View.VISIBLE else View.GONE
-        streakLabel.text = when (activeStreak) {
-            1 -> "🔥 تكتب منذ يوم واحد"
-            else -> "🔥 تكتب منذ " + activeStreak + " أيام متتالية"
-        }
 
         if (!storageAvailable) {
             storageNotice.text = storageMessage
@@ -1229,9 +1241,10 @@ class NativeNotebookActivity : FragmentActivity() {
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(muted)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(MAX_TITLE_LENGTH))
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -1250,9 +1263,10 @@ class NativeNotebookActivity : FragmentActivity() {
             setTextColor(selectedTextColor)
             typeface = fontTypeface(selectedFont)
             setHintTextColor(muted)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -3118,5 +3132,92 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val REQUEST_MICROPHONE = 7401
         private const val REQUEST_SPEECH = 7402
         private val ALLOWED_TYPES = setOf("poem", "text", "idea")
+    }
+}
+
+
+/** Small path-drawn Android icons for the notebook toolbar (no emoji glyphs). */
+private class NativeNotebookToolbarGlyphView(
+    context: android.content.Context,
+    private val glyph: String,
+    private val tint: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = minOf(width, height).toFloat() * 0.82f / 24f
+        if (unit <= 0f) return
+        canvas.save()
+        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
+        canvas.scale(unit, unit)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+            canvas.drawLine(x1, y1, x2, y2, paint)
+        fun circle(x: Float, y: Float, radius: Float) =
+            canvas.drawCircle(x, y, radius, paint)
+        fun outline(block: Path.() -> Unit) =
+            canvas.drawPath(Path().apply(block), paint)
+        when (glyph) {
+            "lock" -> {
+                outline {
+                    moveTo(5f, 10f); lineTo(19f, 10f); lineTo(19f, 21f)
+                    lineTo(5f, 21f); close()
+                    moveTo(8f, 10f); lineTo(8f, 7f)
+                    cubicTo(8f, 1.5f, 16f, 1.5f, 16f, 7f); lineTo(16f, 10f)
+                }
+                circle(12f, 14.5f, 1f); line(12f, 15.5f, 12f, 18f)
+            }
+            "archive" -> {
+                outline {
+                    moveTo(3f, 5f); lineTo(21f, 5f); lineTo(21f, 9f)
+                    lineTo(3f, 9f); close()
+                    moveTo(5f, 9.5f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 9.5f)
+                }
+                line(9f, 13f, 15f, 13f); line(9f, 16.5f, 15f, 16.5f)
+            }
+            "radio" -> {
+                outline {
+                    moveTo(5f, 8.5f); lineTo(19f, 8.5f)
+                    cubicTo(20.4f, 8.5f, 21.5f, 9.6f, 21.5f, 11f)
+                    lineTo(21.5f, 18.5f)
+                    cubicTo(21.5f, 19.9f, 20.4f, 21f, 19f, 21f)
+                    lineTo(5f, 21f)
+                    cubicTo(3.6f, 21f, 2.5f, 19.9f, 2.5f, 18.5f)
+                    lineTo(2.5f, 11f)
+                    cubicTo(2.5f, 9.6f, 3.6f, 8.5f, 5f, 8.5f); close()
+                    moveTo(5f, 5.5f); lineTo(18f, 2.5f)
+                }
+                line(5f, 12f, 10f, 12f); circle(16.5f, 15.2f, 3f)
+            }
+            "theme" -> {
+                circle(12f, 12f, 4.1f)
+                line(12f, 1.7f, 12f, 4f); line(12f, 20f, 12f, 22.3f)
+                line(1.7f, 12f, 4f, 12f); line(20f, 12f, 22.3f, 12f)
+                line(4.6f, 4.6f, 6.3f, 6.3f); line(17.7f, 17.7f, 19.4f, 19.4f)
+                line(17.7f, 6.3f, 19.4f, 4.6f); line(4.6f, 19.4f, 6.3f, 17.7f)
+            }
+            "tools" -> outline {
+                moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close()
+                moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close()
+                moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close()
+                moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close()
+            }
+            "pen" -> {
+                outline {
+                    moveTo(4f, 17.5f); lineTo(16.8f, 4.7f)
+                    cubicTo(17.7f, 3.8f, 19.2f, 3.8f, 20.1f, 4.7f)
+                    cubicTo(21f, 5.6f, 21f, 7.1f, 20.1f, 8f)
+                    lineTo(7.3f, 20.8f); lineTo(3f, 22f); close()
+                }
+                line(14.8f, 6.7f, 18.2f, 10.1f)
+            }
+        }
+        canvas.restore()
     }
 }
