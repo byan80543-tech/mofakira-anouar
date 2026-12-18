@@ -11,6 +11,9 @@ const encryptedStore = read("android/app/src/main/java/com/anwar/mofakira/AnwarE
 const privateVault = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultActivity.kt");
 const privateVaultStore = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultStore.kt");
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
+const innerLock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
+const innerLockStore = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockStore.kt");
+const innerLockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
 
 // The retired WebView home must not be part of the installed Android app.
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
@@ -24,6 +27,8 @@ await assert.rejects(
 );
 
 // A single app launcher requires Android's existing pattern/PIN/password gate.
+assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
+assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes("android.intent.action.MAIN"));
 assert.ok(manifest.includes("android.intent.category.LAUNCHER"));
@@ -33,10 +38,14 @@ assert.match(gate, /startActivity/);
 assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true\)/);
-assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
-  "the home lock leaves the unlocked home before asking Android to authenticate");
+assert.match(main, /NativeInnerLockSession\.openGate/);
+assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+assert.match(main, /FLAG_SECURE/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
+assert.match(homeLock, /returnToExisting = true/);
+assert.match(homeLock, /finishHost = false/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
+  "the in-app lock button must open the separate passphrase gate, not the device credential prompt");
 assert.ok(home.includes('label = "قفل المفكرة"'));
 assert.ok(home.includes("HomeGlyph.LOCK"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
@@ -56,6 +65,17 @@ assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
+assert.match(innerLock, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.doesNotMatch(innerLock, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
+  "the internal app passphrase gate must not call Android's system pattern/PIN screen");
+assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(innerLockStore, /PBKDF2-HMAC-SHA256/);
+assert.match(innerLockStore, /MessageDigest\.isEqual\(expected, actual\)/);
+assert.match(innerLockSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
+assert.match(innerLockSession, /previousHost\?\.onInnerLockBackground\(\)/);
+assert.match(writing, /override fun onInnerLockTimeout\(\)/);
+assert.match(writing, /completeForegroundInnerLock\(\)/);
+assert.match(writing, /scrubEditorForInnerLock\(\)/);
 assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
 assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
 assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
@@ -100,4 +120,4 @@ assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingS
 assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
-console.log("PASS: the outer device lock and independent passphrase vault remain separate.");
+console.log("PASS: the internal app passphrase gate, private archive vault, and outer Android device credential remain separate.");
