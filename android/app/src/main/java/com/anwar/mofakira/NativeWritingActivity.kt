@@ -715,6 +715,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         if (!storageAvailable) {
             if (lockOnExit) {
                 lockOnExit = false
+                saveAfterCurrent = false
                 hidePrivacyCurtain()
             }
             setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
