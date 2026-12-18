@@ -31,3 +31,8 @@ internal object AnwarAndroidPalette {
     val DarkOutline = Color.rgb(67, 87, 96)           // #435760
     val DarkPrimary = Color.rgb(158, 195, 207)        // #9EC3CF
 }
+
+internal object AnwarUiPreferences {
+    const val PREFERENCES_NAME = "anwar_native_notebook_v1"
+    const val NIGHT_MODE = "night_mode"
+}
