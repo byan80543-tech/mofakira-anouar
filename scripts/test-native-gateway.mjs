@@ -61,6 +61,10 @@ assert.match(notebook, /NativeNotebookToolbarGlyphView\(this@NativeNotebookActiv
 assert.match(notebook, /private fun toggleRadioPlayback/);
 assert.match(notebook, /private fun normalizeRichHtml/);
 assert.match(notebook, /richHtmlFromEditor\(bodyInput\.text\)/);
+assert.match(notebook, /gravity = Gravity\.TOP or Gravity\.START/);
+assert.match(notebook, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/,
+  'the secure notebook editor also starts Arabic text from the right');
+
 
 assert.match(portal, /الخدمات القرآنية والدينية/);
 for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
