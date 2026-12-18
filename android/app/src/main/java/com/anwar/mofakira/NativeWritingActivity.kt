@@ -79,7 +79,7 @@ import kotlin.math.min
  * Android Views. The canonical prosody engine runs in AndroidX's isolated
  * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
-class NativeWritingActivity : ComponentActivity() {
+class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private val storageExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -104,6 +104,9 @@ class NativeWritingActivity : ComponentActivity() {
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
+    private var innerLockAfterSave = false
+    private var innerLockBackgroundPending = false
+    private var reloadAfterInnerUnlock = false
     private var revision = 0
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
@@ -311,7 +314,18 @@ class NativeWritingActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = requestExit()
         })
-        loadDraft()
+        if (NativeInnerLockSession.isUnlocked()) {
+            loadDraft()
+        } else {
+            reloadAfterInnerUnlock = true
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+        }
     }
 
     private fun buildTopToolbar(): View {
@@ -429,11 +443,20 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun loadDraft() {
+        if (!NativeInnerLockSession.isUnlocked() || isFinishing || isDestroyed) {
+            reloadAfterInnerUnlock = true
+            return
+        }
+        loading = true
         setStatus("جارٍ استعادة آخر صفحة كتابة…")
         storageExecutor.execute {
             val result = runCatching { NativeWritingLibraryStore.loadWork(this, workId) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (!NativeInnerLockSession.isUnlocked()) {
+                    reloadAfterInnerUnlock = true
+                    return@runOnUiThread
+                }
                 result.onSuccess { draft ->
                     fontSizeSp = draft.fontSizeSp
                     fontFamily = draft.fontFamily
@@ -453,6 +476,7 @@ class NativeWritingActivity : ComponentActivity() {
                     renderTables()
                     originalSessionDraft = draft
                     dirty = false
+                    reloadAfterInnerUnlock = false
                     storageAvailable = true
                     lastSaveError = null
                     setStatus(
@@ -648,6 +672,15 @@ class NativeWritingActivity : ComponentActivity() {
         if (!hasPersistableContent()) {
             dirty = false
             setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
+            if (innerLockAfterSave) {
+                completeForegroundInnerLock()
+                return
+            }
+            if (innerLockBackgroundPending) {
+                scrubEditorForInnerLock()
+                innerLockBackgroundPending = false
+                return
+            }
             if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
                 if (safeEvacuationAfterSave) launchSafeEvacuation()
@@ -655,7 +688,14 @@ class NativeWritingActivity : ComponentActivity() {
             }
             return
         }
-        if (!dirty && !exitAfterSave) return
+        if (!dirty && !exitAfterSave) {
+            if (innerLockAfterSave) completeForegroundInnerLock()
+            else if (innerLockBackgroundPending) {
+                scrubEditorForInnerLock()
+                innerLockBackgroundPending = false
+            }
+            return
+        }
 
         saving = true
         val saveRevision = revision
@@ -688,6 +728,15 @@ class NativeWritingActivity : ComponentActivity() {
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
+                        if (innerLockAfterSave) {
+                            completeForegroundInnerLock()
+                            return@onSuccess
+                        }
+                        if (innerLockBackgroundPending) {
+                            innerLockBackgroundPending = false
+                            scrubEditorForInnerLock()
+                            return@onSuccess
+                        }
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             if (safeEvacuationAfterSave) launchSafeEvacuation()
@@ -701,6 +750,13 @@ class NativeWritingActivity : ComponentActivity() {
                         scheduleAutoSave()
                     }
                 }.onFailure { error ->
+                    if (innerLockAfterSave) {
+                        innerLockAfterSave = false
+                        NativeInnerLockSession.cancelIdleLockRequest(this)
+                    }
+                    // On an I/O failure retain the in-memory draft; never clear
+                    // the only remaining copy merely to display the lock gate.
+                    innerLockBackgroundPending = false
                     lastSaveError = error.message ?: "تعذّر حفظ العمل."
                     safeEvacuationAfterSave = false
                     saveAfterCurrent = false
@@ -2645,9 +2701,62 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
 
+    override fun onInnerLockTimeout() {
+        if (loading || !storageAvailable || isFinishing || isDestroyed) {
+            NativeInnerLockSession.cancelIdleLockRequest(this)
+            return
+        }
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        innerLockAfterSave = true
+        if (saving) return
+        if (dirty) saveDraft() else completeForegroundInnerLock()
+    }
+
+    override fun onInnerLockBackground() {
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        if (!::bodyInput.isInitialized || loading) {
+            reloadAfterInnerUnlock = true
+            return
+        }
+        if (saving) {
+            innerLockBackgroundPending = true
+            return
+        }
+        if (dirty && storageAvailable) {
+            innerLockBackgroundPending = true
+            saveDraft()
+            return
+        }
+        if (!dirty) scrubEditorForInnerLock()
+        // If the encrypted store rejected a dirty draft, retain it in memory
+        // behind FLAG_SECURE rather than discard the only unsaved copy.
+    }
+
+    override fun onInnerLockAuthenticated() {
+        if (reloadAfterInnerUnlock && !loading && !isFinishing && !isDestroyed) {
+            loadDraft()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        if (!NativeInnerLockSession.isUnlocked()) {
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+            return
+        }
+        NativeInnerLockSession.attachHost(this)
         updateSensitiveLock()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        NativeInnerLockSession.recordUserActivity(this)
     }
 
     override fun onPause() {
@@ -2658,12 +2767,42 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun completeForegroundInnerLock() {
+        innerLockAfterSave = false
+        scrubEditorForInnerLock()
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
+        )
+    }
+
+    /** Clear decrypted editor controls only after the encrypted draft is verified. */
+    private fun scrubEditorForInnerLock() {
+        if (!::bodyInput.isInitialized || isFinishing || isDestroyed) return
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        loading = true
+        titleInput.text?.clear()
+        bodyInput.text?.clear()
+        writingTables.clear()
+        selectedTableId = null
+        renderTables()
+        analysisDetails.text = ""
+        analysisPanel.visibility = View.GONE
+        analysisPinned = false
+        dirty = false
+        loading = false
+        reloadAfterInnerUnlock = true
+        statusText.visibility = View.GONE
+    }
+
     companion object {
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
         const val EXTRA_WORK_ID = "com.anwar.mofakira.extra.WRITING_WORK_ID"
     }
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
