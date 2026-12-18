@@ -78,6 +78,16 @@ internal object NativeInnerLockSession {
         handler.removeCallbacks(idleLock)
     }
 
+    /** Lock only the writing space while leaving the native home and services available. */
+    fun lockWritingSpace() {
+        val previousHost = hostRef?.get()
+        sessionUnlocked = false
+        lockRequestPending = false
+        hostRef = null
+        handler.removeCallbacks(idleLock)
+        previousHost?.onInnerLockBackground()
+    }
+
     /** Called after the last app Activity has stopped, not on internal navigation. */
     fun lockForAppBackground() {
         if (!sessionUnlocked) return

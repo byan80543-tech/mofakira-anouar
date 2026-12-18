@@ -91,6 +91,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private lateinit var analysisHeading: TextView
     private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
+    private lateinit var privacyCurtain: View
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -103,6 +104,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private var dirty = false
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
+    private var lockOnExit = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var innerLockAfterSave = false
     private var innerLockBackgroundPending = false
@@ -303,6 +305,30 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         root.addView(editorShell, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
+        privacyCurtain = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(Color.WHITE)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, "shield", AnwarAndroidPalette.Primary),
+                LinearLayout.LayoutParams(dp(54), dp(54))
+            )
+            addView(TextView(this@NativeWritingActivity).apply {
+                text = "مساحة الكتابة مقفلة"
+                setTextColor(navy)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(14), 0, 0)
+            })
+        }
+        root.addView(privacyCurtain, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
         setContentView(root)
 
@@ -318,6 +344,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             loadDraft()
         } else {
             reloadAfterInnerUnlock = true
+            showPrivacyCurtain()
             if (!NativeInnerLockSession.isGateInProgress()) {
                 NativeInnerLockSession.openGate(
                     this,
@@ -369,6 +396,9 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
         ))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        toolbar.addView(iconButton("shield", "قفل الكتابة", 42) {
+            requestExit()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
         return toolbar
     }
 
@@ -496,6 +526,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
                 updateProsodyAvailability()
+                if (storageAvailable) hidePrivacyCurtain()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
                 if (storageAvailable && openToolCenterAfterLoad) {
@@ -541,6 +572,21 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                 statusText.visibility = View.GONE
             }
         }, 2500L)
+    }
+
+    private fun showPrivacyCurtain() {
+        if (::privacyCurtain.isInitialized && !isFinishing && !isDestroyed) {
+            privacyCurtain.visibility = View.VISIBLE
+            titleInput.clearFocus()
+            bodyInput.clearFocus()
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+    }
+
+    private fun hidePrivacyCurtain() {
+        if (::privacyCurtain.isInitialized && !isFinishing && !isDestroyed) {
+            privacyCurtain.visibility = View.GONE
+        }
     }
 
     private fun currentTitle(): String {
@@ -666,6 +712,11 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             return
         }
         if (!storageAvailable) {
+            if (lockOnExit) {
+                lockOnExit = false
+                saveAfterCurrent = false
+                hidePrivacyCurtain()
+            }
             setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
             return
         }
@@ -684,6 +735,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
                 if (safeEvacuationAfterSave) launchSafeEvacuation()
+                else if (lockOnExit) finishWritingSpace()
                 else finish()
             }
             return
@@ -740,6 +792,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             if (safeEvacuationAfterSave) launchSafeEvacuation()
+                            else if (lockOnExit) finishWritingSpace()
                             else finish()
                         } else {
                             hideStatusAfterDelay()
@@ -753,6 +806,11 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                     if (innerLockAfterSave) {
                         innerLockAfterSave = false
                         NativeInnerLockSession.cancelIdleLockRequest(this)
+                        hidePrivacyCurtain()
+                    }
+                    if (lockOnExit) {
+                        lockOnExit = false
+                        hidePrivacyCurtain()
                     }
                     // On an I/O failure retain the in-memory draft; never clear
                     // the only remaining copy merely to display the lock gate.
@@ -772,22 +830,32 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         !bodyInput.text.isNullOrBlank() || writingTables.isNotEmpty()
 
     private fun requestExit() {
-        if (loading) return
+        if (loading || isFinishing || isDestroyed) return
+        lockOnExit = true
+        showPrivacyCurtain()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (saving) {
             saveAfterCurrent = true
             return
         }
+        saveAfterCurrent = true
         if (!hasPersistableContent()) {
             dirty = false
-            finish()
+            finishWritingSpace()
             return
         }
         if (!dirty) {
-            finish()
+            finishWritingSpace()
             return
         }
         saveDraft(exitAfterSave = true)
+    }
+
+    private fun finishWritingSpace() {
+        if (isFinishing || isDestroyed) return
+        lockOnExit = false
+        NativeInnerLockSession.lockWritingSpace()
+        finish()
     }
 
     private fun confirmDiscardAndExit() {
@@ -801,6 +869,8 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun discardAndExit() {
+        lockOnExit = true
+        showPrivacyCurtain()
         mainHandler.removeCallbacks(autoSaveRunnable)
         saveAfterCurrent = false
         if (saving) {
@@ -825,8 +895,10 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                     dirty = false
                     saveAfterCurrent = false
                     setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
-                    finish()
+                    finishWritingSpace()
                 }.onFailure { error ->
+                    lockOnExit = false
+                    hidePrivacyCurtain()
                     lastSaveError = error.message ?: "تعذّرت استعادة المسودة الأصلية."
                     setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
                     Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
@@ -2677,6 +2749,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private fun launchSafeEvacuation() {
         if (isFinishing || isDestroyed) return
         safeEvacuationAfterSave = false
+        NativeInnerLockSession.lockWritingSpace()
         startActivity(
             Intent(this, NativeNotebookActivity::class.java)
                 .putExtra(NativeNotebookActivity.EXTRA_START_SAFE_EVACUATION, true)
@@ -2708,11 +2781,13 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         }
         mainHandler.removeCallbacks(autoSaveRunnable)
         innerLockAfterSave = true
+        showPrivacyCurtain()
         if (saving) return
         if (dirty) saveDraft() else completeForegroundInnerLock()
     }
 
     override fun onInnerLockBackground() {
+        showPrivacyCurtain()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (!::bodyInput.isInitialized || loading) {
             reloadAfterInnerUnlock = true
@@ -2772,6 +2847,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
 
     private fun completeForegroundInnerLock() {
         innerLockAfterSave = false
+        showPrivacyCurtain()
         scrubEditorForInnerLock()
         NativeInnerLockSession.openGate(
             this,
@@ -2838,7 +2914,7 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
-        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus")
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "shield")
         val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
             ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
         if (!canonicalPaths.isNullOrEmpty()) {
@@ -2893,6 +2969,13 @@ private class NativeEditorGlyphView(
                 canvas.drawCircle(4f, 6f, 0.9f, paint)
                 canvas.drawCircle(4f, 12f, 0.9f, paint)
                 canvas.drawCircle(4f, 18f, 0.9f, paint)
+            }
+            "shield" -> {
+                path.moveTo(12f, 2.5f); path.lineTo(20f, 5.5f)
+                path.lineTo(19f, 12.2f); path.quadTo(18f, 18f, 12f, 21.5f)
+                path.quadTo(6f, 18f, 5f, 12.2f); path.lineTo(4f, 5.5f)
+                path.close()
+                path.moveTo(8.3f, 11.8f); path.lineTo(11f, 14.5f); path.lineTo(16f, 9.2f)
             }
             "plus" -> {
                 path.moveTo(12f, 4f); path.lineTo(12f, 20f)

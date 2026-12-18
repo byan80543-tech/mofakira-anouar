@@ -82,7 +82,9 @@ internal fun NativeHomeScreen(
     writingCards: List<NativeWritingCard>,
     writingStorageError: String?,
     writingCardsLoading: Boolean,
+    writingSpaceLocked: Boolean,
     onOpenWritingWork: (String) -> Unit,
+    onUnlockWritingSpace: () -> Unit,
     onMoveWorkToPrivateVault: (String) -> Unit,
     onOpenWritingTools: () -> Unit,
     onLockApp: () -> Unit
@@ -198,6 +200,32 @@ internal fun NativeHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         when {
+                            writingSpaceLocked -> {
+                                val placeholders = writingCards.take(12)
+                                if (placeholders.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(78.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Color.White)
+                                            .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                            .clickable(onClick = onUnlockWritingSpace)
+                                    )
+                                } else {
+                                    placeholders.forEach { card ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(78.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(Color.White)
+                                                .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                                .clickable { onOpenWritingWork(card.id) }
+                                        )
+                                    }
+                                }
+                            }
                             writingStorageError != null -> {
                                 Text(
                                     text = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
@@ -372,8 +400,8 @@ private fun NativeMemoTopBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HomeHeaderAction(
-                    glyph = HomeGlyph.LOCK,
-                    label = "قفل المفكرة",
+                    glyph = HomeGlyph.SHIELD,
+                    label = "قفل الكتابة",
                     onClick = onLockApp,
                     iconTint = HomeGold
                 )
@@ -425,7 +453,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS
 }
 
 @Composable
@@ -567,6 +595,19 @@ private fun HomeGlyphIcon(
                     }
                     drawDot(12f, 14.5f, 1f, true)
                     drawSegment(12f, 15.5f, 12f, 17.5f)
+                }
+                HomeGlyph.SHIELD -> {
+                    outline {
+                        moveTo(12f, 2.5f)
+                        lineTo(20f, 5.5f)
+                        lineTo(19f, 12.2f)
+                        cubicTo(18.5f, 16.1f, 15.7f, 19.3f, 12f, 21.5f)
+                        cubicTo(8.3f, 19.3f, 5.5f, 16.1f, 5f, 12.2f)
+                        lineTo(4f, 5.5f)
+                        close()
+                    }
+                    drawSegment(8.3f, 11.8f, 11f, 14.5f)
+                    drawSegment(11f, 14.5f, 16f, 9.2f)
                 }
                 HomeGlyph.TOOLS -> {
                     drawSegment(3.5f, 6f, 20.5f, 6f)

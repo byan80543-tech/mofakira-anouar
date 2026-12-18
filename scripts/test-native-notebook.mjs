@@ -39,14 +39,15 @@ assert.match(home, /onOpenAnouarX = \{ open\(NativeAnouarXActivity::class\.java\
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
-assert.match(home, /NativeInnerLockSession\.openGate/);
-const homeLock = home.slice(home.indexOf("private fun lockApp()"), home.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
+assert.match(home, /NativeInnerLockSession\.lockWritingSpace/);
+const homeLock = home.slice(home.indexOf("private fun lockApp()"), home.indexOf("private fun unlockWritingSpace"));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the one-tap home lock uses its own passphrase gate rather than the Android device credential path");
-assert.ok(nativeHome.includes('label = "قفل المفكرة"'));
-assert.ok(nativeHome.includes("HomeGlyph.LOCK"));
+  "the writing shield locks only the writing space, independent from device authentication");
+assert.ok(home.includes("private fun unlockWritingSpace"));
+assert.ok(nativeHome.includes('label = "قفل الكتابة"'));
+assert.ok(nativeHome.includes("HomeGlyph.SHIELD"));
+assert.ok(nativeHome.includes("writingSpaceLocked"));
 assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(nativeHome, /🔒|🔐|🔓/);
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);

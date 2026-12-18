@@ -39,16 +39,18 @@ assert.match(gate, /startActivity/);
 assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace/);
 assert.match(main, /NativeInnerLockSession\.openGate/);
 assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
 assert.match(main, /FLAG_SECURE/);
-const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the in-app lock button must open the separate passphrase gate, not the device credential prompt");
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
+  "the in-app shield locks the writing space, independently of device authentication");
+assert.ok(main.includes("private fun unlockWritingSpace"));
+assert.ok(home.includes('label = "قفل الكتابة"'));
+assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   "the one-tap lock uses the native drawn icon, not a keyboard emoji");
@@ -66,9 +68,12 @@ assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
-assert.match(innerLock, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(innerLock, /NativeInnerLockStore\.verifyPattern\(this, attempt\)/);
+assert.match(innerLock, /NativePatternLockView/);
+assert.match(innerLock, /NativeInnerLockStore\.verifyLegacy\(this, secret\)/);
+assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, PATTERN_NAMESPACE, encoded\)/);
 assert.doesNotMatch(innerLock, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
-  "the internal app passphrase gate must not call Android's system pattern/PIN screen");
+  "the internal gesture pattern gate must remain separate from Android's system device credential");
 assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
 assert.match(innerLockStore, /PBKDF2-HMAC-SHA256/);
 assert.match(innerLockStore, /MessageDigest\.isEqual\(expected, actual\)/);

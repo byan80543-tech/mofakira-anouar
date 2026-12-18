@@ -28,8 +28,155 @@ internal object NativeInnerLockStore {
     private const val NAMESPACE = "native_app_inner_lock_v1"
     private val random = SecureRandom()
 
+    private const val PATTERN_FORMAT = "anwar-native-inner-pattern"
+    private const val PATTERN_NAMESPACE = "native_app_inner_pattern_v1"
+    private const val PATTERN_GUARD_FORMAT = "anwar-native-inner-pattern-guard"
+    private const val PATTERN_GUARD_NAMESPACE = "native_app_inner_pattern_guard_v1"
+    private const val PATTERN_LOCKOUT_START_ATTEMPT = 5
+    private const val PATTERN_LOCKOUT_BASE_MS = 30_000L
+    private const val PATTERN_LOCKOUT_MAX_MS = 15 * 60 * 1000L
+
     fun isConfigured(context: Context): Boolean =
+        isPatternConfigured(context) || hasLegacyPassphrase(context)
+
+    fun isPatternConfigured(context: Context): Boolean =
+        AnwarEncryptedStore.read(context, PATTERN_NAMESPACE) != null
+
+    fun hasLegacyPassphrase(context: Context): Boolean =
         AnwarEncryptedStore.read(context, NAMESPACE) != null
+
+    @Synchronized
+    fun createPattern(context: Context, pattern: IntArray) {
+        val secret = encodePattern(pattern)
+        val salt = ByteArray(16).also(random::nextBytes)
+        val verifier = deriveVerifier(secret, salt)
+        try {
+            val encoded = JSONObject()
+                .put("format", PATTERN_FORMAT)
+                .put("version", VERSION)
+                .put("kdf", KDF)
+                .put("iterations", ITERATIONS)
+                .put("patternLength", secret.size)
+                .put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                .put("verifier", Base64.encodeToString(verifier, Base64.NO_WRAP))
+                .toString()
+            AnwarEncryptedStore.write(context, PATTERN_NAMESPACE, encoded)
+            check(AnwarEncryptedStore.read(context, PATTERN_NAMESPACE) == encoded) {
+                "لم تتطابق مراجعة نمط القفل الداخلي؛ لم نعتبره مفعّلًا."
+            }
+        } finally {
+            Arrays.fill(secret, '\u0000')
+            Arrays.fill(verifier, 0)
+            Arrays.fill(salt, 0)
+        }
+    }
+
+    @Synchronized
+    fun verifyPattern(context: Context, pattern: IntArray): Boolean {
+        val secret = encodePattern(pattern)
+        var salt = ByteArray(0)
+        var expected = ByteArray(0)
+        var actual = ByteArray(0)
+        try {
+            val encoded = AnwarEncryptedStore.read(context, PATTERN_NAMESPACE)
+                ?: throw IllegalStateException("لم يُنشأ نمط القفل الداخلي بعد.")
+            val record = JSONObject(encoded)
+            require(
+                record.optString("format") == PATTERN_FORMAT &&
+                    record.optInt("version", -1) == VERSION &&
+                    record.optString("kdf") == KDF &&
+                    record.optInt("iterations", -1) == ITERATIONS &&
+                    record.optInt("patternLength", -1) == secret.size
+            ) { "إعداد نمط القفل الداخلي غير صالح؛ أبقينا مساحة الكتابة مقفلة." }
+
+            val remaining = patternLockoutRemainingMs(context)
+            if (remaining > 0L) {
+                throw IllegalStateException("أُوقفت المحاولات مؤقتًا بعد تكرار النمط غير الصحيح.")
+            }
+            salt = decode(record.getString("salt"), 16)
+            expected = decode(record.getString("verifier"), 32)
+            actual = deriveVerifier(secret, salt)
+            val accepted = MessageDigest.isEqual(expected, actual)
+            if (accepted) {
+                runCatching { clearPatternFailures(context) }
+            } else {
+                registerPatternFailure(context)
+            }
+            return accepted
+        } finally {
+            Arrays.fill(secret, '\u0000')
+            Arrays.fill(salt, 0)
+            Arrays.fill(expected, 0)
+            Arrays.fill(actual, 0)
+        }
+    }
+
+    @Synchronized
+    fun patternLockoutRemainingMs(context: Context): Long {
+        val encoded = AnwarEncryptedStore.read(context, PATTERN_GUARD_NAMESPACE) ?: return 0L
+        val record = JSONObject(encoded)
+        require(
+            record.optString("format") == PATTERN_GUARD_FORMAT &&
+                record.optInt("version", -1) == VERSION
+        ) { "سجل حماية محاولات النمط غير صالح؛ بقيت مساحة الكتابة مقفلة." }
+        return (record.optLong("lockedUntil", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+
+    private fun registerPatternFailure(context: Context): Long {
+        val current = AnwarEncryptedStore.read(context, PATTERN_GUARD_NAMESPACE)
+        val attempts = if (current == null) {
+            1
+        } else {
+            val record = JSONObject(current)
+            require(
+                record.optString("format") == PATTERN_GUARD_FORMAT &&
+                    record.optInt("version", -1) == VERSION
+            ) { "سجل حماية محاولات النمط غير صالح؛ بقيت مساحة الكتابة مقفلة." }
+            (record.optInt("attempts", 0) + 1).coerceAtLeast(1)
+        }
+        val exponent = (attempts - PATTERN_LOCKOUT_START_ATTEMPT).coerceIn(0, 5)
+        val delay = if (attempts < PATTERN_LOCKOUT_START_ATTEMPT) {
+            0L
+        } else {
+            (PATTERN_LOCKOUT_BASE_MS * (1L shl exponent)).coerceAtMost(PATTERN_LOCKOUT_MAX_MS)
+        }
+        val encoded = JSONObject()
+            .put("format", PATTERN_GUARD_FORMAT)
+            .put("version", VERSION)
+            .put("attempts", attempts)
+            .put("lockedUntil", if (delay > 0L) System.currentTimeMillis() + delay else 0L)
+            .toString()
+        AnwarEncryptedStore.write(context, PATTERN_GUARD_NAMESPACE, encoded)
+        check(AnwarEncryptedStore.read(context, PATTERN_GUARD_NAMESPACE) == encoded) {
+            "تعذّر تثبيت مهلة الحماية لمحاولات النمط."
+        }
+        return delay
+    }
+
+    private fun clearPatternFailures(context: Context) {
+        val encoded = JSONObject()
+            .put("format", PATTERN_GUARD_FORMAT)
+            .put("version", VERSION)
+            .put("attempts", 0)
+            .put("lockedUntil", 0L)
+            .toString()
+        AnwarEncryptedStore.write(context, PATTERN_GUARD_NAMESPACE, encoded)
+        check(AnwarEncryptedStore.read(context, PATTERN_GUARD_NAMESPACE) == encoded) {
+            "تعذّر تحديث سجل حماية النمط."
+        }
+    }
+
+    @Synchronized
+    fun verifyLegacy(context: Context, passphrase: CharArray): Boolean =
+        verify(context, passphrase)
+
+    private fun encodePattern(pattern: IntArray): CharArray {
+        require(pattern.size in 4..9 && pattern.all { it in 0..8 } &&
+            pattern.toSet().size == pattern.size) {
+            "ارسم نمطًا يتكون من أربع نقاط مختلفة على الأقل."
+        }
+        return CharArray(pattern.size) { index -> ('0'.code + pattern[index]).toChar() }
+    }
 
     @Synchronized
     fun create(context: Context, passphrase: CharArray) {
