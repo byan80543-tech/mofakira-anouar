@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     private var writingCards by mutableStateOf<List<NativeWritingCard>>(emptyList())
     private var writingStorageError by mutableStateOf<String?>(null)
     private var writingCardsLoading by mutableStateOf(true)
+    private var writingSpaceLocked by mutableStateOf(true)
     private val writingStoreExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +54,9 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     writingCards = writingCards,
                     writingStorageError = writingStorageError,
                     writingCardsLoading = writingCardsLoading,
+                    writingSpaceLocked = writingSpaceLocked,
                     onOpenWritingWork = { openWritingWork(it) },
+                    onUnlockWritingSpace = { unlockWritingSpace() },
                     onMoveWorkToPrivateVault = { openPrivateVault(it) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
@@ -68,16 +71,10 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         super.onResume()
         updateManager?.onResume()
         if (!NativeInnerLockSession.isUnlocked()) {
-            clearWritingCards()
-            if (!NativeInnerLockSession.isGateInProgress()) {
-                NativeInnerLockSession.openGate(
-                    this,
-                    returnToExisting = true,
-                    finishHost = false
-                )
-            }
+            maskWritingCards()
             return
         }
+        writingSpaceLocked = false
         NativeInnerLockSession.attachHost(this)
         refreshWritingCards()
     }
@@ -88,31 +85,33 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     override fun onInnerLockTimeout() {
-        clearWritingCards()
-        NativeInnerLockSession.openGate(
-            this,
-            returnToExisting = true,
-            finishHost = false
-        )
+        NativeInnerLockSession.lockWritingSpace()
     }
 
     override fun onInnerLockBackground() {
-        clearWritingCards()
+        maskWritingCards()
     }
 
-    override fun onInnerLockAuthenticated() = Unit
+    override fun onInnerLockAuthenticated() {
+        writingSpaceLocked = false
+        refreshWritingCards()
+    }
 
-    private fun clearWritingCards() {
-        writingCards = emptyList()
+    private fun maskWritingCards() {
+        writingSpaceLocked = true
+        writingCards = writingCards.map { card ->
+            card.copy(title = "", preview = "", updatedAt = 0L)
+        }
         writingCardsLoading = false
         writingStorageError = null
     }
 
     private fun refreshWritingCards() {
         if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
-            clearWritingCards()
+            maskWritingCards()
             return
         }
+        writingSpaceLocked = false
         writingCardsLoading = true
         writingStoreExecutor.execute {
             val result = runCatching {
@@ -120,11 +119,12 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
-                    clearWritingCards()
+                    maskWritingCards()
                     return@runOnUiThread
                 }
                 result.onSuccess {
                     writingCards = it
+                    writingSpaceLocked = false
                     writingStorageError = null
                 }.onFailure { error ->
                     writingStorageError = error.message ?: "تعذّر التحقق من سجل الأعمال المحفوظة."
@@ -154,7 +154,16 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun lockApp() {
-        clearWritingCards()
+        NativeInnerLockSession.lockWritingSpace()
+        maskWritingCards()
+    }
+
+    private fun unlockWritingSpace() {
+        if (NativeInnerLockSession.isUnlocked()) {
+            writingSpaceLocked = false
+            refreshWritingCards()
+            return
+        }
         NativeInnerLockSession.openGate(
             this,
             returnToExisting = true,
@@ -171,6 +180,10 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingTools() {
+        if (!NativeInnerLockSession.isUnlocked()) {
+            openPrimaryWriting(openTools = true)
+            return
+        }
         val latestWorkId = writingCards.maxByOrNull { it.updatedAt }?.id
         if (latestWorkId != null) {
             openWritingWork(latestWorkId, openTools = true)
@@ -184,6 +197,25 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingWork(id: String, openTools: Boolean = false) {
+        if (!NativeInnerLockSession.isUnlocked()) {
+            writingSpaceLocked = true
+            if (writingCards.none { it.id == id }) {
+                writingCards = writingCards + NativeWritingCard(
+                    id = id,
+                    title = "",
+                    preview = "",
+                    updatedAt = 0L,
+                    kind = NativeWritingKind.FREE
+                )
+            }
+            NativeInnerLockSession.openGate(
+                this,
+                nextWorkId = id,
+                returnToExisting = false,
+                finishHost = false
+            )
+            return
+        }
         startActivity(
             Intent(this, NativeWritingActivity::class.java)
                 .putExtra(NativeWritingActivity.EXTRA_WORK_ID, id)
