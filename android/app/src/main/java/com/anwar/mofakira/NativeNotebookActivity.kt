@@ -1235,20 +1235,24 @@ class NativeNotebookActivity : FragmentActivity() {
         var selectedPaper = existing?.paper ?: "plain"
         var selectedHighlight = Color.rgb(255, 242, 168)
 
+        // The title is part of the page itself, not a separate boxed form field.
         val titleInput = EditText(this).apply {
             setText(existing?.title.orEmpty())
             hint = "عنوان العمل (اختياري)"
-            textSize = 15f
+            textSize = 27f
             setTextColor(ink)
             setHintTextColor(muted)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.TOP or Gravity.START
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(MAX_TITLE_LENGTH))
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = rounded(intArrayOf(Color.WHITE, Color.WHITE), 11, border)
+            maxLines = 2
+            setPadding(0, dp(4), 0, dp(8))
+            background = null
+            contentDescription = "عنوان العمل داخل صفحة الكتابة"
         }
 
         val initialContent: CharSequence = if (existing?.richHtml.isNullOrBlank()) {
@@ -1270,16 +1274,16 @@ class NativeNotebookActivity : FragmentActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            minLines = 12
-            maxLines = 60
+            minLines = 14
+            maxLines = 100
             setHorizontallyScrolling(false)
             filters = arrayOf(InputFilter.LengthFilter(MAX_CONTENT_LENGTH))
-            setLineSpacing(dp(5).toFloat(), 1.05f)
-            setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = paperBackground(selectedPaper, 12)
+            setLineSpacing(dp(3).toFloat(), 1.35f)
+            setPadding(0, dp(5), 0, dp(32))
+            background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
+            contentDescription = "مساحة الكتابة الحرة"
         }
 
-        val stats = text("", 10f, muted, top = 5, bottom = 3)
         var editorTts: TextToSpeech? = null
         val toolForm = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1420,7 +1424,7 @@ class NativeNotebookActivity : FragmentActivity() {
             addToolButton(styleRow, "شكل الورقة\n" + paperLabel(selectedPaper), width = 100) {
                 showOptionPicker("شكل صفحة الكتابة", paperChoices, selectedPaper) { value ->
                     selectedPaper = value
-                    bodyInput.background = paperBackground(selectedPaper, 12)
+                    bodyInput.background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
                     refreshStyleRow()
                 }
             }
@@ -1554,54 +1558,48 @@ class NativeNotebookActivity : FragmentActivity() {
         addLabel("أدوات الكتابة")
         toolForm.addView(horizontalStrip(writingRow), marginBottom(3))
 
-        val statsTextWatcher = object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val value = s?.toString().orEmpty()
-                val words = Regex("\\\\S+").findAll(value).count()
-                val lines = value.lines().filter { it.isNotBlank() }
-                val readingMinutes = (words / 180).coerceAtLeast(if (words == 0) 0 else 1)
-                val base = words.toString() + " كلمة · قراءة ≈ " + readingMinutes + " د"
-                stats.text = if (selectedType == "poem" && lines.isNotEmpty()) {
-                    base + " · " + lines.size + " سطرًا"
-                } else base
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        }
-        bodyInput.addTextChangedListener(statsTextWatcher)
-
-        val contentHeading = text("مساحة الكتابة", 12f, muted, true, top = 9, bottom = 5)
-        val contentFrame = LinearLayout(this).apply {
+        // Full-page Android editor: title and body share one clean white page.
+        // The tools remain docked below the writing surface and retain their
+        // existing actions and encrypted notebook save path.
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(9), dp(8), dp(9), dp(8))
-            background = paperBackground(selectedPaper, 13)
+            setPadding(dp(24), dp(20), dp(24), dp(8))
+            setBackgroundColor(Color.WHITE)
+            addView(titleInput, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(bodyInput, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply { topMargin = dp(5) })
         }
-        val bodyParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(330)
-        )
-        contentFrame.addView(bodyInput, bodyParams)
-
+        val toolsScroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            setBackgroundColor(Color.WHITE)
+            addView(toolForm)
+        }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(13), dp(8), dp(13), dp(18))
-            addView(toolForm, marginBottom(9))
-            addView(text("العنوان", 11f, muted, bottom = 5))
-            addView(titleInput, marginBottom(7))
-            addView(contentHeading)
-            addView(contentFrame, marginBottom(5))
-            addView(stats)
-        }
-        val dialogScroll = ScrollView(this).apply {
-            addView(form)
-            isFillViewport = true
-            clipToPadding = false
+            setBackgroundColor(Color.WHITE)
+            minimumHeight = (resources.displayMetrics.heightPixels - dp(86)).coerceAtLeast(dp(480))
+            addView(page, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ))
+            addView(toolsScroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(176)
+            ))
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "عمل جديد" else "تحرير العمل")
-            .setView(dialogScroll)
+            .setView(form)
             .setPositiveButton("حفظ", null)
             .setNegativeButton("إلغاء", null)
             .create()
