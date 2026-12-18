@@ -1285,210 +1285,140 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         var editorTts: TextToSpeech? = null
-        val toolForm = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(7), dp(14), dp(8))
-        }
 
         fun selectedLineRange(): Pair<Int, Int> {
             val value = bodyInput.text
             val length = value.length
-            var start = Selection.getSelectionStart(value).coerceIn(0, length)
-            var end = Selection.getSelectionEnd(value).coerceIn(0, length)
-            if (start > end) {
-                val swap = start
-                start = end
-                end = swap
+            var startSelection = Selection.getSelectionStart(value).coerceIn(0, length)
+            var endSelection = Selection.getSelectionEnd(value).coerceIn(0, length)
+            if (startSelection > endSelection) {
+                val swap = startSelection
+                startSelection = endSelection
+                endSelection = swap
             }
-            val lineStart = value.toString().lastIndexOf('\n', (start - 1).coerceAtLeast(0))
+            val lineStart = value.toString().lastIndexOf('\n', (startSelection - 1).coerceAtLeast(0))
                 .let { if (it < 0) 0 else it + 1 }
-            val lineEndFound = value.toString().indexOf('\n', end)
+            val lineEndFound = value.toString().indexOf('\n', endSelection)
             val lineEnd = if (lineEndFound < 0) length else lineEndFound + 1
-            return if (start == end) lineStart to lineEnd else start to end
+            return if (startSelection == endSelection) lineStart to lineEnd
+                else startSelection to endSelection
         }
 
         fun applyInlineSpan(span: Any) {
             val editable = bodyInput.text
-            val (start, end) = selectedLineRange()
-            if (end <= start) {
+            val (startSelection, endSelection) = selectedLineRange()
+            if (endSelection <= startSelection) {
                 Toast.makeText(this, "حدد النص أولًا لتطبيق التنسيق.", Toast.LENGTH_SHORT).show()
                 return
             }
-            editable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            bodyInput.setSelection(end.coerceAtMost(editable.length))
+            editable.setSpan(span, startSelection, endSelection, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            bodyInput.setSelection(endSelection.coerceAtMost(editable.length))
         }
 
-        fun addToolButton(
-            row: LinearLayout,
-            label: String,
-            selected: Boolean = false,
-            width: Int = 74,
-            onClick: () -> Unit
-        ): TextView {
-            val button = actionButton(
-                label,
-                if (selected) AnwarAndroidPalette.PrimaryContainer else Color.WHITE,
-                if (selected) AnwarAndroidPalette.Primary else ink,
-                onClick
-            ).apply {
-                textSize = 11f
-                setPadding(dp(7), dp(7), dp(7), dp(7))
-                minHeight = dp(42)
-            }
-            row.addView(button, LinearLayout.LayoutParams(dp(width), dp(44)).apply {
-                marginStart = dp(3)
-                marginEnd = dp(3)
-            })
-            return button
-        }
-
-        fun makeToolRow(): LinearLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        fun horizontalStrip(row: LinearLayout): HorizontalScrollView =
-            HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                addView(row)
-            }
-
-        fun addLabel(label: String) {
-            toolForm.addView(text(label, 11f, muted, true, top = 7, bottom = 5))
-        }
-
-        val typeRow = makeToolRow()
-        fun refreshTypes() {
-            typeRow.removeAllViews()
-            listOf("poem" to "قصيدة", "text" to "نص", "idea" to "فكرة").forEach { (key, label) ->
-                addToolButton(typeRow, label, selectedType == key, width = 0) {
-                    selectedType = key
-                    refreshTypes()
-                }.also {
-                    val lp = it.layoutParams as LinearLayout.LayoutParams
-                    lp.width = 0
-                    lp.weight = 1f
-                    it.layoutParams = lp
+        fun showMenu(anchor: View, items: List<Pair<String, () -> Unit>>) {
+            val menu = PopupMenu(this, anchor)
+            items.forEach { (label, action) ->
+                menu.menu.add(label).setOnMenuItemClickListener {
+                    action()
+                    true
                 }
             }
+            menu.show()
         }
-        refreshTypes()
-        addLabel("نوع العمل")
-        toolForm.addView(typeRow)
 
-        val styleScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        fun showTypeMenu(anchor: View) {
+            showMenu(anchor, listOf(
+                (if (selectedType == "poem") "✓ قصيدة" else "قصيدة") to { selectedType = "poem" },
+                (if (selectedType == "text") "✓ نص" else "نص") to { selectedType = "text" },
+                (if (selectedType == "idea") "✓ فكرة" else "فكرة") to { selectedType = "idea" }
+            ))
         }
-        val styleRow = makeToolRow()
-        styleScroll.addView(styleRow)
-        fun refreshStyleRow() {
-            styleRow.removeAllViews()
-            addToolButton(styleRow, "الخط\n" + fontLabel(selectedFont), width = 86) {
-                showOptionPicker("اختر الخط", fontChoices, selectedFont) { value ->
-                    selectedFont = value
-                    bodyInput.typeface = fontTypeface(value)
-                    refreshStyleRow()
-                }
-            }
-            addToolButton(styleRow, "الحجم\n" + selectedTextSize, width = 72) {
-                val sizes = listOf(14, 16, 18, 20, 22, 24, 28, 32, 40, 56)
-                    .map { it.toString() to "$it نقطة" }
-                showOptionPicker("حجم الكتابة", sizes, selectedTextSize.toString()) { value ->
-                    selectedTextSize = value.toInt()
-                    bodyInput.textSize = selectedTextSize.toFloat()
-                    refreshStyleRow()
-                }
-            }
+
+        fun showStyleMenu(anchor: View) {
             val colorKey = textColorChoices.firstOrNull {
                 textColorFor(it.first) == selectedTextColor
             }?.first ?: "ink"
-            addToolButton(styleRow, "لون النص\n" + textColorLabel(colorKey), width = 86) {
-                showOptionPicker("لون النص", textColorChoices, colorKey) { value ->
-                    selectedTextColor = textColorFor(value)
-                    val (start, end) = selectedLineRange()
-                    if (end > start && Selection.getSelectionStart(bodyInput.text) != Selection.getSelectionEnd(bodyInput.text)) {
-                        bodyInput.text.setSpan(
-                            ForegroundColorSpan(selectedTextColor),
-                            start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                        )
-                    } else {
-                        bodyInput.setTextColor(selectedTextColor)
+            showMenu(anchor, listOf(
+                ("الخط · " + fontLabel(selectedFont)) to {
+                    showOptionPicker("اختر الخط", fontChoices, selectedFont) { value ->
+                        selectedFont = value
+                        bodyInput.typeface = fontTypeface(value)
                     }
-                    refreshStyleRow()
+                },
+                ("حجم الكتابة · " + selectedTextSize) to {
+                    val sizes = listOf(14, 16, 18, 20, 22, 24, 28, 32, 40, 56)
+                        .map { it.toString() to (it.toString() + " نقطة") }
+                    showOptionPicker("حجم الكتابة", sizes, selectedTextSize.toString()) { value ->
+                        selectedTextSize = value.toInt()
+                        bodyInput.textSize = selectedTextSize.toFloat()
+                    }
+                },
+                ("لون النص · " + textColorLabel(colorKey)) to {
+                    showOptionPicker("لون النص", textColorChoices, colorKey) { value ->
+                        selectedTextColor = textColorFor(value)
+                        val selectionStart = Selection.getSelectionStart(bodyInput.text)
+                        val selectionEnd = Selection.getSelectionEnd(bodyInput.text)
+                        if (selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd) {
+                            val low = minOf(selectionStart, selectionEnd)
+                            val high = maxOf(selectionStart, selectionEnd)
+                            bodyInput.text.setSpan(
+                                ForegroundColorSpan(selectedTextColor),
+                                low, high, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        } else {
+                            bodyInput.setTextColor(selectedTextColor)
+                        }
+                    }
+                },
+                ("شكل الصفحة · " + paperLabel(selectedPaper)) to {
+                    showOptionPicker("شكل صفحة الكتابة", paperChoices, selectedPaper) { value ->
+                        selectedPaper = value
+                        bodyInput.background = if (selectedPaper == "plain") null
+                            else paperBackground(selectedPaper, 12)
+                    }
+                },
+                "تمييز النص" to {
+                    val highlights = listOf(
+                        "yellow" to "أصفر هادئ",
+                        "pink" to "وردي",
+                        "blue" to "أزرق",
+                        "green" to "أخضر"
+                    )
+                    val colors = mapOf(
+                        "yellow" to Color.rgb(255, 242, 168),
+                        "pink" to Color.rgb(255, 220, 229),
+                        "blue" to Color.rgb(214, 232, 250),
+                        "green" to Color.rgb(218, 239, 219)
+                    )
+                    showOptionPicker("تمييز النص", highlights, "yellow") { value ->
+                        applyInlineSpan(BackgroundColorSpan(colors[value] ?: Color.rgb(255, 242, 168)))
+                    }
                 }
-            }
-            addToolButton(styleRow, "شكل الورقة\n" + paperLabel(selectedPaper), width = 100) {
-                showOptionPicker("شكل صفحة الكتابة", paperChoices, selectedPaper) { value ->
-                    selectedPaper = value
-                    bodyInput.background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
-                    refreshStyleRow()
-                }
-            }
+            ))
         }
-        refreshStyleRow()
-        addLabel("الخط وشكل الصفحة")
-        toolForm.addView(styleScroll, marginBottom(3))
 
-        val inlineRow = makeToolRow()
-        addToolButton(inlineRow, "B عريض", width = 72) {
-            applyInlineSpan(StyleSpan(Typeface.BOLD))
+        fun showParagraphMenu(anchor: View) {
+            showMenu(anchor, listOf(
+                "محاذاة إلى اليمين" to {
+                    applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_NORMAL)
+                },
+                "توسيط الفقرة" to {
+                    applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_CENTER)
+                },
+                "محاذاة إلى اليسار" to {
+                    applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_OPPOSITE)
+                },
+                "ضبط جانبي الفقرة" to {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        bodyInput.justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
+                    } else {
+                        applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_NORMAL)
+                    }
+                },
+                "إدراج قائمة نقطية" to { insertListPrefix(bodyInput, "• ") },
+                "إدراج قائمة مرقمة" to { insertNumberedList(bodyInput) }
+            ))
         }
-        addToolButton(inlineRow, "I مائل", width = 72) {
-            applyInlineSpan(StyleSpan(Typeface.ITALIC))
-        }
-        addToolButton(inlineRow, "U تسطير", width = 78) {
-            applyInlineSpan(UnderlineSpan())
-        }
-        addToolButton(inlineRow, "تمييز", width = 74) {
-            val highlights = listOf(
-                "yellow" to "أصفر هادئ",
-                "pink" to "وردي",
-                "blue" to "أزرق",
-                "green" to "أخضر"
-            )
-            val colors = mapOf(
-                "yellow" to Color.rgb(255, 242, 168),
-                "pink" to Color.rgb(255, 220, 229),
-                "blue" to Color.rgb(214, 232, 250),
-                "green" to Color.rgb(218, 239, 219)
-            )
-            showOptionPicker("تمييز النص", highlights, "yellow") { value ->
-                selectedHighlight = colors[value] ?: selectedHighlight
-                applyInlineSpan(BackgroundColorSpan(selectedHighlight))
-            }
-        }
-        addLabel("تنسيق النص")
-        toolForm.addView(inlineRow)
-
-        val paragraphRow = makeToolRow()
-        addToolButton(paragraphRow, "يمين", width = 58) {
-            applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_NORMAL)
-        }
-        addToolButton(paragraphRow, "توسيط", width = 62) {
-            applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_CENTER)
-        }
-        addToolButton(paragraphRow, "يسار", width = 58) {
-            applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_OPPOSITE)
-        }
-        addToolButton(paragraphRow, "ضبط", width = 58) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                bodyInput.justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
-            } else {
-                applyParagraphAlignment(bodyInput, Layout.Alignment.ALIGN_NORMAL)
-            }
-        }
-        addToolButton(paragraphRow, "• قائمة", width = 68) {
-            insertListPrefix(bodyInput, "• ")
-        }
-        addToolButton(paragraphRow, "1. قائمة", width = 72) {
-            insertNumberedList(bodyInput)
-        }
-        addLabel("الفقرات والقوائم")
-        toolForm.addView(horizontalStrip(paragraphRow), marginBottom(3))
 
         fun readEditorAloud() {
             val value = bodyInput.text.toString().trim()
@@ -1520,181 +1450,338 @@ class NativeNotebookActivity : FragmentActivity() {
             }
         }
 
-        val writingRow = makeToolRow()
-        addToolButton(writingRow, "📜 إدراج بيت", width = 96) {
-            insertPoetryCouplet(bodyInput)
-            selectedPaper = "poetry"
-            bodyInput.background = paperBackground(selectedPaper, 12)
-            refreshStyleRow()
+        fun showInsertMenu(anchor: View) {
+            showMenu(anchor, listOf(
+                "إدراج بيت شعري" to {
+                    insertPoetryCouplet(bodyInput)
+                    selectedPaper = "poetry"
+                    bodyInput.background = paperBackground(selectedPaper, 12)
+                },
+                "إلقاء صوتي" to { startPoetryDictation(bodyInput) },
+                "قراءة النص" to { readEditorAloud() },
+                "نسخ النص" to {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText(titleInput.text.toString(), bodyInput.text.toString())
+                    )
+                    Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
+                }
+            ))
         }
-        addToolButton(writingRow, "🎙 إلقاء صوتي", width = 104) {
-            startPoetryDictation(bodyInput)
-        }
-        addToolButton(writingRow, "🔊 قراءة النص", width = 96) {
-            readEditorAloud()
-        }
-        addToolButton(writingRow, "📋 نسخ", width = 66) {
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText(titleInput.text.toString(), bodyInput.text.toString()))
-            Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
-        }
-        addToolButton(writingRow, "💡 إلهام", width = 66) {
-            val prompts = listOf(
-                "اكتب عن معنى الوفاء حين تختبره الأيام.",
-                "ابدأ بيتك بصورة من الطبيعة ثم اختمه بحكمة.",
-                "دوّن خاطرة قصيرة عن أثر الكلمة الطيبة.",
-                "صف ذكرى صغيرة بقي أثرها في القلب."
-            )
-            Toast.makeText(this, prompts.random(), Toast.LENGTH_LONG).show()
-        }
-        addToolButton(writingRow, "✧ تركيز", width = 76) {
-            AlertDialog.Builder(this)
-                .setTitle("وضع التركيز")
-                .setMessage("اكتب بهدوء، ثم احفظ عملك. تبقى أدوات التنسيق متاحة من هذه النافذة.")
-                .setPositiveButton("متابعة الكتابة") { _, _ -> bodyInput.requestFocus() }
-                .setNegativeButton("إغلاق", null)
-                .show()
-        }
-        addLabel("أدوات الكتابة")
-        toolForm.addView(horizontalStrip(writingRow), marginBottom(3))
 
-        // Full-page Android editor: title and body share one clean white page.
-        // The tools remain docked below the writing surface and retain their
-        // existing actions and encrypted notebook save path.
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(24), dp(20), dp(24), dp(8))
-            setBackgroundColor(Color.WHITE)
-            addView(titleInput, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-            addView(bodyInput, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            ).apply { topMargin = dp(5) })
-        }
-        val toolsScroll = ScrollView(this).apply {
-            isFillViewport = false
-            clipToPadding = false
-            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            setBackgroundColor(Color.WHITE)
-            addView(toolForm)
-        }
-        val form = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(Color.WHITE)
-            minimumHeight = (resources.displayMetrics.heightPixels - dp(86)).coerceAtLeast(dp(480))
-            addView(page, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            ))
-            addView(toolsScroll, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(176)
-            ))
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setView(form)
-            .setPositiveButton("حفظ", null)
-            .setNegativeButton("إلغاء", null)
-            .create()
+        val notebookContent = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
-        dialog.setOnDismissListener {
+        lateinit var editorBackCallback: androidx.activity.OnBackPressedCallback
+        fun closeEditor() {
+            if (isFinishing || isDestroyed) return
+            editorBackCallback.remove()
             editorTts?.stop()
             editorTts?.shutdown()
             editorTts = null
             if (pendingSpeechEditor === bodyInput) pendingSpeechEditor = null
+            window.statusBarColor = navy
+            window.navigationBarColor = navy
+            window.decorView.systemUiVisibility = 0
+            setContentView(notebookContent)
+            applySavedAppearance(notebookContent)
+            renderFilters()
+            renderNotes()
         }
-        dialog.setOnShowListener {
-            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            dialog.window?.setLayout(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
+
+        fun saveEditor() {
+            val title = titleInput.text.toString().trim()
+            val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
+            if (body.isBlank()) {
+                bodyInput.error = "اكتب المحتوى أولًا"
+                bodyInput.requestFocus()
+                return
+            }
+            if (body.length > MAX_CONTENT_LENGTH) {
+                bodyInput.error = "تجاوز المحتوى الحد المسموح"
+                return
+            }
+            val richHtml = richHtmlFromEditor(bodyInput.text)
+            if (richHtml.length > MAX_RICH_HTML_LENGTH) {
+                Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
+                return
+            }
+
+            val previous = notes.toList()
+            val changed = existing != null && (
+                existing.title != title ||
+                existing.type != selectedType ||
+                existing.text != body ||
+                existing.richHtml != richHtml ||
+                existing.font != selectedFont ||
+                existing.sizeSp != selectedTextSize ||
+                existing.textColor != selectedTextColor ||
+                existing.paper != selectedPaper
             )
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val title = titleInput.text.toString().trim()
-                val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
-                if (body.isBlank()) {
-                    bodyInput.error = "اكتب المحتوى أولًا"
-                    bodyInput.requestFocus()
-                    return@setOnClickListener
+            val history = existing?.history.orEmpty().toMutableList().apply {
+                if (changed && existing != null) add(existing.toHistoryVersion())
+            }.takeLast(MAX_HISTORY)
+            val updated = Note(
+                id = existing?.id ?: UUID.randomUUID().toString(),
+                title = title,
+                type = selectedType,
+                text = body,
+                pinned = existing?.pinned ?: false,
+                updatedAt = System.currentTimeMillis(),
+                font = selectedFont,
+                sizeSp = selectedTextSize,
+                textColor = selectedTextColor,
+                paper = selectedPaper,
+                history = history,
+                richHtml = richHtml
+            )
+            if (existing == null) {
+                notes.add(0, updated)
+            } else {
+                val index = notes.indexOfFirst { it.id == existing.id }
+                if (index < 0) {
+                    Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
+                    return
                 }
-                if (body.length > MAX_CONTENT_LENGTH) {
-                    bodyInput.error = "تجاوز المحتوى الحد المسموح"
-                    return@setOnClickListener
-                }
-                val richHtml = richHtmlFromEditor(bodyInput.text)
-                if (richHtml.length > MAX_RICH_HTML_LENGTH) {
-                    Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
+                notes[index] = updated
+            }
 
-                val previous = notes.toList()
-                val changed = existing != null && (
-                    existing.title != title ||
-                    existing.type != selectedType ||
-                    existing.text != body ||
-                    existing.richHtml != richHtml ||
-                    existing.font != selectedFont ||
-                    existing.sizeSp != selectedTextSize ||
-                    existing.textColor != selectedTextColor ||
-                    existing.paper != selectedPaper
-                )
-                val history = existing?.history.orEmpty().toMutableList().apply {
-                    if (changed && existing != null) add(existing.toHistoryVersion())
-                }.takeLast(MAX_HISTORY)
-                val updated = Note(
-                    id = existing?.id ?: UUID.randomUUID().toString(),
-                    title = title,
-                    type = selectedType,
-                    text = body,
-                    pinned = existing?.pinned ?: false,
-                    updatedAt = System.currentTimeMillis(),
-                    font = selectedFont,
-                    sizeSp = selectedTextSize,
-                    textColor = selectedTextColor,
-                    paper = selectedPaper,
-                    history = history,
-                    richHtml = richHtml
-                )
-                if (existing == null) {
-                    notes.add(0, updated)
-                } else {
-                    val index = notes.indexOfFirst { it.id == existing.id }
-                    if (index < 0) {
-                        Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
-                        dialog.dismiss()
-                        return@setOnClickListener
-                    }
-                    notes[index] = updated
-                }
+            if (!saveEncryptedState()) {
+                notes.clear()
+                notes.addAll(previous)
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                return
+            }
+            closeEditor()
+            Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+        }
 
-                if (!saveEncryptedState()) {
-                    notes.clear()
-                    notes.addAll(previous)
-                    renderNotes()
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                renderNotes()
-                dialog.dismiss()
-                Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+        fun editorDockGlyphButton(glyph: String, label: String, action: (View) -> Unit): View =
+            FrameLayout(this).apply {
+                contentDescription = label
+                isClickable = true
+                isFocusable = true
+                background = rounded(
+                    intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
+                    10,
+                    AnwarAndroidPalette.Outline
+                )
+                addView(
+                    NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, navy),
+                    FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+                )
+                setOnClickListener { action(this) }
+            }
+
+        fun editorDockTextButton(
+            label: String,
+            description: String,
+            textSize: Float,
+            style: Int,
+            action: (View) -> Unit
+        ): View = TextView(this).apply {
+            text = label
+            gravity = Gravity.CENTER
+            contentDescription = description
+            setTextColor(ink)
+            this.textSize = textSize
+            typeface = Typeface.create("sans-serif", style)
+            if (label == "U") paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+            isClickable = true
+            isFocusable = true
+            background = rounded(
+                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
+                10,
+                AnwarAndroidPalette.Outline
+            )
+            setOnClickListener { action(this) }
+        }
+
+        fun addDockAction(row: LinearLayout, view: View) {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                marginStart = dp(2)
+                marginEnd = dp(2)
+            })
+        }
+
+        val editorRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(Color.WHITE)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+            setBackgroundColor(Color.WHITE)
+        }
+        val saveAction = TextView(this).apply {
+            text = "حفظ"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            background = rounded(
+                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
+                10
+            )
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { saveEditor() }
+        }
+        header.addView(saveAction, LinearLayout.LayoutParams(dp(66), dp(40)))
+
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        brand.addView(text("مفكرة أنوار", 15f, navy, true), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
+        ))
+        brand.addView(
+            NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Primary),
+            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
+        )
+        header.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val backAction = FrameLayout(this).apply {
+            contentDescription = "العودة إلى المفكرة دون حفظ"
+            isClickable = true
+            isFocusable = true
+            background = rounded(
+                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
+                10
+            )
+            addView(
+                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
+                FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+            )
+            setOnClickListener { closeEditor() }
+        }
+        header.addView(backAction, LinearLayout.LayoutParams(dp(42), dp(40)))
+        editorRoot.addView(header, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
+        ))
+        editorRoot.addView(View(this).apply {
+            setBackgroundColor(AnwarAndroidPalette.Outline)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(24), dp(22), dp(24), dp(8))
+            setBackgroundColor(Color.WHITE)
+            addView(titleInput, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(bodyInput, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ).apply { topMargin = dp(5) })
+        }
+        editorRoot.addView(page, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        editorRoot.addView(View(this).apply {
+            setBackgroundColor(AnwarAndroidPalette.Outline)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = rounded(
+                intArrayOf(Color.WHITE, Color.WHITE),
+                16,
+                AnwarAndroidPalette.Outline
+            )
+            elevation = dp(2).toFloat()
+        }
+        val formattingRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER
+        }
+        addDockAction(formattingRow, editorDockGlyphButton("list", "الفقرات والمحاذاة") {
+            showParagraphMenu(it)
+        })
+        addDockAction(formattingRow, editorDockTextButton("Aa", "الخط والحجم ولون الصفحة", 18f, Typeface.BOLD) {
+            showStyleMenu(it)
+        })
+        addDockAction(formattingRow, editorDockTextButton("U", "تسطير النص", 20f, Typeface.BOLD) {
+            applyInlineSpan(UnderlineSpan())
+        })
+        addDockAction(formattingRow, editorDockTextButton("I", "إمالة النص", 20f, Typeface.ITALIC) {
+            applyInlineSpan(StyleSpan(Typeface.ITALIC))
+        })
+        addDockAction(formattingRow, editorDockTextButton("B", "تغليظ النص", 20f, Typeface.BOLD) {
+            applyInlineSpan(StyleSpan(Typeface.BOLD))
+        })
+        addDockAction(formattingRow, editorDockGlyphButton("plus", "إدراج وأدوات الكتابة") {
+            showInsertMenu(it)
+        })
+        dock.addView(formattingRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+        ))
+
+        val writingRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = ViewGroup.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER
+        }
+        addDockAction(writingRow, editorDockGlyphButton("type", "نوع العمل") {
+            showTypeMenu(it)
+        })
+        addDockAction(writingRow, editorDockGlyphButton("quote", "إدراج بيت شعري") {
+            insertPoetryCouplet(bodyInput)
+            selectedPaper = "poetry"
+            bodyInput.background = paperBackground(selectedPaper, 12)
+        })
+        addDockAction(writingRow, editorDockGlyphButton("mic", "إلقاء صوتي") {
+            startPoetryDictation(bodyInput)
+        })
+        addDockAction(writingRow, editorDockGlyphButton("read", "قراءة النص") {
+            readEditorAloud()
+        })
+        addDockAction(writingRow, editorDockGlyphButton("copy", "نسخ النص") {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(titleInput.text.toString(), bodyInput.text.toString())
+            )
+            Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
+        })
+        dock.addView(writingRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+        ).apply { topMargin = dp(3) })
+        editorRoot.addView(dock, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            marginStart = dp(9)
+            marginEnd = dp(9)
+            topMargin = dp(5)
+            bottomMargin = dp(5)
+        })
+
+        editorBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                closeEditor()
             }
         }
-        dialog.show()
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.window?.setLayout(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.MATCH_PARENT
-        )
+        onBackPressedDispatcher.addCallback(this, editorBackCallback)
+
+        window.statusBarColor = Color.WHITE
+        window.navigationBarColor = AnwarAndroidPalette.Background
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        setContentView(editorRoot)
         bodyInput.post {
-            bodyInput.requestFocus()
-            if (initialContent.isEmpty()) bodyInput.setSelection(0)
+            if (!isFinishing && !isDestroyed) {
+                bodyInput.requestFocus()
+                if (initialContent.isEmpty()) bodyInput.setSelection(0)
+            }
         }
     }
 
@@ -3205,6 +3292,70 @@ private class NativeNotebookToolbarGlyphView(
                 moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close()
                 moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close()
                 moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close()
+            }
+            "back" -> {
+                line(15.5f, 4f, 8f, 12f); line(8f, 12f, 15.5f, 20f)
+                line(8.5f, 12f, 21f, 12f)
+            }
+            "save" -> {
+                outline {
+                    moveTo(4f, 3f); lineTo(17f, 3f); lineTo(21f, 7f); lineTo(21f, 21f)
+                    lineTo(3f, 21f); lineTo(3f, 4f); close()
+                    moveTo(7f, 3.5f); lineTo(7f, 9f); lineTo(16f, 9f); lineTo(16f, 3.5f)
+                }
+                outline {
+                    moveTo(7f, 21f); lineTo(7f, 14f); lineTo(17f, 14f); lineTo(17f, 21f)
+                }
+            }
+            "list" -> {
+                line(8f, 6f, 21f, 6f); line(8f, 12f, 21f, 12f); line(8f, 18f, 21f, 18f)
+                circle(4f, 6f, 0.8f); circle(4f, 12f, 0.8f); circle(4f, 18f, 0.8f)
+            }
+            "plus" -> {
+                line(12f, 4f, 12f, 20f); line(4f, 12f, 20f, 12f)
+            }
+            "type" -> {
+                outline {
+                    moveTo(5f, 3f); lineTo(16f, 3f); lineTo(21f, 8f); lineTo(21f, 21f)
+                    lineTo(5f, 21f); close()
+                    moveTo(16f, 3f); lineTo(16f, 8f); lineTo(21f, 8f)
+                }
+                line(8f, 13f, 18f, 13f); line(8f, 17f, 16f, 17f)
+            }
+            "quote" -> {
+                outline {
+                    moveTo(4f, 6f); cubicTo(4f, 3.5f, 8.5f, 3.5f, 8.5f, 6f)
+                    lineTo(8.5f, 11f); lineTo(3.5f, 11f); close()
+                    moveTo(14f, 6f); cubicTo(14f, 3.5f, 18.5f, 3.5f, 18.5f, 6f)
+                    lineTo(18.5f, 11f); lineTo(13.5f, 11f); close()
+                }
+                line(6f, 11f, 4.5f, 17f); line(16f, 11f, 14.5f, 17f)
+            }
+            "mic" -> {
+                outline {
+                    moveTo(12f, 3f); cubicTo(8f, 3f, 8f, 6f, 8f, 8f)
+                    lineTo(8f, 12f); cubicTo(8f, 17f, 16f, 17f, 16f, 12f)
+                    lineTo(16f, 8f); cubicTo(16f, 6f, 16f, 3f, 12f, 3f); close()
+                }
+                outline {
+                    moveTo(4.5f, 11f); lineTo(4.5f, 13f)
+                    cubicTo(4.5f, 23f, 19.5f, 23f, 19.5f, 13f); lineTo(19.5f, 11f)
+                }
+                line(12f, 19f, 12f, 22f)
+            }
+            "read" -> {
+                outline {
+                    moveTo(3f, 5f); cubicTo(7f, 3f, 10f, 4f, 12f, 7f)
+                    lineTo(12f, 21f); cubicTo(9f, 18f, 6f, 17f, 3f, 18f); close()
+                    moveTo(21f, 5f); cubicTo(17f, 3f, 14f, 4f, 12f, 7f)
+                    lineTo(12f, 21f); cubicTo(15f, 18f, 18f, 17f, 21f, 18f); close()
+                }
+            }
+            "copy" -> {
+                canvas.drawRoundRect(7f, 3f, 20f, 18f, 2f, 2f, paint)
+                outline {
+                    moveTo(4f, 7f); lineTo(4f, 21f); lineTo(17f, 21f)
+                }
             }
             "pen" -> {
                 outline {
