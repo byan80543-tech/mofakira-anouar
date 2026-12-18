@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * The installed Android app opens one native home. Writing and app services
  * stay on Android screens; the former in-app PWA home is retired.
  */
-class MainActivity : ComponentActivity(), NativeInnerLockHost {
+class MainActivity : ComponentActivity() {
     private var updateManager: AppUpdateManager? = null
     private var writingCards by mutableStateOf<List<NativeWritingCard>>(emptyList())
     private var writingStorageError by mutableStateOf<String?>(null)
@@ -67,40 +67,8 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     override fun onResume() {
         super.onResume()
         updateManager?.onResume()
-        if (!NativeInnerLockSession.isUnlocked()) {
-            clearWritingCards()
-            if (!NativeInnerLockSession.isGateInProgress()) {
-                NativeInnerLockSession.openGate(
-                    this,
-                    returnToExisting = true,
-                    finishHost = false
-                )
-            }
-            return
-        }
-        NativeInnerLockSession.attachHost(this)
         refreshWritingCards()
     }
-
-    override fun onUserInteraction() {
-        super.onUserInteraction()
-        NativeInnerLockSession.recordUserActivity(this)
-    }
-
-    override fun onInnerLockTimeout() {
-        clearWritingCards()
-        NativeInnerLockSession.openGate(
-            this,
-            returnToExisting = true,
-            finishHost = false
-        )
-    }
-
-    override fun onInnerLockBackground() {
-        clearWritingCards()
-    }
-
-    override fun onInnerLockAuthenticated() = Unit
 
     private fun clearWritingCards() {
         writingCards = emptyList()
@@ -109,17 +77,17 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun refreshWritingCards() {
-        if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+        if (isFinishing || isDestroyed) {
             clearWritingCards()
             return
         }
         writingCardsLoading = true
         writingStoreExecutor.execute {
             val result = runCatching {
-                NativeWritingLibraryStore.listWorks(applicationContext)
+                NativeWritingLibraryStore.listLockedCards(applicationContext)
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+                if (isFinishing || isDestroyed) {
                     clearWritingCards()
                     return@runOnUiThread
                 }
@@ -135,7 +103,6 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     override fun onDestroy() {
-        NativeInnerLockSession.detachHost(this)
         updateManager?.destroy()
         updateManager = null
         writingStoreExecutor.shutdown()
@@ -154,12 +121,10 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun lockApp() {
+        NativeInnerLockSession.lockWritingSpace()
         clearWritingCards()
-        NativeInnerLockSession.openGate(
-            this,
-            returnToExisting = true,
-            finishHost = false
-        )
+        refreshWritingCards()
+        Toast.makeText(this, "مساحة الكتابة مقفلة؛ بطاقاتها لا تعرض أي نص.", Toast.LENGTH_SHORT).show()
     }
 
     private fun openPrivateVault(workId: String? = null) {
@@ -171,7 +136,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingTools() {
-        val latestWorkId = writingCards.maxByOrNull { it.updatedAt }?.id
+        val latestWorkId = writingCards.firstOrNull()?.id
         if (latestWorkId != null) {
             openWritingWork(latestWorkId, openTools = true)
         } else {
@@ -184,10 +149,14 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingWork(id: String, openTools: Boolean = false) {
-        startActivity(
-            Intent(this, NativeWritingActivity::class.java)
-                .putExtra(NativeWritingActivity.EXTRA_WORK_ID, id)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools)
+        NativeInnerLockSession.openGate(
+            this,
+            nextWorkId = id,
+            returnToExisting = false,
+            finishHost = false
         )
+        if (openTools) {
+            // The editor opens the selected work first, then opens the tools center.
+        }
     }
 }
