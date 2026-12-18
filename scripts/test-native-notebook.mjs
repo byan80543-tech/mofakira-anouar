@@ -39,10 +39,12 @@ assert.match(home, /onOpenAnouarX = \{ open\(NativeAnouarXActivity::class\.java\
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
-assert.match(home, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(home, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
-assert.match(home, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
-  "the one-tap home lock closes the unlocked home and reuses the device-auth route");
+assert.match(home, /NativeInnerLockSession\.openGate/);
+const homeLock = home.slice(home.indexOf("private fun lockApp()"), home.indexOf("private fun openPrivateVault"));
+assert.match(homeLock, /returnToExisting = true/);
+assert.match(homeLock, /finishHost = false/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
+  "the one-tap home lock uses its own passphrase gate rather than the Android device credential path");
 assert.ok(nativeHome.includes('label = "قفل المفكرة"'));
 assert.ok(nativeHome.includes("HomeGlyph.LOCK"));
 assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
