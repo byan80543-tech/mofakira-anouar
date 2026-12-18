@@ -13,6 +13,9 @@ class NativeAppGateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
+            // The Android device credential remains the outer gate. Once it
+            // succeeds, MainActivity will separately require the app passphrase.
+            NativeInnerLockSession.lockForAppBackground()
             startActivity(
                 Intent(this, NativeNotebookActivity::class.java)
                     .putExtra(NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true)
