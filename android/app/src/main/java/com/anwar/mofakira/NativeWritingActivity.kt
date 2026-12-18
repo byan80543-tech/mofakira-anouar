@@ -30,17 +30,20 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
+import android.text.style.AlignmentSpan
+import android.text.style.BulletSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.QuoteSpan
+import android.text.Layout
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -87,7 +90,6 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var analysisHeading: TextView
     private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
-    private lateinit var saveButton: View
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -101,6 +103,8 @@ class NativeWritingActivity : ComponentActivity() {
     private var storageAvailable = true
     private var revision = 0
     private var saveAfterCurrent = false
+    private var discardAfterCurrentSave = false
+    private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
@@ -231,7 +235,28 @@ class NativeWritingActivity : ComponentActivity() {
             setLineSpacing(dp(2).toFloat(), 1.15f)
             textDirection = View.TEXT_DIRECTION_RTL
         }
-        analysisPanel.addView(analysisHeading)
+        val analysisHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        analysisHeader.addView(analysisHeading, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ))
+        val dismissAnalysis = TextView(this).apply {
+            text = "إخفاء التحليل  ×"
+            contentDescription = "إخفاء نتيجة تحليل القصيدة"
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { hideAnalysisResult() }
+        }
+        analysisHeader.addView(dismissAnalysis)
+        analysisPanel.addView(analysisHeader)
         analysisPanel.addView(analysisDetails, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(7) })
@@ -300,7 +325,7 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(10), 0, dp(10), 0)
             background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 13)
-            contentDescription = "ميزان الشعر"
+            contentDescription = "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             isClickable = true
             isFocusable = true
             foreground = ripple(AnwarAndroidPalette.Primary, 13)
@@ -311,7 +336,7 @@ class NativeWritingActivity : ComponentActivity() {
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
-            text = "ميزان الشعر"
+            text = "حلل قصيدتك"
             setTextColor(AnwarAndroidPalette.PrimaryDark)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -365,10 +390,6 @@ class NativeWritingActivity : ComponentActivity() {
         val documentTools = actionRow()
         addAction(documentTools, dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         addAction(documentTools, dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
-        saveButton = dockGlyphButton("save", "حفظ العمل الآن") {
-            saveDraft(showConfirmation = true)
-        }
-        addAction(documentTools, saveButton)
         addAction(documentTools, dockGlyphButton("file", "تصدير العمل إلى AnouarX") {
             exportCurrentWorkToAnouarX()
         })
@@ -422,6 +443,7 @@ class NativeWritingActivity : ComponentActivity() {
                     writingTables.clear()
                     writingTables.addAll(draft.tables)
                     renderTables()
+                    originalSessionDraft = draft
                     dirty = false
                     storageAvailable = true
                     lastSaveError = null
@@ -440,7 +462,6 @@ class NativeWritingActivity : ComponentActivity() {
                 loading = false
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
-                saveButton.isEnabled = storageAvailable
                 updateProsodyAvailability()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
@@ -578,10 +599,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
-    private fun saveDraft(
-        exitAfterSave: Boolean = false,
-        showConfirmation: Boolean = false
-    ) {
+    private fun saveDraft(exitAfterSave: Boolean = false) {
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (loading || saving) {
             if (exitAfterSave) saveAfterCurrent = true
@@ -591,10 +609,16 @@ class NativeWritingActivity : ComponentActivity() {
             setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
             return
         }
-        if (!dirty && !exitAfterSave) {
-            if (showConfirmation) Toast.makeText(this, "العمل محفوظ بالفعل.", Toast.LENGTH_SHORT).show()
+        if (!hasPersistableContent()) {
+            dirty = false
+            setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
+            if (exitAfterSave || saveAfterCurrent) {
+                saveAfterCurrent = false
+                finish()
+            }
             return
         }
+        if (!dirty && !exitAfterSave) return
 
         saving = true
         val saveRevision = revision
@@ -616,15 +640,17 @@ class NativeWritingActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
                 updateProsodyAvailability()
+                if (discardAfterCurrentSave) {
+                    discardAfterCurrentSave = false
+                    restoreOriginalDraftAndExit()
+                    return@runOnUiThread
+                }
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
-                        if (showConfirmation) {
-                            Toast.makeText(this, "تم حفظ العمل.", Toast.LENGTH_SHORT).show()
-                        }
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             finish()
@@ -646,20 +672,78 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun hasPersistableContent(): Boolean =
+        !bodyInput.text.isNullOrBlank() || writingTables.isNotEmpty()
+
     private fun requestExit() {
-        if (loading || saving) return
+        if (loading) return
         mainHandler.removeCallbacks(autoSaveRunnable)
+        if (saving) {
+            saveAfterCurrent = true
+            return
+        }
+        if (!hasPersistableContent()) {
+            dirty = false
+            finish()
+            return
+        }
         if (!dirty) {
             finish()
             return
         }
+        saveDraft(exitAfterSave = true)
+    }
+
+    private fun confirmDiscardAndExit() {
+        if (loading || isFinishing || isDestroyed) return
         AlertDialog.Builder(this)
-            .setTitle("تغييرات غير محفوظة")
-            .setMessage("توجد تعديلات على صفحة الكتابة. كيف تريد المتابعة؟")
-            .setPositiveButton("حفظ والخروج") { _, _ -> saveDraft(exitAfterSave = true) }
+            .setTitle("التراجع عن الكتابة")
+            .setMessage("ستُستعاد المسودة المشفّرة التي كانت موجودة عند فتح الصفحة، ولن تبقى تغييرات هذه الجلسة.")
             .setNegativeButton("متابعة الكتابة", null)
-            .setNeutralButton("خروج دون حفظ") { _, _ -> finish() }
+            .setPositiveButton("تراجع واخرج") { _, _ -> discardAndExit() }
             .show()
+    }
+
+    private fun discardAndExit() {
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        saveAfterCurrent = false
+        if (saving) {
+            discardAfterCurrentSave = true
+            setStatus("سيُستعاد الأصل بعد إيقاف الحفظ الجاري…")
+            return
+        }
+        restoreOriginalDraftAndExit()
+    }
+
+    private fun restoreOriginalDraftAndExit() {
+        if (isFinishing || isDestroyed) return
+        saving = true
+        setStatus("جارٍ استعادة المسودة الأصلية المشفّرة…")
+        val snapshot = originalSessionDraft
+        storageExecutor.execute {
+            val result = runCatching { NativeWritingStore.restore(this, snapshot) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                saving = false
+                result.onSuccess {
+                    dirty = false
+                    saveAfterCurrent = false
+                    setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
+                    finish()
+                }.onFailure { error ->
+                    lastSaveError = error.message ?: "تعذّرت استعادة المسودة الأصلية."
+                    setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
+                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun hideAnalysisResult() {
+        if (analyzing) return
+        analysisPinned = false
+        analysisPanel.visibility = View.GONE
+        updateProsodyAvailability()
     }
 
     private fun updateProsodyAvailability() {
@@ -673,8 +757,8 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
         learnButton.contentDescription = when {
-            analysisPinned -> "ميزان الشعر — اضغط لإخفاء التحليل"
-            enabled -> "تحليل القصيدة في مكان الكتابة"
+            analysisPinned -> "حلل قصيدتك — اضغط لإخفاء التحليل"
+            enabled -> "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             else -> context.explanation + " زر ميزان الشعر يتفعّل عند كتابة قصيدة."
         }
     }
@@ -728,9 +812,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun analyzeText() {
         if (analyzing) return
         if (analysisPinned) {
-            analysisPinned = false
-            analysisPanel.visibility = View.GONE
-            learnButton.contentDescription = "ميزان الشعر — إظهار التحليل"
+            hideAnalysisResult()
             return
         }
         if (loading) return
@@ -752,7 +834,7 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = false
         learnButton.alpha = 0.55f
         analysisPanel.visibility = View.VISIBLE
-        learnButton.contentDescription = "ميزان الشعر — إخفاء التحليل"
+        learnButton.contentDescription = "حلل قصيدتك — اضغط لإخفاء التحليل"
         analysisHeading.text = "يجري تحليل القصيدة…"
         analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
         setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
@@ -1892,7 +1974,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "الأعمال السابقة", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي")) { _, which ->
                 when (which) {
                     0 -> showToolCenter()
                     1 -> showWorkTypeMenu()
@@ -1901,8 +1983,9 @@ class NativeWritingActivity : ComponentActivity() {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    4 -> saveDraft(showConfirmation = true)
-                    5 -> requestExit()
+                    4 -> openLegacyArchive()
+                    5 -> confirmDiscardAndExit()
+                    6 -> requestExit()
                 }
             }
             .show()
@@ -2225,9 +2308,18 @@ class NativeWritingActivity : ComponentActivity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun openLegacyArchive() {
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_ARCHIVE_ONLY, true)
+        )
+    }
+
     override fun onPause() {
         super.onPause()
-        if (::bodyInput.isInitialized && !loading && dirty && !saving) saveDraft()
+        if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
+            saveDraft()
+        }
     }
 
     companion object {
