@@ -84,6 +84,7 @@ internal class NativePatternLockView @JvmOverloads constructor(
         if (!isEnabled) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
                 clearPattern()
                 tracking = true
                 addNearestPoint(event.x, event.y)
@@ -100,6 +101,7 @@ internal class NativePatternLockView @JvmOverloads constructor(
                 if (!tracking) return false
                 addNearestPoint(event.x, event.y)
                 tracking = false
+                parent?.requestDisallowInterceptTouchEvent(false)
                 val completed = selected.toIntArray()
                 invalidate()
                 if (completed.size >= MIN_DOTS) {
@@ -112,6 +114,7 @@ internal class NativePatternLockView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
                 clearPattern()
                 return true
             }
