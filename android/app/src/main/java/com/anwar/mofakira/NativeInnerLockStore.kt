@@ -60,7 +60,7 @@ internal object NativeInnerLockStore {
                 "لم تتطابق مراجعة نمط القفل الداخلي؛ لم نعتبره مفعّلًا."
             }
         } finally {
-            Arrays.fill(secret, '\\u0000')
+            Arrays.fill(secret, '\u0000')
             Arrays.fill(verifier, 0)
             Arrays.fill(salt, 0)
         }
@@ -86,7 +86,7 @@ internal object NativeInnerLockStore {
         return try {
             MessageDigest.isEqual(expected, actual)
         } finally {
-            Arrays.fill(secret, '\\u0000')
+            Arrays.fill(secret, '\u0000')
             Arrays.fill(salt, 0)
             Arrays.fill(expected, 0)
             Arrays.fill(actual, 0)
