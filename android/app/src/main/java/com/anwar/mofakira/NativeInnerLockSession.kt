@@ -15,11 +15,11 @@ interface NativeInnerLockHost {
 }
 
 /**
- * Process-local session for the in-app passphrase gate.
+ * Process-local session for the writing-space device-credential gate.
  *
- * Mirrors the web vault policy: five minutes without trusted interaction and
- * immediate locking after the whole app leaves the foreground. Moving between
- * this app's own Activities does not itself count as leaving the app.
+ * Android verifies the enrolled device credential when the gate is opened.
+ * The app then keeps the writing surface covered according to its five-minute
+ * idle policy and locks immediately when the app leaves the foreground.
  */
 internal object NativeInnerLockSession {
     const val IDLE_LOCK_TIMEOUT_MS = 5L * 60L * 1000L
@@ -71,9 +71,6 @@ internal object NativeInnerLockSession {
     /** Stop foreground idle counting while an in-app service screen is shown. */
     fun pauseIdleTimer() {
         if (!sessionUnlocked) return
-        // Treat entering a separate service screen as a fresh foreground
-        // checkpoint, but keep counting elapsed time while that screen is open.
-        // When the private home/editor returns, an overdue session locks at once.
         lastActivityAt = SystemClock.elapsedRealtime()
         handler.removeCallbacks(idleLock)
     }
@@ -127,7 +124,7 @@ internal object NativeInnerLockSession {
         }
     }
 
-    /** The existing Activity stays underneath the gate and is restored after authentication. */
+    /** The existing Activity stays underneath the system credential gate and is restored after success. */
     fun openGate(
         activity: Activity,
         nextWorkId: String? = null,
