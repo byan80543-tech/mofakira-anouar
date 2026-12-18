@@ -5,11 +5,7 @@ import android.app.Application
 import android.os.Handler
 import android.os.Looper
 
-/**
- * Distinguishes leaving the app from moving between its own native screens.
- * A short grace period avoids false background locks during configuration
- * changes and normal Activity-to-Activity navigation.
- */
+/** Detects when the entire native app, not just one Activity, moves to background. */
 class AnwarMofakiraApplication : Application(), Application.ActivityLifecycleCallbacks {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var startedActivityCount = 0
@@ -39,11 +35,7 @@ class AnwarMofakiraApplication : Application(), Application.ActivityLifecycleCal
 
     override fun onActivityResumed(activity: Activity) {
         when (activity) {
-            is MainActivity,
-            is NativeWritingActivity,
-            is NativeInnerLockActivity,
-            is NativeNotebookActivity,
-            is NativeAppGateActivity -> Unit
+            is NativeInnerLockHost -> NativeInnerLockSession.attachHost(activity)
             else -> NativeInnerLockSession.pauseIdleTimer()
         }
     }
