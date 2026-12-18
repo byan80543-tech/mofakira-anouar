@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
+const gate = read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt");
 const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
@@ -20,21 +21,25 @@ await assert.rejects(
   "the retired LegacyWebActivity source must remain deleted"
 );
 
-// The native home has one writing entry for new work and a distinct saved-works destination.
-assert.match(main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
-assert.match(main, /private fun openSavedWorks\(\)/);
-assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
-assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.match(home, /HomeLandingAction\("أعمالي"/);
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
-assert.doesNotMatch(home, /label = "المفكرة"/, "the duplicate generic notebook launcher is removed");
-assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/);
-assert.match(notebook, /private fun authenticateBeforeOpening\(\)/);
-assert.match(notebook, /if \(openWritingAfterAuth\)/);
+// A single app launcher requires Android's existing pattern/PIN/password gate.
+assert.match(manifest, /android:name="\\.NativeAppGateActivity"[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
+assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
+assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.match(gate, /startActivity/);
+assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
+assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/);
+assert.match(main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.match(home, /HomeSearchField/);
+assert.match(home, /HomeCategoryChip/);
+assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);
+assert.match(notebook, /private fun authenticateBeforeOpening\\(\\)/);
+assert.match(notebook, /unlockToHome/);
+assert.match(notebook, /Intent\\(this, MainActivity::class\\.java\\)/);
+assert.match(notebook, /if \\(openWritingAfterAuth\\)/);
 assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
-assert.match(notebook, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
-assert.match(notebook, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
+assert.match(notebook, /if \\(archiveOnly\\) addButton\\.visibility = View\\.GONE/);
+assert.match(notebook, /if \\(!archiveOnly\\) setOnClickListener \\{ showEditor\\(note\\) \\}/);
 
 assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
 assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
