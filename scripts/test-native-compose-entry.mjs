@@ -37,7 +37,7 @@ has(appGradle, "compose-bom:2026.06.01");
 has(appGradle, "activity-compose:1.13.0");
 has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v3"');
 
-has(main, "class MainActivity : ComponentActivity()");
+has(main, "class MainActivity : ComponentActivity(), NativeInnerLockHost");
 has(main, "AnwarNativeTheme");
 has(main, "NativeHomeScreen");
 lacks(main, /LegacyWebActivity|onOpenFullExperience/);
@@ -45,8 +45,11 @@ lacks(main, /openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
   "MainActivity must not open a second notebook or list screen");
 has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
-has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
-has(main, "finish()");
+has(main, "NativeInnerLockSession.openGate");
+has(main, "finishHost = false");
+lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault")),
+  /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
+  "the visible in-app lock action must use the separate inner passphrase gate");
 has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
@@ -87,6 +90,7 @@ has(home, "onOpenArchive = onOpenAnouarX");
 
 has(gate, "class NativeAppGateActivity");
 has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
+has(gate, "NativeInnerLockSession.lockForAppBackground()");
 has(gate, "startActivity");
 has(notebook, "private fun authenticateBeforeOpening()");
 has(notebook, "ensureAuthBoundKeystoreKey()");
@@ -100,6 +104,8 @@ lacks(notebook.slice(notebook.indexOf("if (unlockToHome) {"), notebook.indexOf("
   "the successful app-gate branch must navigate straight to MainActivity without loading the old notebook");
 has(notebook, "REQUEST_DEVICE_UNLOCK");
 
+has(manifest, 'android:name=".AnwarMofakiraApplication"');
+has(manifest, 'android:name=".NativeInnerLockActivity"');
 has(manifest, 'android:name=".NativeAppGateActivity"');
 has(manifest, 'android:name=".MainActivity"');
 has(manifest, 'android:exported="false"');

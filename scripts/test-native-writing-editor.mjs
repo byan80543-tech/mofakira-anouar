@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
-  libraryStore
+  libraryStore, innerSession, innerGate, appGate
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -25,12 +25,15 @@ const [
   read(".github/workflows/build-anwar-android.yml"),
   read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
 // separate prosody activity reachable from the writing flow.
-assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
+assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(activity, /ScrollView\(this\)/);
 assert.match(activity, /titleInput = EditText\(this\)/);
 assert.match(activity, /bodyInput = EditText\(this\)/);
@@ -240,8 +243,20 @@ assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(main, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
+assert.match(main, /NativeInnerLockSession\.openGate/);
+assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
+assert.match(homeLock, /returnToExisting = true/);
+assert.match(homeLock, /finishHost = false/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/);
+assert.match(activity, /override fun onInnerLockTimeout\(\)/);
+assert.match(activity, /override fun onInnerLockBackground\(\)/);
+assert.match(activity, /completeForegroundInnerLock\(\)/);
+assert.match(activity, /scrubEditorForInnerLock\(\)/);
+assert.match(innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
+assert.match(innerSession, /previousHost\?\.onInnerLockBackground\(\)/);
+assert.match(innerGate, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 assert.ok(home.includes('label = "قفل المفكرة"'));
 assert.ok(home.includes("HomeGlyph.LOCK"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
@@ -263,6 +278,8 @@ assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools"));
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
+assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));
+assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));

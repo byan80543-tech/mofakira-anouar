@@ -8,6 +8,8 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 const paths = {
   main: "android/app/src/main/java/com/anwar/mofakira/MainActivity.kt",
   gate: "android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt",
+  innerGate: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt",
+  innerSession: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt",
   home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
   archive: "android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt",
   writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
@@ -36,16 +38,31 @@ assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::c
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
-assert.match(sources.main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(sources.main, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
-assert.match(sources.main, /private fun lockApp\(\)[\s\S]*?finish\(\)/);
+assert.match(sources.main, /NativeInnerLockSession\.openGate/);
+assert.match(sources.main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+const homeLock = sources.main.slice(
+  sources.main.indexOf("private fun lockApp()"),
+  sources.main.indexOf("private fun openPrivateVault")
+);
+assert.match(homeLock, /returnToExisting = true/);
+assert.match(homeLock, /finishHost = false/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
+  "the visible in-app lock must use the separate passphrase gate");
+assert.match(sources.main, /FLAG_SECURE/);
+assert.match(sources.innerGate, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.doesNotMatch(sources.innerGate, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/);
+assert.match(sources.innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
+assert.match(sources.innerSession, /lockForAppBackground\(\)/);
 assert.ok(sources.home.includes('label = "قفل المفكرة"'));
 assert.ok(sources.home.includes("HomeGlyph.LOCK"));
 assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
 assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
+assert.ok(sources.gate.includes("NativeInnerLockSession.lockForAppBackground()"));
 assert.match(sources.gate, /startActivity/);
 assert.ok(sources.archive.includes("private fun authenticateBeforeOpening()"));
+assert.match(sources.archive, /BiometricPrompt\.PromptInfo/);
+assert.match(sources.archive, /createConfirmDeviceCredentialIntent/);
 assert.match(sources.archive, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
 assert.match(sources.archive, /unlockToHome/);
 assert.ok(sources.archive.includes("Intent(this, MainActivity::class.java)"));

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -16,7 +17,7 @@ import java.util.concurrent.Executors
  * The installed Android app opens one native home. Writing and app services
  * stay on Android screens; the former in-app PWA home is retired.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), NativeInnerLockHost {
     private var updateManager: AppUpdateManager? = null
     private var writingCards by mutableStateOf<List<NativeWritingCard>>(emptyList())
     private var writingStorageError by mutableStateOf<String?>(null)
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         updateManager = AppUpdateManager(this).also { it.start() }
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -65,18 +67,62 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateManager?.onResume()
+        if (!NativeInnerLockSession.isUnlocked()) {
+            clearWritingCards()
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+            return
+        }
+        NativeInnerLockSession.attachHost(this)
         refreshWritingCards()
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        NativeInnerLockSession.recordUserActivity(this)
+    }
+
+    override fun onInnerLockTimeout() {
+        clearWritingCards()
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
+        )
+    }
+
+    override fun onInnerLockBackground() {
+        clearWritingCards()
+    }
+
+    override fun onInnerLockAuthenticated() = Unit
+
+    private fun clearWritingCards() {
+        writingCards = emptyList()
+        writingCardsLoading = false
+        writingStorageError = null
+    }
+
     private fun refreshWritingCards() {
-        if (isFinishing || isDestroyed) return
+        if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+            clearWritingCards()
+            return
+        }
         writingCardsLoading = true
         writingStoreExecutor.execute {
             val result = runCatching {
                 NativeWritingLibraryStore.listWorks(applicationContext)
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+                    clearWritingCards()
+                    return@runOnUiThread
+                }
                 result.onSuccess {
                     writingCards = it
                     writingStorageError = null
@@ -89,6 +135,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         updateManager?.destroy()
         updateManager = null
         writingStoreExecutor.shutdown()
@@ -107,11 +154,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun lockApp() {
-        startActivity(
-            Intent(this, NativeNotebookActivity::class.java)
-                .putExtra(NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true)
+        clearWritingCards()
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
         )
-        finish()
     }
 
     private fun openPrivateVault(workId: String? = null) {
