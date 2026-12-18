@@ -1374,6 +1374,99 @@ class NativeWritingActivity : ComponentActivity() {
                     }
                 }).joinToString("\n")
             }
+            "poem-number-lines" -> {
+                var verseNumber = 0
+                val digits = "٠١٢٣٤٥٦٧٨٩"
+                source.lineSequence().map { line ->
+                    if (line.isBlank()) line else {
+                        verseNumber++
+                        val number = verseNumber.toString().map { digits[it - '0'] }.joinToString("")
+                        "$number ـ $line"
+                    }
+                }.joinToString("\n")
+            }
+            "poem-rhyme-ends" -> {
+                val endings = source.lineSequence().mapIndexedNotNull { index, line ->
+                    if (line.isBlank()) null else {
+                        val lastWord = line.trim()
+                            .split(Regex("\\s+"))
+                            .lastOrNull()
+                            .orEmpty()
+                            .trimEnd('،', '؛', '؟', '!', '.', '…', '»', '”', '"', ')', ']', '}', 'ـ')
+                        if (lastWord.isBlank()) null else (index + 1) to lastWord
+                    }
+                }.toList()
+                require(endings.isNotEmpty()) { "أدخل أبياتاً للمقارنة." }
+                buildString {
+                    append("أواخر الأسطر الشعرية\\n")
+                    endings.forEach { (line, word) -> append("السطر $line: $word\\n") }
+                    val repeated = endings.groupBy { it.second.replace(Regex("[\\u064B-\\u065F\\u0670]"), "") }
+                        .filterValues { it.size > 1 }
+                    append("\\nالكلمات الختامية المتكررة: ")
+                    append(if (repeated.isEmpty()) "لا يوجد تكرار مطابق" else repeated.keys.joinToString("، "))
+                    append("\\nهذه مقارنة لفظية للأواخر وليست حكماً مستقلاً على الروي أو القافية.")
+                }
+            }
+            "poem-stanzas" -> {
+                val verses = source.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
+                require(verses.isNotEmpty()) { "أدخل أبياتاً لتنظيمها في مقاطع." }
+                verses.chunked(4).joinToString("\\n\\n") { stanza -> stanza.joinToString("\\n") }
+            }
+            "duplicate-lines-report" -> {
+                val lines = source.lines()
+                val groups = lines.mapIndexedNotNull { index, line ->
+                    val key = line.trim().replace(Regex("\\s+"), " ")
+                    if (key.isBlank()) null else key to (index + 1)
+                }.groupBy({ it.first }, { it.second })
+                    .filterValues { it.size > 1 }
+                if (groups.isEmpty()) "لم يُعثر على أسطر مكررة."
+                else buildString {
+                    append("الأسطر المكررة\\n")
+                    groups.forEach { (line, positions) ->
+                        append("«$line»\\n")
+                        append("مواضع الظهور: ")
+                        append(positions.joinToString("، "))
+                        append("\\n\\n")
+                    }
+                }
+            }
+            "word-frequency" -> {
+                val words = Regex("[\\\\p{L}\\\\p{M}]+").findAll(source)
+                    .map { it.value.replace(Regex("[\\u064B-\\u065F\\u0670]"), "").lowercase(Locale("ar")) }
+                    .filter { it.isNotBlank() }
+                    .toList()
+                require(words.isNotEmpty()) { "لا توجد كلمات لتحليل تكرارها." }
+                val ranked = words.groupingBy { it }.eachCount().entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .take(30)
+                buildString {
+                    append("الكلمة\\tالتكرار\\n")
+                    ranked.forEach { append(it.key).append('\\t').append(it.value).append('\\n') }
+                    append("\\nعدد الكلمات الفريدة: ").append(ranked.size)
+                }
+            }
+            "poem-structure-report" -> {
+                val lines = source.lines()
+                val verses = lines.filter { it.isNotBlank() }
+                require(verses.isNotEmpty()) { "أدخل القصيدة قبل إنشاء تقرير بنيتها." }
+                val words = Regex("\\S+").findAll(source).count()
+                val longest = verses.maxByOrNull { it.length }.orEmpty()
+                val endings = verses.map { it.trim().split(Regex("\\s+")).lastOrNull().orEmpty() }
+                    .filter { it.isNotBlank() }
+                val repeatedEnds = endings.groupBy { it }.filterValues { it.size > 1 }.keys
+                buildString {
+                    append("تقرير بنية النص الشعري\\n")
+                    append("الأسطر غير الفارغة: ").append(verses.size).append('\\n')
+                    append("الكلمات: ").append(words).append('\\n')
+                    append("الأحرف: ").append(source.length).append('\\n')
+                    append("متوسط الكلمات في السطر: ")
+                        .append(String.format(Locale.US, "%.2f", words.toDouble() / verses.size)).append('\\n')
+                    append("أطول سطر: ").append(longest.length).append(" حرفاً\\n")
+                    append("النهايات اللفظية المتكررة: ")
+                        .append(if (repeatedEnds.isEmpty()) "لا يوجد تكرار مطابق" else repeatedEnds.joinToString("، "))
+                    append("\\nالتقرير وصفي لبنية النص ولا يقرر الوزن أو الروي.")
+                }
+            }
             else -> throw IllegalArgumentException("لم تُنقل هذه المعالجة بعد إلى محرك Android.")
         }
     }
