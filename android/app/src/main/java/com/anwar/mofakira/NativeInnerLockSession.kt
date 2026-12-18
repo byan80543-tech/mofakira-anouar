@@ -42,8 +42,12 @@ internal object NativeInnerLockSession {
         if (!sessionUnlocked || gateInProgress) return
         hostRef = WeakReference(host)
         if (!lockRequestPending) {
-            lastActivityAt = SystemClock.elapsedRealtime()
-            armIdleTimer()
+            if (lastActivityAt <= 0L) lastActivityAt = SystemClock.elapsedRealtime()
+            if (SystemClock.elapsedRealtime() - lastActivityAt >= IDLE_LOCK_TIMEOUT_MS) {
+                enforceIdleLock()
+            } else {
+                armIdleTimer()
+            }
         }
     }
 
@@ -66,8 +70,10 @@ internal object NativeInnerLockSession {
     /** Stop foreground idle counting while an in-app service screen is shown. */
     fun pauseIdleTimer() {
         if (!sessionUnlocked) return
-        // Keep the last notebook host so an app-background transition can still
-        // scrub its private view even when an internal service was in front.
+        // Treat entering a separate service screen as a fresh foreground
+        // checkpoint, but keep counting elapsed time while that screen is open.
+        // When the private home/editor returns, an overdue session locks at once.
+        lastActivityAt = SystemClock.elapsedRealtime()
         handler.removeCallbacks(idleLock)
     }
 
