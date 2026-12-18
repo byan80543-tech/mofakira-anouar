@@ -19,32 +19,42 @@ assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.ja
   'the primary home opens the native library manager, not a web reader');
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
-assert.match(notebook, /الخدمات والأدوات/, 'The single native service launcher uses the updated label.');
-assert.match(notebook, /toolbarIconButton\("tools", "الخدمات والأدوات"/);
-assert.match(notebook, /private fun showServicesMenu\(anchor: View\)/);
-assert.match(notebook, /PopupMenu\(this, anchor\)/);
-assert.match(notebook, /menu\.menu\.add\("القرآن الكريم"\)/);
-assert.match(notebook, /menu\.menu\.add\("الدروس والمحاضرات"\)/);
-assert.match(notebook, /openNativeAudio\(NativeAudioActivity\.MODE_QURAN\)/);
-assert.match(notebook, /openNativeAudio\(NativeAudioActivity\.MODE_LESSONS\)/);
+assert.match(main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
+assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
+assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
+assert.match(home, /HomeServicesLauncher/, 'the main home owns the only services gateway');
+assert.match(home, /text = "خدمات أنوار"/);
+for (const label of [
+  "مركز أدوات أنوار",
+  "القرآن الكريم",
+  "الإذاعات المباشرة",
+  "الدروس والمحاضرات",
+  "مواقيت الصلاة والأذان",
+  "السبحة",
+  "أذكار التحصين",
+  "مكتبة أنوار الأصلية",
+  "ساعة العقارب العروضية"
+]) assert.ok(home.includes(label), "Main home is missing service: " + label);
+assert.match(home, /onOpenRadio\(\)/, "the radio service opens the direct radio route");
+assert.match(home, /HomeHeaderAction\(HomeGlyph\.RADIO/);
+assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
+assert.match(notebook, /else "أعمالي"/, "saved works have a distinct identity from the main app");
+assert.match(notebook, /toolbarIconButton\("archive", "أرشيف أنوار"/);
+assert.doesNotMatch(notebook, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
+assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
+assert.doesNotMatch(notebook, /الخدمات والأدوات|تشغيل إذاعة القرآن|تبديل الوضع الليلي والنهاري/);
+assert.match(notebook, /إدارة الأعمال والنسخ/, "the saved works page exposes a clearly named management menu");
+assert.match(notebook, /AnwarUiPreferences\.NIGHT_MODE/, "saved works share the main theme setting");
+assert.match(notebook, /AnwarAndroidPalette\.Background/);
+assert.match(notebook, /AnwarAndroidPalette\.PrimaryDark/);
+assert.doesNotMatch(notebook, /تغيير ألوان المفكرة/);
+assert.match(notebook, /لا شيء هنا بعد/);
+assert.match(notebook, /"all" to "الكل"/);
+assert.match(notebook, /weightSum = 5f/);
 assert.match(notebook, /NativeNotebookToolbarGlyphView/);
-assert.doesNotMatch(notebook, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/,
-  'the extra services row and decorative streak are removed');
-assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
-assert.match(notebook, /أرشيف أنوار/, 'The archive control remains available.');
-assert.match(notebook, /تشغيل إذاعة القرآن/, 'The radio toolbar control remains available.');
-assert.match(notebook, /تبديل الوضع الليلي والنهاري/, 'The theme control remains available.');
-assert.match(notebook, /AnwarAndroidPalette\.Background/, 'the notebook uses the shared Android surface palette');
-assert.match(notebook, /AnwarAndroidPalette\.PrimaryDark/, 'the notebook uses the shared Android primary color');
-assert.doesNotMatch(notebook, /تغيير ألوان المفكرة/, 'the competing per-screen palette control is removed');
-assert.match(notebook, /لا شيء هنا بعد/, 'The empty state matches the original copy.');
-assert.match(notebook, /"all" to "الكل"/, 'The all filter remains present.');
-assert.match(notebook, /weightSum = 5f/, 'All five filters fit in one row.');
-assert.match(notebook, /radioToolbarButton = toolbarIconButton\("radio"/);
-assert.match(notebook, /NativeNotebookToolbarGlyphView\(this@NativeNotebookActivity, glyph, Color.WHITE\)/);
 assert.match(notebook, /gravity = Gravity\.TOP or Gravity\.START/);
 assert.match(notebook, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
-assert.match(notebook, /private fun toggleRadioPlayback/);
 assert.match(notebook, /private fun normalizeRichHtml/);
 assert.match(notebook, /richHtmlFromEditor\(bodyInput\.text\)/);
 
