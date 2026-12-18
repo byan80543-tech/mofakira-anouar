@@ -70,9 +70,9 @@ assert.match(main, /nextWorkId = id/);
 assert.match(main, /openToolCenter = openTools/);
 assert.match(library, /data class NativeWritingCard\(val id: String\)/);
 assert.match(library, /fun listLockedCards\(/);
-assert.doesNotMatch(library.slice(library.indexOf("fun listLockedCards"), library.indexOf("fun loadWork")),
-  /title|preview|kind|updatedAt/,
-  "the home-facing card loader exposes no writing metadata");
+assert.match(library, /map \{ \(id, _\) -> NativeWritingCard\(id\) \}/);
+assert.doesNotMatch(library, /data class NativeWritingCard\([\s\S]*?(title|preview|kind|updatedAt)/,
+  "the home-facing card model exposes no writing metadata");
 
 assert.match(home, /HomeGlyph\.SHIELD/);
 assert.match(home, /label = "قفل مكان الكتابة"/);
