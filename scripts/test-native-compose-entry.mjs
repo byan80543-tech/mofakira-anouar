@@ -45,11 +45,13 @@ lacks(main, /openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
   "MainActivity must not open a second notebook or list screen");
 has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
+has(main, "NativeInnerLockSession.lockWritingSpace");
+has(main, "private fun unlockWritingSpace");
 has(main, "NativeInnerLockSession.openGate");
-has(main, "finishHost = false");
-lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault")),
+lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace")),
   /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the visible in-app lock action must use the separate inner passphrase gate");
+  "the visible shield locks only the writing area and does not invoke device authentication");
+has(main, "nextWorkId = id");
 has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
@@ -69,8 +71,10 @@ has(home, "private enum class HomeGlyph");
 has(home, "HomeGlyph.TOOLS");
 lacks(home, /text = "مفكرة أنوار"/, "the app name is not duplicated in the home action bar");
 lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard emoji");
-has(home, 'label = "قفل المفكرة"');
-has(home, "HomeGlyph.LOCK");
+has(home, 'label = "قفل الكتابة"');
+has(home, "HomeGlyph.SHIELD");
+has(home, "writingSpaceLocked");
+has(home, "onUnlockWritingSpace");
 has(home, "Arrangement.SpaceEvenly");
 has(home, "مكتبة AnouarX");
 has(home, "HomeHeaderAction");
