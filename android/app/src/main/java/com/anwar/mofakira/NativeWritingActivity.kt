@@ -1395,10 +1395,10 @@ class NativeWritingActivity : ComponentActivity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setPadding(dp(12), dp(7), dp(12), dp(7))
         }
         val search = EditText(this).apply {
-            hint = "ابحث عن أداة بالاسم أو الوظيفة…"
+            hint = "ابحث عن أداة أو وظيفة…"
             setSingleLine(true)
             textSize = 14f
             setTextColor(ink)
@@ -1412,113 +1412,192 @@ class NativeWritingActivity : ComponentActivity() {
             background = outlinedBackground(Color.WHITE, line, 10)
         }
         shell.addView(search, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(45)
         ))
 
-        val categoryNames = listOf(NativeWritingToolCategory("all", "كل الأدوات")) +
-            NativeWritingToolCatalog.categories.filter { it.id != "all" }
-        val categorySpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@NativeWritingActivity,
-                android.R.layout.simple_spinner_item,
-                categoryNames.map { it.title }
-            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(2), dp(6), dp(2), dp(3))
         }
-        shell.addView(categorySpinner, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
-        ).apply { topMargin = dp(5) })
+        val sectionTitle = TextView(this).apply {
+            text = "شبكات أدوات أنوار"
+            setTextColor(navy)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        header.addView(sectionTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
+        val backToCategories = TextView(this).apply {
+            text = "كل الأقسام  ‹"
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+        }
+        header.addView(backToCategories)
+        shell.addView(header)
 
         val count = TextView(this).apply {
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-            setPadding(dp(3), dp(4), dp(3), dp(4))
+            setPadding(dp(3), 0, dp(3), dp(5))
         }
         shell.addView(count)
-        val list = LinearLayout(this).apply {
+        val gridContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = false
-            addView(list)
+            clipToPadding = false
+            addView(gridContent)
         }
         shell.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(390)
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
+        var selectedCategory: String? = null
         var dialog: AlertDialog? = null
+        val categoryIcons = mapOf(
+            "writing" to "text",
+            "documents" to "page",
+            "arabic" to "language",
+            "poetry" to "scale",
+            "planning" to "checklist",
+            "math" to "calculator",
+            "convert" to "convert",
+            "design" to "research",
+            "developer" to "code",
+            "privacy" to "lock",
+            "files" to "file"
+        )
+
+        fun addGrid(items: List<View>) {
+            gridContent.removeAllViews()
+            items.chunked(3).forEach { group ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                    gravity = Gravity.CENTER
+                }
+                group.forEach { tile ->
+                    row.addView(tile, LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+                        leftMargin = dp(3)
+                        rightMargin = dp(3)
+                        bottomMargin = dp(6)
+                    })
+                }
+                repeat(3 - group.size) {
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(98), 1f))
+                }
+                gridContent.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(98)
+                ))
+            }
+        }
+
+        fun makeTile(
+            title: String,
+            icon: String,
+            description: String,
+            onClick: () -> Unit
+        ): View = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(5), dp(6), dp(5), dp(5))
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 12)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$title. $description"
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
+                LinearLayout.LayoutParams(dp(27), dp(27))
+            )
+            addView(TextView(this@NativeWritingActivity).apply {
+                text = title
+                setTextColor(ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(5), 0, 0)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            setOnClickListener { onClick() }
+        }
+
         fun render() {
-            list.removeAllViews()
-            val selectedCategory = categoryNames.getOrNull(categorySpinner.selectedItemPosition)?.id ?: "all"
+            gridContent.removeAllViews()
             val term = search.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val currentCategory = selectedCategory
+            backToCategories.visibility = if (currentCategory == null || term.isNotBlank()) View.GONE else View.VISIBLE
+
+            if (currentCategory == null && term.isBlank()) {
+                sectionTitle.text = "اختر شبكة الأدوات"
+                val categories = NativeWritingToolCatalog.categories.filter { it.id != "all" }
+                count.text = categories.size.toString() + " شبكة متخصصة · اختر القسم لعرض أدواته"
+                val categoryTiles = categories.map { category ->
+                    val amount = NativeWritingToolCatalog.tools.count { it.category == category.id }
+                    makeTile(
+                        category.title,
+                        categoryIcons[category.id] ?: "page",
+                        "$amount أداة داخل هذا القسم"
+                    ) {
+                        selectedCategory = category.id
+                        render()
+                        scroll.smoothScrollTo(0, 0)
+                    }
+                }
+                addGrid(categoryTiles)
+                return
+            }
+
             val matching = NativeWritingToolCatalog.tools.filter { tool ->
-                (selectedCategory == "all" || tool.category == selectedCategory) &&
+                (currentCategory == null || tool.category == currentCategory) &&
                     (term.isBlank() ||
                         (tool.title + " " + tool.description).lowercase(Locale.ROOT).contains(term))
             }
-            count.text = "يعرض " + matching.size + " من " + NativeWritingToolCatalog.tools.size + " أداة"
-            matching.forEach { tool ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                    background = ripple(AnwarAndroidPalette.SurfaceVariant, 9)
-                    isClickable = true
-                    isFocusable = true
-                    contentDescription = tool.title + ". " + tool.description
-                }
-                row.addView(
-                    NativeEditorGlyphView(this, tool.icon, AnwarAndroidPalette.Primary),
-                    LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
-                )
-                val copy = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                }
-                copy.addView(TextView(this).apply {
-                    text = tool.title
-                    setTextColor(ink)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                })
-                copy.addView(TextView(this).apply {
-                    text = tool.description
-                    setTextColor(muted)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                })
-                row.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.setOnClickListener {
-                    dialog?.dismiss()
-                    runNativeTool(tool)
-                }
-                list.addView(row, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(4) })
-            }
+            val currentTitle = NativeWritingToolCatalog.categories
+                .firstOrNull { it.id == currentCategory }?.title ?: "نتائج البحث"
+            sectionTitle.text = currentTitle
+            count.text = "يعرض " + matching.size + " أداة وظيفية"
             if (matching.isEmpty()) {
-                list.addView(TextView(this).apply {
+                gridContent.addView(TextView(this).apply {
                     text = "لا توجد أدوات مطابقة لهذا البحث."
                     setTextColor(muted)
                     gravity = Gravity.CENTER
-                    setPadding(dp(10), dp(20), dp(10), dp(20))
+                    setPadding(dp(10), dp(26), dp(10), dp(26))
                 })
+                return
             }
+            addGrid(matching.map { tool ->
+                makeTile(tool.title, tool.icon, tool.description) {
+                    dialog?.dismiss()
+                    runNativeTool(tool)
+                }
+            })
+        }
+
+        backToCategories.setOnClickListener {
+            selectedCategory = null
+            search.setText("")
+            render()
+            scroll.smoothScrollTo(0, 0)
         }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
             override fun afterTextChanged(s: Editable?) = Unit
         })
-        categorySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            override fun onItemSelected(
-                parent: android.widget.AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) = render()
-        }
         dialog = AlertDialog.Builder(this)
             .setTitle("مركز أدوات أنوار")
             .setView(shell)
@@ -1528,7 +1607,7 @@ class NativeWritingActivity : ComponentActivity() {
         dialog?.show()
         dialog?.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.96f).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
         )
     }
 
