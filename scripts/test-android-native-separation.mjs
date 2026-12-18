@@ -8,6 +8,7 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 const paths = {
   main: "android/app/src/main/java/com/anwar/mofakira/MainActivity.kt",
   home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
+  archive: "android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt",
   writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
   runtime: "android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt",
   reader: "android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt",
@@ -26,7 +27,18 @@ const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [k
 
 // Main experience is composed of native Android screens, not an embedded site.
 assert.match(sources.main, /NativeHomeScreen/);
-assert.match(sources.main, /NativeWritingActivity::class\.java/);
+assert.match(sources.main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
+assert.match(sources.main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(sources.main, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(sources.main, /NativeNotebookActivity::class\.java/);
+assert.match(sources.main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(sources.main, /open\(NativeWritingActivity::class\.java\)/,
+  "the primary writer is reached through the authenticated native gateway");
+assert.match(sources.archive, /private fun authenticateBeforeOpening\(\)/);
+assert.match(sources.archive, /if \(openWritingAfterAuth\)/);
+assert.match(sources.archive, /NativeWritingActivity::class\.java/);
+assert.match(sources.archive, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
+assert.match(sources.archive, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 assert.doesNotMatch(sources.main, /LegacyWebActivity|onOpenFullExperience|WebView/);
 assert.doesNotMatch(sources.home, /LegacyWebActivity|onOpenFullExperience|HomePaletteItem|paletteExpanded|selectedPalette/);
 assert.doesNotMatch(sources.manifest, /LegacyWebActivity|android\.webkit|WebView/);
