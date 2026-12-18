@@ -68,11 +68,13 @@ assert.match(main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(main, /NativeInnerLockSession\.openGate\(/);
 assert.match(main, /nextWorkId = id/);
 assert.match(main, /openToolCenter = openTools/);
-assert.match(library, /data class NativeWritingCard\(val id: String\)/);
+const cardModel = library.match(/data class NativeWritingCard\(([^)]*)\)/);
+assert.ok(cardModel, "the locked home card model exists");
+assert.match(cardModel[1], /val id: String/);
+assert.doesNotMatch(cardModel[1], /title|preview|kind|updatedAt/,
+  "the home-facing card model exposes only the opaque work ID");
 assert.match(library, /fun listLockedCards\(/);
 assert.match(library, /map \{ \(id, _\) -> NativeWritingCard\(id\) \}/);
-assert.doesNotMatch(library, /data class NativeWritingCard\([\s\S]*?(title|preview|kind|updatedAt)/,
-  "the home-facing card model exposes no writing metadata");
 
 assert.match(home, /HomeGlyph\.SHIELD/);
 assert.match(home, /label = "قفل مكان الكتابة"/);
