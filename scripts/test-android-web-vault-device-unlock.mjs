@@ -22,24 +22,26 @@ await assert.rejects(
 );
 
 // A single app launcher requires Android's existing pattern/PIN/password gate.
-assert.match(manifest, /android:name="\\.NativeAppGateActivity"[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
+assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
+assert.ok(manifest.includes("android.intent.action.MAIN"));
+assert.ok(manifest.includes("android.intent.category.LAUNCHER"));
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
 assert.match(gate, /startActivity/);
 assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.match(main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
-assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/);
-assert.match(main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
+assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);
-assert.match(notebook, /private fun authenticateBeforeOpening\\(\\)/);
+assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
 assert.match(notebook, /unlockToHome/);
-assert.match(notebook, /Intent\\(this, MainActivity::class\\.java\\)/);
-assert.match(notebook, /if \\(openWritingAfterAuth\\)/);
+assert.ok(notebook.includes("Intent(this, MainActivity::class.java)"));
+assert.ok(notebook.includes("if (openWritingAfterAuth)"));
 assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
-assert.match(notebook, /if \\(archiveOnly\\) addButton\\.visibility = View\\.GONE/);
-assert.match(notebook, /if \\(!archiveOnly\\) setOnClickListener \\{ showEditor\\(note\\) \\}/);
+assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
+assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
 assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
 assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
