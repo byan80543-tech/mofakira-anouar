@@ -141,21 +141,21 @@ const editorScreen = activity.slice(
   activity.indexOf('private fun showEditor'),
   activity.indexOf('private fun applyParagraphAlignment')
 );
-assert.match(editorScreen, /setContentView\\(editorRoot\\)/,
+assert.match(editorScreen, /setContentView\(editorRoot\)/,
   'the protected notebook editor replaces the activity content with a real full-screen native page');
-assert.match(editorScreen, /editorBackCallback = object : androidx\\.activity\\.OnBackPressedCallback/,
+assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.OnBackPressedCallback/,
   'Android system back returns from the full-screen editor');
-assert.match(editorScreen, /setOnClickListener \\{ saveEditor\\(\\) \\}/,
+assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
   'the page header has a direct save action');
-assert.match(editorScreen, /editorDockGlyphButton\\(\"list\"/,
+assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
-assert.match(editorScreen, /editorDockTextButton\\(\"Aa\"/,
+assert.match(editorScreen, /editorDockTextButton\("Aa"/,
   'font settings are grouped behind the Aa dock action');
-assert.match(editorScreen, /editorDockGlyphButton\\(\"mic\"/,
+assert.match(editorScreen, /editorDockGlyphButton\("mic"/,
   'voice dictation is available through a native vector icon');
-assert.match(editorScreen, /PopupMenu\\(this, anchor\\)/,
+assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
   'secondary options open as focused menus rather than crowded rows');
-assert.doesNotMatch(editorScreen, /AlertDialog\\.Builder\\(this\\)|toolsScroll|dialog\\.show\\(\\)|dialog\\.window/,
+assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
   'the writing page is not a floating dialog or a crowded scroll-card');
 assert.match(activity, /private fun textColorFor/);
 assert.match(activity, /private fun exportPortableBackup/);
@@ -184,7 +184,7 @@ assert.match(activity, /paperChoices/);
 assert.match(activity, /selectedTextSize/);
 assert.match(activity, /bodyInput\.textSize = selectedTextSize\.toFloat\(\)/);
 assert.match(activity, /bodyInput\.typeface = fontTypeface\(value\)/);
-assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null else paperBackground\(selectedPaper, 12\)/);
+assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null\s+else paperBackground\(selectedPaper, 12\)/);
 assert.match(activity, /root\.optInt\("formatVersion", -1\)/);
 assert.match(activity, /body\.isBlank\(\)/,
   'empty work cannot be silently saved');
