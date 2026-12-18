@@ -262,10 +262,12 @@ class NativeInnerLockActivity : Activity() {
                     else {
                         patternView.clearPattern()
                         showStatus("النمط غير صحيح. لم نفتح مساحة الكتابة.")
+                        showPatternCooldown()
                     }
                 }.onFailure { error ->
                     patternView.clearPattern()
                     showStatus(error.message ?: "تعذّر التحقق. بقيت مساحة الكتابة مقفلة.")
+                    showPatternCooldown()
                 }
             }
         }
@@ -324,6 +326,22 @@ class NativeInnerLockActivity : Activity() {
 
     private fun showStatus(message: String) {
         status.text = message
+    }
+
+    private fun showPatternCooldown() {
+        val remaining = runCatching {
+            NativeInnerLockStore.patternLockoutRemainingMs(this)
+        }.getOrDefault(0L)
+        if (remaining <= 0L) return
+        patternView.isEnabled = false
+        val seconds = (remaining + 999L) / 1000L
+        showStatus("توقفت المحاولات مؤقتًا. أعد رسم النمط بعد $seconds ثانية.")
+        patternView.postDelayed({
+            if (!isFinishing && !isDestroyed && mode == Mode.VERIFY_PATTERN) {
+                patternView.isEnabled = true
+                showStatus("يمكنك إعادة رسم النمط الآن.")
+            }
+        }, remaining)
     }
 
     private fun setBusy(busy: Boolean) {
