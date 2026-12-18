@@ -152,7 +152,7 @@ class NativeInnerLockActivity : Activity() {
         submitButton.setOnClickListener { submit() }
         exitButton.setOnClickListener { finishAffinity() }
         passphraseInput.requestFocus()
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun submit() {
