@@ -78,6 +78,8 @@ assert.match(privateVault, /Handler\(Looper\.getMainLooper\(\)\)/);
 assert.match(privateVault, /override fun onUserInteraction\(\)/);
 assert.match(privateVault, /clearUnlockedSession\(/);
 assert.match(privateVault, /workPreviewDialog\?\.dismiss\(\)/);
+assert.match(privateVault, /!unlocked \|\| session !== active/);
+assert.match(privateVault, /clearUnlockedSession\(/);
 assert.match(privateVault, /قُفلت الخزنة عند انتقال التطبيق إلى الخلفية/);
 assert.match(privateVault, /انتهت مدة الجلسة الخاصة/);
 assert.match(privateVaultStore, /MIN_NEW_PASSPHRASE_CHARS = 12/);
