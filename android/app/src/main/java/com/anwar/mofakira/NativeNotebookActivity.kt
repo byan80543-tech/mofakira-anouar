@@ -397,7 +397,7 @@ class NativeNotebookActivity : FragmentActivity() {
         rootContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(13), dp(12), dp(13), dp(18))
+            setPadding(dp(13), dp(6), dp(13), dp(18))
         }
         scroll.addView(rootContent)
 
@@ -440,12 +440,6 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         rootContent.addView(filterContainer, marginBottom(8))
 
-        streakLabel = text("", 14f, navy, true)
-        streakLabel.setPadding(dp(12), dp(11), dp(12), dp(11))
-        streakLabel.background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer), 10)
-        streakLabel.visibility = View.GONE
-        rootContent.addView(streakLabel, marginBottom(10))
-
         // These actions are opened from «أرشيف أنوار», not shown as extra buttons
         // in the compact writing screen.
         exportButton = actionButton("تصدير نسخة مشفرة", Color.WHITE, navy) { exportPortableBackup() }
@@ -486,19 +480,73 @@ class NativeNotebookActivity : FragmentActivity() {
         return shell
     }
 
-    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = glyph
-            textSize = if (glyph == "🔒" || glyph == "📻" || glyph == "🎨") 21f else 23f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 10, AnwarAndroidPalette.Tertiary)
+    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): FrameLayout =
+        FrameLayout(this).apply {
+            background = rounded(
+                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
+                18,
+                Color.rgb(108, 143, 148)
+            )
             contentDescription = label
             isClickable = true
             isFocusable = true
+            addView(
+                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, Color.WHITE),
+                FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER)
+            )
             setOnClickListener { onClick() }
         }
+
+    private fun showServicesMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        menu.menu.add("مركز أدوات أنوار").setOnMenuItemClickListener {
+            startActivity(
+                Intent(this, NativeWritingActivity::class.java)
+                    .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+            )
+            true
+        }
+        menu.menu.add("القرآن الكريم").setOnMenuItemClickListener {
+            openNativeAudio(NativeAudioActivity.MODE_QURAN)
+            true
+        }
+        menu.menu.add("الدروس والمحاضرات").setOnMenuItemClickListener {
+            openNativeAudio(NativeAudioActivity.MODE_LESSONS)
+            true
+        }
+        menu.menu.add("مواقيت الصلاة والأذان").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativePrayerActivity::class.java))
+            true
+        }
+        menu.menu.add("أذكار التحصين").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeAdhkarActivity::class.java))
+            true
+        }
+        menu.menu.add("السبحة").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeTasbihActivity::class.java))
+            true
+        }
+        menu.menu.add("مكتبة أنوار الأصلية").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeLibraryActivity::class.java))
+            true
+        }
+        menu.menu.add("مكتبة الأعمال AnouarX").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeAnouarXActivity::class.java))
+            true
+        }
+        menu.menu.add("ساعة العقارب العروضية").setOnMenuItemClickListener {
+            startActivity(Intent(this, NativeProsodyClockActivity::class.java))
+            true
+        }
+        menu.show()
+    }
+
+    private fun openNativeAudio(mode: String) {
+        startActivity(
+            Intent(this, NativeAudioActivity::class.java)
+                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
+        )
+    }
 
     private fun toggleRadioPlayback() {
         if (radioActionPending) return
@@ -1056,12 +1104,6 @@ class NativeNotebookActivity : FragmentActivity() {
             .sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt })
 
         countLabel.text = "الأعمال المحفوظة على هذا الجهاز: " + notes.size
-        val activeStreak = writingStreakDays()
-        streakLabel.visibility = if (activeStreak > 0) View.VISIBLE else View.GONE
-        streakLabel.text = when (activeStreak) {
-            1 -> "🔥 تكتب منذ يوم واحد"
-            else -> "🔥 تكتب منذ " + activeStreak + " أيام متتالية"
-        }
 
         if (!storageAvailable) {
             storageNotice.text = storageMessage
