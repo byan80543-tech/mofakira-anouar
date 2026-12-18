@@ -69,22 +69,25 @@ internal object NativeInnerLockStore {
     @Synchronized
     fun verifyPattern(context: Context, pattern: IntArray): Boolean {
         val secret = encodePattern(pattern)
-        val encoded = AnwarEncryptedStore.read(context, PATTERN_NAMESPACE)
-            ?: throw IllegalStateException("لم يُنشأ نمط القفل الداخلي بعد.")
-        val record = JSONObject(encoded)
-        require(
-            record.optString("format") == PATTERN_FORMAT &&
-                record.optInt("version", -1) == VERSION &&
-                record.optString("kdf") == KDF &&
-                record.optInt("iterations", -1) == ITERATIONS &&
-                record.optInt("patternLength", -1) == secret.size
-        ) { "إعداد نمط القفل الداخلي غير صالح؛ أبقينا مساحة الكتابة مقفلة." }
+        var salt = ByteArray(0)
+        var expected = ByteArray(0)
+        var actual = ByteArray(0)
+        try {
+            val encoded = AnwarEncryptedStore.read(context, PATTERN_NAMESPACE)
+                ?: throw IllegalStateException("لم يُنشأ نمط القفل الداخلي بعد.")
+            val record = JSONObject(encoded)
+            require(
+                record.optString("format") == PATTERN_FORMAT &&
+                    record.optInt("version", -1) == VERSION &&
+                    record.optString("kdf") == KDF &&
+                    record.optInt("iterations", -1) == ITERATIONS &&
+                    record.optInt("patternLength", -1) == secret.size
+            ) { "إعداد نمط القفل الداخلي غير صالح؛ أبقينا مساحة الكتابة مقفلة." }
 
-        val salt = decode(record.getString("salt"), 16)
-        val expected = decode(record.getString("verifier"), 32)
-        val actual = deriveVerifier(secret, salt)
-        return try {
-            MessageDigest.isEqual(expected, actual)
+            salt = decode(record.getString("salt"), 16)
+            expected = decode(record.getString("verifier"), 32)
+            actual = deriveVerifier(secret, salt)
+            return MessageDigest.isEqual(expected, actual)
         } finally {
             Arrays.fill(secret, '\u0000')
             Arrays.fill(salt, 0)
