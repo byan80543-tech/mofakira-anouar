@@ -36,7 +36,17 @@ assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
 assert.match(home, /onOpenAnouarX = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
-assert.doesNotMatch(home, /NativeNotebookActivity|openSavedWorks|onOpenNotebook/);
+assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
+assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
+assert.match(home, /private fun lockApp\(\)/);
+assert.match(home, /Intent\(this, NativeNotebookActivity::class\.java\)/);
+assert.match(home, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
+assert.match(home, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
+  "the one-tap home lock closes the unlocked home and reuses the device-auth route");
+assert.ok(nativeHome.includes('label = "قفل المفكرة"'));
+assert.ok(nativeHome.includes("HomeGlyph.LOCK"));
+assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
+assert.doesNotMatch(nativeHome, /🔒|🔐|🔓/);
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
