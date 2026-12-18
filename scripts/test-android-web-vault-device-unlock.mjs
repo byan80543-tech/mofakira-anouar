@@ -68,17 +68,20 @@ assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
-assert.match(innerLock, /NativeInnerLockStore\.verifyPattern\(this, attempt\)/);
-assert.match(innerLock, /NativePatternLockView/);
-assert.match(innerLock, /NativeInnerLockStore\.verifyLegacy\(this, secret\)/);
-assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, PATTERN_NAMESPACE, encoded\)/);
-assert.doesNotMatch(innerLock, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
-  "the internal gesture pattern gate must remain separate from Android's system device credential");
-assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
-assert.match(innerLockStore, /PBKDF2-HMAC-SHA256/);
-assert.match(innerLockStore, /MessageDigest\.isEqual\(expected, actual\)/);
-assert.match(innerLockSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
-assert.match(innerLockSession, /previousHost\?\.onInnerLockBackground\(\)/);
+assert.match(innerLock, /class NativeInnerLockActivity : FragmentActivity/);
+assert.match(innerLock, /KeyguardManager/);
+assert.match(innerLock, /keyguard\\.isDeviceSecure/);
+assert.match(innerLock, /BiometricPrompt/);
+assert.match(innerLock, /Authenticators\\.DEVICE_CREDENTIAL/);
+assert.doesNotMatch(innerLock, /BIOMETRIC_STRONG|BIOMETRIC_WEAK/);
+assert.match(innerLock, /createConfirmDeviceCredentialIntent/);
+assert.match(innerLock, /Build\\.VERSION\\.SDK_INT >= Build\\.VERSION\\.CODES\\.R/);
+assert.doesNotMatch(innerLock, /NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2/,
+  "the writing gate must not collect a separate pattern or passphrase");
+assert.match(innerLockSession, /IDLE_LOCK_TIMEOUT_MS = 5L \\* 60L \\* 1000L/);
+assert.match(innerLockSession, /previousHost\\?\\.onInnerLockBackground\\(\\)/);
+assert.match(innerLockSession, /fun openGate\\(/);
+assert.match(writing, /FLAG_SECURE/);
 assert.match(writing, /override fun onInnerLockTimeout\(\)/);
 assert.match(writing, /completeForegroundInnerLock\(\)/);
 assert.match(writing, /scrubEditorForInnerLock\(\)/);
