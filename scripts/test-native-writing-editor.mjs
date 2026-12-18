@@ -41,8 +41,8 @@ assert.match(activity, /dockGlyphButton\("plus"/);
 assert.match(activity, /textDirection = View\.TEXT_DIRECTION_RTL/);
 assert.match(activity, /gravity = Gravity\.TOP or Gravity\.START/);
 assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
-assert.match(activity, /"justifyRight" -> setParagraphGravity\(Gravity\.START\)/);
-assert.match(activity, /"justifyLeft" -> setParagraphGravity\(Gravity\.END\)/);
+assert.match(activity, /"justifyRight" -> applyParagraphAlignment\(Layout\.Alignment\.ALIGN_NORMAL\)/);
+assert.match(activity, /"justifyLeft" -> applyParagraphAlignment\(Layout\.Alignment\.ALIGN_OPPOSITE\)/);
 assert.match(activity, /TableLayout\(this\)/);
 assert.match(activity, /gravity = Gravity\.CENTER_VERTICAL or Gravity\.START/);
 assert.match(activity, /val tablesHtml = writingTables\.joinToString/);
@@ -57,7 +57,28 @@ assert.match(activity, /rows = table\.rows \+ 1/);
 assert.match(activity, /columns = table\.columns \+ 1/);
 assert.match(activity, /writingTables\.removeAt\(tableIndex\)/);
 assert.match(activity, /if \(hasFocus\) selectedTableId = table\.id/);
-assert.match(activity, /حفظ العمل الآن/);
+assert.doesNotMatch(activity, /saveButton|حفظ العمل الآن|حفظ الآن/);
+assert.match(activity, /text = "حلل قصيدتك"/, "the top toolbar identifies the prosody action without repeating the memo brand");
+assert.match(activity, /إخفاء التحليل/, "the result panel exposes a dedicated user-controlled dismiss action");
+assert.match(activity, /private fun hideAnalysisResult/);
+assert.match(activity, /private fun hasPersistableContent/);
+assert.match(activity, /if \(!hasPersistableContent\(\)\)/, "empty writing sessions are not saved as empty records");
+assert.match(activity, /private fun confirmDiscardAndExit/);
+assert.match(activity, /NativeWritingStore\.restore\(this, snapshot\)/, "explicit discard restores the encrypted session-start draft");
+assert.match(activity, /items\.chunked\(3\)/, "tool tiles render as real three-column grids");
+assert.match(activity, /شبكات أدوات أنوار/);
+assert.doesNotMatch(activity, /Spinner\(this\)|ArrayAdapter\(/);
+for (const tool of ["poem-number-lines", "poem-rhyme-ends", "poem-stanzas", "duplicate-lines-report", "word-frequency", "poem-structure-report"]) {
+  assert.ok(catalog.includes('NativeWritingTool("' + tool + '"'), "missing focused Arabic writing tool: " + tool);
+  assert.ok(activity.includes('"' + tool + '"'), "missing implementation for Arabic writing tool: " + tool);
+}
+for (const kind of ["alignment", "bullet", "indent", "quote"]) {
+  assert.ok(activity.includes('"' + kind + '"'));
+  assert.ok(store.includes('"' + kind + '"'), "paragraph span must persist in encrypted draft: " + kind);
+}
+assert.match(activity, /private fun applyParagraphAlignment/);
+assert.match(activity, /private fun applyParagraphSpan/);
+assert.match(activity, /private fun restoreOriginalDraftAndExit/);
 assert.match(activity, /تصدير العمل إلى AnouarX/);
 assert.match(activity, /NativeEditorGlyphView/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
@@ -172,7 +193,7 @@ assert.doesNotMatch(gradle, /src\/main\/assets\/prosody/);
 
 // The web editor catalog is fully represented in Android by native models and
 // vector paths. UI commands route into Android Views, not the web shell.
-assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 78);
+assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 80);
 assert.equal((catalog.match(/NativeWritingToolCategory\("/g) || []).length, 12);
 assert.equal((catalog.match(/ to listOf\(/g) || []).length, 50);
 assert.match(catalog, /"calendar-check" to listOf/);
@@ -191,15 +212,18 @@ assert.match(home, /onOpenProsodyClock\(\)/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
 assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
 assert.match(main, /NativeHomeScreen/);
-assert.match(main, /onOpenNativeWriting = \{ open\(NativeWritingActivity::class\.java\) \}/);
+assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(main, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
-assert.ok(parity.includes("78 أداة"));
+assert.ok(parity.includes("80 أداة"));
 assert.ok(parity.includes("12 تصنيفات"));
 assert.ok(parity.includes("50 رسماً متجهياً"));
 
-console.log("PASS: native full-page editor, in-page poem-only prosody, encrypted work type, native 78-tool catalogue and 50 vector icons are wired.");
+console.log("PASS: primary native writing, automatic encrypted draft save/discard, pinned prosody, paragraph spans and 80 functional tools in native grids are wired.");
