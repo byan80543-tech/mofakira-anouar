@@ -20,7 +20,12 @@ assert.match(manifest, /android:name="\.NativeInnerLockActivity"/,
   "the internal passphrase gate must be declared as a native Activity");
 
 assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/,
-  "the inner-lock verifier must be encrypted at rest by Android Keystore");
+  "the legacy inner-lock verifier remains encrypted at rest for safe migration");
+assert.match(store, /AnwarEncryptedStore\.write\(context, PATTERN_NAMESPACE, encoded\)/,
+  "the new gesture-pattern verifier is encrypted at rest by Android Keystore");
+assert.match(store, /PATTERN_FORMAT = "anwar-native-inner-pattern"/);
+assert.match(store, /fun createPattern\(context: Context, pattern: IntArray\)/);
+assert.match(store, /fun verifyPattern\(context: Context, pattern: IntArray\)/);
 assert.match(store, /PBKDF2-HMAC-SHA256/,
   "the inner passphrase must be stretched with PBKDF2-HMAC-SHA256");
 assert.match(store, /ITERATIONS = 310_000/,
@@ -30,8 +35,12 @@ assert.match(store, /MessageDigest\.isEqual\(expected, actual\)/,
 assert.match(store, /MIN_PASSPHRASE_CHARS = 12/,
   "new internal passphrases must meet the minimum length");
 
-assert.match(gate, /NativeInnerLockStore\.verify\(this, secret\)/,
-  "the gate must verify the internal passphrase");
+assert.match(gate, /NativeInnerLockStore\.verifyPattern\(this, attempt\)/,
+  "the gate must verify the internal gesture pattern");
+assert.match(gate, /NativeInnerLockStore\.verifyLegacy\(this, secret\)/,
+  "legacy passphrases must still be verified once before migration to a pattern");
+assert.match(gate, /Mode\.SETUP_CONFIRM/);
+assert.match(gate, /Mode\.VERIFY_PATTERN/);
 assert.doesNotMatch(gate, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
   "the internal gate must not delegate to the Android device credential prompt");
 assert.match(gate, /NativeInnerLockSession\.completeAuthentication\(\)/,
@@ -61,9 +70,9 @@ assert.match(session, /if \(SystemClock\.elapsedRealtime\(\) - lastActivityAt >=
 
 assert.match(main, /class MainActivity : ComponentActivity\(\), NativeInnerLockHost/,
   "the native home must participate in the internal lock session");
-const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /NativeInnerLockSession\.openGate/,
-  "the home lock button must open the internal passphrase gate");
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/,
+  "the home shield must lock the writing space without leaving the home");
 assert.doesNotMatch(homeLock, /NativeNotebookActivity/,
   "the home lock button must not call the separate Android device credential gate");
 assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/,
@@ -75,6 +84,12 @@ assert.match(writer, /class NativeWritingActivity : ComponentActivity\(\), Nativ
   "the native editor must participate in the internal lock session");
 assert.match(writer, /FLAG_SECURE/,
   "the native editor must keep private writing out of ordinary screenshots");
+assert.match(writer, /iconButton\("shield", "قفل الكتابة"/,
+  "the editor has a dedicated shield action");
+assert.match(writer, /finishWritingSpace\(\)/,
+  "leaving the editor locks the writing session after the save path");
+assert.match(writer, /privacyCurtain\.visibility = View\.VISIBLE/,
+  "the editor is covered immediately while its encrypted draft is verified");
 assert.match(writer, /override fun onInnerLockTimeout\(\)/,
   "the editor must handle idle expiration");
 assert.match(writer, /if \(dirty\) saveDraft\(\) else completeForegroundInnerLock\(\)/,
@@ -97,4 +112,4 @@ assert.match(web, /const VAULT_IDLE_LOCK_MS=5\*60\*1000/,
 assert.match(web, /lockVault\('background'\)/,
   "the web app must continue to lock immediately on background transitions");
 
-console.log("Native inner passphrase gate, five-minute timeout, background lock, saved-draft recovery, and device-lock separation checks passed.");
+console.log("Native gesture-pattern gate, writing-only shield, five-minute timeout, verified draft locking, and outer device-lock separation checks passed.");
