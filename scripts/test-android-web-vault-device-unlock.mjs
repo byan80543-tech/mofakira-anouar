@@ -12,7 +12,6 @@ const privateVault = read("android/app/src/main/java/com/anwar/mofakira/NativePr
 const privateVaultStore = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultStore.kt");
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const innerLock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
-const innerLockStore = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockStore.kt");
 const innerLockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
 
 // The retired WebView home must not be part of the installed Android app.
@@ -129,4 +128,4 @@ assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingS
 assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
-console.log("PASS: the internal app passphrase gate, private archive vault, and outer Android device credential remain separate.");
+console.log("PASS: the writing shield uses Android device credentials; encrypted writing cards and the outer device gate remain protected.");
