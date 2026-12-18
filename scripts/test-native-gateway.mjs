@@ -23,26 +23,26 @@ assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not 
 assert.match(main, /NativeHomeScreen/, 'The production app enters the restored native home after authentication.');
 assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook/,
   'the main page does not navigate to a second notebook screen');
-assert.match(main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
-assert.match(main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
-assert.match(main, /onOpenPdfLibrary = \\{ open\\(NativeLibraryActivity::class\\.java\\) \\}/);
+assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
+assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
 assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/,
   'the single native writer opens directly after the app gate has authenticated');
 assert.match(home, /HomeHeaderAction/);
 assert.match(home, /HomeGlyph\\.TOOLS/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
-assert.match(home, /HomeServiceItem\\("مركز أدوات أنوار"\\)/);
-assert.match(home, /HomeServiceItem\\("مكتبة أنوار الأصلية"\\)/);
-assert.match(home, /HomeServiceItem\\("مواقيت الصلاة والأذان"\\)/);
+assert.ok(home.includes('HomeServiceItem("مركز أدوات أنوار")'));
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
+assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
 assert.match(gate, /startActivity/);
-assert.match(notebook, /private fun authenticateBeforeOpening\\(\\)/);
+assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
 assert.match(notebook, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
 assert.match(notebook, /unlockToHome/);
-assert.match(notebook, /Intent\\(this, MainActivity::class\\.java\\)/);
+assert.ok(notebook.includes("Intent(this, MainActivity::class.java)"));
 assert.match(notebook, /ensureAuthBoundKeystoreKey\\(\\)/);
 assert.doesNotMatch(notebook, /toolbarIconButton\\("tools"|toolbarIconButton\\("radio"|toolbarIconButton\\("theme"/);
 assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
