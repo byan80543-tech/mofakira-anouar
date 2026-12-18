@@ -31,7 +31,7 @@ internal data class NativeWritingDraft(
 )
 
 internal object NativeWritingStore {
-    private const val NAMESPACE = "native-writing-draft-v1"
+    internal const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
     private val ALLOWED_FORMATS = setOf(
@@ -60,6 +60,14 @@ internal object NativeWritingStore {
 
     /** Validates a portable draft snapshot without changing the current draft. */
     fun parseSnapshot(stored: String): NativeWritingDraft {
+        val envelope = JSONObject(stored)
+        if (envelope.optString("format") == NativeWritingLibraryStore.FORMAT) {
+            return NativeWritingLibraryStore.latestDraftFromSnapshot(stored)
+        }
+        return parseDraftSnapshot(stored)
+    }
+
+    private fun parseDraftSnapshot(stored: String): NativeWritingDraft {
         require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
             "حجم مسودة الكتابة يتجاوز الحد الآمن."
         }
@@ -124,6 +132,55 @@ internal object NativeWritingStore {
         check(AnwarEncryptedStore.read(context, NAMESPACE) == null) {
             "لم يكتمل تنظيف مسودة الكتابة المحلية."
         }
+    }
+
+
+    /** Encodes one validated document without writing it to the legacy single-draft slot. */
+    internal fun encodeDraftSnapshot(draft: NativeWritingDraft): String {
+        val safeTitle = draft.title.trim().ifEmpty { "عمل جديد" }
+        require(safeTitle.length <= MAX_TITLE_CHARS && draft.text.length <= MAX_TEXT_CHARS) {
+            "تجاوز العمل حدود العنوان أو النص الآمنة."
+        }
+        validateFormats(draft.formats, draft.text.length)
+        validateTables(draft.tables)
+        require(draft.updatedAt > 0L &&
+            draft.fontSizeSp in 14..56 &&
+            draft.fontFamily in setOf("serif", "sans-serif") &&
+            draft.paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            draft.workType in NativeWritingClassifier.WORK_TYPES
+        ) { "إعدادات العمل أو وقت حفظه غير صالحة." }
+
+        return JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("title", safeTitle)
+            .put("text", draft.text)
+            .put("updatedAt", draft.updatedAt)
+            .put("formats", JSONArray().apply {
+                draft.formats.distinct().forEach { span ->
+                    put(JSONObject()
+                        .put("start", span.start)
+                        .put("end", span.end)
+                        .put("kind", span.kind)
+                        .put("value", span.value ?: ""))
+                }
+            })
+            .put("fontSizeSp", draft.fontSizeSp)
+            .put("fontFamily", draft.fontFamily)
+            .put("paperStyle", draft.paperStyle)
+            .put("workType", draft.workType)
+            .put("tables", JSONArray().apply {
+                draft.tables.forEach { table ->
+                    put(JSONObject()
+                        .put("id", table.id)
+                        .put("rows", table.rows)
+                        .put("columns", table.columns)
+                        .put("cells", JSONArray().apply {
+                            table.cells.forEach { put(it) }
+                        }))
+                }
+            })
+            .toString()
     }
 
     fun save(

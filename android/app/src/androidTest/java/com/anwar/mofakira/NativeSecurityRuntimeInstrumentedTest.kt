@@ -108,6 +108,88 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun writingLibraryKeepsIndependentEncryptedCards() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val firstId = UUID.randomUUID().toString()
+        val secondId = UUID.randomUUID().toString()
+
+        try {
+            NativeWritingLibraryStore.saveWork(
+                context, firstId, "القصيدة الأولى", "على درب الحياة نمضي",
+                workType = "poem"
+            )
+            NativeWritingLibraryStore.saveWork(
+                context, secondId, "النص الثاني", "هذه فقرة مستقلة عن القصيدة الأولى.",
+                workType = "text"
+            )
+
+            val cards = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(2, cards.size)
+            assertTrue(cards.any { it.id == firstId && it.title == "القصيدة الأولى" })
+            assertTrue(cards.any { it.id == secondId && it.title == "النص الثاني" })
+            assertEquals(
+                "على درب الحياة نمضي",
+                NativeWritingLibraryStore.loadWork(context, firstId).text
+            )
+            assertEquals(
+                "هذه فقرة مستقلة عن القصيدة الأولى.",
+                NativeWritingLibraryStore.loadWork(context, secondId).text
+            )
+
+            val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
+            assertFalse(envelope.contains("القصيدة الأولى"))
+            assertFalse(envelope.contains("النص الثاني"))
+
+            NativeWritingLibraryStore.saveWork(
+                context, firstId, "القصيدة الأولى بعد التعديل", "تغير نص القصيدة وحده.",
+                workType = "poem"
+            )
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
+            assertEquals(
+                "هذه فقرة مستقلة عن القصيدة الأولى.",
+                NativeWritingLibraryStore.loadWork(context, secondId).text
+            )
+        } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun writingLibraryMigratesThePreviousSingleDraftWithoutLosingItsContent() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+
+        try {
+            NativeWritingStore.save(
+                context,
+                "مسودة ما قبل البطاقات",
+                "هذا النص يجب أن يتحول إلى بطاقة مستقلة بعد التحديث.",
+                workType = "text"
+            )
+
+            val migrated = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(1, migrated.size)
+            assertEquals("مسودة ما قبل البطاقات", migrated.single().title)
+            assertEquals(
+                "هذا النص يجب أن يتحول إلى بطاقة مستقلة بعد التحديث.",
+                NativeWritingLibraryStore.loadWork(context, migrated.single().id).text
+            )
+
+            NativeWritingLibraryStore.saveWork(
+                context,
+                UUID.randomUUID().toString(),
+                "عمل جديد",
+                "لا يستبدل المسودة القديمة."
+            )
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
+        } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
     @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
