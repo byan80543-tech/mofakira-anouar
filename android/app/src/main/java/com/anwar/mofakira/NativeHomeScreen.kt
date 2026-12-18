@@ -259,7 +259,7 @@ private fun NativeMemoTopBar(
                 )
                 Box {
                     HomeHeaderAction(
-                        glyph = HomeGlyph.FLOWER,
+                        glyph = HomeGlyph.TOOLS,
                         label = "الخدمات والأدوات",
                         onClick = onToggleServices
                     )
@@ -293,12 +293,25 @@ private fun NativeMemoTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                HomeGlyphIcon(glyph = HomeGlyph.PEN, tint = HomeGold, modifier = Modifier.size(19.dp))
+                Surface(
+                    modifier = Modifier.size(28.dp),
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        HomeGlyphIcon(
+                            glyph = HomeGlyph.PEN,
+                            tint = HomeGold,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
                 Text(
                     text = "مفكرة أنوار",
                     color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
             }
@@ -307,7 +320,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, FLOWER, PEN
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, PEN
 }
 
 @Composable
@@ -319,7 +332,7 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 34.dp, height = 34.dp)
+            .size(width = 36.dp, height = 36.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -327,7 +340,7 @@ private fun HomeHeaderAction(
         color = Color.White.copy(alpha = 0.12f)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, Color.White, Modifier.size(20.dp))
+            HomeGlyphIcon(glyph, Color.White, Modifier.size(21.dp))
         }
     }
 }
@@ -448,14 +461,13 @@ private fun HomeGlyphIcon(
                     drawDot(12f, 14.5f, 1f, true)
                     drawSegment(12f, 15.5f, 12f, 17.5f)
                 }
-                HomeGlyph.FLOWER -> {
-                    drawDot(12f, 12f, 2f)
-                    drawDot(12f, 5.5f, 3.1f)
-                    drawDot(17.7f, 9.3f, 3.1f)
-                    drawDot(15.5f, 16.4f, 3.1f)
-                    drawDot(8.5f, 16.4f, 3.1f)
-                    drawDot(6.3f, 9.3f, 3.1f)
-                    drawSegment(12f, 18.6f, 12f, 23f)
+                HomeGlyph.TOOLS -> {
+                    drawSegment(3.5f, 6f, 20.5f, 6f)
+                    drawSegment(3.5f, 12f, 20.5f, 12f)
+                    drawSegment(3.5f, 18f, 20.5f, 18f)
+                    drawDot(8f, 6f, 2f, true)
+                    drawDot(15.5f, 12f, 2f, true)
+                    drawDot(10.5f, 18f, 2f, true)
                 }
                 HomeGlyph.PEN -> outline {
                     moveTo(4f, 17.5f)
