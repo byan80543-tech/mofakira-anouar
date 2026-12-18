@@ -29,7 +29,9 @@ const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [k
 assert.match(sources.main, /NativeHomeScreen/);
 assert.match(sources.main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
 assert.match(sources.main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(sources.main, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(sources.main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
+assert.match(sources.main, /private fun openSavedWorks\(\)/);
+assert.match(sources.main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
 assert.match(sources.main, /NativeNotebookActivity::class\.java/);
 assert.match(sources.main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.doesNotMatch(sources.main, /open\(NativeWritingActivity::class\.java\)/,
