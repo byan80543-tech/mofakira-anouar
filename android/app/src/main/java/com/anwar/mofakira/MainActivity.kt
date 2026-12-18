@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             AnwarNativeTheme {
                 NativeHomeScreen(
-                    onOpenNotebook = { openPrimaryWriting(openTools = false) },
+                    onOpenNotebook = { openSavedWorks() },
                     onOpenPrayer = { open(NativePrayerActivity::class.java) },
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
+                    onOpenArchive = { open(NativeAnouarXActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
@@ -66,6 +67,10 @@ class MainActivity : ComponentActivity() {
             Intent(this, NativeAudioActivity::class.java)
                 .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
         )
+    }
+
+    private fun openSavedWorks() {
+        open(NativeNotebookActivity::class.java)
     }
 
     private fun openWritingTools() {
