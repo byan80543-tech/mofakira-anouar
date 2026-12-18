@@ -318,6 +318,7 @@ class NativeNotebookActivity : FragmentActivity() {
         applySavedAppearance(screen)
         renderFilters()
         renderNotes()
+        startSensitiveLock()
         val restoreId = restoreAnouarXDocumentId
         restoreAnouarXDocumentId = null
         if (restoreId != null) {
@@ -326,19 +327,6 @@ class NativeNotebookActivity : FragmentActivity() {
             startSafeEvacuationAfterAuth = false
             rootContent.post { beginSafeEvacuation() }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (authenticated && notebookOpened) {
-            if (sensitiveLock == null) sensitiveLock = NativeSensitiveLock(this) { lockNotebookAndAuthenticate() }
-            sensitiveLock?.start()
-        }
-    }
-
-    override fun onPause() {
-        sensitiveLock?.stop()
-        super.onPause()
     }
 
     override fun onStop() {
@@ -693,6 +681,14 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
+    private fun startSensitiveLock() {
+        if (!authenticated || !notebookOpened) return
+        if (sensitiveLock == null) {
+            sensitiveLock = NativeSensitiveLock(this) { lockNotebookAndAuthenticate() }
+        }
+        sensitiveLock?.start()
+    }
+
     override fun onResume() {
         super.onResume()
         if (authenticationRequiredOnResume) {
@@ -700,10 +696,17 @@ class NativeNotebookActivity : FragmentActivity() {
             authenticateBeforeOpening()
             return
         }
+        startSensitiveLock()
         syncRadioToolbarState()
     }
 
+    override fun onPause() {
+        sensitiveLock?.stop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        sensitiveLock?.stop()
         radioController?.removeListener(radioPlayerListener)
         radioController?.release()
         radioController = null
@@ -3833,8 +3836,6 @@ class NativeNotebookActivity : FragmentActivity() {
     companion object {
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
-        const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
-        const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
         private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
