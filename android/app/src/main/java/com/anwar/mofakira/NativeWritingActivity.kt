@@ -838,6 +838,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             saveAfterCurrent = true
             return
         }
+        saveAfterCurrent = true
         if (!hasPersistableContent()) {
             dirty = false
             finishWritingSpace()
