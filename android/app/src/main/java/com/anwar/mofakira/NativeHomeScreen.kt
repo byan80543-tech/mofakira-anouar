@@ -280,7 +280,6 @@ private fun NativeMemoTopBar(
                             HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
                             HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
                             HomeServiceItem("ساعة العقارب العروضية") { onDismissServices(); onOpenProsodyClock() }
-                            HomeServiceItem("الخزنة المحلية") { onDismissServices(); onOpenNotebook() }
                         }
                     }
                 }
@@ -327,7 +326,7 @@ private fun NativeMemoTopBar(
                 }
                 HomeHeaderAction(
                     glyph = HomeGlyph.LOCK,
-                    label = "الخزنة المحلية",
+                    label = "المفكرة",
                     onClick = onOpenNotebook
                 )
             }
