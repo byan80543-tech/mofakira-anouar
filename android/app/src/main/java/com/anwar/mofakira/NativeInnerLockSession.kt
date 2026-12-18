@@ -36,6 +36,7 @@ internal object NativeInnerLockSession {
 
     fun isUnlocked(): Boolean = sessionUnlocked
     fun isGateInProgress(): Boolean = gateInProgress
+    fun isLockRequestPending(): Boolean = lockRequestPending
 
     fun attachHost(activity: Activity) {
         val host = activity as? NativeInnerLockHost ?: return
