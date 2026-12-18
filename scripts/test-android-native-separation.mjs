@@ -7,6 +7,7 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 const paths = {
   main: "android/app/src/main/java/com/anwar/mofakira/MainActivity.kt",
+  gate: "android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt",
   home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
   archive: "android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt",
   writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
@@ -25,17 +26,20 @@ const paths = {
 };
 const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [key, read(path)]));
 
-// Main experience is composed of native Android screens, not an embedded site.
+// One launcher gate authenticates with the system pattern/PIN, then opens the
+// restored native home. The home itself does not expose a second notebook.
 assert.match(sources.main, /NativeHomeScreen/);
-assert.match(sources.main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
-assert.match(sources.main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(sources.main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
-assert.match(sources.main, /private fun openSavedWorks\(\)/);
-assert.match(sources.main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
-assert.match(sources.main, /NativeNotebookActivity::class\.java/);
-assert.match(sources.main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.doesNotMatch(sources.main, /open\(NativeWritingActivity::class\.java\)/,
-  "the primary writer is reached through the authenticated native gateway");
+assert.match(sources.main, /private fun openPrimaryWriting\\(openTools: Boolean\\)/);
+assert.match(sources.main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
+assert.match(sources.main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/);
+assert.match(sources.main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.doesNotMatch(sources.main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(sources.gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.match(sources.gate, /startActivity/);
+assert.match(sources.archive, /private fun authenticateBeforeOpening\\(\\)/);
+assert.match(sources.archive, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
+assert.match(sources.archive, /unlockToHome/);
+assert.match(sources.archive, /Intent\\(this, MainActivity::class\\.java\\)/);
 assert.match(sources.archive, /private fun authenticateBeforeOpening\(\)/);
 assert.match(sources.archive, /if \(openWritingAfterAuth\)/);
 assert.match(sources.archive, /NativeWritingActivity::class\.java/);
