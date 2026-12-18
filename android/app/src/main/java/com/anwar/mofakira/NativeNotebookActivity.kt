@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.ComponentName
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.speech.RecognizerIntent
@@ -48,16 +47,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
-import com.anwar.mofakira.playback.NativeMediaCatalog
-import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.anwarx.AnouarXLibraryStore
-import com.google.common.util.concurrent.ListenableFuture
-import java.util.concurrent.Executor
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -177,10 +167,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var storageNotice: TextView
     private lateinit var importButton: TextView
     private lateinit var exportButton: TextView
-    private var radioToolbarButton: FrameLayout? = null
-    private var radioController: MediaController? = null
-    private var radioControllerFuture: ListenableFuture<MediaController>? = null
-    private var radioActionPending = false
     private var pendingSpeechEditor: EditText? = null
     private var notebookOpened = false
     private var authenticated = false
@@ -192,13 +178,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private var sensitiveLock: NativeSensitiveLock? = null
     private var externalActivityPending = false
     private var authenticationRequiredOnResume = false
-    private val radioMainExecutor = Executor { command -> runOnUiThread(command) }
-    private val radioPlayerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) = syncRadioToolbarState()
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = syncRadioToolbarState()
-        override fun onPlaybackStateChanged(playbackState: Int) = syncRadioToolbarState()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
@@ -401,11 +380,11 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(7), dp(2), dp(7), dp(2))
             background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
-        brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "مفكرة أنوار", 15f, Color.WHITE, true).apply {
+        brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "أعمالي", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
-        brand.addView(NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Tertiary),
+        brand.addView(NativeNotebookToolbarGlyphView(this, "archive", AnwarAndroidPalette.Tertiary),
             LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
         toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
             marginStart = dp(5)
@@ -415,19 +394,6 @@ class NativeNotebookActivity : FragmentActivity() {
         toolbar.addView(toolbarIconButton("archive", "أرشيف أنوار") {
             showArchiveMenu()
         }, LinearLayout.LayoutParams(dp(34), dp(34)))
-        radioToolbarButton = toolbarIconButton("radio", "تشغيل إذاعة القرآن") {
-            toggleRadioPlayback()
-        }
-        toolbar.addView(radioToolbarButton, LinearLayout.LayoutParams(dp(34), dp(34)))
-        toolbar.addView(toolbarIconButton("theme", "تبديل الوضع الليلي والنهاري") {
-            toggleNotebookTheme(shell)
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
-
-        lateinit var servicesButton: FrameLayout
-        servicesButton = toolbarIconButton("tools", "الخدمات والأدوات") {
-            showServicesMenu(servicesButton)
-        }
-        toolbar.addView(servicesButton, LinearLayout.LayoutParams(dp(34), dp(34)))
         shell.addView(toolbar)
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
@@ -538,149 +504,6 @@ class NativeNotebookActivity : FragmentActivity() {
             setOnClickListener { onClick() }
         }
 
-    private fun showServicesMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        menu.menu.add("مركز أدوات أنوار").setOnMenuItemClickListener {
-            startActivity(
-                Intent(this, NativeWritingActivity::class.java)
-                    .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
-            )
-            true
-        }
-        menu.menu.add("القرآن الكريم").setOnMenuItemClickListener {
-            openNativeAudio(NativeAudioActivity.MODE_QURAN)
-            true
-        }
-        menu.menu.add("الدروس والمحاضرات").setOnMenuItemClickListener {
-            openNativeAudio(NativeAudioActivity.MODE_LESSONS)
-            true
-        }
-        menu.menu.add("مواقيت الصلاة والأذان").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativePrayerActivity::class.java))
-            true
-        }
-        menu.menu.add("أذكار التحصين").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativeAdhkarActivity::class.java))
-            true
-        }
-        menu.menu.add("السبحة").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativeTasbihActivity::class.java))
-            true
-        }
-        menu.menu.add("مكتبة أنوار الأصلية").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativeLibraryActivity::class.java))
-            true
-        }
-        menu.menu.add("مكتبة الأعمال AnouarX").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativeAnouarXActivity::class.java))
-            true
-        }
-        menu.menu.add("ساعة العقارب العروضية").setOnMenuItemClickListener {
-            startActivity(Intent(this, NativeProsodyClockActivity::class.java))
-            true
-        }
-        menu.show()
-    }
-
-    private fun openNativeAudio(mode: String) {
-        startActivity(
-            Intent(this, NativeAudioActivity::class.java)
-                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
-        )
-    }
-
-    private fun toggleRadioPlayback() {
-        if (radioActionPending) return
-        radioActionPending = true
-        val current = radioController
-        if (current != null) {
-            performRadioToggle(current)
-            return
-        }
-
-        val token = SessionToken(this, ComponentName(this, NativeMediaService::class.java))
-        val future = MediaController.Builder(this, token).buildAsync()
-        radioControllerFuture = future
-        future.addListener({
-            try {
-                val connected = future.get()
-                radioControllerFuture = null
-                if (isFinishing || isDestroyed) {
-                    connected.release()
-                    radioActionPending = false
-                    return@addListener
-                }
-                radioController = connected
-                connected.addListener(radioPlayerListener)
-                performRadioToggle(connected)
-            } catch (error: Exception) {
-                radioControllerFuture = null
-                radioActionPending = false
-                Toast.makeText(this, "تعذّر الاتصال بمشغل إذاعة أنوار.", Toast.LENGTH_LONG).show()
-                syncRadioToolbarState()
-            }
-        }, radioMainExecutor)
-    }
-
-    private fun performRadioToggle(controller: MediaController) {
-        val currentItem = controller.currentMediaItem
-        val isRadio = currentItem?.mediaId?.startsWith("radio:") == true
-        if (isRadio) {
-            if (controller.isPlaying) {
-                controller.pause()
-                Toast.makeText(this, "تم إيقاف الإذاعة مؤقتًا.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (controller.playbackState == Player.STATE_IDLE ||
-                    controller.playbackState == Player.STATE_ENDED) {
-                    controller.prepare()
-                }
-                controller.play()
-                Toast.makeText(this, "جارٍ استئناف إذاعة أنوار.", Toast.LENGTH_SHORT).show()
-            }
-            radioActionPending = false
-            syncRadioToolbarState()
-            return
-        }
-
-        val station = NativeMediaCatalog.quickRadioStation()
-        val item = MediaItem.Builder()
-            .setMediaId("radio:" + station.url)
-            .setUri(station.url)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(station.name)
-                    .setArtist("إذاعات مفكرة أنوار")
-                    .setAlbumTitle("بث مباشر")
-                    .build()
-            )
-            .build()
-        controller.setMediaItem(item)
-        controller.prepare()
-        controller.play()
-        radioActionPending = false
-        syncRadioToolbarState()
-        Toast.makeText(this, "بدأ تشغيل إذاعة القرآن.", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun syncRadioToolbarState() {
-        val active = radioController?.let { controller ->
-            controller.isPlaying && controller.currentMediaItem?.mediaId?.startsWith("radio:") == true
-        } == true
-        radioToolbarButton?.apply {
-            isActivated = active
-            contentDescription = if (active) "إيقاف إذاعة القرآن مؤقتًا" else "تشغيل إذاعة القرآن"
-            alpha = if (active) 1f else 0.9f
-            background = rounded(
-                intArrayOf(
-                    if (active) AnwarAndroidPalette.Secondary else AnwarAndroidPalette.Primary,
-                    if (active) Color.rgb(13, 83, 70) else AnwarAndroidPalette.Primary
-                ),
-                18,
-                Color.rgb(108, 143, 148)
-            )
-        }
-    }
-
     private fun startSensitiveLock() {
         if (!authenticated || !notebookOpened) return
         if (sensitiveLock == null) {
@@ -697,7 +520,6 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
         startSensitiveLock()
-        syncRadioToolbarState()
     }
 
     override fun onPause() {
@@ -707,11 +529,6 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onDestroy() {
         sensitiveLock?.stop()
-        radioController?.removeListener(radioPlayerListener)
-        radioController?.release()
-        radioController = null
-        radioControllerFuture?.cancel(false)
-        radioControllerFuture = null
         pendingSpeechEditor = null
         super.onDestroy()
     }
@@ -726,7 +543,7 @@ class NativeNotebookActivity : FragmentActivity() {
             "الإخلاء الآمن إلى AnouarX"
         )
         AlertDialog.Builder(this)
-            .setTitle("أرشيف أنوار")
+            .setTitle("إدارة الأعمال والنسخ")
             .setItems(choices) { _, which ->
                 when (which) {
                     0 -> startActivity(Intent(this, NativeAnouarXActivity::class.java))
@@ -1662,7 +1479,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun applySavedAppearance(shell: View) {
-        val dark = preferences.getBoolean("night_mode", false)
+        val dark = preferences.getBoolean(AnwarUiPreferences.NIGHT_MODE, false)
         val background = if (dark) AnwarAndroidPalette.DarkBackground else AnwarAndroidPalette.Background
         shell.setBackgroundColor(background)
         rootContent.setBackgroundColor(background)
@@ -1670,13 +1487,6 @@ class NativeNotebookActivity : FragmentActivity() {
         window.navigationBarColor = background
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-    }
-
-    private fun toggleNotebookTheme(shell: View) {
-        val dark = !preferences.getBoolean("night_mode", false)
-        preferences.edit().putBoolean("night_mode", dark).apply()
-        applySavedAppearance(shell)
-        Toast.makeText(this, if (dark) "الوضع الليلي" else "الوضع النهاري", Toast.LENGTH_SHORT).show()
     }
 
     private fun writingStreakDays(): Int {
@@ -3848,7 +3658,7 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
-        private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
+        private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
         private const val KEY_ALIAS = "anwar_mofakira_notebook_aes_gcm_v2"
