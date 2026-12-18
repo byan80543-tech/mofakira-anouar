@@ -26,6 +26,7 @@ class NativePrivateVaultActivity : Activity() {
     private var unlocked = false
     private var reauthenticateOnResume = false
     private var prompting = false
+    private var activityInForeground = false
     private var pendingMoveWorkId: String? = null
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -176,8 +177,9 @@ class NativePrivateVaultActivity : Activity() {
                 if (movingId != null) NativePrivateVaultStore.moveWorkToVault(this, movingId, opened)
                 val cards = NativePrivateVaultStore.listWorks(this, opened)
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) {
+                    if (isFinishing || isDestroyed || !activityInForeground) {
                         opened?.close()
+                        if (!isFinishing && !isDestroyed) reauthenticateOnResume = true
                         return@runOnUiThread
                     }
                     session = opened
@@ -194,6 +196,10 @@ class NativePrivateVaultActivity : Activity() {
                 opened?.close()
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (!activityInForeground) {
+                        reauthenticateOnResume = true
+                        return@runOnUiThread
+                    }
                     setBusy(false)
                     status.text = error.message ?: "تعذّر فتح الخزنة."
                     showAccessPrompt(error.message ?: "تعذّر التحقق من عبارة المرور.")
@@ -322,7 +328,13 @@ class NativePrivateVaultActivity : Activity() {
         finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        activityInForeground = true
+    }
+
     override fun onStop() {
+        activityInForeground = false
         super.onStop()
         if (unlocked && !isChangingConfigurations && !isFinishing) {
             session?.close()
