@@ -75,14 +75,10 @@ class NativeInnerLockActivity : FragmentActivity() {
                     result: androidx.biometric.BiometricPrompt.AuthenticationResult
                 ) {
                     super.onAuthenticationSucceeded(result)
-                    if (result.authenticationType ==
-                        androidx.biometric.BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL
-                    ) {
-                        completeAndOpen()
-                    } else {
-                        // Fail closed if an OEM reports a different authenticator type.
-                        showAuthenticationFailure("لم يؤكد Android استخدام قفل الجهاز.")
-                    }
+                    // DEVICE_CREDENTIAL is the only allowed authenticator in PromptInfo.
+                    // Android retains ownership of the secret and reports success only
+                    // after the current device credential has been verified.
+                    completeAndOpen()
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
