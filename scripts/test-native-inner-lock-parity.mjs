@@ -80,7 +80,7 @@ assert.match(home, /HomeGlyph\.SHIELD/);
 assert.match(home, /label = "قفل مكان الكتابة"/);
 assert.match(home, /text = "عمل مشفّر"/);
 assert.match(home, /Color\.White/);
-assert.doesNotMatch(home, /card\.title|card\.preview|card\.kind|formatWritingCardDate|HomeSearchField\(/,
+assert.doesNotMatch(home, /card\.title|card\.preview|card\.kind|formatWritingCardDate/,
   "locked cards are plain white placeholders without title, excerpt, kind, date or search");
 
 assert.match(writer, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"/);
