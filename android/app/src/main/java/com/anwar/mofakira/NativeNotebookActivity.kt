@@ -753,6 +753,16 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
         askPassphrase("حماية أرشيف الإخلاء في AnouarX", confirm = true) { password ->
+            if (password.codePointCount(0, password.length) !in 12..128 ||
+                password.toByteArray(StandardCharsets.UTF_8).size > 512
+            ) {
+                Toast.makeText(
+                    this,
+                    "استخدم عبارة مرور من 12 إلى 128 محرفاً، وبحد أقصى 512 بايت، حتى يفتح AnouarX الأرشيف لاحقاً.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@askPassphrase
+            }
             val notebookSnapshot = String(encodeNotes(), StandardCharsets.UTF_8)
             val writingSnapshot = try {
                 NativeWritingStore.exportSnapshot(this)
