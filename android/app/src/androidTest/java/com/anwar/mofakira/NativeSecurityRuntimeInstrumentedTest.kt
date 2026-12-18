@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.SecretKey
@@ -159,6 +160,48 @@ class NativeSecurityRuntimeInstrumentedTest {
                 NativeWritingLibraryStore.loadWork(context, secondId).text
             )
         } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+
+    @Test
+    fun concurrentWritingSavesCannotOverwriteAnotherCard() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val firstId = UUID.randomUUID().toString()
+        val secondId = UUID.randomUUID().toString()
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+
+        try {
+            val first = executor.submit<NativeWritingDraft> {
+                ready.countDown()
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                NativeWritingLibraryStore.saveWork(
+                    context, firstId, "عمل متزامن أول", "محتوى العمل الأول."
+                )
+            }
+            val second = executor.submit<NativeWritingDraft> {
+                ready.countDown()
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                NativeWritingLibraryStore.saveWork(
+                    context, secondId, "عمل متزامن ثانٍ", "محتوى العمل الثاني."
+                )
+            }
+            assertTrue("Both save operations must be ready before release.", ready.await(5, TimeUnit.SECONDS))
+            start.countDown()
+            first.get(15, TimeUnit.SECONDS)
+            second.get(15, TimeUnit.SECONDS)
+
+            val cards = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(2, cards.size)
+            assertTrue(cards.any { it.id == firstId })
+            assertTrue(cards.any { it.id == secondId })
+        } finally {
+            start.countDown()
+            executor.shutdownNow()
             preferences.edit().remove(WRITING_NAMESPACE).commit()
         }
     }

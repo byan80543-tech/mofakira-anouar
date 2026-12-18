@@ -26,18 +26,21 @@ internal object NativeWritingLibraryStore {
     private const val LEGACY_CARD_ID = "legacy-writing-draft"
     private val ID_PATTERN = Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
 
-    fun listWorks(context: Context): List<NativeWritingCard> =
+    @Synchronized
+fun listWorks(context: Context): List<NativeWritingCard> =
         readEntries(context).mapNotNull { (id, snapshot) -> cardFrom(id, snapshot) }
             .sortedByDescending { it.updatedAt }
 
-    fun loadWork(context: Context, id: String): NativeWritingDraft {
+    @Synchronized
+fun loadWork(context: Context, id: String): NativeWritingDraft {
         requireValidId(id)
         val snapshot = readEntries(context)[id]
             ?: return NativeWritingDraft("عمل جديد", "", 0L)
         return NativeWritingStore.parseSnapshot(snapshot)
     }
 
-    fun saveWork(
+    @Synchronized
+fun saveWork(
         context: Context,
         id: String,
         title: String,
@@ -79,7 +82,8 @@ internal object NativeWritingLibraryStore {
     }
 
     /** Restores one work only; other cards remain unchanged. */
-    fun restoreWork(context: Context, id: String, original: NativeWritingDraft) {
+    @Synchronized
+fun restoreWork(context: Context, id: String, original: NativeWritingDraft) {
         requireValidId(id)
         val entries = readEntries(context)
         if (original.updatedAt <= 0L) {
