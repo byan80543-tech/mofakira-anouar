@@ -55,6 +55,13 @@ assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeGlyphIcon/);
 assert.match(home, /HomeGlyph\.TOOLS/);
+assert.match(home, /RoundedCornerShape\(14\.dp\)/,
+  'the memo name and native pen are integrated in one compact Android identity chip');
+assert.match(home, /size\(width = 32\.dp, height = 32\.dp\)/,
+  'top gateways are compact circular Android controls');
+assert.match(home, /label = "الخزنة المحلية"/);
+assert.match(home, /Spacer\(Modifier\.height\(2\.dp\)\)/,
+  'the search field is raised under the native toolbar');
 assert.match(home, /BorderStroke\(1\.dp, Color\.White\.copy/);
 assert.doesNotMatch(home, /HomeGlyph\.FLOWER|اكتب اليوم لتبدأ سلسلتك/);
 assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
