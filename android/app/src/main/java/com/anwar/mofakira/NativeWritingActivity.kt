@@ -2756,6 +2756,9 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onUserInteraction() {
         super.onUserInteraction()
+        if (innerLockAfterSave && NativeInnerLockSession.isLockRequestPending()) {
+            innerLockAfterSave = false
+        }
         NativeInnerLockSession.recordUserActivity(this)
     }
 
