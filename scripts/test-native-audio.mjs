@@ -125,16 +125,18 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
   assert.ok(catalog.includes('"' + id + '"'), 'native audio catalog preserves lesson series ' + id);
 }
 
-assert.match(notebook, /radioToolbarButton = toolbarIconButton/);
-assert.match(notebook, /private fun toggleRadioPlayback/);
-assert.match(notebook, /NativeMediaCatalog\.quickRadioStation\(\)/);
+assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
+  "the saved-works screen does not duplicate the main radio gateway");
+assert.match(nativeHome, /HomeHeaderAction\(HomeGlyph\.RADIO/);
+assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
 assert.match(catalog, /quickRadioStation\(\)[\s\S]*?https:\/\/asmaki\.ma:8000\/radio\.mp3/);
-assert.match(notebook, /controller\.setMediaItem\(item\)/);
-assert.match(notebook, /controller\.pause\(\)/);
-const radioToolbar = notebook.slice(notebook.indexOf('radioToolbarButton ='), notebook.indexOf('shell.addView(toolbar)'));
-assert.doesNotMatch(radioToolbar, /startActivity|NativeAudioActivity/,
-  'the home radio button starts and pauses the shared player directly instead of opening the audio library');
+assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
+assert.match(radioLauncher, /player\.prepare\(\)/);
+assert.match(radioLauncher, /player\.play\(\)/);
+assert.match(radioLauncher, /finish\(\)/,
+  "the main radio shortcut starts native playback directly without opening a separate screen");
 
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /NativeAudioActivity::class\.java/);
