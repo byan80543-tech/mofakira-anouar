@@ -90,6 +90,8 @@ jobs:
         run: node scripts/test-native-tasbih.mjs
       - name: Validate native notebook editor, encryption and recovery
         run: node scripts/test-native-notebook.mjs
+      - name: Validate Android physical hardening and safe AnouarX evacuation
+        run: node scripts/test-android-physical-security.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
       - name: Validate native Compose launcher and production navigation

@@ -48,6 +48,21 @@ internal object NativeWritingStore {
     fun load(context: Context): NativeWritingDraft {
         val stored = AnwarEncryptedStore.read(context, NAMESPACE)
             ?: return NativeWritingDraft("عمل جديد", "", 0L)
+        return parseSnapshot(stored)
+    }
+
+    /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
+    fun exportSnapshot(context: Context): String? {
+        val stored = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        parseSnapshot(stored)
+        return stored
+    }
+
+    /** Validates a portable draft snapshot without changing the current draft. */
+    fun parseSnapshot(stored: String): NativeWritingDraft {
+        require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
+            "حجم مسودة الكتابة يتجاوز الحد الآمن."
+        }
         val document = JSONObject(stored)
         require(document.optString("format") == FORMAT &&
             document.optInt("version", -1) == VERSION
@@ -77,6 +92,38 @@ internal object NativeWritingStore {
             workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة؛ احتفظنا بالمسودة كما هي." }
         return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType, tables)
+    }
+
+    /** Replaces the current draft only after validating and verifying the imported snapshot. */
+    fun restoreSnapshot(context: Context, snapshot: String) {
+        parseSnapshot(snapshot)
+        val previous = AnwarEncryptedStore.read(context, NAMESPACE)
+        try {
+            AnwarEncryptedStore.write(context, NAMESPACE, snapshot)
+            check(AnwarEncryptedStore.read(context, NAMESPACE) == snapshot) {
+                "لم تتطابق مراجعة مسودة الكتابة المستعادة."
+            }
+        } catch (error: Exception) {
+            runCatching {
+                if (previous == null) AnwarEncryptedStore.remove(context, NAMESPACE)
+                else AnwarEncryptedStore.write(context, NAMESPACE, previous)
+            }
+            throw error
+        }
+    }
+
+    /** Removes only the exact snapshot that was verified in the AnouarX archive. */
+    fun removeSnapshot(context: Context, expectedSnapshot: String?) {
+        if (expectedSnapshot == null) return
+        val current = AnwarEncryptedStore.read(context, NAMESPACE)
+            ?: throw IllegalStateException("لم نعثر على مسودة الكتابة الأصلية قبل إخلائها.")
+        require(current == expectedSnapshot) {
+            "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
+        }
+        AnwarEncryptedStore.remove(context, NAMESPACE)
+        check(AnwarEncryptedStore.read(context, NAMESPACE) == null) {
+            "لم يكتمل تنظيف مسودة الكتابة المحلية."
+        }
     }
 
     fun save(

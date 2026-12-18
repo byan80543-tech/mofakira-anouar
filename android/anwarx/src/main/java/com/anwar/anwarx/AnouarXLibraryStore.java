@@ -1,8 +1,10 @@
 package com.anwar.anwarx;
 
 import android.content.Context;
+import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
+import android.security.keystore.StrongBoxUnavailableException;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -415,16 +417,24 @@ public final class AnouarXLibraryStore {
         }
 
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
-        KeyGenParameterSpec specification = new KeyGenParameterSpec.Builder(
+        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
         )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
-                .setRandomizedEncryptionRequired(true)
-                .build();
-        generator.init(specification);
+                .setRandomizedEncryptionRequired(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true);
+                generator.init(builder.build());
+                return generator.generateKey();
+            } catch (StrongBoxUnavailableException unavailable) {
+                builder.setIsStrongBoxBacked(false);
+            }
+        }
+        generator.init(builder.build());
         return generator.generateKey();
     }
 

@@ -60,6 +60,7 @@ class NativePdfLibraryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")

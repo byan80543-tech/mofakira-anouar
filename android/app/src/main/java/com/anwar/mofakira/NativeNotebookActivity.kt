@@ -697,6 +697,594 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
+
+    /**
+     * Safe evacuation is deliberately manual. The old notebook and the current
+     * encrypted writing draft are packaged together, stored in AnouarX, read
+     * back, decrypted and compared before the user is offered local cleanup.
+     */
+    private fun beginSafeEvacuation() {
+        if (!authenticated || !notebookOpened || !storageAvailable) {
+            Toast.makeText(this, "توقف الإخلاء لأن سجل المفكرة لم يُقرأ ويتحقق منه بالكامل.", Toast.LENGTH_LONG).show()
+            return
+        }
+        askPassphrase("حماية أرشيف الإخلاء في AnouarX", confirm = true) { password ->
+            val notebookSnapshot = String(encodeNotes(), StandardCharsets.UTF_8)
+            val writingSnapshot = try {
+                NativeWritingStore.exportSnapshot(this)
+            } catch (error: Exception) {
+                Toast.makeText(this, error.message ?: "تعذّر قراءة مسودة المحرر؛ لم نبدأ الإخلاء.", Toast.LENGTH_LONG).show()
+                return@askPassphrase
+            }
+            val noteModels = notes.toList()
+            Toast.makeText(this, "يجري إنشاء الأرشيف المشفر والتحقق من جميع الأعمال…", Toast.LENGTH_SHORT).show()
+            Thread {
+                var archiveBytes: ByteArray? = null
+                var storedBytes: ByteArray? = null
+                val outcome = runCatching {
+                    archiveBytes = buildSafeAnouarXDocument(
+                        password, notebookSnapshot, writingSnapshot, noteModels
+                    )
+                    val store = AnouarXLibraryStore.getInstance(applicationContext)
+                    val imported = store.importDocument(
+                        archiveBytes!!,
+                        "أرشيف-مفكرة-أنوار-الآمن.anouarx"
+                    )
+                    val id = imported.optString("id")
+                    require(id.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))) {
+                        "لم يُرجع فهرس AnouarX معرّفاً صالحاً للأرشيف."
+                    }
+                    storedBytes = store.readDocument(id, false)
+                    require(storedBytes!!.contentEquals(archiveBytes!!)) {
+                        "لم تتطابق الوثيقة التي أُعيدت قراءتها من مكتبة AnouarX مع النسخة المنشأة."
+                    }
+                    val storedWrapper = JSONObject(String(storedBytes!!, StandardCharsets.UTF_8))
+                    val verified = decryptSafeAnouarXArchive(password, storedWrapper)
+                    require(verified.notebookSnapshot == notebookSnapshot &&
+                        verified.writingDraftSnapshot == writingSnapshot &&
+                        verified.notes.size == noteModels.size
+                    ) {
+                        "لم تتطابق مراجعة محتوى الأرشيف مع الأعمال الأصلية."
+                    }
+                    id to verified
+                }
+                archiveBytes?.fill(0)
+                storedBytes?.fill(0)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    outcome.onSuccess { (id, verified) ->
+                        val message = buildString {
+                            append("اكتمل حفظ أرشيف مشفّر في مكتبة AnouarX، ثم أُعيد فتحه وفك تشفيره ومقارنة محتواه بالأصل.\n\n")
+                            append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
+                            append("مسودة المحرر: ")
+                            append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
+                            append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
+                            append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("الأرشيف جاهز وتم التحقق منه")
+                            .setMessage(message)
+                            .setNegativeButton("الاحتفاظ بالأصل") { _, _ ->
+                                Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وأُضيفت نسخة AnouarX احتياطية.", Toast.LENGTH_LONG).show()
+                            }
+                            .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
+                                completeSafeEvacuation(
+                                    id,
+                                    verified.notebookSnapshot,
+                                    verified.writingDraftSnapshot
+                                )
+                            }
+                            .setOnCancelListener {
+                                Toast.makeText(this, "لم تُحذف أي بيانات محلية.", Toast.LENGTH_SHORT).show()
+                            }
+                            .show()
+                    }.onFailure { error ->
+                        Toast.makeText(
+                            this,
+                            (error.message ?: "تعذّر إنشاء أرشيف AnouarX والتحقق منه.") +
+                                " بقيت الخزنة والمسودة المحليتان دون تغيير.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }.start()
+        }
+    }
+
+    private fun buildSafeAnouarXDocument(
+        password: String,
+        notebookSnapshot: String,
+        writingDraftSnapshot: String?,
+        noteModels: List<Note>
+    ): ByteArray {
+        val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
+        val writingBytes = writingDraftSnapshot?.toByteArray(StandardCharsets.UTF_8)
+        try {
+            require(notebookBytes.size <= MAX_PLAINTEXT_BYTES) {
+                "حجم سجل المفكرة يتجاوز الحد الآمن للأرشفة."
+            }
+            if (writingBytes != null) {
+                require(writingBytes.size <= MAX_WRITING_DRAFT_ARCHIVE_BYTES) {
+                    "حجم مسودة المحرر يتجاوز الحد الآمن للأرشفة."
+                }
+                NativeWritingStore.parseSnapshot(writingDraftSnapshot!!)
+            }
+            val hasWritingWork = writingDraftHasWork(writingDraftSnapshot)
+            val totalWorks = noteModels.size + if (hasWritingWork) 1 else 0
+            val archiveData = JSONObject()
+                .put("format", NATIVE_NOTEBOOK_ARCHIVE_FORMAT)
+                .put("version", NATIVE_NOTEBOOK_ARCHIVE_VERSION)
+                .put("notebookSnapshot", notebookSnapshot)
+                .put("notebookSha256", sha256Hex(notebookBytes))
+                .put("writingDraftSnapshot", writingDraftSnapshot ?: JSONObject.NULL)
+                .put("writingDraftSha256", writingBytes?.let { sha256Hex(it) } ?: JSONObject.NULL)
+                .put("notebookWorkCount", noteModels.size)
+                .put("writingDraftWorkCount", if (hasWritingWork) 1 else 0)
+                .put("totalWorkCount", totalWorks)
+
+            val summary = buildString {
+                append("أرشيف آمن لمفكرة أنوار.\n")
+                append("عدد سجلات المفكرة: ").append(noteModels.size).append("\n")
+                append("مسودة المحرر: ").append(if (hasWritingWork) "مرفقة" else "غير موجودة").append("\n")
+                noteModels.forEachIndexed { index, note ->
+                    if (length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
+                        append("\n").append(index + 1).append(". ")
+                            .append(note.title.ifBlank { "عمل بلا عنوان" })
+                            .append(" — ").append(note.text.take(110).replace('\n', ' '))
+                    }
+                }
+                if (writingDraftSnapshot != null && length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
+                    val draft = JSONObject(writingDraftSnapshot)
+                    append("\n\nمسودة المحرر: ")
+                        .append(draft.optString("title", "عمل جديد"))
+                        .append(" — ")
+                        .append(draft.optString("text").take(110).replace('\n', ' '))
+                }
+            }.take(MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS)
+                .ifBlank { "أرشيف آمن لمفكرة أنوار." }
+
+            val createdAt = archiveTimestamp()
+            val payload = JSONObject()
+                .put("format", "anouarx-document-content")
+                .put("version", 1)
+                .put("title", "أرشيف مفكرة أنوار الآمن")
+                .put("text", summary)
+                .put("createdAt", createdAt)
+                .put("nativeNotebookArchive", archiveData)
+            val plaintext = payload.toString().toByteArray(StandardCharsets.UTF_8)
+            try {
+                require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
+                    "تجاوز الأرشيف الحد الآمن لحجم وثيقة AnouarX؛ لم تُحذف أي بيانات."
+                }
+                val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+                val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(
+                    Cipher.ENCRYPT_MODE,
+                    derivePortableKey(password, salt),
+                    GCMParameterSpec(128, iv)
+                )
+                cipher.updateAAD(portableAad(PORTABLE_FORMAT, saltText))
+                val ciphertext = cipher.doFinal(plaintext)
+                try {
+                    val envelope = JSONObject()
+                        .put("format", PORTABLE_FORMAT)
+                        .put("version", PORTABLE_VERSION)
+                        .put("kdf", PORTABLE_KDF)
+                        .put("iterations", PORTABLE_ITERATIONS)
+                        .put("cipher", PORTABLE_CIPHER)
+                        .put("salt", saltText)
+                        .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                        .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+                    val wrapper = JSONObject()
+                        .put("format", "anouarx-document")
+                        .put("version", 1)
+                        .put("id", UUID.randomUUID().toString())
+                        .put("title", "أرشيف مفكرة أنوار الآمن")
+                        .put("kind", "document")
+                        .put("createdAt", createdAt)
+                        .put("updatedAt", createdAt)
+                        .put("envelope", envelope)
+                    val documentBytes = wrapper.toString().toByteArray(StandardCharsets.UTF_8)
+                    require(documentBytes.size <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
+                        "حجم الأرشيف المشفر أكبر من الحد المعتمد في مكتبة AnouarX."
+                    }
+                    return documentBytes
+                } finally {
+                    ciphertext.fill(0)
+                    salt.fill(0)
+                    iv.fill(0)
+                }
+            } finally {
+                plaintext.fill(0)
+            }
+        } finally {
+            notebookBytes.fill(0)
+            writingBytes?.fill(0)
+        }
+    }
+
+    private fun decryptSafeAnouarXArchive(
+        password: String,
+        wrapper: JSONObject
+    ): VerifiedNativeArchive {
+        require(wrapper.optString("format") == "anouarx-document" &&
+            wrapper.optInt("version", -1) == 1 &&
+            wrapper.optString("id").matches(Regex("[a-fA-F0-9-]{16,64}")) &&
+            wrapper.optString("title").isNotBlank()
+        ) { "صيغة وثيقة أرشيف AnouarX غير صالحة." }
+        val envelope = wrapper.optJSONObject("envelope")
+            ?: throw IllegalArgumentException("غلاف تشفير أرشيف AnouarX مفقود.")
+        require(envelope.optString("format") == PORTABLE_FORMAT &&
+            envelope.optInt("version", -1) == PORTABLE_VERSION &&
+            envelope.optString("kdf") == PORTABLE_KDF &&
+            envelope.optString("cipher") == PORTABLE_CIPHER &&
+            envelope.optInt("iterations", -1) == PORTABLE_ITERATIONS
+        ) { "إعدادات تشفير أرشيف AnouarX غير مدعومة." }
+        val saltText = envelope.optString("salt")
+        val salt = Base64.decode(saltText, Base64.DEFAULT)
+        val iv = Base64.decode(envelope.optString("iv"), Base64.DEFAULT)
+        val ciphertext = Base64.decode(envelope.optString("ciphertext"), Base64.DEFAULT)
+        require(salt.size == 16 && iv.size == 12 &&
+            ciphertext.size in 16..(MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16)
+        ) { "بنية أرشيف AnouarX غير مكتملة أو تجاوزت الحد الآمن." }
+        val plaintext = try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                derivePortableKey(password, salt),
+                GCMParameterSpec(128, iv)
+            )
+            cipher.updateAAD(portableAad(PORTABLE_FORMAT, saltText))
+            cipher.doFinal(ciphertext)
+        } finally {
+            salt.fill(0)
+            iv.fill(0)
+            ciphertext.fill(0)
+        }
+        try {
+            require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
+                "محتوى أرشيف AnouarX يتجاوز الحد الآمن."
+            }
+            val payload = JSONObject(String(plaintext, StandardCharsets.UTF_8))
+            require(payload.optString("format") == "anouarx-document-content" &&
+                payload.optInt("version", -1) == 1
+            ) { "محتوى وثيقة AnouarX غير مدعوم." }
+            val archive = payload.optJSONObject("nativeNotebookArchive")
+                ?: throw IllegalArgumentException("لا تحتوي الوثيقة على أرشيف مفكرة أنوار الأصلي.")
+            require(archive.optString("format") == NATIVE_NOTEBOOK_ARCHIVE_FORMAT &&
+                archive.optInt("version", -1) == NATIVE_NOTEBOOK_ARCHIVE_VERSION
+            ) { "إصدار أرشيف المفكرة غير مدعوم." }
+
+            val notebookSnapshot = archive.getString("notebookSnapshot")
+            val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
+            val parsedNotes = try {
+                require(notebookBytes.size <= MAX_PLAINTEXT_BYTES &&
+                    sha256Hex(notebookBytes) == archive.optString("notebookSha256")
+                ) { "لم تتطابق بصمة سجل المفكرة داخل الأرشيف." }
+                parseNotes(notebookBytes)
+            } finally {
+                notebookBytes.fill(0)
+            }
+            require(parsedNotes.size == archive.optInt("notebookWorkCount", -1)) {
+                "عدد سجلات المفكرة لا يطابق بيانات الأرشيف."
+            }
+
+            val rawDraft = archive.opt("writingDraftSnapshot")
+            val writingDraftSnapshot = if (rawDraft == null || rawDraft === JSONObject.NULL) null
+                else rawDraft as? String ?: throw IllegalArgumentException("صيغة مسودة المحرر داخل الأرشيف غير صالحة.")
+            if (writingDraftSnapshot != null) {
+                val draftBytes = writingDraftSnapshot.toByteArray(StandardCharsets.UTF_8)
+                try {
+                    require(draftBytes.size <= MAX_WRITING_DRAFT_ARCHIVE_BYTES &&
+                        sha256Hex(draftBytes) == archive.optString("writingDraftSha256")
+                    ) { "لم تتطابق بصمة مسودة المحرر داخل الأرشيف." }
+                    NativeWritingStore.parseSnapshot(writingDraftSnapshot)
+                } finally {
+                    draftBytes.fill(0)
+                }
+            }
+            val writingCount = if (writingDraftHasWork(writingDraftSnapshot)) 1 else 0
+            require(archive.optInt("writingDraftWorkCount", -1) == writingCount) {
+                "عدد أعمال المحرر لا يطابق محتوى الأرشيف."
+            }
+            val totalCount = parsedNotes.size + writingCount
+            require(archive.optInt("totalWorkCount", -1) == totalCount) {
+                "إجمالي الأعمال داخل الأرشيف غير متطابق."
+            }
+            return VerifiedNativeArchive(parsedNotes, notebookSnapshot, writingDraftSnapshot, totalCount)
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
+    private fun writingDraftHasWork(snapshot: String?): Boolean {
+        if (snapshot.isNullOrBlank()) return false
+        val draft = NativeWritingStore.parseSnapshot(snapshot)
+        return draft.text.isNotBlank() || draft.tables.isNotEmpty()
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+
+    private fun archiveTimestamp(): String =
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date())
+
+    private fun completeSafeEvacuation(
+        archiveId: String,
+        expectedNotebookSnapshot: String,
+        expectedWritingDraftSnapshot: String?
+    ) {
+        if (!authenticated || !notebookOpened || !storageAvailable) return
+        val currentNotebookSnapshot = String(encodeNotes(), StandardCharsets.UTF_8)
+        val currentWritingSnapshot = try {
+            NativeWritingStore.exportSnapshot(this)
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "تعذّر مراجعة مسودة المحرر قبل الإخلاء.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (currentNotebookSnapshot != expectedNotebookSnapshot ||
+            currentWritingSnapshot != expectedWritingDraftSnapshot
+        ) {
+            Toast.makeText(
+                this,
+                "تغيّرت الأعمال بعد إعداد الأرشيف؛ أوقفنا الإخلاء وأبقينا جميع النسخ المحلية.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        var writingDraftRemoved = false
+        try {
+            NativeWritingStore.removeSnapshot(this, expectedWritingDraftSnapshot)
+            writingDraftRemoved = expectedWritingDraftSnapshot != null
+            clearNotebookLocalRecords()
+        } catch (error: Exception) {
+            if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
+                runCatching { NativeWritingStore.restoreSnapshot(this, expectedWritingDraftSnapshot) }
+            }
+            Toast.makeText(
+                this,
+                (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
+                    " بقي أرشيف AnouarX سليماً، وحاولنا الإبقاء على المصدر المحلي.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val keysRemoved = deleteNotebookKeystoreKeys()
+        notes.clear()
+        pendingExportJson = null
+        pendingImportJson = null
+        authenticated = false
+        notebookOpened = false
+        storageAvailable = false
+        val message = if (keysRemoved) {
+            "اكتمل الإخلاء الآمن: تحققنا من جميع الأعمال في AnouarX وأزلنا نسخها المحلية ومفاتيح سجل المفكرة."
+        } else {
+            "نُقلت الأعمال وتحققنا منها في AnouarX، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        startActivity(Intent(this, NativeAnouarXActivity::class.java).apply {
+            putExtra(NativeAnouarXActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, archiveId)
+        })
+        finish()
+    }
+
+    private fun clearNotebookLocalRecords() {
+        val keys = listOf(
+            PRIMARY_KEY,
+            BACKUP_KEY,
+            MIGRATION_OLD_PRIMARY_KEY,
+            MIGRATION_OLD_BACKUP_KEY
+        )
+        val previous = keys.associateWith { preferences.getString(it, null) }
+        val editor = preferences.edit()
+        keys.forEach { editor.remove(it) }
+        val committed = editor.commit()
+        val anythingRemains = keys.any { preferences.contains(it) }
+        if (!committed || anythingRemains) {
+            val rollback = preferences.edit()
+            previous.forEach { (key, value) ->
+                if (value == null) rollback.remove(key) else rollback.putString(key, value)
+            }
+            rollback.commit()
+            throw IllegalStateException("لم يكتمل تنظيف سجل المفكرة المشفر؛ لم نحذف مفاتيحه.")
+        }
+    }
+
+    private fun deleteNotebookKeystoreKeys(): Boolean = runCatching {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).forEach { alias ->
+            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+        }
+        listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).none { keyStore.containsAlias(it) }
+    }.getOrDefault(false)
+
+    private fun restoreAnouarXDocument(id: String) {
+        Thread {
+            val result = runCatching {
+                val bytes = AnouarXLibraryStore.getInstance(applicationContext).readDocument(id, false)
+                try {
+                    require(bytes.size <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
+                        "حجم أرشيف AnouarX يتجاوز الحد الآمن."
+                    }
+                    JSONObject(String(bytes, StandardCharsets.UTF_8))
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess { wrapper ->
+                    askPassphrase("استعادة أرشيف مفكرة أنوار", confirm = false) { password ->
+                        Thread {
+                            val restored = runCatching { decryptSafeAnouarXArchive(password, wrapper) }
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                restored.onSuccess { archive -> chooseImportArchiveMode(archive) }
+                                    .onFailure { error ->
+                                        Toast.makeText(
+                                            this,
+                                            error.message ?: "عبارة المرور غير صحيحة أو أرشيف AnouarX غير سليم.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                            }
+                        }.start()
+                    }
+                }.onFailure { error ->
+                    Toast.makeText(this, error.message ?: "تعذّر قراءة وثيقة AnouarX.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun chooseImportArchiveMode(archive: VerifiedNativeArchive) {
+        if (archive.notes.isEmpty() && archive.writingDraftSnapshot == null) {
+            Toast.makeText(this, "الأرشيف لا يحتوي على أعمال قابلة للاستعادة.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val currentDraft = try {
+            NativeWritingStore.exportSnapshot(this)
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "تعذّرت مراجعة المسودة الحالية.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val currentDraftExists = writingDraftHasWork(currentDraft)
+        val importedDraftExists = writingDraftHasWork(archive.writingDraftSnapshot)
+        val choices = when {
+            importedDraftExists && currentDraftExists -> arrayOf(
+                "دمج سجلات المفكرة والاحتفاظ بالمسودة الحالية",
+                "دمج سجلات المفكرة واستعادة مسودة الأرشيف",
+                "استبدال سجلات المفكرة والمسودة الحالية بالأرشيف"
+            )
+            importedDraftExists -> arrayOf(
+                "دمج الأعمال واستعادة مسودة الأرشيف",
+                "استبدال الأعمال بالنسخة المؤرشفة"
+            )
+            else -> arrayOf(
+                "دمج الأعمال مع الاحتفاظ بالمسودة الحالية",
+                "استبدال الأعمال بالنسخة المؤرشفة"
+            )
+        }
+        AlertDialog.Builder(this)
+            .setTitle("استعادة أعمال AnouarX")
+            .setMessage("تم فك التشفير والتحقق من بصمات سجل المفكرة ومسودة المحرر. اختر طريقة الاستعادة؛ لن تُستبدل مسودة موجودة في خيار الدمج.")
+            .setItems(choices) { _, which ->
+                val replaceNotes: Boolean
+                val restoreDraft: Boolean
+                when {
+                    importedDraftExists && currentDraftExists -> {
+                        replaceNotes = which == 2
+                        restoreDraft = which == 1 || which == 2
+                    }
+                    importedDraftExists -> {
+                        replaceNotes = which == 1
+                        restoreDraft = true
+                    }
+                    else -> {
+                        replaceNotes = which == 1
+                        restoreDraft = replaceNotes
+                    }
+                }
+                if (replaceNotes) {
+                    AlertDialog.Builder(this)
+                        .setTitle("تأكيد الاستبدال")
+                        .setMessage("سيُستبدل سجل المفكرة، وستُستبدل مسودة المحرر أيضاً إذا اخترت استعادتها. يحتفظ الأرشيف الأصلي في AnouarX بنسخته المشفرة.")
+                        .setNegativeButton("إلغاء", null)
+                        .setPositiveButton("استبدال واستعادة") { _, _ ->
+                            applyImportedArchive(archive, replaceNotes = true, restoreDraft = restoreDraft)
+                        }
+                        .show()
+                } else {
+                    applyImportedArchive(archive, replaceNotes = false, restoreDraft = restoreDraft)
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun applyImportedArchive(
+        archive: VerifiedNativeArchive,
+        replaceNotes: Boolean,
+        restoreDraft: Boolean
+    ) {
+        val previousNotes = notes.toList()
+        val previousDraft = try {
+            NativeWritingStore.exportSnapshot(this)
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "تعذّرت مراجعة المسودة الحالية.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val nextNotes = if (replaceNotes) {
+            archive.notes
+        } else {
+            val ids = notes.map { it.id }.toMutableSet()
+            val additions = archive.notes.map { item ->
+                if (ids.add(item.id)) item
+                else item.copy(id = UUID.randomUUID().toString()).also { ids.add(it.id) }
+            }
+            notes + additions
+        }
+        if (nextNotes.size > MAX_NOTES) {
+            Toast.makeText(this, "سيؤدي الدمج إلى تجاوز الحد الأقصى للأعمال؛ لم نستورد شيئاً.", Toast.LENGTH_LONG).show()
+            return
+        }
+        notes.clear()
+        notes.addAll(nextNotes)
+        if (!saveEncryptedState()) {
+            notes.clear()
+            notes.addAll(previousNotes)
+            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        var draftChanged = false
+        try {
+            if (restoreDraft) {
+                when {
+                    archive.writingDraftSnapshot != null -> {
+                        NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
+                        draftChanged = true
+                    }
+                    replaceNotes && previousDraft != null -> {
+                        NativeWritingStore.removeSnapshot(this, previousDraft)
+                        draftChanged = true
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            notes.clear()
+            notes.addAll(previousNotes)
+            saveEncryptedState()
+            if (draftChanged && previousDraft != null) {
+                runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
+            } else if (draftChanged && archive.writingDraftSnapshot != null) {
+                runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
+            }
+            Toast.makeText(this, error.message ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي.", Toast.LENGTH_LONG).show()
+            renderNotes()
+            return
+        }
+
+        renderNotes()
+        val draftMessage = when {
+            !restoreDraft && archive.writingDraftSnapshot != null -> " بقيت المسودة الحالية كما هي، ويمكن استعادة مسودة الأرشيف لاحقاً."
+            restoreDraft && archive.writingDraftSnapshot != null -> " واستُعيدت مسودة المحرر."
+            else -> ""
+        }
+        Toast.makeText(
+            this,
+            (if (replaceNotes) "استُعيدت الأعمال من أرشيف AnouarX." else "دُمجت أعمال AnouarX مع الأعمال الحالية.") + draftMessage,
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
     private fun showNativeBookExportOptions() {
         if (!storageAvailable) {
             Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
@@ -3191,6 +3779,8 @@ class NativeNotebookActivity : FragmentActivity() {
     companion object {
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
+        const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
+        const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
         private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
@@ -3210,6 +3800,12 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
         private const val MAX_HISTORY = 15
         // Shared envelope format lets PWA and Android open each other's encrypted backups.
+        private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
+        private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
+        private const val MAX_WRITING_DRAFT_ARCHIVE_BYTES = 2 * 1024 * 1024
+        private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
+        private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
+        private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
         private const val PORTABLE_FORMAT = "anwar-vault"
         private const val PORTABLE_VERSION = 1
         private const val PORTABLE_KDF = "PBKDF2-HMAC-SHA-256"
