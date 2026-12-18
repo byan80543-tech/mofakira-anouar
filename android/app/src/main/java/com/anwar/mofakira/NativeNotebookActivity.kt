@@ -1470,10 +1470,11 @@ class NativeNotebookActivity : FragmentActivity() {
 
         val notebookContent = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
-        lateinit var editorBackCallback: androidx.activity.OnBackPressedCallback
+        var editorBackCallback: androidx.activity.OnBackPressedCallback? = null
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
-            editorBackCallback.remove()
+            editorBackCallback?.remove()
+            editorBackCallback = null
             editorTts?.stop()
             editorTts?.shutdown()
             editorTts = null
@@ -1767,7 +1768,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 closeEditor()
             }
         }
-        onBackPressedDispatcher.addCallback(this, editorBackCallback)
+        onBackPressedDispatcher.addCallback(this, editorBackCallback!!)
 
         window.statusBarColor = Color.WHITE
         window.navigationBarColor = AnwarAndroidPalette.Background
