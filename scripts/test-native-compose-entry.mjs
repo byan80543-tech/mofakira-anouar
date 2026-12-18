@@ -59,7 +59,7 @@ assert.match(home, /RoundedCornerShape\(14\.dp\)/,
   'the memo name and native pen are integrated in one compact Android identity chip');
 assert.match(home, /size\(width = 32\.dp, height = 32\.dp\)/,
   'top gateways are compact circular Android controls');
-assert.match(home, /label = "الخزنة المحلية"/);
+assert.match(home, /label = "المفكرة"/);
 assert.match(home, /Spacer\(Modifier\.height\(2\.dp\)\)/,
   'the search field is raised under the native toolbar');
 assert.match(home, /BorderStroke\(1\.dp, Color\.White\.copy/);
@@ -69,17 +69,24 @@ assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.match(mainActivity, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
 assert.match(home, /onOpenProsodyClock\(\)/);
-assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
+assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/, "the duplicate legacy notebook entry is removed from the services menu");
 assert.match(home, /onOpenNotebook\(\)/);
 assert.match(home, /تشغيل الإذاعة مباشرة/);
 assert.match(home, /الخدمات والأدوات/);
 assert.match(home, /HomeServiceItem\("مركز أدوات أنوار"\)/);
 assert.match(home, /onOpenWritingTools/);
 assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/);
+assert.match(mainActivity, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(mainActivity, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(mainActivity, /private fun openPrimaryWriting\(openTools: Boolean\)/);
+assert.match(mainActivity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER, openTools/);
 assert.match(writing, /getBooleanExtra\(EXTRA_OPEN_TOOL_CENTER, false\)/);
 assert.match(writing, /if \(storageAvailable && openToolCenterAfterLoad\)/);
 assert.match(writing, /showToolCenter\(\)/);
+assert.match(writing, /items\.chunked\(3\)/);
 assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|onCreateUpdateButton/);
+assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(mainActivity, /NativeRadioQuickLaunchActivity::class\.java/);
 assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
 
@@ -91,7 +98,7 @@ assert.match(manifest, /android:name="\.NativeLibraryActivity"/);
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"/, "the internal PDF reader is reached through the native library manager.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-assert.match(writing, /ميزان الشعر/);
+assert.match(writing, /text = "حلل قصيدتك"/);
 assert.doesNotMatch(writing, /تعلم العروض/);
 assert.match(writing, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/);
