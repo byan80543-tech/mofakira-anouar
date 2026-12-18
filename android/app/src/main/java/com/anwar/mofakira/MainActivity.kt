@@ -100,9 +100,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         clearWritingCards()
     }
 
-    override fun onInnerLockAuthenticated() {
-        refreshWritingCards()
-    }
+    override fun onInnerLockAuthenticated() = Unit
 
     private fun clearWritingCards() {
         writingCards = emptyList()
