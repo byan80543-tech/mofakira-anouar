@@ -271,7 +271,7 @@ class NativePrivateVaultActivity : Activity() {
         worker.execute {
             val result = runCatching { NativePrivateVaultStore.loadWork(this, card.id, active) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || !unlocked || session !== active) return@runOnUiThread
                 result.onSuccess { draft ->
                     val preview = TextView(this).apply {
                         text = buildString {
@@ -316,7 +316,7 @@ class NativePrivateVaultActivity : Activity() {
                 NativePrivateVaultStore.listWorks(this, active)
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || !unlocked || session !== active) return@runOnUiThread
                 setBusy(false)
                 result.onSuccess {
                     renderCards(it)
