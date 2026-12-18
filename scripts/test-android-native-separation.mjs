@@ -57,7 +57,7 @@ assert.match(sources.innerGate, /BiometricPrompt/);
 assert.match(sources.innerGate, /Authenticators\.DEVICE_CREDENTIAL/);
 assert.doesNotMatch(sources.innerGate, /BIOMETRIC_STRONG|BIOMETRIC_WEAK/);
 assert.match(sources.innerGate, /createConfirmDeviceCredentialIntent/);
-assert.match(sources.innerGate, /Build\\.VERSION\\.SDK_INT >= Build\\.VERSION_CODES\\.R/);
+assert.ok(sources.innerGate.includes("Build.VERSION.SDK_INT >= Build.VERSION_CODES.R"));
 assert.doesNotMatch(sources.innerGate, /NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2/);
 assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofakira/NativePatternLockView.kt")), false);
 assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockStore.kt")), false);
