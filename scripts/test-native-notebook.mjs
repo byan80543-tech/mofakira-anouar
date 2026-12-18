@@ -17,29 +17,32 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
-assert.match(activity, /الخدمات والأدوات/);
-assert.match(activity, /toolbarIconButton\("tools", "الخدمات والأدوات"/);
-assert.match(activity, /private fun showServicesMenu\(anchor: View\)/);
-assert.match(activity, /PopupMenu\(this, anchor\)/);
-assert.match(activity, /menu\.menu\.add\("القرآن الكريم"\)/);
-assert.match(activity, /menu\.menu\.add\("الدروس والمحاضرات"\)/);
 assert.match(activity, /NativeNotebookToolbarGlyphView/);
+assert.match(activity, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
+assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
+assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
+assert.match(nativeHome, /HomeServicesLauncher/);
+assert.match(nativeHome, /Text\("خدمات أنوار"/);
+for (const service of ["مركز أدوات أنوار", "القرآن الكريم", "الإذاعات المباشرة", "الدروس والمحاضرات", "مواقيت الصلاة والأذان", "السبحة", "أذكار التحصين", "مكتبة أنوار الأصلية", "ساعة العقارب العروضية"]) {
+  assert.ok(nativeHome.includes(service), "the main home keeps this single service route: " + service);
+}
 assert.doesNotMatch(activity, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/);
 assert.match(activity, /gravity = Gravity\.TOP or Gravity\.START/);
 assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
 assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
-assert.match(home, /NativeNotebookActivity::class\.java/,
-  "the native home retains access to the existing protected archive");
-assert.match(nativeHome, /label = "المفكرة"/);
+assert.match(home, /onOpenNotebook = \{ openSavedWorks\(\) \}/,
+  "the native home opens the saved works list, not the editor a second time");
+assert.match(home, /private fun openSavedWorks\(\)/);
+assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(nativeHome, /HomeLandingAction\("أعمالي"/);
+assert.match(nativeHome, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
 assert.doesNotMatch(nativeHome, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false,
   "the old in-app web activity is removed while the encrypted notebook remains native");
 
-assert.match(activity, /الخدمات والأدوات/,
-  "the unified native services button is visible in the notebook");
 assert.match(activity, /class NativeNotebookActivity\s*:\s*FragmentActivity\(\)/,
   'the notebook uses FragmentActivity for the AndroidX biometric authentication prompt');
 assert.match(activity, /EXTRA_ARCHIVE_ONLY/);
@@ -48,7 +51,7 @@ assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 assert.match(activity, /if \(!storageAvailable \|\| archiveOnly\) actions\.visibility = View\.GONE/);
-assert.match(activity, /if \(archiveOnly\) "الأعمال السابقة" else "مفكرة أنوار"/);
+assert.match(activity, /if \(archiveOnly\) "الأعمال السابقة" else "أعمالي"/);
 assert.match(activity, /FLAG_SECURE/,
   'private notebook content is hidden from screenshots and recent-app previews');
 assert.match(activity, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/,
