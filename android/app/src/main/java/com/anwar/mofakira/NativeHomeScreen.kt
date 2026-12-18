@@ -65,7 +65,7 @@ private fun formatWritingCardDate(timestamp: Long): String =
         .format(java.util.Date(timestamp))
 
 @Composable
-fun NativeHomeScreen(
+internal fun NativeHomeScreen(
     onOpenPrayer: () -> Unit,
     onOpenAudio: () -> Unit,
     onOpenRadio: () -> Unit,

@@ -110,7 +110,7 @@ internal object NativeWritingLibraryStore {
     internal fun latestDraftFromSnapshot(snapshot: String): NativeWritingDraft {
         val latest = entriesFromSnapshot(snapshot).maxByOrNull { (_, encoded) ->
             NativeWritingStore.parseSnapshot(encoded).updatedAt
-        }?.second
+        }?.value
         return latest?.let(NativeWritingStore::parseSnapshot)
             ?: NativeWritingDraft("عمل جديد", "", 0L)
     }
