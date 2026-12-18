@@ -98,7 +98,7 @@ assert.match(activity, /normalizeRichHtml\(Html\.toHtml\(value\)\)/, "native ric
 assert.match(activity, /StyleSpan\(Typeface\.BOLD\)/, "bold formatting is available");
 assert.match(activity, /StyleSpan\(Typeface\.ITALIC\)/, "italic formatting is available");
 assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available");
-assert.match(activity, /BackgroundColorSpan\(selectedHighlight\)/, "text highlighting is available");
+assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
 assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
@@ -141,15 +141,22 @@ const editorScreen = activity.slice(
   activity.indexOf('private fun showEditor'),
   activity.indexOf('private fun applyParagraphAlignment')
 );
-assert.match(editorScreen, /textSize = 27f/, 'the work title is embedded in the writing page');
-assert.match(editorScreen, /background = null/, 'the default page has no title or writing-frame border');
-assert.match(editorScreen, /addView\(bodyInput, LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*0,\s*1f/s,
-  'the native writing area expands to fill the page');
-assert.match(editorScreen, /addView\(toolsScroll/, 'writing tools sit below the writing area');
-assert.match(editorScreen, /setLayout\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*LinearLayout\.LayoutParams\.MATCH_PARENT\s*\)/s,
-  'the editor opens as a full-screen surface');
-assert.doesNotMatch(editorScreen, /contentFrame|contentHeading|dialogScroll|setTitle\(if \(existing == null\)/,
-  'the previous boxed modal editor and separate heading are retired');
+assert.match(editorScreen, /setContentView\(editorRoot\)/,
+  'the protected notebook editor replaces the activity content with a real full-screen native page');
+assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.OnBackPressedCallback/,
+  'Android system back returns from the full-screen editor');
+assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
+  'the page header has a direct save action');
+assert.match(editorScreen, /editorDockGlyphButton\("list"/,
+  'paragraph controls use the native dock');
+assert.match(editorScreen, /editorDockTextButton\("Aa"/,
+  'font settings are grouped behind the Aa dock action');
+assert.match(editorScreen, /editorDockGlyphButton\("mic"/,
+  'voice dictation is available through a native vector icon');
+assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
+  'secondary options open as focused menus rather than crowded rows');
+assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
+  'the writing page is not a floating dialog or a crowded scroll-card');
 assert.match(activity, /private fun textColorFor/);
 assert.match(activity, /private fun exportPortableBackup/);
 assert.match(activity, /private fun selectBackupFile/);
@@ -177,7 +184,7 @@ assert.match(activity, /paperChoices/);
 assert.match(activity, /selectedTextSize/);
 assert.match(activity, /bodyInput\.textSize = selectedTextSize\.toFloat\(\)/);
 assert.match(activity, /bodyInput\.typeface = fontTypeface\(value\)/);
-assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null else paperBackground\(selectedPaper, 12\)/);
+assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null\s+else paperBackground\(selectedPaper, 12\)/);
 assert.match(activity, /root\.optInt\("formatVersion", -1\)/);
 assert.match(activity, /body\.isBlank\(\)/,
   'empty work cannot be silently saved');
