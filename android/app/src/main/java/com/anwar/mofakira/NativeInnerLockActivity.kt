@@ -338,7 +338,7 @@ class NativeInnerLockActivity : Activity() {
     private fun setBusy(value: Boolean) {
         legacyContinueButton.isEnabled = !value && storageReady
         clearPatternButton.isEnabled = !value && storageReady
-        exitButton.isEnabled = !value
+        exitButton.isEnabled = true
         legacyPassphraseInput.isEnabled = !value && storageReady
         patternView.isEnabled = !value && storageReady
         root.alpha = if (value) 0.72f else 1f
