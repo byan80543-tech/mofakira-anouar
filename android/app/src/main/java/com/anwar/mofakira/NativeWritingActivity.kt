@@ -345,7 +345,6 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         } else {
             reloadAfterInnerUnlock = true
             showPrivacyCurtain()
-            showPrivacyCurtain()
             if (!NativeInnerLockSession.isGateInProgress()) {
                 NativeInnerLockSession.openGate(
                     this,
