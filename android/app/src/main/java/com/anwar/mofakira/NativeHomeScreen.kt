@@ -120,7 +120,7 @@ fun NativeHomeScreen(
                     .weight(1f)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
 
                 HomeSearchField(
                     value = searchQuery,
@@ -289,30 +289,46 @@ private fun NativeMemoTopBar(
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 11.dp),
+                    .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Surface(
-                    modifier = Modifier.size(28.dp),
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.08f),
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f))
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        HomeGlyphIcon(
-                            glyph = HomeGlyph.PEN,
-                            tint = HomeGold,
-                            modifier = Modifier.size(17.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(24.dp),
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.12f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                HomeGlyphIcon(
+                                    glyph = HomeGlyph.PEN,
+                                    tint = HomeGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "مفكرة أنوار",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
                         )
                     }
                 }
-                Text(
-                    text = "مفكرة أنوار",
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
+                HomeHeaderAction(
+                    glyph = HomeGlyph.LOCK,
+                    label = "الخزنة المحلية",
+                    onClick = onOpenNotebook
                 )
             }
         }
@@ -332,12 +348,13 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 36.dp, height = 36.dp)
+            .size(width = 32.dp, height = 32.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.12f)
+        color = Color.White.copy(alpha = 0.10f),
+        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             HomeGlyphIcon(glyph, Color.White, Modifier.size(21.dp))
