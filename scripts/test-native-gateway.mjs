@@ -26,10 +26,10 @@ assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook/
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
-assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/,
+assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
   'the single native writer opens directly after the app gate has authenticated');
 assert.match(home, /HomeHeaderAction/);
-assert.match(home, /HomeGlyph\\.TOOLS/);
+assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.ok(home.includes('HomeServiceItem("مركز أدوات أنوار")'));
@@ -48,8 +48,8 @@ assert.ok(!notebook.includes('toolbarIconButton("tools"'));
 assert.ok(!notebook.includes('toolbarIconButton("radio"'));
 assert.ok(!notebook.includes('toolbarIconButton("theme"'));
 assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
-assert.match(home, /HomeGlyph\\.RADIO/);
-assert.match(home, /HomeGlyph\\.ARCHIVE/);
+assert.ok(home.includes("HomeGlyph.RADIO"));
+assert.ok(home.includes("HomeGlyph.ARCHIVE"));
 
 assert.match(portal, /الخدمات القرآنية والدينية/);
 for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
