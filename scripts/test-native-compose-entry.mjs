@@ -50,7 +50,7 @@ has(main, "private fun unlockWritingSpace");
 has(main, "NativeInnerLockSession.openGate");
 lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace")),
   /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the visible shield locks only the writing area and does not invoke device authentication");
+  "the home shield locks the writing area without conflating it with the outer notebook Activity");
 has(main, "nextWorkId = id");
 has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
