@@ -153,10 +153,8 @@ class MainActivity : ComponentActivity() {
             this,
             nextWorkId = id,
             returnToExisting = false,
-            finishHost = false
+            finishHost = false,
+            openToolCenter = openTools
         )
-        if (openTools) {
-            // The editor opens the selected work first, then opens the tools center.
-        }
     }
 }
