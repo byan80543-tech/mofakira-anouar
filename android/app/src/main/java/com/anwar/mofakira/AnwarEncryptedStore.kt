@@ -85,6 +85,21 @@ object AnwarEncryptedStore {
     }
 
     /**
+     * Removes exactly one encrypted namespace. The previous envelope is
+     * restored if the preferences commit does not confirm the removal.
+     */
+    @Synchronized
+    fun remove(context: Context, namespace: String) {
+        require(namespace.isNotBlank()) { "Private storage namespace is required." }
+        val prefs = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        val previous = prefs.getString(namespace, null) ?: return
+        if (!prefs.edit().remove(namespace).commit() || prefs.contains(namespace)) {
+            prefs.edit().putString(namespace, previous).commit()
+            throw IllegalStateException("تعذّر التراجع الآمن عن مسودة الكتابة.")
+        }
+    }
+
+    /**
      * Reads a single legacy string, encrypts it, verifies the new value,
      * then removes only that legacy key. A failed migration leaves plaintext
      * untouched and blocks writes at the caller.
