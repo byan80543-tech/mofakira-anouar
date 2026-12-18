@@ -7,17 +7,19 @@ import android.os.Looper
 import android.os.SystemClock
 import java.lang.ref.WeakReference
 
-/** A host is one of the native screens that can display the private notebook. */
+/** A host is a native screen that can display private notebook content. */
 interface NativeInnerLockHost {
     fun onInnerLockTimeout()
+    fun onInnerLockBackground()
+    fun onInnerLockAuthenticated()
 }
 
 /**
  * Process-local session for the in-app passphrase gate.
  *
- * The five-minute timer is armed only while the home/editor is active. The
- * Application lifecycle hook locks the session as soon as the whole app moves
- * to the background; transitions between this app's own activities do not.
+ * Mirrors the web vault policy: five minutes without trusted interaction and
+ * immediate locking after the whole app leaves the foreground. Moving between
+ * this app's own Activities does not itself count as leaving the app.
  */
 internal object NativeInnerLockSession {
     const val IDLE_LOCK_TIMEOUT_MS = 5L * 60L * 1000L
@@ -27,17 +29,18 @@ internal object NativeInnerLockSession {
     private var lockRequestPending = false
     private var gateInProgress = false
     private var lastActivityAt = 0L
-    private var hostRef: WeakReference<Activity>? = null
+    private var hostRef: WeakReference<NativeInnerLockHost>? = null
+    private var gateReturnHost: WeakReference<NativeInnerLockHost>? = null
 
     private val idleLock = Runnable { enforceIdleLock() }
 
     fun isUnlocked(): Boolean = sessionUnlocked
-
-    fun isLockRequestPending(): Boolean = lockRequestPending
+    fun isGateInProgress(): Boolean = gateInProgress
 
     fun attachHost(activity: Activity) {
-        if (!sessionUnlocked) return
-        hostRef = WeakReference(activity)
+        val host = activity as? NativeInnerLockHost ?: return
+        if (!sessionUnlocked || gateInProgress) return
+        hostRef = WeakReference(host)
         if (!lockRequestPending) {
             lastActivityAt = SystemClock.elapsedRealtime()
             armIdleTimer()
@@ -52,70 +55,80 @@ internal object NativeInnerLockSession {
     }
 
     fun recordUserActivity(activity: Activity) {
-        if (!sessionUnlocked) return
+        if (!sessionUnlocked || gateInProgress) return
+        val host = activity as? NativeInnerLockHost ?: return
         lockRequestPending = false
-        hostRef = WeakReference(activity)
+        hostRef = WeakReference(host)
         lastActivityAt = SystemClock.elapsedRealtime()
         armIdleTimer()
     }
 
-    /** Pause idle counting while a non-writing service screen is in front. */
+    /** Stop foreground idle counting while an in-app service screen is shown. */
     fun pauseIdleTimer() {
         if (!sessionUnlocked) return
-        hostRef = null
-        lockRequestPending = false
+        // Keep the last notebook host so an app-background transition can still
+        // scrub its private view even when an internal service was in front.
         handler.removeCallbacks(idleLock)
     }
 
-    /** Called when the last Activity in the process has moved to stopped state. */
+    /** Called after the last app Activity has stopped, not on internal navigation. */
     fun lockForAppBackground() {
         if (!sessionUnlocked) return
+        val previousHost = hostRef?.get()
         sessionUnlocked = false
         lockRequestPending = false
         hostRef = null
         handler.removeCallbacks(idleLock)
+        previousHost?.onInnerLockBackground()
     }
 
     fun cancelIdleLockRequest(activity: Activity) {
         if (!sessionUnlocked) return
         lockRequestPending = false
-        hostRef = WeakReference(activity)
+        hostRef = activity as? NativeInnerLockHost
+            ?.let { WeakReference(it) }
         lastActivityAt = SystemClock.elapsedRealtime()
         armIdleTimer()
     }
 
     fun completeAuthentication() {
+        val returningHost = gateReturnHost?.get()
+        gateReturnHost = null
         sessionUnlocked = true
         lockRequestPending = false
         gateInProgress = false
         hostRef = null
         lastActivityAt = SystemClock.elapsedRealtime()
         handler.removeCallbacks(idleLock)
+        returningHost?.onInnerLockAuthenticated()
     }
 
     fun closeGateWithoutAuthentication() {
-        if (!sessionUnlocked) gateInProgress = false
+        if (!sessionUnlocked) {
+            gateInProgress = false
+            gateReturnHost = null
+        }
     }
 
-    /**
-     * Show the internal passphrase gate. When returnToExisting is true, the
-     * previous screen stays underneath and resumes only after authentication.
-     */
+    /** The existing Activity stays underneath the gate and is restored after authentication. */
     fun openGate(
         activity: Activity,
         nextWorkId: String? = null,
-        returnToExisting: Boolean = false,
-        finishHost: Boolean = true
+        returnToExisting: Boolean = true,
+        finishHost: Boolean = false
     ) {
-        sessionUnlocked = false
-        lockRequestPending = false
-        hostRef = null
-        handler.removeCallbacks(idleLock)
         if (gateInProgress) {
             if (finishHost) activity.finish()
             return
         }
+        val returnHost = if (returnToExisting) activity as? NativeInnerLockHost else null
+        sessionUnlocked = false
+        lockRequestPending = false
+        hostRef = null
+        handler.removeCallbacks(idleLock)
+        gateReturnHost = returnHost?.let { WeakReference(it) }
         gateInProgress = true
+
         val intent = Intent(activity, NativeInnerLockActivity::class.java).apply {
             putExtra(NativeInnerLockActivity.EXTRA_RETURN_TO_EXISTING, returnToExisting)
             if (!nextWorkId.isNullOrBlank()) {
@@ -128,22 +141,21 @@ internal object NativeInnerLockSession {
 
     private fun armIdleTimer() {
         handler.removeCallbacks(idleLock)
-        if (!sessionUnlocked || hostRef?.get() == null || lockRequestPending) return
-        lastActivityAt = lastActivityAt.takeIf { it > 0L } ?: SystemClock.elapsedRealtime()
+        if (!sessionUnlocked || hostRef?.get() == null || lockRequestPending || gateInProgress) return
         val remaining = IDLE_LOCK_TIMEOUT_MS -
             (SystemClock.elapsedRealtime() - lastActivityAt)
         handler.postDelayed(idleLock, remaining.coerceAtLeast(1L))
     }
 
     private fun enforceIdleLock() {
-        if (!sessionUnlocked || lockRequestPending) return
+        if (!sessionUnlocked || lockRequestPending || gateInProgress) return
         val elapsed = SystemClock.elapsedRealtime() - lastActivityAt
         val remaining = IDLE_LOCK_TIMEOUT_MS - elapsed
         if (remaining > 0L) {
             handler.postDelayed(idleLock, remaining)
             return
         }
-        val host = hostRef?.get() as? NativeInnerLockHost
+        val host = hostRef?.get()
         if (host == null) {
             lockForAppBackground()
             return
