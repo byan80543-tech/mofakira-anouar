@@ -40,7 +40,7 @@ assert.match(home, /onOpenRadio\(\)/, "the radio service opens the direct radio 
 assert.match(home, /HomeHeaderAction\(HomeGlyph\.RADIO/);
 assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
 assert.match(notebook, /else "أعمالي"/, "saved works have a distinct identity from the main app");
-assert.match(notebook, /toolbarIconButton\("archive", "أرشيف أنوار"/);
+assert.match(notebook, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
 assert.doesNotMatch(notebook, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
 assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
 assert.doesNotMatch(notebook, /الخدمات والأدوات|تشغيل إذاعة القرآن|تبديل الوضع الليلي والنهاري/);
