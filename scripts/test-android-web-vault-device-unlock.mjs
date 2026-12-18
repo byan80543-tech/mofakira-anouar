@@ -12,7 +12,6 @@ const privateVault = read("android/app/src/main/java/com/anwar/mofakira/NativePr
 const privateVaultStore = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultStore.kt");
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const innerLock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
-const innerLockStore = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockStore.kt");
 const innerLockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
 
 // The retired WebView home must not be part of the installed Android app.
@@ -68,17 +67,20 @@ assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
-assert.match(innerLock, /NativeInnerLockStore\.verifyPattern\(this, attempt\)/);
-assert.match(innerLock, /NativePatternLockView/);
-assert.match(innerLock, /NativeInnerLockStore\.verifyLegacy\(this, secret\)/);
-assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, PATTERN_NAMESPACE, encoded\)/);
-assert.doesNotMatch(innerLock, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
-  "the internal gesture pattern gate must remain separate from Android's system device credential");
-assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
-assert.match(innerLockStore, /PBKDF2-HMAC-SHA256/);
-assert.match(innerLockStore, /MessageDigest\.isEqual\(expected, actual\)/);
-assert.match(innerLockSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
-assert.match(innerLockSession, /previousHost\?\.onInnerLockBackground\(\)/);
+assert.ok(innerLock.includes("class NativeInnerLockActivity : FragmentActivity"));
+assert.ok(innerLock.includes("KeyguardManager"));
+assert.ok(innerLock.includes("keyguard.isDeviceSecure"));
+assert.ok(innerLock.includes("BiometricPrompt"));
+assert.ok(innerLock.includes("Authenticators.DEVICE_CREDENTIAL"));
+assert.doesNotMatch(innerLock, /BIOMETRIC_STRONG|BIOMETRIC_WEAK/);
+assert.ok(innerLock.includes("createConfirmDeviceCredentialIntent"));
+assert.ok(innerLock.includes("Build.VERSION.SDK_INT >= Build.VERSION_CODES.R"));
+assert.doesNotMatch(innerLock, /NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2/,
+  "the writing gate must not collect a separate pattern or passphrase");
+assert.ok(innerLockSession.includes("IDLE_LOCK_TIMEOUT_MS = 5L * 60L * 1000L"));
+assert.ok(innerLockSession.includes("previousHost?.onInnerLockBackground()"));
+assert.ok(innerLockSession.includes("fun openGate("));
+assert.match(writing, /FLAG_SECURE/);
 assert.match(writing, /override fun onInnerLockTimeout\(\)/);
 assert.match(writing, /completeForegroundInnerLock\(\)/);
 assert.match(writing, /scrubEditorForInnerLock\(\)/);
@@ -126,4 +128,4 @@ assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingS
 assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
-console.log("PASS: the internal app passphrase gate, private archive vault, and outer Android device credential remain separate.");
+console.log("PASS: the writing shield uses Android device credentials; encrypted writing cards and the outer device gate remain protected.");
