@@ -2104,7 +2104,7 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        brand.addView(text("مفكرة أنوار", 15f, navy, true), LinearLayout.LayoutParams(
+        brand.addView(text("تحرير العمل", 15f, navy, true), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
         ))
         brand.addView(
