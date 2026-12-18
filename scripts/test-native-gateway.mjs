@@ -26,10 +26,13 @@ assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/,
   'the main home exposes the one-tap app lock action');
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true\)/);
-assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
-  'locking finishes the unlocked home before device authentication returns');
+assert.match(main, /NativeInnerLockSession\.openGate/);
+assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
+assert.match(homeLock, /returnToExisting = true/);
+assert.match(homeLock, /finishHost = false/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
+  'the home button uses the dedicated app passphrase rather than device credential');
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
@@ -51,6 +54,9 @@ assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   'the native header lock uses a drawn Android icon, never a keyboard emoji');
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.match(gate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
+assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));
+assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
 assert.match(gate, /startActivity/);
 assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
 assert.match(notebook, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
