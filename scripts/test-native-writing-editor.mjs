@@ -257,6 +257,8 @@ assert.match(home, /writingStorageError/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
+assert.match(main, /private fun openWritingTools\(\)[\s\S]*?writingCards\.maxByOrNull \{ it\.updatedAt \}/,
+  "the tools shortcut reopens the latest saved work rather than creating a blank duplicate");
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools"));
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);

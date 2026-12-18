@@ -256,17 +256,17 @@ internal fun NativeHomeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = kindLabel,
-                                            color = mutedText,
-                                            fontSize = 11.sp
-                                        )
-                                        Spacer(Modifier.weight(1f))
-                                        Text(
                                             text = card.title,
                                             color = mainText,
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            text = kindLabel,
+                                            color = mutedText,
+                                            fontSize = 11.sp
                                         )
                                     }
                                     Text(

@@ -113,7 +113,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openWritingTools() {
-        openPrimaryWriting(openTools = true)
+        val latestWorkId = writingCards.maxByOrNull { it.updatedAt }?.id
+        if (latestWorkId != null) {
+            openWritingWork(latestWorkId, openTools = true)
+        } else {
+            openPrimaryWriting(openTools = true)
+        }
     }
 
     private fun openPrimaryWriting(openTools: Boolean) {
