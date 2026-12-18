@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
@@ -569,6 +570,23 @@ class NativeWritingActivity : ComponentActivity() {
                 span.sizeChange.toString()
             )
         }
+        editable.getSpans(0, editable.length, AlignmentSpan.Standard::class.java).forEach { span ->
+            val value = when (span.alignment) {
+                Layout.Alignment.ALIGN_CENTER -> "center"
+                Layout.Alignment.ALIGN_OPPOSITE -> "opposite"
+                else -> "normal"
+            }
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "alignment", value)
+        }
+        editable.getSpans(0, editable.length, BulletSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "bullet")
+        }
+        editable.getSpans(0, editable.length, LeadingMarginSpan.Standard::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "indent")
+        }
+        editable.getSpans(0, editable.length, QuoteSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "quote")
+        }
         return result.distinct()
     }
 
@@ -587,6 +605,16 @@ class NativeWritingActivity : ComponentActivity() {
                     "foreground" -> ForegroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
                     "background" -> BackgroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
                     "relative-size" -> RelativeSizeSpan((item.value ?: return@runCatching null).toFloat())
+                    "alignment" -> AlignmentSpan.Standard(
+                        when (item.value) {
+                            "center" -> Layout.Alignment.ALIGN_CENTER
+                            "opposite" -> Layout.Alignment.ALIGN_OPPOSITE
+                            else -> Layout.Alignment.ALIGN_NORMAL
+                        }
+                    )
+                    "bullet" -> BulletSpan(dp(10), blue)
+                    "indent" -> LeadingMarginSpan.Standard(dp(22), dp(22))
+                    "quote" -> QuoteSpan(blue)
                     else -> null
                 }
             }.getOrNull() ?: return@forEach
@@ -1096,14 +1124,19 @@ class NativeWritingActivity : ComponentActivity() {
             "strikeThrough" -> applySelectedSpan(StrikethroughSpan())
             "superscript" -> applySelectedSpan(SuperscriptSpan())
             "subscript" -> applySelectedSpan(SubscriptSpan())
-            "justifyRight" -> setParagraphGravity(Gravity.START)
-            "justifyCenter" -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
-            "justifyLeft" -> setParagraphGravity(Gravity.END)
-            "justifyFull" -> setParagraphGravity(Gravity.START)
-            "insertUnorderedList" -> insertTextAtCursor("\n• ")
-            "insertOrderedList" -> insertTextAtCursor("\n1. ")
-            "indent" -> insertTextAtCursor("    ")
-            "outdent" -> removeIndentAtCursor()
+            "justifyRight" -> applyParagraphAlignment(Layout.Alignment.ALIGN_NORMAL)
+            "justifyCenter" -> applyParagraphAlignment(Layout.Alignment.ALIGN_CENTER)
+            "justifyLeft" -> applyParagraphAlignment(Layout.Alignment.ALIGN_OPPOSITE)
+            "justifyFull" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    bodyInput.justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
+                }
+                applyParagraphAlignment(Layout.Alignment.ALIGN_NORMAL)
+            }
+            "insertUnorderedList" -> applyParagraphSpan(BulletSpan(dp(10), blue), "bullet")
+            "insertOrderedList" -> insertOrderedParagraph()
+            "indent" -> applyParagraphSpan(LeadingMarginSpan.Standard(dp(22), dp(22)), "indent")
+            "outdent" -> removeParagraphIndent()
             "formatBlock" -> applyTextBlock(tool.value ?: "P")
             "removeFormat" -> removeSelectedFormatting()
             else -> Toast.makeText(this, "هذا الأمر غير متاح في نمط الكتابة الحالي.", Toast.LENGTH_SHORT).show()
@@ -1123,14 +1156,80 @@ class NativeWritingActivity : ComponentActivity() {
         markChanged()
     }
 
-    private fun setParagraphGravity(gravity: Int) {
-        bodyInput.gravity = Gravity.TOP or gravity
-        bodyInput.textAlignment = when (gravity) {
-            Gravity.CENTER_HORIZONTAL -> View.TEXT_ALIGNMENT_CENTER
-            Gravity.END -> View.TEXT_ALIGNMENT_VIEW_END
-            else -> View.TEXT_ALIGNMENT_VIEW_START
-        }
+    private fun selectedParagraphRange(): Pair<Int, Int> {
+        val editable = bodyInput.text ?: return 0 to 0
+        if (editable.isEmpty()) return 0 to 0
+        val text = editable.toString()
+        val cursor = bodyInput.selectionStart.coerceIn(0, text.length)
+        val start = (text.lastIndexOf('\n', cursor - 1) + 1).coerceAtLeast(0)
+        val nextBreak = text.indexOf('\n', cursor)
+        val end = if (nextBreak < 0) text.length else nextBreak + 1
+        return start to end.coerceAtLeast(start)
+    }
+
+    private fun applyParagraphAlignment(alignment: Layout.Alignment) {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) return
+        editable.getSpans(start, end, AlignmentSpan.Standard::class.java)
+            .forEach { editable.removeSpan(it) }
+        editable.setSpan(
+            AlignmentSpan.Standard(alignment),
+            start, end, Spanned.SPAN_PARAGRAPH
+        )
+        bodyInput.setSelection(end.coerceAtMost(editable.length))
         markChanged()
+    }
+
+    private fun applyParagraphSpan(span: Any, kind: String) {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) {
+            Toast.makeText(this, "اكتب السطر أولاً ثم طبّق تنسيق الفقرة.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val existing: Array<out Any> = when (kind) {
+            "bullet" -> editable.getSpans(start, end, BulletSpan::class.java)
+            "indent" -> editable.getSpans(start, end, LeadingMarginSpan.Standard::class.java)
+            "quote" -> editable.getSpans(start, end, QuoteSpan::class.java)
+            else -> emptyArray()
+        }
+        existing.forEach { editable.removeSpan(it) }
+        editable.setSpan(span, start, end, Spanned.SPAN_PARAGRAPH)
+        bodyInput.setSelection(end.coerceAtMost(editable.length))
+        markChanged()
+    }
+
+    private fun insertOrderedParagraph() {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) {
+            insertTextAtCursor("١. ")
+            return
+        }
+        val original = editable.subSequence(start, end).toString()
+        val prefix = if (original.startsWith("١. ") || original.startsWith("1. ")) "" else "١. "
+        if (prefix.isNotEmpty()) editable.insert(start, prefix)
+        bodyInput.setSelection((end + prefix.length).coerceAtMost(editable.length))
+        markChanged()
+    }
+
+    private fun removeParagraphIndent() {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) return
+        editable.getSpans(start, end, LeadingMarginSpan.Standard::class.java)
+            .forEach { editable.removeSpan(it) }
+        markChanged()
+    }
+
+    private fun setParagraphGravity(gravity: Int) {
+        val alignment = when (gravity) {
+            Gravity.CENTER_HORIZONTAL -> Layout.Alignment.ALIGN_CENTER
+            Gravity.END -> Layout.Alignment.ALIGN_OPPOSITE
+            else -> Layout.Alignment.ALIGN_NORMAL
+        }
+        applyParagraphAlignment(alignment)
     }
 
     private fun applyTextBlock(block: String) {
@@ -1161,6 +1260,8 @@ class NativeWritingActivity : ComponentActivity() {
             "BLOCKQUOTE" -> {
                 editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 editable.setSpan(RelativeSizeSpan(0.96f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val paragraphEnd = if (end < editable.length && editable[end] == '\n') end + 1 else end
+                editable.setSpan(QuoteSpan(blue), start, paragraphEnd, Spanned.SPAN_PARAGRAPH)
             }
             else -> removeSelectedFormatting()
         }
@@ -1175,7 +1276,9 @@ class NativeWritingActivity : ComponentActivity() {
         if (end <= start) return
         editable.getSpans(start, end, Any::class.java).forEach { span ->
             if (span is StyleSpan || span is UnderlineSpan || span is StrikethroughSpan ||
-                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan
+                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan ||
+                span is AlignmentSpan.Standard || span is BulletSpan ||
+                span is LeadingMarginSpan.Standard || span is QuoteSpan
             ) editable.removeSpan(span)
         }
         markChanged()
