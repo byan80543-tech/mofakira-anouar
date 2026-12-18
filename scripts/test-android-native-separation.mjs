@@ -33,7 +33,16 @@ assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boole
 assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
-assert.doesNotMatch(sources.main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
+assert.match(sources.main, /private fun lockApp\(\)/);
+assert.match(sources.main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
+assert.match(sources.main, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
+assert.match(sources.main, /private fun lockApp\(\)[\s\S]*?finish\(\)/);
+assert.ok(sources.home.includes('label = "قفل المفكرة"'));
+assert.ok(sources.home.includes("HomeGlyph.LOCK"));
+assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
+assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
 assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
 assert.match(sources.gate, /startActivity/);
 assert.ok(sources.archive.includes("private fun authenticateBeforeOpening()"));
