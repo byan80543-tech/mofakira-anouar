@@ -689,7 +689,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
                 if (safeEvacuationAfterSave) launchSafeEvacuation()
-                else finish()
+                else finishWritingSpace()
             }
             return
         }
