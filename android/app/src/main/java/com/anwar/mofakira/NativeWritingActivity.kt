@@ -2257,7 +2257,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "الأعمال السابقة", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
                 when (which) {
                     0 -> showToolCenter()
                     1 -> showWorkTypeMenu()
@@ -2266,10 +2266,9 @@ class NativeWritingActivity : ComponentActivity() {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    4 -> openLegacyArchive()
-                    5 -> confirmDiscardAndExit()
-                    6 -> requestExit()
-                    7 -> requestSafeEvacuation()
+                    4 -> confirmDiscardAndExit()
+                    5 -> requestExit()
+                    6 -> requestSafeEvacuation()
                 }
             }
             .show()
@@ -2641,12 +2640,6 @@ class NativeWritingActivity : ComponentActivity() {
         sensitiveLock?.start()
     }
 
-    private fun openLegacyArchive() {
-        startActivity(
-            Intent(this, NativeNotebookActivity::class.java)
-                .putExtra(NativeNotebookActivity.EXTRA_ARCHIVE_ONLY, true)
-        )
-    }
 
     override fun onResume() {
         super.onResume()

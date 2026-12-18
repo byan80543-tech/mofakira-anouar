@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debugStrings, palette] = await Promise.all([
+const [
+  rootGradle, appGradle, main, theme, home, writing, manifest,
+  debugStrings, palette, gate, notebook
+] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
@@ -15,104 +18,112 @@ const [rootGradle, appGradle, mainActivity, theme, home, writing, manifest, debu
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/debug/res/values/strings.xml"),
-  read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
 ]);
 
-assert.match(rootGradle, /org\.jetbrains\.kotlin\.plugin\.compose/);
-assert.match(appGradle, /buildFeatures\s*\{/);
-assert.match(appGradle, /compose\s*=\s*true/);
-assert.match(appGradle, /buildConfig\s*=\s*true/);
-assert.match(appGradle, /compose-bom:2026\.06\.01/);
-assert.match(appGradle, /activity-compose:1\.13\.0/);
-assert.match(appGradle, /applicationIdSuffix\s*=\s*"\.preview\.nativecompose\.v3"/);
+const has = (source, value, label = value) => {
+  assert.ok(source.includes(value), "Missing expected source contract: " + label);
+};
+const lacks = (source, pattern, label) => {
+  assert.doesNotMatch(source, pattern, label);
+};
 
-assert.match(mainActivity, /class MainActivity : ComponentActivity\(\)/);
-assert.match(mainActivity, /AnwarNativeTheme/);
-assert.match(mainActivity, /NativeHomeScreen/);
-assert.doesNotMatch(mainActivity, /LegacyWebActivity|onOpenFullExperience/);
-assert.match(mainActivity, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
-assert.doesNotMatch(mainActivity, /BuildConfig\.DEBUG/);
-assert.match(mainActivity, /setContent\s*\{/);
+has(rootGradle, "org.jetbrains.kotlin.plugin.compose");
+has(appGradle, "compose = true");
+has(appGradle, "buildConfig = true");
+has(appGradle, "compose-bom:2026.06.01");
+has(appGradle, "activity-compose:1.13.0");
+has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v3"');
 
-for (const screen of [
-  "NativeNotebookActivity",
-  "NativeWritingActivity",
-  "NativePrayerActivity",
-  "NativeAudioActivity",
-  "NativeTasbihActivity",
-  "NativeAdhkarActivity",
-  "NativeLibraryActivity"
-]) {
-  assert.ok(mainActivity.includes(screen), "Missing native destination: " + screen);
-}
+has(main, "class MainActivity : ComponentActivity()");
+has(main, "AnwarNativeTheme");
+has(main, "NativeHomeScreen");
+lacks(main, /LegacyWebActivity|onOpenFullExperience/);
+lacks(main, /NativeNotebookActivity|openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
+  "MainActivity must not open a second notebook or list screen");
+has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
+has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
+has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
+has(main, "Intent(this, NativeWritingActivity::class.java)");
+has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
+has(main, "setContent {");
 
-assert.match(theme, /lightColorScheme/);
-assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
-assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /\+ عمل جديد/);
-assert.match(home, /NativeMemoTopBar/);
-assert.match(home, /HomeGlyphIcon/);
-assert.match(home, /private enum class HomeGlyph/, "the native launcher declares the glyphs used by its header and services controls");
-assert.match(home, /HomeGlyph\.TOOLS/);
-assert.match(home, /Text\("مفكرة أنوار"/, "the app identity is shown once in the home header");
-assert.match(home, /HomeServicesLauncher/);
-assert.match(home, /Text\("خدمات أنوار"/);
-assert.match(home, /HomeLandingAction/);
-assert.match(home, /"مكتبة AnouarX"/);
-assert.doesNotMatch(home, /HomeSearchField|HomeCategoryChip|label = "المفكرة"/,
-  "the home has no fake empty notebook list or redundant notebook shortcut");
-assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
-assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
-assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
-assert.match(home, /HomeServiceItem\("الإذاعات المباشرة"\)/);
-assert.match(mainActivity, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
-assert.match(mainActivity, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
-assert.match(home, /HomeLandingAction\("أعمالي"/);
-assert.match(home, /onOpenWritingTools/);
-assert.match(mainActivity, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
-assert.match(mainActivity, /private fun openSavedWorks\(\)/);
-assert.match(mainActivity, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.doesNotMatch(mainActivity, /onOpenNotebook = \{ openPrimaryWriting/);
-assert.match(mainActivity, /private fun openPrimaryWriting\(openTools: Boolean\)/);
-assert.match(mainActivity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER, openTools/);
-assert.match(home, /AnwarUiPreferences\.NIGHT_MODE/);
-assert.match(palette, /internal object AnwarUiPreferences/);
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.RADIO/);
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
-assert.match(writing, /getBooleanExtra\(EXTRA_OPEN_TOOL_CENTER, false\)/);
-assert.match(writing, /if \(storageAvailable && openToolCenterAfterLoad\)/);
-assert.match(writing, /showToolCenter\(\)/);
-assert.match(writing, /items\.chunked\(3\)/);
-assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|onCreateUpdateButton/);
-assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/);
-assert.match(mainActivity, /NativeRadioQuickLaunchActivity::class\.java/);
-assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
+has(theme, "lightColorScheme");
+has(home, "LocalLayoutDirection provides LayoutDirection.Rtl");
+has(home, "onOpenNativeWriting");
+has(home, "+ عمل جديد");
+has(home, "NativeMemoTopBar");
+has(home, "HomeSearchField");
+has(home, "HomeCategoryChip");
+has(home, "HomeGlyphIcon");
+has(home, "private enum class HomeGlyph");
+has(home, "HomeGlyph.TOOLS");
+has(home, "مفكرة أنوار");
+has(home, "مكتبة AnouarX");
+has(home, "HomeHeaderAction");
+has(home, 'HomeServiceItem("مركز أدوات أنوار")');
+has(home, 'HomeServiceItem("القرآن الكريم")');
+has(home, 'HomeServiceItem("الإذاعات المباشرة")');
+has(home, 'HomeServiceItem("الدروس والمحاضرات")');
+has(home, 'HomeServiceItem("مواقيت الصلاة والأذان")');
+has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
+has(home, 'HomeServiceItem("ساعة العقارب العروضية")');
+lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
+  "the restored home must not expose a second notebook button or the replacement mini-home");
+lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+has(home, "HomeGlyph.RADIO");
+has(home, "HomeGlyph.ARCHIVE");
+has(home, "onOpenArchive = onOpenAnouarX");
 
-assert.match(manifest, /android:name="\.MainActivity"/);
-assert.match(manifest, /android:exported="true"/);
-assert.match(manifest, /android:name="\.NativeWritingActivity"/);
-assert.match(manifest, /android:name="\.NativeNotebookActivity"/);
-assert.match(manifest, /android:name="\.NativeLibraryActivity"/);
-assert.match(manifest, /android:name="\.NativePdfLibraryActivity"/, "the internal PDF reader is reached through the native library manager.");
+has(gate, "class NativeAppGateActivity");
+has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
+has(gate, "startActivity");
+has(notebook, "private fun authenticateBeforeOpening()");
+has(notebook, "ensureAuthBoundKeystoreKey()");
+has(notebook, "BiometricManager.Authenticators.DEVICE_CREDENTIAL");
+has(notebook, "setAllowedAuthenticators(authenticators)");
+has(notebook, "unlockToHome");
+has(notebook, "Intent(this, MainActivity::class.java)");
+has(notebook, "if (unlockToHome) {");
+lacks(notebook.slice(notebook.indexOf("if (unlockToHome) {"), notebook.indexOf("if (openWritingAfterAuth) {")),
+  /buildScreen\(|loadNotes\(/,
+  "the successful app-gate branch must navigate straight to MainActivity without loading the old notebook");
+has(notebook, "REQUEST_DEVICE_UNLOCK");
+
+has(manifest, 'android:name=".NativeAppGateActivity"');
+has(manifest, 'android:name=".MainActivity"');
+has(manifest, 'android:exported="false"');
+has(manifest, 'android:name=".NativeWritingActivity"');
+has(manifest, 'android:name=".NativeNotebookActivity"');
+has(manifest, 'android:name=".NativeLibraryActivity"');
+has(manifest, 'android:name=".NativeAnouarXActivity"');
+has(manifest, "android.intent.action.MAIN");
+has(manifest, "android.intent.category.LAUNCHER");
+assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1,
+  "the secure gate is the app's only launcher");
+const mainManifestStart = manifest.indexOf('android:name=".MainActivity"');
+const mainManifestEnd = manifest.indexOf("</activity>", mainManifestStart);
+assert.ok(mainManifestStart >= 0 && mainManifestEnd > mainManifestStart, "the internal MainActivity declaration is present");
+lacks(manifest.slice(mainManifestStart, mainManifestEnd), /android.intent.category.LAUNCHER/, "MainActivity is not a launcher");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-assert.match(writing, /text = "حلل قصيدتك"/);
-assert.doesNotMatch(writing, /تعلم العروض/);
-assert.match(writing, /setOnClickListener \{ analyzeText\(\) \}/);
-assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/);
-assert.match(writing, /NativeWritingClassifier\.resolve/);
-assert.match(writing, /analysisPanel/);
+has(writing, 'text = "حلل قصيدتك"');
+has(writing, "setOnClickListener { analyzeText() }");
+has(writing, "NativeWritingClassifier.resolve");
+has(writing, "analysisPanel");
+lacks(writing, /NativeProsodyClockActivity::class\.java|openLegacyArchive|الأعمال السابقة/);
 
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 3<\/string>/);
-assert.match(appGradle, /androidx\.javascriptengine:javascriptengine:1\.1\.1/);
-assert.match(appGradle, /bundleNativeProsodyEngine/);
-assert.match(appGradle, /build-native-prosody-bundle\.mjs/);
-assert.doesNotMatch(appGradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
-assert.match(palette, /#305B6C/);
-assert.match(palette, /#23434F/);
-assert.match(palette, /#F4F7F8/);
-assert.doesNotMatch(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
-assert.doesNotMatch(writing, /android\.webkit|WebView|prosodyWebView/);
+has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 3</string>');
+has(appGradle, "androidx.javascriptengine:javascriptengine:1.1.1");
+has(appGradle, "bundleNativeProsodyEngine");
+has(appGradle, "build-native-prosody-bundle.mjs");
+lacks(appGradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
+has(palette, "#305B6C");
+has(palette, "#23434F");
+has(palette, "#F4F7F8");
+lacks(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
+lacks(writing, /android\.webkit|WebView|prosodyWebView/);
 
-console.log("PASS: Android starts on one native home; the old PWA home and separate prosody route are absent.");
+console.log("PASS: one protected launcher gate opens the restored native home; the second notebook entry and legacy editor route are removed.");

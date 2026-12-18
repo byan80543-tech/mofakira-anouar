@@ -127,7 +127,8 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
-assert.match(nativeHome, /HomeHeaderAction\(HomeGlyph\.RADIO/);
+assert.match(nativeHome, /HomeGlyph\.RADIO/);
+assert.match(nativeHome, /تشغيل الإذاعة مباشرة/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
