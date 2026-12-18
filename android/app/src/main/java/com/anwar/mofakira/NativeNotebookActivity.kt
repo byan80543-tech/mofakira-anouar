@@ -1241,9 +1241,10 @@ class NativeNotebookActivity : FragmentActivity() {
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(muted)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(MAX_TITLE_LENGTH))
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -1262,9 +1263,10 @@ class NativeNotebookActivity : FragmentActivity() {
             setTextColor(selectedTextColor)
             typeface = fontTypeface(selectedFont)
             setHintTextColor(muted)
-            gravity = Gravity.TOP or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = Gravity.TOP or Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
