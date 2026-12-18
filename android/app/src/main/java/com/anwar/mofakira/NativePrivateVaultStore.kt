@@ -26,8 +26,8 @@ internal class NativePrivateVaultSession internal constructor(
     key: ByteArray,
     salt: ByteArray
 ) : AutoCloseable {
-    private val keyMaterial = key.copyOf()
-    private val saltMaterial = salt.copyOf()
+    private val keyMaterial = key
+    private val saltMaterial = salt
     private var closed = false
 
     @Synchronized
@@ -268,29 +268,33 @@ internal object NativePrivateVaultStore {
     }
 
     private fun decryptPayload(envelope: JSONObject, keyBytes: ByteArray): String {
-        validateEnvelope(envelope)
-        val plaintext = try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                SecretKeySpec(keyBytes, "AES"),
-                GCMParameterSpec(128, decode(envelope.getString("iv"), 12, 12))
-            )
-            cipher.updateAAD(aad)
-            cipher.doFinal(Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP))
-        } catch (error: AEADBadTagException) {
-            throw IllegalArgumentException(
-                "عبارة المرور غير صحيحة أو تعذّر التحقق من سلامة محتوى الخزنة.", error
-            )
+        try {
+            validateEnvelope(envelope)
+            val plaintext = run {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    SecretKeySpec(keyBytes, "AES"),
+                    GCMParameterSpec(128, decode(envelope.getString("iv"), 12, 12))
+                )
+                cipher.updateAAD(aad)
+                try {
+                    cipher.doFinal(Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP))
+                } catch (error: AEADBadTagException) {
+                    throw IllegalArgumentException(
+                        "عبارة المرور غير صحيحة أو تعذّر التحقق من سلامة محتوى الخزنة.", error
+                    )
+                }
+            }
+            try {
+                val value = String(plaintext, StandardCharsets.UTF_8)
+                parsePayload(value)
+                return value
+            } finally {
+                Arrays.fill(plaintext, 0)
+            }
         } finally {
             Arrays.fill(keyBytes, 0)
-        }
-        try {
-            val value = String(plaintext, StandardCharsets.UTF_8)
-            parsePayload(value)
-            return value
-        } finally {
-            Arrays.fill(plaintext, 0)
         }
     }
 
