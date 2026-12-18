@@ -85,8 +85,8 @@ internal object NativeInnerLockSession {
     fun cancelIdleLockRequest(activity: Activity) {
         if (!sessionUnlocked) return
         lockRequestPending = false
-        hostRef = activity as? NativeInnerLockHost
-            ?.let { WeakReference(it) }
+        val host = activity as? NativeInnerLockHost
+        if (host != null) hostRef = WeakReference(host)
         lastActivityAt = SystemClock.elapsedRealtime()
         armIdleTimer()
     }
