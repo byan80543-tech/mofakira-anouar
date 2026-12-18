@@ -63,7 +63,8 @@ internal object NativePrivateVaultStore {
     private const val PAYLOAD_FORMAT = "anwar-private-writing-vault-data"
     private const val VERSION = 1
     private const val KDF_ITERATIONS = 310_000
-    private const val MIN_PASSPHRASE_CHARS = 10
+    private const val MIN_NEW_PASSPHRASE_CHARS = 12
+    private const val MIN_LEGACY_PASSPHRASE_CHARS = 10
     private const val MAX_PASSPHRASE_CHARS = 128
     private const val MAX_VAULT_PLAINTEXT_BYTES = 1_350_000
     private const val MAX_WORKS = 160
@@ -77,7 +78,7 @@ internal object NativePrivateVaultStore {
 
     @Synchronized
     fun create(context: Context, passphrase: CharArray): NativePrivateVaultSession {
-        validatePassphrase(passphrase)
+        validatePassphrase(passphrase, MIN_NEW_PASSPHRASE_CHARS)
         require(!isConfigured(context)) {
             "الخزنة مهيأة بالفعل؛ لم نستبدل أي محتوى."
         }
@@ -101,7 +102,8 @@ internal object NativePrivateVaultStore {
 
     @Synchronized
     fun unlock(context: Context, passphrase: CharArray): NativePrivateVaultSession {
-        validatePassphrase(passphrase)
+        // Keep opening older vaults (created with 10–11 characters) backward compatible.
+        validatePassphrase(passphrase, MIN_LEGACY_PASSPHRASE_CHARS)
         val envelope = NativeWritingLibraryStore.readPrivateVaultEnvelope(context)
             ?: throw IllegalStateException("لم تُنشأ الخزنة الخاصة بعد.")
         validateEnvelope(envelope)
@@ -208,10 +210,10 @@ internal object NativePrivateVaultStore {
         return envelope
     }
 
-    private fun validatePassphrase(passphrase: CharArray) {
-        require(passphrase.size in MIN_PASSPHRASE_CHARS..MAX_PASSPHRASE_CHARS &&
+    private fun validatePassphrase(passphrase: CharArray, minimumChars: Int) {
+        require(passphrase.size in minimumChars..MAX_PASSPHRASE_CHARS &&
             passphrase.any { !it.isWhitespace() }) {
-            "استخدم عبارة مرور من 10 أحرف على الأقل، ولا تتركها فارغة."
+            "استخدم عبارة مرور من $minimumChars محرفًا على الأقل، ولا تتركها فارغة."
         }
     }
 
