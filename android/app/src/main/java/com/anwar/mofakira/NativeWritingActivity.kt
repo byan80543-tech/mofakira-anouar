@@ -618,12 +618,12 @@ class NativeWritingActivity : ComponentActivity() {
                     else -> null
                 }
             }.getOrNull() ?: return@forEach
-            editable.setSpan(
-                restored,
-                item.start,
-                item.end,
+            val spanFlags = if (item.kind in setOf("alignment", "bullet", "indent", "quote")) {
+                Spanned.SPAN_PARAGRAPH
+            } else {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
+            }
+            editable.setSpan(restored, item.start, item.end, spanFlags)
         }
     }
 
@@ -1260,8 +1260,10 @@ class NativeWritingActivity : ComponentActivity() {
             "BLOCKQUOTE" -> {
                 editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 editable.setSpan(RelativeSizeSpan(0.96f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                val paragraphEnd = if (end < editable.length && editable[end] == '\n') end + 1 else end
-                editable.setSpan(QuoteSpan(blue), start, paragraphEnd, Spanned.SPAN_PARAGRAPH)
+                val (paragraphStart, paragraphEnd) = selectedParagraphRange()
+                if (paragraphEnd > paragraphStart) {
+                    editable.setSpan(QuoteSpan(blue), paragraphStart, paragraphEnd, Spanned.SPAN_PARAGRAPH)
+                }
             }
             else -> removeSelectedFormatting()
         }
