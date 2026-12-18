@@ -231,7 +231,7 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
 assert.ok(parity.includes("80 أداة"));
-assert.ok(parity.includes("12 تصنيفات"));
+assert.ok(parity.includes("12 شبكة تصنيفية"));
 assert.ok(parity.includes("50 رسماً متجهياً"));
 
 console.log("PASS: primary native writing, automatic encrypted draft save/discard, pinned prosody, paragraph spans and 80 functional tools in native grids are wired.");
