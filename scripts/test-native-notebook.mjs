@@ -52,6 +52,8 @@ assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 assert.match(activity, /if \(!storageAvailable \|\| archiveOnly\) actions\.visibility = View\.GONE/);
 assert.match(activity, /if \(archiveOnly\) "الأعمال السابقة" else "أعمالي"/);
+assert.match(activity, /brand\.addView\(text\("تحرير العمل"/,
+  "editing an existing saved work is labeled as an editor, not a second app home");
 assert.match(activity, /FLAG_SECURE/,
   'private notebook content is hidden from screenshots and recent-app previews');
 assert.match(activity, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/,
