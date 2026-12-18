@@ -69,7 +69,7 @@ internal class NativePatternLockView @JvmOverloads constructor(
             fill.color = if (active) AnwarAndroidPalette.Primary else 0xff9aa8ad.toInt()
             canvas.drawCircle(point.x, point.y, dp(if (active) 9 else 6).toFloat(), fill)
             if (active) {
-                stroke.color = AnwarAndroidPalette.Primary.copyAlpha(150)
+                stroke.color = (AnwarAndroidPalette.Primary and 0x00ffffff) or (150 shl 24)
                 stroke.strokeWidth = dp(2).toFloat()
                 canvas.drawCircle(point.x, point.y, dp(17).toFloat(), stroke)
             } else {
@@ -103,9 +103,9 @@ internal class NativePatternLockView @JvmOverloads constructor(
                 tracking = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 val completed = selected.toIntArray()
+                selected.clear()
                 invalidate()
                 if (completed.size >= MIN_DOTS) {
-                    selected.clear()
                     onPatternComplete?.invoke(completed)
                 } else {
                     clearPattern()
@@ -170,9 +170,6 @@ internal class NativePatternLockView @JvmOverloads constructor(
     }
 
     private fun dp(value: Int): Int = (value * density + 0.5f).toInt()
-
-    private fun Int.copyAlpha(alpha: Int): Int =
-        (this and 0x00ffffff) or ((alpha.coerceIn(0, 255)) shl 24)
 
     companion object {
         private const val MIN_DOTS = 4
