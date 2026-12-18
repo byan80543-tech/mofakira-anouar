@@ -149,7 +149,8 @@ assert.match(store, /updatedAtOverride: Long\? = null/);
 assert.match(encryptedStore, /fun remove\(context: Context, namespace: String\)/);
 assert.match(encryptedStore, /prefs\.edit\(\)\.remove\(namespace\)\.commit\(\)/);
 assert.match(activity, /private var originalSessionDraft = NativeWritingDraft/);
-assert.match(activity, /private fun openLegacyArchive/);
+assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/,
+  "the new writing screen does not expose a second notebook");
 assert.match(main, /openPrimaryWriting\(openTools = true\)/);
 assert.match(store, /MAX_TABLE_CELLS/);
 for (const field of ["formats", "fontSizeSp", "fontFamily", "paperStyle", "workType"]) {
@@ -211,26 +212,25 @@ assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
 
-// Old full PWA/LegacyWebActivity route is removed. The protected local archive
-// remains reachable so existing private works are not discarded.
-assert.match(home, /onOpenNativeWriting/);
-assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
-assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
-assert.match(home, /onOpenProsodyClock\(\)/);
-assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/);
-assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/);
+// One secure launcher gate opens one restored home and one native writer.
+assert.match(home, /HomeSearchField/);
+assert.match(home, /HomeCategoryChip/);
+assert.match(home, /HomeHeaderAction/);
+assert.match(home, /HomeServiceItem\\("ساعة العقارب العروضية"\\)/);
+assert.match(home, /onOpenArchive = onOpenAnouarX/);
+assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(main, /onOpenProsodyClock = \\{ open\\(NativeProsodyClockActivity::class\\.java\\) \\}/);
 assert.match(main, /NativeHomeScreen/);
-assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
-assert.match(main, /private fun openSavedWorks\(\)/);
-assert.match(main, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
-assert.match(main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
-assert.match(home, /HomeLandingAction\("أعمالي"/);
-assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
-assert.doesNotMatch(home, /label = "المفكرة"/);
-assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
-assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
+assert.match(main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
+assert.match(main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.match(main, /private fun openPrimaryWriting\\(openTools: Boolean\\)/);
+assert.match(main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/);
+assert.match(main, /NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools/);
+assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
+assert.match(manifest, /android:name="\\.NativeAppGateActivity"/);
+assert.match(manifest, /android:name="\\.NativeWritingActivity"/);
+assert.match(manifest, /android:name="\\.NativeNotebookActivity"/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
