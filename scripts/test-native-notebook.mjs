@@ -31,7 +31,8 @@ assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /NativeNotebookActivity::class\.java/,
   "the native home retains access to the existing protected archive");
-assert.match(nativeHome, /HomeServiceItem\("الخزنة المحلية"\)/);
+assert.match(nativeHome, /label = "المفكرة"/);
+assert.doesNotMatch(nativeHome, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false,
@@ -41,6 +42,13 @@ assert.match(activity, /الخدمات والأدوات/,
   "the unified native services button is visible in the notebook");
 assert.match(activity, /class NativeNotebookActivity\s*:\s*FragmentActivity\(\)/,
   'the notebook uses FragmentActivity for the AndroidX biometric authentication prompt');
+assert.match(activity, /EXTRA_ARCHIVE_ONLY/);
+assert.match(activity, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(activity, /if \(openWritingAfterAuth\)/);
+assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
+assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
+assert.match(activity, /if \(!storageAvailable \|\| archiveOnly\) actions\.visibility = View\.GONE/);
+assert.match(activity, /if \(archiveOnly\) "الأعمال السابقة" else "مفكرة أنوار"/);
 assert.match(activity, /FLAG_SECURE/,
   'private notebook content is hidden from screenshots and recent-app previews');
 assert.match(activity, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/,
