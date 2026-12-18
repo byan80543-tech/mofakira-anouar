@@ -245,6 +245,10 @@ private fun NativeMemoTopBar(
     }
 }
 
+private enum class HomeGlyph {
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, PEN
+}
+
 @Composable
 private fun HomeHeaderAction(
     glyph: HomeGlyph,
