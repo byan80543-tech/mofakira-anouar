@@ -34,7 +34,17 @@ assert.doesNotMatch(home, /اكتب اليوم لتبدأ سلسلتك|ic_update
 assert.match(home, /Spacer\(Modifier\.height\(2\.dp\)\)/, 'the search field is raised closer to the toolbar');
 
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
-assert.match(notebook, /الخدمات القرآنية والدينية/, 'The services launcher uses the exact original label.');
+assert.match(notebook, /الخدمات والأدوات/, 'The unified Native service button has the updated label.');
+assert.match(notebook, /toolbarIconButton\("tools", "الخدمات والأدوات"/);
+assert.match(notebook, /private fun showServicesMenu\(anchor: View\)/);
+assert.match(notebook, /PopupMenu\(this, anchor\)/);
+assert.match(notebook, /menu\.menu\.add\("القرآن الكريم"\)/);
+assert.match(notebook, /menu\.menu\.add\("الدروس والمحاضرات"\)/);
+assert.match(notebook, /openNativeAudio\(NativeAudioActivity\.MODE_QURAN\)/);
+assert.match(notebook, /openNativeAudio\(NativeAudioActivity\.MODE_LESSONS\)/);
+assert.match(notebook, /NativeNotebookToolbarGlyphView/);
+assert.doesNotMatch(notebook, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/,
+  'the separate services row and decorative writing streak are removed');
 assert.match(notebook, /NativePrayerActivity::class\.java/, 'The notebook provides a direct entry to native prayer settings.');
 assert.match(notebook, /أرشيف أنوار/, 'The archive control remains available.');
 assert.match(notebook, /تشغيل إذاعة القرآن/, 'The radio toolbar control remains available.');
@@ -45,7 +55,9 @@ assert.doesNotMatch(notebook, /تغيير ألوان المفكرة/, 'the compe
 assert.match(notebook, /لا شيء هنا بعد/, 'The empty state matches the original copy.');
 assert.match(notebook, /"all" to "الكل"/, 'The all filter remains present.');
 assert.match(notebook, /weightSum = 5f/, 'All five filters fit in one row.');
-assert.match(notebook, /radioToolbarButton = toolbarIconButton/);
+assert.match(notebook, /radioToolbarButton = toolbarIconButton\("radio"/);
+assert.match(notebook, /private fun toggleRadioPlayback\(\)/);
+assert.match(notebook, /NativeNotebookToolbarGlyphView\(this@NativeNotebookActivity, glyph, Color.WHITE\)/);
 assert.match(notebook, /private fun toggleRadioPlayback/);
 assert.match(notebook, /private fun normalizeRichHtml/);
 assert.match(notebook, /richHtmlFromEditor\(bodyInput\.text\)/);
