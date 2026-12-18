@@ -136,7 +136,8 @@ const lockedCardLoader = writingLibrary.slice(
   writingLibrary.indexOf("fun listLockedCards"),
   writingLibrary.indexOf("fun loadWork")
 );
-assert.doesNotMatch(lockedCardLoader, /title|preview|kind|updatedAt/,
+assert.match(lockedCardLoader, /NativeWritingCard\(id\)/);
+assert.doesNotMatch(lockedCardLoader, /NativeWritingCard\(id,|title =|preview =|kind =/,
   "the home receives only an opaque identifier for each blank card");
 assert.match(writing, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"/);
 assert.match(writing, /private fun finishWritingSpace\(\)/);
