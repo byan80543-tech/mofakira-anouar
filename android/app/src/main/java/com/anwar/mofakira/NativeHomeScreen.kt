@@ -478,10 +478,7 @@ private fun HomeGlyphIcon(
                         lineTo(4f, 5.8f)
                         close()
                     }
-                    path {
-                        moveTo(12f, 7f)
-                        lineTo(12f, 15.5f)
-                    }
+                    drawSegment(12f, 7f, 12f, 15.5f)
                     drawDot(12f, 17.7f, 1f, true)
                 }
                 HomeGlyph.TOOLS -> {
