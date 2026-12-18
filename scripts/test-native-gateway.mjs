@@ -21,8 +21,15 @@ assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.ja
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(main, /NativeHomeScreen/, 'The production app enters the restored native home after authentication.');
-assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook/,
+assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
   'the main page does not navigate to a second notebook screen');
+assert.match(main, /onLockApp = \{ lockApp\(\) \}/,
+  'the main home exposes the one-tap app lock action');
+assert.match(main, /private fun lockApp\(\)/);
+assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
+assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true\)/);
+assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
+  'locking finishes the unlocked home before device authentication returns');
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
@@ -37,6 +44,12 @@ assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")
 assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
+assert.ok(home.includes('label = "قفل المفكرة"'));
+assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.ok(home.includes("Arrangement.SpaceEvenly"));
+assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.doesNotMatch(home, /🔒|🔐|🔓/,
+  'the native header lock uses a drawn Android icon, never a keyboard emoji');
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
 assert.match(gate, /startActivity/);
 assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));

@@ -39,7 +39,8 @@ class MainActivity : ComponentActivity() {
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
-                    onOpenWritingTools = { openWritingTools() }
+                    onOpenWritingTools = { openWritingTools() },
+                    onLockApp = { lockApp() }
                 )
             }
         }
@@ -66,6 +67,14 @@ class MainActivity : ComponentActivity() {
             Intent(this, NativeAudioActivity::class.java)
                 .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
         )
+    }
+
+    private fun lockApp() {
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true)
+        )
+        finish()
     }
 
     private fun openWritingTools() {

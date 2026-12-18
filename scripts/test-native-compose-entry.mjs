@@ -41,8 +41,12 @@ has(main, "class MainActivity : ComponentActivity()");
 has(main, "AnwarNativeTheme");
 has(main, "NativeHomeScreen");
 lacks(main, /LegacyWebActivity|onOpenFullExperience/);
-lacks(main, /NativeNotebookActivity|openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
+lacks(main, /openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
   "MainActivity must not open a second notebook or list screen");
+has(main, "onLockApp = { lockApp() }");
+has(main, "private fun lockApp()");
+has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
+has(main, "finish()");
 has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
@@ -60,7 +64,11 @@ has(home, "HomeCategoryChip");
 has(home, "HomeGlyphIcon");
 has(home, "private enum class HomeGlyph");
 has(home, "HomeGlyph.TOOLS");
-has(home, "مفكرة أنوار");
+lacks(home, /text = "مفكرة أنوار"/, "the app name is not duplicated in the home action bar");
+lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard emoji");
+has(home, 'label = "قفل المفكرة"');
+has(home, "HomeGlyph.LOCK");
+has(home, "Arrangement.SpaceEvenly");
 has(home, "مكتبة AnouarX");
 has(home, "HomeHeaderAction");
 has(home, 'HomeServiceItem("مركز أدوات أنوار")');
