@@ -90,6 +90,7 @@ has(home, "onOpenArchive = onOpenAnouarX");
 
 has(gate, "class NativeAppGateActivity");
 has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
+has(gate, "NativeInnerLockSession.lockForAppBackground()");
 has(gate, "startActivity");
 has(notebook, "private fun authenticateBeforeOpening()");
 has(notebook, "ensureAuthBoundKeystoreKey()");
