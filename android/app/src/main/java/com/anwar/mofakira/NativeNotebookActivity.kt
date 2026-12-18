@@ -55,6 +55,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
+import com.anwar.anwarx.AnouarXLibraryStore
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
 import android.util.Base64
@@ -65,12 +66,15 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.DateFormat
 import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.TimeZone
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -81,6 +85,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.UserNotAuthenticatedException
+import android.security.keystore.StrongBoxUnavailableException
 
 /**
  * First native notebook milestone: private plain-text poems, texts and ideas.
@@ -116,6 +121,13 @@ class NativeNotebookActivity : FragmentActivity() {
         val paper: String,
         val history: List<HistoryVersion> = emptyList(),
         val richHtml: String = ""
+    )
+
+    private data class VerifiedNativeArchive(
+        val notes: List<Note>,
+        val notebookSnapshot: String,
+        val writingDraftSnapshot: String?,
+        val totalWorkCount: Int
     )
 
     private val navy = AnwarAndroidPalette.PrimaryDark
@@ -175,6 +187,9 @@ class NativeNotebookActivity : FragmentActivity() {
     private var openWritingAfterAuth = false
     private var openToolCenterAfterAuth = false
     private var archiveOnly = false
+    private var startSafeEvacuationAfterAuth = false
+    private var restoreAnouarXDocumentId: String? = null
+    private var sensitiveLock: NativeSensitiveLock? = null
     private var externalActivityPending = false
     private var authenticationRequiredOnResume = false
     private val radioMainExecutor = Executor { command -> runOnUiThread(command) }
@@ -189,6 +204,9 @@ class NativeNotebookActivity : FragmentActivity() {
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
         openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
+        startSafeEvacuationAfterAuth = intent.getBooleanExtra(EXTRA_START_SAFE_EVACUATION, false)
+        restoreAnouarXDocumentId = intent.getStringExtra(EXTRA_RESTORE_ANOUARX_DOCUMENT_ID)
+            ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -300,6 +318,27 @@ class NativeNotebookActivity : FragmentActivity() {
         applySavedAppearance(screen)
         renderFilters()
         renderNotes()
+        val restoreId = restoreAnouarXDocumentId
+        restoreAnouarXDocumentId = null
+        if (restoreId != null) {
+            rootContent.post { restoreAnouarXDocument(restoreId) }
+        } else if (startSafeEvacuationAfterAuth) {
+            startSafeEvacuationAfterAuth = false
+            rootContent.post { beginSafeEvacuation() }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (authenticated && notebookOpened) {
+            if (sensitiveLock == null) sensitiveLock = NativeSensitiveLock(this) { lockNotebookAndAuthenticate() }
+            sensitiveLock?.start()
+        }
+    }
+
+    override fun onPause() {
+        sensitiveLock?.stop()
+        super.onPause()
     }
 
     override fun onStop() {
@@ -680,7 +719,8 @@ class NativeNotebookActivity : FragmentActivity() {
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
             "استيراد نسخة مشفرة",
-            "فتح مكتبة أنوار الأصلية"
+            "فتح مكتبة أنوار الأصلية",
+            "الإخلاء الآمن إلى AnouarX"
         )
         AlertDialog.Builder(this)
             .setTitle("أرشيف أنوار")
@@ -691,6 +731,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     2 -> exportPortableBackup()
                     3 -> selectBackupFile()
                     4 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
+                    5 -> beginSafeEvacuation()
                 }
             }
             .setNegativeButton("إغلاق", null)
@@ -2955,6 +2996,19 @@ class NativeNotebookActivity : FragmentActivity() {
             @Suppress("DEPRECATION")
             builder.setUserAuthenticationValidityDurationSeconds(KEY_AUTH_VALIDITY_SECONDS)
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true)
+                generator.init(builder.build())
+                generator.generateKey()
+                return
+            } catch (unavailable: StrongBoxUnavailableException) {
+                runCatching {
+                    if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+                }
+                builder.setIsStrongBoxBacked(false)
+            }
+        }
         generator.init(builder.build())
         generator.generateKey()
     }
@@ -3781,6 +3835,8 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
+        const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
+        const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
         private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
@@ -3800,6 +3856,12 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
         private const val MAX_HISTORY = 15
         // Shared envelope format lets PWA and Android open each other's encrypted backups.
+        private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
+        private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
+        private const val MAX_WRITING_DRAFT_ARCHIVE_BYTES = 2 * 1024 * 1024
+        private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
+        private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
+        private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
         private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
         private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
         private const val MAX_WRITING_DRAFT_ARCHIVE_BYTES = 2 * 1024 * 1024
