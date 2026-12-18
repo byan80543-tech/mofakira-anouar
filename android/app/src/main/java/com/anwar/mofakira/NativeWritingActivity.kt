@@ -102,6 +102,8 @@ class NativeWritingActivity : ComponentActivity() {
     private var openToolCenterAfterLoad = false
     private var dirty = false
     private var storageAvailable = true
+    private var safeEvacuationAfterSave = false
+    private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
@@ -131,6 +133,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         openToolCenterAfterLoad = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
@@ -461,6 +464,7 @@ class NativeWritingActivity : ComponentActivity() {
                     Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
                 }
                 loading = false
+                updateSensitiveLock()
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
                 updateProsodyAvailability()
@@ -642,7 +646,8 @@ class NativeWritingActivity : ComponentActivity() {
             setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
             if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
-                finish()
+                if (safeEvacuationAfterSave) launchSafeEvacuation()
+                else finish()
             }
             return
         }
@@ -681,7 +686,8 @@ class NativeWritingActivity : ComponentActivity() {
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
-                            finish()
+                            if (safeEvacuationAfterSave) launchSafeEvacuation()
+                            else finish()
                         } else {
                             hideStatusAfterDelay()
                         }
@@ -692,6 +698,8 @@ class NativeWritingActivity : ComponentActivity() {
                     }
                 }.onFailure { error ->
                     lastSaveError = error.message ?: "تعذّر حفظ العمل."
+                    safeEvacuationAfterSave = false
+                    saveAfterCurrent = false
                     setStatus("توقف الحفظ حمايةً للنسخة السابقة.")
                     Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
                     if (exitAfterSave || saveAfterCurrent) saveAfterCurrent = false
@@ -2249,7 +2257,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "الأعمال السابقة", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "الأعمال السابقة", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
                 when (which) {
                     0 -> showToolCenter()
                     1 -> showWorkTypeMenu()
@@ -2261,6 +2269,7 @@ class NativeWritingActivity : ComponentActivity() {
                     4 -> openLegacyArchive()
                     5 -> confirmDiscardAndExit()
                     6 -> requestExit()
+                    7 -> requestSafeEvacuation()
                 }
             }
             .show()
@@ -2583,6 +2592,55 @@ class NativeWritingActivity : ComponentActivity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun requestSafeEvacuation() {
+        if (loading || isFinishing || isDestroyed || !storageAvailable) {
+            Toast.makeText(this, "لا يمكن بدء الإخلاء قبل اكتمال قراءة المسودة والتحقق منها.", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("الإخلاء الآمن إلى AnouarX")
+            .setMessage(
+                "سيُحفظ العمل الحالي أولاً، ثم تُجمع المسودة وسجلات المفكرة في أرشيف AnouarX مشفّر. " +
+                    "لن تُزال النسخ المحلية إلا بعد مراجعة الأرشيف والتحقق من محتواه، وستستطيع استعادته لاحقاً."
+            )
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حفظ وبدء الإخلاء") { _, _ ->
+                safeEvacuationAfterSave = true
+                if (saving) {
+                    saveAfterCurrent = true
+                } else {
+                    saveDraft(exitAfterSave = true)
+                }
+            }
+            .show()
+    }
+
+    private fun launchSafeEvacuation() {
+        if (isFinishing || isDestroyed) return
+        safeEvacuationAfterSave = false
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_START_SAFE_EVACUATION, true)
+        )
+        finish()
+    }
+
+    private fun updateSensitiveLock() {
+        if (loading || !storageAvailable || isFinishing || isDestroyed) {
+            sensitiveLock?.stop()
+            return
+        }
+        if (sensitiveLock == null) {
+            sensitiveLock = NativeSensitiveLock(this) {
+                if (!loading && !isFinishing && !isDestroyed) {
+                    Toast.makeText(this, "قُفلت صفحة الكتابة استجابةً لوضع الخصوصية.", Toast.LENGTH_SHORT).show()
+                    saveDraft(exitAfterSave = true)
+                }
+            }
+        }
+        sensitiveLock?.start()
+    }
+
     private fun openLegacyArchive() {
         startActivity(
             Intent(this, NativeNotebookActivity::class.java)
@@ -2590,7 +2648,13 @@ class NativeWritingActivity : ComponentActivity() {
         )
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateSensitiveLock()
+    }
+
     override fun onPause() {
+        sensitiveLock?.stop()
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
             saveDraft()
@@ -2602,6 +2666,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
         storageExecutor.shutdown()

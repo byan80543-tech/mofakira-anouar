@@ -48,6 +48,8 @@ jobs:
         run: node scripts/test-native-audio-tulip.mjs
       - name: Verify the native notebook key requires device authentication
         run: node scripts/test-android-notebook-auth-bound-key.mjs
+      - name: Verify Android physical hardening and safe AnouarX evacuation
+        run: node scripts/test-android-physical-security.mjs
       - name: Verify the private Android archive uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
       - name: Verify native PDF library SAF permissions and encrypted index

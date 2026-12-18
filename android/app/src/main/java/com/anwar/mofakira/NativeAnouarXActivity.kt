@@ -76,6 +76,8 @@ class NativeAnouarXActivity : Activity() {
     private var promptingCredential = false
     private var exportBytes: ByteArray? = null
     private var openedId: String? = null
+    private var openedArchiveId: String? = null
+    private var sensitiveLock: NativeSensitiveLock? = null
     private var openedTitle = ""
     private var openedText = ""
     private var openedDisplay: Spanned = android.text.SpannableString("")
@@ -518,6 +520,9 @@ class NativeAnouarXActivity : Activity() {
                     runOnUiThread {
                         result.onSuccess { payload ->
                             openedId = libraryId
+                            openedArchiveId = libraryId?.takeIf {
+                                payload.optJSONObject("nativeNotebookArchive")?.optString("format") == "anwar-native-notebook-archive"
+                            }
                             openedTitle = payload.optString("title")
                             openedText = payload.optString("text")
                             val html = payload.optString("html")
@@ -596,16 +601,42 @@ class NativeAnouarXActivity : Activity() {
             setPadding(dp(8), dp(7), dp(8), dp(8))
             setBackgroundColor(AnwarAndroidPalette.Surface)
         }
+        openedArchiveId?.let { archiveId ->
+            footer.addView(action("استعادة المفكرة", AnwarAndroidPalette.Tertiary) {
+                startActivity(Intent(this, NativeNotebookActivity::class.java).putExtra(
+                    NativeNotebookActivity.EXTRA_RESTORE_ANOUARX_DOCUMENT_ID, archiveId
+                ))
+            }, weight())
+        }
         footer.addView(action("حفظ موضع القراءة", AnwarAndroidPalette.Secondary) { saveBookmark() }, weight())
         footer.addView(action("استعادة الموضع", AnwarAndroidPalette.Primary) { restoreBookmark() }, weight())
         footer.addView(action("إغلاق الوثيقة", AnwarAndroidPalette.PrimaryDark) {
             openedId = null
+            openedArchiveId = null
             openedText = ""
             openedDisplay = android.text.SpannableString("")
             showLibrary()
         }, weight())
         screen.addView(footer)
         setContentView(screen)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (authenticated) {
+            if (sensitiveLock == null) sensitiveLock = NativeSensitiveLock(this) {
+                openedText = ""
+                openedDisplay = android.text.SpannableString("")
+                readerText = null
+                finish()
+            }
+            sensitiveLock?.start()
+        }
+    }
+
+    override fun onPause() {
+        sensitiveLock?.stop()
+        super.onPause()
     }
 
     private fun changeFont(delta: Float) {
@@ -1003,6 +1034,7 @@ class NativeAnouarXActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDestroy() {
+        sensitiveLock?.stop()
         exportBytes?.fill(0)
         exportBytes = null
         openedText = ""
