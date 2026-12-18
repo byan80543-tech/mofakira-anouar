@@ -52,6 +52,7 @@ assert.match(home, /onOpenNativeWriting/);
 assert.match(home, /\+ عمل جديد/);
 assert.match(home, /NativeMemoTopBar/);
 assert.match(home, /HomeGlyphIcon/);
+assert.match(home, /private enum class HomeGlyph/, "the native launcher declares the glyphs used by its header and services controls");
 assert.match(home, /HomeGlyph\.TOOLS/);
 assert.match(home, /Text\("مفكرة أنوار"/, "the app identity is shown once in the home header");
 assert.match(home, /HomeServicesLauncher/);
