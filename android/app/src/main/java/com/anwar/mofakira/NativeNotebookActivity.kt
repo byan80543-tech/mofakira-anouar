@@ -172,6 +172,9 @@ class NativeNotebookActivity : FragmentActivity() {
     private var pendingSpeechEditor: EditText? = null
     private var notebookOpened = false
     private var authenticated = false
+    private var openWritingAfterAuth = false
+    private var openToolCenterAfterAuth = false
+    private var archiveOnly = false
     private var externalActivityPending = false
     private var authenticationRequiredOnResume = false
     private val radioMainExecutor = Executor { command -> runOnUiThread(command) }
@@ -183,6 +186,9 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
+        openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
+        archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -274,6 +280,14 @@ class NativeNotebookActivity : FragmentActivity() {
         if (notebookOpened || isFinishing || isDestroyed) return
         notebookOpened = true
         authenticated = true
+        if (openWritingAfterAuth) {
+            startActivity(
+                Intent(this, NativeWritingActivity::class.java)
+                    .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openToolCenterAfterAuth)
+            )
+            finish()
+            return
+        }
         try {
             loadNotes()
         } catch (error: Exception) {
@@ -360,7 +374,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(7), dp(2), dp(7), dp(2))
             background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
-        brand.addView(text("مفكرة أنوار", 15f, Color.WHITE, true).apply {
+        brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "مفكرة أنوار", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
@@ -468,6 +482,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(12), dp(14), dp(12), dp(14))
             background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 9)
         }
+        if (archiveOnly) addButton.visibility = View.GONE
         shell.addView(addButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
         ).apply {
@@ -1159,9 +1174,9 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = paperBackground(note.paper, 15)
             elevation = dp(1).toFloat()
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showEditor(note) }
+            isClickable = !archiveOnly
+            isFocusable = !archiveOnly
+            if (!archiveOnly) setOnClickListener { showEditor(note) }
         }
 
         val top = LinearLayout(this).apply {
@@ -1203,7 +1218,7 @@ class NativeNotebookActivity : FragmentActivity() {
         actions.addView(actionButton("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
             confirmDelete(note)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
-        if (!storageAvailable) actions.visibility = View.GONE
+        if (!storageAvailable || archiveOnly) actions.visibility = View.GONE
         card.addView(actions, marginTop(10))
         val historyButton = actionButton(
             "سجل الإصدارات · " + note.history.size,
@@ -3174,6 +3189,8 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     companion object {
+        const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
+        const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         private const val PREFERENCES_NAME = "anwar_native_notebook_v1"
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"

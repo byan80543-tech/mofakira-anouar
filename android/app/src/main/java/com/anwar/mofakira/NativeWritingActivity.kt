@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
@@ -30,17 +31,20 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
+import android.text.style.AlignmentSpan
+import android.text.style.BulletSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.QuoteSpan
+import android.text.Layout
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -87,7 +91,6 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var analysisHeading: TextView
     private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
-    private lateinit var saveButton: View
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -101,6 +104,8 @@ class NativeWritingActivity : ComponentActivity() {
     private var storageAvailable = true
     private var revision = 0
     private var saveAfterCurrent = false
+    private var discardAfterCurrentSave = false
+    private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
@@ -231,7 +236,28 @@ class NativeWritingActivity : ComponentActivity() {
             setLineSpacing(dp(2).toFloat(), 1.15f)
             textDirection = View.TEXT_DIRECTION_RTL
         }
-        analysisPanel.addView(analysisHeading)
+        val analysisHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        analysisHeader.addView(analysisHeading, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ))
+        val dismissAnalysis = TextView(this).apply {
+            text = "إخفاء التحليل  ×"
+            contentDescription = "إخفاء نتيجة تحليل القصيدة"
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { hideAnalysisResult() }
+        }
+        analysisHeader.addView(dismissAnalysis)
+        analysisPanel.addView(analysisHeader)
         analysisPanel.addView(analysisDetails, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(7) })
@@ -300,7 +326,7 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(10), 0, dp(10), 0)
             background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 13)
-            contentDescription = "ميزان الشعر"
+            contentDescription = "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             isClickable = true
             isFocusable = true
             foreground = ripple(AnwarAndroidPalette.Primary, 13)
@@ -311,7 +337,7 @@ class NativeWritingActivity : ComponentActivity() {
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
-            text = "ميزان الشعر"
+            text = "حلل قصيدتك"
             setTextColor(AnwarAndroidPalette.PrimaryDark)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -365,10 +391,6 @@ class NativeWritingActivity : ComponentActivity() {
         val documentTools = actionRow()
         addAction(documentTools, dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         addAction(documentTools, dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
-        saveButton = dockGlyphButton("save", "حفظ العمل الآن") {
-            saveDraft(showConfirmation = true)
-        }
-        addAction(documentTools, saveButton)
         addAction(documentTools, dockGlyphButton("file", "تصدير العمل إلى AnouarX") {
             exportCurrentWorkToAnouarX()
         })
@@ -422,6 +444,7 @@ class NativeWritingActivity : ComponentActivity() {
                     writingTables.clear()
                     writingTables.addAll(draft.tables)
                     renderTables()
+                    originalSessionDraft = draft
                     dirty = false
                     storageAvailable = true
                     lastSaveError = null
@@ -440,7 +463,6 @@ class NativeWritingActivity : ComponentActivity() {
                 loading = false
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
-                saveButton.isEnabled = storageAvailable
                 updateProsodyAvailability()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
@@ -548,6 +570,23 @@ class NativeWritingActivity : ComponentActivity() {
                 span.sizeChange.toString()
             )
         }
+        editable.getSpans(0, editable.length, AlignmentSpan.Standard::class.java).forEach { span ->
+            val value = when (span.alignment) {
+                Layout.Alignment.ALIGN_CENTER -> "center"
+                Layout.Alignment.ALIGN_OPPOSITE -> "opposite"
+                else -> "normal"
+            }
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "alignment", value)
+        }
+        editable.getSpans(0, editable.length, BulletSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "bullet")
+        }
+        editable.getSpans(0, editable.length, LeadingMarginSpan.Standard::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "indent")
+        }
+        editable.getSpans(0, editable.length, QuoteSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "quote")
+        }
         return result.distinct()
     }
 
@@ -566,22 +605,29 @@ class NativeWritingActivity : ComponentActivity() {
                     "foreground" -> ForegroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
                     "background" -> BackgroundColorSpan(Color.parseColor(item.value ?: return@runCatching null))
                     "relative-size" -> RelativeSizeSpan((item.value ?: return@runCatching null).toFloat())
+                    "alignment" -> AlignmentSpan.Standard(
+                        when (item.value) {
+                            "center" -> Layout.Alignment.ALIGN_CENTER
+                            "opposite" -> Layout.Alignment.ALIGN_OPPOSITE
+                            else -> Layout.Alignment.ALIGN_NORMAL
+                        }
+                    )
+                    "bullet" -> BulletSpan(dp(10), blue)
+                    "indent" -> LeadingMarginSpan.Standard(dp(22), dp(22))
+                    "quote" -> QuoteSpan(blue)
                     else -> null
                 }
             }.getOrNull() ?: return@forEach
-            editable.setSpan(
-                restored,
-                item.start,
-                item.end,
+            val spanFlags = if (item.kind in setOf("alignment", "bullet", "indent", "quote")) {
+                Spanned.SPAN_PARAGRAPH
+            } else {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
+            }
+            editable.setSpan(restored, item.start, item.end, spanFlags)
         }
     }
 
-    private fun saveDraft(
-        exitAfterSave: Boolean = false,
-        showConfirmation: Boolean = false
-    ) {
+    private fun saveDraft(exitAfterSave: Boolean = false) {
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (loading || saving) {
             if (exitAfterSave) saveAfterCurrent = true
@@ -591,10 +637,16 @@ class NativeWritingActivity : ComponentActivity() {
             setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
             return
         }
-        if (!dirty && !exitAfterSave) {
-            if (showConfirmation) Toast.makeText(this, "العمل محفوظ بالفعل.", Toast.LENGTH_SHORT).show()
+        if (!hasPersistableContent()) {
+            dirty = false
+            setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
+            if (exitAfterSave || saveAfterCurrent) {
+                saveAfterCurrent = false
+                finish()
+            }
             return
         }
+        if (!dirty && !exitAfterSave) return
 
         saving = true
         val saveRevision = revision
@@ -616,15 +668,17 @@ class NativeWritingActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
                 updateProsodyAvailability()
+                if (discardAfterCurrentSave) {
+                    discardAfterCurrentSave = false
+                    restoreOriginalDraftAndExit()
+                    return@runOnUiThread
+                }
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
-                        if (showConfirmation) {
-                            Toast.makeText(this, "تم حفظ العمل.", Toast.LENGTH_SHORT).show()
-                        }
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             finish()
@@ -646,20 +700,78 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun hasPersistableContent(): Boolean =
+        !bodyInput.text.isNullOrBlank() || writingTables.isNotEmpty()
+
     private fun requestExit() {
-        if (loading || saving) return
+        if (loading) return
         mainHandler.removeCallbacks(autoSaveRunnable)
+        if (saving) {
+            saveAfterCurrent = true
+            return
+        }
+        if (!hasPersistableContent()) {
+            dirty = false
+            finish()
+            return
+        }
         if (!dirty) {
             finish()
             return
         }
+        saveDraft(exitAfterSave = true)
+    }
+
+    private fun confirmDiscardAndExit() {
+        if (loading || isFinishing || isDestroyed) return
         AlertDialog.Builder(this)
-            .setTitle("تغييرات غير محفوظة")
-            .setMessage("توجد تعديلات على صفحة الكتابة. كيف تريد المتابعة؟")
-            .setPositiveButton("حفظ والخروج") { _, _ -> saveDraft(exitAfterSave = true) }
+            .setTitle("التراجع عن الكتابة")
+            .setMessage("ستُستعاد المسودة المشفّرة التي كانت موجودة عند فتح الصفحة، ولن تبقى تغييرات هذه الجلسة.")
             .setNegativeButton("متابعة الكتابة", null)
-            .setNeutralButton("خروج دون حفظ") { _, _ -> finish() }
+            .setPositiveButton("تراجع واخرج") { _, _ -> discardAndExit() }
             .show()
+    }
+
+    private fun discardAndExit() {
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        saveAfterCurrent = false
+        if (saving) {
+            discardAfterCurrentSave = true
+            setStatus("سيُستعاد الأصل بعد إيقاف الحفظ الجاري…")
+            return
+        }
+        restoreOriginalDraftAndExit()
+    }
+
+    private fun restoreOriginalDraftAndExit() {
+        if (isFinishing || isDestroyed) return
+        saving = true
+        setStatus("جارٍ استعادة المسودة الأصلية المشفّرة…")
+        val snapshot = originalSessionDraft
+        storageExecutor.execute {
+            val result = runCatching { NativeWritingStore.restore(this, snapshot) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                saving = false
+                result.onSuccess {
+                    dirty = false
+                    saveAfterCurrent = false
+                    setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
+                    finish()
+                }.onFailure { error ->
+                    lastSaveError = error.message ?: "تعذّرت استعادة المسودة الأصلية."
+                    setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
+                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun hideAnalysisResult() {
+        if (analyzing) return
+        analysisPinned = false
+        analysisPanel.visibility = View.GONE
+        updateProsodyAvailability()
     }
 
     private fun updateProsodyAvailability() {
@@ -673,8 +785,8 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
         learnButton.contentDescription = when {
-            analysisPinned -> "ميزان الشعر — اضغط لإخفاء التحليل"
-            enabled -> "تحليل القصيدة في مكان الكتابة"
+            analysisPinned -> "حلل قصيدتك — اضغط لإخفاء التحليل"
+            enabled -> "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             else -> context.explanation + " زر ميزان الشعر يتفعّل عند كتابة قصيدة."
         }
     }
@@ -728,9 +840,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun analyzeText() {
         if (analyzing) return
         if (analysisPinned) {
-            analysisPinned = false
-            analysisPanel.visibility = View.GONE
-            learnButton.contentDescription = "ميزان الشعر — إظهار التحليل"
+            hideAnalysisResult()
             return
         }
         if (loading) return
@@ -752,7 +862,7 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = false
         learnButton.alpha = 0.55f
         analysisPanel.visibility = View.VISIBLE
-        learnButton.contentDescription = "ميزان الشعر — إخفاء التحليل"
+        learnButton.contentDescription = "حلل قصيدتك — اضغط لإخفاء التحليل"
         analysisHeading.text = "يجري تحليل القصيدة…"
         analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
         setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
@@ -1014,14 +1124,19 @@ class NativeWritingActivity : ComponentActivity() {
             "strikeThrough" -> applySelectedSpan(StrikethroughSpan())
             "superscript" -> applySelectedSpan(SuperscriptSpan())
             "subscript" -> applySelectedSpan(SubscriptSpan())
-            "justifyRight" -> setParagraphGravity(Gravity.START)
-            "justifyCenter" -> setParagraphGravity(Gravity.CENTER_HORIZONTAL)
-            "justifyLeft" -> setParagraphGravity(Gravity.END)
-            "justifyFull" -> setParagraphGravity(Gravity.START)
-            "insertUnorderedList" -> insertTextAtCursor("\n• ")
-            "insertOrderedList" -> insertTextAtCursor("\n1. ")
-            "indent" -> insertTextAtCursor("    ")
-            "outdent" -> removeIndentAtCursor()
+            "justifyRight" -> applyParagraphAlignment(Layout.Alignment.ALIGN_NORMAL)
+            "justifyCenter" -> applyParagraphAlignment(Layout.Alignment.ALIGN_CENTER)
+            "justifyLeft" -> applyParagraphAlignment(Layout.Alignment.ALIGN_OPPOSITE)
+            "justifyFull" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    bodyInput.justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
+                }
+                applyParagraphAlignment(Layout.Alignment.ALIGN_NORMAL)
+            }
+            "insertUnorderedList" -> applyParagraphSpan(BulletSpan(dp(10), blue), "bullet")
+            "insertOrderedList" -> insertOrderedParagraph()
+            "indent" -> applyParagraphSpan(LeadingMarginSpan.Standard(dp(22), dp(22)), "indent")
+            "outdent" -> removeParagraphIndent()
             "formatBlock" -> applyTextBlock(tool.value ?: "P")
             "removeFormat" -> removeSelectedFormatting()
             else -> Toast.makeText(this, "هذا الأمر غير متاح في نمط الكتابة الحالي.", Toast.LENGTH_SHORT).show()
@@ -1041,14 +1156,80 @@ class NativeWritingActivity : ComponentActivity() {
         markChanged()
     }
 
-    private fun setParagraphGravity(gravity: Int) {
-        bodyInput.gravity = Gravity.TOP or gravity
-        bodyInput.textAlignment = when (gravity) {
-            Gravity.CENTER_HORIZONTAL -> View.TEXT_ALIGNMENT_CENTER
-            Gravity.END -> View.TEXT_ALIGNMENT_VIEW_END
-            else -> View.TEXT_ALIGNMENT_VIEW_START
-        }
+    private fun selectedParagraphRange(): Pair<Int, Int> {
+        val editable = bodyInput.text ?: return 0 to 0
+        if (editable.isEmpty()) return 0 to 0
+        val text = editable.toString()
+        val cursor = bodyInput.selectionStart.coerceIn(0, text.length)
+        val start = (text.lastIndexOf('\n', cursor - 1) + 1).coerceAtLeast(0)
+        val nextBreak = text.indexOf('\n', cursor)
+        val end = if (nextBreak < 0) text.length else nextBreak + 1
+        return start to end.coerceAtLeast(start)
+    }
+
+    private fun applyParagraphAlignment(alignment: Layout.Alignment) {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) return
+        editable.getSpans(start, end, AlignmentSpan.Standard::class.java)
+            .forEach { editable.removeSpan(it) }
+        editable.setSpan(
+            AlignmentSpan.Standard(alignment),
+            start, end, Spanned.SPAN_PARAGRAPH
+        )
+        bodyInput.setSelection(end.coerceAtMost(editable.length))
         markChanged()
+    }
+
+    private fun applyParagraphSpan(span: Any, kind: String) {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) {
+            Toast.makeText(this, "اكتب السطر أولاً ثم طبّق تنسيق الفقرة.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val existing: Array<out Any> = when (kind) {
+            "bullet" -> editable.getSpans(start, end, BulletSpan::class.java)
+            "indent" -> editable.getSpans(start, end, LeadingMarginSpan.Standard::class.java)
+            "quote" -> editable.getSpans(start, end, QuoteSpan::class.java)
+            else -> emptyArray()
+        }
+        existing.forEach { editable.removeSpan(it) }
+        editable.setSpan(span, start, end, Spanned.SPAN_PARAGRAPH)
+        bodyInput.setSelection(end.coerceAtMost(editable.length))
+        markChanged()
+    }
+
+    private fun insertOrderedParagraph() {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) {
+            insertTextAtCursor("١. ")
+            return
+        }
+        val original = editable.subSequence(start, end).toString()
+        val prefix = if (original.startsWith("١. ") || original.startsWith("1. ")) "" else "١. "
+        if (prefix.isNotEmpty()) editable.insert(start, prefix)
+        bodyInput.setSelection((end + prefix.length).coerceAtMost(editable.length))
+        markChanged()
+    }
+
+    private fun removeParagraphIndent() {
+        val editable = bodyInput.text ?: return
+        val (start, end) = selectedParagraphRange()
+        if (end <= start) return
+        editable.getSpans(start, end, LeadingMarginSpan.Standard::class.java)
+            .forEach { editable.removeSpan(it) }
+        markChanged()
+    }
+
+    private fun setParagraphGravity(gravity: Int) {
+        val alignment = when (gravity) {
+            Gravity.CENTER_HORIZONTAL -> Layout.Alignment.ALIGN_CENTER
+            Gravity.END -> Layout.Alignment.ALIGN_OPPOSITE
+            else -> Layout.Alignment.ALIGN_NORMAL
+        }
+        applyParagraphAlignment(alignment)
     }
 
     private fun applyTextBlock(block: String) {
@@ -1079,6 +1260,10 @@ class NativeWritingActivity : ComponentActivity() {
             "BLOCKQUOTE" -> {
                 editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 editable.setSpan(RelativeSizeSpan(0.96f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val (paragraphStart, paragraphEnd) = selectedParagraphRange()
+                if (paragraphEnd > paragraphStart) {
+                    editable.setSpan(QuoteSpan(blue), paragraphStart, paragraphEnd, Spanned.SPAN_PARAGRAPH)
+                }
             }
             else -> removeSelectedFormatting()
         }
@@ -1093,7 +1278,9 @@ class NativeWritingActivity : ComponentActivity() {
         if (end <= start) return
         editable.getSpans(start, end, Any::class.java).forEach { span ->
             if (span is StyleSpan || span is UnderlineSpan || span is StrikethroughSpan ||
-                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan
+                span is SuperscriptSpan || span is SubscriptSpan || span is RelativeSizeSpan ||
+                span is AlignmentSpan.Standard || span is BulletSpan ||
+                span is LeadingMarginSpan.Standard || span is QuoteSpan
             ) editable.removeSpan(span)
         }
         markChanged()
@@ -1292,6 +1479,99 @@ class NativeWritingActivity : ComponentActivity() {
                     }
                 }).joinToString("\n")
             }
+            "poem-number-lines" -> {
+                var verseNumber = 0
+                val digits = "٠١٢٣٤٥٦٧٨٩"
+                source.lineSequence().map { line ->
+                    if (line.isBlank()) line else {
+                        verseNumber++
+                        val number = verseNumber.toString().map { digits[it - '0'] }.joinToString("")
+                        "$number ـ $line"
+                    }
+                }.joinToString("\n")
+            }
+            "poem-rhyme-ends" -> {
+                val endings = source.lineSequence().mapIndexedNotNull { index, line ->
+                    if (line.isBlank()) null else {
+                        val lastWord = line.trim()
+                            .split(Regex("\\s+"))
+                            .lastOrNull()
+                            .orEmpty()
+                            .trimEnd('،', '؛', '؟', '!', '.', '…', '»', '”', '"', ')', ']', '}', 'ـ')
+                        if (lastWord.isBlank()) null else (index + 1) to lastWord
+                    }
+                }.toList()
+                require(endings.isNotEmpty()) { "أدخل أبياتاً للمقارنة." }
+                buildString {
+                    append("أواخر الأسطر الشعرية\n")
+                    endings.forEach { (line, word) -> append("السطر $line: $word\n") }
+                    val repeated = endings.groupBy { it.second.replace(Regex("[\\u064B-\\u065F\\u0670]"), "") }
+                        .filterValues { it.size > 1 }
+                    append("\nالكلمات الختامية المتكررة: ")
+                    append(if (repeated.isEmpty()) "لا يوجد تكرار مطابق" else repeated.keys.joinToString("، "))
+                    append("\nهذه مقارنة لفظية للأواخر وليست حكماً مستقلاً على الروي أو القافية.")
+                }
+            }
+            "poem-stanzas" -> {
+                val verses = source.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
+                require(verses.isNotEmpty()) { "أدخل أبياتاً لتنظيمها في مقاطع." }
+                verses.chunked(4).joinToString("\n\n") { stanza -> stanza.joinToString("\n") }
+            }
+            "duplicate-lines-report" -> {
+                val lines = source.lines()
+                val groups = lines.mapIndexedNotNull { index, line ->
+                    val key = line.trim().replace(Regex("\\s+"), " ")
+                    if (key.isBlank()) null else key to (index + 1)
+                }.groupBy({ it.first }, { it.second })
+                    .filterValues { it.size > 1 }
+                if (groups.isEmpty()) "لم يُعثر على أسطر مكررة."
+                else buildString {
+                    append("الأسطر المكررة\n")
+                    groups.forEach { (line, positions) ->
+                        append("«$line»\n")
+                        append("مواضع الظهور: ")
+                        append(positions.joinToString("، "))
+                        append("\n\n")
+                    }
+                }
+            }
+            "word-frequency" -> {
+                val words = Regex("[\\p{L}\\p{M}]+").findAll(source)
+                    .map { it.value.replace(Regex("[\\u064B-\\u065F\\u0670]"), "").lowercase(Locale("ar")) }
+                    .filter { it.isNotBlank() }
+                    .toList()
+                require(words.isNotEmpty()) { "لا توجد كلمات لتحليل تكرارها." }
+                val ranked = words.groupingBy { it }.eachCount().entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .take(30)
+                buildString {
+                    append("الكلمة\tالتكرار\n")
+                    ranked.forEach { append(it.key).append('\t').append(it.value).append('\n') }
+                    append("\nعدد الكلمات الفريدة: ").append(ranked.size)
+                }
+            }
+            "poem-structure-report" -> {
+                val lines = source.lines()
+                val verses = lines.filter { it.isNotBlank() }
+                require(verses.isNotEmpty()) { "أدخل القصيدة قبل إنشاء تقرير بنيتها." }
+                val words = Regex("\\S+").findAll(source).count()
+                val longest = verses.maxByOrNull { it.length }.orEmpty()
+                val endings = verses.map { it.trim().split(Regex("\\s+")).lastOrNull().orEmpty() }
+                    .filter { it.isNotBlank() }
+                val repeatedEnds = endings.groupBy { it }.filterValues { it.size > 1 }.keys
+                buildString {
+                    append("تقرير بنية النص الشعري\n")
+                    append("الأسطر غير الفارغة: ").append(verses.size).append('\n')
+                    append("الكلمات: ").append(words).append('\n')
+                    append("الأحرف: ").append(source.length).append('\n')
+                    append("متوسط الكلمات في السطر: ")
+                        .append(String.format(Locale.US, "%.2f", words.toDouble() / verses.size)).append('\n')
+                    append("أطول سطر: ").append(longest.length).append(" حرفاً\n")
+                    append("النهايات اللفظية المتكررة: ")
+                        .append(if (repeatedEnds.isEmpty()) "لا يوجد تكرار مطابق" else repeatedEnds.joinToString("، "))
+                    append("\nالتقرير وصفي لبنية النص ولا يقرر الوزن أو الروي.")
+                }
+            }
             else -> throw IllegalArgumentException("لم تُنقل هذه المعالجة بعد إلى محرك Android.")
         }
     }
@@ -1313,10 +1593,10 @@ class NativeWritingActivity : ComponentActivity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setPadding(dp(12), dp(7), dp(12), dp(7))
         }
         val search = EditText(this).apply {
-            hint = "ابحث عن أداة بالاسم أو الوظيفة…"
+            hint = "ابحث عن أداة أو وظيفة…"
             setSingleLine(true)
             textSize = 14f
             setTextColor(ink)
@@ -1330,113 +1610,192 @@ class NativeWritingActivity : ComponentActivity() {
             background = outlinedBackground(Color.WHITE, line, 10)
         }
         shell.addView(search, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(45)
         ))
 
-        val categoryNames = listOf(NativeWritingToolCategory("all", "كل الأدوات")) +
-            NativeWritingToolCatalog.categories.filter { it.id != "all" }
-        val categorySpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@NativeWritingActivity,
-                android.R.layout.simple_spinner_item,
-                categoryNames.map { it.title }
-            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(2), dp(6), dp(2), dp(3))
         }
-        shell.addView(categorySpinner, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
-        ).apply { topMargin = dp(5) })
+        val sectionTitle = TextView(this).apply {
+            text = "شبكات أدوات أنوار"
+            setTextColor(navy)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        header.addView(sectionTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
+        val backToCategories = TextView(this).apply {
+            text = "كل الأقسام  ‹"
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+        }
+        header.addView(backToCategories)
+        shell.addView(header)
 
         val count = TextView(this).apply {
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-            setPadding(dp(3), dp(4), dp(3), dp(4))
+            setPadding(dp(3), 0, dp(3), dp(5))
         }
         shell.addView(count)
-        val list = LinearLayout(this).apply {
+        val gridContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = false
-            addView(list)
+            clipToPadding = false
+            addView(gridContent)
         }
         shell.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(390)
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
+        var selectedCategory: String? = null
         var dialog: AlertDialog? = null
+        val categoryIcons = mapOf(
+            "writing" to "text",
+            "documents" to "page",
+            "arabic" to "language",
+            "poetry" to "scale",
+            "planning" to "checklist",
+            "math" to "calculator",
+            "convert" to "convert",
+            "design" to "research",
+            "developer" to "code",
+            "privacy" to "lock",
+            "files" to "file"
+        )
+
+        fun addGrid(items: List<View>) {
+            gridContent.removeAllViews()
+            items.chunked(3).forEach { group ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                    gravity = Gravity.CENTER
+                }
+                group.forEach { tile ->
+                    row.addView(tile, LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+                        leftMargin = dp(3)
+                        rightMargin = dp(3)
+                        bottomMargin = dp(6)
+                    })
+                }
+                repeat(3 - group.size) {
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(98), 1f))
+                }
+                gridContent.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(98)
+                ))
+            }
+        }
+
+        fun makeTile(
+            title: String,
+            icon: String,
+            description: String,
+            onClick: () -> Unit
+        ): View = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(5), dp(6), dp(5), dp(5))
+            background = ripple(AnwarAndroidPalette.SurfaceVariant, 12)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$title. $description"
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
+                LinearLayout.LayoutParams(dp(27), dp(27))
+            )
+            addView(TextView(this@NativeWritingActivity).apply {
+                text = title
+                setTextColor(ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(5), 0, 0)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            setOnClickListener { onClick() }
+        }
+
         fun render() {
-            list.removeAllViews()
-            val selectedCategory = categoryNames.getOrNull(categorySpinner.selectedItemPosition)?.id ?: "all"
+            gridContent.removeAllViews()
             val term = search.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val currentCategory = selectedCategory
+            backToCategories.visibility = if (currentCategory == null || term.isNotBlank()) View.GONE else View.VISIBLE
+
+            if (currentCategory == null && term.isBlank()) {
+                sectionTitle.text = "اختر شبكة الأدوات"
+                val categories = NativeWritingToolCatalog.categories.filter { it.id != "all" }
+                count.text = categories.size.toString() + " شبكة متخصصة · اختر القسم لعرض أدواته"
+                val categoryTiles = categories.map { category ->
+                    val amount = NativeWritingToolCatalog.tools.count { it.category == category.id }
+                    makeTile(
+                        category.title,
+                        categoryIcons[category.id] ?: "page",
+                        "$amount أداة داخل هذا القسم"
+                    ) {
+                        selectedCategory = category.id
+                        render()
+                        scroll.smoothScrollTo(0, 0)
+                    }
+                }
+                addGrid(categoryTiles)
+                return
+            }
+
             val matching = NativeWritingToolCatalog.tools.filter { tool ->
-                (selectedCategory == "all" || tool.category == selectedCategory) &&
+                (currentCategory == null || tool.category == currentCategory) &&
                     (term.isBlank() ||
                         (tool.title + " " + tool.description).lowercase(Locale.ROOT).contains(term))
             }
-            count.text = "يعرض " + matching.size + " من " + NativeWritingToolCatalog.tools.size + " أداة"
-            matching.forEach { tool ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                    background = ripple(AnwarAndroidPalette.SurfaceVariant, 9)
-                    isClickable = true
-                    isFocusable = true
-                    contentDescription = tool.title + ". " + tool.description
-                }
-                row.addView(
-                    NativeEditorGlyphView(this, tool.icon, AnwarAndroidPalette.Primary),
-                    LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
-                )
-                val copy = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                }
-                copy.addView(TextView(this).apply {
-                    text = tool.title
-                    setTextColor(ink)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                })
-                copy.addView(TextView(this).apply {
-                    text = tool.description
-                    setTextColor(muted)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                })
-                row.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.setOnClickListener {
-                    dialog?.dismiss()
-                    runNativeTool(tool)
-                }
-                list.addView(row, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(4) })
-            }
+            val currentTitle = NativeWritingToolCatalog.categories
+                .firstOrNull { it.id == currentCategory }?.title ?: "نتائج البحث"
+            sectionTitle.text = currentTitle
+            count.text = "يعرض " + matching.size + " أداة وظيفية"
             if (matching.isEmpty()) {
-                list.addView(TextView(this).apply {
+                gridContent.addView(TextView(this).apply {
                     text = "لا توجد أدوات مطابقة لهذا البحث."
                     setTextColor(muted)
                     gravity = Gravity.CENTER
-                    setPadding(dp(10), dp(20), dp(10), dp(20))
+                    setPadding(dp(10), dp(26), dp(10), dp(26))
                 })
+                return
             }
+            addGrid(matching.map { tool ->
+                makeTile(tool.title, tool.icon, tool.description) {
+                    dialog?.dismiss()
+                    runNativeTool(tool)
+                }
+            })
+        }
+
+        backToCategories.setOnClickListener {
+            selectedCategory = null
+            search.setText("")
+            render()
+            scroll.smoothScrollTo(0, 0)
         }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
             override fun afterTextChanged(s: Editable?) = Unit
         })
-        categorySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            override fun onItemSelected(
-                parent: android.widget.AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) = render()
-        }
         dialog = AlertDialog.Builder(this)
             .setTitle("مركز أدوات أنوار")
             .setView(shell)
@@ -1446,7 +1805,7 @@ class NativeWritingActivity : ComponentActivity() {
         dialog?.show()
         dialog?.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.96f).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
         )
     }
 
@@ -1537,8 +1896,6 @@ class NativeWritingActivity : ComponentActivity() {
             "calculator", "percentage", "proportion", "average", "unit-converter" ->
                 showNumericTool(tool)
             "date-difference", "age-calculator" -> showDateTool(tool)
-            "gradient", "contrast", "palette" -> showTextSettingsMenu()
-            "draw" -> showNativeToolInfo(tool, "لوحة الرسم اللمسي ستُضاف كمساحة داخلية مستقلة دون فتح واجهة ويب.")
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
@@ -1892,7 +2249,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "حفظ الآن", "الخروج من المحرر")) { _, which ->
+            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "الأعمال السابقة", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي")) { _, which ->
                 when (which) {
                     0 -> showToolCenter()
                     1 -> showWorkTypeMenu()
@@ -1901,8 +2258,9 @@ class NativeWritingActivity : ComponentActivity() {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    4 -> saveDraft(showConfirmation = true)
-                    5 -> requestExit()
+                    4 -> openLegacyArchive()
+                    5 -> confirmDiscardAndExit()
+                    6 -> requestExit()
                 }
             }
             .show()
@@ -2225,9 +2583,18 @@ class NativeWritingActivity : ComponentActivity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun openLegacyArchive() {
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_ARCHIVE_ONLY, true)
+        )
+    }
+
     override fun onPause() {
         super.onPause()
-        if (::bodyInput.isInitialized && !loading && dirty && !saving) saveDraft()
+        if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
+            saveDraft()
+        }
     }
 
     companion object {

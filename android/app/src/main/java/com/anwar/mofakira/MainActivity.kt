@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             AnwarNativeTheme {
                 NativeHomeScreen(
-                    onOpenNotebook = { open(NativeNotebookActivity::class.java) },
+                    onOpenNotebook = { openPrimaryWriting(openTools = false) },
                     onOpenPrayer = { open(NativePrayerActivity::class.java) },
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
-                    onOpenNativeWriting = { open(NativeWritingActivity::class.java) },
+                    onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() }
                 )
             }
@@ -69,9 +69,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openWritingTools() {
+        openPrimaryWriting(openTools = true)
+    }
+
+    private fun openPrimaryWriting(openTools: Boolean) {
         startActivity(
-            Intent(this, NativeWritingActivity::class.java)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools)
         )
     }
 }

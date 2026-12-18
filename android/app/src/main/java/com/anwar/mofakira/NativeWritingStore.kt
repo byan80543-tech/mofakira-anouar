@@ -36,7 +36,7 @@ internal object NativeWritingStore {
     private const val VERSION = 1
     private val ALLOWED_FORMATS = setOf(
         "bold", "italic", "underline", "strike", "superscript", "subscript",
-        "foreground", "background", "relative-size"
+        "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote"
     )
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
@@ -88,7 +88,8 @@ internal object NativeWritingStore {
         fontFamily: String = "serif",
         paperStyle: String = "plain",
         workType: String = "auto",
-        tables: List<NativeWritingTable> = emptyList()
+        tables: List<NativeWritingTable> = emptyList(),
+        updatedAtOverride: Long? = null
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -108,10 +109,12 @@ internal object NativeWritingStore {
         // Refuse to replace an unreadable or unsupported prior envelope.
         // This keeps a damaged draft intact instead of treating it as empty.
         load(context)
+        val updatedAt = updatedAtOverride ?: System.currentTimeMillis()
+        require(updatedAt > 0L) { "وقت المسودة المحفوظة غير صالح." }
         val draft = NativeWritingDraft(
             safeTitle,
             text,
-            System.currentTimeMillis(),
+            updatedAt,
             formats.distinct(),
             fontSizeSp,
             fontFamily,
@@ -171,6 +174,32 @@ internal object NativeWritingStore {
             verified.tables == draft.tables
         ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
         return verified
+    }
+
+    /**
+     * Restores the exact authenticated snapshot captured when the editor
+     * opened. A never-saved empty session removes only this draft namespace.
+     */
+    fun restore(context: Context, draft: NativeWritingDraft) {
+        if (draft.updatedAt <= 0L) {
+            require(draft.text.isBlank() && draft.tables.isEmpty()) {
+                "لا يمكن حذف مسودة تحتوي على محتوى محفوظ."
+            }
+            AnwarEncryptedStore.remove(context, NAMESPACE)
+            return
+        }
+        save(
+            context = context,
+            title = draft.title,
+            text = draft.text,
+            formats = draft.formats,
+            fontSizeSp = draft.fontSizeSp,
+            fontFamily = draft.fontFamily,
+            paperStyle = draft.paperStyle,
+            workType = draft.workType,
+            tables = draft.tables,
+            updatedAtOverride = draft.updatedAt
+        )
     }
 
     private fun readTables(array: JSONArray?): List<NativeWritingTable> {
@@ -254,6 +283,7 @@ internal object NativeWritingStore {
                 when (span.kind) {
                     "foreground", "background" -> span.value?.matches(Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")) == true
                     "relative-size" -> span.value?.toFloatOrNull()?.let { it in 0.5f..3.0f } == true
+                    "alignment" -> span.value in setOf("normal", "center", "opposite")
                     else -> span.value == null
                 }
         }) {

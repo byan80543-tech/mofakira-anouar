@@ -20,10 +20,20 @@ await assert.rejects(
   "the retired LegacyWebActivity source must remain deleted"
 );
 
-// Existing private archive remains available behind Android device authentication.
-assert.match(main, /onOpenNotebook = \{ open\(NativeNotebookActivity::class\.java\) \}/);
-assert.match(home, /HomeServiceItem\("الخزنة المحلية"\)/);
+// All home writing entries pass through Android device authentication into the same
+// primary editor. The former notebook remains reachable only as a read-only archive.
+assert.match(main, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(home, /label = "المفكرة"/);
+assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(notebook, /private fun authenticateBeforeOpening\(\)/);
+assert.match(notebook, /if \(openWritingAfterAuth\)/);
+assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
+assert.match(notebook, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
+assert.match(notebook, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
+
 assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
 assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
 assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
