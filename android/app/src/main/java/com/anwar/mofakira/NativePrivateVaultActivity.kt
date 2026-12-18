@@ -262,7 +262,7 @@ class NativePrivateVaultActivity : Activity() {
                         text = buildString {
                             append(draft.text)
                             if (draft.tables.isNotEmpty()) {
-                                append("\\n\\n")
+                                append("\n\n")
                                 append("الجداول المحفوظة: ${draft.tables.size}")
                             }
                         }
