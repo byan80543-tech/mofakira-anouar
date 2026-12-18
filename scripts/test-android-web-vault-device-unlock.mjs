@@ -28,7 +28,18 @@ assert.ok(manifest.includes("android.intent.category.LAUNCHER"));
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
 assert.match(gate, /startActivity/);
-assert.doesNotMatch(main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
+assert.match(main, /private fun lockApp\(\)/);
+assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
+assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true\)/);
+assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
+  "the home lock leaves the unlocked home before asking Android to authenticate");
+assert.ok(home.includes('label = "قفل المفكرة"'));
+assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.doesNotMatch(home, /🔒|🔐|🔓/,
+  "the one-tap lock uses the native drawn icon, not a keyboard emoji");
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
