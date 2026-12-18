@@ -349,6 +349,98 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun privateVaultUsesAnIndependentPassphraseAndMovesWorksAtomically() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val workId = UUID.randomUUID().toString()
+        val title = "عمل خاص لا يظهر في القائمة العامة"
+        val body = "هذا النص محفوظ داخل الخزنة المستقلة بالتنسيقات الأصلية."
+        val password = "أنوار-خزنة-مستقلة-2026"
+        val formats = listOf(NativeWritingFormatSpan(0, 4, "bold"))
+        var createdSession: NativePrivateVaultSession? = null
+        var unlockedSession: NativePrivateVaultSession? = null
+
+        try {
+            NativeWritingLibraryStore.saveWork(
+                context, workId, title, body, formats = formats, fontSizeSp = 25,
+                fontFamily = "serif", paperStyle = "cream", workType = "poem"
+            )
+            val originalSnapshot = requireNotNull(
+                NativeWritingLibraryStore.getWorkSnapshot(context, workId)
+            )
+            createdSession = NativePrivateVaultStore.create(context, password.toCharArray())
+            NativePrivateVaultStore.moveWorkToVault(context, workId, createdSession!!)
+            assertTrue(
+                "Moved work must disappear from the ordinary card list.",
+                NativeWritingLibraryStore.listWorks(context).none { it.id == workId }
+            )
+            assertEquals(1, NativePrivateVaultStore.listWorks(context, createdSession!!).size)
+
+            assertThrows(IllegalArgumentException::class.java) {
+                NativePrivateVaultStore.unlock(context, "كلمة-مرور-خاطئة-تماما".toCharArray())
+            }
+
+            createdSession!!.close()
+            createdSession = null
+            unlockedSession = NativePrivateVaultStore.unlock(context, password.toCharArray())
+            val restoredDraft = NativePrivateVaultStore.loadWork(context, workId, unlockedSession!!)
+            assertEquals(body, restoredDraft.text)
+            assertEquals(formats, restoredDraft.formats)
+            assertEquals(25, restoredDraft.fontSizeSp)
+            assertEquals("cream", restoredDraft.paperStyle)
+            assertEquals(NativeWritingStore.parseSnapshot(originalSnapshot), restoredDraft)
+
+            val outerPlaintext = requireNotNull(
+                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+            )
+            assertFalse(outerPlaintext.contains(title))
+            assertFalse(outerPlaintext.contains(body))
+
+            NativePrivateVaultStore.restoreWork(context, workId, unlockedSession!!)
+            assertEquals(1, NativeWritingLibraryStore.listWorks(context).size)
+            assertEquals(body, NativeWritingLibraryStore.loadWork(context, workId).text)
+            assertTrue(NativePrivateVaultStore.listWorks(context, unlockedSession!!).isEmpty())
+        } finally {
+            createdSession?.close()
+            unlockedSession?.close()
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun privateVaultDoesNotOverwriteTamperedCiphertextOnUnlockFailure() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val workId = UUID.randomUUID().toString()
+        val password = "مفتاح-الخزنة-المحلية-آمن"
+        var session: NativePrivateVaultSession? = null
+
+        try {
+            NativeWritingLibraryStore.saveWork(context, workId, "عنوان مخفي", "محتوى يبقى محفوظا عند فشل التحقق.")
+            session = NativePrivateVaultStore.create(context, password.toCharArray())
+            NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
+
+            val stored = JSONObject(requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE)))
+            val vault = stored.getJSONObject("privateVault")
+            val ciphertext = Base64.decode(vault.getString("ciphertext"), Base64.NO_WRAP)
+            ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
+            vault.put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            val tamperedSnapshot = stored.toString()
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot)
+
+            assertThrows(IllegalArgumentException::class.java) {
+                NativePrivateVaultStore.unlock(context, password.toCharArray())
+            }
+            assertEquals(tamperedSnapshot, AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
+        } finally {
+            session?.close()
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
     companion object {
         private const val STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"

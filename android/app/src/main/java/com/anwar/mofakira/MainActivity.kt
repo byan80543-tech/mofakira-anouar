@@ -45,12 +45,14 @@ class MainActivity : ComponentActivity() {
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
+                    onOpenPrivateVault = { openPrivateVault() },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     writingCards = writingCards,
                     writingStorageError = writingStorageError,
                     writingCardsLoading = writingCardsLoading,
                     onOpenWritingWork = { openWritingWork(it) },
+                    onMoveWorkToPrivateVault = { openPrivateVault(it) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
                     onLockApp = { lockApp() }
@@ -110,6 +112,14 @@ class MainActivity : ComponentActivity() {
                 .putExtra(NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true)
         )
         finish()
+    }
+
+    private fun openPrivateVault(workId: String? = null) {
+        startActivity(
+            Intent(this, NativePrivateVaultActivity::class.java).apply {
+                if (workId != null) putExtra(NativePrivateVaultActivity.EXTRA_MOVE_WORK_ID, workId)
+            }
+        )
     }
 
     private fun openWritingTools() {
