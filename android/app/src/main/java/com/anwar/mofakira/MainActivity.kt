@@ -6,6 +6,11 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.UUID
+import java.util.concurrent.Executors
 
 /**
  * The installed Android app opens one native home. Writing and app services
@@ -13,6 +18,10 @@ import androidx.activity.compose.setContent
  */
 class MainActivity : ComponentActivity() {
     private var updateManager: AppUpdateManager? = null
+    private var writingCards by mutableStateOf<List<NativeWritingCard>>(emptyList())
+    private var writingStorageError by mutableStateOf<String?>(null)
+    private var writingCardsLoading by mutableStateOf(true)
+    private val writingStoreExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +47,10 @@ class MainActivity : ComponentActivity() {
                     onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
+                    writingCards = writingCards,
+                    writingStorageError = writingStorageError,
+                    writingCardsLoading = writingCardsLoading,
+                    onOpenWritingWork = { openWritingWork(it) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
                     onLockApp = { lockApp() }
@@ -50,11 +63,33 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateManager?.onResume()
+        refreshWritingCards()
+    }
+
+    private fun refreshWritingCards() {
+        if (isFinishing || isDestroyed) return
+        writingCardsLoading = true
+        writingStoreExecutor.execute {
+            val result = runCatching {
+                NativeWritingLibraryStore.listWorks(applicationContext)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess {
+                    writingCards = it
+                    writingStorageError = null
+                }.onFailure { error ->
+                    writingStorageError = error.message ?: "تعذّر التحقق من سجل الأعمال المحفوظة."
+                }
+                writingCardsLoading = false
+            }
+        }
     }
 
     override fun onDestroy() {
         updateManager?.destroy()
         updateManager = null
+        writingStoreExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -78,12 +113,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openWritingTools() {
-        openPrimaryWriting(openTools = true)
+        val latestWorkId = writingCards.maxByOrNull { it.updatedAt }?.id
+        if (latestWorkId != null) {
+            openWritingWork(latestWorkId, openTools = true)
+        } else {
+            openPrimaryWriting(openTools = true)
+        }
     }
 
     private fun openPrimaryWriting(openTools: Boolean) {
+        openWritingWork(UUID.randomUUID().toString(), openTools)
+    }
+
+    private fun openWritingWork(id: String, openTools: Boolean = false) {
         startActivity(
             Intent(this, NativeWritingActivity::class.java)
+                .putExtra(NativeWritingActivity.EXTRA_WORK_ID, id)
                 .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools)
         )
     }

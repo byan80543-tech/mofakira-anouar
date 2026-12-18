@@ -108,6 +108,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
+    private var workId: String = UUID.randomUUID().toString()
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
@@ -135,6 +136,9 @@ class NativeWritingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         openToolCenterAfterLoad = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
+        workId = intent.getStringExtra(EXTRA_WORK_ID)
+            ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
+            ?: UUID.randomUUID().toString()
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -427,7 +431,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun loadDraft() {
         setStatus("جارٍ استعادة آخر صفحة كتابة…")
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.load(this) }
+            val result = runCatching { NativeWritingLibraryStore.loadWork(this, workId) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { draft ->
@@ -667,7 +671,7 @@ class NativeWritingActivity : ComponentActivity() {
 
         storageExecutor.execute {
             val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType, tables)
+                NativeWritingLibraryStore.saveWork(this, workId, title, text, formats, size, family, paper, selectedWorkType, tables)
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -757,7 +761,7 @@ class NativeWritingActivity : ComponentActivity() {
         setStatus("جارٍ استعادة المسودة الأصلية المشفّرة…")
         val snapshot = originalSessionDraft
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.restore(this, snapshot) }
+            val result = runCatching { NativeWritingLibraryStore.restoreWork(this, workId, snapshot) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
@@ -2656,6 +2660,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
+        const val EXTRA_WORK_ID = "com.anwar.mofakira.extra.WRITING_WORK_ID"
     }
 
     override fun onDestroy() {

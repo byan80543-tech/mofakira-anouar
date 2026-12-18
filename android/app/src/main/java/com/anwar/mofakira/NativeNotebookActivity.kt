@@ -638,8 +638,9 @@ class NativeNotebookActivity : FragmentActivity() {
                         val message = buildString {
                             append("اكتمل حفظ أرشيف مشفّر في مكتبة AnouarX، ثم أُعيد فتحه وفك تشفيره ومقارنة محتواه بالأصل.\n\n")
                             append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
-                            append("مسودة المحرر: ")
-                            append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
+                            append("أعمال المحرر: ")
+                            append(NativeWritingLibraryStore.countSnapshot(verified.writingDraftSnapshot))
+                            append(" محفوظة ومتحقق منها")
                             append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
                             append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
                         }
@@ -691,8 +692,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 }
                 NativeWritingStore.parseSnapshot(writingDraftSnapshot!!)
             }
-            val hasWritingWork = writingDraftHasWork(writingDraftSnapshot)
-            val totalWorks = noteModels.size + if (hasWritingWork) 1 else 0
+            val writingWorkCount = NativeWritingLibraryStore.countSnapshot(writingDraftSnapshot)
+            val hasWritingWork = writingWorkCount > 0
+            val totalWorks = noteModels.size + writingWorkCount
             val archiveData = JSONObject()
                 .put("format", NATIVE_NOTEBOOK_ARCHIVE_FORMAT)
                 .put("version", NATIVE_NOTEBOOK_ARCHIVE_VERSION)
@@ -701,13 +703,13 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("writingDraftSnapshot", writingDraftSnapshot ?: JSONObject.NULL)
                 .put("writingDraftSha256", writingBytes?.let { sha256Hex(it) } ?: JSONObject.NULL)
                 .put("notebookWorkCount", noteModels.size)
-                .put("writingDraftWorkCount", if (hasWritingWork) 1 else 0)
+                .put("writingDraftWorkCount", writingWorkCount)
                 .put("totalWorkCount", totalWorks)
 
             val summary = buildString {
                 append("أرشيف آمن لمفكرة أنوار.\n")
                 append("عدد سجلات المفكرة: ").append(noteModels.size).append("\n")
-                append("مسودة المحرر: ").append(if (hasWritingWork) "مرفقة" else "غير موجودة").append("\n")
+                append("أعمال المحرر: ").append(writingWorkCount).append("\n")
                 noteModels.forEachIndexed { index, note ->
                     if (length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
                         append("\n").append(index + 1).append(". ")
@@ -715,12 +717,16 @@ class NativeNotebookActivity : FragmentActivity() {
                             .append(" — ").append(note.text.take(110).replace('\n', ' '))
                     }
                 }
-                if (writingDraftSnapshot != null && length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
-                    val draft = JSONObject(writingDraftSnapshot)
-                    append("\n\nمسودة المحرر: ")
-                        .append(draft.optString("title", "عمل جديد"))
-                        .append(" — ")
-                        .append(draft.optString("text").take(110).replace('\n', ' '))
+                if (writingDraftSnapshot != null) {
+                    NativeWritingLibraryStore.cardsFromSnapshot(writingDraftSnapshot)
+                        .forEachIndexed { index, card ->
+                            if (length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
+                                append("\n\nعمل محرر ").append(index + 1).append(": ")
+                                    .append(card.title)
+                                    .append(" — ")
+                                    .append(card.preview.take(110).replace('\n', ' '))
+                            }
+                        }
                 }
             }.take(MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS)
                 .ifBlank { "أرشيف آمن لمفكرة أنوار." }
@@ -867,7 +873,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     draftBytes.fill(0)
                 }
             }
-            val writingCount = if (writingDraftHasWork(writingDraftSnapshot)) 1 else 0
+            val writingCount = NativeWritingLibraryStore.countSnapshot(writingDraftSnapshot)
             require(archive.optInt("writingDraftWorkCount", -1) == writingCount) {
                 "عدد أعمال المحرر لا يطابق محتوى الأرشيف."
             }
@@ -883,8 +889,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun writingDraftHasWork(snapshot: String?): Boolean {
         if (snapshot.isNullOrBlank()) return false
-        val draft = NativeWritingStore.parseSnapshot(snapshot)
-        return draft.text.isNotBlank() || draft.tables.isNotEmpty()
+        return NativeWritingLibraryStore.countSnapshot(snapshot) > 0
     }
 
     private fun sha256Hex(bytes: ByteArray): String =

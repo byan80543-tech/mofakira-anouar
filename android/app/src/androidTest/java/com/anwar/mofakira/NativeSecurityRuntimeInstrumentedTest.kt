@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.SecretKey
@@ -103,6 +104,136 @@ class NativeSecurityRuntimeInstrumentedTest {
                 tamperedValue,
                 preferences.getString(WRITING_NAMESPACE, null)
             )
+        } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+
+    @Test
+    fun writingLibraryKeepsIndependentEncryptedCards() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val firstId = UUID.randomUUID().toString()
+        val secondId = UUID.randomUUID().toString()
+
+        try {
+            NativeWritingLibraryStore.saveWork(
+                context, firstId, "القصيدة الأولى", "على درب الحياة نمضي",
+                workType = "poem"
+            )
+            NativeWritingLibraryStore.saveWork(
+                context, secondId, "النص الثاني", "هذه فقرة مستقلة عن القصيدة الأولى.",
+                workType = "text"
+            )
+
+            val cards = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(2, cards.size)
+            assertTrue(cards.any { it.id == firstId && it.title == "القصيدة الأولى" })
+            assertTrue(cards.any { it.id == secondId && it.title == "النص الثاني" })
+            assertEquals(
+                "على درب الحياة نمضي",
+                NativeWritingLibraryStore.loadWork(context, firstId).text
+            )
+            assertEquals(
+                "هذه فقرة مستقلة عن القصيدة الأولى.",
+                NativeWritingLibraryStore.loadWork(context, secondId).text
+            )
+
+            val snapshot = requireNotNull(NativeWritingStore.exportSnapshot(context))
+            assertEquals(2, NativeWritingLibraryStore.countSnapshot(snapshot))
+            assertEquals(2, NativeWritingLibraryStore.cardsFromSnapshot(snapshot).size)
+            NativeWritingStore.restoreSnapshot(context, snapshot)
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
+
+            val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
+            assertFalse(envelope.contains("القصيدة الأولى"))
+            assertFalse(envelope.contains("النص الثاني"))
+
+            NativeWritingLibraryStore.saveWork(
+                context, firstId, "القصيدة الأولى بعد التعديل", "تغير نص القصيدة وحده.",
+                workType = "poem"
+            )
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
+            assertEquals(
+                "هذه فقرة مستقلة عن القصيدة الأولى.",
+                NativeWritingLibraryStore.loadWork(context, secondId).text
+            )
+        } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+
+    @Test
+    fun concurrentWritingSavesCannotOverwriteAnotherCard() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val firstId = UUID.randomUUID().toString()
+        val secondId = UUID.randomUUID().toString()
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+
+        try {
+            val first = executor.submit<NativeWritingDraft> {
+                ready.countDown()
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                NativeWritingLibraryStore.saveWork(
+                    context, firstId, "عمل متزامن أول", "محتوى العمل الأول."
+                )
+            }
+            val second = executor.submit<NativeWritingDraft> {
+                ready.countDown()
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                NativeWritingLibraryStore.saveWork(
+                    context, secondId, "عمل متزامن ثانٍ", "محتوى العمل الثاني."
+                )
+            }
+            assertTrue("Both save operations must be ready before release.", ready.await(5, TimeUnit.SECONDS))
+            start.countDown()
+            first.get(15, TimeUnit.SECONDS)
+            second.get(15, TimeUnit.SECONDS)
+
+            val cards = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(2, cards.size)
+            assertTrue(cards.any { it.id == firstId })
+            assertTrue(cards.any { it.id == secondId })
+        } finally {
+            start.countDown()
+            executor.shutdownNow()
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun writingLibraryMigratesThePreviousSingleDraftWithoutLosingItsContent() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+
+        try {
+            NativeWritingStore.save(
+                context,
+                "مسودة ما قبل البطاقات",
+                "هذا النص يجب أن يتحول إلى بطاقة مستقلة بعد التحديث.",
+                workType = "text"
+            )
+
+            val migrated = NativeWritingLibraryStore.listWorks(context)
+            assertEquals(1, migrated.size)
+            assertEquals("مسودة ما قبل البطاقات", migrated.single().title)
+            assertEquals(
+                "هذا النص يجب أن يتحول إلى بطاقة مستقلة بعد التحديث.",
+                NativeWritingLibraryStore.loadWork(context, migrated.single().id).text
+            )
+
+            NativeWritingLibraryStore.saveWork(
+                context,
+                UUID.randomUUID().toString(),
+                "عمل جديد",
+                "لا يستبدل المسودة القديمة."
+            )
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
         } finally {
             preferences.edit().remove(WRITING_NAMESPACE).commit()
         }
