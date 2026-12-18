@@ -354,7 +354,7 @@ private fun HomeHeaderAction(
             .clickable(onClick = onClick),
         shape = CircleShape,
         color = Color.White.copy(alpha = 0.10f),
-        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f))
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             HomeGlyphIcon(glyph, Color.White, Modifier.size(21.dp))
