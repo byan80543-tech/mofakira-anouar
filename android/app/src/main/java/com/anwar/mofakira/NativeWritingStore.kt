@@ -36,7 +36,7 @@ internal object NativeWritingStore {
     private const val VERSION = 1
     private val ALLOWED_FORMATS = setOf(
         "bold", "italic", "underline", "strike", "superscript", "subscript",
-        "foreground", "background", "relative-size"
+        "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote"
     )
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = 50_000
@@ -283,6 +283,7 @@ internal object NativeWritingStore {
                 when (span.kind) {
                     "foreground", "background" -> span.value?.matches(Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")) == true
                     "relative-size" -> span.value?.toFloatOrNull()?.let { it in 0.5f..3.0f } == true
+                    "alignment" -> span.value in setOf("normal", "center", "opposite")
                     else -> span.value == null
                 }
         }) {
