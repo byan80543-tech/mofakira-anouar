@@ -11,6 +11,7 @@ const main = read("../android/app/src/main/java/com/anwar/mofakira/MainActivity.
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const manifest = read("../android/app/src/main/AndroidManifest.xml");
 const externalNotebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const appGate = read("../android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt");
 const web = read("../app-core.js");
 
 assert.match(manifest, /android:name="\.AnwarMofakiraApplication"/,
@@ -53,6 +54,10 @@ assert.match(app, /onActivityStopped\(activity: Activity\)/,
   "app backgrounding must be detected across the whole Activity stack");
 assert.match(app, /lockForAppBackground\(\)/,
   "the app-wide lifecycle must lock when no Activity remains started");
+assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/,
+  "reopening through the Android outer gate must still require the independent internal passphrase");
+assert.match(session, /if \(SystemClock\.elapsedRealtime\(\) - lastActivityAt >= IDLE_LOCK_TIMEOUT_MS\)/,
+  "returning from an internal service after the idle window must not reset the session automatically");
 
 assert.match(main, /class MainActivity : ComponentActivity\(\), NativeInnerLockHost/,
   "the native home must participate in the internal lock session");
