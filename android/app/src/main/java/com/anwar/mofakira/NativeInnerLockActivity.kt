@@ -40,6 +40,7 @@ class NativeInnerLockActivity : Activity() {
     private var pendingPattern: List<Int>? = null
     private var returnToExisting = false
     private var nextWorkId: String? = null
+    private var openToolCenter = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +49,7 @@ class NativeInnerLockActivity : Activity() {
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         returnToExisting = intent.getBooleanExtra(EXTRA_RETURN_TO_EXISTING, false)
+        openToolCenter = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
         nextWorkId = intent.getStringExtra(EXTRA_NEXT_WORK_ID)
             ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
 
@@ -319,6 +321,7 @@ class NativeInnerLockActivity : Activity() {
         val destination = if (nextWorkId != null) {
             Intent(this, NativeWritingActivity::class.java)
                 .putExtra(NativeWritingActivity.EXTRA_WORK_ID, nextWorkId)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openToolCenter)
         } else {
             Intent(this, MainActivity::class.java)
         }
@@ -378,6 +381,7 @@ class NativeInnerLockActivity : Activity() {
 
     companion object {
         const val EXTRA_NEXT_WORK_ID = "com.anwar.mofakira.extra.INNER_LOCK_NEXT_WORK_ID"
+        const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.INNER_LOCK_OPEN_TOOL_CENTER"
         const val EXTRA_RETURN_TO_EXISTING = "com.anwar.mofakira.extra.INNER_LOCK_RETURN_TO_EXISTING"
     }
 }
