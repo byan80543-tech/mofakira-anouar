@@ -103,7 +103,10 @@ has(manifest, "android.intent.action.MAIN");
 has(manifest, "android.intent.category.LAUNCHER");
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1,
   "the secure gate is the app's only launcher");
-lacks(manifest, /android:name="\.MainActivity"[\s\S]*?android.intent.category.LAUNCHER/);
+const mainManifestStart = manifest.indexOf('android:name=".MainActivity"');
+const mainManifestEnd = manifest.indexOf("</activity>", mainManifestStart);
+assert.ok(mainManifestStart >= 0 && mainManifestEnd > mainManifestStart, "the internal MainActivity declaration is present");
+lacks(manifest.slice(mainManifestStart, mainManifestEnd), /android.intent.category.LAUNCHER/, "MainActivity is not a launcher");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 has(writing, 'text = "حلل قصيدتك"');
