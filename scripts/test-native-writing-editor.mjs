@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
-  libraryStore, innerSession, innerGate, appGate
+  libraryStore, innerSession, innerGate, appGate, innerPatternStore, innerPatternView
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -28,7 +28,9 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternView.kt")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
@@ -233,49 +235,46 @@ assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
 
-// One secure launcher gate opens one restored home and one native writer.
-assert.match(home, /HomeSearchField/);
-assert.match(home, /HomeCategoryChip/);
+// The locked home receives opaque IDs only; every writing destination passes
+// through the independent encrypted six-point pattern gate.
 assert.match(home, /HomeHeaderAction/);
-assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
-assert.match(home, /onOpenArchive = onOpenAnouarX/);
-assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
+assert.match(home, /HomeGlyph\.SHIELD/);
+assert.match(home, /label = "قفل مكان الكتابة"/);
+assert.match(home, /text = "عمل مشفّر"/);
+assert.doesNotMatch(home, /card\.title|card\.preview|card\.kind|formatWritingCardDate|HomeGlyph\.LOCK/);
+assert.match(home, /onOpenWritingWork\(card\.id\)/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /NativeInnerLockSession\.openGate/);
-assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/);
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(activity, /override fun onInnerLockTimeout\(\)/);
 assert.match(activity, /override fun onInnerLockBackground\(\)/);
 assert.match(activity, /completeForegroundInnerLock\(\)/);
 assert.match(activity, /scrubEditorForInnerLock\(\)/);
+assert.match(activity, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"/);
+assert.match(activity, /private fun lockWritingNow\(\)/);
+assert.match(activity, /private fun finishWritingSpace\(\)/);
+assert.match(activity, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(innerSession, /previousHost\?\.onInnerLockBackground\(\)/);
-assert.match(innerGate, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(innerGate, /NativeInnerPatternStore\.verify\(this, pattern\)/);
+assert.match(innerGate, /NativeInnerPatternStore\.create\(this, pattern\)/);
+assert.match(innerGate, /pendingPattern = pattern\.toList\(\)/);
+assert.match(innerGate, /NativeWritingActivity\.EXTRA_WORK_ID, nextWorkId/);
+assert.match(innerGate, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER, openToolCenter/);
+assert.match(innerPatternStore, /MIN_PATTERN_POINTS = 6/);
+assert.match(innerPatternStore, /PBKDF2-HMAC-SHA256/);
+assert.match(innerPatternStore, /MessageDigest\.isEqual\(expected, actual\)/);
+assert.match(innerPatternView, /class NativeInnerPatternView/);
 assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
-assert.ok(!home.includes('text = "مفكرة أنوار"'));
-assert.doesNotMatch(home, /🔒|🔐|🔓/);
-assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
-assert.match(main, /NativeHomeScreen/);
-assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
-assert.match(main, /NativeWritingActivity\.EXTRA_WORK_ID, id/);
-assert.match(home, /visibleWritingCards/);
-assert.match(home, /onOpenWritingWork\(card\.id\)/);
-assert.match(home, /writingCardsLoading/);
-assert.match(home, /writingStorageError/);
-assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
-assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
-assert.match(main, /private fun openWritingTools\(\)[\s\S]*?writingCards\.maxByOrNull \{ it\.updatedAt \}/,
-  "the tools shortcut reopens the latest saved work rather than creating a blank duplicate");
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
-assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools"));
+assert.match(main, /NativeWritingLibraryStore\.listLockedCards\(applicationContext\)/);
+assert.match(main, /nextWorkId = id/);
+assert.match(main, /openToolCenter = openTools/);
+assert.match(main, /private fun openWritingTools\(\)[\s\S]*?writingCards\.firstOrNull\(\)\?\.id/);
+assert.match(manifest, /android:name="\.NativeInnerLockActivity"/);
+
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));

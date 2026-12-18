@@ -13,6 +13,8 @@ const privateVaultStore = read("android/app/src/main/java/com/anwar/mofakira/Nat
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const innerLock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
 const innerLockStore = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockStore.kt");
+const innerPatternStore = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternStore.kt");
+const innerPatternView = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternView.kt");
 const innerLockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
 
 // The retired WebView home must not be part of the installed Android app.
@@ -39,21 +41,24 @@ assert.match(gate, /startActivity/);
 assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /NativeInnerLockSession\.openGate/);
-assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.match(main, /NativeWritingLibraryStore\.listLockedCards\(applicationContext\)/);
+assert.match(main, /nextWorkId = id/);
+assert.match(main, /openToolCenter = openTools/);
+assert.match(main, /NativeInnerLockSession\.openGate\(/);
 assert.match(main, /FLAG_SECURE/);
 const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the in-app lock button must open the separate passphrase gate, not the device credential prompt");
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
-assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.ok(home.includes('label = "قفل مكان الكتابة"'));
+assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes('text = "عمل مشفّر"'));
+assert.doesNotMatch(home, /card\.title|card\.preview|card\.kind|formatWritingCardDate|HomeGlyph\.LOCK/);
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   "the one-tap lock uses the native drawn icon, not a keyboard emoji");
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
+assert.match(main, /NativeInnerLockSession\.openGate\(/);
+assert.match(main, /nextWorkId = id/);
+assert.match(innerLock, /NativeWritingActivity\.EXTRA_WORK_ID, nextWorkId/);
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
@@ -66,12 +71,20 @@ assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
-assert.match(innerLock, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(innerLock, /NativeInnerPatternStore\.verify\(this, pattern\)/);
+assert.match(innerLock, /NativeInnerPatternStore\.create\(this, pattern\)/);
+assert.match(innerLock, /pendingPattern = pattern\.toList\(\)/);
 assert.doesNotMatch(innerLock, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/,
-  "the internal app passphrase gate must not call Android's system pattern/PIN screen");
+  "the in-app writing pattern must not call Android's system device credential prompt");
+assert.match(innerPatternStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(innerPatternStore, /PBKDF2-HMAC-SHA256/);
+assert.match(innerPatternStore, /MessageDigest\.isEqual\(expected, actual\)/);
+assert.match(innerPatternStore, /MIN_PATTERN_POINTS = 6/);
+assert.match(innerPatternView, /class NativeInnerPatternView/);
+assert.match(innerPatternView, /MotionEvent\.ACTION_MOVE/);
+assert.match(innerPatternStore, /NativeInnerLockStore\.verify\(context, passphrase\)/,
+  "old passphrase installations can migrate to a new pattern");
 assert.match(innerLockStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
-assert.match(innerLockStore, /PBKDF2-HMAC-SHA256/);
-assert.match(innerLockStore, /MessageDigest\.isEqual\(expected, actual\)/);
 assert.match(innerLockSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(innerLockSession, /previousHost\?\.onInnerLockBackground\(\)/);
 assert.match(writing, /override fun onInnerLockTimeout\(\)/);
@@ -117,8 +130,20 @@ assert.match(writing, /NativeWritingLibraryStore\.loadWork\(this, workId\)/);
 assert.match(writing, /NativeWritingLibraryStore\.saveWork\(this, workId/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);
 const writingLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt");
+assert.match(writingLibrary, /data class NativeWritingCard\(val id: String\)/);
+assert.match(writingLibrary, /fun listLockedCards\(/);
+const lockedCardLoader = writingLibrary.slice(
+  writingLibrary.indexOf("fun listLockedCards"),
+  writingLibrary.indexOf("fun loadWork")
+);
+assert.match(lockedCardLoader, /NativeWritingCard\(id\)/);
+assert.doesNotMatch(lockedCardLoader, /NativeWritingCard\(id,|title =|preview =|kind =/,
+  "the home receives only an opaque identifier for each blank card");
+assert.match(writing, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"/);
+assert.match(writing, /private fun finishWritingSpace\(\)/);
+assert.match(writing, /saveDraft\(exitAfterSave = true\)/);
 assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingStore\.NAMESPACE\)/);
 assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
-console.log("PASS: the internal app passphrase gate, private archive vault, and outer Android device credential remain separate.");
+console.log("PASS: encrypted writing pattern, blank cards, one-tap shield, private archive vault and outer Android device credential remain separate.");

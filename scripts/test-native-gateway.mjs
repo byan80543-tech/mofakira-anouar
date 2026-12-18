@@ -26,18 +26,18 @@ assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/,
   'the main home exposes the one-tap app lock action');
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /NativeInnerLockSession\.openGate/);
-assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
 const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  'the home button uses the dedicated app passphrase rather than device credential');
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|BiometricPrompt/);
+const writerEntry = main.slice(main.indexOf("private fun openWritingWork"), main.length);
+assert.match(writerEntry, /NativeInnerLockSession\.openGate/);
+assert.match(writerEntry, /nextWorkId = id/);
+assert.match(writerEntry, /openToolCenter = openTools/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
-  'the single native writer opens directly after the app gate has authenticated');
+assert.match(main, /NativeInnerLockSession\.openGate\(/,
+  'the selected work is opened only after the custom writing pattern has been verified');
 assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);
@@ -47,8 +47,10 @@ assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")
 assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.ok(home.includes('label = "قفل مكان الكتابة"'));
+assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes('text = "عمل مشفّر"'));
+assert.doesNotMatch(home, /card\.title|card\.preview|card\.kind|formatWritingCardDate/);
 assert.ok(home.includes("Arrangement.SpaceEvenly"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,

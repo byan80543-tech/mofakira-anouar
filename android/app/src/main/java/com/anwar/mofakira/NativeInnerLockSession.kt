@@ -98,6 +98,16 @@ internal object NativeInnerLockSession {
         armIdleTimer()
     }
 
+    /** Lock only the writing space when the editor is closed by the user or timeout. */
+    fun lockWritingSpace() {
+        sessionUnlocked = false
+        lockRequestPending = false
+        gateInProgress = false
+        hostRef = null
+        gateReturnHost = null
+        handler.removeCallbacks(idleLock)
+    }
+
     fun completeAuthentication() {
         val returningHost = gateReturnHost?.get()
         gateReturnHost = null
@@ -122,7 +132,8 @@ internal object NativeInnerLockSession {
         activity: Activity,
         nextWorkId: String? = null,
         returnToExisting: Boolean = true,
-        finishHost: Boolean = false
+        finishHost: Boolean = false,
+        openToolCenter: Boolean = false
     ) {
         if (gateInProgress) {
             if (finishHost) activity.finish()
@@ -138,6 +149,7 @@ internal object NativeInnerLockSession {
 
         val intent = Intent(activity, NativeInnerLockActivity::class.java).apply {
             putExtra(NativeInnerLockActivity.EXTRA_RETURN_TO_EXISTING, returnToExisting)
+            putExtra(NativeInnerLockActivity.EXTRA_OPEN_TOOL_CENTER, openToolCenter)
             if (!nextWorkId.isNullOrBlank()) {
                 putExtra(NativeInnerLockActivity.EXTRA_NEXT_WORK_ID, nextWorkId)
             }

@@ -5,13 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal data class NativeWritingCard(
-    val id: String,
-    val title: String,
-    val preview: String,
-    val updatedAt: Long,
-    val kind: NativeWritingKind
-)
+internal data class NativeWritingCard(val id: String)
 
 /**
  * Stores independent writing documents inside the existing authenticated
@@ -26,10 +20,21 @@ internal object NativeWritingLibraryStore {
     private const val LEGACY_CARD_ID = "legacy-writing-draft"
     private val ID_PATTERN = Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
 
+    /**
+     * Returns opaque work IDs only. The locked home never receives titles,
+     * excerpts, dates or writing classifications.
+     */
     @Synchronized
-    fun listWorks(context: Context): List<NativeWritingCard> =
-        readEntries(context).mapNotNull { (id, snapshot) -> cardFrom(id, snapshot) }
-            .sortedByDescending { it.updatedAt }
+    fun listLockedCards(context: Context): List<NativeWritingCard> =
+        readEntries(context).mapNotNull { (id, snapshot) ->
+            val draft = NativeWritingStore.parseSnapshot(snapshot)
+            if (draft.text.isBlank() && draft.tables.isEmpty()) null
+            else id to draft.updatedAt
+        }.sortedByDescending { it.second }
+            .map { (id, _) -> NativeWritingCard(id) }
+
+    @Synchronized
+    fun listWorks(context: Context): List<NativeWritingCard> = listLockedCards(context)
 
     @Synchronized
     fun loadWork(context: Context, id: String): NativeWritingDraft {
@@ -199,15 +204,7 @@ internal object NativeWritingLibraryStore {
     private fun cardFrom(id: String, encoded: String): NativeWritingCard? {
         val draft = NativeWritingStore.parseSnapshot(encoded)
         if (draft.text.isBlank() && draft.tables.isEmpty()) return null
-        val preview = draft.text.replace(Regex("\\s+"), " ").trim().take(190)
-            .ifBlank { "يتضمن هذا العمل جداول قابلة للتحرير." }
-        return NativeWritingCard(
-            id = id,
-            title = draft.title.ifBlank { "عمل جديد" },
-            preview = preview,
-            updatedAt = draft.updatedAt,
-            kind = NativeWritingClassifier.resolve(draft.text, draft.workType).kind
-        )
+        return NativeWritingCard(id)
     }
 
     private fun readEntries(context: Context): LinkedHashMap<String, String> {

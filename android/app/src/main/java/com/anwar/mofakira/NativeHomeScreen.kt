@@ -60,10 +60,6 @@ private val HomeBorder = AnwarPalette.Border
 private val HomeSearch = AnwarPalette.SurfaceVariant
 private val HomeHint = AnwarPalette.Muted
 
-private fun formatWritingCardDate(timestamp: Long): String =
-    java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm", java.util.Locale("ar"))
-        .format(java.util.Date(timestamp))
-
 @Composable
 internal fun NativeHomeScreen(
     onOpenPrayer: () -> Unit,
@@ -87,8 +83,6 @@ internal fun NativeHomeScreen(
     onOpenWritingTools: () -> Unit,
     onLockApp: () -> Unit
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
     var servicesExpanded by rememberSaveable { mutableStateOf(false) }
     var darkMode by rememberSaveable { mutableStateOf(false) }
 
@@ -133,57 +127,7 @@ internal fun NativeHomeScreen(
                     .weight(1f)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(2.dp))
-
-                HomeSearchField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    background = searchBackground,
-                    border = controlBorder,
-                    textColor = mainText,
-                    hintColor = mutedText,
-                    accent = accent
-                )
-
-                Spacer(Modifier.height(9.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
-                        HomeCategoryChip(
-                            label = category,
-                            selected = selectedCategory == category,
-                            accent = accent,
-                            border = controlBorder,
-                            textColor = mainText,
-                            onClick = { selectedCategory = category }
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(9.dp))
-
-
-                val visibleWritingCards = writingCards.filter { card ->
-                    val query = searchQuery.trim()
-                    val queryMatches = query.isBlank() ||
-                        card.title.contains(query, ignoreCase = true) ||
-                        card.preview.contains(query, ignoreCase = true)
-                    val categoryMatches = when (selectedCategory) {
-                        "قصائد" -> card.kind == NativeWritingKind.POEM
-                        "نصوص" -> card.kind == NativeWritingKind.PROSE ||
-                            card.kind == NativeWritingKind.FREE || card.kind == NativeWritingKind.LIST
-                        "أفكار" -> card.kind == NativeWritingKind.IDEA
-                        "المثبتة" -> false
-                        else -> true
-                    }
-                    queryMatches && categoryMatches
-                }
+                Spacer(Modifier.height(12.dp))
 
                 Box(
                     modifier = Modifier
@@ -195,114 +139,81 @@ internal fun NativeHomeScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         when {
                             writingStorageError != null -> {
                                 Text(
-                                    text = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
+                                    text = "توقّف عرض بطاقات الكتابة حمايةً للنسخة المشفّرة. لم نعرض أي محتوى.",
                                     modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                                    color = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else mutedText,
+                                    color = mutedText,
                                     fontSize = 15.sp,
                                     textAlign = TextAlign.Center
                                 )
                             }
                             writingCardsLoading && writingCards.isEmpty() -> {
                                 Text(
-                                    text = "جارٍ التحقق من الأعمال المحفوظة…",
+                                    text = "جارٍ التحقق من بطاقات الكتابة المشفّرة…",
                                     modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
                                     color = mutedText,
                                     fontSize = 15.sp,
                                     textAlign = TextAlign.Center
                                 )
                             }
-                            visibleWritingCards.isEmpty() -> {
-                                val emptyMessage = when {
-                                    searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
-                                    selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
-                                    else -> "لا شيء هنا بعد"
-                                }
+                            writingCards.isEmpty() -> {
                                 Text(
-                                    text = emptyMessage,
+                                    text = "مساحة الكتابة مقفلة. افتحها بالنمط لبدء عمل جديد.",
                                     modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                                     color = mutedText,
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 16.sp,
                                     textAlign = TextAlign.Center
                                 )
                             }
-                            else -> visibleWritingCards.forEach { card ->
-                                val kindLabel = when (card.kind) {
-                                    NativeWritingKind.POEM -> "قصيدة"
-                                    NativeWritingKind.PROSE -> "نص"
-                                    NativeWritingKind.IDEA -> "فكرة"
-                                    NativeWritingKind.LIST -> "قائمة"
-                                    NativeWritingKind.FREE -> "كتابة"
-                                }
-                                Column(
+                            else -> writingCards.forEachIndexed { index, card ->
+                                Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White)
-                                        .border(
-                                            BorderStroke(1.dp, controlBorder),
-                                            RoundedCornerShape(14.dp)
-                                        )
-                                        .clickable { onOpenWritingWork(card.id) }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                                        .height(76.dp)
                                         .semantics {
-                                            contentDescription = "فتح العمل ${card.title}"
+                                            contentDescription = "بطاقة كتابة مشفّرة رقم ${index + 1}"
                                         }
+                                        .clickable { onOpenWritingWork(card.id) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, Color(0xffe2e8eb))
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 18.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        HomeGlyphIcon(
+                                            HomeGlyph.SHIELD,
+                                            Color(0xff8297a0),
+                                            Modifier.size(25.dp)
+                                        )
+                                        Spacer(Modifier.width(12.dp))
                                         Text(
-                                            text = card.title,
-                                            color = mainText,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
+                                            text = "عمل مشفّر",
+                                            color = Color(0xff687b82),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium
                                         )
                                         Spacer(Modifier.weight(1f))
                                         Text(
-                                            text = kindLabel,
-                                            color = mutedText,
-                                            fontSize = 11.sp
-                                        )
-                                        Text(
-                                            text = "إخفاء",
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { onMoveWorkToPrivateVault(card.id) }
-                                                .semantics {
-                                                    contentDescription = "نقل ${card.title} إلى الخزنة الخاصة"
-                                                }
-                                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                            color = HomeGold,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
+                                            text = (index + 1).toString(),
+                                            color = Color(0xff8297a0),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
-                                    Text(
-                                        text = card.preview,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-                                        color = mainText,
-                                        fontSize = 13.sp,
-                                        maxLines = 3
-                                    )
-                                    Text(
-                                        text = formatWritingCardDate(card.updatedAt),
-                                        modifier = Modifier.padding(top = 8.dp),
-                                        color = mutedText,
-                                        fontSize = 10.sp
-                                    )
                                 }
                             }
                         }
                     }
                 }
+
             }
 
             Button(
@@ -372,8 +283,8 @@ private fun NativeMemoTopBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HomeHeaderAction(
-                    glyph = HomeGlyph.LOCK,
-                    label = "قفل المفكرة",
+                    glyph = HomeGlyph.SHIELD,
+                    label = "قفل مكان الكتابة",
                     onClick = onLockApp,
                     iconTint = HomeGold
                 )
@@ -425,7 +336,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, SHIELD, TOOLS
 }
 
 @Composable
@@ -553,20 +464,18 @@ private fun HomeGlyphIcon(
                     moveTo(9f, 16.5f)
                     lineTo(15f, 16.5f)
                 }
-                HomeGlyph.LOCK -> {
+                HomeGlyph.SHIELD -> {
                     outline {
-                        moveTo(5f, 10f)
-                        lineTo(19f, 10f)
-                        lineTo(19f, 20.5f)
-                        lineTo(5f, 20.5f)
+                        moveTo(12f, 2.5f)
+                        lineTo(20f, 5.8f)
+                        lineTo(19f, 13.2f)
+                        cubicTo(18.4f, 16.8f, 15.4f, 19.5f, 12f, 21.5f)
+                        cubicTo(8.6f, 19.5f, 5.6f, 16.8f, 5f, 13.2f)
+                        lineTo(4f, 5.8f)
                         close()
-                        moveTo(8f, 10f)
-                        lineTo(8f, 7f)
-                        cubicTo(8f, 1.8f, 16f, 1.8f, 16f, 7f)
-                        lineTo(16f, 10f)
                     }
-                    drawDot(12f, 14.5f, 1f, true)
-                    drawSegment(12f, 15.5f, 12f, 17.5f)
+                    drawSegment(12f, 7f, 12f, 15.5f)
+                    drawDot(12f, 17.7f, 1f, true)
                 }
                 HomeGlyph.TOOLS -> {
                     drawSegment(3.5f, 6f, 20.5f, 6f)

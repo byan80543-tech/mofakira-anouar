@@ -10,6 +10,10 @@ const paths = {
   gate: "android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt",
   innerGate: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt",
   innerSession: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt",
+  innerPatternStore: "android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternStore.kt",
+  innerPatternView: "android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternView.kt",
+  innerGate: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt",
+  innerSession: "android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt",
   home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
   archive: "android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt",
   writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
@@ -33,28 +37,34 @@ const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [k
 assert.match(sources.main, /NativeHomeScreen/);
 assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
 assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
+assert.match(sources.main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(sources.main, /NativeInnerLockSession\.openGate/);
-assert.match(sources.main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+assert.match(sources.main, /nextWorkId = id/);
+assert.match(sources.main, /openToolCenter = openTools/);
 const homeLock = sources.main.slice(
   sources.main.indexOf("private fun lockApp()"),
   sources.main.indexOf("private fun openPrivateVault")
 );
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the visible in-app lock must use the separate passphrase gate");
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|BiometricPrompt/);
 assert.match(sources.main, /FLAG_SECURE/);
-assert.match(sources.innerGate, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(sources.innerGate, /NativeInnerPatternStore\.verify\(this, pattern\)/);
+assert.match(sources.innerGate, /NativeInnerPatternStore\.create\(this, pattern\)/);
 assert.doesNotMatch(sources.innerGate, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/);
+assert.match(sources.innerPatternStore, /MIN_PATTERN_POINTS = 6/);
+assert.match(sources.innerPatternStore, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(sources.innerPatternView, /class NativeInnerPatternView/);
+assert.match(sources.innerSession, /lockWritingSpace\(\)/);
 assert.match(sources.innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(sources.innerSession, /lockForAppBackground\(\)/);
-assert.ok(sources.home.includes('label = "قفل المفكرة"'));
-assert.ok(sources.home.includes("HomeGlyph.LOCK"));
+assert.ok(sources.home.includes('label = "قفل مكان الكتابة"'));
+assert.ok(sources.home.includes("HomeGlyph.SHIELD"));
+assert.ok(sources.home.includes('text = "عمل مشفّر"'));
+assert.doesNotMatch(sources.home, /card\.title|card\.preview|card\.kind|formatWritingCardDate/);
 assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
 assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
