@@ -141,6 +141,26 @@ const editorScreen = activity.slice(
   activity.indexOf('private fun showEditor'),
   activity.indexOf('private fun applyParagraphAlignment')
 );
+assert.match(editorScreen, /setContentView\\(editorRoot\\)/,
+  'the protected notebook editor replaces the activity content with a real full-screen native page');
+assert.match(editorScreen, /editorBackCallback = object : androidx\\.activity\\.OnBackPressedCallback/,
+  'Android system back returns from the full-screen editor');
+assert.match(editorScreen, /setOnClickListener \\{ saveEditor\\(\\) \\}/,
+  'the page header has a direct save action');
+assert.match(editorScreen, /editorDockGlyphButton\\(\"list\"/,
+  'paragraph controls use the native dock');
+assert.match(editorScreen, /editorDockTextButton\\(\"Aa\"/,
+  'font settings are grouped behind the Aa dock action');
+assert.match(editorScreen, /editorDockGlyphButton\\(\"mic\"/,
+  'voice dictation is available through a native vector icon');
+assert.match(editorScreen, /PopupMenu\\(this, anchor\\)/,
+  'secondary options open as focused menus rather than crowded rows');
+assert.doesNotMatch(editorScreen, /AlertDialog\\.Builder\\(this\\)|toolsScroll|dialog\\.show\\(\\)|dialog\\.window/,
+  'the writing page is not a floating dialog or a crowded scroll-card');
+const editorScreen = activity.slice(
+  activity.indexOf('private fun showEditor'),
+  activity.indexOf('private fun applyParagraphAlignment')
+);
 assert.match(editorScreen, /textSize = 27f/, 'the work title is embedded in the writing page');
 assert.match(editorScreen, /background = null/, 'the default page has no title or writing-frame border');
 assert.match(editorScreen, /addView\(bodyInput, LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*0,\s*1f/s,
