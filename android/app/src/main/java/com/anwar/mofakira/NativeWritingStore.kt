@@ -60,6 +60,9 @@ internal object NativeWritingStore {
 
     /** Validates a portable draft snapshot without changing the current draft. */
     fun parseSnapshot(stored: String): NativeWritingDraft {
+        require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
+            "حجم سجل الأعمال أو مسودة الكتابة يتجاوز الحد الآمن."
+        }
         val envelope = JSONObject(stored)
         if (envelope.optString("format") == NativeWritingLibraryStore.FORMAT) {
             return NativeWritingLibraryStore.latestDraftFromSnapshot(stored)

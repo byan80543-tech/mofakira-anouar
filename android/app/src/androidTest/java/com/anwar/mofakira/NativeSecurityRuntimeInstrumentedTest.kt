@@ -139,6 +139,12 @@ class NativeSecurityRuntimeInstrumentedTest {
                 NativeWritingLibraryStore.loadWork(context, secondId).text
             )
 
+            val snapshot = requireNotNull(NativeWritingStore.exportSnapshot(context))
+            assertEquals(2, NativeWritingLibraryStore.countSnapshot(snapshot))
+            assertEquals(2, NativeWritingLibraryStore.cardsFromSnapshot(snapshot).size)
+            NativeWritingStore.restoreSnapshot(context, snapshot)
+            assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
+
             val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
             assertFalse(envelope.contains("القصيدة الأولى"))
             assertFalse(envelope.contains("النص الثاني"))

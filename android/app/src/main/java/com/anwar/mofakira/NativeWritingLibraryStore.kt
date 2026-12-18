@@ -146,6 +146,9 @@ internal object NativeWritingLibraryStore {
     }
 
     private fun entriesFromSnapshot(snapshot: String): LinkedHashMap<String, String> {
+        require(snapshot.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
+            "تجاوزت نسخة الأعمال الحد الآمن للقراءة."
+        }
         val root = JSONObject(snapshot)
         if (root.optString("format") == FORMAT) return parseLibrarySnapshot(snapshot)
         val draft = NativeWritingStore.parseSnapshot(snapshot)
