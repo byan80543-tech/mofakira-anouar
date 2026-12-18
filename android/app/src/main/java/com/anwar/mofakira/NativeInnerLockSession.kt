@@ -98,6 +98,16 @@ internal object NativeInnerLockSession {
         armIdleTimer()
     }
 
+    /** Lock only the writing space when the editor is closed by the user or timeout. */
+    fun lockWritingSpace() {
+        sessionUnlocked = false
+        lockRequestPending = false
+        gateInProgress = false
+        hostRef = null
+        gateReturnHost = null
+        handler.removeCallbacks(idleLock)
+    }
+
     fun completeAuthentication() {
         val returningHost = gateReturnHost?.get()
         gateReturnHost = null
