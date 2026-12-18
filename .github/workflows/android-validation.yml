@@ -52,7 +52,7 @@ jobs:
         run: node scripts/test-android-physical-security.mjs
       - name: Verify the private Android archive uses the native device lock
         run: node scripts/test-android-web-vault-device-unlock.mjs
-      - name: Verify native inner passphrase lock parity with the web app
+      - name: Verify native writing pattern shield and white encrypted cards
         run: node scripts/test-native-inner-lock-parity.mjs
       - name: Verify native PDF library SAF permissions and encrypted index
         run: node scripts/test-native-library-manager.mjs
