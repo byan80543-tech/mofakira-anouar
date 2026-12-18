@@ -26,13 +26,15 @@ assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/,
   'the main home exposes the one-tap app lock action');
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /NativeInnerLockSession\.openGate/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace/);
 assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
-const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun openPrivateVault"));
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  'the home button uses the dedicated app passphrase rather than device credential');
+  'the home shield locks the writing space without invoking the outer device gate');
+const writingEntry = main.slice(main.indexOf("private fun openWritingWork"));
+assert.match(writingEntry, /NativeInnerLockSession\.openGate/);
+assert.match(writingEntry, /nextWorkId = id/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
@@ -47,8 +49,9 @@ assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")
 assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.ok(home.includes('label = "قفل الكتابة"'));
+assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(home.includes("Arrangement.SpaceEvenly"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
