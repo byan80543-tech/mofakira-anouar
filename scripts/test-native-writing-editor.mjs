@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -22,7 +22,8 @@ const [
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/build.gradle.kts"),
   read(".github/workflows/build-anwar-android.yml"),
-  read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md")
+  read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
@@ -143,6 +144,13 @@ assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /data class NativeWritingTable/);
 assert.match(store, /readTables\(document\.optJSONArray\("tables"\)\)/);
 assert.match(store, /verified\.tables == draft\.tables/);
+assert.match(store, /NativeWritingStore\.restore\(context, draft\)|fun restore\(context: Context, draft: NativeWritingDraft\)/);
+assert.match(store, /updatedAtOverride: Long\? = null/);
+assert.match(encryptedStore, /fun remove\(context: Context, namespace: String\)/);
+assert.match(encryptedStore, /prefs\.edit\(\)\.remove\(namespace\)\.commit\(\)/);
+assert.match(activity, /private var originalSessionDraft = NativeWritingDraft/);
+assert.match(activity, /private fun openLegacyArchive/);
+assert.match(main, /openPrimaryWriting\(openTools = true\)/);
 assert.match(store, /MAX_TABLE_CELLS/);
 for (const field of ["formats", "fontSizeSp", "fontFamily", "paperStyle", "workType"]) {
   assert.ok(store.includes('"'+field+'"'), "missing encrypted editor field: " + field);
