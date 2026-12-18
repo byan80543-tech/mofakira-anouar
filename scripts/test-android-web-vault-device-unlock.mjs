@@ -34,6 +34,7 @@ assert.ok(manifest.includes("android.intent.action.MAIN"));
 assert.ok(manifest.includes("android.intent.category.LAUNCHER"));
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.match(gate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 assert.match(gate, /startActivity/);
 assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
