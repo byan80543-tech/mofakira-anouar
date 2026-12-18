@@ -67,9 +67,14 @@ assert.match(encryptedStore, /AES\/GCM\/NoPadding/);
 assert.match(encryptedStore, /AndroidKeyStore/);
 assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
 
-// Writing drafts are separately encrypted and read back before being considered saved.
-assert.match(writing, /NativeWritingStore\.load/);
-assert.match(writing, /NativeWritingStore\.save/);
+// Each writing card has its own ID; autosaves update only that work in the
+// authenticated encrypted collection and are read back before being accepted.
+assert.match(writing, /NativeWritingLibraryStore\.loadWork\(this, workId\)/);
+assert.match(writing, /NativeWritingLibraryStore\.saveWork\(this, workId/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);
+const writingLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt");
+assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingStore\.NAMESPACE\)/);
+assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
+assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
 console.log("PASS: legacy WebView home is retired; the protected native archive remains device-authenticated and encrypted.");
