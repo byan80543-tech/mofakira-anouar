@@ -20,13 +20,15 @@ await assert.rejects(
   "the retired LegacyWebActivity source must remain deleted"
 );
 
-// All home writing entries pass through Android device authentication into the same
-// primary editor. The former notebook remains reachable only as a read-only archive.
-assert.match(main, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+// The native home has one writing entry for new work and a distinct saved-works destination.
+assert.match(main, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
+assert.match(main, /private fun openSavedWorks\(\)/);
 assert.match(main, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
 assert.match(main, /private fun openPrimaryWriting\(openTools: Boolean\)/);
 assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.match(home, /label = "المفكرة"/);
+assert.match(home, /HomeLandingAction\("أعمالي"/);
+assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
+assert.doesNotMatch(home, /label = "المفكرة"/, "the duplicate generic notebook launcher is removed");
 assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/);
 assert.match(notebook, /private fun authenticateBeforeOpening\(\)/);
 assert.match(notebook, /if \(openWritingAfterAuth\)/);

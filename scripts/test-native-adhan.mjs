@@ -31,8 +31,9 @@ assert.doesNotMatch(main + home + notebook + religiousGate + nativePrayer, /Lega
 assert.match(main, /class MainActivity : ComponentActivity\(\)/);
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /onOpenPrayer = \{ open\(NativePrayerActivity::class\.java\) \}/);
-assert.match(notebook, /NativePrayerActivity::class\.java/,
-  "the notebook routes directly to the native prayer screen");
+assert.match(home, /HomeServiceItem\("مواقيت الصلاة والأذان"\)/,
+  "the single main services menu routes to native prayer settings");
+assert.match(main, /onOpenPrayer = \{ open\(NativePrayerActivity::class\.java\) \}/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
 assert.match(nativePrayer, /class NativePrayerActivity : Activity\(\)/);
 assert.match(nativePrayer, /PrayerCalendarRepository\.refreshAndSchedule\(this\)/);

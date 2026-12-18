@@ -318,7 +318,7 @@ class NativeWritingActivity : ComponentActivity() {
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setBackgroundColor(Color.WHITE)
         }
-        toolbar.addView(iconButton("back", "العودة إلى المفكرة", 42) {
+        toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))

@@ -49,39 +49,37 @@ for (const screen of [
 assert.match(theme, /lightColorScheme/);
 assert.match(home, /LocalLayoutDirection provides LayoutDirection\.Rtl/);
 assert.match(home, /onOpenNativeWriting/);
-assert.match(home, /text = "\+ عمل جديد"/);
+assert.match(home, /\+ عمل جديد/);
 assert.match(home, /NativeMemoTopBar/);
-assert.match(home, /HomeSearchField/);
-assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeGlyphIcon/);
+assert.match(home, /private enum class HomeGlyph/, "the native launcher declares the glyphs used by its header and services controls");
 assert.match(home, /HomeGlyph\.TOOLS/);
-assert.match(home, /RoundedCornerShape\(14\.dp\)/,
-  'the memo name and native pen are integrated in one compact Android identity chip');
-assert.match(home, /size\(width = 32\.dp, height = 32\.dp\)/,
-  'top gateways are compact circular Android controls');
-assert.match(home, /label = "المفكرة"/);
-assert.match(home, /Spacer\(Modifier\.height\(2\.dp\)\)/,
-  'the search field is raised under the native toolbar');
-assert.match(home, /BorderStroke\(1\.dp, Color\.White\.copy/);
-assert.doesNotMatch(home, /HomeGlyph\.FLOWER|اكتب اليوم لتبدأ سلسلتك/);
+assert.match(home, /Text\("مفكرة أنوار"/, "the app identity is shown once in the home header");
+assert.match(home, /HomeServicesLauncher/);
+assert.match(home, /Text\("خدمات أنوار"/);
+assert.match(home, /HomeLandingAction/);
+assert.match(home, /"مكتبة AnouarX"/);
+assert.doesNotMatch(home, /HomeSearchField|HomeCategoryChip|label = "المفكرة"/,
+  "the home has no fake empty notebook list or redundant notebook shortcut");
 assert.doesNotMatch(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
+assert.match(home, /HomeServiceItem\("الإذاعات المباشرة"\)/);
+assert.match(mainActivity, /onOpenArchive = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
 assert.match(mainActivity, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
-assert.match(home, /onOpenProsodyClock\(\)/);
-assert.doesNotMatch(home, /HomeServiceItem\("الخزنة المحلية"\)/, "the duplicate legacy notebook entry is removed from the services menu");
-assert.match(home, /onOpenNotebook = onOpenNotebook/);
-assert.match(home, /onClick = onOpenNotebook/);
-assert.match(home, /تشغيل الإذاعة مباشرة/);
-assert.match(home, /الخدمات والأدوات/);
-assert.match(home, /HomeServiceItem\("مركز أدوات أنوار"\)/);
+assert.match(home, /HomeLandingAction\("أعمالي"/);
 assert.match(home, /onOpenWritingTools/);
-assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/);
+assert.match(mainActivity, /onOpenNotebook = \{ openSavedWorks\(\) \}/);
+assert.match(mainActivity, /private fun openSavedWorks\(\)/);
 assert.match(mainActivity, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(mainActivity, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.doesNotMatch(mainActivity, /onOpenNotebook = \{ openPrimaryWriting/);
 assert.match(mainActivity, /private fun openPrimaryWriting\(openTools: Boolean\)/);
 assert.match(mainActivity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(mainActivity, /NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER, openTools/);
+assert.match(home, /AnwarUiPreferences\.NIGHT_MODE/);
+assert.match(palette, /internal object AnwarUiPreferences/);
+assert.match(home, /HomeHeaderAction\(HomeGlyph\.RADIO/);
+assert.match(home, /HomeHeaderAction\(HomeGlyph\.ARCHIVE/);
 assert.match(writing, /getBooleanExtra\(EXTRA_OPEN_TOOL_CENTER, false\)/);
 assert.match(writing, /if \(storageAvailable && openToolCenterAfterLoad\)/);
 assert.match(writing, /showToolCenter\(\)/);
