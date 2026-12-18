@@ -38,23 +38,28 @@ assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::c
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
+assert.match(sources.main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(sources.main, /NativeInnerLockSession\.openGate/);
 assert.match(sources.main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
 const homeLock = sources.main.slice(
   sources.main.indexOf("private fun lockApp()"),
-  sources.main.indexOf("private fun openPrivateVault")
+  sources.main.indexOf("private fun unlockWritingSpace")
 );
-assert.match(homeLock, /returnToExisting = true/);
-assert.match(homeLock, /finishHost = false/);
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the visible in-app lock must use the separate passphrase gate");
+  "the writing shield locks only the editor and remains separate from the outer device gate");
+assert.match(sources.main, /nextWorkId = id/);
 assert.match(sources.main, /FLAG_SECURE/);
-assert.match(sources.innerGate, /NativeInnerLockStore\.verify\(this, secret\)/);
+assert.match(sources.innerGate, /NativeInnerLockStore\.verifyPattern\(this, attempt\)/);
+assert.match(sources.innerGate, /NativePatternLockView/);
+assert.match(sources.innerGate, /NativeInnerLockStore\.verifyLegacy\(this, secret\)/);
 assert.doesNotMatch(sources.innerGate, /BiometricPrompt|KeyguardManager|createConfirmDeviceCredentialIntent/);
 assert.match(sources.innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(sources.innerSession, /lockForAppBackground\(\)/);
-assert.ok(sources.home.includes('label = "قفل المفكرة"'));
-assert.ok(sources.home.includes("HomeGlyph.LOCK"));
+assert.ok(sources.home.includes('label = "قفل الكتابة"'));
+assert.ok(sources.home.includes("HomeGlyph.SHIELD"));
+assert.ok(sources.home.includes("writingSpaceLocked"));
+assert.ok(sources.home.includes("Color.White"));
 assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
 assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
