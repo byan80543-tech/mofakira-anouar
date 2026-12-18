@@ -3873,12 +3873,6 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
         private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
         private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
-        private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
-        private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
-        private const val MAX_WRITING_DRAFT_ARCHIVE_BYTES = 2 * 1024 * 1024
-        private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
-        private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
-        private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
         private const val PORTABLE_FORMAT = "anwar-vault"
         private const val PORTABLE_VERSION = 1
         private const val PORTABLE_KDF = "PBKDF2-HMAC-SHA-256"
