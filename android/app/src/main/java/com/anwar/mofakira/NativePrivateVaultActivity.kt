@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -22,6 +25,10 @@ import java.util.concurrent.Executors
 
 class NativePrivateVaultActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val idleLockRunnable = Runnable { enforceIdleLock() }
+    private var lastActivityAt = 0L
+    private var workPreviewDialog: AlertDialog? = null
     private var session: NativePrivateVaultSession? = null
     private var unlocked = false
     private var reauthenticateOnResume = false
@@ -106,7 +113,7 @@ class NativePrivateVaultActivity : Activity() {
             setPadding(0, 0, 0, dp(8))
         })
         val password = EditText(this).apply {
-            hint = if (configured) "عبارة مرور الخزنة" else "أنشئ عبارة مرور خاصة"
+            hint = if (configured) "عبارة مرور الخزنة" else "أنشئ عبارة مرور من 12 محرفًا"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             textSize = 16f
             setSingleLine(true)
@@ -128,7 +135,7 @@ class NativePrivateVaultActivity : Activity() {
                 if (configured) {
                     "أدخل عبارة المرور المستقلة. لا يكفي فتح التطبيق أو معرفة نمط الهاتف لفتح هذه المساحة."
                 } else {
-                    "اختر عبارة مرور لا تقل عن 10 أحرف. لا تُحفظ العبارة نفسها، ولا يمكن استعادة محتوى الخزنة من دونها."
+                    "اختر عبارة مرور مستقلة لا تقل عن 12 محرفًا. تبقى مختلفة عن قفل الهاتف الخارجي، ولا تُحفظ العبارة نفسها."
                 }
             )
             .setView(fields)
@@ -144,9 +151,10 @@ class NativePrivateVaultActivity : Activity() {
                     Toast.makeText(this, "عبارتا المرور غير متطابقتين.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                if (typed.size < 10 || typed.all { it.isWhitespace() }) {
+                val minimumLength = if (configured) 10 else 12
+                if (typed.size < minimumLength || typed.size > 128 || typed.all { it.isWhitespace() }) {
                     typed.fill('\u0000')
-                    Toast.makeText(this, "استخدم عبارة مرور من 10 أحرف على الأقل.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "استخدم عبارة مرور من $minimumLength إلى 128 محرفًا.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 password.text?.clear()
@@ -185,6 +193,7 @@ class NativePrivateVaultActivity : Activity() {
                     session = opened
                     unlocked = true
                     pendingMoveWorkId = null
+                    armIdleLock()
                     setBusy(false)
                     renderCards(cards)
                     if (movingId != null) {
@@ -278,14 +287,19 @@ class NativePrivateVaultActivity : Activity() {
                         textDirection = View.TEXT_DIRECTION_RTL
                     }
                     val scroll = ScrollView(this).apply { addView(preview) }
-                    AlertDialog.Builder(this)
+                    val dialog = AlertDialog.Builder(this)
                         .setTitle(draft.title)
                         .setView(scroll)
                         .setPositiveButton("استعادة إلى المفكرة") { _, _ ->
                             restorePrivateWork(card.id)
                         }
                         .setNegativeButton("إغلاق", null)
-                        .show()
+                        .create()
+                    dialog.setOnDismissListener {
+                        if (workPreviewDialog === dialog) workPreviewDialog = null
+                    }
+                    workPreviewDialog = dialog
+                    dialog.show()
                 }.onFailure {
                     Toast.makeText(this, it.message ?: "تعذّر قراءة العمل الخاص.", Toast.LENGTH_LONG).show()
                 }
@@ -321,10 +335,51 @@ class NativePrivateVaultActivity : Activity() {
         }
     }
 
-    private fun lockAndFinish() {
+    private fun clearUnlockedSession(message: String) {
+        cancelIdleLock()
+        workPreviewDialog?.dismiss()
+        workPreviewDialog = null
         session?.close()
         session = null
         unlocked = false
+        content.removeAllViews()
+        status.text = message
+    }
+
+    private fun cancelIdleLock() {
+        mainHandler.removeCallbacks(idleLockRunnable)
+    }
+
+    private fun armIdleLock() {
+        cancelIdleLock()
+        if (!unlocked || !activityInForeground || isFinishing || isDestroyed) return
+        lastActivityAt = SystemClock.elapsedRealtime()
+        mainHandler.postDelayed(idleLockRunnable, IDLE_LOCK_TIMEOUT_MS)
+    }
+
+    private fun enforceIdleLock() {
+        if (!unlocked || isFinishing || isDestroyed) return
+        val elapsed = SystemClock.elapsedRealtime() - lastActivityAt
+        val remaining = IDLE_LOCK_TIMEOUT_MS - elapsed
+        if (remaining > 0L) {
+            mainHandler.postDelayed(idleLockRunnable, remaining)
+            return
+        }
+        clearUnlockedSession("قُفلت الخزنة بعد خمس دقائق من عدم النشاط.")
+        if (activityInForeground) {
+            showAccessPrompt("انتهت مدة الجلسة الخاصة. تحقّق مجددًا للمتابعة.")
+        } else {
+            reauthenticateOnResume = true
+        }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (unlocked) armIdleLock()
+    }
+
+    private fun lockAndFinish() {
+        clearUnlockedSession("أُغلقت الخزنة الخاصة.")
         finish()
     }
 
@@ -337,17 +392,14 @@ class NativePrivateVaultActivity : Activity() {
         activityInForeground = false
         super.onStop()
         if (unlocked && !isChangingConfigurations && !isFinishing) {
-            session?.close()
-            session = null
-            unlocked = false
+            clearUnlockedSession("قُفلت الخزنة عند انتقال التطبيق إلى الخلفية.")
             reauthenticateOnResume = true
-            content.removeAllViews()
-            status.text = "الخزنة مقفلة. تحقق بعبارة المرور للمتابعة."
         }
     }
 
     override fun onResume() {
         super.onResume()
+        if (unlocked) armIdleLock()
         if (reauthenticateOnResume && !prompting && !unlocked) {
             reauthenticateOnResume = false
             showAccessPrompt()
@@ -355,6 +407,9 @@ class NativePrivateVaultActivity : Activity() {
     }
 
     override fun onDestroy() {
+        cancelIdleLock()
+        workPreviewDialog?.dismiss()
+        workPreviewDialog = null
         session?.close()
         session = null
         worker.shutdownNow()
@@ -387,6 +442,7 @@ class NativePrivateVaultActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
+        private const val IDLE_LOCK_TIMEOUT_MS = 5L * 60L * 1000L
         const val EXTRA_MOVE_WORK_ID = "com.anwar.mofakira.extra.PRIVATE_VAULT_MOVE_WORK_ID"
     }
 }
