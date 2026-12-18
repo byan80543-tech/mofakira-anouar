@@ -29,17 +29,17 @@ const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [k
 // One launcher gate authenticates with the system pattern/PIN, then opens the
 // restored native home. The home itself does not expose a second notebook.
 assert.match(sources.main, /NativeHomeScreen/);
-assert.match(sources.main, /private fun openPrimaryWriting\\(openTools: Boolean\\)/);
-assert.match(sources.main, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false\\) \\}/);
-assert.match(sources.main, /Intent\\(this, NativeWritingActivity::class\\.java\\)/);
-assert.match(sources.main, /onOpenAnouarX = \\{ open\\(NativeAnouarXActivity::class\\.java\\) \\}/);
+assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
+assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
+assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.doesNotMatch(sources.main, /NativeNotebookActivity|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
-assert.match(sources.gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
+assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
 assert.match(sources.gate, /startActivity/);
-assert.match(sources.archive, /private fun authenticateBeforeOpening\\(\\)/);
+assert.ok(sources.archive.includes("private fun authenticateBeforeOpening()"));
 assert.match(sources.archive, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
 assert.match(sources.archive, /unlockToHome/);
-assert.match(sources.archive, /Intent\\(this, MainActivity::class\\.java\\)/);
+assert.ok(sources.archive.includes("Intent(this, MainActivity::class.java)"));
 assert.match(sources.archive, /private fun authenticateBeforeOpening\(\)/);
 assert.match(sources.archive, /if \(openWritingAfterAuth\)/);
 assert.match(sources.archive, /NativeWritingActivity::class\.java/);
