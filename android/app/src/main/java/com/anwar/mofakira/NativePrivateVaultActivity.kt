@@ -109,14 +109,14 @@ class NativePrivateVaultActivity : Activity() {
             hint = if (configured) "عبارة مرور الخزنة" else "أنشئ عبارة مرور خاصة"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
         }
         fields.addView(password, LinearLayout.LayoutParams(-1, dp(54)))
         val confirmation = if (configured) null else EditText(this).apply {
             hint = "أعد كتابة عبارة المرور"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
         }
         if (confirmation != null) {
             fields.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
