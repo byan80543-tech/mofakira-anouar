@@ -56,7 +56,8 @@ has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "NativeInnerLockSession.openGate(");
-has(main, "NativeInnerLockActivity.EXTRA_NEXT_WORK_ID");
+has(main, "nextWorkId = id");
+has(main, "openToolCenter = openTools");
 has(main, "setContent {");
 
 has(theme, "lightColorScheme");
