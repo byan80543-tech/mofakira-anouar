@@ -8,6 +8,8 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const encryptedStore = read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
+const privateVault = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultActivity.kt");
+const privateVaultStore = read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultStore.kt");
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 
 // The retired WebView home must not be part of the installed Android app.
@@ -65,6 +67,16 @@ assert.match(notebook, /notes\.clear\(\)/,
 assert.match(notebook, /FLAG_SECURE/);
 assert.match(encryptedStore, /AES\/GCM\/NoPadding/);
 assert.match(encryptedStore, /AndroidKeyStore/);
+assert.ok(manifest.includes('android:name=".NativePrivateVaultActivity"'));
+assert.match(privateVaultStore, /HmacSHA256/);
+assert.match(privateVaultStore, /AES\/GCM\/NoPadding/);
+assert.match(privateVaultStore, /moveWorkToPrivateVault/);
+assert.match(privateVaultStore, /restoreWorkFromPrivateVault/);
+assert.doesNotMatch(privateVault, /createConfirmDeviceCredentialIntent|BiometricPrompt/);
+assert.match(privateVault, /NativePrivateVaultStore\.unlock/);
+assert.match(privateVault, /NativePrivateVaultStore\.create/);
+assert.match(home, /onMoveWorkToPrivateVault/);
+assert.match(main, /NativePrivateVaultActivity/);
 assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
 
 // Each writing card has its own ID; autosaves update only that work in the
@@ -77,4 +89,4 @@ assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingS
 assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
-console.log("PASS: legacy WebView home is retired; the protected native archive remains device-authenticated and encrypted.");
+console.log("PASS: the outer device lock and independent passphrase vault remain separate.");

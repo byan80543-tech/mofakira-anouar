@@ -20,7 +20,7 @@ internal data class NativeWritingCard(
  */
 internal object NativeWritingLibraryStore {
     const val FORMAT = "anwar-native-writing-library"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val MAX_WORKS = 160
     private const val MAX_LIBRARY_BYTES = 2 * 1024 * 1024
     private const val LEGACY_CARD_ID = "legacy-writing-draft"
@@ -97,6 +97,83 @@ internal object NativeWritingLibraryStore {
         persistEntries(context, entries)
     }
 
+    @Synchronized
+    internal fun getWorkSnapshot(context: Context, id: String): String? {
+        requireValidId(id)
+        return readEntries(context)[id]
+    }
+
+    @Synchronized
+    internal fun readPrivateVaultEnvelope(context: Context): JSONObject? =
+        readPrivateVaultEnvelopeFromSnapshot(
+            AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
+        )
+
+    @Synchronized
+    internal fun initializePrivateVault(context: Context, envelope: JSONObject) {
+        require(readPrivateVaultEnvelope(context) == null) {
+            "الخزنة مهيأة بالفعل؛ لم نستبدل بياناتها."
+        }
+        persistLibrary(context, readEntries(context), envelope)
+    }
+
+    /** Move source and replace vault in one authenticated encrypted collection write. */
+    @Synchronized
+    internal fun moveWorkToPrivateVault(
+        context: Context,
+        id: String,
+        expectedSnapshot: String,
+        expectedVault: JSONObject,
+        replacementVault: JSONObject
+    ) {
+        requireValidId(id)
+        val oldEntries = readEntries(context)
+        require(oldEntries[id] == expectedSnapshot) {
+            "تغيّر العمل قبل نقله؛ لم نخفِ أي نسخة ولم نحذفها."
+        }
+        require(readPrivateVaultEnvelope(context)?.toString() == expectedVault.toString()) {
+            "تغيّرت الخزنة أثناء النقل؛ لم نغيّر العمل الأصلي."
+        }
+        val nextEntries = LinkedHashMap(oldEntries)
+        nextEntries.remove(id)
+        persistLibrary(context, nextEntries, replacementVault)
+        check(readEntries(context)[id] == null) {
+            "تعذّر التحقق من إزالة بطاقة العمل من القائمة العامة."
+        }
+        check(readPrivateVaultEnvelope(context)?.toString() == replacementVault.toString()) {
+            "تعذّر التحقق من نسخة العمل داخل الخزنة؛ أوقفنا النقل."
+        }
+    }
+
+    /** Restore the exact source snapshot and remove it from the vault atomically. */
+    @Synchronized
+    internal fun restoreWorkFromPrivateVault(
+        context: Context,
+        id: String,
+        snapshot: String,
+        expectedVault: JSONObject,
+        replacementVault: JSONObject
+    ) {
+        requireValidId(id)
+        NativeWritingStore.parseSnapshot(snapshot)
+        val oldEntries = readEntries(context)
+        require(id !in oldEntries) {
+            "يوجد عمل بالمعرّف نفسه في المفكرة؛ لم نستبدل أي عمل."
+        }
+        require(readPrivateVaultEnvelope(context)?.toString() == expectedVault.toString()) {
+            "تغيّرت الخزنة أثناء الاستعادة؛ لم نعدّل بياناتها."
+        }
+        val nextEntries = LinkedHashMap(oldEntries)
+        nextEntries[id] = snapshot
+        persistLibrary(context, nextEntries, replacementVault)
+        check(readEntries(context)[id] == snapshot) {
+            "لم تتطابق مراجعة العمل المستعاد."
+        }
+        check(readPrivateVaultEnvelope(context)?.toString() == replacementVault.toString()) {
+            "لم تتطابق مراجعة الخزنة بعد الاستعادة."
+        }
+    }
+
     fun countSnapshot(snapshot: String?): Int {
         if (snapshot.isNullOrBlank()) return 0
         return entriesFromSnapshot(snapshot).count { (_, encoded) ->
@@ -168,8 +245,17 @@ internal object NativeWritingLibraryStore {
             "تجاوز سجل الأعمال الحد الآمن للقراءة؛ لم نغيّر البيانات."
         }
         val root = JSONObject(snapshot)
-        require(root.optString("format") == FORMAT && root.optInt("version", -1) == VERSION) {
+        val storedVersion = root.optInt("version", -1)
+        require(root.optString("format") == FORMAT && storedVersion in 1..VERSION) {
             "صيغة سجل أعمال الكتابة غير مدعومة؛ احتفظنا بالبيانات كما هي."
+        }
+        if (storedVersion == VERSION && root.has("privateVault")) {
+            val vault = root.optJSONObject("privateVault")
+                ?: throw IllegalArgumentException("بيانات الخزنة الخاصة غير مكتملة.")
+            require(
+                vault.optString("format") == "anwar-private-writing-vault" &&
+                    vault.optInt("version", -1) == 1
+            ) { "صيغة الخزنة الخاصة غير مدعومة؛ احتفظنا بالبيانات كما هي." }
         }
         val array = root.optJSONArray("works")
             ?: throw IllegalArgumentException("قائمة الأعمال المحفوظة غير مكتملة.")
@@ -194,22 +280,36 @@ internal object NativeWritingLibraryStore {
     }
 
     private fun persistEntries(context: Context, entries: Map<String, String>) {
+        persistLibrary(context, entries, readPrivateVaultEnvelope(context))
+    }
+
+    private fun persistLibrary(
+        context: Context,
+        entries: Map<String, String>,
+        privateVault: JSONObject?
+    ) {
         require(entries.size <= MAX_WORKS && entries.keys.all(ID_PATTERN::matches)) {
             "لا يمكن حفظ سجل الأعمال بهذه المعرفات أو بهذا العدد."
         }
-        val encoded = JSONObject()
+        val root = JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("works", JSONArray().apply {
                 entries.forEach { (id, draft) ->
-                    // Validate every embedded draft before constructing the collection.
                     NativeWritingStore.parseSnapshot(draft)
                     put(JSONObject().put("id", id).put("draft", JSONObject(draft)))
                 }
             })
-            .toString()
+        if (privateVault != null) {
+            require(
+                privateVault.optString("format") == "anwar-private-writing-vault" &&
+                    privateVault.optInt("version", -1) == 1
+            ) { "صيغة الخزنة الخاصة غير صالحة؛ لم نكتب فوق السجل." }
+            root.put("privateVault", JSONObject(privateVault.toString()))
+        }
+        val encoded = root.toString()
         require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
-            "بلغ سجل الأعمال الحد الآمن للتخزين. احتفظ بنسخة احتياطية قبل إضافة المزيد."
+            "بلغ سجل الأعمال والخزنة الحد الآمن للتخزين؛ احتفظنا بالنسخة السابقة."
         }
         AnwarEncryptedStore.write(context, NativeWritingStore.NAMESPACE, encoded)
         val readBack = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
@@ -217,6 +317,21 @@ internal object NativeWritingLibraryStore {
         check(parseLibrarySnapshot(readBack) == entries) {
             "لم تتطابق مراجعة سجل الأعمال؛ بقيت النسخة السابقة محفوظة."
         }
+        check(readPrivateVaultEnvelopeFromSnapshot(readBack)?.toString() == privateVault?.toString()) {
+            "لم تتطابق مراجعة الخزنة؛ بقيت النسخة السابقة محفوظة."
+        }
+    }
+
+    private fun readPrivateVaultEnvelopeFromSnapshot(snapshot: String?): JSONObject? {
+        if (snapshot.isNullOrBlank()) return null
+        val root = JSONObject(snapshot)
+        if (root.optString("format") != FORMAT) return null
+        val storedVersion = root.optInt("version", -1)
+        require(storedVersion in 1..VERSION) {
+            "صيغة سجل أعمال الكتابة غير مدعومة؛ احتفظنا بالبيانات كما هي."
+        }
+        if (storedVersion < VERSION) return null
+        return root.optJSONObject("privateVault")?.let { JSONObject(it.toString()) }
     }
 
     private fun requireValidId(id: String) {

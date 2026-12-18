@@ -107,11 +107,29 @@ internal object NativeWritingStore {
 
     /** Replaces the current draft only after validating and verifying the imported snapshot. */
     fun restoreSnapshot(context: Context, snapshot: String) {
-        parseSnapshot(snapshot)
+        var safeSnapshot = snapshot
+        val currentPrivateVault = NativeWritingLibraryStore.readPrivateVaultEnvelope(context)
+        if (currentPrivateVault != null) {
+            val incoming = JSONObject(snapshot)
+            require(incoming.optString("format") == NativeWritingLibraryStore.FORMAT) {
+                "توجد خزنة خاصة على هذا الجهاز. لا يمكن استبدال سجل الأعمال بنسخة قديمة لا تحمل بيانات الخزنة؛ لم نغيّر أي محتوى."
+            }
+            val incomingVault = incoming.optJSONObject("privateVault")
+            if (incomingVault == null) {
+                incoming.put("version", 2)
+                incoming.put("privateVault", JSONObject(currentPrivateVault.toString()))
+                safeSnapshot = incoming.toString()
+            } else {
+                require(incomingVault.toString() == currentPrivateVault.toString()) {
+                    "تحتوي النسخة المستوردة على خزنة مختلفة؛ احتفظنا بالخزنة المحلية ولم نستبدلها."
+                }
+            }
+        }
+        parseSnapshot(safeSnapshot)
         val previous = AnwarEncryptedStore.read(context, NAMESPACE)
         try {
-            AnwarEncryptedStore.write(context, NAMESPACE, snapshot)
-            check(AnwarEncryptedStore.read(context, NAMESPACE) == snapshot) {
+            AnwarEncryptedStore.write(context, NAMESPACE, safeSnapshot)
+            check(AnwarEncryptedStore.read(context, NAMESPACE) == safeSnapshot) {
                 "لم تتطابق مراجعة مسودة الكتابة المستعادة."
             }
         } catch (error: Exception) {

@@ -75,6 +75,7 @@ internal fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenAnouarX: () -> Unit,
+    onOpenPrivateVault: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
@@ -82,6 +83,7 @@ internal fun NativeHomeScreen(
     writingStorageError: String?,
     writingCardsLoading: Boolean,
     onOpenWritingWork: (String) -> Unit,
+    onMoveWorkToPrivateVault: (String) -> Unit,
     onOpenWritingTools: () -> Unit,
     onLockApp: () -> Unit
 ) {
@@ -108,6 +110,7 @@ internal fun NativeHomeScreen(
                 onToggleDarkMode = { darkMode = !darkMode },
                 onOpenRadio = onOpenRadio,
                 onOpenArchive = onOpenAnouarX,
+                onOpenPrivateVault = onOpenPrivateVault,
                 onOpenQuran = onOpenAudio,
                 onOpenLessons = onOpenLessons,
                 onOpenWritingTools = onOpenWritingTools,
@@ -268,6 +271,19 @@ internal fun NativeHomeScreen(
                                             color = mutedText,
                                             fontSize = 11.sp
                                         )
+                                        Text(
+                                            text = "إخفاء",
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable { onMoveWorkToPrivateVault(card.id) }
+                                                .semantics {
+                                                    contentDescription = "نقل ${card.title} إلى الخزنة الخاصة"
+                                                }
+                                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                            color = HomeGold,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
                                     }
                                     Text(
                                         text = card.preview,
@@ -324,6 +340,7 @@ private fun NativeMemoTopBar(
     onToggleDarkMode: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
+    onOpenPrivateVault: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenLessons: () -> Unit,
     onOpenWritingTools: () -> Unit,
@@ -372,6 +389,7 @@ private fun NativeMemoTopBar(
                             onDismissRequest = onDismissServices
                         ) {
                             HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
+                            HomeServiceItem("الخزنة الخاصة") { onDismissServices(); onOpenPrivateVault() }
                             HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
                             HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
                             HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
