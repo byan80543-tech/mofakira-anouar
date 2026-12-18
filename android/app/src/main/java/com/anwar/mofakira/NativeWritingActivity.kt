@@ -2733,7 +2733,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     override fun onInnerLockAuthenticated() {
-        if (reloadAfterInnerUnlock && !loading && !isFinishing && !isDestroyed) {
+        if (reloadAfterInnerUnlock && !isFinishing && !isDestroyed) {
             loadDraft()
         }
     }
