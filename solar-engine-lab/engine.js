@@ -20,9 +20,28 @@
     '12', '13', '17', '18', '19', '21', '23'
   ]);
 
+  function takeWindowConfig() {
+    const prefix = 'ANOUAR_SOLAR_LAB:';
+    const raw = typeof root.name === 'string' ? root.name : '';
+    if (!raw.startsWith(prefix)) return null;
+    root.name = '';
+    try {
+      const parsed = JSON.parse(decodeURIComponent(raw.slice(prefix.length)));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('invalid local configuration');
+      }
+      return parsed;
+    } catch (_error) {
+      throw new Error('تعذّرت قراءة إعدادات المختبر المحلية؛ أوقف الحساب حمايةً من إعداد غير موثوق');
+    }
+  }
+
   function readConfig() {
-    const supplied = root.ANWAR_SOLAR_LAB_CONFIG;
-    if (!supplied || typeof supplied !== 'object') return { ...FALLBACK };
+    const supplied = root.ANWAR_SOLAR_LAB_CONFIG || takeWindowConfig();
+    if (!supplied) return { ...FALLBACK };
+    if (typeof supplied !== 'object' || Array.isArray(supplied)) {
+      throw new Error('صيغة إعدادات المختبر غير صالحة');
+    }
     const country = typeof supplied.country === 'string' && supplied.country.trim()
       ? supplied.country.trim().slice(0, 80) : FALLBACK.country;
     const isMorocco = country === 'Morocco' || country === 'المغرب';
