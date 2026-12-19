@@ -55,7 +55,7 @@ for(const risky of [/\bfetch\s*\(/,/XMLHttpRequest/,/WebSocket/,/localStorage/,/
  assert.ok(!risky.test(exporter),'AnouarX export does not use network or persistent browser storage: '+risky);
 }
 assert.ok(worker.includes("'./anwarx-export.js?v=20261215-7'")&&worker.includes("'./anwarx-export.css?v=20261213-3'"),'the offline shell includes AnouarX export assets');
-assert.ok(worker.includes('anwar-shell-2026-12-19-v694'),'the offline shell cache is refreshed for the AnouarX documentation and search metadata release');
+assert.ok(worker.includes('anwar-shell-2026-12-19-v695'),'the offline shell cache is refreshed for the AnouarX documentation and search metadata release');
 assert.ok(freshness.includes("'anwarx-export.js'")&&freshness.includes("'anwarx-export.css'"),'asset freshness checks cover the replacement assets');
 
 await import('../vault-crypto.js');
