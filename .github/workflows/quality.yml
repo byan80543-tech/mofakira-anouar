@@ -114,6 +114,8 @@ jobs:
         run: |
           node --check solar-engine-lab/engine.js
           node scripts/test-solar-engine-white-lab.mjs
+      - name: Audit Android solar scheduling, location privacy and battery boundaries
+        run: node scripts/test-solar-engine-android-boundaries.mjs
       - name: Test official Morocco prayer timetable parity for Meknes
         run: node scripts/test-morocco-prayer-parity.mjs
       - name: Test local CC0 adhan audio and offline media caching
