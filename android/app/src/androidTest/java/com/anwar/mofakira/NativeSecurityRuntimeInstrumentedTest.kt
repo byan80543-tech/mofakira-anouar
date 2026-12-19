@@ -38,6 +38,11 @@ class NativeSecurityRuntimeInstrumentedTest {
             .edit().remove(WRITING_NAMESPACE).commit()
         context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
             .edit().remove(WRITING_NAMESPACE).commit()
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        assertTrue(
+            "The emulator must have its disposable device credential configured.",
+            keyguard.isDeviceSecure
+        )
         NativeInnerLockSession.lockWritingSpace()
 
         val intent = Intent(context, NativeInnerLockActivity::class.java).apply {
@@ -47,9 +52,15 @@ class NativeSecurityRuntimeInstrumentedTest {
         val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
         try {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
-            SystemClock.sleep(900)
-            instrumentation.uiAutomation.executeShellCommand("input text 2468").close()
-            instrumentation.uiAutomation.executeShellCommand("input keyevent 66").close()
+            val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+            // Wait for Android's protected credential screen, then enter the
+            // disposable emulator PIN using hardware key events to its keypad.
+            SystemClock.sleep(2_500)
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_2)
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_4)
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_6)
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_8)
+            device.pressEnter()
             val deadline = SystemClock.elapsedRealtime() + 15_000L
             while (!NativeInnerLockSession.isUnlocked() &&
                 SystemClock.elapsedRealtime() < deadline
