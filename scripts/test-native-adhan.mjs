@@ -11,6 +11,8 @@ const religiousGate = read("android/app/src/main/java/com/anwar/mofakira/Religio
 const nativePrayer = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt");
 const scheduler = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmScheduler.kt");
 const receiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmReceiver.kt");
+const messenger = read("android/app/src/main/java/com/anwar/mofakira/alarm/AdhanEventMessenger.kt");
+const bootReceiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/BootReceiver.kt");
 const service = read("android/app/src/main/java/com/anwar/mofakira/playback/AdhanPlaybackService.kt");
 const calendar = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerCalendarRepository.kt");
 const prayer = read("prayer-times.js");
@@ -24,6 +26,8 @@ assert.match(manifest, /SCHEDULE_EXACT_ALARM/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:foregroundServiceType="mediaPlayback"/);
 assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
+assert.doesNotMatch(manifest, /android\\.permission\\.ACCESS_(?:COARSE|FINE|BACKGROUND)_LOCATION/,
+  "the adhan must not request foreground or background location access");
 assert.match(manifest, /android:name="\.NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="false"/);
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
@@ -62,7 +66,7 @@ assert.match(calendar, /LocalPrayerCalculator\.calculateDay/);
 assert.match(calendar, /PrayerSettings\.saveEvents/);
 assert.doesNotMatch(calendar, /HttpURLConnection|api\.aladhan\.com|calendarByCity|URL\(/);
 assert.match(localCalculator, /Africa\/Casablanca/);
-assert.match(localCalculator, /"Meknes"/);
+assert.match(localCalculator, /"Meknes"/, "Meknes remains a supported city, not a forced default");
 assert.match(localCalculator, /"الحسيمة"/);
 assert.match(localCalculator, /fun supportedCities\(\)/);
 assert.match(localCalculator, /tuneSunrise = -5\.0, tuneDhuhr = 5\.0, tuneMaghrib = 5\.0/);
