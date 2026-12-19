@@ -28,8 +28,6 @@ assert.match(manifest, /android:foregroundServiceType="mediaPlayback"/);
 assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
 assert.doesNotMatch(manifest, /android\.permission\.ACCESS_(?:COARSE|FINE|BACKGROUND)_LOCATION/,
   "the adhan must not request foreground or background location access");
-assert.doesNotMatch(manifest, /android\\.permission\\.ACCESS_(?:COARSE|FINE|BACKGROUND)_LOCATION/,
-  "the adhan must not request foreground or background location access");
 assert.match(manifest, /android:name="\.NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="false"/);
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
@@ -65,6 +63,17 @@ assert.match(messenger, /fun publishCalendar\(/);
 assert.match(messenger, /PrayerSettings\.saveEvents\(context, payload\.toString\(\)\)/);
 assert.match(messenger, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
 assert.match(messenger, /fun isCurrentEvent\(/);
+for (const field of ["city", "country", "method", "school", "timeZone"]) {
+  assert.ok(messenger.includes(`.put("${field}", config.${field})`),
+    `each prayer event must be bound to the selected ${field}`);
+}
+assert.match(messenger, /item\.optString\("city"\) == config\.city/);
+assert.match(messenger, /item\.optString\("country"\) == config\.country/);
+assert.match(messenger, /item\.optString\("method"\) == config\.method/);
+assert.match(messenger, /item\.optString\("school"\) == config\.school/);
+assert.match(messenger, /item\.optString\("timeZone"\) == config\.timeZone/);
+assert.match(scheduler, /belongsToCurrentSettings/);
+assert.match(scheduler, /item\.optString\("city"\) == config\.city/);
 assert.doesNotMatch(messenger, /latitude|longitude|LocationManager|FusedLocationProviderClient|https?:\/\//i,
   "the event messenger may carry prayer events only, never location data or network requests");
 assert.match(receiver, /startForegroundService/);
@@ -74,8 +83,10 @@ assert.ok(service.includes("media.setVolume(config.volume, config.volume)"));
 assert.match(service, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
 assert.match(calendar, /LocalPrayerCalculator\.calculateDay/);
 assert.match(calendar, /AdhanEventMessenger\.publishCalendar\(context, events\)/);
-assert.doesNotMatch(calendar, /PrayerSettings\.saveEvents|PrayerAlarmScheduler\./,
+assert.doesNotMatch(calendar, /PrayerAlarmScheduler\./,
   "the calendar calculator must publish through the messenger boundary");
+assert.match(calendar, /AdhanEventMessenger\.cancel\(context\)/);
+assert.match(calendar, /PrayerSettings\.saveEvents\(context, "\\[\\]"\)/);
 assert.doesNotMatch(calendar, /HttpURLConnection|api\.aladhan\.com|calendarByCity|URL\(/);
 assert.match(localCalculator, /Africa\/Casablanca/);
 assert.match(localCalculator, /"Meknes"/, "Meknes remains a supported city, not a forced default");
@@ -106,6 +117,7 @@ assert.match(prayerSettings, /fun updateNative\(/);
 assert.match(prayerSettings, /KEY_CITY_SELECTION_CONFIRMED/);
 assert.match(prayerSettings, /p\.optString\(KEY_CITY, ""\)/);
 assert.match(prayerSettings, /saved\.equals\("Meknes", ignoreCase = true\)/);
+assert.match(prayerSettings, /KEY_CITY_SELECTION_CONFIRMED/);
 assert.match(prayerSettings, /AnwarEncryptedStore\.write\(context, STORE_NAMESPACE/);
 assert.match(nativePrayer, /NativePrayerCountry\("Morocco", "المغرب", "", "21"/);
 assert.match(nativePrayer, /PrayerSettings\.read\(this\)\.city\.isBlank\(\)/);
