@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val anwarBuildSourceRevision = System.getenv("ANWAR_SOURCE_REVISION")
+    ?.takeIf { it.matches(Regex("^[a-f0-9]{40}$")) }
+    ?: "local-build"
+val anwarBuildRunId = System.getenv("ANWAR_BUILD_RUN_ID")
+    ?.takeIf { it.matches(Regex("^[0-9]{1,20}$")) }
+    ?: "local-build"
+
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -17,6 +24,8 @@ android {
         versionCode = 24
         versionName = "0.10.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "ANWAR_SOURCE_REVISION", "\"$anwarBuildSourceRevision\"")
+        buildConfigField("String", "ANWAR_BUILD_RUN_ID", "\"$anwarBuildRunId\"")
     }
     signingConfigs {
         create("release") {

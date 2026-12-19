@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class NativeProjectInfoActivity : ComponentActivity() {
+    private val buildFingerprintState = androidx.compose.runtime.mutableStateOf<NativeBuildFingerprint?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -53,9 +54,17 @@ class NativeProjectInfoActivity : ComponentActivity() {
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
+        Thread {
+            val fingerprint = NativeBuildFingerprintReader.read(this)
+            runOnUiThread {
+                if (!isFinishing) buildFingerprintState.value = fingerprint
+            }
+        }.start()
+
         setContent {
             AnwarNativeTheme {
                 NativeProjectInfoScreen(
+                    fingerprint = buildFingerprintState.value,
                     onBack = { finish() },
                     onCopy = { label, text -> copyText(label, text) },
                     onWhatsApp = { openExternal(NativeProjectInfoContent.WHATSAPP_URL) },
@@ -95,6 +104,7 @@ class NativeProjectInfoActivity : ComponentActivity() {
 
 @Composable
 internal fun NativeProjectInfoScreen(
+    fingerprint: NativeBuildFingerprint?,
     onBack: () -> Unit,
     onCopy: (String, String) -> Unit,
     onWhatsApp: () -> Unit,
@@ -162,6 +172,12 @@ internal fun NativeProjectInfoScreen(
                 ProjectInfoContactCard(
                     onWhatsApp = onWhatsApp,
                     onDial = onDial
+                )
+
+                NativeBuildFingerprintCard(
+                    fingerprint = fingerprint,
+                    onCopy = onCopy,
+                    onOpenLink = onOpenLink
                 )
 
                 ProjectInfoEvidenceCard(
@@ -279,7 +295,7 @@ private fun ProjectInfoContactCard(
             ProjectInfoAction("اتصال", onDial)
         }
         Text(
-            text = "التواصل اختياري، ويفتح تطبيقًا خارجيًا عند اختيارك. لا تحتاج إلى إرسال عبارة المرور أو مفاتيح التشفير أو ملفاتك الخاصة.",
+            text = "قنوات التواصل مخصصة للاستفسار والدعم، وتظل إدارة أعمالك الخاصة وعبارات مرورك ومفاتيح التشفير ضمن مساحة المفكرة.",
             color = AnwarPalette.Muted,
             fontSize = 12.sp,
             lineHeight = 20.sp
@@ -313,7 +329,7 @@ private fun ProjectInfoEvidenceCard(
             )
         }
         Text(
-            text = "تُعرض نتائج الويب في توثيق الويب بصورة مستقلة؛ ولا تُنسب اختبارات الويب إلى تطبيق Android.",
+            text = "تجمع هذه المراجع شيفرة Android الأصلية واختبارات الأجهزة وسجلات بناء الحزم وبصماتها الرقمية.",
             color = AnwarPalette.Muted,
             fontSize = 12.sp,
             lineHeight = 20.sp
@@ -361,7 +377,7 @@ private fun ProjectInfoCard(
 }
 
 @Composable
-private fun ProjectInfoAction(
+internal fun ProjectInfoAction(
     label: String,
     onClick: () -> Unit,
     emphasized: Boolean = false

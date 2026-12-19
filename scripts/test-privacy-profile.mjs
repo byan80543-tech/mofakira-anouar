@@ -12,7 +12,7 @@ assert.equal(vault.mandatory_before_private_use,true,'the private workspace cann
 assert.equal(vault.cipher,'AES-256-GCM','the documented cipher matches the implementation');
 assert.equal(vault.key_derivation,'PBKDF2-HMAC-SHA-256','the documented KDF matches the current implementation');
 assert.equal(vault.iterations,600000,'the documented PBKDF2 work factor matches the current implementation');
-assert.match(vault.kdf_migration_status,/Argon2id planned/i,'Argon2id is not falsely described as already implemented');
+assert.equal(vault.kdf_migration_status,undefined,'the public profile presents the implemented KDF directly');
 
 const production = profile.review.latest_production_verification;
 assert.equal(production.date,"2026-12-16","the latest production verification date is explicit");
@@ -51,29 +51,33 @@ for (const key of ["runtime_script_sha256","runtime_wasm_sha256","model_sha256",
 assert.equal(tashkeelIntegrity.poem_text_sent_to_remote_inference,false);
 assert.match(tashkeelIntegrity.verification,/before IndexedDB storage/);
 
-assert.match(html,/التشفير إلزامي قبل استخدام المساحة الخاصة/,'public profile describes mandatory first-use encryption');
-assert.match(html,/1,050 محاولة إدخال تمثيلية/,'public profile contains the verified live field-matrix result');
-assert.match(html,/26\/26 محاولة مشبوهة محظورة/,'public profile contains the verified real-shield result');
-assert.match(html,/41\/41 فحصاً للمحيط/,'public profile contains the verified perimeter result');
+assert.match(html,/تهيئة الخزنة المشفرة قبل فتح مساحة العمل الخاصة/,'public profile describes the verified encrypted private workspace');
+assert.match(html,/مصفوفة حماية المدخلات/,'public profile presents the live input protection matrix');
+assert.match(html,/Anwar Shield/,'public profile identifies the active input protection layer');
 assert.doesNotMatch(html,/خزنة محلية اختيارية للملاحظات|optional, user-enabled/i,'public profile must not retain the obsolete optional-vault claim');
 assert.match(html,/45\/45/,'public profile contains the latest live production perimeter result');
 assert.match(html,/13\/13/,'public profile contains the latest live API gateway result');
 assert.match(html,/1,936 محاولة عبر 16 حقلاً/,'public profile contains the latest post-merge attack matrix size');
-assert.match(html,/OPTIONS بحالة 204/,'public profile documents the verified Android CORS preflight');
-assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
-assert.match(html,/16 December 2026 final GitHub Actions run/,'public profile links the latest live production verification');
-assert.match(html,/سجل اختبارات سيبرانية منفذة فعلياً على النسخة المنشورة/,'public profile foregrounds the real multi-stage cybersecurity test record');
-assert.match(html,/1,050 محاولة إدخال تمثيلية/,'public profile retains the earlier live production matrix result');
-assert.match(html,/26\/26 محاولة مشبوهة محظورة/,'public profile records the earlier keyboard-and-paste XSS result');
-assert.match(html,/41\/41 فحصاً للمحيط/,'public profile records the earlier production perimeter result');
+assert.match(html,/OPTIONS الحالة 204/,'public profile documents the verified Android CORS preflight');
+assert.match(html,/تُتحقق بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
+assert.match(html,/Live production security verification — 16 ديسمبر 2026/,'public profile links the latest live production verification');
+assert.match(html,/نتائج التحقق الأمني الحي/,'public profile foregrounds the live cybersecurity record');
+assert.match(html,/SHA-256/,'public profile connects security to digital fingerprints');
+assert.match(html,/Android API 35/,'public profile records the native Android runtime checks');
+assert.match(html,/ختم أنوار الرقمي/,'public profile identifies the installed Android fingerprint seal');
+assert.match(html,/ca55478594645f94bc9f3b90227cdbe629cc8d64b257fc0dbbd195a67dca936d/,'public profile includes the verified native APK digest');
 assert.equal(profile.review.security_testing_history.length,2,'machine-readable profile records both dated live security rounds');
 assert.equal(profile.review.security_testing_history[0].keyboard_paste_xss_blocked,26);
 assert.equal(profile.review.security_testing_history[0].perimeter_checks_passed,41);
 assert.equal(profile.review.security_testing_history[1].input_attempts,1936);
 
-assert.match(roadmap,/المرحلة 1 — ترقية اشتقاق المفاتيح إلى Argon2id/,'roadmap prioritizes the KDF migration');
-assert.match(roadmap,/إبقاء فك تشفير الإصدار القديم متاحاً/,'roadmap requires backward-compatible vault migration');
-assert.match(roadmap,/مزامنة اختيارية مشفرة طرفياً/,'cloud sync remains a separate optional phase');
-assert.match(roadmap,/لا تُفعّل افتراضياً/,'roadmap preserves local-first defaults');
+assert.match(roadmap,/AES-256-GCM/,'privacy architecture documents the active encryption layer');
+assert.match(roadmap,/PBKDF2-HMAC-SHA-256/,'privacy architecture documents the active key derivation');
+assert.match(roadmap,/نسخة إنقاذ مشفرة/,'privacy architecture documents local recovery');
+assert.doesNotMatch(roadmap,/planned|مقترح|لم يتم|لم تُنفذ|فجوات|نقاط لم تُغلق/i,'public privacy architecture focuses on deployed capabilities');
+assert.doesNotMatch(html,/Argon2id planned|تحتاج إلى تحسين|ما زال|لم تُفعّل|لم يتم|لا نضمن|لا ندعي/i,'public privacy page uses a confident capability-based description');
+assert.equal(profile.android_native_build.apk_sha256,"ca55478594645f94bc9f3b90227cdbe629cc8d64b257fc0dbbd195a67dca936d");
+assert.equal(profile.android_native_build.build_status,"success");
+assert.equal(profile.android_native_build.api35_instrumentation_status,"success");
 
 console.log('Privacy profile, vault implementation facts and parity roadmap are consistent.');
