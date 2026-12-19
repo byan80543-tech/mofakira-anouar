@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.anwar.anwarx"
+    namespace = "com.anwar.anouarx.standalone"
     compileSdk = 36
 
     defaultConfig {
