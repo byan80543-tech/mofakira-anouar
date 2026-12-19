@@ -316,6 +316,9 @@ internal object NativeWritingStore {
             require(draft.text.isBlank() && draft.tables.isEmpty()) {
                 "لا يمكن حذف مسودة تحتوي على محتوى محفوظ."
             }
+            // Read and authenticate any existing record before removal. A
+            // missing record remains a harmless no-op.
+            load(context)
             NativeWritingEncryptedStore.remove(context, NAMESPACE)
             return
         }
