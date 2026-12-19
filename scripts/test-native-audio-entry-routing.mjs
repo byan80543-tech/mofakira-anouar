@@ -34,8 +34,8 @@ assert.ok(!gate.includes("NativeAudioActivity"),
   "the isolated Tasbih wall no longer contains duplicate Quran, radio or lesson routes");
 assert.ok(home.includes('glyph = HomeGlyph.RADIO'));
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
-assert.ok(home.includes("onClick = onQuickPlayRadio"));
-assert.ok(main.includes("onQuickPlayRadio = { startRadioQuickLaunch() }"));
+assert.ok(home.includes("onClick = onOpenAudio"));
+assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"));
 assert.ok(main.includes("Intent(this, NativeRadioQuickLaunchActivity::class.java)"),
   "the home radio icon must use the invisible one-tap launcher, not open the Quran library");
 assert.ok(radioQuickLaunch.includes("NativeMediaCatalog.quickRadioStation()"));
