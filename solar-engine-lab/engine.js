@@ -59,12 +59,11 @@
     return part('day') + '-' + part('month') + '-' + part('year');
   }
 
-  function calculateSnapshot(suppliedConfig) {
+  function calculateSnapshot(config) {
     const engine = root.AnwarLocalPrayerEngine;
     if (!engine || typeof root.PrayTime !== 'function') {
       throw new Error('Local prayer engine is unavailable');
     }
-    const config = readConfig(suppliedConfig);
     const timeZone = engine.getTimezone(config.country, config.city);
     if (!timeZone) throw new Error('المدينة غير مدرجة في جدول الحساب المحلي');
     const now = new Date();
@@ -85,9 +84,19 @@
     });
   }
 
+  let activeConfig;
+  let explicitConfigReceived = false;
+
   function refresh(reason, suppliedConfig) {
+    if (suppliedConfig !== undefined) {
+      activeConfig = suppliedConfig;
+      explicitConfigReceived = true;
+    }
     try {
-      const snapshot = calculateSnapshot(suppliedConfig);
+      const config = readConfig(activeConfig);
+      const snapshot = calculateSnapshot(config);
+      activeConfig = config;
+      root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = explicitConfigReceived;
       root.__ANOUAR_SOLAR_LAB__ = snapshot;
       delete root.__ANOUAR_SOLAR_LAB_ERROR__;
       if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
