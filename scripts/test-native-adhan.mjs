@@ -64,7 +64,7 @@ assert.ok(receiver.indexOf("AdhanEventMessenger.isCurrentEvent") < receiver.inde
 assert.doesNotMatch(bootReceiver, /startForegroundService|AdhanPlaybackService/, "boot receiver must only restore schedules, not start media playback");
 assert.match(bootReceiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
 assert.match(messenger, /fun publishCalendar\(/);
-assert.match(messenger, /fun eventId\(/);
+assert.match(messenger, /fun createEventId\(/);
 assert.match(messenger, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(scheduler, /AdhanEventMessenger\.eventId\(/);
 assert.match(messenger, /PrayerSettings\.saveEvents\(context, payload\.toString\(\)\)/);
