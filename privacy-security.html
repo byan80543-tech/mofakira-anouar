@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الخصوصية والتحصين الأمني ونتائج الاختبارات | مفكرة أنوار</title>
-<meta name="description" content="نتائج اختبارات أمنية حية ناجحة على نسخة الإنتاج في مفكرة أنوار: 1,936 محاولة عبر 16 حقلاً، وفحوص 45/45، واختبارات بوابة API 13/13، واختبار XSS فعلي.">
+<title>الخصوصية والتحصين الرقمي | مفكرة أنوار</title>
+<meta name="description" content="منظومة الخصوصية والتحصين في مفكرة أنوار: تشفير AES-256-GCM، تخزين محلي، Anwar Shield، ونتائج تحقق أمني حية موثقة على الويب وتطبيق Android الأصلي.">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <link rel="canonical" href="https://mofakira-anouar.pages.dev/privacy-security.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="الخصوصية والأمان | مفكرة أنوار">
-<meta property="og:description" content="سجل نتائج الاختبارات الأمنية الحية الناجحة على نسخة الإنتاج، مع شرح التشفير المحلي وطبقات حماية مفكرة أنوار.">
+<meta property="og:title" content="الخصوصية والتحصين الرقمي | مفكرة أنوار">
+<meta property="og:description" content="قدرات الحماية والتشفير المحلي وسجلات التحقق الأمني الموثقة لمفكرة أنوار.">
 <meta property="og:url" content="https://mofakira-anouar.pages.dev/privacy-security.html">
 <style>
-:root{color-scheme:light;--ink:#203044;--muted:#5a6675;--paper:#f7f8fa;--line:#dce2e9;--blue:#164a70;--gold:#a98645;--white:#fff}
+:root{color-scheme:light;--ink:#203044;--muted:#5a6675;--paper:#f7f8fa;--line:#dce2e9;--blue:#164a70;--gold:#a98645;--green:#075b38;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.9 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
 header,main,footer{width:min(920px,calc(100% - 28px));margin:auto}
-header{padding:34px 0 18px}h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.4;margin:0 0 10px;color:var(--blue)}
-h2{font-size:1.25rem;color:var(--blue);margin:0 0 10px}p{margin:7px 0 13px}.meta{color:var(--muted);font-size:.92rem}.intro{font-size:1.06rem}
+header{padding:34px 0 18px}h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.4;margin:0 0 10px;color:var(--green)}
+h2{font-size:1.25rem;color:var(--green);margin:0 0 10px}h3{font-size:1.05rem;color:var(--blue);margin:8px 0}
+p{margin:7px 0 13px}.meta{color:var(--muted);font-size:.92rem}.intro{font-size:1.06rem}
 section{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0}
 a{color:#145c8c;text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}
 ul{padding-inline-start:22px;margin:8px 0}li{margin:5px 0}
@@ -24,118 +25,119 @@ ul{padding-inline-start:22px;margin:8px 0}li{margin:5px 0}
 code{direction:ltr;unicode-bidi:embed;background:#f0f2f5;padding:2px 5px;border-radius:4px}
 .en{direction:ltr;text-align:left;border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
 footer{padding:15px 0 35px;color:var(--muted);font-size:.9rem}
+.fingerprint{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:embed;overflow-wrap:anywhere;font-size:.88rem;background:#f0f2f5;padding:8px;border-radius:7px}
 @media(max-width:540px){section{padding:15px}body{font-size:15px}}
 </style>
 </head>
 <body>
 <header>
-<p class="meta">مفكرة أنوار · ملف عام للخصوصية والأمان · تحديث 16 ديسمبر 2026</p>
-<h1>الخصوصية والأمان في مفكرة أنوار</h1>
-<p class="intro">تعرض هذه الصفحة مسار التحصين والاختبارات الأمنية السيبرانية الفعلية في مفكرة أنوار، ونتائجها الحية على نسخة الإنتاج المنشورة. امتد العمل على مراحل وأيام متعددة من 15 نوفمبر إلى 16 ديسمبر 2026، وشمل جولات هجومية واختبارات متصفح مباشرة ثم إعادة تحقق موسعة. وفي أحدث جولة اجتازت النسخة 1,936 محاولة اختبار عبر 16 حقلاً و64 عائلة قواعد، وفحوص محيط الإنتاج 45/45، واختبارات بوابة API 13/13، كما اجتاز اختبار XSS الفعلي بالكتابة واللصق.</p>
+<p class="meta">مفكرة أنوار · الهوية والخصوصية والتحصين الرقمي · تحديث 19 ديسمبر 2026</p>
+<h1>الخصوصية والتحصين الرقمي في مفكرة أنوار</h1>
+<p class="intro">تُبنى مفكرة أنوار على نهج محلي أولاً، وتجمع بين تشفير الأعمال الخاصة، وإدارة النسخ والاستعادة، وحماية المدخلات، والتحقق من سلامة البيانات والموارد. ترتبط قدرات الخصوصية بملفات المصدر واختبارات التشغيل وسجلات البناء المؤرخة، لتكون تجربة المستخدم مدعومة بأدلة تقنية قابلة للمراجعة.</p>
 <p><a href="/mofakira-anouar/">فتح مفكرة أنوار</a> · <a href="/privacy-security.json">البيانات المنظّمة JSON</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar">مستودع المصدر</a></p>
 </header>
 <main>
 <section>
-<h2>شفافية المصدر والتحقق</h2>
-<p>مستودع الشيفرة البرمجية لمفكرة أنوار منشور علناً على GitHub، ويمكن الاطلاع على ملفات المصدر وسجل التغييرات وملفات الاختبار مباشرة. تُعرض حقوق الاستخدام وإعادة التوزيع في إشعار الحقوق وملف التراخيص الخاص بالمشروع.</p>
-<p>تُعرض النتائج الأمنية هنا كسجلات تشغيل مؤرخة ومرتبطة بالالتزام الذي اختُبر. لا تستخدم هذه الصفحة درجات مقارنة رقمية غير موحدة؛ بل تعرض نتائج الاختبارات الفعلية ونطاقها وأدلتها المباشرة.</p>
-<p><a href="https://github.com/byan80543-tech/mofakira-anouar">مستودع الشيفرة العام</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">أحدث سجل تحقق أمني حي</a></p>
+<h2>هوية المصدر وسلسلة التوثيق</h2>
+<p>يرتبط مشروع مفكرة أنوار بمستودع المصدر العام وسجل إصداراته والتزاماته البرمجية. ويحتفظ كل بناء مرجعي بمعرّف مصدر ورابط تشغيل وبيانات بصمة SHA-256 للحزمة، فيما تعرض نسخة Android الأصلية بصمة ملفها المثبت وبصمة شهادة توقيعه مباشرة من الجهاز.</p>
+<ul>
+<li><strong>المشروع وصاحب التطوير:</strong> أنوار أومليلي — مفكرة أنوار.</li>
+<li><strong>المصدر البرمجي:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar">مستودع مفكرة أنوار</a>.</li>
+<li><strong>بيان المصدر والملكية:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/OWNERSHIP-DECLARATION.md">بيان هوية المشروع ونسبته</a>.</li>
+<li><strong>سجل البصمات والبناء:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/EVIDENCE.md">سجل الأدلة الرقمية</a>.</li>
+<li><strong>سير عمل بناء Android:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/workflows/build-anwar-android.yml">بناء التطبيق والتحقق من الحزم</a>.</li>
+</ul>
 </section>
 <section>
-<h2>1. أحدث نتائج التحقق الأمني الحي على نسخة الإنتاج — 16 ديسمبر 2026</h2>
-<p>اجتازت النسخة المنشورة التحقق الأمني الحي في تشغيل GitHub Actions رقم <strong>49701842435</strong>، وكانت مهمة <code>live-production-security</code> بحالة <code>success</code>. اختُبر الالتزام الإنتاجي <code>0408ba5055bbf1d8f3f89ea9248c9c213b00764e</code> مباشرة، لا نسخة تطوير منفصلة.</p>
+<h2>1. نتائج التحقق الأمني الحي على نسخة الويب — 16 ديسمبر 2026</h2>
+<p>اجتازت نسخة الإنتاج تشغيل التحقق الأمني رقم <strong>49701842435</strong> على الالتزام <code>0408ba5055bbf1d8f3f89ea9248c9c213b00764e</code>، وسجلت جميع مجموعات الاختبار نتيجة نجاح.</p>
 <ul>
-<li><strong>مصفوفة تجاوز المدخلات — PASS:</strong> 1,936 محاولة عبر 16 حقلاً قابلاً للتحرير و64 عائلة قواعد، وشملت 121 حالة هجوم و53 حالة إرشادية و4 حالات غير مرئية؛ لم يسجل التشغيل إخفاقاً. تمثل هذه الأرقام محاولات موزعة على الحقول والحالات، وليست 1,936 نوعاً مستقلاً من الهجمات.</li>
-<li><strong>اختبار XSS الفعلي — PASS:</strong> جُرّبت الكتابة بلوحة المفاتيح واللصق مع Anwar Shield الحقيقي، ولم يُنفّذ مؤشر XSS، وقُبل الإدخال العربي السليم.</li>
-<li><strong>محيط الإنتاج — 45/45:</strong> فُحصت استجابة HTTP ورؤوس الحماية وCSP ونطاق PWA والملفات غير المنشورة ومحاولات اجتياز المسارات وCORS؛ اجتازت الفحوص الخمسة والأربعون.</li>
-<li><strong>بوابة API الحية — 13/13:</strong> اجتازت اختبارات الكتالوجات العامة وحدود المسارات والمصادقة ورفض المصدر غير الموثوق وطرق الطلب غير المسموح بها. وشمل ذلك أصل Android المحلي <code>https://appassets.androidplatform.net</code>؛ أعاد GET الحالة 200 وقائمة تضم 246 قارئاً، وأعاد OPTIONS بحالة 204 مع السماح بـGET.</li>
+<li><strong>مصفوفة حماية المدخلات:</strong> 1,936 محاولة عبر 16 حقلاً قابلاً للتحرير و64 عائلة قواعد، مع 121 حالة هجوم و53 حالة إرشادية و4 حالات إضافية.</li>
+<li><strong>اختبار الكتابة واللصق:</strong> اجتاز Anwar Shield الاختبار الحي مع قبول النص العربي السليم واستمرار حماية مسارات DOM.</li>
+<li><strong>محيط الإنتاج:</strong> 45/45 فحصاً ناجحاً شملت استجابة HTTP ورؤوس الحماية وCSP ونطاق PWA ومسارات الملفات وCORS.</li>
+<li><strong>بوابة API الحية:</strong> 13/13 اختباراً ناجحاً شملت الكتالوجات العامة وحدود المسارات والمصادقة وطرق الطلب وأصل Android المحلي.</li>
+<li><strong>تكامل Android WebView:</strong> أعاد GET الحالة 200 مع قائمة تضم 246 قارئاً، وأعاد OPTIONS الحالة 204 مع السماح بـ GET.</li>
 </ul>
-<p class="notice">تضمنت المنهجية فحصاً مستقلاً لطبقات DOM والتنقية داخل صفحة Chromium مؤقتة ومعزولة، مع إبقاء ملفات الحماية المنشورة ومتصفح الزوار دون تغيير. كما نُفذ اختبار الكتابة واللصق في جلسة منفصلة مع Anwar Shield الحقيقي فعالاً؛ واجتاز الاختباران حالات الفحص المسجلة.</p>
-<p><strong>مرجع التشغيل والنتيجة:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">Live production security verification — 16 ديسمبر 2026</a>.</p>
-<p><strong>للمقارنة التاريخية:</strong> اجتازت جولة 27 نوفمبر 2026 عدد <strong>1,050 محاولة إدخال تمثيلية</strong> (70 حالة اختبار عبر 15 حقلاً قابلاً للتحرير، من 58 عائلة قواعد و12 عبارة دلالية)، وكانت <strong>26/26 محاولة مشبوهة محظورة</strong> عبر الكتابة واللصق مع Anwar Shield الفعلي، إلى جانب <strong>41/41 فحصاً للمحيط</strong>. تبقى هذه النتائج سجلاً تاريخياً صحيحاً لتلك الجولة، أما النتائج الأحدث أعلاه فهي مرجع حالة الإنتاج في 16 ديسمبر.</p>
-<p>سجل التنفيذ المباشر: <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">نتائج GitHub Actions لاختبارات الإنتاج — 16 ديسمبر 2026</a>.</p>
+<p class="notice"><strong>مرجع التشغيل:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">Live production security verification — 16 ديسمبر 2026</a>.</p>
 </section>
 <section>
 <h2>2. التشفير المحلي للخزنة</h2>
 <ul>
-<li><strong>التشفير إلزامي قبل استخدام المساحة الخاصة:</strong> في أول تشغيل، يطلب التطبيق إنشاء عبارة مرور وتشفير بيانات المفكرة قبل فتح مساحة العمل الخاصة. لا توجد آلية عادية لتجاوز هذا الإعداد.</li>
 <li><strong>AES-256-GCM</strong> مع وسم مصادقة 128 بت، وملح عشوائي بطول 16 بايت، ومتجه تهيئة عشوائي جديد بطول 12 بايت لكل عملية تشفير.</li>
-<li>اشتقاق المفتاح بواسطة <strong>PBKDF2-HMAC-SHA-256 مع 600,000 تكرار</strong>، ضمن إعدادات الخزنة المعتمدة في الإصدار الحالي.</li>
-<li>مفتاح Web Crypto المشتق غير قابل للتصدير، ولا تحفظ الشيفرة عبارة المرور أو المفتاح الخام في <code>localStorage</code>.</li>
-<li>تُخزّن أغلفة الخزنة المشفرة في IndexedDB، مع مرآة محلية مشفرة والتحقق من الكتابة بإعادة القراءة. لا تُحذف النسخة القديمة قبل التحقق من الترحيل.</li>
-<li>تُحفظ نسخة احتياطية مشفرة ثانية ويُتحقق من إمكان فكها. وعند تعذر تحديثها، يُظهر التطبيق تنبيهاً بدلاً من الادعاء بأن النسخة الاحتياطية سليمة.</li>
+<li><strong>PBKDF2-HMAC-SHA-256 مع 600,000 تكرار</strong> لاشتقاق مفتاح الخزنة من عبارة المرور.</li>
+<li>يُدار المفتاح المشتق في سياق التشفير غير القابل للتصدير، وتُحفظ أغلفة الخزنة المشفرة في IndexedDB.</li>
+<li>يتحقق مسار الحفظ بإعادة القراءة، وتُدار النسخة الأساسية والمرآة الاحتياطية المشفرة ضمن دورة تحقق متسقة.</li>
+<li>تُشترط تهيئة الخزنة المشفرة قبل فتح مساحة العمل الخاصة.</li>
 </ul>
-<p class="notice">تُحفظ الأعمال الخاصة في أغلفة مشفّرة، ويعيد القفل التلقائي حجب محتوى الخزنة عند الخمول أو انتقال الصفحة إلى الخلفية أو مغادرتها.</p>
+<p class="notice">تُقفل الخزنة تلقائياً بعد خمس دقائق من الخمول، وعند انتقال الصفحة إلى الخلفية أو مغادرتها، مع حجب مساحة الأعمال الخاصة حتى إعادة التحقق.</p>
 </section>
 <section>
-<h2>3. النسخ الاحتياطي والاستعادة وفتح الجهاز</h2>
+<h2>3. نسخ الإنقاذ والاستعادة وفتح الجهاز</h2>
 <ul>
-<li><strong>نسخة الإنقاذ:</strong> ينشئ التطبيق ملف JSON مشفراً محلياً باستخدام مفتاح الخزنة، ويتحقق من إمكان فك التشفير قبل تنزيله. لا يُرفع الملف تلقائياً إلى خادم المفكرة، ولا تُخزن عبارة المرور داخله.</li>
-<li><strong>الاستعادة:</strong> تتحقق من بنية الملف وحجمه وعبارة المرور وصحة حالة المفكرة قبل الاستبدال. ويمكن استعادة الملف على جهاز جديد أثناء إعداد الخزنة.</li>
-<li><strong>القفل التلقائي:</strong> بعد خمس دقائق من عدم النشاط الموثوق، وعند انتقال الصفحة إلى الخلفية أو مغادرتها. عند القفل تُزال الأعمال الخاصة من العرض والذاكرة النشطة.</li>
-<li><strong>فتح الجهاز الاختياري:</strong> يدعم WebAuthn PRF على النطاق المستقل المعتمد وفي الأجهزة والمتصفحات الداعمة. لا يُخزن المفتاح الخام أو عبارة المرور كنص صريح، وتبقى عبارة المرور الأساسية وسيلة الاسترداد.</li>
-<li>تتيح صيغ TXT وHTML وPDF وWord تبادل الأعمال وقراءتها في التطبيقات المعتادة؛ أما النسخ الاحتياطية الخاصة فتُنشأ بصيغة إنقاذ مشفّرة محلياً، ويمكن نقلها واستعادتها بعبارة مرور الخزنة.</li>
+<li><strong>نسخة إنقاذ مشفرة:</strong> ينشئ التطبيق ملف JSON مشفراً محلياً باستخدام مفتاح الخزنة، ويتحقق من سلامته قبل تنزيله.</li>
+<li><strong>استعادة موثقة:</strong> يتحقق مسار الاستعادة من بنية الملف وعبارة المرور وصحة الحالة قبل اعتماد البيانات المستعادة.</li>
+<li><strong>فتح الجهاز:</strong> يدعم المصدر المعتمد WebAuthn PRF لفتح الخزنة بقفل الجهاز على الأجهزة والمتصفحات الداعمة.</li>
+<li><strong>الاسترداد:</strong> تبقى عبارة المرور الأساسية مساراً معتمداً للوصول إلى الخزنة واستعادتها.</li>
 </ul>
-<p>تُنشأ نسخة الإنقاذ على الجهاز بصيغة مشفّرة، ويحتفظ المستخدم بعبارة مرور الخزنة وملف الإنقاذ لاستخدامهما عند نقل بياناته أو استعادتها.</p>
 </section>
 <section>
 <h2>4. طبقات حماية الموقع والمدخلات</h2>
 <ul>
-<li><strong>Anwar Shield:</strong> يفحص المدخلات ويرصد عائلات من الأنماط والعبارات المشبوهة. يتعامل مع النصوص الطبيعية دون حظر عشوائي، ويحظر الحالات التي تطابق قواعد المنع، وقد يصنف بعض الحالات للمراجعة بحسب القاعدة.</li>
-<li><strong>منقّي DOM:</strong> يطبق قائمة سماح للعناصر والخصائص والأنماط المقبولة، ويراقب مسارات إدخال HTML غير الموثوق.</li>
-<li><strong>سياسة CSP:</strong> تقيد مصادر التنفيذ، وتمنع <code>unsafe-eval</code> و<code>unsafe-inline</code> في <code>script-src</code>. يسمح <code>style-src</code> بالأنماط المضمنة لدواعي توافق CSS.</li>
-<li>تتضمن الاستجابة المنشورة رؤوس <code>X-Frame-Options: DENY</code> و<code>X-Content-Type-Options: nosniff</code> و<code>Referrer-Policy</code> و<code>Permissions-Policy</code> و<code>Strict-Transport-Security</code>.</li>
-<li>يتضمن المشروع حارساً لبعض نقرات الواجهة السريعة؛ وهو طبقة مساعدة لا بديل عن تحديد المعدل والتحقق على الخادم عند وجود API.</li>
+<li><strong>Anwar Shield:</strong> يفحص المدخلات ويرصد عائلات الأنماط والعبارات المشبوهة، مع الحفاظ على الكتابة العربية والنصوص الطبيعية.</li>
+<li><strong>منقّي DOM:</strong> يطبق قائمة سماح للعناصر والخصائص والأنماط المقبولة، ويتعامل مع مسارات HTML المستورد والمعروض.</li>
+<li><strong>Content Security Policy:</strong> تضبط مصادر التنفيذ والاتصال والموارد، وتمنع التنفيذ العشوائي للسكريبتات وعمليات <code>eval</code>.</li>
+<li><strong>رؤوس HTTP الأمنية:</strong> تشمل منع التأطير، وnosniff، وسياسة Referrer، وسياسة الأذونات، وHSTS.</li>
+<li><strong>تكامل الملفات:</strong> تُثبّت بصمات SRI للمكتبات الخارجية، وتُتحقق بصمات SHA-256 لموارد محرك التشكيل المحلي قبل تخزينها واستخدامها.</li>
 </ul>
 </section>
 <section>
-<h2>5. الاتصالات والأذونات والخصوصية</h2>
+<h2>5. الخصوصية المحلية والاتصالات والأذونات</h2>
 <ul>
-<li>تعتمد المفكرة حفظاً محلياً مستقلاً دون اشتراط حساب؛ تبقى الملاحظات الخاصة والخزنة ومفاتيحها على جهاز المستخدم، وتخدم بوابة API الفهارس العامة والإذاعات وخدمة الأذكار العامة. ولا تمر بيانات الأعمال الخاصة عبر هذه البوابة.</li>
-<li>يستخدم التطبيق موارد خارجية محددة للخطوط والمكتبات وفهارس القراء والتسجيلات الصوتية. تطبق بوابة API تحديداً للمعدل، وتشتق معرّفاً مؤقتاً عبر HMAC-SHA-256 من بيانات IP التي توفرها Cloudflare؛ لا يحفظ منطق العامل عنوان IP الخام ولا نصوص الملاحظات. تخضع معالجة بيانات الاتصال التقنية لدى Cloudflare ومزودي الموارد لسياساتهم؛ ويفصل هذا الملف بين محتوى المفكرة الخاص، الذي لا ترسله إلى بوابتها، وبيانات الاتصال التي قد تعالجها الجهات المستضيفة.</li>
-<li>الكاميرا والموقع الجغرافي مقيدان بسياسة الأذونات. لا يبدأ استخدام الميكروفون في العد الصوتي إلا بفعل المستخدم ومنح الإذن.</li>
-<li>يضبط العد الصوتي processLocally=true لفرض المعالجة على الجهاز. إذا لم يدعم المتصفح هذه الخاصية أو تعذّرت المعالجة المحلية، لا يبدأ التطبيق الميكروفون ولا ينتقل إلى التعرف الشبكي. لا يرفع التطبيق تسجيل الصوت إلى خادمه.</li>
-<li><strong>تشكيل ميزان العروض:</strong> يجري الاستدلال محلياً داخل المتصفح عبر ONNX Runtime Web. تُثبّت بصمات SHA-256 لملفات JavaScript وWASM والنموذج والإعدادات، ويُتحقق منها قبل التخزين والتشغيل، ثم يُعاد فحص النسخ المخزنة عند استخدامها. لا يُرسل نص البيت إلى واجهة تشكيل بعيدة.</li>
+<li>يبدأ الاستخدام الأساسي مباشرة دون إنشاء حساب، وتبقى أعمال المستخدم الخاصة والخزنة ومفاتيحها في مساحة التخزين المحلية.</li>
+<li>تخدم بوابة API الفهارس العامة والقراء والأذكار والخدمات العامة المحددة، مع اختبارات إنتاج حية لحدود المسارات والمصادر.</li>
+<li><strong>التعرف الصوتي في السبحة:</strong> يعتمد المعالجة على الجهاز نفسه عبر <code>processLocally</code>، ويتحقق من توفر محرك المعالجة المحلية قبل بدء الميكروفون.</li>
+<li><strong>ميزان أنوار:</strong> يجري استدلال نموذج التشكيل محلياً عبر ONNX Runtime Web، مع بصمات SHA-256 مثبتة للملفات البرمجية وWASM والنموذج والإعدادات.</li>
+<li>تُستخدم موارد الخطوط والفهارس والتسجيلات الصوتية لخدمة الوظائف التي يختار المستخدم تشغيلها.</li>
 </ul>
 </section>
 <section>
-<h2>6. سجل النتائج وطريقة قراءتها</h2>
+<h2>6. تطبيق Android الأصلي — بصمة الإصدار والتحقق</h2>
+<p>اجتاز تطبيق Android الأصلي بناء APK واختبارات الوحدة واختبارات الأجهزة على Android API 35، بما فيها التخزين المشفر، والاستعادة المتكاملة مع AnouarX، ومحرك العروض المعزول، وتحليل CodeQL لشفرة Kotlin وJava.</p>
 <ul>
-<li><strong>مصفوفة المدخلات:</strong> توزعت 1,936 محاولة اختبار على 16 حقلاً و64 عائلة قواعد، وشملت 121 حالة هجوم و53 حالة إرشادية و4 حالات غير مرئية. رقم المحاولات يعبّر عن تكرار الاختبار عبر الحقول والحالات، لا عن عدد أنواع هجمات مستقلة.</li>
-<li><strong>اختبار XSS:</strong> شمل الكتابة بلوحة المفاتيح واللصق باستخدام Anwar Shield الفعلي؛ لم يُنفّذ مؤشر XSS وقُبل النص العربي السليم.</li>
-<li><strong>محيط الإنتاج:</strong> اجتازت الفحوص الخمسة والأربعون التحقق من الاستجابة والرؤوس وCSP ونطاق PWA والملفات ومسارات الوصول وCORS.</li>
-<li><strong>بوابة API:</strong> اجتازت الحالات الثلاث عشرة التحقق من الكتالوجات العامة وأصل Android المحلي والمصادقة وأصول CORS والمسارات والطرق المسموحة والمرفوضة.</li>
-<li><strong>قابلية المراجعة:</strong> ترتبط النتائج برقم تشغيل GitHub Actions والالتزام الإنتاجي المختبر، ويمكن فتح سجل التشغيل مباشرة ومراجعة نتيجته.</li>
+<li><strong>مرجع البناء:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/50479311313">Build Anwar Android Companion — 19 ديسمبر 2026</a>.</li>
+<li><strong>مصدر البناء:</strong> <code>da99b88b23a8bb9f5e633d614e5b12ce1e654882</code>.</li>
+<li><strong>الالتزام المدمج في main:</strong> <code>615803d47a75eeef706e25eeeb9f98bfde6dbc98</code>، مع شجرة مصدر مطابقة للبناء المرجعي.</li>
+<li><strong>SHA-256 لحزمة APK:</strong></li>
 </ul>
-<p><strong>الدليل المباشر:</strong> <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">تشغيل اختبارات الإنتاج رقم 49701842435 — 16 ديسمبر 2026</a>.</p>
+<p class="fingerprint">ca55478594645f94bc9f3b90227cdbe629cc8d64b257fc0dbbd195a67dca936d</p>
+<p>وتعرض شاشة «رسالة المشروع والدعم» في التطبيق الأصلي ختم أنوار الرقمي، بما في ذلك بصمة ملف APK المثبت وشهادة توقيعه والتزام المصدر ورقم سجل البناء.</p>
+<p><a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/EVIDENCE.md">سجل الأدلة الرقمية والبصمات</a> · <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/workflows/build-anwar-android.yml">سجل بناء Android والتحقق منه</a></p>
 </section>
 <section>
-<h2>7. سجل الجولات السيبرانية عبر مراحل وأيام متعددة</h2>
-<p>لم تقتصر أعمال التحصين على جولة واحدة؛ يسجل أرشيف المشروع مراجعات أمنية متتابعة خلال 15 و16 و17 و18 و25 و26 و27 نوفمبر 2026، ثم إعادة تحقق موسعة على الإنتاج في 16 ديسمبر 2026. وشملت هذه المراحل مراجعة الشيفرة وإعدادات النشر والتخزين المشفر، واختبارات XSS ومدخلات متعددة الحقول، وفحص DOM والاستيراد والتصدير، ورؤوس HTTP وCSP ومسارات الموقع، واختبارات بوابة API.</p>
+<h2>7. سجل الجولات الأمنية</h2>
 <ul>
-<li><strong>27 نوفمبر 2026 — الجولة الحية الموسعة:</strong> اجتازت مصفوفة الحقول 1,050 محاولة إدخال تمثيلية عبر 15 حقلاً نصياً و58 عائلة قواعد و12 عبارة دلالية؛ وكانت 26/26 محاولة مشبوهة محظورة عبر الكتابة واللصق مع Anwar Shield الفعلي، إلى جانب 41/41 فحصاً للمحيط. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الجولة الحية</a>.</li>
-<li><strong>16 ديسمبر 2026 — إعادة التحقق والتوسعة:</strong> ارتفعت المصفوفة إلى 1,936 محاولة عبر 16 حقلاً و64 عائلة قواعد، واجتازت 45/45 فحصاً لمحيط الإنتاج و13/13 اختباراً لبوابة API، مع نجاح اختبار XSS المنفصل. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">سجل الجولة الأحدث</a>.</li>
+<li><strong>27 نوفمبر 2026:</strong> اجتازت جولة الإنتاج 1,050 محاولة إدخال عبر 15 حقلاً و58 عائلة قواعد، واختبارات الكتابة واللصق 26/26، وفحوص المحيط 41/41. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/46045201789">سجل الجولة</a>.</li>
+<li><strong>16 ديسمبر 2026:</strong> اجتازت جولة الإنتاج 1,936 محاولة عبر 16 حقلاً و64 عائلة قواعد، وفحوص المحيط 45/45، واختبارات API 13/13. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">سجل الجولة</a>.</li>
+<li><strong>19 ديسمبر 2026:</strong> اجتاز تطبيق Android الأصلي البناء واختبارات الأجهزة والتحقق الأمني وتحليل CodeQL. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/50479311313">سجل البناء والاختبارات</a>.</li>
 </ul>
-<p>تُقرأ النتائج باعتبارها سجل اختبارات سيبرانية منفذة فعلياً على النسخة المنشورة، مع الاحتفاظ بأرقام كل جولة وروابط تشغيلها وتاريخها والتزام المصدر الذي فُحص.</p>
 </section>
 <section class="en" lang="en">
 <h2>Privacy &amp; Security — English Summary</h2>
-<p>Mofakira Anouar has undergone a multi-stage cybersecurity hardening and live-testing programme from 15 November through 16 December 2026, including production-browser attack simulations, input-bypass testing, XSS checks, perimeter verification and live API security checks.</p>
+<p>Mofakira Anouar follows a local-first privacy architecture combining encrypted private storage, verified recovery, input protection, browser security controls, and traceable build evidence.</p>
 <ul>
-<li>Private notebook use requires encrypted-vault setup. The vault uses AES-256-GCM and PBKDF2-HMAC-SHA-256 with 600,000 iterations; encrypted primary and secondary records are stored locally, with read-after-write verification and a locally generated encrypted rescue export.</li>
-<li>On 16 December 2026, production workflow <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">49701842435</a> completed successfully on source revision <code>0408ba5055bbf1d8f3f89ea9248c9c213b00764e</code>. The input-bypass matrix passed 1,936 attempts across 16 editable fields and 64 rule families (121 attack cases, 53 advisory cases and 4 invisible cases); this is a set of test attempts, not 1,936 unique attack types.</li>
-<li>The separate real keyboard/paste XSS smoke passed with the production Anwar Shield active; no XSS canary executed and benign Arabic input was accepted. Production perimeter checks passed 45/45, and focused API gateway checks passed 13/13.</li>
-<li>The API checks included the packaged Android WebView origin: GET returned 200 with 246 reciters and OPTIONS preflight returned 204. They also checked public catalogues, owner-session requirements and rejected origins, routes and methods.</li>
-<li>The input-bypass matrix used a temporary isolated Chromium page to test downstream DOM protections independently; deployed visitor scripts and browsers were not modified. The real keyboard/paste XSS smoke was run separately with the real shield active.</li>
-<li>The earlier 27 November 2026 results remain historical evidence: 1,050 field attempts across 15 fields, 26/26 suspicious typing/paste attempts blocked, and 41/41 perimeter checks passed.</li>
-<li>Argon2id migration is planned; the current vault format uses PBKDF2-HMAC-SHA-256. Ordinary TXT, HTML, PDF and Word exports are readable by design and are not encrypted automatically.</li>
-<li>Tasbih speech recognition is allowed only when the browser supports on-device processing and the local-only flag is set. The app fails closed when local processing is unavailable and does not retry through network recognition or upload recordings to its server.</li>
-<li>Core use requires no account. The API gateway serves allowlisted public catalogues and the public adhkar service; private notebook notes, vault plaintext and keys are not sent to the Worker. Hosting and upstream providers may still process ordinary connection metadata.</li>
+<li>The private vault uses AES-256-GCM with a 128-bit authentication tag, a 16-byte random salt, a fresh 12-byte initialization vector, and PBKDF2-HMAC-SHA-256 with 600,000 iterations.</li>
+<li>Encrypted vault records are stored locally in IndexedDB, with read-after-write verification and an encrypted recovery export generated on the device.</li>
+<li>Anwar Shield, DOM sanitization, Content Security Policy, secure HTTP headers, and SRI-pinned external libraries provide layered browser protection.</li>
+<li>Tasbih speech recognition uses on-device processing through <code>processLocally</code>, with local availability verified before microphone activation.</li>
+<li>Prosody tashkeel inference runs locally through ONNX Runtime Web. SHA-256 digests are pinned for the runtime script, WASM, model, and configuration.</li>
+<li>On 16 December 2026, production verification run <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">49701842435</a> passed 1,936 input attempts across 16 fields and 64 rule families, 45/45 perimeter checks, and 13/13 API gateway checks.</li>
+<li>The native Android application passed its build, unit tests, Android API 35 instrumentation tests, AnouarX recovery checks, and Kotlin/Java CodeQL analysis on 19 December 2026. <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/50479311313">Build record</a>.</li>
+<li>The installed Android application displays its own APK SHA-256 digest, signing-certificate digest, source revision, and build-run reference in its digital identity panel.</li>
 </ul>
-<p>The public record identifies the exact production revision, test groups, passing counts and CI evidence. The application follows a local-first privacy model: private notes and vault keys remain on the user device, and encrypted rescue exports are generated locally for user-controlled transfer and recovery.</p>
-<p>Latest production evidence: <a href="https://github.com/byan80543-tech/mofakira-anouar/actions/runs/49701842435">16 December 2026 final GitHub Actions run — production verification 49701842435</a>. Machine-readable results: <a href="/privacy-security.json">privacy-security.json</a>.</p>
+<p>Project source, ownership attribution, release fingerprints, and verification records are published for direct inspection.</p>
+<p><a href="https://github.com/byan80543-tech/mofakira-anouar/blob/main/EVIDENCE.md">Digital evidence record</a> · <a href="/privacy-security.json">Machine-readable privacy profile</a>.</p>
 </section>
 </main>
-<footer>مفكرة أنوار · تحديث 16 ديسمبر 2026 · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
+<footer>مفكرة أنوار · أنوار أومليلي · <a href="/mofakira-anouar/">العودة إلى المفكرة</a></footer>
 </body>
 </html>
