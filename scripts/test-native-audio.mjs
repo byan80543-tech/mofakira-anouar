@@ -39,7 +39,7 @@ assert.match(radioLauncher, /player\.prepare\(\)/);
 assert.match(radioLauncher, /player\.play\(\)/);
 assert.match(radioLauncher, /finish\(\)/);
 assert.doesNotMatch(radioLauncher, /setContentView|NativeAudioActivity::class\.java/,
-  'the home radio button starts the shared native audio service without opening a radio screen');
+  'the retained native radio quick-launch path starts Media3 directly without a radio screen');
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the retired audio WebView activity is no longer registered');
 assert.equal(
@@ -144,7 +144,7 @@ assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
 assert.match(radioLauncher, /player\.prepare\(\)/);
 assert.match(radioLauncher, /player\.play\(\)/);
 assert.match(radioLauncher, /finish\(\)/,
-  "the main radio shortcut starts native playback directly without opening a separate screen");
+  "the standalone native quick-launch path exits after handing playback to the shared MediaSession");
 
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /NativeAudioActivity::class\.java/);
