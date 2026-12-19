@@ -794,7 +794,7 @@
   frame.addEventListener('load',()=>{
    const lab=frame.contentWindow;
    if(!lab||!lab.AnouarSolarLab)return;
-   lab.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
+   lab.ANWAR_SOLAR_LAB_CONFIG=config;
    lab.AnouarSolarLab.refresh();
   },{once:true});
   frame.src='./solar-engine-lab/';
