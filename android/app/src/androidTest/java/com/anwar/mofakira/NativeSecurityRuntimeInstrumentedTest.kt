@@ -39,10 +39,13 @@ class NativeSecurityRuntimeInstrumentedTest {
 
         assertEquals(label, clip.description.label)
         assertEquals(copiedText, clip.getItemAt(0).text.toString())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            assertTrue(
-                clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
-            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val sensitiveKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ClipDescription.EXTRA_IS_SENSITIVE
+            } else {
+                "android.content.extra.IS_SENSITIVE"
+            }
+            assertTrue(clip.description.extras?.getBoolean(sensitiveKey, false) == true)
         }
     }
 
