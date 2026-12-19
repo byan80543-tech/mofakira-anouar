@@ -215,7 +215,7 @@ class AnouarXRecoveryActivity : FragmentActivity() {
                     it.readText()
                 } ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
                 val expected = item.optInt("workCount", -1)
-                val actual = NativeWritingLibraryStore.countSnapshot(snapshot)
+                val actual = JSONObject(snapshot).optJSONArray("works")?.length() ?: -1
                 require(actual == expected) {
                     "لم يتطابق عدد الأعمال مع سجل نسخة النجاة؛ لم نكتب شيئاً."
                 }
