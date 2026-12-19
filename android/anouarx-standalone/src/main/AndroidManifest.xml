@@ -11,9 +11,9 @@
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:label="AnouarX"
-        android:icon="@drawable/ic_anwarx_launcher"
-        android:roundIcon="@drawable/ic_anwarx_launcher"
+        android:label="مركز النجاة"
+        android:icon="@drawable/ic_recovery_launcher"
+        android:roundIcon="@drawable/ic_recovery_launcher"
         android:supportsRtl="true"
         android:theme="@style/AnouarXTheme"
         android:usesCleartextTraffic="false">
@@ -24,20 +24,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name="com.anwar.anwarx.AnouarXReaderActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="application/vnd.anwar.paper+json" />
-                <data android:scheme="content" android:mimeType="application/vnd.anouarx.document+json" />
             </intent-filter>
         </activity>
 

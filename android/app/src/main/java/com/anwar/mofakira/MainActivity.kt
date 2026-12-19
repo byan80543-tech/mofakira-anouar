@@ -149,23 +149,8 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openAnouarX() {
-        val launchIntent = packageManager.getLaunchIntentForPackage("com.anwar.anouarx")
-        if (launchIntent != null) {
-            val matchingSigner = packageManager.checkSignatures(
-                packageName,
-                "com.anwar.anouarx"
-            ) == android.content.pm.PackageManager.SIGNATURE_MATCH
-            if (matchingSigner) {
-                runCatching { startActivity(launchIntent) }
-                    .onSuccess { return }
-            } else {
-                Toast.makeText(
-                    this,
-                    "نسخة AnouarX المثبتة لا تحمل توقيع مفكرة أنوار؛ افتح المكتبة المدمجة أو ثبّت النسخة المطابقة.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
+        // Keep the AnouarX name attached to the advanced native library.
+        // The separate recovery companion is opened independently as "مركز النجاة".
         open(NativeAnouarXActivity::class.java)
     }
 

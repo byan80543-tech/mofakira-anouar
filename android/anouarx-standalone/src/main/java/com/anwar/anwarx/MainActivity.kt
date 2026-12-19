@@ -18,7 +18,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** Standalone AnouarX recovery centre and entry point to its Arabic document reader. */
+/** Independent encrypted recovery companion. The advanced AnouarX library remains in Memo. */
 class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var content: LinearLayout
@@ -39,7 +39,7 @@ class MainActivity : Activity() {
             setBackgroundColor(background)
         }
         val header = TextView(this).apply {
-            text = "AnouarX\nمكتبة النجاة المحلية"
+            text = "مركز النجاة\nنسخ الأعمال المشفّرة"
             textSize = 25f
             setTextColor(0xFFFFFFFF.toInt())
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -57,20 +57,16 @@ class MainActivity : Activity() {
         }
         root.addView(intro)
 
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(4), dp(14), dp(8))
-        }
-        actions.addView(actionButton("فتح قارئ الوثائق") {
-            startActivity(Intent(this, AnouarXReaderActivity::class.java))
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        actions.addView(actionButton("تحديث النسخ") { refreshGenerations() },
-            LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
-        root.addView(actions)
+        root.addView(
+            actionButton("تحديث قائمة النسخ") { refreshGenerations() },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(48)
+            ).apply { setMargins(dp(14), dp(4), dp(14), dp(8)) }
+        )
 
         val note = TextView(this).apply {
-            text = "لا تحذف هذه النسخ عند استعادة المفكرة. تبقى AnouarX مستقلة عن سجل الكتابة الأصلي."
+            text = "تُحفظ هنا أجيال مشفّرة مستقلة من أعمال المفكرة. تبقى النسخ الأصلية في مكانها ولا تُستبدل أثناء الاستعادة."
             textSize = 12f
             setTextColor(ink)
             setPadding(dp(14), dp(10), dp(14), dp(10))

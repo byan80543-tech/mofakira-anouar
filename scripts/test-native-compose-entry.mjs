@@ -53,10 +53,13 @@ lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fu
   "the home shield locks the writing area without conflating it with the outer notebook Activity");
 has(main, "nextWorkId = id");
 has(main, "onOpenAnouarX = { openAnouarX() }");
-has(main, 'getLaunchIntentForPackage("com.anwar.anouarx")');
-has(main, "private fun openAnouarX()");
-has(main, "PackageManager.SIGNATURE_MATCH");
-has(main, "open(NativeAnouarXActivity::class.java)");
+const anouarXEntry = main.slice(
+  main.indexOf("private fun openAnouarX()"),
+  main.indexOf("private fun open(")
+);
+has(anouarXEntry, "open(NativeAnouarXActivity::class.java)");
+lacks(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/,
+  "the AnouarX button always opens the advanced native library, not the recovery companion");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeWritingActivity::class.java)");
