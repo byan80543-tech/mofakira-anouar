@@ -790,9 +790,13 @@
   frame.setAttribute('title','');
   frame.setAttribute('aria-hidden','true');
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-  frame.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
   frame.style.cssText='position:fixed;inset:0;display:block;width:100vw;height:100dvh;border:0;margin:0;padding:0;background:#fff;z-index:2147483647';
-  frame.addEventListener('load',()=>{frame.name='';frame.removeAttribute('name')},{once:true});
+  frame.addEventListener('load',()=>{
+   const lab=frame.contentWindow;
+   if(!lab||!lab.AnouarSolarLab)return;
+   lab.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
+   lab.AnouarSolarLab.refresh();
+  },{once:true});
   frame.src='./solar-engine-lab/';
   document.title='';
   document.documentElement.style.cssText='width:100%;height:100%;margin:0;padding:0;background:#fff;overflow:hidden';
