@@ -14,8 +14,8 @@ const workflow = read('.github/workflows/build-anwar-android.yml');
 assert.match(main, /NativeHomeScreen/, 'The production launcher opens the native Android home.');
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience/,
   'the Android launcher exposes only native destinations');
-assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/,
-  'the native prosody clock remains independently reachable from the home menu');
+assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\.java\) \}/,
+  'the main home opens the isolated tasbih wall');
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
   'the primary home opens the native library manager, not a web reader');
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
@@ -50,9 +50,13 @@ assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
-assert.ok(home.includes('HomeServiceItem("مركز أدوات أنوار")'));
+assert.ok(!home.includes('HomeServiceItem("مركز أدوات أنوار")'));
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
-assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
+assert.ok(!home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
+assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(home.includes('HomeGlyph.TASBIH'));
+assert.ok(home.includes('HomeServiceItem("القرآن الكريم")'));
+assert.ok(home.includes('HomeServiceItem("تشغيل الإذاعة المباشرة")'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
@@ -79,24 +83,20 @@ assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRa
 assert.ok(home.includes("HomeGlyph.RADIO"));
 assert.ok(home.includes("HomeGlyph.ARCHIVE"));
 
-assert.match(portal, /الخدمات القرآنية والدينية/);
-for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
-  assert.ok(portal.includes(label), 'Second screen retains original label: ' + label);
+assert.match(portal, /جدار السبحة/);
+for (const label of ['السبحة','الدروس والمحاضرات','مواقيت الصلاة والأذان','أذكار التحصين']) {
+  assert.ok(portal.includes(label), 'Tasbih wall retains the destination: ' + label);
 }
-assert.doesNotMatch(portal, /بوابة الدين/, 'The visible service screen must not be named بوابة الدين.');
-assert.match(portal, /NativeAudioActivity\.MODE_LESSONS/);
-assert.doesNotMatch(portal, /NativeAudioWebActivity::class\.java/,
-  "the religious gateway must not route Quran, radio or lessons through WebView");
-assert.match(portal, /NativeAudioActivity::class\.java/);
+assert.doesNotMatch(portal, /NativeAudioActivity|NativeAudioWebActivity|LegacyWebActivity|NativeLibraryActivity|القرآن الكريم|الإذاعات/);
+assert.match(portal, /NativeLessonsQuickLaunchActivity::class\.java/);
 assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
-assert.doesNotMatch(portal, /LegacyWebActivity/);
-assert.match(portal, /مكتبة أنوار الأصلية/);
-assert.match(portal, /NativeLibraryActivity::class\.java/);
+assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"/);
 assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
 
 assert.match(manifest, /android:name="\.ReligiousGateActivity"/);
+assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
