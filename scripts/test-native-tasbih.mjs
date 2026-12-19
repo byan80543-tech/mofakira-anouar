@@ -66,8 +66,12 @@ const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
 const oldOpenTests = read('scripts/test-tasbih-open.mjs');
 
 assert.match(activity, /class NativeTasbihActivity\s*:\s*Activity\(\)/);
-assert.doesNotMatch(activity, /private const val BEAD_COUNT = 33|BeadRingView/,
-  'the native clock face replaces the old bead-ring visual');
+assert.match(activity, /private const val TASBIH_BEAD_COUNT = 33/);
+assert.match(activity, /for \(index in 0 until TASBIH_BEAD_COUNT\)/);
+assert.match(activity, /private fun drawAqeeqBeads/);
+assert.match(activity, /RadialGradient/);
+assert.match(activity, /val activeCount = when/);
+assert.doesNotMatch(activity, /BeadRingView/);
 assert.match(activity, /private inner class AnalogClockView/);
 assert.match(activity, /for \(index in 0 until 60\)/,
   'the native dial renders all sixty minute marks');
@@ -103,9 +107,11 @@ assert.match(activity, /private fun renderDhikrList\(\)/);
 
 assert.match(activity, /الباقيات الصالحات/);
 assert.match(activity, /أعظمها كلمات الذكر:/);
-assert.match(activity, /Color\.rgb\(255, 237, 239\)/);
-assert.match(activity, /Color\.rgb\(53, 117, 82\)/,
-  'the analog face retains its floral blush and green hands');
+assert.match(activity, /rounded\(palette\.surface, 24, palette\.border, 1\)/);
+assert.match(activity, /palette\.surface/);
+assert.match(activity, /palette\.accent/);
+assert.doesNotMatch(activity, /drawTulip|flowerPaint|leafPaint|Color\.rgb\(255, 237, 239\)/,
+  'the clock no longer carries the tulip/blush web decoration');
 assert.match(activity, /counterFrame\.addView\(clockFace/);
 assert.match(activity, /counterColumn\.addView\(counterCenter/,
   'the independent count pill remains below the analog dial');
@@ -189,6 +195,12 @@ assert.doesNotMatch(religiousGate, /NativeAudioActivity|NativeLibraryActivity|ا
 
 assert.match(lessonsQuickLaunch, /class NativeLessonsQuickLaunchActivity : Activity\(\)/);
 assert.match(lessonsQuickLaunch, /NativeMediaCatalog\.lessonSeries\.firstOrNull\(\)/);
+assert.match(lessonsQuickLaunch, /EXTRA_LESSON_SERIES_ID/);
+assert.match(lessonsQuickLaunch, /it\.id == requestedSeriesId/);
+assert.match(religiousGate, /PopupMenu\(this, anchor\)/);
+assert.match(religiousGate, /menuAction = ::showLessonSeriesMenu/);
+assert.match(religiousGate, /private fun lessonMenuButton/);
+assert.match(religiousGate, /NativeMediaCatalog\.lessonSeries\.forEach/);
 assert.match(lessonsQuickLaunch, /\.map \{ index ->/);
 assert.match(lessonsQuickLaunch, /setMediaItems\(items, 0, 0L\)/,
   'one tap loads the complete lesson series in sequential order');
@@ -204,7 +216,7 @@ assert.ok(mediaCatalog.includes('LessonSeries("tawhid"'),
 assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"[\s\S]*?android:theme="@android:style\/Theme\.Translucent\.NoTitleBar"/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
-  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
+  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals, 33 aqeeq beads and live hands, six themes, ' +
   'custom/remove/restore, Android Keystore encryption, Arabic speech counting, ' +
   'legacy access and version wiring.'
 );
