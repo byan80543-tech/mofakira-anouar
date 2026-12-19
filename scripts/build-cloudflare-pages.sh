@@ -47,6 +47,7 @@ while IFS= read -r -d '' file; do
         assets/royal-rose-open.svg|assets/tasbih-backdrop.svg|assets/tasbih-medallion.svg|\
         assets/tasbih-mosque-emblem.svg|assets/tasbih-tulip-garden.avif|assets/tulip-cutout.svg|\
         assets/adhan/beautiful-adhan.ogg|\
+        solar-engine-lab/index.html|solar-engine-lab/engine.js|\
         vendor/jspdf.umd.min.js|vendor/praytime.js|vendor/JSPDF-LICENSE.txt|vendor/PRAYTIME-LICENSE.txt|\
         prosody/index.html|prosody/native-clock.html|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
         prosody/anwar-meter-grammar.js|prosody/anwar-poem-input.js|prosody/anwar-poem-layout.js|\
