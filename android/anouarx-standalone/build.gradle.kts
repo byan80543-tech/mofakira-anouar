@@ -10,6 +10,7 @@ android {
         applicationId = "com.anwar.anouarx"
         minSdk = 23
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 3
         versionName = "1.1.0"
     }
@@ -42,6 +43,9 @@ android {
 dependencies {
     implementation(project(":anwarx"))
     implementation("androidx.webkit:webkit:1.13.0")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }
 
 // Keep the portable document reader on the same canonical cryptography source
