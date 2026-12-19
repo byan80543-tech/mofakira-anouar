@@ -500,16 +500,19 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun launchPicker(request: Int) {
+        if (!authenticated || isFinishing || isDestroyed) return
         val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        // Hide and scrub the private library before handing control to another app.
         externalActivityPending = true
+        lockContentForReauthentication()
         runCatching { startActivityForResult(picker, request) }
             .onFailure {
                 externalActivityPending = false
-                status.text = "تعذّر فتح منتقي الملفات."
+                requestSystemCredential()
             }
     }
 
@@ -835,12 +838,14 @@ class NativeAnouarXActivity : Activity() {
                         putExtra(Intent.EXTRA_TITLE, fileName)
                     }
                     externalActivityPending = true
+                    // Only encrypted export bytes survive while the file picker is open.
+                    lockContentForReauthentication(preserveExportBytes = true)
                     runCatching { startActivityForResult(create, REQUEST_EXPORT) }
                         .onFailure {
                             externalActivityPending = false
                             bytes.fill(0)
                             exportBytes = null
-                            status.text = "تعذّر فتح نافذة التصدير."
+                            requestSystemCredential()
                         }
                 }.onFailure { status.text = it.message ?: "تعذّر تجهيز نسخة التصدير." }
             }
