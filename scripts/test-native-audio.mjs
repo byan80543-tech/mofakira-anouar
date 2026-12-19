@@ -53,7 +53,6 @@ assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآ
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
 assert.ok(nativeHome.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
 assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
-  "the radio icon launches the existing one-tap background radio action");
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
