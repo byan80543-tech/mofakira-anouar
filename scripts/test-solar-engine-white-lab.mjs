@@ -1,22 +1,162 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
 
+const require = createRequire(import.meta.url);
+const { PrayTime } = require('../vendor/praytime.js');
+const prayerEngine = require('../local-prayer-engine.js');
 const html = fs.readFileSync('solar-engine-lab/index.html', 'utf8');
-const engine = fs.readFileSync('solar-engine-lab/engine.js', 'utf8');
+const source = fs.readFileSync('solar-engine-lab/engine.js', 'utf8');
 const readme = fs.readFileSync('solar-engine-lab/README.md', 'utf8');
 
-assert.match(html, /<body>\s*<\/body>/, 'laboratory page body is visually empty');
+function localDateText(instant, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(new Date(instant));
+  const part = (type) => parts.find((item) => item.type === type)?.value || '';
+  return part('day') + '-' + part('month') + '-' + part('year');
+}
+
+function nextDateText(value) {
+  const [day, month, year] = value.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return [
+    String(next.getUTCDate()).padStart(2, '0'),
+    String(next.getUTCMonth() + 1).padStart(2, '0'),
+    String(next.getUTCFullYear())
+  ].join('-');
+}
+
+function bootLab({ now, config }) {
+  const fixedNow = Date.parse(now);
+  const windowListeners = new Map();
+  const documentListeners = new Map();
+  const dispatched = [];
+  const forbiddenCalls = { timer: 0, network: 0 };
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+    static now() { return fixedNow; }
+  }
+  class TestCustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const add = (map, type, listener) => {
+    const list = map.get(type) || [];
+    list.push(listener);
+    map.set(type, list);
+  };
+  const context = {
+    Date: FixedDate,
+    Intl,
+    PrayTime,
+    AnwarLocalPrayerEngine: prayerEngine,
+    ANWAR_SOLAR_LAB_CONFIG: config,
+    CustomEvent: TestCustomEvent,
+    addEventListener: (type, listener) => add(windowListeners, type, listener),
+    dispatchEvent: (event) => { dispatched.push(event); return true; },
+    document: {
+      visibilityState: 'visible',
+      addEventListener: (type, listener) => add(documentListeners, type, listener)
+    },
+    setInterval: () => { forbiddenCalls.timer++; throw new Error('interval forbidden'); },
+    setTimeout: () => { forbiddenCalls.timer++; throw new Error('timeout forbidden'); },
+    fetch: () => { forbiddenCalls.network++; throw new Error('network forbidden'); }
+  };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: 'solar-engine-lab/engine.js' });
+  return {
+    context, windowListeners, documentListeners, dispatched, forbiddenCalls,
+    fireWindow(type) { for (const fn of windowListeners.get(type) || []) fn(); },
+    fireDocument(type) { for (const fn of documentListeners.get(type) || []) fn(); }
+  };
+}
+
+// Pass 1 — presentation and isolation contract.
+assert.match(html, /<body>\\s*<\\/body>/, 'laboratory page body is visually empty');
 assert.match(html, /background:#fff/, 'laboratory surface is white');
-assert.match(html, /\.\.\/vendor\/praytime\.js/, 'bundled PrayTime is used');
-assert.match(html, /\.\.\/local-prayer-engine\.js/, 'local city calculation engine is used');
-assert.doesNotMatch(html, /<button|<input|<select|<textarea|<nav|<main/i, 'no visible controls or page content');
+assert.match(html, /\\.\\.\\/vendor\\/praytime\\.js/, 'bundled PrayTime is loaded');
+assert.match(html, /\\.\\.\\/local-prayer-engine\\.js/, 'local city calculator is loaded');
+assert.doesNotMatch(html, /<button|<input|<select|<textarea|<nav|<main/i, 'no visible controls or content');
+assert.doesNotMatch(html, /https?:|<iframe|<form/i, 'no remote resources, embedded frames, or forms');
 
-assert.match(engine, /getTimezone\(/, 'city timezone comes from the local city catalog');
-assert.match(engine, /calculateDay\(/, 'prayer times are calculated locally');
-assert.match(engine, /pageshow|visibilitychange|focus/, 'resume is event-driven');
-assert.doesNotMatch(engine, /navigator\.geolocation|fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/, 'no location or network access');
-assert.doesNotMatch(engine, /setInterval|setTimeout|requestAnimationFrame|wakeLock/, 'no polling, timer loop, or wake lock');
-assert.doesNotMatch(engine, /localStorage|sessionStorage|indexedDB|caches\./, 'no persistent storage writes');
+// Pass 2 — real execution with deterministic time and the real local calculator.
+const nearMidnight = '2026-12-31T23:30:00.000Z';
+const meknes = bootLab({
+  now: nearMidnight,
+  config: { country: 'Morocco', city: 'Meknes', method: '21', school: '0' }
+});
+const snapshot = meknes.context.AnouarSolarLab.snapshot();
+assert.ok(snapshot, 'initial calculation succeeds');
+assert.equal(snapshot.timeZone, 'Africa/Casablanca');
+assert.equal(snapshot.city, 'Meknes');
+assert.equal(snapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Africa/Casablanca'));
+assert.equal(snapshot.tomorrow.date.gregorian.date, nextDateText(snapshot.today.date.gregorian.date));
+for (const key of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+  assert.match(snapshot.today.timings[key], /^\\d{2}:\\d{2}$/, key + ' has a valid local time');
+  assert.match(snapshot.tomorrow.timings[key], /^\\d{2}:\\d{2}$/, 'tomorrow ' + key + ' has a valid local time');
+}
+assert.equal(snapshot.today.meta.source, 'local');
+assert.equal(meknes.dispatched.length, 1, 'one initial calculation event is dispatched');
 
+// Pass 3 — city configuration and time-zone boundary correctness.
+const rabat = bootLab({
+  now: nearMidnight,
+  config: { country: 'المغرب', city: 'الرباط', method: '21', school: '0' }
+});
+assert.equal(rabat.context.AnouarSolarLab.snapshot().city, 'الرباط');
+assert.equal(rabat.context.AnouarSolarLab.snapshot().today.meta.city, 'Rabat');
+
+const london = bootLab({
+  now: nearMidnight,
+  config: { country: 'United Kingdom', city: 'London', method: 'auto', school: '0' }
+});
+const londonSnapshot = london.context.AnouarSolarLab.snapshot();
+assert.equal(londonSnapshot.timeZone, 'Europe/London');
+assert.equal(londonSnapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Europe/London'));
+assert.notEqual(
+  snapshot.today.date.gregorian.date,
+  londonSnapshot.today.date.gregorian.date,
+  'Casablanca and London resolve their own local calendar date across midnight'
+);
+assert.equal(londonSnapshot.tomorrow.date.gregorian.date, nextDateText(londonSnapshot.today.date.gregorian.date));
+
+// Pass 4 — lifecycle events recalculate only on resume/visibility, never on a timer.
+meknes.fireWindow('pageshow');
+meknes.fireWindow('focus');
+assert.equal(meknes.dispatched.length, 3, 'pageshow and focus trigger a fresh calculation');
+meknes.context.document.visibilityState = 'hidden';
+meknes.fireDocument('visibilitychange');
+assert.equal(meknes.dispatched.length, 3, 'hidden state does not trigger recalculation');
+meknes.context.document.visibilityState = 'visible';
+meknes.fireDocument('visibilitychange');
+assert.equal(meknes.dispatched.length, 4, 'visible state triggers a fresh calculation');
+meknes.context.AnouarSolarLab.refresh();
+assert.equal(meknes.dispatched.length, 5, 'explicit diagnostic refresh works');
+assert.deepEqual(meknes.forbiddenCalls, { timer: 0, network: 0 }, 'no timers or network calls occur');
+
+const listenerCount = [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0);
+vm.runInNewContext(source, meknes.context, { filename: 'solar-engine-lab/engine.js' });
+assert.equal(
+  [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0),
+  listenerCount,
+  'loading the engine twice does not duplicate listeners'
+);
+
+// Pass 5 — unsupported cities fail closed; no external fallback is attempted.
+const unsupported = bootLab({
+  now: nearMidnight,
+  config: { country: 'Morocco', city: 'مدينة غير مدرجة', method: '21', school: '0' }
+});
+assert.equal(unsupported.context.AnouarSolarLab.snapshot(), null);
+assert.match(unsupported.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
+assert.deepEqual(unsupported.forbiddenCalls, { timer: 0, network: 0 });
+
+assert.match(source, /getTimezone\\(/, 'timezone is resolved from the bundled city catalog');
+assert.match(source, /calculateDay\\(/, 'prayer times are calculated locally');
+assert.doesNotMatch(source, /navigator\\.geolocation|XMLHttpRequest|WebSocket|sendBeacon/, 'no location or alternate network API');
+assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|wakeLock/, 'no polling, timer loop, or wake lock');
+assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|caches\\./, 'no persistent storage access');
 assert.match(readme, /ليست مشغّل أذان خلفيًا/, 'background limitations are documented');
-console.log('ANOUAR SOLAR ENGINE white-lab checks passed.');
+
+console.log('ANOUAR SOLAR ENGINE: runtime, local-city, timezone rollover, lifecycle, no-network and no-polling checks passed.');
