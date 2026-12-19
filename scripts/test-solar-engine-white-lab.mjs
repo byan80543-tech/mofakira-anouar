@@ -151,12 +151,16 @@ assert.equal(
   'Morocco',
   'country defaults preserve the Morocco calculation method when omitted'
 );
-const countryOnly = bootLab({
+const incompleteForeignConfig = bootLab({
   now: nearMidnight,
   config: { country: 'Saudi Arabia' }
 });
-assert.equal(countryOnly.context.AnouarSolarLab.snapshot().city, 'Riyadh');
-assert.equal(countryOnly.context.AnouarSolarLab.snapshot().timeZone, 'Asia/Riyadh');
+assert.equal(incompleteForeignConfig.context.AnouarSolarLab.snapshot(), null);
+assert.match(
+  incompleteForeignConfig.context.__ANOUAR_SOLAR_LAB_ERROR__,
+  /بيانات المدينة وطريقة الحساب غير مكتملة/,
+  'the lab refuses to guess another country city or calculation method'
+);
 
 // Pass 4 — lifecycle events recalculate only on resume/visibility, never on a timer.
 meknes.fireWindow('pageshow');
