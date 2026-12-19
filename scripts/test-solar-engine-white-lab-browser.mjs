@@ -103,10 +103,14 @@ try {
   await handoffPage.goto(`${origin}/solar-engine-lab/`, { waitUntil: 'load' });
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
-    name: window.name
+    name: window.name,
+    href: window.location.href,
+    bodyChildren: document.body.children.length
   }));
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
+  assert.equal(handoff.bodyChildren, 0, 'the real settings handoff still opens the empty white page');
+  assert.ok(!handoff.href.includes('Rabat'), 'the city is not placed in the URL or browser history');
   await handoffPage.close();
 
   console.log('ANOUAR SOLAR ENGINE browser smoke test passed: blank page, local-only assets, no timers and one-time settings handoff.');
