@@ -67,6 +67,24 @@ assert.match(activity, /class NativeTasbihActivity\s*:\s*Activity\(\)/);
 assert.doesNotMatch(activity, /private const val BEAD_COUNT = 33|BeadRingView/,
   'the native clock face replaces the old bead-ring visual');
 assert.match(activity, /private inner class AnalogClockView/);
+assert.match(activity, /ROSARY_BEAD_COUNT = 33/,
+  'the native dial carries a 33-bead agate rosary');
+assert.match(activity, /private fun drawAgateRosary/,
+  'the native clock draws stones and their individual threads');
+assert.match(activity, /private fun updateTasbihCount/,
+  'count changes are connected to bead travel');
+assert.match(activity, /ValueAnimator\.ofFloat\(0f, 1f\)/,
+  'beads travel along threads rather than blinking');
+assert.match(activity, /Color\.rgb\(183, 83, 68\)/,
+  'the stones use a polished deep-red agate material');
+assert.match(activity, /outerThreadRadius = unit \* 0\.478f/);
+assert.match(activity, /seatedRadius = unit \* 0\.438f/);
+assert.match(activity, /rosaryProgress\[index\]/,
+  'each bead keeps its own settled position');
+assert.match(activity, /private fun addCount\(amount: Int\)[\s\S]*?updateCounter\(animateAgate = count != previousCount\)/,
+  'manual and on-device voice counts advance the rosary');
+assert.match(activity, /override fun onDetachedFromWindow\(\)[\s\S]*?stopRosaryMotion\(\)/,
+  'the bead animator is cancelled when Android detaches the view');
 assert.match(activity, /for \(index in 0 until 60\)/,
   'the native dial renders all sixty minute marks');
 assert.match(activity, /for \(number in 1\.\.12\)/,
@@ -178,7 +196,7 @@ assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
-  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
+  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals, live hands and 33 individually threaded moving agate beads, six themes, ' +
   'custom/remove/restore, Android Keystore encryption, Arabic speech counting, ' +
   'legacy access and version wiring.'
 );
