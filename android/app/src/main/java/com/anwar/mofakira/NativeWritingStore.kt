@@ -52,7 +52,10 @@ internal object NativeWritingStore {
         }
 
     private fun writeStored(context: Context, snapshot: String) =
-        NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot, ::parseSnapshot)
+        NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot) { encoded ->
+            parseSnapshot(encoded)
+            Unit
+        }
 
     fun load(context: Context): NativeWritingDraft {
         val stored = readStored(context)
