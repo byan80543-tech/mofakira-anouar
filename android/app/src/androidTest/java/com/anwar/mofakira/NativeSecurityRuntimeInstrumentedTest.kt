@@ -108,9 +108,10 @@ class NativeSecurityRuntimeInstrumentedTest {
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
-            assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
+            val verifiedKey = requireNotNull(key)
+            assertNull("The AES key must not be exportable as encoded key bytes.", verifiedKey.encoded)
             val keyInfo = javax.crypto.SecretKeyFactory.getInstance("AES", "AndroidKeyStore")
-                .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+                .getKeySpec(verifiedKey, KeyInfo::class.java) as KeyInfo
             assertTrue(
                 "The native writing key must require a fresh Android user-authentication token.",
                 keyInfo.isUserAuthenticationRequired
