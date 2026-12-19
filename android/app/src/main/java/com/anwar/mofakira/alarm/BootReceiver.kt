@@ -14,7 +14,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> {
                 if (PrayerSettings.read(context).enabled) {
-                    PrayerAlarmScheduler.scheduleNext(context)
+                    AdhanEventMessenger.scheduleNext(context)
                     PrayerRefreshWorker.ensurePeriodic(context)
                     PrayerRefreshWorker.enqueueNow(context)
                 }
