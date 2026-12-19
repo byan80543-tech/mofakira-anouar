@@ -113,19 +113,19 @@ const rabat = bootLab({
 assert.equal(rabat.context.AnouarSolarLab.snapshot().city, 'الرباط');
 assert.equal(rabat.context.AnouarSolarLab.snapshot().today.meta.city, 'Rabat');
 
-const london = bootLab({
+const riyadh = bootLab({
   now: nearMidnight,
-  config: { country: 'United Kingdom', city: 'London', method: 'auto', school: '0' }
+  config: { country: 'Saudi Arabia', city: 'Riyadh', method: '4', school: '0' }
 });
-const londonSnapshot = london.context.AnouarSolarLab.snapshot();
-assert.equal(londonSnapshot.timeZone, 'Europe/London');
-assert.equal(londonSnapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Europe/London'));
+const riyadhSnapshot = riyadh.context.AnouarSolarLab.snapshot();
+assert.equal(riyadhSnapshot.timeZone, 'Asia/Riyadh');
+assert.equal(riyadhSnapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Asia/Riyadh'));
 assert.notEqual(
   snapshot.today.date.gregorian.date,
-  londonSnapshot.today.date.gregorian.date,
-  'Casablanca and London resolve their own local calendar date across midnight'
+  riyadhSnapshot.today.date.gregorian.date,
+  'Casablanca and Riyadh resolve their own local calendar date across midnight'
 );
-assert.equal(londonSnapshot.tomorrow.date.gregorian.date, nextDateText(londonSnapshot.today.date.gregorian.date));
+assert.equal(riyadhSnapshot.tomorrow.date.gregorian.date, nextDateText(riyadhSnapshot.today.date.gregorian.date));
 
 const arabicMoroccoDefault = bootLab({
   now: nearMidnight,
