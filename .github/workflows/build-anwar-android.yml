@@ -104,6 +104,8 @@ jobs:
         run: node --test scripts/test-native-prosody-clock-navigation.mjs
       - name: Validate portable notebook archive compatibility
         run: node scripts/test-native-notebook-archive.mjs
+      - name: Validate local AnouarX recovery generations and authenticated restore
+        run: node scripts/test-anouarx-local-recovery.mjs
       - name: Validate two native gateways and icon destinations
         run: node scripts/test-native-gateway.mjs
       - name: Validate fully native audio and retired legacy screen
@@ -114,6 +116,8 @@ jobs:
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
+      - name: Build standalone AnouarX recovery application
+        run: gradle -p android :anouarx-standalone:assembleDebug
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
@@ -205,6 +209,13 @@ jobs:
             ${{ runner.temp }}/anwar-emulator.log
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload standalone AnouarX APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anouarx-standalone-android-debug-apk
+          path: android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
