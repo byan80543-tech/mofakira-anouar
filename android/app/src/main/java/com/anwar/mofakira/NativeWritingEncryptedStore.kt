@@ -124,12 +124,25 @@ internal object NativeWritingEncryptedStore {
         val previousEnvelope = preferences.getString(namespace, null)
         val previousLegacy = AnwarEncryptedStore.read(context, namespace)
         if (previousEnvelope == null && previousLegacy == null) return
+        if (previousEnvelope == null && previousLegacy != null) {
+            throw IllegalStateException(
+                "يجب التحقق من سجل الكتابة القديم وترحيله قبل حذفه؛ لم نحذف أي نسخة."
+            )
+        }
+        val authenticatedPlaintext = decrypt(
+            context,
+            namespace,
+            requireNotNull(previousEnvelope)
+        )
+        if (previousLegacy != null && previousLegacy != authenticatedPlaintext) {
+            throw IllegalStateException(
+                "توجد نسخة كتابة قديمة مختلفة؛ احتفظنا بالنسختين ولم نحذف أيًّا منهما."
+            )
+        }
 
-        if (previousEnvelope != null) {
-            if (!preferences.edit().remove(namespace).commit() || preferences.contains(namespace)) {
-                preferences.edit().putString(namespace, previousEnvelope).commit()
-                throw IllegalStateException("تعذّر تنظيف سجل الكتابة المحمي بأمان.")
-            }
+        if (!preferences.edit().remove(namespace).commit() || preferences.contains(namespace)) {
+            preferences.edit().putString(namespace, previousEnvelope).commit()
+            throw IllegalStateException("تعذّر تنظيف سجل الكتابة المحمي بأمان.")
         }
         try {
             if (previousLegacy != null) AnwarEncryptedStore.remove(context, namespace)
