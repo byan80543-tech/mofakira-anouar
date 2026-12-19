@@ -62,7 +62,8 @@ internal object NativePrivateVaultStore {
     private const val ENVELOPE_FORMAT = "anwar-private-writing-vault"
     private const val PAYLOAD_FORMAT = "anwar-private-writing-vault-data"
     private const val VERSION = 1
-    private const val KDF_ITERATIONS = 310_000
+    private const val LEGACY_KDF_ITERATIONS = 310_000
+    private const val KDF_ITERATIONS = 600_000
     private const val MIN_NEW_PASSPHRASE_CHARS = 12
     private const val MIN_LEGACY_PASSPHRASE_CHARS = 10
     private const val MAX_PASSPHRASE_CHARS = 128
@@ -83,7 +84,7 @@ internal object NativePrivateVaultStore {
             "الخزنة مهيأة بالفعل؛ لم نستبدل أي محتوى."
         }
         val salt = ByteArray(16).also(random::nextBytes)
-        val key = deriveKey(passphrase, salt)
+        val key = deriveKey(passphrase, salt, KDF_ITERATIONS)
         try {
             val emptyPayload = emptyPayload().toString()
             val envelope = encryptPayload(emptyPayload, key, salt, revision = 1L)
@@ -107,13 +108,44 @@ internal object NativePrivateVaultStore {
         val envelope = NativeWritingLibraryStore.readPrivateVaultEnvelope(context)
             ?: throw IllegalStateException("لم تُنشأ الخزنة الخاصة بعد.")
         validateEnvelope(envelope)
-        val salt = decode(envelope.getString("salt"), 16, 16)
-        val key = deriveKey(passphrase, salt)
+        val legacySalt = decode(envelope.getString("salt"), 16, 16)
+        val storedIterations = envelope.getInt("iterations")
+        val legacyKey = deriveKey(passphrase, legacySalt, storedIterations)
+        var upgradedKey: ByteArray? = null
         try {
-            decryptPayload(envelope, key.copyOf())
-            return NativePrivateVaultSession(key, salt)
+            // Authenticate and parse the old payload before attempting any migration.
+            val plaintext = decryptPayload(envelope, legacyKey.copyOf())
+            if (storedIterations == KDF_ITERATIONS) {
+                return NativePrivateVaultSession(legacyKey, legacySalt)
+            }
+
+            // Upgrade only after successful authentication. Use a fresh salt and
+            // the current work factor; persist and read back before opening a session.
+            val upgradedSalt = ByteArray(16).also(random::nextBytes)
+            upgradedKey = deriveKey(passphrase, upgradedSalt, KDF_ITERATIONS)
+            val replacement = encryptPayload(
+                plaintext,
+                upgradedKey,
+                upgradedSalt,
+                revision = envelope.getLong("revision") + 1L
+            )
+            NativeWritingLibraryStore.replacePrivateVaultEnvelope(
+                context, envelope, replacement
+            )
+            val verified = NativeWritingLibraryStore.readPrivateVaultEnvelope(context)
+                ?: throw IllegalStateException("تعذّر التحقق من ترقية الخزنة؛ بقيت النسخة السابقة محفوظة.")
+            check(verified.toString() == replacement.toString()) {
+                "لم تتطابق مراجعة ترقية الخزنة؛ احتفظنا بالنسخة السابقة."
+            }
+            val sessionKey = upgradedKey
+            upgradedKey = null
+            Arrays.fill(legacyKey, 0)
+            Arrays.fill(legacySalt, 0)
+            return NativePrivateVaultSession(sessionKey, upgradedSalt)
         } catch (error: Exception) {
-            Arrays.fill(key, 0)
+            Arrays.fill(legacyKey, 0)
+            Arrays.fill(legacySalt, 0)
+            upgradedKey?.let { Arrays.fill(it, 0) }
             throw error
         }
     }
@@ -222,7 +254,7 @@ internal object NativePrivateVaultStore {
             envelope.optString("format") == ENVELOPE_FORMAT &&
                 envelope.optInt("version", -1) == VERSION &&
                 envelope.optString("kdf") == "PBKDF2-HMAC-SHA256" &&
-                envelope.optInt("iterations", -1) == KDF_ITERATIONS
+                envelope.optInt("iterations", -1) in setOf(LEGACY_KDF_ITERATIONS, KDF_ITERATIONS)
         ) { "صيغة الخزنة أو إعدادات التشفير غير مدعومة؛ لم نغيّر البيانات." }
         decode(envelope.getString("salt"), 16, 16)
         decode(envelope.getString("iv"), 12, 12)
@@ -301,7 +333,14 @@ internal object NativePrivateVaultStore {
     }
 
     /** PBKDF2-HMAC-SHA256 via platform HMAC, compatible with Android API 23+. */
-    private fun deriveKey(passphrase: CharArray, salt: ByteArray): ByteArray {
+    private fun deriveKey(
+        passphrase: CharArray,
+        salt: ByteArray,
+        iterations: Int
+    ): ByteArray {
+        require(iterations == LEGACY_KDF_ITERATIONS || iterations == KDF_ITERATIONS) {
+            "عدد دورات اشتقاق مفتاح الخزنة غير مدعوم."
+        }
         val passwordBytes = String(passphrase).toByteArray(StandardCharsets.UTF_8)
         var u = ByteArray(0)
         var output = ByteArray(0)
@@ -310,7 +349,7 @@ internal object NativePrivateVaultStore {
             mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
             u = mac.doFinal(ByteBuffer.allocate(salt.size + 4).put(salt).putInt(1).array())
             output = u.copyOf()
-            repeat(KDF_ITERATIONS - 1) {
+            repeat(iterations - 1) {
                 val next = mac.doFinal(u)
                 Arrays.fill(u, 0)
                 u = next
