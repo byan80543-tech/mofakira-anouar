@@ -51,84 +51,87 @@ public final class AnouarXRecoveryStore {
     public synchronized JSONObject saveSnapshot(String snapshot) throws Exception {
         JSONObject source = validateSnapshot(snapshot);
         byte[] plain = snapshot.getBytes(StandardCharsets.UTF_8);
-        if (plain.length > MAX_SNAPSHOT_BYTES) {
-            throw new IllegalArgumentException("تجاوزت نسخة الأعمال حد التخزين الآمن.");
-        }
-        String digest = sha256(plain);
-        ensureDirectory();
-
-        File[] existing = generationFiles();
-        long maxGeneration = 0L;
-        for (File file : existing) {
-            long sequence = generationOf(file);
-            if (sequence > maxGeneration) maxGeneration = sequence;
-            try {
-                JSONObject decoded = readEnvelope(file);
-                if (digest.equals(decoded.optString("snapshotSha256"))) {
-                    JSONObject duplicate = metadata(file, decoded);
-                    duplicate.put("duplicate", true);
-                    Arrays.fill(plain, (byte) 0);
-                    return duplicate;
-                }
-            } catch (Exception ignored) {
-                // A damaged older generation is retained for inspection; it
-                // must never prevent a fresh, independently verified backup.
-            }
-        }
-
-        long generation = maxGeneration + 1L;
-        String id = String.format(Locale.ROOT, "generation-%012d-%s",
-                generation, UUID.randomUUID().toString().replace("-", ""));
-        JSONObject envelope = new JSONObject()
-                .put("format", "anouarx-recovery-generation")
-                .put("version", 1)
-                .put("generation", generation)
-                .put("createdAt", System.currentTimeMillis())
-                .put("snapshotSha256", digest)
-                .put("workCount", source.getJSONArray("works").length())
-                .put("snapshot", snapshot);
-
-        byte[] iv = null;
-        byte[] encrypted = null;
-        byte[] encoded = null;
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            // Android Keystore enforces randomized encryption and must create
-            // the GCM IV itself. Persist that generated IV beside the ciphertext.
-            cipher.init(Cipher.ENCRYPT_MODE, getKey(true));
-            iv = cipher.getIV();
-            if (iv == null || iv.length != IV_BYTES) {
-                throw new IllegalStateException("Android Keystore returned an invalid recovery IV.");
+            if (plain.length > MAX_SNAPSHOT_BYTES) {
+                throw new IllegalArgumentException("تجاوزت نسخة الأعمال حد التخزين الآمن.");
             }
-            cipher.updateAAD(AAD.getBytes(StandardCharsets.UTF_8));
-            encrypted = cipher.doFinal(envelope.toString().getBytes(StandardCharsets.UTF_8));
-            encoded = ByteBuffer.allocate(MAGIC.length + IV_BYTES + encrypted.length)
-                    .put(MAGIC).put(iv).put(encrypted).array();
+            String digest = sha256(plain);
+            ensureDirectory();
 
-            File destination = new File(directory, id + ".axr");
-            File temporary = new File(directory, id + ".tmp");
-            writeSynced(temporary, encoded);
-            if (!temporary.renameTo(destination)) {
-                temporary.delete();
-                throw new IllegalStateException("تعذّر تثبيت نسخة النجاة الجديدة؛ بقيت النسخ السابقة كما هي.");
-            }
-
-            JSONObject verified = readEnvelope(destination);
-            if (!digest.equals(verified.optString("snapshotSha256"))
-                    || !snapshot.equals(verified.optString("snapshot"))) {
-                destination.delete();
-                throw new IllegalStateException("لم تتطابق مراجعة نسخة النجاة بعد كتابتها.");
+            File[] existing = generationFiles();
+            long maxGeneration = 0L;
+            for (File file : existing) {
+                long sequence = generationOf(file);
+                if (sequence > maxGeneration) maxGeneration = sequence;
+                try {
+                    JSONObject decoded = readEnvelope(file);
+                    if (digest.equals(decoded.optString("snapshotSha256"))) {
+                        JSONObject duplicate = metadata(file, decoded);
+                        duplicate.put("duplicate", true);
+                        return duplicate;
+                    }
+                } catch (Exception ignored) {
+                    // Keep damaged generations for inspection; never overwrite them.
+                }
             }
 
-            pruneVerifiedGenerations();
-            JSONObject result = metadata(destination, verified);
-            result.put("duplicate", false);
-            return result;
+            long generation = maxGeneration + 1L;
+            String id = String.format(Locale.ROOT, "generation-%012d-%s",
+                    generation, UUID.randomUUID().toString().replace("-", ""));
+            JSONObject envelope = new JSONObject()
+                    .put("format", "anouarx-recovery-generation")
+                    .put("version", 1)
+                    .put("generation", generation)
+                    .put("createdAt", System.currentTimeMillis())
+                    .put("snapshotSha256", digest)
+                    .put("workCount", source.getJSONArray("works").length())
+                    .put("snapshot", snapshot);
+
+            byte[] iv = null;
+            byte[] encrypted = null;
+            byte[] encoded = null;
+            try {
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                // Android Keystore enforces randomized encryption and must create
+                // the GCM IV itself. Persist that generated IV beside the ciphertext.
+                cipher.init(Cipher.ENCRYPT_MODE, getKey(true));
+                iv = cipher.getIV();
+                if (iv == null || iv.length != IV_BYTES) {
+                    throw new IllegalStateException("Android Keystore returned an invalid recovery IV.");
+                }
+                cipher.updateAAD(AAD.getBytes(StandardCharsets.UTF_8));
+                encrypted = cipher.doFinal(envelope.toString().getBytes(StandardCharsets.UTF_8));
+                encoded = ByteBuffer.allocate(MAGIC.length + IV_BYTES + encrypted.length)
+                        .put(MAGIC).put(iv).put(encrypted).array();
+
+                File destination = new File(directory, id + ".axr");
+                File temporary = new File(directory, id + ".tmp");
+                writeSynced(temporary, encoded);
+                if (!temporary.renameTo(destination)) {
+                    temporary.delete();
+                    throw new IllegalStateException("تعذّر تثبيت نسخة النجاة الجديدة؛ بقيت النسخ السابقة كما هي.");
+                }
+
+                JSONObject verified = readEnvelope(destination);
+                if (!digest.equals(verified.optString("snapshotSha256"))
+                        || !snapshot.equals(verified.optString("snapshot"))) {
+                    destination.delete();
+                    throw new IllegalStateException("لم تتطابق مراجعة نسخة النجاة بعد كتابتها.");
+                }
+
+                pruneVerifiedGenerations();
+                JSONObject result = metadata(destination, verified);
+                result.put("duplicate", false);
+                return result;
+            } finally {
+                if (iv != null) Arrays.fill(iv, (byte) 0);
+                if (encrypted != null) Arrays.fill(encrypted, (byte) 0);
+                if (encoded != null) Arrays.fill(encoded, (byte) 0);
+            }
         } finally {
+            // Clear the plaintext backing array even when validation, directory
+            // creation, de-duplication, encryption or persistence fails.
             Arrays.fill(plain, (byte) 0);
-            if (iv != null) Arrays.fill(iv, (byte) 0);
-            if (encrypted != null) Arrays.fill(encrypted, (byte) 0);
-            if (encoded != null) Arrays.fill(encoded, (byte) 0);
         }
     }
 
