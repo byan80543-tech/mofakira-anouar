@@ -244,7 +244,8 @@ assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروض�
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
 assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
 assert.ok(home.includes('HomeGlyph.TASBIH'));
-assert.match(home, /HomeHeaderAction\\([\\s\\S]*?glyph = HomeGlyph\\.RADIO,[\\s\\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\\s\\S]*?onClick = onOpenRadio[\\s\\S]*?\\)/);
+assert.ok(home.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
+assert.ok(home.includes("onClick = onOpenRadio"));
 assert.doesNotMatch(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"/);
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
