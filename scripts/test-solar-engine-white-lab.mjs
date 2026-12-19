@@ -108,6 +108,15 @@ const handoff = bootLab({
 });
 assert.equal(handoff.context.AnouarSolarLab.snapshot().city, 'Rabat');
 assert.equal(handoff.context.name, '', 'the one-time window.name handoff is erased immediately after reading');
+const standardRabat = bootLab({
+  now: nearMidnight,
+  config: { country: 'Morocco', city: 'Rabat', method: '21', school: '0' }
+});
+assert.notEqual(
+  handoff.context.AnouarSolarLab.snapshot().today.timings.Asr,
+  standardRabat.context.AnouarSolarLab.snapshot().today.timings.Asr,
+  'the one-time handoff preserves the selected Asr school'
+);
 const malformedHandoff = bootLab({
   now: nearMidnight,
   windowName: 'ANOUAR_SOLAR_LAB:%E0%A4%A'
