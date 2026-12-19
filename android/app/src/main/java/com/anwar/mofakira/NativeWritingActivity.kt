@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import android.app.AlertDialog
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import android.os.Bundle
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.text.Editable
 import android.text.Html
 import android.text.InputFilter
@@ -72,6 +74,25 @@ import javax.crypto.spec.SecretKeySpec
 import androidx.core.text.HtmlCompat
 import com.anwar.anwarx.AnouarXLibraryStore
 import kotlin.math.min
+
+
+/** Marks explicitly copied private writing as sensitive to suppress OS clipboard previews. */
+internal object NativeClipboardPrivacy {
+    fun createClip(label: String, text: CharSequence): ClipData {
+        val clip = ClipData.newPlainText(label, text)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        return clip
+    }
+
+    fun copy(context: Context, label: String, text: CharSequence) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(createClip(label, text))
+    }
+}
 
 /**
  * Native full-page writing editor. The web editor's page-first arrangement,
@@ -1526,8 +1547,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 val value = resultValue
                 if (!value.isNullOrBlank()) {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(tool.title, value))
+                    NativeClipboardPrivacy.copy(this, tool.title, value)
                     status.text = "نُسخت النتيجة."
                 }
             }
@@ -2641,8 +2661,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             Toast.makeText(this, "لا يوجد نص لنسخه بعد.", Toast.LENGTH_SHORT).show()
             return
         }
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("مفكرة أنوار", text))
+        NativeClipboardPrivacy.copy(this, "مفكرة أنوار", text)
         Toast.makeText(this, "نُسخ النص.", Toast.LENGTH_SHORT).show()
     }
 
