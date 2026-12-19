@@ -77,11 +77,15 @@ assert.match(activity, /private const val MAX_BITMAP_PIXELS = 8_000_000L/);
 assert.doesNotMatch(activity, /WebView|JavascriptInterface|http:\/\/|https:\/\//,
   "The local PDF reader has no WebView bridge or remote book fetch.");
 
-assert.ok(gate.includes("NativeLibraryActivity::class.java"),
-  "The visible library gateway opens the native library manager.");
-assert.ok(gate.includes("مكتبة أنوار الأصلية"));
-assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
-  "The library gateway does not expose a legacy web route.");
+assert.doesNotMatch(gate, /NativeLibraryActivity|مكتبة أنوار الأصلية|LegacyWebActivity|openLibraryOptions/,
+  "The isolated Tasbih wall has no duplicate original-library entry.");
+const home = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt", import.meta.url),
+  "utf8"
+);
+assert.ok(home.includes("NativeLibraryActivity") || home.includes("onOpenLibrary"),
+  "The original native library remains accessible from its existing home-menu location.");
+assert.ok(home.includes("مكتبة أنوار الأصلية"));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");

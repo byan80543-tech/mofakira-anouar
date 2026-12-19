@@ -60,7 +60,7 @@ const anouarXEntry = main.slice(
 has(anouarXEntry, "open(NativeAnouarXActivity::class.java)");
 lacks(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/,
   "the AnouarX button always opens the advanced native library, not the recovery companion");
-has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
+has(main, "onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeWritingActivity::class.java)");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
@@ -85,13 +85,13 @@ has(home, "onUnlockWritingSpace");
 has(home, "Arrangement.SpaceEvenly");
 has(home, "مكتبة AnouarX");
 has(home, "HomeHeaderAction");
-has(home, 'HomeServiceItem("مركز أدوات أنوار")');
-has(home, 'HomeServiceItem("القرآن الكريم")');
-has(home, 'HomeServiceItem("الإذاعات المباشرة")');
-has(home, 'HomeServiceItem("الدروس والمحاضرات")');
-has(home, 'HomeServiceItem("مواقيت الصلاة والأذان")');
+lacks(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"\)/,
+  "the home service dropdown no longer duplicates editor or religious destinations");
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
-has(home, 'HomeServiceItem("ساعة العقارب العروضية")');
+has(home, 'HomeServiceItem("القرآن الكريم")');
+assert.match(home, /HomeHeaderAction\(\s*glyph = HomeGlyph\.RADIO,\s*label = "تشغيل الإذاعة المباشرة",\s*onClick = onOpenRadio\s*\)/);
+has(home, 'label = "جدار السبحة والخدمات الدينية"');
+has(home, "HomeGlyph.TASBIH");
 lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
   "the restored home must not expose a second notebook button or the replacement mini-home");
 lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
@@ -138,7 +138,9 @@ has(writing, 'text = "حلل قصيدتك"');
 has(writing, "setOnClickListener { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
-lacks(writing, /NativeProsodyClockActivity::class\.java|openLegacyArchive|الأعمال السابقة/);
+has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 38)');
+has(writing, "startActivity(Intent(this, NativeProsodyClockActivity::class.java))");
+lacks(writing, /openLegacyArchive|الأعمال السابقة/);
 
 has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 3</string>');
 has(appGradle, "androidx.javascriptengine:javascriptengine:1.1.1");

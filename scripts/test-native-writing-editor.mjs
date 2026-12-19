@@ -31,8 +31,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
 ]);
 
-// One native full-page editor; no Compose form, no in-app PWA home and no
-// separate prosody activity reachable from the writing flow.
+// One native full-page editor; the prosody clock is reached from its compact
+// three-dot toolbar control rather than duplicated in the home menu.
 assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(activity, /ScrollView\(this\)/);
 assert.match(activity, /titleInput = EditText\(this\)/);
@@ -91,7 +91,10 @@ assert.match(activity, /تصدير العمل إلى AnouarX/);
 assert.match(activity, /NativeEditorGlyphView/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
-assert.doesNotMatch(activity, /LegacyWebActivity|NativeProsodyClockActivity::class\.java|onOpenProsodyClock/);
+assert.doesNotMatch(activity, /LegacyWebActivity|onOpenProsodyClock/);
+assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/);
+assert.match(activity, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/,
+  "the three-dot editor action opens the native prosody clock directly");
 assert.match(activity, /learnButton = meter/);
 assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.match(activity, /private var analysisPinned = false/);
@@ -128,7 +131,7 @@ assert.match(activity, /SubscriptSpan/);
 assert.match(activity, /RelativeSizeSpan/);
 assert.match(activity, /showSpanColorPicker/);
 assert.match(activity, /"relative-size"/);
-assert.doesNotMatch(activity, /analyzeButton|startActivity\(Intent\(this, NativeProsodyClockActivity/);
+assert.doesNotMatch(activity, /analyzeButton/);
 
 // Context detection is local and conservative; prose/ideas/lists do not run
 // prosody while a manually selected poem can include one hemistich.
@@ -237,7 +240,13 @@ assert.match(activity, /private fun showNativeTextTool/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeHeaderAction/);
-assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
+assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
+assert.ok(home.includes('HomeGlyph.TASBIH'));
+assert.ok(home.includes('HomeServiceItem("القرآن الكريم")'));
+assert.match(home, /HomeHeaderAction\(\s*glyph = HomeGlyph\.RADIO,\s*label = "تشغيل الإذاعة المباشرة",\s*onClick = onOpenRadio\s*\)/);
+assert.doesNotMatch(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"/);
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
@@ -269,7 +278,7 @@ assert.ok(home.includes("HomeGlyph.SHIELD"));
 assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/);
-assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
+assert.ok(main.includes("onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }"));
 assert.match(main, /NativeHomeScreen/);
 assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
 assert.match(main, /NativeWritingActivity\.EXTRA_WORK_ID, id/);
@@ -297,6 +306,7 @@ assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.ok(manifest.includes('android:name=".NativeLessonsQuickLaunchActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);

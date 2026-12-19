@@ -421,6 +421,9 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
         ))
+        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 38) {
+            startActivity(Intent(this, NativeProsodyClockActivity::class.java))
+        }, LinearLayout.LayoutParams(dp(38), dp(40)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         toolbar.addView(iconButton("shield", "قفل الكتابة", 42) {
             requestExit()

@@ -62,7 +62,7 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("الخدمات القرآنية والدينية", 18f, navy, true), LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(text("جدار السبحة", 20f, navy, true), LinearLayout.LayoutParams(0, dp(48), 1f))
         val home = TextView(this).apply {
             text = "×"
             textSize = 26f
@@ -77,11 +77,7 @@ class ReligiousGateActivity : Activity() {
         header.addView(home, LinearLayout.LayoutParams(dp(46), dp(46)))
         content.addView(header)
 
-        content.addView(text("الأقسام الرئيسية", 16f, green, true, top = 18, bottom = 10))
         content.addView(serviceGrid())
-        content.addView(actionButton("مكتبة أنوار الأصلية", Color.WHITE, navy) {
-            startActivity(Intent(this, NativeLibraryActivity::class.java))
-        }, marginTop(8))
         return scroll
     }
 
@@ -91,23 +87,17 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val items = listOf(
-            PortalItem("🎙️", "أصوات الأذان", "اختيار الصوت والتنبيهات") {
+            PortalItem("📿", "السبحة", "السبحة والعدّ") {
+                startActivity(Intent(this, NativeTasbihActivity::class.java))
+            },
+            PortalItem("🎧", "الدروس والمحاضرات", "تشغيل متتابع في الخلفية") {
+                startActivity(Intent(this, NativeLessonsQuickLaunchActivity::class.java))
+            },
+            PortalItem("🕌", "مواقيت الصلاة والأذان", "المواقيت والتنبيهات") {
                 startActivity(Intent(this, NativePrayerActivity::class.java))
-            },
-            PortalItem("📖", "القرآن الكريم", "السور والقراء والتلاوات") {
-                openAudio(NativeAudioActivity.MODE_QURAN)
-            },
-            PortalItem("📻", "الإذاعات", "محطات البث المباشر") {
-                openAudio(NativeAudioActivity.MODE_RADIO)
-            },
-            PortalItem("🎧", "الدروس والمحاضرات", "السلاسل والدروس الصوتية") {
-                openAudio(NativeAudioActivity.MODE_LESSONS)
             },
             PortalItem("🤲", "أذكار التحصين", "الأذكار اليومية والرقية") {
                 startActivity(Intent(this, NativeAdhkarActivity::class.java))
-            },
-            PortalItem("📿", "السبحة", "") {
-                startActivity(Intent(this, NativeTasbihActivity::class.java))
             }
         )
 
@@ -218,13 +208,6 @@ class ReligiousGateActivity : Activity() {
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
-
-    private fun openAudio(mode: String) {
-        startActivity(
-            Intent(this, NativeAudioActivity::class.java)
-                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
-        )
-    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

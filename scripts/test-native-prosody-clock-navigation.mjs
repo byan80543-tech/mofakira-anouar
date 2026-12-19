@@ -77,7 +77,7 @@ test("سجل الساعة المرفق Android بيانات محايدة ولا 
   assert.doesNotMatch(screen, /WebView|https?:\/\//u);
 });
 
-test("الساعة العروضية أداة Android أصلية مستقلة ويمكن فتحها من قائمة الأدوات", async () => {
+test("الساعة العروضية أداة Android أصلية مستقلة وتُفتح من محرر الكتابة", async () => {
   const [main, home, writing, manifest] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
@@ -87,9 +87,9 @@ test("الساعة العروضية أداة Android أصلية مستقلة و�
 
   assert.doesNotMatch(main, /BuildConfig\.DEBUG/u);
   assert.match(main, /NativeHomeScreen/u);
-  assert.match(main, /onOpenProsodyClock = \{ open\(NativeProsodyClockActivity::class\.java\) \}/u);
-  assert.match(home, /HomeServiceItem\("ساعة العقارب العروضية"\)/u);
-  assert.match(home, /onOpenProsodyClock\(\)/u);
-  assert.doesNotMatch(writing, /NativeProsodyClockActivity::class\.java|startActivity\(Intent\(this, NativeProsodyClockActivity/u);
+  assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\.java\) \}/u);
+  assert.doesNotMatch(home, /HomeServiceItem\("ساعة العقارب العروضية"\)|onOpenProsodyClock/u);
+  assert.match(writing, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/u);
+  assert.match(writing, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/u);
   assert.match(manifest, /android:name="\.NativeProsodyClockActivity"[\s\S]*?android:exported="false"/u);
 });

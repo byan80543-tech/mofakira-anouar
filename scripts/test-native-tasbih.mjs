@@ -57,7 +57,9 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbih
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
+const lessonsQuickLaunch = read('android/app/src/main/java/com/anwar/mofakira/NativeLessonsQuickLaunchActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
+const mediaCatalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const legacyActivityPath = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'anwar', 'mofakira', 'LegacyWebActivity.kt');
 const oldController = read('tasbih-controller.js');
 const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
@@ -174,8 +176,32 @@ assert.ok(oldBehaviorTests.includes('royal tasbih ring renders exactly 33 beads'
 assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Moroccan Arabic locale'));
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
+assert.match(religiousGate, /text\("جدار السبحة"/);
 assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
+assert.match(religiousGate, /PortalItem\("🎧", "الدروس والمحاضرات"/);
+assert.match(religiousGate, /PortalItem\("🕌", "مواقيت الصلاة والأذان"/);
+assert.match(religiousGate, /PortalItem\("🤲", "أذكار التحصين"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
+assert.match(religiousGate, /NativeLessonsQuickLaunchActivity::class\.java/);
+assert.match(religiousGate, /NativePrayerActivity::class\.java/);
+assert.match(religiousGate, /NativeAdhkarActivity::class\.java/);
+assert.doesNotMatch(religiousGate, /NativeAudioActivity|NativeLibraryActivity|القرآن الكريم|الإذاعات/);
+
+assert.match(lessonsQuickLaunch, /class NativeLessonsQuickLaunchActivity : Activity\(\)/);
+assert.match(lessonsQuickLaunch, /NativeMediaCatalog\.lessonSeries\.firstOrNull\(\)/);
+assert.match(lessonsQuickLaunch, /\.map \{ index ->/);
+assert.match(lessonsQuickLaunch, /setMediaItems\(items, 0, 0L\)/,
+  'one tap loads the complete lesson series in sequential order');
+assert.match(lessonsQuickLaunch, /player\.prepare\(\)/);
+assert.match(lessonsQuickLaunch, /player\.play\(\)/);
+assert.match(lessonsQuickLaunch, /lesson:\\?\$\{series\.id\}:/);
+assert.match(lessonsQuickLaunch, /finish\(\)/,
+  'the invisible launcher closes after handing playback to the shared media session');
+assert.doesNotMatch(lessonsQuickLaunch, /setContentView|WebView|NativeAudioActivity/);
+assert.match(lessonsQuickLaunch, /uri\.scheme\.equals\("https"/);
+assert.ok(mediaCatalog.includes('LessonSeries("tawhid"'),
+  'the one-tap sequence starts from the established first lesson series');
+assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"[\s\S]*?android:theme="@android:style\/Theme\.Translucent\.NoTitleBar"/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
   ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
