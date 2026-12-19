@@ -221,7 +221,8 @@ public final class AnouarXRecoveryStore {
                     || !("com.anwar.mofakira".equals(sourcePackage)
                         || "com.anwar.mofakira.preview.nativecompose.v3".equals(sourcePackage))
                     || root.optLong("createdAt", -1L) <= 0L
-                    || !root.optBoolean("privateVaultExcluded", false)) {
+                    || !root.optBoolean("privateVaultExcluded", false)
+                    || root.has("privateVault")) {
                 throw new IllegalArgumentException("صيغة نسخة أعمال المفكرة أو مصدرها غير معتمد.");
             }
             JSONArray works = root.optJSONArray("works");
