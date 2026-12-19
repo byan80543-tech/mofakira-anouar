@@ -67,6 +67,11 @@ internal object NativeBuildFingerprintReader {
                 context.packageName,
                 PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
             )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            )
         } else {
             context.packageManager.getPackageInfo(
                 context.packageName,
