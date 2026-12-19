@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenAnouarX = { openAnouarX() },
+                    onOpenProjectInfo = { open(NativeProjectInfoActivity::class.java) },
                     onOpenPrivateVault = { openPrivateVault() },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },

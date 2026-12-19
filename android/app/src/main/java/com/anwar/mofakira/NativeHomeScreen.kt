@@ -75,6 +75,7 @@ internal fun NativeHomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenAnouarX: () -> Unit,
+    onOpenProjectInfo: () -> Unit,
     onOpenPrivateVault: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
@@ -112,6 +113,7 @@ internal fun NativeHomeScreen(
                 onToggleDarkMode = { darkMode = !darkMode },
                 onOpenRadio = onOpenRadio,
                 onOpenArchive = onOpenAnouarX,
+                onOpenProjectInfo = onOpenProjectInfo,
                 onOpenPrivateVault = onOpenPrivateVault,
                 onOpenQuran = onOpenAudio,
                 onOpenLessons = onOpenLessons,
@@ -368,6 +370,7 @@ private fun NativeMemoTopBar(
     onToggleDarkMode: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
+    onOpenProjectInfo: () -> Unit,
     onOpenPrivateVault: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenLessons: () -> Unit,
@@ -403,6 +406,12 @@ private fun NativeMemoTopBar(
                     glyph = HomeGlyph.SHIELD,
                     label = "قفل الكتابة",
                     onClick = onLockApp,
+                    iconTint = HomeGold
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.PROJECT_INFO,
+                    label = "رسالة المشروع والدعم",
+                    onClick = onOpenProjectInfo,
                     iconTint = HomeGold
                 )
                 Box {
@@ -453,7 +462,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS, PROJECT_INFO
 }
 
 @Composable
@@ -616,6 +625,45 @@ private fun HomeGlyphIcon(
                     drawDot(8f, 6f, 2f, true)
                     drawDot(15.5f, 12f, 2f, true)
                     drawDot(10.5f, 18f, 2f, true)
+                }
+                HomeGlyph.PROJECT_INFO -> {
+                    // Open book topped by the Moroccan five-point star.
+                    val green = Color(0xFF006233)
+                    val gold = Color(0xFFD5AF61)
+                    drawPath(
+                        Path().apply {
+                            moveTo(12f, 2.2f)
+                            lineTo(13.4f, 6.0f)
+                            lineTo(17.5f, 6.0f)
+                            lineTo(14.2f, 8.4f)
+                            lineTo(15.5f, 12.2f)
+                            lineTo(12f, 9.9f)
+                            lineTo(8.5f, 12.2f)
+                            lineTo(9.8f, 8.4f)
+                            lineTo(6.5f, 6.0f)
+                            lineTo(10.6f, 6.0f)
+                            close()
+                        },
+                        green,
+                        style = Stroke(width = 1.5f)
+                    )
+                    drawPath(
+                        Path().apply {
+                            moveTo(12f, 21.7f)
+                            cubicTo(9.2f, 19.5f, 6.1f, 18.8f, 3.1f, 19.3f)
+                            lineTo(3.1f, 13.6f)
+                            cubicTo(6.5f, 12.8f, 9.5f, 13.7f, 12f, 15.5f)
+                            cubicTo(14.5f, 13.7f, 17.5f, 12.8f, 20.9f, 13.6f)
+                            lineTo(20.9f, 19.3f)
+                            cubicTo(17.9f, 18.8f, 14.8f, 19.5f, 12f, 21.7f)
+                            close()
+                        },
+                        gold,
+                        style = Stroke(width = 1.65f)
+                    )
+                    drawLine(gold, point(12f, 15.5f), point(12f, 21.4f), strokeWidth = 1.4f)
+                    drawLine(gold, point(5.5f, 15.3f), point(9.3f, 16.4f), strokeWidth = 1.15f)
+                    drawLine(gold, point(18.5f, 15.3f), point(14.7f, 16.4f), strokeWidth = 1.15f)
                 }
             }
         }
