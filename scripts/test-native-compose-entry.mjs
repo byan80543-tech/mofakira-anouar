@@ -88,8 +88,7 @@ has(home, "HomeHeaderAction");
 lacks(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"\)/,
   "the home service dropdown no longer duplicates editor or religious destinations");
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
-has(home, 'HomeServiceItem("القرآن الكريم")');
-assert.match(home, /HomeHeaderAction\(\s*glyph = HomeGlyph\.RADIO,\s*label = "تشغيل الإذاعة المباشرة",\s*onClick = onOpenRadio\s*\)/);
+assert.match(home, /HomeHeaderAction\\(\\s*glyph = HomeGlyph\\.RADIO,\\s*label = "تشغيل القرآن والإذاعة في الخلفية",\\s*onClick = onOpenRadio\\s*\\)/);
 has(home, 'label = "جدار السبحة والخدمات الدينية"');
 has(home, "HomeGlyph.TASBIH");
 lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
