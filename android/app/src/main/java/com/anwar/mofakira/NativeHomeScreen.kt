@@ -66,19 +66,14 @@ private fun formatWritingCardDate(timestamp: Long): String =
 
 @Composable
 internal fun NativeHomeScreen(
-    onOpenPrayer: () -> Unit,
     onOpenAudio: () -> Unit,
     onOpenRadio: () -> Unit,
-    onOpenLessons: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
-    onOpenTasbih: () -> Unit,
-    onOpenAdhkar: () -> Unit,
+    onOpenReligiousGate: () -> Unit,
     onOpenAnouarX: () -> Unit,
     onOpenProjectInfo: () -> Unit,
-    onOpenPrivateVault: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
     writingCards: List<NativeWritingCard>,
     writingStorageError: String?,
@@ -87,7 +82,6 @@ internal fun NativeHomeScreen(
     onOpenWritingWork: (String) -> Unit,
     onUnlockWritingSpace: () -> Unit,
     onMoveWorkToPrivateVault: (String) -> Unit,
-    onOpenWritingTools: () -> Unit,
     onLockApp: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -114,17 +108,11 @@ internal fun NativeHomeScreen(
                 onOpenRadio = onOpenRadio,
                 onOpenArchive = onOpenAnouarX,
                 onOpenProjectInfo = onOpenProjectInfo,
-                onOpenPrivateVault = onOpenPrivateVault,
                 onOpenQuran = onOpenAudio,
-                onOpenLessons = onOpenLessons,
-                onOpenWritingTools = onOpenWritingTools,
                 onOpenUpdates = onOpenUpdates,
                 showUpdateOption = showUpdateOption,
-                onOpenPrayer = onOpenPrayer,
-                onOpenTasbih = onOpenTasbih,
-                onOpenAdhkar = onOpenAdhkar,
+                onOpenReligiousGate = onOpenReligiousGate,
                 onOpenLibrary = onOpenPdfLibrary,
-                onOpenProsodyClock = onOpenProsodyClock,
                 servicesExpanded = servicesExpanded,
                 onToggleServices = { servicesExpanded = !servicesExpanded },
                 onDismissServices = { servicesExpanded = false },
@@ -371,22 +359,18 @@ private fun NativeMemoTopBar(
     onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenProjectInfo: () -> Unit,
-    onOpenPrivateVault: () -> Unit,
     onOpenQuran: () -> Unit,
-    onOpenLessons: () -> Unit,
-    onOpenWritingTools: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
-    onOpenPrayer: () -> Unit,
-    onOpenTasbih: () -> Unit,
-    onOpenAdhkar: () -> Unit,
+    onOpenReligiousGate: () -> Unit,
     onOpenLibrary: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
     servicesExpanded: Boolean,
     onToggleServices: () -> Unit,
     onDismissServices: () -> Unit,
     onLockApp: () -> Unit
 ) {
+    var audioExpanded by rememberSaveable { mutableStateOf(false) }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -414,10 +398,15 @@ private fun NativeMemoTopBar(
                     onClick = onOpenProjectInfo,
                     iconTint = HomeGold
                 )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.TASBIH,
+                    label = "جدار السبحة والخدمات الدينية",
+                    onClick = onOpenReligiousGate
+                )
                 Box {
                     HomeHeaderAction(
                         glyph = HomeGlyph.TOOLS,
-                        label = "الخدمات والأدوات",
+                        label = "المكتبة والتحديثات",
                         onClick = onToggleServices
                     )
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -425,19 +414,10 @@ private fun NativeMemoTopBar(
                             expanded = servicesExpanded,
                             onDismissRequest = onDismissServices
                         ) {
-                            HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
-                            HomeServiceItem("الخزنة الخاصة") { onDismissServices(); onOpenPrivateVault() }
-                            HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
-                            HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
-                            HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
+                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
                             if (showUpdateOption) {
                                 HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
                             }
-                            HomeServiceItem("مواقيت الصلاة والأذان") { onDismissServices(); onOpenPrayer() }
-                            HomeServiceItem("السبحة") { onDismissServices(); onOpenTasbih() }
-                            HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
-                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
-                            HomeServiceItem("ساعة العقارب العروضية") { onDismissServices(); onOpenProsodyClock() }
                         }
                     }
                 }
@@ -446,11 +426,28 @@ private fun NativeMemoTopBar(
                     label = "مكتبة AnouarX",
                     onClick = onOpenArchive
                 )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.RADIO,
-                    label = "تشغيل الإذاعة مباشرة",
-                    onClick = onOpenRadio
-                )
+                Box {
+                    HomeHeaderAction(
+                        glyph = HomeGlyph.RADIO,
+                        label = "القرآن الكريم والإذاعات",
+                        onClick = { audioExpanded = !audioExpanded }
+                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        DropdownMenu(
+                            expanded = audioExpanded,
+                            onDismissRequest = { audioExpanded = false }
+                        ) {
+                            HomeServiceItem("القرآن الكريم") {
+                                audioExpanded = false
+                                onOpenQuran()
+                            }
+                            HomeServiceItem("تشغيل الإذاعة المباشرة") {
+                                audioExpanded = false
+                                onOpenRadio()
+                            }
+                        }
+                    }
+                }
                 HomeHeaderAction(
                     glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
                     label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
@@ -462,7 +459,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS, PROJECT_INFO
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS, TASBIH, PROJECT_INFO
 }
 
 @Composable
@@ -625,6 +622,19 @@ private fun HomeGlyphIcon(
                     drawDot(8f, 6f, 2f, true)
                     drawDot(15.5f, 12f, 2f, true)
                     drawDot(10.5f, 18f, 2f, true)
+                }
+                HomeGlyph.TASBIH -> {
+                    outline {
+                        moveTo(12f, 2.5f)
+                        cubicTo(5.8f, 2.5f, 3.2f, 7.1f, 4.1f, 12f)
+                        cubicTo(5.2f, 17.1f, 8.8f, 20.7f, 12f, 21.5f)
+                        cubicTo(15.2f, 20.7f, 18.8f, 17.1f, 19.9f, 12f)
+                        cubicTo(20.8f, 7.1f, 18.2f, 2.5f, 12f, 2.5f)
+                    }
+                    drawDot(12f, 2.5f, 1.5f, true)
+                    drawDot(4.1f, 12f, 1.5f, true)
+                    drawDot(12f, 21.5f, 1.5f, true)
+                    drawDot(19.9f, 12f, 1.5f, true)
                 }
                 HomeGlyph.PROJECT_INFO -> {
                     // Open book topped by the Moroccan five-point star.
