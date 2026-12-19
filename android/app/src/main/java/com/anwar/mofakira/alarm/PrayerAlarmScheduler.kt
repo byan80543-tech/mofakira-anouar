@@ -70,7 +70,7 @@ object PrayerAlarmScheduler {
 
         val prayerKey = event.optString("prayerKey")
         val prayerName = event.optString("prayerName", "الصلاة")
-        val eventId = AdhanEventMessenger.eventId(event.optString("date"), prayerKey, config)
+        val eventId = AdhanEventMessenger.createEventId(event.optString("date"), prayerKey, config)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val operation = createPendingIntent(context, eventId, prayerKey, prayerName, selectedTime)
 
