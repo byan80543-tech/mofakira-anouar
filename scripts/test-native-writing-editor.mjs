@@ -146,8 +146,9 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 // Encrypted draft stores work type, format spans and page settings and verifies
 // the exact content after authenticated read-back.
 assert.match(store, /native-writing-draft-v1/);
-assert.match(store, /NativeWritingEncryptedStore\.read\(context, NAMESPACE, ::parseSnapshot\)/);
-assert.match(store, /NativeWritingEncryptedStore\.write\(context, NAMESPACE, snapshot, ::parseSnapshot\)/);
+assert.match(store, /NativeWritingEncryptedStore\.read\(context, NAMESPACE\)/);
+assert.match(store, /NativeWritingEncryptedStore\.write\(context, NAMESPACE, snapshot\)/);
+assert.match(store, /parseSnapshot\(snapshot\)/);
 assert.match(store, /val verified = load\(context\)/);
 assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /data class NativeWritingTable/);
