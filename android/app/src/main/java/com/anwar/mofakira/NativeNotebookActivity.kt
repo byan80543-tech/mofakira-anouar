@@ -4,8 +4,6 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.graphics.Canvas
@@ -1942,10 +1940,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 "إلقاء صوتي" to { startPoetryDictation(bodyInput) },
                 "قراءة النص" to { readEditorAloud() },
                 "نسخ النص" to {
-                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(
-                        ClipData.newPlainText(titleInput.text.toString(), bodyInput.text.toString())
-                    )
+                    NativeClipboardPrivacy.copy(this, titleInput.text.toString(), bodyInput.text.toString())
                     Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
                 }
             ))
@@ -2228,10 +2223,7 @@ class NativeNotebookActivity : FragmentActivity() {
             readEditorAloud()
         })
         addDockAction(writingRow, editorDockGlyphButton("copy", "نسخ النص") {
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(
-                ClipData.newPlainText(titleInput.text.toString(), bodyInput.text.toString())
-            )
+            NativeClipboardPrivacy.copy(this, titleInput.text.toString(), bodyInput.text.toString())
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
