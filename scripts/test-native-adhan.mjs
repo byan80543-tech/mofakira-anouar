@@ -66,7 +66,7 @@ assert.match(bootReceiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
 assert.match(messenger, /fun publishCalendar\(/);
 assert.match(messenger, /fun createEventId\(/);
 assert.match(messenger, /MessageDigest\.getInstance\("SHA-256"\)/);
-assert.match(scheduler, /AdhanEventMessenger\.eventId\(/);
+assert.match(scheduler, /AdhanEventMessenger\.createEventId\(/);
 assert.match(messenger, /PrayerSettings\.saveEvents\(context, payload\.toString\(\)\)/);
 assert.match(messenger, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
 assert.match(messenger, /fun isCurrentEvent\(/);
