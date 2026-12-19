@@ -165,7 +165,7 @@ assert.ok(meknes.context.AnouarSolarLab.refresh());
 assert.equal(meknes.context.__ANOUAR_SOLAR_LAB_ERROR__, undefined, 'successful recovery clears stale errors');
 
 const listenerCount = [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0);
-vm.runInNewContext(source, meknes.context, { filename: 'solar-engine-lab/engine.js' });
+vm.runInContext(source, meknes.context, { filename: 'solar-engine-lab/engine.js' });
 assert.equal(
   [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0),
   listenerCount,
