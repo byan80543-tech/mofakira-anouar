@@ -822,6 +822,10 @@ class NativeAnouarXActivity : Activity() {
         worker.execute {
             val result = runCatching { store.readDocument(id, false) to store.getExportFileName(id) }
             runOnUiThread {
+                if (!authenticated || isFinishing || isDestroyed) {
+                    result.getOrNull()?.first?.fill(0)
+                    return@runOnUiThread
+                }
                 result.onSuccess { (bytes, fileName) ->
                     exportBytes = bytes
                     val create = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -855,6 +859,7 @@ class NativeAnouarXActivity : Activity() {
             }
             bytes.fill(0)
             runOnUiThread {
+                if (!authenticated || isFinishing || isDestroyed) return@runOnUiThread
                 status.text = if (result.isSuccess) "تم تصدير الوثيقة المشفّرة."
                     else result.exceptionOrNull()?.message ?: "تعذّر تصدير الوثيقة."
             }
