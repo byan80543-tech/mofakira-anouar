@@ -201,7 +201,7 @@ assert.doesNotMatch(lessonsQuickLaunch, /setContentView|WebView|NativeAudioActiv
 assert.match(lessonsQuickLaunch, /uri\.scheme\.equals\("https"/);
 assert.ok(mediaCatalog.includes('LessonSeries("tawhid"'),
   'the one-tap sequence starts from the established first lesson series');
-assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"[\s\S]*?android:theme="@android:\/style\/Theme\.Translucent\.NoTitleBar"/);
+assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"[\s\S]*?android:theme="@android:style\/Theme\.Translucent\.NoTitleBar"/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
   ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
