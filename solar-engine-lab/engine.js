@@ -70,7 +70,7 @@
     }
     const config = readConfig();
     const timeZone = engine.getTimezone(config.country, config.city);
-    if (!timeZone) throw new Error('Unsupported local city');
+    if (!timeZone) throw new Error('المدينة غير مدرجة في جدول الحساب المحلي');
     const now = new Date();
     const today = dateInZone(now, timeZone);
     const [day, month, year] = today.split('-').map(Number);
