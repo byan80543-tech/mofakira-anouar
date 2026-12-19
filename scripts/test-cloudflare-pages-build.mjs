@@ -129,6 +129,10 @@ try {
   assert.ok(shellAssetsMatch, "the production service worker must declare its offline shell assets");
   const shellAssets = [...shellAssetsMatch[1].matchAll(/["']([^"']+)["']/gu)].map(match => match[1]);
   assert.ok(shellAssets.length >= 50, "the offline shell must retain its complete local resource list");
+  assert.ok(exists(path.join(app, "solar-engine-lab/index.html")),
+    "the blank solar lab page must be included in the sanitized Pages artifact");
+  assert.ok(exists(path.join(app, "solar-engine-lab/engine.js")),
+    "the local solar engine must be included in the sanitized Pages artifact");
   for (const asset of shellAssets) {
     const localPath = asset.split(/[?#]/u, 1)[0];
     if (!localPath.startsWith("./")) continue;
