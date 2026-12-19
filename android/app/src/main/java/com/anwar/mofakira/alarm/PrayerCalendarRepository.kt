@@ -2,9 +2,6 @@ package com.anwar.mofakira.alarm
 
 import android.content.Context
 import com.anwar.mofakira.PrayerSettings
-import com.anwar.mofakira.playback.VoiceCatalog
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -12,9 +9,14 @@ import java.time.YearMonth
 object PrayerCalendarRepository {
     fun refreshAndSchedule(context: Context): Boolean {
         val config = PrayerSettings.read(context)
-        val zone = LocalPrayerCalculator.timeZone(config.country, config.city) ?: return false
+        val zone = LocalPrayerCalculator.timeZone(config.country, config.city) ?: run {
+            // An empty or unsupported city must invalidate old alarms rather than replay them.
+            AdhanEventMessenger.cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
+            return false
+        }
         val firstMonth = YearMonth.now(zone)
-        val events = JSONArray()
+        val events = ArrayList<AdhanPrayerEvent>()
 
         listOf(firstMonth, firstMonth.plusMonths(1)).forEach { month ->
             var date: LocalDate = month.atDay(1)
@@ -36,25 +38,22 @@ object PrayerCalendarRepository {
                 for ((key, name, timeKey) in prayerEntries) {
                     val time = times[timeKey] ?: continue
                     val timestamp = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
-                    events.put(
-                        JSONObject()
-                            .put("timestamp", timestamp)
-                            .put("prayerKey", key)
-                            .put("prayerName", name)
-                            .put("date", date.toString())
+                    events += AdhanPrayerEvent(
+                        timestamp = timestamp,
+                        prayerKey = key,
+                        prayerName = name,
+                        date = date.toString()
                     )
                 }
                 date = date.plusDays(1)
             }
         }
 
-        if (events.length() == 0) return false
-        PrayerSettings.saveEvents(context, events.toString())
-        if (config.enabled && VoiceCatalog.supports(config.voiceKey)) {
-            PrayerAlarmScheduler.scheduleNext(context)
-        } else {
-            PrayerAlarmScheduler.cancel(context)
+        if (events.isEmpty()) {
+            AdhanEventMessenger.cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
+            return false
         }
-        return true
+        return AdhanEventMessenger.publishCalendar(context, events)
     }
 }
