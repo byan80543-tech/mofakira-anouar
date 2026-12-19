@@ -22,6 +22,7 @@ assert.match(recoveryStore, /temporary\.renameTo\(destination\)/);
 assert.match(recoveryStore, /readEnvelope\(destination\)/);
 assert.match(recoveryStore, /MAX_GENERATIONS = 32/);
 assert.match(recoveryStore, /privateVaultExcluded/);
+assert.match(recoveryStore, /root\.has\("privateVault"\)/);
 assert.match(recoveryStore, /sourcePackage/);
 
 assert.match(recoveryProvider, /PackageManager\.SIGNATURE_MATCH/);
