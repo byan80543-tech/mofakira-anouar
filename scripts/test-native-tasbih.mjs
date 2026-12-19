@@ -71,7 +71,7 @@ assert.match(activity, /ROSARY_BEAD_COUNT = 33/,
   'the native dial carries a 33-bead agate rosary');
 assert.match(activity, /private fun drawAgateRosary/,
   'the native clock draws stones and their individual threads');
-assert.match(activity, /private fun updateTasbihCount/,
+assert.match(activity, /fun updateTasbihCount/,
   'count changes are connected to bead travel');
 assert.match(activity, /ValueAnimator\.ofFloat\(0f, 1f\)/,
   'beads travel along threads rather than blinking');
