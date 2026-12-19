@@ -136,6 +136,7 @@ try {
   ]);
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
+    handoffReceived: window.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__,
     nameAtInit: window.__solarNameAtInit,
     name: window.name,
     href: window.location.href,
@@ -143,6 +144,7 @@ try {
     timerCalls: [...window.__solarTimerCalls]
   }));
   assert.equal(handoff.nameAtInit, handoffName, 'same-origin navigation carries the in-memory handoff into the lab document');
+  assert.equal(handoff.handoffReceived, true, 'the solar engine reads the incoming in-memory handoff');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
   assert.equal(handoff.bodyChildren, 0, 'the real settings handoff still opens the empty white page');
