@@ -51,11 +51,9 @@ assert.equal(
 
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
-assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/,
+assert.ok(nativeHome.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
   "the radio icon launches the existing one-tap background radio action");
-assert.match(nativeHome, /contentDescription = "خيارات القرآن الكريم"/);
-assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
@@ -132,7 +130,7 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
 assert.match(nativeHome, /HomeGlyph\.RADIO/);
-assert.match(nativeHome, /تشغيل الإذاعة المباشرة/);
+assert.match(nativeHome, /تشغيل القرآن والإذاعة في الخلفية/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
@@ -145,7 +143,7 @@ assert.match(radioLauncher, /finish\(\)/,
 
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /NativeAudioActivity::class\.java/);
-assert.match(nativeHome, /onOpenAudio/);
+assert.match(nativeHome, /onOpenRadio/);
 assert.doesNotMatch(nativeHome + main, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.doesNotMatch(manifest, /LegacyWebActivity/);
 assert.equal(fs.existsSync(legacyActivityPath), false,
