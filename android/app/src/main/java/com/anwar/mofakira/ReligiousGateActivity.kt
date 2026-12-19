@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
+import com.anwar.mofakira.playback.NativeMediaCatalog
 
 /**
  * Second gateway: the devotional and religious tools stay grouped here.
@@ -212,7 +213,7 @@ class ReligiousGateActivity : Activity() {
             val cx = width / 2f
             val cy = height / 2f
             val dx = dp(5).toFloat()
-            val dy = dp(2.5f).toFloat()
+            val dy = dp(3).toFloat()
             canvas.drawLine(cx - dx, cy - dy, cx, cy + dy, chevronPaint)
             canvas.drawLine(cx, cy + dy, cx + dx, cy - dy, chevronPaint)
         }
