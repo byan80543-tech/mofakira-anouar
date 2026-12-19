@@ -10,6 +10,8 @@ assert.equal(syntax.status, 0, 'audio WebView retirement test must parse: ' + (s
 
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const nativeAudio = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt');
 const nativeArtwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
 const nativeRose = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
@@ -20,11 +22,13 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity is no longer registered');
 assert.doesNotMatch(gate, /NativeAudioWebActivity/,
   'the religious gateway has no route to the retired audio WebView');
-assert.match(gate, /NativeAudioActivity::class\.java/,
-  'the religious gateway launches the native audio screen');
-assert.match(gate, /NativeAudioActivity\.MODE_QURAN/);
-assert.match(gate, /NativeAudioActivity\.MODE_RADIO/);
-assert.match(gate, /NativeAudioActivity\.MODE_LESSONS/);
+assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
+  'the Tasbih wall does not duplicate Quran, radio or audio lesson destinations');
+assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/,
+  'Quran is grouped under the radio icon on the native home');
+assert.match(nativeHome, /HomeServiceItem\("تشغيل الإذاعة المباشرة"\)/);
+assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 
 assert.equal(
   exists('android/app/src/main/java/com/anwar/mofakira/NativeAudioWebActivity.kt'),
