@@ -60,6 +60,8 @@ assert.match(scheduler, /if \(!exactAllowed\)/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.match(receiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
 assert.match(receiver, /AdhanEventMessenger\.isCurrentEvent\(context, eventId, prayerKey, timestamp\)/);
+assert.ok(receiver.indexOf("AdhanEventMessenger.isCurrentEvent") < receiver.indexOf("startForegroundService"), "reject stale events before starting audio");
+assert.doesNotMatch(bootReceiver, /startForegroundService|AdhanPlaybackService/, "boot receiver must only restore schedules, not start media playback");
 assert.match(bootReceiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
 assert.match(messenger, /fun publishCalendar\(/);
 assert.match(messenger, /PrayerSettings\.saveEvents\(context, payload\.toString\(\)\)/);
