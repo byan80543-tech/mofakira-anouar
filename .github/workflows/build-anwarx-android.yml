@@ -17,11 +17,13 @@ on:
     branches: [main]
     paths:
       - "android/anwarx/**"
+      - "android/anouarx-standalone/**"
       - "android/app/**"
       - "android/settings.gradle.kts"
       - "anwarx-export.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
+      - "scripts/test-anouarx-local-recovery.mjs"
       - "scripts/test-android-native-separation.mjs"
       - ".github/workflows/build-anwarx-android.yml"
   workflow_dispatch:
