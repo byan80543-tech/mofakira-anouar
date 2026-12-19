@@ -32,10 +32,13 @@ assert.doesNotMatch(main + home + notebook + religiousGate + nativePrayer, /Lega
   "native app screens must not expose the retired full-web destination");
 assert.match(main, /class MainActivity : ComponentActivity\(\)/);
 assert.match(main, /NativeHomeScreen\(/);
-assert.match(main, /onOpenPrayer = \{ open\(NativePrayerActivity::class\.java\) \}/);
-assert.match(home, /HomeServiceItem\("مواقيت الصلاة والأذان"\)/,
-  "the single main services menu routes to native prayer settings");
-assert.match(main, /onOpenPrayer = \{ open\(NativePrayerActivity::class\.java\) \}/);
+assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\.java\) \}/,
+  "the main home opens the isolated religious wall");
+assert.doesNotMatch(home, /HomeServiceItem\("مواقيت الصلاة والأذان"\)/,
+  "prayer is no longer a duplicate top-level home menu item");
+assert.match(home, /HomeGlyph\.TASBIH/);
+assert.match(religiousGate, /PortalItem\("🕌", "مواقيت الصلاة والأذان"/);
+assert.match(religiousGate, /NativePrayerActivity::class\.java/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
 assert.match(nativePrayer, /class NativePrayerActivity : Activity\(\)/);
 assert.match(nativePrayer, /PrayerCalendarRepository\.refreshAndSchedule\(this\)/);
