@@ -766,6 +766,22 @@
  }
  const privatePrefs=window.AnwarPrivatePreferences;
  if(privatePrefs&&typeof privatePrefs.subscribe==='function')privatePrefs.subscribe(applyVaultPrayerPreferences);
+
+ function launchSolarEngineLabFromUnlockedSettings(){
+  const config={
+   country:settings.country,
+   city:settings.city,
+   method:settings.method,
+   school:settings.school
+  };
+  if(!config.country||!config.city||!config.method)return;
+  window.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
+  window.location.replace('./solar-engine-lab/');
+ }
+ let requestSolarLab=false;
+ try{requestSolarLab=new URL(window.location.href).searchParams.get('anouar-solar-lab')==='1'}catch(_e){}
+ if(requestSolarLab)window.addEventListener('anwar-vault-ready',launchSolarEngineLabFromUnlockedSettings,{once:true});
+
  lastTick=Date.now();
  refreshTimes(false);
  window.setInterval(tick,1000);
