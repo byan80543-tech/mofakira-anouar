@@ -73,44 +73,45 @@ internal object NativeWritingEncryptedStore {
     ) {
         require(namespace.isNotBlank()) { "Private writing namespace is required." }
         val plainBytes = plaintext.toByteArray(StandardCharsets.UTF_8)
-        require(plainBytes.size <= MAX_PLAINTEXT_BYTES) {
-            "حجم سجل الكتابة يتجاوز الحد الآمن."
-        }
-        validate(plaintext)
-        val preferences = context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
-
-        // If an older installation has not yet passed through read(), migrate
-        // and validate that exact source before replacing it.
-        if (!preferences.contains(namespace) &&
-            AnwarEncryptedStore.read(context, namespace) != null
-        ) {
-            read(context, namespace, validate)
-        }
-
-        val previousEnvelope = preferences.getString(namespace, null)
-        if (previousEnvelope != null) {
-            validate(decrypt(context, namespace, previousEnvelope))
-        }
-        val encryptedEnvelope = encrypt(context, namespace, plainBytes)
-        if (!preferences.edit().putString(namespace, encryptedEnvelope).commit()) {
-            plainBytes.fill(0)
-            throw IllegalStateException("تعذّر تثبيت سجل الكتابة المحمي بقفل الجهاز.")
-        }
         try {
-            val stored = preferences.getString(namespace, null)
-                ?: throw IllegalStateException("اختفى سجل الكتابة بعد الحفظ.")
-            val verified = decrypt(context, namespace, stored)
-            validate(verified)
-            check(verified == plaintext) {
-                "لم تتطابق مراجعة سجل الكتابة المحمي بقفل الجهاز."
+            require(plainBytes.size <= MAX_PLAINTEXT_BYTES) {
+                "حجم سجل الكتابة يتجاوز الحد الآمن."
             }
-            removeMatchingLegacyCopy(context, namespace, verified)
-        } catch (error: Exception) {
-            val rollback = preferences.edit()
-            if (previousEnvelope == null) rollback.remove(namespace)
-            else rollback.putString(namespace, previousEnvelope)
-            rollback.commit()
-            throw error
+            validate(plaintext)
+            val preferences = context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
+
+            // If an older installation has not yet passed through read(), migrate
+            // and validate that exact source before replacing it.
+            if (!preferences.contains(namespace) &&
+                AnwarEncryptedStore.read(context, namespace) != null
+            ) {
+                read(context, namespace, validate)
+            }
+
+            val previousEnvelope = preferences.getString(namespace, null)
+            if (previousEnvelope != null) {
+                validate(decrypt(context, namespace, previousEnvelope))
+            }
+            val encryptedEnvelope = encrypt(context, namespace, plainBytes)
+            if (!preferences.edit().putString(namespace, encryptedEnvelope).commit()) {
+                throw IllegalStateException("تعذّر تثبيت سجل الكتابة المحمي بقفل الجهاز.")
+            }
+            try {
+                val stored = preferences.getString(namespace, null)
+                    ?: throw IllegalStateException("اختفى سجل الكتابة بعد الحفظ.")
+                val verified = decrypt(context, namespace, stored)
+                validate(verified)
+                check(verified == plaintext) {
+                    "لم تتطابق مراجعة سجل الكتابة المحمي بقفل الجهاز."
+                }
+                removeMatchingLegacyCopy(context, namespace, verified)
+            } catch (error: Exception) {
+                val rollback = preferences.edit()
+                if (previousEnvelope == null) rollback.remove(namespace)
+                else rollback.putString(namespace, previousEnvelope)
+                rollback.commit()
+                throw error
+            }
         } finally {
             plainBytes.fill(0)
         }
