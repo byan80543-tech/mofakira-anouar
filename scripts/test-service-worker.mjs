@@ -71,7 +71,7 @@ assert.equal(store.get(absolute('./prayer-times.js?v=20261219-8'))?.body,'cached
 assert.equal(store.get(absolute('./twa-native-bridge.js'))?.body,'cached:./twa-native-bridge.js','install precaches the verified TWA native bridge for offline permission and schedule sync');
 assert.equal(store.get(absolute('./solar-engine-lab/'))?.body,'cached:./solar-engine-lab/','install precaches the canonical white solar lab route');
 assert.equal(store.get(absolute('./solar-engine-lab/index.html'))?.body,'cached:./solar-engine-lab/index.html','install precaches the white solar lab document');
-assert.equal(store.get(absolute('./solar-engine-lab/engine.js?v=20261219-5'))?.body,'cached:./solar-engine-lab/engine.js?v=20261219-5','install precaches the local solar lab engine');
+assert.equal(store.get(absolute('./solar-engine-lab/engine.js?v=20261219-6'))?.body,'cached:./solar-engine-lab/engine.js?v=20261219-6','install precaches the local solar lab engine');
 assert.equal(store.has(absolute('./poetry-dictation.js')),false,'install does not precache the inactive writing dictation controller');
 assert.equal(store.get(absolute('./tasbih-controller.js'))?.body,'cached:./tasbih-controller.js','install precaches the standalone tasbih controller for offline use');
 assert.equal(store.get(absolute('./protective-adhkar.js'))?.body,'cached:./protective-adhkar.js','install precaches protective adhkar data for offline use');
@@ -166,7 +166,7 @@ const solarLabEngine=makeFetchEvent({url:new URL('solar-engine-lab/engine.js',sc
 listeners.get('fetch')(solarLabEngine);
 assert.equal(
  await (await solarLabEngine.response).text(),
- 'cached:./solar-engine-lab/engine.js?v=20261219-5',
+ 'cached:./solar-engine-lab/engine.js?v=20261219-6',
  'the solar engine script is served from the local cache'
 );
 assert.equal(networkCalls,audioNetworkCalls,'offline solar engine script load does not contact the network');
