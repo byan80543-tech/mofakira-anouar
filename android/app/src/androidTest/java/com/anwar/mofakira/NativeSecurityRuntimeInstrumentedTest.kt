@@ -731,6 +731,36 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
     }
 
+    @Test
+    fun recoverySnapshotDoesNotRewriteLegacyDraft() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        try {
+            NativeWritingStore.save(
+                context,
+                "مسودة قديمة",
+                "يجب أن تبقى نسخة المصدر دون أي تعديل أثناء النسخ الاحتياطي."
+            )
+            val originalEnvelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
+            val recoverySnapshot = requireNotNull(
+                NativeWritingLibraryStore.createRecoverySnapshot(context)
+            )
+            assertEquals(
+                "Creating a recovery generation must never migrate or rewrite the Memo source.",
+                originalEnvelope,
+                preferences.getString(WRITING_NAMESPACE, null)
+            )
+            val works = JSONObject(recoverySnapshot).getJSONArray("works")
+            assertEquals(1, works.length())
+            assertEquals(
+                "يجب أن تبقى نسخة المصدر دون أي تعديل أثناء النسخ الاحتياطي.",
+                works.getJSONObject(0).getJSONObject("draft").getString("text")
+            )
+        } finally {
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
     companion object {
         private const val STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
