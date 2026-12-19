@@ -20,26 +20,11 @@
     '12', '13', '17', '18', '19', '21', '23'
   ]);
 
-  function takeWindowConfig() {
-    const prefix = 'ANOUAR_SOLAR_LAB:';
-    const raw = typeof root.name === 'string' ? root.name : '';
-    root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = raw.startsWith(prefix);
-    if (!raw.startsWith(prefix)) return null;
-    root.name = '';
-    try {
-      if (raw.length > 2048) throw new Error('oversized local configuration');
-      const parsed = JSON.parse(decodeURIComponent(raw.slice(prefix.length)));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('invalid local configuration');
-      }
-      return parsed;
-    } catch (_error) {
-      throw new Error('تعذّرت قراءة إعدادات المختبر المحلية؛ أوقف الحساب حمايةً من إعداد غير موثوق');
-    }
-  }
-
   function readConfig() {
-    const supplied = root.ANWAR_SOLAR_LAB_CONFIG || takeWindowConfig();
+    const hasInjectedConfig = Object.prototype.hasOwnProperty.call(root, 'ANWAR_SOLAR_LAB_CONFIG');
+    const supplied = hasInjectedConfig ? root.ANWAR_SOLAR_LAB_CONFIG : null;
+    if (hasInjectedConfig) delete root.ANWAR_SOLAR_LAB_CONFIG;
+    root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = !!supplied;
     if (!supplied) return { ...FALLBACK };
     if (typeof supplied !== 'object' || Array.isArray(supplied)) {
       throw new Error('صيغة إعدادات المختبر غير صالحة');
