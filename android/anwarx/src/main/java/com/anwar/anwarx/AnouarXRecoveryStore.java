@@ -14,7 +14,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
@@ -42,7 +41,6 @@ public final class AnouarXRecoveryStore {
     private static final String GENERATION_PATTERN = "generation-[0-9]{12}-[a-f0-9]{32}\\.axr";
 
     private final File directory;
-    private final SecureRandom random = new SecureRandom();
 
     public AnouarXRecoveryStore(Context context) {
         Context app = context.getApplicationContext();
@@ -90,13 +88,18 @@ public final class AnouarXRecoveryStore {
                 .put("workCount", source.getJSONArray("works").length())
                 .put("snapshot", snapshot);
 
-        byte[] iv = new byte[IV_BYTES];
+        byte[] iv = null;
         byte[] encrypted = null;
         byte[] encoded = null;
         try {
-            random.nextBytes(iv);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, getKey(true), new GCMParameterSpec(128, iv));
+            // Android Keystore enforces randomized encryption and must create
+            // the GCM IV itself. Persist that generated IV beside the ciphertext.
+            cipher.init(Cipher.ENCRYPT_MODE, getKey(true));
+            iv = cipher.getIV();
+            if (iv == null || iv.length != IV_BYTES) {
+                throw new IllegalStateException("Android Keystore returned an invalid recovery IV.");
+            }
             cipher.updateAAD(AAD.getBytes(StandardCharsets.UTF_8));
             encrypted = cipher.doFinal(envelope.toString().getBytes(StandardCharsets.UTF_8));
             encoded = ByteBuffer.allocate(MAGIC.length + IV_BYTES + encrypted.length)
@@ -123,7 +126,7 @@ public final class AnouarXRecoveryStore {
             return result;
         } finally {
             Arrays.fill(plain, (byte) 0);
-            Arrays.fill(iv, (byte) 0);
+            if (iv != null) Arrays.fill(iv, (byte) 0);
             if (encrypted != null) Arrays.fill(encrypted, (byte) 0);
             if (encoded != null) Arrays.fill(encoded, (byte) 0);
         }
