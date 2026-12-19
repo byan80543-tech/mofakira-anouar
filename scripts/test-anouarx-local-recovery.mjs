@@ -15,6 +15,9 @@ const libraryActivity = read("android/app/src/main/java/com/anwar/mofakira/Nativ
 
 assert.match(recoveryStore, /AndroidKeyStore/);
 assert.match(recoveryStore, /AES\/GCM\/NoPadding/);
+assert.match(recoveryStore, /cipher\.init\(Cipher\.ENCRYPT_MODE, getKey\(true\)\)/);
+assert.match(recoveryStore, /iv = cipher\.getIV\(\)/);
+assert.doesNotMatch(recoveryStore, /random\.nextBytes\(iv\)/);
 assert.match(recoveryStore, /setKeySize\(256\)/);
 assert.match(recoveryStore, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(recoveryStore, /writeSynced\(temporary, encoded\)/);
@@ -34,6 +37,8 @@ assert.doesNotMatch(recoveryProvider, /putString\("snapshot"/);
 
 assert.match(memoLibrary, /AnouarXRecoveryClient\.scheduleBackup\(context\)/);
 assert.match(memoLibrary, /fun createRecoverySnapshot\(/);
+assert.match(memoLibrary, /val entries = entriesFromSnapshot\(stored\)/);
+assert.doesNotMatch(memoLibrary.slice(memoLibrary.indexOf("internal fun createRecoverySnapshot"), memoLibrary.indexOf("internal fun restoreRecoverySnapshot")), /readEntries\(context\)/);
 assert.match(memoLibrary, /fun restoreRecoverySnapshot\(/);
 assert.match(memoLibrary, /privateVaultExcluded/);
 assert.match(memoLibrary, /val merged = LinkedHashMap\(existing\)/);
