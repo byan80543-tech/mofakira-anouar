@@ -67,7 +67,6 @@ private fun formatWritingCardDate(timestamp: Long): String =
 @Composable
 internal fun NativeHomeScreen(
     onOpenAudio: () -> Unit,
-    onOpenRadio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenReligiousGate: () -> Unit,
@@ -105,7 +104,6 @@ internal fun NativeHomeScreen(
             NativeMemoTopBar(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
-                onOpenRadio = onOpenRadio,
                 onOpenArchive = onOpenAnouarX,
                 onOpenProjectInfo = onOpenProjectInfo,
                 onOpenQuran = onOpenAudio,
@@ -369,8 +367,6 @@ private fun NativeMemoTopBar(
     onDismissServices: () -> Unit,
     onLockApp: () -> Unit
 ) {
-    var audioExpanded by rememberSaveable { mutableStateOf(false) }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -426,37 +422,11 @@ private fun NativeMemoTopBar(
                     label = "مكتبة AnouarX",
                     onClick = onOpenArchive
                 )
-                Box {
-                    HomeHeaderAction(
-                        glyph = HomeGlyph.RADIO,
-                        label = "تشغيل الإذاعة المباشرة",
-                        onClick = onOpenRadio
-                    )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .size(15.dp)
-                            .clip(CircleShape)
-                            .background(HomeNavy)
-                            .border(1.dp, HomeGold.copy(alpha = 0.7f), CircleShape)
-                            .semantics { contentDescription = "خيارات القرآن الكريم" }
-                            .clickable { audioExpanded = !audioExpanded },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("⌄", color = HomeGold, fontSize = 11.sp, lineHeight = 11.sp)
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        DropdownMenu(
-                            expanded = audioExpanded,
-                            onDismissRequest = { audioExpanded = false }
-                        ) {
-                            HomeServiceItem("القرآن الكريم") {
-                                audioExpanded = false
-                                onOpenQuran()
-                            }
-                        }
-                    }
-                }
+                HomeHeaderAction(
+                    glyph = HomeGlyph.RADIO,
+                    label = "القرآن الكريم والإذاعات",
+                    onClick = onOpenQuran
+                )
                 HomeHeaderAction(
                     glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
                     label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
