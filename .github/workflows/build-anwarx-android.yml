@@ -1,14 +1,16 @@
-name: Build Memo with embedded AnouarX Android APK
+name: Build standalone AnouarX Android APK
 
 on:
   pull_request:
     paths:
       - "android/anwarx/**"
+      - "android/anouarx-standalone/**"
       - "android/app/**"
       - "android/settings.gradle.kts"
       - "anwarx-export.js"
       - "vault-crypto.js"
       - "scripts/test-anwarx-android.mjs"
+      - "scripts/test-anouarx-local-recovery.mjs"
       - "scripts/test-android-native-separation.mjs"
       - ".github/workflows/build-anwarx-android.yml"
   push:
@@ -65,22 +67,27 @@ jobs:
 
       - name: Check portable format and native runtime source syntax
         run: |
+          node --check android/anouarx-standalone/src/main/assets/anwarx.js
           node --check anwarx-export.js
           node --check vault-crypto.js
           node --check scripts/build-native-prosody-bundle.mjs
           node --check scripts/test-anwarx-android.mjs
+          node --check scripts/test-anouarx-local-recovery.mjs
           node --check scripts/test-android-native-separation.mjs
 
       - name: Verify portable document compatibility and cryptography
         run: node scripts/test-anwarx-android.mjs
 
-      - name: Build Memo with the native AnouarX reader
-        run: gradle -p android :app:assembleDebug
+      - name: Validate the local AnouarX recovery bridge
+        run: node scripts/test-anouarx-local-recovery.mjs
 
-      - name: Upload integrated Memo APK
+      - name: Build standalone AnouarX
+        run: gradle -p android :anouarx-standalone:assembleDebug
+
+      - name: Upload standalone AnouarX APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mofakira-anouar-embedded-anouarx-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: anouarx-standalone-android-debug-apk
+          path: android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
           if-no-files-found: error
           retention-days: 14
