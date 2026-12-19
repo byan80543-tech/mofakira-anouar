@@ -2734,17 +2734,74 @@ async function handleBookFile(file){
 }
 
 function showOwnerPanel(which){
- const own=which==='owner',share=which==='share';
- if(!own&&!share)return false;
+ const own=which==='owner',support=which==='support',share=which==='share';
+ if(!own&&!support&&!share)return false;
  $('ownerPanel').hidden=!own;
+ $('supportPanel').hidden=!support;
  $('sharePanel').hidden=!share;
  $('ownerTab').classList.toggle('active',own);
+ $('supportTab').classList.toggle('active',support);
  $('shareTab').classList.toggle('active',share);
+ $('ownerTab').setAttribute('aria-selected',String(own));
+ $('supportTab').setAttribute('aria-selected',String(support));
+ $('shareTab').setAttribute('aria-selected',String(share));
  return true;
 }
-// Ownership and publication remain together; adhkar and tasbih have their own service pages.
+const OWNER_SUPPORT_TEMPLATES=Object.freeze({
+ ar:[
+  'مفكرة أنوار مشروع مستقل، صُمّم ليكون من بين الخيارات القوية في الخصوصية والتحصين، مع الاعتماد على العمل المحلي دون الحاجة إلى خادم خارجي لحفظ أعمالك. وتبقى أي مشاركة لخصوصيتك خارج الجهاز خاضعة لاختيارك أنت.',
+  '',
+  'يمكنك مساندة مفكرة أنوار ماديًا، ولو بالقليل؛ فما قد يبدو قليلًا عندك يعني لي الكثير ويساعدني على مواصلة التطوير.',
+  '',
+  'وإن لم تستطع، فلك كامل الحرية في استخدام المفكرة، ولن أحجب عنك أي أداة أو ميزة بسبب عدم مساهمتك، ولن أجعل حقوقك أو خصوصيتك رهينة الدفع.',
+  '',
+  'شكرًا لأنك اخترت مفكرة أنوار، وشكرًا أكبر لكل من يساند هذا الجهد ويمنحه فرصة للاستمرار.',
+  '',
+  'أنوار أومليلي',
+  'صاحب ومطوّر مفكرة أنوار',
+  '',
+  'للاستفسار أو التواصل أو تقديم الدعم:',
+  'واتساب واتصال: +212 705 094 082'
+ ].join('\n'),
+ en:[
+  'Mofakira Anouar is an independent project, designed to be a strong option for privacy and security, relying on local operation without requiring an external server to store your work. Any sharing of your private information beyond your device remains entirely under your control.',
+  '',
+  'You can support Mofakira Anouar financially, even with a small contribution. What may seem like a little to you means a great deal to me and helps me continue developing the project.',
+  '',
+  'If you are unable to contribute, you are completely free to use the notebook. I will never withhold any tool or feature because you have not contributed, and I will never make your rights or privacy conditional on payment.',
+  '',
+  'Thank you for choosing Mofakira Anouar, and special thanks to everyone who supports this effort and gives it a chance to continue.',
+  '',
+  'Anouar Oumlili',
+  'Founder and Developer of Mofakira Anouar',
+  '',
+  'For inquiries, contact, or support:',
+  'WhatsApp and Phone: +212 705 094 082'
+ ].join('\n')
+});
+async function copyOwnerSupportTemplate(language){
+ const value=OWNER_SUPPORT_TEMPLATES[language];
+ if(typeof value!=='string')return;
+ try{
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(value);
+  }else{
+   const field=document.createElement('textarea');
+   field.value=value;field.setAttribute('readonly','');
+   field.style.position='fixed';field.style.opacity='0';field.style.pointerEvents='none';
+   document.body.append(field);field.select();
+   const copied=!!(document.execCommand&&document.execCommand('copy'));
+   field.remove();
+   if(!copied)throw new Error('Clipboard copy unavailable');
+  }
+  toast(language==='ar'?'تم نسخ الرسالة العربية.':'The English message has been copied.');
+ }catch(error){
+  toast(language==='ar'?'تعذّر النسخ تلقائيًا؛ يمكنك تحديد النص ونسخه.':'Automatic copying failed; you can select and copy the text.');
+ }
+}
+// Ownership, support information and publication tools remain in one dialog.
 window.AnwarShowOwnerPanel=function(which){
- if(which!=='owner'&&which!=='share')return false;
+ if(which!=='owner'&&which!=='support'&&which!=='share')return false;
  return showOwnerPanel(which);
 };
 async function makeQR(){
@@ -3082,7 +3139,10 @@ document.addEventListener('click',e=>{
  else if(id==='ownerBtn')$('ownerDialog').showModal();
  else if(id==='closeOwner')$('ownerDialog').close();
  else if(id==='ownerTab')showOwnerPanel('owner');
+ else if(id==='supportTab')showOwnerPanel('support');
  else if(id==='shareTab')showOwnerPanel('share');
+ else if(id==='copyArabicSupport')copyOwnerSupportTemplate('ar');
+ else if(id==='copyEnglishSupport')copyOwnerSupportTemplate('en');
 });
 
 function makeAdhkarNotice(text,key,className){

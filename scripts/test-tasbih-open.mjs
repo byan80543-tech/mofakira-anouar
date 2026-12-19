@@ -28,7 +28,7 @@ function elementBlock(source,tag,needle){
 const ownerDialog=elementBlock(html,'dialog','<dialog id="ownerDialog">');
 const adhkarPage=elementBlock(html,'section','<section id="anwarAdhkarPage"');
 const tasbihPage=elementBlock(html,'section','<section id="anwarTasbihPage"');
-const ownerTabs=ownerDialog.slice(ownerDialog.indexOf('<div class="owner-tabs">'),ownerDialog.indexOf('<section id="ownerPanel"'));
+const ownerTabs=ownerDialog.slice(ownerDialog.indexOf('<div class="owner-tabs"'),ownerDialog.indexOf('<section id="ownerPanel"'));
 assert.ok(ownerTabs.includes('id="ownerTab"')&&ownerTabs.includes('id="shareTab"'),'ownership dialog keeps owner and publication tabs');
 assert.doesNotMatch(ownerTabs,/adhkarTab/,'the adhkar tab is removed from ownership');
 assert.doesNotMatch(ownerDialog,/id="adhkarPanel"|id="tasbihPanel"/,'adhkar and tasbih are no longer nested inside ownership dialog');
