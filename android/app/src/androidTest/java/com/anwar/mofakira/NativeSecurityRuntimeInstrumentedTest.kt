@@ -289,6 +289,48 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
+    fun legacyWritingEnvelopeMigratesToAuthBoundKeyWithoutDeletingOtherNamespaces() {
+        val legacyPreferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+        val unrelatedNamespace = "instrumentation-unrelated-" + UUID.randomUUID()
+        val oldDraft = NativeWritingStore.encodeDraftSnapshot(
+            NativeWritingDraft(
+                title = "مسودة قبل مفتاح المصادقة",
+                text = "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                updatedAt = System.currentTimeMillis(),
+                workType = "text"
+            )
+        )
+        try {
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, oldDraft)
+            AnwarEncryptedStore.write(context, unrelatedNamespace, "إعداد مستقل خارج مساحة الكتابة")
+
+            val migrated = NativeWritingStore.load(context)
+            assertEquals("مسودة قبل مفتاح المصادقة", migrated.title)
+            assertEquals(
+                "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                migrated.text
+            )
+            val migratedEnvelope = requireNotNull(
+                context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+                    .getString(WRITING_NAMESPACE, null)
+            )
+            assertFalse(migratedEnvelope.contains(migrated.title))
+            assertFalse(migratedEnvelope.contains(migrated.text))
+            assertNull(
+                "Only the migrated legacy writing namespace is removed after verified replacement.",
+                legacyPreferences.getString(WRITING_NAMESPACE, null)
+            )
+            assertEquals(
+                "Unrelated encrypted namespaces must not be removed during writer migration.",
+                "إعداد مستقل خارج مساحة الكتابة",
+                AnwarEncryptedStore.read(context, unrelatedNamespace)
+            )
+        } finally {
+            legacyPreferences.edit().remove(WRITING_NAMESPACE).remove(unrelatedNamespace).commit()
+        }
+    }
+
+    @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
         val sourceNamespace = "instrumentation-source-" + UUID.randomUUID()
@@ -442,7 +484,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(NativeWritingStore.parseSnapshot(originalSnapshot), restoredDraft)
 
             val outerPlaintext = requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { NativeWritingStore.parseSnapshot(it) }
             )
             assertFalse(outerPlaintext.contains(title))
             assertFalse(outerPlaintext.contains(body))
@@ -471,18 +513,29 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = NativePrivateVaultStore.create(context, password.toCharArray())
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
-            val stored = JSONObject(requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE)))
+            val stored = JSONObject(requireNotNull(
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) {
+                    NativeWritingStore.parseSnapshot(it)
+                }
+            ))
             val vault = stored.getJSONObject("privateVault")
             val ciphertext = Base64.decode(vault.getString("ciphertext"), Base64.NO_WRAP)
             ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
             vault.put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
             val tamperedSnapshot = stored.toString()
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot)
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot) {
+                NativeWritingStore.parseSnapshot(it)
+            }
 
             assertThrows(IllegalArgumentException::class.java) {
                 NativePrivateVaultStore.unlock(context, password.toCharArray())
             }
-            assertEquals(tamperedSnapshot, AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            assertEquals(
+                tamperedSnapshot,
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) {
+                    NativeWritingStore.parseSnapshot(it)
+                }
+            )
             assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
         } finally {
             session?.close()
