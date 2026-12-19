@@ -81,12 +81,22 @@ assert.match(releaseWorkflow, /Decode the private release keystore/);
 assert.match(releaseWorkflow, /KEYSTORE_BASE64/);
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the private signing key must be decoded and verified before building');
+assert.match(releaseWorkflow, /:app:assembleRelease :anouarx-standalone:assembleRelease/,
+  'the production release must build both Memo and standalone AnouarX');
+assert.match(releaseWorkflow, /Verify Memo and AnouarX use the exact same release certificate/,
+  'both production APKs must share the same release certificate');
+assert.match(releaseWorkflow, /anouarx-standalone-update\.json/,
+  'the standalone recovery app must have verified release metadata');
+assert.match(releaseWorkflow, /com\.anwar\.anouarx/,
+  'the standalone release metadata must identify the AnouarX package');
 assert.ok(
   releaseWorkflow.indexOf('Decode the private release keystore')
-    < releaseWorkflow.indexOf('Build the signed production APK')
-    && releaseWorkflow.indexOf('Build the signed production APK')
+    < releaseWorkflow.indexOf('Build the signed Memo and standalone AnouarX production APKs')
+    && releaseWorkflow.indexOf('Build the signed Memo and standalone AnouarX production APKs')
+      < releaseWorkflow.indexOf('Verify Memo and AnouarX use the exact same release certificate')
+    && releaseWorkflow.indexOf('Verify Memo and AnouarX use the exact same release certificate')
       < releaseWorkflow.indexOf('Publish the update release'),
-  'the release key must be verified before the signed APK is built and published'
+  'the shared release key must be decoded before building, and both certificates must be verified before publishing'
 );
 
 console.log('Android in-app update, package identity, SHA-256 verification, installer permission and signed release workflow checks passed.');
