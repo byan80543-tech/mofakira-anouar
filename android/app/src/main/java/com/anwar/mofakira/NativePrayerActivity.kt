@@ -28,7 +28,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import com.anwar.mofakira.alarm.PrayerAlarmScheduler
+import com.anwar.mofakira.alarm.AdhanEventMessenger
 import com.anwar.mofakira.alarm.PrayerCalendarRepository
 import com.anwar.mofakira.alarm.PrayerRefreshWorker
 import com.anwar.mofakira.playback.AdhanPlaybackService
@@ -84,7 +84,7 @@ class NativePrayerActivity : Activity() {
     private var nextPrayerTimestamp: Long? = null
 
     private val countries = listOf(
-        NativePrayerCountry("Morocco", "المغرب", "Meknes", "21", "Africa/Casablanca"),
+        NativePrayerCountry("Morocco", "المغرب", "", "21", "Africa/Casablanca"),
         NativePrayerCountry("Algeria", "الجزائر", "Algiers", "19", "Africa/Algiers"),
         NativePrayerCountry("Tunisia", "تونس", "Tunis", "18", "Africa/Tunis"),
         NativePrayerCountry("Libya", "ليبيا", "Tripoli", "auto", "Africa/Tripoli"),
@@ -140,7 +140,11 @@ class NativePrayerActivity : Activity() {
         setContentView(buildScreen())
         loadSettings()
         renderSchedule()
-        if (!hasCurrentDaySchedule()) refreshCalendar()
+        if (PrayerSettings.read(this).city.isBlank()) {
+            statusText.text = "اختر مدينتك يدويًا لحساب المواقيت. لا يطلب الأذان موقع GPS ولا يتتبّع تحركاتك."
+        } else if (!hasCurrentDaySchedule()) {
+            refreshCalendar()
+        }
     }
 
     override fun onResume() {
@@ -151,7 +155,7 @@ class NativePrayerActivity : Activity() {
             waitingForExactAlarmSettings = false
             if (hasExactAlarmAccess()) {
                 Toast.makeText(this, "تم تفعيل المنبهات والتذكيرات. يجري تحديث جدول الأذان.", Toast.LENGTH_LONG).show()
-                PrayerAlarmScheduler.scheduleNext(this)
+                AdhanEventMessenger.scheduleNext(this)
                 PrayerRefreshWorker.ensurePeriodic(this)
                 PrayerRefreshWorker.enqueueNow(this)
             } else {
@@ -159,7 +163,7 @@ class NativePrayerActivity : Activity() {
             }
         }
         if (PrayerSettings.read(this).enabled) {
-            PrayerAlarmScheduler.scheduleNext(this)
+            AdhanEventMessenger.scheduleNext(this)
             PrayerRefreshWorker.ensurePeriodic(this)
         }
     }
@@ -355,7 +359,7 @@ class NativePrayerActivity : Activity() {
             persistSettings()
             if (isChecked) requestRequiredAccess()
             else {
-                PrayerAlarmScheduler.cancel(this)
+                AdhanEventMessenger.cancel(this)
                 stopService(Intent(this, AdhanPlaybackService::class.java))
                 statusText.text = "تم إيقاف الأذان التلقائي. تبقى المواقيت ظاهرة."
             }
@@ -383,7 +387,7 @@ class NativePrayerActivity : Activity() {
         )
         if (config.enabled) PrayerRefreshWorker.ensurePeriodic(this)
         else {
-            PrayerAlarmScheduler.cancel(this)
+            AdhanEventMessenger.cancel(this)
             stopService(Intent(this, AdhanPlaybackService::class.java))
         }
         return config
@@ -527,7 +531,7 @@ class NativePrayerActivity : Activity() {
     private fun requestRequiredAccess() {
         if (hasNotificationAccess() && hasExactAlarmAccess()) {
             statusText.text = "الأذونات مفعّلة. سيُجدول الأذان التالي على مستوى النظام."
-            PrayerAlarmScheduler.scheduleNext(this)
+            AdhanEventMessenger.scheduleNext(this)
             return
         }
         AlertDialog.Builder(this)
@@ -553,7 +557,7 @@ class NativePrayerActivity : Activity() {
 
     private fun requestExactAlarmAccess() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || hasExactAlarmAccess()) {
-            PrayerAlarmScheduler.scheduleNext(this)
+            AdhanEventMessenger.scheduleNext(this)
             PrayerRefreshWorker.enqueueNow(this)
             statusText.text = "الأذونات متاحة. تم تحديث طلب جدولة الأذان."
             return
