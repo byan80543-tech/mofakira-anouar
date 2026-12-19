@@ -29,7 +29,7 @@ function nextDateText(value) {
   ].join('-');
 }
 
-function bootLab({ now, config }) {
+function bootLab({ now, config, windowName = '' }) {
   const fixedNow = Date.parse(now);
   const windowListeners = new Map();
   const documentListeners = new Map();
@@ -53,6 +53,7 @@ function bootLab({ now, config }) {
     PrayTime,
     AnwarLocalPrayerEngine: prayerEngine,
     ANWAR_SOLAR_LAB_CONFIG: config,
+    name: windowName,
     CustomEvent: TestCustomEvent,
     addEventListener: (type, listener) => add(windowListeners, type, listener),
     dispatchEvent: (event) => { dispatched.push(event); return true; },
@@ -95,6 +96,23 @@ const meknes = bootLab({
 });
 const snapshot = meknes.context.AnouarSolarLab.snapshot();
 assert.ok(snapshot, 'initial calculation succeeds');
+
+const handoffConfig = {
+  country: 'Morocco', city: 'Rabat', method: '21', school: '1'
+};
+const handoff = bootLab({
+  now: nearMidnight,
+  windowName: 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig))
+});
+assert.equal(handoff.context.AnouarSolarLab.snapshot().city, 'Rabat');
+assert.equal(handoff.context.name, '', 'the one-time window.name handoff is erased immediately after reading');
+const malformedHandoff = bootLab({
+  now: nearMidnight,
+  windowName: 'ANOUAR_SOLAR_LAB:%E0%A4%A'
+});
+assert.equal(malformedHandoff.context.AnouarSolarLab.snapshot(), null);
+assert.equal(malformedHandoff.context.name, '', 'malformed handoff data is also erased');
+assert.match(malformedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /تعذّرت قراءة إعدادات المختبر/);
 assert.equal(snapshot.timeZone, 'Africa/Casablanca');
 assert.equal(snapshot.city, 'Meknes');
 assert.equal(snapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Africa/Casablanca'));
