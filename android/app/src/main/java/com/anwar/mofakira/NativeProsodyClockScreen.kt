@@ -10,8 +10,6 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -115,7 +113,7 @@ internal class NativeProsodyClockUi(
 
     init {
         layoutDirection = View.LAYOUT_DIRECTION_RTL
-        setBackgroundColor(PAPER)
+        setBackgroundColor(SURFACE)
         if (landscape) buildLandscape() else buildPortrait()
         meterButton.setOnClickListener { showMeters() }
     }
@@ -513,7 +511,6 @@ internal class NativeProsodyClockUi(
     }
 
     companion object {
-        private const val PAPER = 0xFFF5F2E9.toInt()
         private const val SURFACE = 0xFFFFFEFA.toInt()
         private const val INK = 0xFF183B31.toInt()
         private const val MUTED = 0xFF718179.toInt()
