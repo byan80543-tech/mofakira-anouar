@@ -14,6 +14,25 @@ android {
         versionName = "1.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("ANWAR_RELEASE_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANWAR_RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("ANWAR_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("ANWAR_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            // Memo and the standalone recovery app must share the same trusted signer.
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
