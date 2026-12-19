@@ -45,7 +45,10 @@ object PrayerSettings {
         val zone = runCatching { ZoneId.of(rawZone).id }.getOrElse { "Africa/Casablanca" }
         return PrayerConfig(
             enabled = p.optBoolean(KEY_ENABLED, false),
-            // Meknes was a historical fallback, so an unconfirmed legacy value is not treated as a user choice.\n            city = safeText(p.optString(KEY_CITY, ""), "").let { saved ->\n                if (saved.equals("Meknes", ignoreCase = true) && !p.optBoolean(KEY_CITY_SELECTION_CONFIRMED, false)) "" else saved\n            },
+            // Meknes was a historical fallback, so an unconfirmed legacy value is not treated as a user choice.
+            city = safeText(p.optString(KEY_CITY, ""), "").let { saved ->
+                if (saved.equals("Meknes", ignoreCase = true) && !p.optBoolean(KEY_CITY_SELECTION_CONFIRMED, false)) "" else saved
+            },
             country = safeText(p.optString(KEY_COUNTRY, "Morocco"), "Morocco"),
             method = safeText(p.optString(KEY_METHOD, "21"), "21"),
             school = if (p.optString(KEY_SCHOOL, "0") == "1") "1" else "0",
