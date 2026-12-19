@@ -39,8 +39,8 @@ while IFS= read -r -d '' file; do
       continue
       ;;
     */*)
-      # Match only one-level runtime assets plus the explicitly approved deeper
-      # meter modules and offline adhan. Never publish fixtures, tests, backups,
+      # Match only one-level runtime assets plus explicitly approved deeper
+      # meter modules, the isolated solar lab and offline adhan. Never publish fixtures, tests, backups,
       # previews, arbitrary nested files, or documentation.
       case "$file" in
         assets/bloom-closed.svg|assets/bloom-open.svg|assets/royal-rose-closed.svg|\
