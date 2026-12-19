@@ -33,7 +33,13 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /station\.letter/u);
   assert.match(screen, /station\.symbol/u);
   assert.match(screen, /catalog\.window\(state\.currentIndex, state\.activeSlot, state\.autoJumpMeters\)/u);
-  assert.match(screen, /onSizeChanged\(w: Int, h: Int/u);
+  assert.match(screen, /setReading\(/u);
+  assert.match(screen, /stationReading\.text = "الحرف/u);
+  assert.match(screen, /panel\.addView\(stationReading/u);
+  assert.match(screen, /private const val SURFACE =/u);
+  assert.match(screen, /private const val PRIMARY_CONTAINER =/u);
+  assert.doesNotMatch(screen, /centerLetterPaint|centerSymbolPaint|canvas\.drawText\(tick\.letter, cx/u,
+    "the active letter and symbol are displayed outside the dial, not beneath its hand");
   assert.match(screen, /ACTION_CANCEL/u);
   assert.match(screen, /performHapticFeedback/u);
   assert.match(screen, /RippleDrawable/u);

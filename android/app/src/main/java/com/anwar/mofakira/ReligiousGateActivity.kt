@@ -3,7 +3,9 @@ package com.anwar.mofakira
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -11,8 +13,10 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
+import com.anwar.mofakira.playback.NativeMediaCatalog
 
 /**
  * Second gateway: the devotional and religious tools stay grouped here.
@@ -31,6 +35,7 @@ class ReligiousGateActivity : Activity() {
         val glyph: String,
         val title: String,
         val description: String,
+        val menuAction: ((View) -> Unit)? = null,
         val action: () -> Unit
     )
 
@@ -90,9 +95,15 @@ class ReligiousGateActivity : Activity() {
             PortalItem("📿", "السبحة", "السبحة والعدّ") {
                 startActivity(Intent(this, NativeTasbihActivity::class.java))
             },
-            PortalItem("🎧", "الدروس والمحاضرات", "تشغيل متتابع في الخلفية") {
-                startActivity(Intent(this, NativeLessonsQuickLaunchActivity::class.java))
-            },
+            PortalItem(
+                "🎧",
+                "الدروس والمحاضرات",
+                "تشغيل متتابع في الخلفية",
+                action = {
+                    startActivity(Intent(this, NativeLessonsQuickLaunchActivity::class.java))
+                },
+                menuAction = ::showLessonSeriesMenu
+            ),
             PortalItem("🕌", "مواقيت الصلاة والأذان", "المواقيت والتنبيهات") {
                 startActivity(Intent(this, NativePrayerActivity::class.java))
             },
@@ -132,6 +143,11 @@ class ReligiousGateActivity : Activity() {
             contentDescription = item.title
             setOnClickListener { item.action() }
         }
+        val iconRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val icon = TextView(this).apply {
             text = item.glyph
             textSize = 27f
@@ -139,7 +155,18 @@ class ReligiousGateActivity : Activity() {
             gravity = Gravity.CENTER
             background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 17)
         }
-        tile.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
+        iconRow.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
+        item.menuAction?.let { showMenu ->
+            iconRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            iconRow.addView(
+                lessonMenuButton(item.title, showMenu),
+                LinearLayout.LayoutParams(dp(36), dp(36))
+            )
+        }
+        tile.addView(iconRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(52)
+        ))
         tile.addView(text(item.title, 14f, navy, true, top = 8, bottom = 3).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
@@ -152,6 +179,62 @@ class ReligiousGateActivity : Activity() {
             })
         }
         return tile
+    }
+
+    private fun lessonMenuButton(
+        title: String,
+        onOpenMenu: (View) -> Unit
+    ): View = object : View(this) {
+        private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = navy
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        init {
+            contentDescription = "فتح قوائم $title"
+            background = ripple(
+                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.Surface),
+                12,
+                AnwarAndroidPalette.Outline
+            )
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                onOpenMenu(this)
+            }
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val dx = dp(5).toFloat()
+            val dy = dp(3).toFloat()
+            canvas.drawLine(cx - dx, cy - dy, cx, cy + dy, chevronPaint)
+            canvas.drawLine(cx, cy + dy, cx + dx, cy - dy, chevronPaint)
+        }
+    }
+
+    private fun showLessonSeriesMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        NativeMediaCatalog.lessonSeries.forEach { series ->
+            popup.menu.add(series.title + "  ·  " + series.count + " درسًا")
+                .setOnMenuItemClickListener {
+                    startActivity(
+                        Intent(this, NativeLessonsQuickLaunchActivity::class.java)
+                            .putExtra(
+                                NativeLessonsQuickLaunchActivity.EXTRA_LESSON_SERIES_ID,
+                                series.id
+                            )
+                    )
+                    true
+                }
+        }
+        popup.show()
     }
 
     private fun actionButton(

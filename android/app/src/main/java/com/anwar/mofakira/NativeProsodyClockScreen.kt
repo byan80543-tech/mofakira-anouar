@@ -10,8 +10,6 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -63,7 +61,8 @@ internal interface NativeProsodyClockActions {
 /**
  * Compact Android-native instrument.
  * The UI is made from platform Views. The dial is one custom Canvas view:
- * its hand, selected station and centre reading share one animation timeline.
+ * its hand and selected station animate together; the active letter and symbol
+ * are presented in a separate Material reading panel below or beside the dial.
  */
 internal class NativeProsodyClockUi(
     context: Context,
@@ -81,6 +80,7 @@ internal class NativeProsodyClockUi(
     private val cyclesLabel = makeText("الدورات ٠", 10f, MUTED, bold = true)
     private val footName = makeText("", 19f, INK, bold = true, serif = true)
     private val footPosition = makeText("", 10f, MUTED, bold = true)
+    private val stationReading = makeText("", 15f, INK, bold = true)
     private val explanation = makeText("", 10f, MUTED)
     private val tokenRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -114,7 +114,7 @@ internal class NativeProsodyClockUi(
 
     init {
         layoutDirection = View.LAYOUT_DIRECTION_RTL
-        setBackgroundColor(PAPER)
+        setBackgroundColor(SURFACE)
         if (landscape) buildLandscape() else buildPortrait()
         meterButton.setOnClickListener { showMeters() }
     }
@@ -139,6 +139,14 @@ internal class NativeProsodyClockUi(
             "الحرف " + arabicNumber(state.tick.letterIndex + 1) + " من " +
                 arabicNumber(state.tick.footLetterCount) + "   •   التفعيلة " +
                 arabicNumber(state.tick.footIndex + 1) + " من " + arabicNumber(state.meter.feet.size)
+        stationReading.text = "الحرف  " + state.tick.letter + "     الرمز  " + state.tick.symbol +
+            "     " + state.tick.state
+        stationReading.setTextColor(if (state.tick.symbol == "/") GOLD_DARK else GREEN)
+        stationReading.background = rounded(
+            if (state.tick.symbol == "/") GOLD_SOFT else 0xFFE1F0E6.toInt(),
+            if (state.tick.symbol == "/") GOLD else GREEN,
+            12f
+        )
         explanation.text = state.explanation
         renderFootTokens(state.foot, state.tick.letterIndex)
     }
@@ -312,6 +320,13 @@ internal class NativeProsodyClockUi(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         panel.addView(top)
+        stationReading.textSize = if (compact) 11f else 14f
+        stationReading.gravity = Gravity.CENTER
+        stationReading.setPadding(dp(10), dp(5), dp(10), dp(5))
+        panel.addView(stationReading, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(4) })
         explanation.maxLines = if (compact) 1 else 2
         explanation.ellipsize = TextUtils.TruncateAt.END
         panel.addView(explanation, LinearLayout.LayoutParams(
@@ -497,7 +512,6 @@ internal class NativeProsodyClockUi(
     }
 
     companion object {
-        private const val PAPER = 0xFFF5F2E9.toInt()
         private const val SURFACE = 0xFFFFFEFA.toInt()
         private const val INK = 0xFF183B31.toInt()
         private const val MUTED = 0xFF718179.toInt()
@@ -513,9 +527,9 @@ internal class NativeProsodyClockUi(
 }
 
 /**
- * One native dial owns the complete visual state. The moving hand and the
- * letter/symbol reading settle together; the centre is never driven by a
- * separate animation or a web-style flash.
+ * One native dial owns the moving hand and twelve station markers. The
+ * active letter/symbol remains in the adjacent reading panel so the hub stays
+ * clear and cannot overlap the hand.
  */
 internal class NativeProsodyDialView(
     context: Context,
@@ -547,28 +561,7 @@ internal class NativeProsodyDialView(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val centerLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("serif", Typeface.BOLD)
-        color = INK
-    }
-    private val centerSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val centerStatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        color = MUTED
-    }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val symbolFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val symbolRect = android.graphics.RectF()
-
-    private var rimShader: Shader? = null
-    private var faceShader: Shader? = null
-    private var centerShader: Shader? = null
     private var displayedTick: NativeClockTick? = null
     private var displayedStations: List<NativeClockTick> = emptyList()
     private var rotationDegrees = 0f
@@ -589,38 +582,6 @@ internal class NativeProsodyDialView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val side = minOf(w.toFloat(), h.toFloat())
-        if (side <= 0f) return
-        val cx = w / 2f
-        val cy = h / 2f
-        val radius = side * 0.465f
-        rimShader = RadialGradient(
-            cx - radius * 0.24f,
-            cy - radius * 0.30f,
-            radius * 1.52f,
-            intArrayOf(0xFFFFE8A9.toInt(), 0xFFD1A452.toInt(), 0xFF87602C.toInt(), 0xFFCF9F48.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
-        faceShader = RadialGradient(
-            cx - radius * 0.23f,
-            cy - radius * 0.28f,
-            radius * 1.42f,
-            intArrayOf(Color.WHITE, 0xFFFFFBF0.toInt(), 0xFFF0E5CB.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
-        centerShader = RadialGradient(
-            cx - radius * 0.10f,
-            cy - radius * 0.14f,
-            radius * 0.67f,
-            intArrayOf(Color.WHITE, 0xFFFFF9E9.toInt(), 0xFFF0E4C8.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
-    }
 
     fun setReading(
         tick: NativeClockTick,
@@ -680,40 +641,31 @@ internal class NativeProsodyDialView(
         val cy = height / 2f
         val radius = side * 0.465f
 
-        rimPaint.shader = rimShader
+        // A quiet Material surface replaces the metallic web-like clock face.
+        rimPaint.color = OUTLINE
         canvas.drawCircle(cx, cy, radius, rimPaint)
-        rimPaint.shader = null
-
-        facePaint.shader = faceShader
-        canvas.drawCircle(cx, cy, radius - dp(5f), facePaint)
-        facePaint.shader = null
-
-        ringPaint.color = 0xFFFFFCF1.toInt()
-        ringPaint.strokeWidth = dp(2f)
-        canvas.drawCircle(cx, cy, radius - dp(8f), ringPaint)
-        ringPaint.color = 0xFFA6B18B4F.toInt()
+        facePaint.color = SURFACE
+        canvas.drawCircle(cx, cy, radius - dp(4f), facePaint)
+        ringPaint.color = OUTLINE
         ringPaint.strokeWidth = dp(1f)
-        canvas.drawCircle(cx, cy, radius - dp(13f), ringPaint)
-        ringPaint.color = 0x668A9D8D
-        ringPaint.strokeWidth = dp(1f)
-        canvas.drawCircle(cx, cy, radius * 0.46f, ringPaint)
+        canvas.drawCircle(cx, cy, radius - dp(7f), ringPaint)
 
         for (index in 0 until 60) {
             val major = index % 5 == 0
             val angle = Math.toRadians(index * 6.0 - 90.0)
-            val outer = radius * 0.93f
+            val outer = radius * 0.94f
             val inner = outer - if (major) radius * 0.075f else radius * 0.03f
             val startX = cx + cos(angle).toFloat() * inner
             val startY = cy + sin(angle).toFloat() * inner
             val endX = cx + cos(angle).toFloat() * outer
             val endY = cy + sin(angle).toFloat() * outer
-            tickPaint.color = if (major) GREEN else 0xFFB99B66.toInt()
+            tickPaint.color = if (major) PRIMARY else MUTED
             tickPaint.strokeWidth = if (major) dp(2f) else dp(1f)
             canvas.drawLine(startX, startY, endX, endY, tickPaint)
         }
 
         val stationRadius = radius * 0.765f
-        val bubbleRadius = radius * 0.115f
+        val bubbleRadius = radius * 0.108f
         val activeSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
         stationLetterPaint.textSize = (radius * 0.108f).coerceAtLeast(dp(10f))
         stationSymbolPaint.textSize = (radius * 0.075f).coerceAtLeast(dp(8f))
@@ -722,9 +674,9 @@ internal class NativeProsodyDialView(
             val x = cx + cos(angle).toFloat() * stationRadius
             val y = cy + sin(angle).toFloat() * stationRadius
             val active = stationIndex == activeSlot
-            stationFillPaint.color = if (active) 0xFFFFF0CC.toInt() else 0xFFFFFEFA.toInt()
+            stationFillPaint.color = if (active) PRIMARY_CONTAINER else SURFACE_VARIANT
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
-            stationStrokePaint.color = if (active) 0xFFD4A54E.toInt() else 0xFFE2D9C7.toInt()
+            stationStrokePaint.color = if (active) PRIMARY else OUTLINE
             stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(1f)
             canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
 
@@ -740,79 +692,26 @@ internal class NativeProsodyDialView(
         }
 
         val handRadians = Math.toRadians(rotationDegrees.toDouble() - 90.0)
-        val handStartRadius = radius * 0.31f
-        val handEndRadius = radius * 0.68f
+        val handStartRadius = radius * 0.10f
+        val handEndRadius = radius * 0.67f
         val startX = cx + cos(handRadians).toFloat() * handStartRadius
         val startY = cy + sin(handRadians).toFloat() * handStartRadius
         val endX = cx + cos(handRadians).toFloat() * handEndRadius
         val endY = cy + sin(handRadians).toFloat() * handEndRadius
 
-        handPaint.color = 0xFF164B38.toInt()
-        handPaint.strokeWidth = dp(5f)
+        handPaint.color = PRIMARY_DARK
+        handPaint.strokeWidth = dp(4f)
         canvas.drawLine(startX, startY, endX, endY, handPaint)
-        handPaint.color = 0xFFD7AE61.toInt()
-        handPaint.strokeWidth = dp(1.7f)
+        handPaint.color = GOLD
+        handPaint.strokeWidth = dp(1.4f)
         canvas.drawLine(startX, startY, endX, endY, handPaint)
 
-        glowPaint.color = 0x55D4A54E
-        canvas.drawCircle(endX, endY, dp(8f), glowPaint)
-        glowPaint.color = GOLD
-        canvas.drawCircle(endX, endY, dp(3.3f), glowPaint)
-
-        // The centre plate covers the pointer's base and keeps the live letter legible.
-        facePaint.shader = centerShader
-        canvas.drawCircle(cx, cy, radius * 0.455f, facePaint)
-        facePaint.shader = null
-        ringPaint.color = 0xFFB88C45.toInt()
-        ringPaint.strokeWidth = dp(1.3f)
-        canvas.drawCircle(cx, cy, radius * 0.455f, ringPaint)
-
-        val tick = displayedTick
-        if (tick != null) {
-            val letterSize = (radius * 0.30f).coerceAtLeast(dp(21f))
-            centerLetterPaint.textSize = letterSize
-            var actualSize = letterSize
-            while (centerLetterPaint.measureText(tick.letter) > radius * 0.63f && actualSize > dp(17f)) {
-                actualSize *= 0.88f
-                centerLetterPaint.textSize = actualSize
-            }
-            centerLetterPaint.color = INK
-            val letterY = cy - radius * 0.055f -
-                (centerLetterPaint.fontMetrics.ascent + centerLetterPaint.fontMetrics.descent) / 2f
-            canvas.drawText(tick.letter, cx, letterY, centerLetterPaint)
-
-            val symbolColor = if (tick.symbol == "/") GOLD_DARK else GREEN
-            val symbolWidth = radius * 0.39f
-            val symbolHeight = radius * 0.19f
-            symbolRect.set(
-                cx - symbolWidth / 2f,
-                cy + radius * 0.105f,
-                cx + symbolWidth / 2f,
-                cy + radius * 0.105f + symbolHeight
-            )
-            symbolFillPaint.color = if (tick.symbol == "/") 0xFFFFEEC4.toInt() else 0xFFE1F0E6.toInt()
-            canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFillPaint)
-            centerSymbolPaint.color = symbolColor
-            centerSymbolPaint.textSize = (radius * 0.15f).coerceAtLeast(dp(13f))
-            val symbolY = symbolRect.centerY() -
-                (centerSymbolPaint.fontMetrics.ascent + centerSymbolPaint.fontMetrics.descent) / 2f
-            canvas.drawText(tick.symbol, cx, symbolY, centerSymbolPaint)
-
-            centerStatePaint.textSize = (radius * 0.073f).coerceAtLeast(dp(8f))
-            canvas.drawText(tick.state, cx, cy + radius * 0.365f, centerStatePaint)
-        } else {
-            centerLetterPaint.textSize = radius * 0.25f
-            canvas.drawText("أنوار", cx, cy, centerLetterPaint)
-        }
-
-        hubPaint.shader = RadialGradient(
-            cx - dp(1f), cy - dp(1f), dp(6f),
-            intArrayOf(0xFFFFF2C9.toInt(), GOLD, 0xFF76501F.toInt()),
-            null,
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(cx, cy, dp(5f), hubPaint)
-        hubPaint.shader = null
+        // The centre remains clear; live letter and symbol are shown below the dial.
+        ringPaint.color = OUTLINE
+        ringPaint.strokeWidth = dp(1f)
+        canvas.drawCircle(cx, cy, dp(9f), ringPaint)
+        hubPaint.color = PRIMARY
+        canvas.drawCircle(cx, cy, dp(4.5f), hubPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -937,6 +836,12 @@ internal class NativeProsodyDialView(
         private const val INK = 0xFF183B31.toInt()
         private const val MUTED = 0xFF718179.toInt()
         private const val GREEN = 0xFF267154.toInt()
+        private const val PRIMARY = 0xFF246A50.toInt()
+        private const val PRIMARY_DARK = 0xFF164B38.toInt()
+        private const val SURFACE = 0xFFFFFEFA.toInt()
+        private const val SURFACE_VARIANT = 0xFFF1F4F1.toInt()
+        private const val PRIMARY_CONTAINER = 0xFFE1F0E6.toInt()
+        private const val OUTLINE = 0xFFE5DDCB.toInt()
         private const val GOLD = 0xFFD4A54E.toInt()
         private const val GOLD_DARK = 0xFF986D25.toInt()
     }

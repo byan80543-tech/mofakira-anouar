@@ -32,7 +32,6 @@ assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:name="\.NativeAudioActivity"[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
-assert.match(main, /NativeRadioQuickLaunchActivity::class\.java/);
 assert.match(radioLauncher, /class NativeRadioQuickLaunchActivity : Activity\(\)/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
@@ -40,7 +39,7 @@ assert.match(radioLauncher, /player\.prepare\(\)/);
 assert.match(radioLauncher, /player\.play\(\)/);
 assert.match(radioLauncher, /finish\(\)/);
 assert.doesNotMatch(radioLauncher, /setContentView|NativeAudioActivity::class\.java/,
-  'the home radio button starts the shared native audio service without opening a radio screen');
+  'the retained native radio quick-launch path starts Media3 directly without a radio screen');
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the retired audio WebView activity is no longer registered');
 assert.equal(
@@ -51,12 +50,9 @@ assert.equal(
 
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
-assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/,
-  "the radio icon launches the existing one-tap background radio action");
-assert.match(nativeHome, /contentDescription = "خيارات القرآن الكريم"/);
+assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
 assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
-assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
@@ -73,6 +69,13 @@ assert.match(activity, /private fun showSurahPickerDialog\(/);
 assert.match(activity, /private fun applyReciterFilter\(/);
 assert.match(activity, /private fun renderRadio\(/);
 assert.match(activity, /private fun renderLessons\(/);
+assert.match(activity, /lessonList\.adapter = object : ArrayAdapter<String>/,
+  "lesson lists use native Android row layouts rather than the tulip artwork");
+assert.match(activity, /android\.R\.drawable\.ic_media_play/,
+  "each lesson row uses the Android system play glyph");
+assert.doesNotMatch(activity, /style = TulipRowStyle\.LESSON/);
+assert.doesNotMatch(nativeHome, /audioExpanded|خيارات القرآن الكريم|HomeServiceItem\("القرآن الكريم"\)/,
+  "the single radio icon has no secondary arrow or popup menu");
 assert.match(activity, /private fun renderIbtihalat\(/);
 assert.match(activity, /private fun playQuran\(/);
 assert.match(activity, /private fun playStation\(/);
@@ -132,8 +135,8 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
 assert.match(nativeHome, /HomeGlyph\.RADIO/);
-assert.match(nativeHome, /تشغيل الإذاعة المباشرة/);
-assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+assert.match(nativeHome, /القرآن الكريم والإذاعات/);
+assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
 assert.match(catalog, /quickRadioStation\(\)[\s\S]*?https:\/\/asmaki\.ma:8000\/radio\.mp3/);
@@ -141,7 +144,7 @@ assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
 assert.match(radioLauncher, /player\.prepare\(\)/);
 assert.match(radioLauncher, /player\.play\(\)/);
 assert.match(radioLauncher, /finish\(\)/,
-  "the main radio shortcut starts native playback directly without opening a separate screen");
+  "the standalone native quick-launch path exits after handing playback to the shared MediaSession");
 
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /NativeAudioActivity::class\.java/);

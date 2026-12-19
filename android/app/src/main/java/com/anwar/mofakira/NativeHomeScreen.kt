@@ -67,7 +67,6 @@ private fun formatWritingCardDate(timestamp: Long): String =
 @Composable
 internal fun NativeHomeScreen(
     onOpenAudio: () -> Unit,
-    onOpenRadio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenReligiousGate: () -> Unit,
@@ -105,10 +104,9 @@ internal fun NativeHomeScreen(
             NativeMemoTopBar(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
-                onOpenRadio = onOpenRadio,
+                onOpenAudio = onOpenAudio,
                 onOpenArchive = onOpenAnouarX,
                 onOpenProjectInfo = onOpenProjectInfo,
-                onOpenQuran = onOpenAudio,
                 onOpenUpdates = onOpenUpdates,
                 showUpdateOption = showUpdateOption,
                 onOpenReligiousGate = onOpenReligiousGate,
@@ -356,10 +354,9 @@ internal fun NativeHomeScreen(
 private fun NativeMemoTopBar(
     darkMode: Boolean,
     onToggleDarkMode: () -> Unit,
-    onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenProjectInfo: () -> Unit,
-    onOpenQuran: () -> Unit,
+    onOpenAudio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenReligiousGate: () -> Unit,
@@ -369,8 +366,6 @@ private fun NativeMemoTopBar(
     onDismissServices: () -> Unit,
     onLockApp: () -> Unit
 ) {
-    var audioExpanded by rememberSaveable { mutableStateOf(false) }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -426,37 +421,11 @@ private fun NativeMemoTopBar(
                     label = "مكتبة AnouarX",
                     onClick = onOpenArchive
                 )
-                Box {
-                    HomeHeaderAction(
-                        glyph = HomeGlyph.RADIO,
-                        label = "تشغيل الإذاعة المباشرة",
-                        onClick = onOpenRadio
-                    )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .size(15.dp)
-                            .clip(CircleShape)
-                            .background(HomeNavy)
-                            .border(1.dp, HomeGold.copy(alpha = 0.7f), CircleShape)
-                            .semantics { contentDescription = "خيارات القرآن الكريم" }
-                            .clickable { audioExpanded = !audioExpanded },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("⌄", color = HomeGold, fontSize = 11.sp, lineHeight = 11.sp)
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        DropdownMenu(
-                            expanded = audioExpanded,
-                            onDismissRequest = { audioExpanded = false }
-                        ) {
-                            HomeServiceItem("القرآن الكريم") {
-                                audioExpanded = false
-                                onOpenQuran()
-                            }
-                        }
-                    }
-                }
+                HomeHeaderAction(
+                    glyph = HomeGlyph.RADIO,
+                    label = "القرآن الكريم والإذاعات",
+                    onClick = onOpenAudio
+                )
                 HomeHeaderAction(
                     glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
                     label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
@@ -633,17 +602,24 @@ private fun HomeGlyphIcon(
                     drawDot(10.5f, 18f, 2f, true)
                 }
                 HomeGlyph.TASBIH -> {
-                    outline {
-                        moveTo(12f, 2.5f)
-                        cubicTo(5.8f, 2.5f, 3.2f, 7.1f, 4.1f, 12f)
-                        cubicTo(5.2f, 17.1f, 8.8f, 20.7f, 12f, 21.5f)
-                        cubicTo(15.2f, 20.7f, 18.8f, 17.1f, 19.9f, 12f)
-                        cubicTo(20.8f, 7.1f, 18.2f, 2.5f, 12f, 2.5f)
+                    // A recognizable native prayer-bead strand: individual
+                    // beads, a larger separator bead and a short tassel.
+                    val beads = listOf(
+                        point(7.0f, 4.7f), point(10.0f, 3.2f), point(13.4f, 3.2f),
+                        point(16.8f, 4.7f), point(19.0f, 7.7f), point(20.0f, 11.2f),
+                        point(19.0f, 14.6f), point(16.8f, 17.3f), point(13.7f, 18.5f),
+                        point(10.3f, 18.5f), point(7.2f, 17.3f), point(5.0f, 14.5f),
+                        point(4.0f, 11.2f), point(5.0f, 7.7f)
+                    )
+                    beads.forEachIndexed { index, bead ->
+                        drawCircle(tint.copy(alpha = if (index % 2 == 0) 0.95f else 0.72f),
+                            1.08f, bead, style = androidx.compose.ui.graphics.drawscope.Fill)
+                        drawCircle(tint, 1.08f, bead, style = Stroke(width = 0.7f))
                     }
-                    drawDot(12f, 2.5f, 1.5f, true)
-                    drawDot(4.1f, 12f, 1.5f, true)
-                    drawDot(12f, 21.5f, 1.5f, true)
-                    drawDot(19.9f, 12f, 1.5f, true)
+                    drawDot(12f, 19.2f, 1.65f, true)
+                    drawSegment(12f, 20.5f, 12f, 22.1f)
+                    drawSegment(11.1f, 20.6f, 10.1f, 21.8f)
+                    drawSegment(12.9f, 20.6f, 13.9f, 21.8f)
                 }
                 HomeGlyph.PROJECT_INFO -> {
                     // Open book topped by the Moroccan five-point star.
