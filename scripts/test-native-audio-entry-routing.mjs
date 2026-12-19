@@ -30,7 +30,7 @@ assert.ok(!gate.includes("NativeAudioActivity"),
   "the isolated Tasbih wall no longer contains duplicate Quran, radio or lesson routes");
 assert.ok(home.includes('HomeServiceItem("القرآن الكريم")'),
   "Quran is reached from the consolidated radio icon on the home screen");
-assert.ok(home.includes('HomeHeaderAction(\n                    glyph = HomeGlyph.RADIO,\n                    label = "تشغيل الإذاعة المباشرة",\n                    onClick = onOpenRadio\n                )'));
+assert.match(home, /HomeHeaderAction\(\s*glyph = HomeGlyph\.RADIO,\s*label = "تشغيل الإذاعة المباشرة",\s*onClick = onOpenRadio\s*\)/);
 assert.ok(main.includes("onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) }"));
 assert.ok(main.includes("onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) }"));
 assert.ok(lessonsQuickLaunch.includes("player.setMediaItems(items, 0, 0L)"),
