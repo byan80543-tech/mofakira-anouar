@@ -195,6 +195,8 @@ jobs:
           # Give the disposable emulator a test-only PIN and unlock it before
           # instrumentation drives Android's real DEVICE_CREDENTIAL prompt.
           adb shell locksettings set-pin 2468
+          adb shell input keyevent 26
+          sleep 1
           adb shell input keyevent 82
           sleep 1
           adb shell input text 2468
