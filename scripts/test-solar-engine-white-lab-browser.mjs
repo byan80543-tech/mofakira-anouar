@@ -149,7 +149,10 @@ try {
     background: getComputedStyle(document.body).backgroundColor,
     timerCalls: [...window.__solarTimerCalls]
   }));
+  await handoffFrame.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  const cityAfterResume = await handoffFrame.evaluate(() => window.AnouarSolarLab.snapshot()?.city);
   const frameName = await handoffPage.locator('iframe').getAttribute('name');
+  assert.equal(cityAfterResume, 'Rabat', 'lifecycle refresh keeps the selected city after the parent handoff');
   assert.equal(handoff.handoffReceived, true, 'the solar engine reads the parent-injected in-memory handoff');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.configRemaining, false, 'the child deletes its one-use settings property after reading');
