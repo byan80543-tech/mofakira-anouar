@@ -274,7 +274,7 @@ internal object NativeWritingEncryptedStore {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             builder.setUserAuthenticationParameters(
                 AUTH_VALIDITY_SECONDS,
-                KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+                KeyProperties.AUTH_DEVICE_CREDENTIAL
             )
         } else {
             @Suppress("DEPRECATION")
