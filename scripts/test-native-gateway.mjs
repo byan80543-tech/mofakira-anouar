@@ -56,7 +56,8 @@ assert.ok(!home.includes('HomeServiceItem("مواقيت الصلاة والأذ�
 assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
 assert.ok(home.includes('HomeGlyph.TASBIH'));
 assert.ok(home.includes('HomeServiceItem("القرآن الكريم")'));
-assert.ok(home.includes('HomeServiceItem("تشغيل الإذاعة المباشرة")'));
+assert.match(home, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
+assert.ok(home.includes('contentDescription = "خيارات القرآن الكريم"'));
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
