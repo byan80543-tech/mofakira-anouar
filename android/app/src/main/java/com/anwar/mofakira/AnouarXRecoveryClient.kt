@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import java.util.UUID
 import android.os.Bundle
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
@@ -16,10 +17,9 @@ import java.util.concurrent.TimeUnit
 internal object AnouarXRecoveryClient {
     const val AUTHORITY = "com.anwar.anouarx.recovery"
     const val CONTENT_URI = "content://$AUTHORITY"
-    const val METHOD_BACKUP = "backup"
+    const val METHOD_BACKUP_RESULT = "backupResult"
     const val METHOD_LIST = "list"
     const val METHOD_READ = "read"
-    const val EXTRA_SNAPSHOT = "snapshot"
     const val EXTRA_ID = "id"
     const val KEY_LAST_GENERATION = "lastGeneration"
     const val KEY_LAST_BACKUP_AT = "lastBackupAt"
@@ -67,14 +67,21 @@ internal class AnouarXRecoveryBackupWorker(
                 return Result.success()
             }
 
-            val extras = Bundle().apply {
-                putString(AnouarXRecoveryClient.EXTRA_SNAPSHOT, snapshot)
+            val requestId = UUID.randomUUID().toString()
+            val streamUri = Uri.parse("${AnouarXRecoveryClient.CONTENT_URI}/backup/$requestId")
+            val payload = snapshot.toByteArray(Charsets.UTF_8)
+            try {
+                val output = applicationContext.contentResolver.openOutputStream(streamUri, "w")
+                    ?: return Result.retry()
+                output.use { it.write(payload); it.flush() }
+            } finally {
+                payload.fill(0)
             }
             val response = applicationContext.contentResolver.call(
                 Uri.parse(AnouarXRecoveryClient.CONTENT_URI),
-                AnouarXRecoveryClient.METHOD_BACKUP,
-                null,
-                extras
+                AnouarXRecoveryClient.METHOD_BACKUP_RESULT,
+                requestId,
+                null
             ) ?: return Result.retry()
 
             val metadata = JSONObject(
