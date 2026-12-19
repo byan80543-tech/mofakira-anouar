@@ -578,8 +578,11 @@ class NativeAnouarXActivity : Activity() {
             return
         }
         val parsed = runCatching { validateWrapper(JSONObject(String(bytes, StandardCharsets.UTF_8))) }
+        // The validated wrapper is now held in memory as structured data; the
+        // original serialized file buffer is no longer needed, including when
+        // the password dialog is later hidden by the lifecycle privacy lock.
+        bytes.fill(0)
         if (parsed.isFailure) {
-            bytes.fill(0)
             status.text = parsed.exceptionOrNull()?.message ?: "صيغة ملف AnouarX غير مدعومة."
             return
         }
