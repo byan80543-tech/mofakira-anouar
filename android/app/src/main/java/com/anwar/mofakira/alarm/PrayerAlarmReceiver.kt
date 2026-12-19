@@ -19,7 +19,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val config = PrayerSettings.read(context)
 
         Log.i(TAG, "Alarm received: $eventId")
-        // Queue the following prayer before starting playback.\n        AdhanEventMessenger.scheduleNext(context)\n        if (!AdhanEventMessenger.isCurrentEvent(context, eventId, prayerKey, timestamp)) {\n            Log.w(TAG, "Stale or superseded prayer event ignored: $eventId")\n            return\n        }
+        // Queue the following prayer before starting playback.
+        AdhanEventMessenger.scheduleNext(context)
+        if (!AdhanEventMessenger.isCurrentEvent(context, eventId, prayerKey, timestamp)) {
+            Log.w(TAG, "Stale or superseded prayer event ignored: $eventId")
+            return
+        }
 
         if (!config.enabled || !VoiceCatalog.supports(config.voiceKey)) {
             Log.w(TAG, "Playback skipped: adhan disabled or voice unsupported")
