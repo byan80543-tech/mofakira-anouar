@@ -47,8 +47,13 @@
     if (!timeZone) throw new Error('Unsupported local city');
     const now = new Date();
     const today = dateInZone(now, timeZone);
-    const tomorrowDate = new Date(now.getTime() + 36 * 60 * 60 * 1000);
-    const tomorrow = dateInZone(tomorrowDate, timeZone);
+    const [day, month, year] = today.split('-').map(Number);
+    const nextUtcDay = new Date(Date.UTC(year, month - 1, day + 1));
+    const tomorrow = [
+      String(nextUtcDay.getUTCDate()).padStart(2, '0'),
+      String(nextUtcDay.getUTCMonth() + 1).padStart(2, '0'),
+      String(nextUtcDay.getUTCFullYear())
+    ].join('-');
     return Object.freeze({
       timeZone,
       city: config.city,
@@ -77,11 +82,11 @@
   refresh('initial');
   root.addEventListener('pageshow', () => refresh('pageshow'));
   root.addEventListener('focus', () => refresh('focus'));
-  root.addEventListener('visibilitychange', () => {
-    if (root.document && root.document.visibilityState === 'visible') {
-      refresh('visible');
-    }
-  });
+  if (root.document && typeof root.document.addEventListener === 'function') {
+    root.document.addEventListener('visibilitychange', () => {
+      if (root.document.visibilityState === 'visible') refresh('visible');
+    });
+  }
 
   // A read-only diagnostic surface for automated tests; no UI is rendered.
   root.AnouarSolarLab = Object.freeze({
