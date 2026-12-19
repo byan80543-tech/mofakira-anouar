@@ -55,7 +55,7 @@ function bootLab({ now, config }) {
     Intl,
     PrayTime,
     AnwarLocalPrayerEngine: prayerEngine,
-    ANWAR_SOLAR_LAB_CONFIG: config,
+    frameElement: config === undefined ? null : {},
     CustomEvent: TestCustomEvent,
     addEventListener: (type, listener) => add(windowListeners, type, listener),
     dispatchEvent: (event) => { dispatched.push(event); return true; },
@@ -69,6 +69,7 @@ function bootLab({ now, config }) {
   };
   vm.createContext(context);
   vm.runInContext(source, context, { filename: 'solar-engine-lab/engine.js' });
+  if (config !== undefined) context.AnouarSolarLab.refresh(config);
   return {
     context, windowListeners, documentListeners, dispatched, forbiddenCalls,
     fireWindow(type) { for (const fn of windowListeners.get(type) || []) fn(); },
@@ -111,7 +112,7 @@ assert.equal(handoff.context.AnouarSolarLab.snapshot().city, 'Rabat');
 assert.equal(
   Object.prototype.hasOwnProperty.call(handoff.context, 'ANWAR_SOLAR_LAB_CONFIG'),
   false,
-  'the one-use in-memory settings property is deleted immediately after reading'
+  'settings are passed as a call argument and are not retained on the child window'
 );
 const standardRabat = bootLab({
   now: nearMidnight,
@@ -232,16 +233,14 @@ assert.equal(meknes.dispatched.length, 5, 'explicit diagnostic refresh works');
 assert.deepEqual(meknes.forbiddenCalls, { timer: 0, network: 0 }, 'no timers or network calls occur');
 
 // A failed recalculation must not leave yesterday's/previous city's snapshot available.
-meknes.context.ANWAR_SOLAR_LAB_CONFIG = {
+assert.equal(meknes.context.AnouarSolarLab.refresh({
   country: 'Morocco', city: 'مدينة غير مدرجة', method: '21', school: '0'
-};
-assert.equal(meknes.context.AnouarSolarLab.refresh(), null);
+}), null);
 assert.equal(meknes.context.AnouarSolarLab.snapshot(), null);
 assert.match(meknes.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
-meknes.context.ANWAR_SOLAR_LAB_CONFIG = {
+assert.ok(meknes.context.AnouarSolarLab.refresh({
   country: 'Morocco', city: 'Meknes', method: '21', school: '0'
-};
-assert.ok(meknes.context.AnouarSolarLab.refresh());
+}));
 assert.equal(meknes.context.__ANOUAR_SOLAR_LAB_ERROR__, undefined, 'successful recovery clears stale errors');
 
 const listenerCount = [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0);
@@ -295,8 +294,8 @@ assert.match(launcher[1], /city:settings\.city/);
 assert.match(launcher[1], /method:settings\.method/);
 assert.match(launcher[1], /school:settings\.school/);
 assert.match(launcher[1], /frame\.setAttribute\('sandbox','allow-scripts allow-same-origin'\)/);
-assert.match(launcher[1], /lab\.ANWAR_SOLAR_LAB_CONFIG=config/);
-assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(\)/);
+assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(config\)/);
+assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(config\)/);
 assert.match(launcher[1], /frame\.src='\.\/solar-engine-lab\/'/);
 assert.match(launcher[1], /document\.body\.replaceChildren\(frame\)/);
 assert.match(source, /const embedded = !!root\.frameElement/);
