@@ -29,10 +29,16 @@ internal object AnouarXRecoveryClient {
     private const val UNIQUE_WORK = "anouarx-local-writing-recovery"
 
     fun scheduleBackup(context: Context) {
+        val appContext = context.applicationContext
+        if (!providerAvailable(appContext)) {
+            appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_BACKUP_STATE, "anouarx-not-installed").apply()
+            return
+        }
         val request = OneTimeWorkRequestBuilder<AnouarXRecoveryBackupWorker>()
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
             UNIQUE_WORK,
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             request
