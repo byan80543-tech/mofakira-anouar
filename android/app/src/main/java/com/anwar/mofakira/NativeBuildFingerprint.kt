@@ -70,7 +70,7 @@ internal object NativeBuildFingerprintReader {
         } else {
             context.packageManager.getPackageInfo(
                 context.packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES
+                PackageManager.GET_SIGNATURES
             )
         }
 

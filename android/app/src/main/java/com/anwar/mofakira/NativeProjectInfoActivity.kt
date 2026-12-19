@@ -377,7 +377,7 @@ private fun ProjectInfoCard(
 }
 
 @Composable
-private fun ProjectInfoAction(
+internal fun ProjectInfoAction(
     label: String,
     onClick: () -> Unit,
     emphasized: Boolean = false
