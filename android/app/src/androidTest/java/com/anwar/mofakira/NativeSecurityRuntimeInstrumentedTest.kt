@@ -6,6 +6,7 @@ import android.security.keystore.KeyInfo
 import android.util.Base64
 import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
