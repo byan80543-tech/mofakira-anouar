@@ -200,11 +200,12 @@ dialog textarea{width:100%;height:140px;background:var(--bg);color:var(--tx);bor
 .owner-tabs button.active{background:var(--ac);color:white;border-color:var(--ac)}
 .owner-tabs button{min-width:0;line-height:1.45}
 .owner-support-panel{display:grid;gap:12px}
+.owner-support-panel[hidden]{display:none!important}
 .owner-support-template,.owner-support-proof{min-width:0;border:1px solid var(--bd);border-radius:11px;padding:12px;background:var(--sf)}
 .owner-support-template-en{direction:ltr;text-align:left}
 .owner-support-template-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .owner-support-template-head h3,.owner-support-proof h3{margin:0;color:var(--ac);font-size:15px}
-.owner-support-copy-button{flex:none;min-height:36px;padding:6px 11px;border:1px solid var(--ac);border-radius:8px;background:var(--ac2);color:var(--tx);font:700 12px inherit}
+.owner-support-copy-button{flex:none;min-height:36px;padding:6px 11px;border:1px solid var(--ac);border-radius:8px;background:var(--ac2);color:var(--tx);font:inherit;font-weight:700;font-size:12px}
 .owner-support-letter{line-height:1.9;overflow-wrap:anywhere}
 .owner-support-letter p{margin:0 0 10px}
 .owner-support-signature{padding-top:4px}
