@@ -121,7 +121,7 @@
     }
   }
 
-  const embedded = root.parent !== root;
+  const embedded = !!root.frameElement;
   if (!embedded) refresh('initial');
   root.addEventListener('pageshow', () => refresh('pageshow'));
   root.addEventListener('focus', () => refresh('focus'));
