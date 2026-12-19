@@ -5,6 +5,7 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import java.util.Arrays
@@ -341,7 +342,9 @@ internal object NativePrivateVaultStore {
         require(iterations == LEGACY_KDF_ITERATIONS || iterations == KDF_ITERATIONS) {
             "عدد دورات اشتقاق مفتاح الخزنة غير مدعوم."
         }
-        val passwordBytes = String(passphrase).toByteArray(StandardCharsets.UTF_8)
+        val encodedPassword = StandardCharsets.UTF_8.encode(CharBuffer.wrap(passphrase))
+        val passwordBytes = ByteArray(encodedPassword.remaining()).also(encodedPassword::get)
+        if (encodedPassword.hasArray()) Arrays.fill(encodedPassword.array(), 0)
         var u = ByteArray(0)
         var output = ByteArray(0)
         try {
