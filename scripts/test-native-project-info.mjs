@@ -6,13 +6,14 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [main, home, manifest, activity, content, fingerprint, icon, gradleConfig] = await Promise.all([
+const [main, home, manifest, activity, content, fingerprint, fingerprintRuntimeTest, icon, gradleConfig] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeProjectInfoActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeProjectInfoContent.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeBuildFingerprint.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeBuildFingerprintInstrumentedTest.kt"),
   read("android/app/src/main/res/drawable/ic_project_info.xml"),
   read("android/app/build.gradle.kts")
 ]);
@@ -62,6 +63,9 @@ has(fingerprint, "applicationInfo.sourceDir");
 has(fingerprint, "apkContentsSigners");
 has(fingerprint, "BuildConfig.ANWAR_SOURCE_REVISION");
 has(fingerprint, "BuildConfig.ANWAR_BUILD_RUN_ID");
+has(fingerprintRuntimeTest, "installedApkSha256MatchesItsBytes");
+has(fingerprintRuntimeTest, "installedSigningCertificateSha256MatchesPackageManager");
+has(fingerprintRuntimeTest, "sourceRevision");
 has(gradleConfig, "ANWAR_SOURCE_REVISION");
 has(gradleConfig, "ANWAR_BUILD_RUN_ID");
 assert.doesNotMatch(content, /1,936|45\/45|13\/13/,
