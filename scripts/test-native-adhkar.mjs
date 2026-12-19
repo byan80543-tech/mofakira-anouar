@@ -30,6 +30,10 @@ assert.match(activity, /rounded\(backgroundColor, 18, stroke\)/);
 assert.match(activity, /AnwarAndroidPalette\.PrimaryContainer/);
 assert.match(activity, /entryHeader/);
 assert.match(activity, /التكرار الوارد:/);
+assert.match(activity, /ذكر محفوظ/);
+assert.match(activity, /"محلي"/);
+assert.match(activity, /AnwarAndroidPalette\.Surface/);
+assert.match(activity, /setLineSpacing\(dp\(6\)\.toFloat\(\), 1\.03f\)/);
 for (const period of ['PERIOD_MORNING', 'PERIOD_EVENING', 'PERIOD_DAILY', 'PERIOD_TASBIH']) {
   assert.ok(activity.includes(period), 'native official catalog supports ' + period);
 }
