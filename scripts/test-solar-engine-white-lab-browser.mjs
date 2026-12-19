@@ -107,7 +107,6 @@ try {
   };
   const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
   await handoffPage.addInitScript(`
-    window.__solarNameAtInit = window.name;
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
@@ -128,12 +127,12 @@ try {
   await handoffPage.goto(`${origin}/parent/`, { waitUntil: 'load' });
   await handoffPage.evaluate(({ name, src }) => {
     const frame = document.createElement('iframe');
-    frame.name = name;
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#fff';
     frame.addEventListener('load', () => {
-      frame.name = '';
-      frame.removeAttribute('name');
+      const lab = frame.contentWindow;
+      lab.name = name;
+      lab.AnouarSolarLab.refresh();
     }, { once: true });
     frame.src = src;
     document.body.replaceChildren(frame);
@@ -147,7 +146,6 @@ try {
   const handoff = await handoffFrame.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     handoffReceived: window.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__,
-    nameAtInit: window.__solarNameAtInit,
     name: window.name,
     href: window.location.href,
     bodyChildren: document.body.children.length,
@@ -155,11 +153,10 @@ try {
     timerCalls: [...window.__solarTimerCalls]
   }));
   const frameName = await handoffPage.locator('iframe').getAttribute('name');
-  assert.equal(handoff.nameAtInit, handoffName, 'the iframe browsing context receives the one-time in-memory settings');
-  assert.equal(handoff.handoffReceived, true, 'the solar engine reads the incoming in-memory handoff');
+  assert.equal(handoff.handoffReceived, true, 'the solar engine reads the parent-injected in-memory handoff');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.name, '', 'the child clears its in-memory settings immediately after reading');
-  assert.equal(frameName, null, 'the parent removes the iframe name attribute after the child loads');
+  assert.equal(frameName, null, 'the iframe has no persistent name attribute');
   assert.equal(handoff.bodyChildren, 0, 'the child document renders no visible elements');
   assert.equal(handoff.background, 'rgb(255, 255, 255)', 'the handoff still presents a white surface');
   assert.ok(!handoff.href.includes('Rabat'), 'the city is not placed in the URL or browser history');
