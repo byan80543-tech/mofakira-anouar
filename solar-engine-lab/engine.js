@@ -20,12 +20,9 @@
     '12', '13', '17', '18', '19', '21', '23'
   ]);
 
-  function readConfig() {
-    const hasInjectedConfig = Object.prototype.hasOwnProperty.call(root, 'ANWAR_SOLAR_LAB_CONFIG');
-    const supplied = hasInjectedConfig ? root.ANWAR_SOLAR_LAB_CONFIG : null;
-    if (hasInjectedConfig) delete root.ANWAR_SOLAR_LAB_CONFIG;
-    root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = !!supplied;
-    if (!supplied) return { ...FALLBACK };
+  function readConfig(supplied) {
+    root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = supplied !== undefined;
+    if (supplied === undefined) return { ...FALLBACK };
     if (typeof supplied !== 'object' || Array.isArray(supplied)) {
       throw new Error('صيغة إعدادات المختبر غير صالحة');
     }
@@ -62,12 +59,12 @@
     return part('day') + '-' + part('month') + '-' + part('year');
   }
 
-  function calculateSnapshot() {
+  function calculateSnapshot(suppliedConfig) {
     const engine = root.AnwarLocalPrayerEngine;
     if (!engine || typeof root.PrayTime !== 'function') {
       throw new Error('Local prayer engine is unavailable');
     }
-    const config = readConfig();
+    const config = readConfig(suppliedConfig);
     const timeZone = engine.getTimezone(config.country, config.city);
     if (!timeZone) throw new Error('المدينة غير مدرجة في جدول الحساب المحلي');
     const now = new Date();
@@ -88,9 +85,9 @@
     });
   }
 
-  function refresh(reason) {
+  function refresh(reason, suppliedConfig) {
     try {
-      const snapshot = calculateSnapshot();
+      const snapshot = calculateSnapshot(suppliedConfig);
       root.__ANOUAR_SOLAR_LAB__ = snapshot;
       delete root.__ANOUAR_SOLAR_LAB_ERROR__;
       if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
@@ -119,6 +116,6 @@
   // A read-only diagnostic surface for automated tests; no UI is rendered.
   root.AnouarSolarLab = Object.freeze({
     snapshot: () => root.__ANOUAR_SOLAR_LAB__ || null,
-    refresh: () => refresh('manual-test')
+    refresh: (config) => refresh('manual-test', config)
   });
 })(globalThis);
