@@ -1,6 +1,8 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.content.ClipDescription
+import android.os.Build
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
@@ -28,6 +30,21 @@ import javax.crypto.SecretKey
 class NativeSecurityRuntimeInstrumentedTest {
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun nativePrivateClipboardSuppressesSensitivePreviewsOnAndroid13AndNewer() {
+        val label = "مفكرة أنوار"
+        val copiedText = "نص خاص لا ينبغي عرضه في معاينة الحافظة"
+        val clip = NativeClipboardPrivacy.createClip(label, copiedText)
+
+        assertEquals(label, clip.description.label)
+        assertEquals(copiedText, clip.getItemAt(0).text.toString())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            assertTrue(
+                clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+            )
+        }
+    }
 
     @Test
     fun anouarxRelocksWhenAuthenticatedActivityLeavesForeground() {
