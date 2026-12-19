@@ -183,12 +183,27 @@ jobs:
           chmod 600 "$KEYSTORE_PATH"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
-      - name: Build the signed production APK
+      - name: Build the signed Memo and standalone AnouarX production APKs
         env:
           ANWAR_RELEASE_STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
           ANWAR_RELEASE_KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
           ANWAR_RELEASE_KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_KEY_PASSWORD }}
-        run: gradle -p android assembleRelease
+        run: gradle -p android :app:assembleRelease :anouarx-standalone:assembleRelease
+
+      - name: Verify Memo and AnouarX use the exact same release certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          MEMO_APK="android/app/build/outputs/apk/release/app-release.apk"
+          ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/release/anouarx-standalone-release.apk"
+          test -s "$MEMO_APK"
+          test -s "$ANOUARX_APK"
+          MEMO_CERT="$("$APKSIGNER" verify --print-certs "$MEMO_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          ANOUARX_CERT="$("$APKSIGNER" verify --print-certs "$ANOUARX_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          test -n "$MEMO_CERT"
+          test -n "$ANOUARX_CERT"
+          test "$MEMO_CERT" = "$ANOUARX_CERT"
 
       - name: Prepare APK and verified update metadata
         id: package
@@ -231,6 +246,38 @@ jobs:
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare AnouarX APK and verified update metadata
+        id: anouarx-package
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/anouarx-standalone/build.gradle.kts)"
+          VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/anouarx-standalone/build.gradle.kts)"
+          APK="android/anouarx-standalone/build/outputs/apk/release/anouarx-standalone-release.apk"
+          test -s "$APK"
+          cp "$APK" "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk"
+          APK_NAME="anouarx-standalone-release.apk"
+          SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$APK_NAME" | awk '{print $1}')"
+          export VERSION_CODE VERSION_NAME APK_NAME SHA256
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const meta = {
+            packageName: 'com.anwar.anouarx',
+            versionName: process.env.VERSION_NAME,
+            versionCode: Number(process.env.VERSION_CODE),
+            apkAssetName: process.env.APK_NAME,
+            sha256: process.env.SHA256,
+            sourceCommit: process.env.SOURCE_COMMIT,
+            releaseNotes: 'AnouarX — مكتبة النسخ الاحتياطية المحلية المشفّرة من مفكرة أنوار.'
+          };
+          fs.writeFileSync(
+            process.env.RUNNER_TEMP + '/anwar-release/anouarx-standalone-update.json',
+            JSON.stringify(meta, null, 2) + '\n'
+          );
+          NODE
+
       - name: Refuse to overwrite an existing Android version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -260,6 +307,8 @@ jobs:
           gh release create "${{ steps.package.outputs.tag }}" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-update.json" \
+            "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk" \
+            "$RUNNER_TEMP/anwar-release/anouarx-standalone-update.json" \
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
             --notes "تحديث رسمي لمفكرة أنوار. رقم البناء ${{ steps.package.outputs.version_code }}." \
