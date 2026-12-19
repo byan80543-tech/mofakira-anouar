@@ -165,11 +165,11 @@ internal object NativeWritingEncryptedStore {
 
     private fun removeMatchingLegacyCopy(context: Context, namespace: String, verified: String) {
         val legacy = runCatching { AnwarEncryptedStore.read(context, namespace) }.getOrNull()
-        if (legacy == verified) {
-            // A mismatched or unreadable legacy envelope is retained for
-            // recovery; it is never silently deleted as stale data.
-            AnwarEncryptedStore.remove(context, namespace)
+        if (legacy == null) return
+        require(legacy == verified) {
+            "توجد نسخة كتابة قديمة مختلفة؛ احتفظنا بالنسختين وأوقفنا الاستبدال."
         }
+        AnwarEncryptedStore.remove(context, namespace)
     }
 
     private fun writeNewEnvelope(
