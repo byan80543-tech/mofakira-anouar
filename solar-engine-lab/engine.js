@@ -121,7 +121,8 @@
     }
   }
 
-  refresh('initial');
+  const embedded = root.parent !== root;
+  if (!embedded) refresh('initial');
   root.addEventListener('pageshow', () => refresh('pageshow'));
   root.addEventListener('focus', () => refresh('focus'));
   if (root.document && typeof root.document.addEventListener === 'function') {
