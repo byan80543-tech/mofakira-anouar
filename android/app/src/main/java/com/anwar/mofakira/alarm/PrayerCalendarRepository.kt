@@ -9,7 +9,12 @@ import java.time.YearMonth
 object PrayerCalendarRepository {
     fun refreshAndSchedule(context: Context): Boolean {
         val config = PrayerSettings.read(context)
-        val zone = LocalPrayerCalculator.timeZone(config.country, config.city) ?: return false
+        val zone = LocalPrayerCalculator.timeZone(config.country, config.city) ?: run {
+            // An empty or unsupported city must invalidate old alarms rather than replay them.
+            AdhanEventMessenger.cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
+            return false
+        }
         val firstMonth = YearMonth.now(zone)
         val events = ArrayList<AdhanPrayerEvent>()
 
