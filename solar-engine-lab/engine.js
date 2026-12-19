@@ -25,6 +25,9 @@
     const raw = typeof root.name === 'string' ? root.name : '';
     if (!raw.startsWith(prefix)) return null;
     root.name = '';
+    if (raw.length > 2048) {
+      throw new Error('oversized local configuration');
+    }
     try {
       const parsed = JSON.parse(decodeURIComponent(raw.slice(prefix.length)));
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
