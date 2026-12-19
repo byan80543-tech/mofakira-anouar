@@ -55,6 +55,7 @@ try {
     return route.abort();
   });
   await page.addInitScript(() => {
+    window.__solarNameAtInit = window.name;
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
@@ -123,15 +124,18 @@ try {
     return route.abort();
   });
   await handoffPage.goto(`${origin}/parent/`, { waitUntil: 'load' });
+  const nameBeforeNavigation = await handoffPage.evaluate((name) => {
+    window.name = name;
+    return window.name;
+  }, handoffName);
+  assert.equal(nameBeforeNavigation, handoffName, 'parent page stores the one-time handoff in window.name');
   await Promise.all([
     handoffPage.waitForURL(`${origin}/solar-engine-lab/`, { waitUntil: 'load' }),
-    handoffPage.evaluate((name) => {
-      window.name = name;
-      window.location.assign('/solar-engine-lab/');
-    }, handoffName)
+    handoffPage.evaluate(() => { window.location.assign('/solar-engine-lab/'); })
   ]);
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
+    nameAtInit: window.__solarNameAtInit,
     name: window.name,
     href: window.location.href,
     bodyChildren: document.body.children.length,
