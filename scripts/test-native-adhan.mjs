@@ -131,6 +131,7 @@ assert.match(prayerSettings, /AnwarEncryptedStore\.write\(context, STORE_NAMESPA
 assert.match(nativePrayer, /NativePrayerCountry\("Morocco", "المغرب", "", "21"/);
 assert.match(nativePrayer, /PrayerSettings\.read\(this\)\.city\.isBlank\(\)/);
 assert.match(nativePrayer, /belongsToCurrentSettings/);
+assert.match(nativePrayer, /if \(!belongsToCurrentSettings\) continue/);
 assert.match(nativePrayer, /item\.optString\("city"\) == config\.city/);
 assert.match(scheduler, /config\.city\.isBlank\(\)/);
 const adhanSourceBoundary = [nativePrayer, scheduler, receiver, service, calendar, messenger, prayerSettings, localCalculator].join("\n");
