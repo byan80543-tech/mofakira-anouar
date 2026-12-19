@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         setContent {
             AnwarNativeTheme {
                 NativeHomeScreen(
-                    onQuickPlayRadio = { startRadioQuickLaunch() },
+                    onOpenAudio = { startRadioQuickLaunch() },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenReligiousGate = { open(ReligiousGateActivity::class.java) },
