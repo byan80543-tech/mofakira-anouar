@@ -195,8 +195,9 @@ jobs:
           # Give the disposable emulator a test-only PIN and unlock it before
           # instrumentation drives Android's real DEVICE_CREDENTIAL prompt.
           adb shell locksettings set-pin 2468
-          # Wake the emulator and explicitly reveal the credential bouncer.
-          # Power key toggling is ambiguous on a freshly booted, already-on AVD.
+          # Force a real lock transition, then wake and reveal the credential bouncer.
+          adb shell input keyevent 26
+          sleep 1
           adb shell input keyevent 224
           sleep 2
           adb shell input swipe 160 560 160 120 250
