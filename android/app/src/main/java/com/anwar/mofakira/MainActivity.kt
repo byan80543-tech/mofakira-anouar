@@ -43,19 +43,14 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         setContent {
             AnwarNativeTheme {
                 NativeHomeScreen(
-                    onOpenPrayer = { open(NativePrayerActivity::class.java) },
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
-                    onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
                     showUpdateOption = updateManager?.isSupported == true,
-                    onOpenTasbih = { open(NativeTasbihActivity::class.java) },
-                    onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
+                    onOpenReligiousGate = { open(ReligiousGateActivity::class.java) },
                     onOpenAnouarX = { openAnouarX() },
                     onOpenProjectInfo = { open(NativeProjectInfoActivity::class.java) },
-                    onOpenPrivateVault = { openPrivateVault() },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
-                    onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     writingCards = writingCards,
                     writingStorageError = writingStorageError,
                     writingCardsLoading = writingCardsLoading,
@@ -64,7 +59,6 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     onUnlockWritingSpace = { unlockWritingSpace() },
                     onMoveWorkToPrivateVault = { openPrivateVault(it) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
-                    onOpenWritingTools = { openWritingTools() },
                     onLockApp = { lockApp() }
                 )
             }
