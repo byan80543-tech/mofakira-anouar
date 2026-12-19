@@ -8,6 +8,7 @@ const { PrayTime } = require('../vendor/praytime.js');
 const prayerEngine = require('../local-prayer-engine.js');
 const html = fs.readFileSync('solar-engine-lab/index.html', 'utf8');
 const source = fs.readFileSync('solar-engine-lab/engine.js', 'utf8');
+const localEngineSource = fs.readFileSync('local-prayer-engine.js', 'utf8');
 const readme = fs.readFileSync('solar-engine-lab/README.md', 'utf8');
 
 function localDateText(instant, timeZone) {
@@ -158,8 +159,18 @@ const incompleteForeignConfig = bootLab({
 assert.equal(incompleteForeignConfig.context.AnouarSolarLab.snapshot(), null);
 assert.match(
   incompleteForeignConfig.context.__ANOUAR_SOLAR_LAB_ERROR__,
-  /بيانات المدينة وطريقة الحساب غير مكتملة/,
-  'the lab refuses to guess another country city or calculation method'
+  /اسم المدينة غير مكتمل/,
+  'the lab refuses to guess another country city'
+);
+const unsupportedMethod = bootLab({
+  now: nearMidnight,
+  config: { country: 'Indonesia', city: 'Jakarta', method: '20', school: '0' }
+});
+assert.equal(unsupportedMethod.context.AnouarSolarLab.snapshot(), null);
+assert.match(
+  unsupportedMethod.context.__ANOUAR_SOLAR_LAB_ERROR__,
+  /طريقة الحساب غير مدعومة/,
+  'unsupported calculation methods are rejected instead of silently replaced'
 );
 
 // Pass 4 — lifecycle events recalculate only on resume/visibility, never on a timer.
@@ -205,6 +216,16 @@ const unsupported = bootLab({
 assert.equal(unsupported.context.AnouarSolarLab.snapshot(), null);
 assert.match(unsupported.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
 assert.deepEqual(unsupported.forbiddenCalls, { timer: 0, network: 0 });
+
+const methodBlock = localEngineSource.match(/const M=(\{[\s\S]*?\});/);
+const allowedBlock = source.match(/const ALLOWED_METHODS = new Set\(\[([\s\S]*?)\]\);/);
+assert.ok(methodBlock && allowedBlock, 'the lab and local engine expose inspectable method catalogs');
+const engineMethodKeys = [...methodBlock[1].matchAll(/'(\d+)':/g)].map((match) => match[1]).sort();
+const labMethodKeys = [...allowedBlock[1].matchAll(/'([^']+)'/g)]
+  .map((match) => match[1]).filter((method) => method !== 'auto').sort();
+assert.deepEqual(labMethodKeys, engineMethodKeys, 'lab method allowlist exactly matches the local calculator');
+assert.ok(labMethodKeys.includes('21'), 'Morocco local method is supported');
+assert.ok(!labMethodKeys.includes('20'), 'unsupported Indonesia method is not guessed as MWL');
 
 assert.match(source, /getTimezone\(/, 'timezone is resolved from the bundled city catalog');
 assert.match(source, /calculateDay\(/, 'prayer times are calculated locally');
