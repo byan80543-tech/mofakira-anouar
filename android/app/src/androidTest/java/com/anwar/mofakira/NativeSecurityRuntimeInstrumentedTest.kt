@@ -55,16 +55,20 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
         val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
         try {
-            // Wait for Android's protected credential keypad to be fully drawn
-            // before sending hardware key events. Keep one authenticated session
-            // for the bounded instrumentation suite to avoid repeatedly opening
-            // the system credential UI between independent storage assertions.
+            // Wait for Android's protected credential keypad to be fully drawn.
+            // Click the visible numeric keys rather than injecting text or
+            // hardware events, which are not consistently routed to Keyguard.
             device.waitForIdle()
             SystemClock.sleep(4_000)
-            device.pressKeyCode(android.view.KeyEvent.KEYCODE_2)
-            device.pressKeyCode(android.view.KeyEvent.KEYCODE_4)
-            device.pressKeyCode(android.view.KeyEvent.KEYCODE_6)
-            device.pressKeyCode(android.view.KeyEvent.KEYCODE_8)
+            listOf("2", "4", "6", "8").forEach { digit ->
+                val key = device.findObject(androidx.test.uiautomator.By.text(digit))
+                    ?: device.findObject(androidx.test.uiautomator.By.desc(digit))
+                assertNotNull(
+                    "Android's device-credential keypad must expose digit $digit.",
+                    key
+                )
+                requireNotNull(key).click()
+            }
             device.pressEnter()
             val deadline = SystemClock.elapsedRealtime() + 15_000L
             while (!NativeInnerLockSession.isUnlocked() &&
