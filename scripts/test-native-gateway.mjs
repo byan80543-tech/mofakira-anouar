@@ -47,7 +47,7 @@ assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
   'the single native writer opens directly after the app gate has authenticated');
 assert.match(home, /HomeHeaderAction/);
-assert.ok(home.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
+assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.doesNotMatch(home, /خيارات القرآن الكريم|audioExpanded|HomeServiceItem\("القرآن الكريم"\)/,
   "the radio control is one tap with no small secondary arrow");
 assert.ok(home.includes("HomeGlyph.TOOLS"));
@@ -58,7 +58,7 @@ assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")
 assert.ok(!home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
 assert.ok(home.includes('HomeGlyph.TASBIH'));
-assert.match(home, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
+assert.match(home, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
