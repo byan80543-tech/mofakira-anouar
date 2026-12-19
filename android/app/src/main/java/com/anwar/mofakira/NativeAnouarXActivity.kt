@@ -74,6 +74,13 @@ class NativeAnouarXActivity : Activity() {
     private var pendingItemId: String? = null
     private var authenticated = false
     private var promptingCredential = false
+    private var externalActivityPending = false
+    private var authenticationRequiredOnResume = false
+    private var pendingExternalRequestCode: Int? = null
+    private var pendingExternalResultCode = RESULT_CANCELED
+    private var pendingExternalResultData: Intent? = null
+    private var activePasswordDialog: AlertDialog? = null
+    private var activePasswordInput: EditText? = null
     private var exportBytes: ByteArray? = null
     private var openedId: String? = null
     private var openedArchiveId: String? = null
@@ -162,30 +169,108 @@ class NativeAnouarXActivity : Activity() {
             REQUEST_DEVICE_CREDENTIAL -> {
                 promptingCredential = false
                 if (resultCode != RESULT_OK) {
+                    clearPendingExternalResult()
                     finish()
                     return
                 }
                 authenticated = true
+                authenticationRequiredOnResume = false
                 showLibrary()
-                pendingItemId?.let { openLibraryDocument(it) } ?: openIncomingUri()
+                val pendingRequest = pendingExternalRequestCode
+                if (pendingRequest != null) {
+                    val pendingResultCode = pendingExternalResultCode
+                    val pendingData = pendingExternalResultData
+                    clearPendingExternalResult()
+                    handleExternalActivityResult(pendingRequest, pendingResultCode, pendingData)
+                } else {
+                    pendingItemId?.let { openLibraryDocument(it) } ?: openIncomingUri()
+                }
             }
             REQUEST_DEVICE_SETTINGS -> {
                 promptingCredential = false
                 requestSystemCredential()
             }
-            REQUEST_IMPORT, REQUEST_OPEN_ONCE -> {
-                val uri = data?.data ?: return
-                if (resultCode != RESULT_OK) return
-                if (requestCode == REQUEST_IMPORT) importFile(uri) else openFileOnce(uri)
-            }
-            REQUEST_EXPORT -> {
-                if (resultCode == RESULT_OK && data?.data != null) writeExport(data.data!!)
-                else {
-                    exportBytes?.fill(0)
-                    exportBytes = null
+            REQUEST_IMPORT, REQUEST_OPEN_ONCE, REQUEST_EXPORT -> {
+                externalActivityPending = false
+                pendingExternalRequestCode = requestCode
+                pendingExternalResultCode = resultCode
+                pendingExternalResultData = data
+                if (authenticated) {
+                    lockContentForReauthentication(preserveExportBytes = requestCode == REQUEST_EXPORT)
+                    requestSystemCredential()
+                } else if (!promptingCredential) {
+                    requestSystemCredential()
                 }
             }
         }
+    }
+
+    private fun handleExternalActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_IMPORT || requestCode == REQUEST_OPEN_ONCE) {
+            if (resultCode != RESULT_OK) return
+            val uri = data?.data ?: return
+            if (requestCode == REQUEST_IMPORT) importFile(uri) else openFileOnce(uri)
+            return
+        }
+        if (requestCode == REQUEST_EXPORT) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                writeExport(requireNotNull(data.data))
+            } else {
+                exportBytes?.fill(0)
+                exportBytes = null
+            }
+        }
+    }
+
+    private fun clearPendingExternalResult() {
+        pendingExternalRequestCode = null
+        pendingExternalResultCode = RESULT_CANCELED
+        pendingExternalResultData = null
+    }
+
+    private fun showLockedScreen() {
+        setContentView(TextView(this).apply {
+            text = "AnouarX\nالمكتبة مقفلة. تحقق بقفل الهاتف للمتابعة."
+            textSize = 16f
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(AnwarAndroidPalette.Background)
+        })
+    }
+
+    /**
+     * Drops every reader/library view reference before returning AnouarX to a
+     * locked state. Encrypted files are not modified by a lifecycle lock.
+     */
+    private fun lockContentForReauthentication(preserveExportBytes: Boolean = false) {
+        if (isFinishing || isDestroyed) return
+        authenticated = false
+        authenticationRequiredOnResume = false
+        sensitiveLock?.stop()
+        activePasswordInput?.text?.clear()
+        activePasswordDialog?.dismiss()
+        activePasswordDialog = null
+        activePasswordInput = null
+        readerText?.text = ""
+        readerScroller?.removeAllViews()
+        readerText = null
+        readerScroller = null
+        openedId = null
+        openedArchiveId = null
+        openedTitle = ""
+        openedText = ""
+        openedDisplay = android.text.SpannableString("")
+        items.clear()
+        if (::search.isInitialized) search.text?.clear()
+        if (::list.isInitialized) list.removeAllViews()
+        if (::status.isInitialized) status.text = ""
+        if (::root.isInitialized) root.removeAllViews()
+        if (!preserveExportBytes) {
+            exportBytes?.fill(0)
+            exportBytes = null
+        }
+        showLockedScreen()
     }
 
     private fun showLibrary() {
@@ -254,7 +339,7 @@ class NativeAnouarXActivity : Activity() {
         worker.execute {
             val result = runCatching { store.getIndex() }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || !authenticated) return@runOnUiThread
                 result.onSuccess { index ->
                     items.clear()
                     val array = index.optJSONArray("items") ?: JSONArray()
@@ -420,8 +505,12 @@ class NativeAnouarXActivity : Activity() {
             type = "*/*"
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        externalActivityPending = true
         runCatching { startActivityForResult(picker, request) }
-            .onFailure { status.text = "تعذّر فتح منتقي الملفات." }
+            .onFailure {
+                externalActivityPending = false
+                status.text = "تعذّر فتح منتقي الملفات."
+            }
     }
 
     private fun importFile(uri: Uri) {
@@ -433,6 +522,7 @@ class NativeAnouarXActivity : Activity() {
                 finally { bytes.fill(0) }
             }
             runOnUiThread {
+                if (!authenticated || isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { imported ->
                     val id = validId(imported.optString("id"))
                     refreshLibrary()
@@ -448,6 +538,10 @@ class NativeAnouarXActivity : Activity() {
         worker.execute {
             val result = runCatching { readBounded(uri) to resolveDisplayName(uri) }
             runOnUiThread {
+                if (!authenticated || isFinishing || isDestroyed) {
+                    result.getOrNull()?.first?.fill(0)
+                    return@runOnUiThread
+                }
                 result.onSuccess { (bytes, name) -> askDocumentPassword(bytes, name, null) }
                     .onFailure { status.text = it.message ?: "تعذّرت قراءة الملف." }
             }
@@ -468,6 +562,10 @@ class NativeAnouarXActivity : Activity() {
                 store.readDocument(id, true) to store.getExportFileName(id)
             }
             runOnUiThread {
+                if (!authenticated || isFinishing || isDestroyed) {
+                    result.getOrNull()?.first?.fill(0)
+                    return@runOnUiThread
+                }
                 result.onSuccess { (bytes, name) -> askDocumentPassword(bytes, name, id) }
                     .onFailure { status.text = it.message ?: "تعذّر فتح الوثيقة؛ لم نغيّرها." }
             }
@@ -475,6 +573,10 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun askDocumentPassword(bytes: ByteArray, name: String, libraryId: String?) {
+        if (!authenticated || isFinishing || isDestroyed) {
+            bytes.fill(0)
+            return
+        }
         val parsed = runCatching { validateWrapper(JSONObject(String(bytes, StandardCharsets.UTF_8))) }
         if (parsed.isFailure) {
             bytes.fill(0)
@@ -499,6 +601,13 @@ class NativeAnouarXActivity : Activity() {
         val dialog = AlertDialog.Builder(this).setTitle("فتح وثيقة AnouarX")
             .setView(content).setNegativeButton("إلغاء") { _, _ -> bytes.fill(0) }
             .setPositiveButton("فتح", null).create()
+        dialog.setOnDismissListener {
+            activePasswordInput?.text?.clear()
+            activePasswordInput = null
+            if (activePasswordDialog === dialog) activePasswordDialog = null
+        }
+        activePasswordDialog = dialog
+        activePasswordInput = password
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val pass = password.text?.toString().orEmpty()
@@ -519,6 +628,10 @@ class NativeAnouarXActivity : Activity() {
                     bytes.fill(0)
                     runOnUiThread {
                         result.onSuccess { payload ->
+                            if (!authenticated || isFinishing || isDestroyed) {
+                                payload.keys().forEach { key -> payload.put(key, JSONObject.NULL) }
+                                return@onSuccess
+                            }
                             openedId = libraryId
                             openedArchiveId = libraryId?.takeIf {
                                 payload.optJSONObject("nativeNotebookArchive")?.optString("format") == "anwar-native-notebook-archive"
@@ -623,11 +736,14 @@ class NativeAnouarXActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (authenticationRequiredOnResume && !authenticated) {
+            authenticationRequiredOnResume = false
+            requestSystemCredential()
+            return
+        }
         if (authenticated) {
             if (sensitiveLock == null) sensitiveLock = NativeSensitiveLock(this) {
-                openedText = ""
-                openedDisplay = android.text.SpannableString("")
-                readerText = null
+                lockContentForReauthentication()
                 finish()
             }
             sensitiveLock?.start()
@@ -637,6 +753,22 @@ class NativeAnouarXActivity : Activity() {
     override fun onPause() {
         sensitiveLock?.stop()
         super.onPause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        sensitiveLock?.stop()
+        if (NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = authenticated,
+                promptingCredential = promptingCredential,
+                externalActivityPending = externalActivityPending,
+                isChangingConfigurations = isChangingConfigurations,
+                isFinishing = isFinishing
+            )
+        ) {
+            lockContentForReauthentication()
+            authenticationRequiredOnResume = true
+        }
     }
 
     private fun changeFont(delta: Float) {
@@ -695,8 +827,10 @@ class NativeAnouarXActivity : Activity() {
                             "application/vnd.anwar.paper+json" else "application/vnd.anouarx.document+json"
                         putExtra(Intent.EXTRA_TITLE, fileName)
                     }
+                    externalActivityPending = true
                     runCatching { startActivityForResult(create, REQUEST_EXPORT) }
                         .onFailure {
+                            externalActivityPending = false
                             bytes.fill(0)
                             exportBytes = null
                             status.text = "تعذّر فتح نافذة التصدير."
@@ -1035,8 +1169,22 @@ class NativeAnouarXActivity : Activity() {
 
     override fun onDestroy() {
         sensitiveLock?.stop()
+        activePasswordInput?.text?.clear()
+        activePasswordDialog?.dismiss()
+        activePasswordDialog = null
+        activePasswordInput = null
         exportBytes?.fill(0)
         exportBytes = null
+        pendingExternalResultData = null
+        pendingExternalRequestCode = null
+        readerText?.text = ""
+        readerScroller?.removeAllViews()
+        readerText = null
+        readerScroller = null
+        items.clear()
+        openedId = null
+        openedArchiveId = null
+        openedTitle = ""
         openedText = ""
         openedDisplay = android.text.SpannableString("")
         worker.shutdown()
