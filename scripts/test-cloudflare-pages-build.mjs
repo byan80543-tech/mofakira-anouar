@@ -134,7 +134,7 @@ try {
   assert.ok(exists(path.join(app, "solar-engine-lab/engine.js")),
     "the local solar engine must be included in the sanitized Pages artifact");
   const solarLabHtml = readFileSync(path.join(app, "solar-engine-lab/index.html"), "utf8");
-  assert.match(solarLabHtml, /<body>\\s*<\\/body>/,
+  assert.match(solarLabHtml, /<body>\s*<\/body>/,
     "the sanitized solar lab remains a completely blank white page");
   assert.match(solarLabHtml, /default-src 'none'; script-src 'self'/,
     "the sanitized solar lab retains its restrictive content security policy");
