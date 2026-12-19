@@ -21,6 +21,7 @@ import android.widget.AbsListView
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
@@ -687,23 +688,67 @@ class NativeAudioActivity : Activity() {
             val labels = (0 until series.count).map { index ->
                 "${(index + 1).toString().padStart(2, '0')} · ${series.trackTitle(index)}"
             }
-            lessonList.adapter = tulipArrayAdapter(
-                labels = labels,
-                style = TulipRowStyle.LESSON,
-                selectedPosition = selectedPosition,
-                onRoseClick = { position ->
-                    selectedLessonIndex = position
-                    showLessonRows(position)
-                    playLessons(series, position)
-                },
-                isRosePlaying = { position ->
-                    controller?.isPlaying == true &&
-                        controller?.currentMediaItem?.mediaId == "lesson:${series.id}:$position"
-                },
-                shouldAnimateRose = { position ->
-                    consumePendingRoseBloom("lesson:${series.id}:$position")
+            lessonList.adapter = object : ArrayAdapter<String>(this, 0, labels) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val mediaId = "lesson:" + series.id + ":" + position
+                    val isPlaying = controller?.isPlaying == true &&
+                        controller?.currentMediaItem?.mediaId == mediaId
+                    val isSelected = position == selectedPosition
+                    val row = LinearLayout(this@NativeAudioActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(7), dp(12), dp(7))
+                        background = rounded(
+                            if (isPlaying) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface,
+                            13,
+                            if (isSelected || isPlaying) green else AnwarAndroidPalette.Outline
+                        )
+                    }
+                    row.layoutParams = AbsListView.LayoutParams(
+                        AbsListView.LayoutParams.MATCH_PARENT,
+                        dp(60)
+                    )
+                    val title = text(
+                        getItem(position).orEmpty(),
+                        13f,
+                        if (isPlaying) green else ink,
+                        isPlaying || isSelected
+                    ).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        maxLines = 2
+                    }
+                    row.addView(title, LinearLayout.LayoutParams(0, dp(44), 1f))
+                    val play = ImageView(this@NativeAudioActivity).apply {
+                        setImageResource(android.R.drawable.ic_media_play)
+                        setColorFilter(if (isPlaying) Color.WHITE else green)
+                        scaleType = ImageView.ScaleType.CENTER_INSIDE
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        background = rounded(
+                            if (isPlaying) green else AnwarAndroidPalette.SurfaceVariant,
+                            11,
+                            if (isPlaying) green else AnwarAndroidPalette.Outline
+                        )
+                        contentDescription = "تشغيل " + series.trackTitle(position)
+                        isFocusable = true
+                        isClickable = true
+                        setOnClickListener {
+                            selectedLessonIndex = position
+                            showLessonRows(position)
+                            playLessons(series, position)
+                        }
+                    }
+                    row.addView(play, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                        marginStart = dp(8)
+                    })
+                    row.setOnClickListener {
+                        selectedLessonIndex = position
+                        showLessonRows(position)
+                        playLessons(series, position)
+                    }
+                    return row
                 }
-            )
+            }
         }
 
         fun populateLessons(series: LessonSeries) {
