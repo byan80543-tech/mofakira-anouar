@@ -1,6 +1,9 @@
 package com.anwar.mofakira
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -26,6 +29,7 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -219,6 +223,7 @@ class NativeTasbihActivity : Activity() {
 
     override fun onDestroy() {
         stopVoice(null)
+        if (::clockFace.isInitialized) clockFace.stopRosaryMotion()
         speechRecognizer?.destroy()
         speechRecognizer = null
         super.onDestroy()
@@ -904,22 +909,26 @@ class NativeTasbihActivity : Activity() {
     }
 
     private fun addCount(amount: Int) {
+        val previousCount = count
         count = (count.toLong() + amount.toLong()).coerceIn(0L, MAX_COUNT.toLong()).toInt()
         saveEncryptedState()
-        updateCounter()
+        updateCounter(animateAgate = count != previousCount)
         updateSelectedPhrase()
     }
 
     private fun resetCount() {
         count = 0
         saveEncryptedState()
-        updateCounter()
+        updateCounter(animateAgate = true)
         updateSelectedPhrase()
     }
 
-    private fun updateCounter() {
+    private fun updateCounter(animateAgate: Boolean = false) {
         if (::countView.isInitialized) countView.text = arabicNumber(count)
-        if (::clockFace.isInitialized) clockFace.refreshClock()
+        if (::clockFace.isInitialized) {
+            clockFace.updateTasbihCount(count, animateAgate)
+            clockFace.refreshClock()
+        }
     }
 
     private fun addCustomDhikr() {
@@ -1452,11 +1461,31 @@ class NativeTasbihActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     /**
-     * Native analogue clock used by the approved Anwar tasbih design.
-     * Its hands always show the device's local time; the tasbih total remains
-     * a separate, tappable counter directly beneath the dial.
+     * Native analogue clock with a physical-looking 33-bead agate rosary.
+     * Each stone has its own short thread. A count moves one bead down its
+     * thread and leaves it seated there; beads never flash or pulse.
      */
     private inner class AnalogClockView(activity: Activity) : View(activity) {
+        private val rosaryThreadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        private val agatePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val agateOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+        }
+        private val agateGlossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        private val agateShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(58, 26, 12, 17)
+        }
+        private val rosaryProgress = FloatArray(ROSARY_BEAD_COUNT)
+        private var rosaryAnimator: ValueAnimator? = null
+        private var rosaryGeneration = 0
+        private var lastAppliedCount = count
+
         private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1481,12 +1510,93 @@ class NativeTasbihActivity : Activity() {
         private val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         init {
-            contentDescription = "ساعة تناظرية تعرض الوقت المحلي، وعدّاد التسبيح أسفلها"
+            contentDescription = "ساعة أندرويد تناظرية تحيط بها سبحة عقيق من 33 خرزة؛ تتحرك كل خرزة على خيطها مع التسبيح"
             isFocusable = false
+            progressForCount(count).copyInto(rosaryProgress)
         }
 
         fun refreshClock() {
             invalidate()
+        }
+
+        fun updateTasbihCount(value: Int, animate: Boolean) {
+            val target = progressForCount(value)
+            val previousCount = lastAppliedCount
+            lastAppliedCount = value
+
+            rosaryGeneration += 1
+            val generation = rosaryGeneration
+            rosaryAnimator?.cancel()
+            rosaryAnimator = null
+
+            if (!animate || !isShown || rosaryProgress.contentEquals(target)) {
+                target.copyInto(rosaryProgress)
+                invalidate()
+                return
+            }
+
+            // At the start of a new 33-bead round, the stones travel back up
+            // their own threads before the first stone of the next round descends.
+            val startsNewRound = value > previousCount &&
+                value / ROSARY_BEAD_COUNT > previousCount / ROSARY_BEAD_COUNT
+
+            if (startsNewRound) {
+                animateRosaryTo(FloatArray(ROSARY_BEAD_COUNT), 240L, generation) {
+                    animateRosaryTo(target, 340L, generation)
+                }
+            } else {
+                animateRosaryTo(target, 340L, generation)
+            }
+        }
+
+        fun stopRosaryMotion() {
+            rosaryGeneration += 1
+            rosaryAnimator?.cancel()
+            rosaryAnimator = null
+        }
+
+        private fun progressForCount(value: Int): FloatArray {
+            val settled = if (value <= 0) 0 else ((value - 1) % ROSARY_BEAD_COUNT) + 1
+            return FloatArray(ROSARY_BEAD_COUNT).also { positions ->
+                for (index in 0 until settled) positions[index] = 1f
+            }
+        }
+
+        private fun animateRosaryTo(
+            target: FloatArray,
+            durationMs: Long,
+            generation: Int,
+            onEnd: (() -> Unit)? = null
+        ) {
+            val starts = rosaryProgress.copyOf()
+            val animator = ValueAnimator.ofFloat(0f, 1f)
+            animator.duration = durationMs
+            animator.interpolator = DecelerateInterpolator()
+            animator.addUpdateListener { animation ->
+                if (generation != rosaryGeneration) return@addUpdateListener
+                val fraction = animation.animatedValue as Float
+                for (index in rosaryProgress.indices) {
+                    rosaryProgress[index] =
+                        starts[index] + (target[index] - starts[index]) * fraction
+                }
+                invalidate()
+            }
+            animator.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (generation != rosaryGeneration) return
+                    target.copyInto(rosaryProgress)
+                    if (rosaryAnimator === animator) rosaryAnimator = null
+                    invalidate()
+                    onEnd?.invoke()
+                }
+            })
+            rosaryAnimator = animator
+            animator.start()
+        }
+
+        override fun onDetachedFromWindow() {
+            stopRosaryMotion()
+            super.onDetachedFromWindow()
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -1564,6 +1674,9 @@ class NativeTasbihActivity : Activity() {
             ringPaint.strokeWidth = dp(1).toFloat()
             canvas.drawCircle(cx, cy, radius * 0.70f, ringPaint)
 
+            // A continuous rosary ring: every agate bead is attached to its own cord.
+            drawAgateRosary(canvas, cx, cy, minOf(w, h))
+
             // Sixty minute marks, with stronger marks at every hour.
             for (index in 0 until 60) {
                 val major = index % 5 == 0
@@ -1620,6 +1733,79 @@ class NativeTasbihActivity : Activity() {
             if (isShown) {
                 val delay = 1000L - (System.currentTimeMillis() % 1000L)
                 postInvalidateDelayed(delay.coerceIn(40L, 1000L))
+            }
+        }
+
+        private fun drawAgateRosary(
+            canvas: Canvas,
+            cx: Float,
+            cy: Float,
+            unit: Float
+        ) {
+            val outerThreadRadius = unit * 0.478f
+            val seatedRadius = unit * 0.438f
+            val beadRadius = unit * 0.017f
+
+            for (index in 0 until ROSARY_BEAD_COUNT) {
+                val angle = -Math.PI / 2.0 + (2.0 * Math.PI * index / ROSARY_BEAD_COUNT)
+                val directionX = kotlin.math.cos(angle).toFloat()
+                val directionY = kotlin.math.sin(angle).toFloat()
+
+                val threadStartX = cx + directionX * outerThreadRadius
+                val threadStartY = cy + directionY * outerThreadRadius
+                val threadEndX = cx + directionX * seatedRadius
+                val threadEndY = cy + directionY * seatedRadius
+
+                // The cord remains visible while its bead moves along it.
+                rosaryThreadPaint.color = Color.rgb(174, 132, 66)
+                rosaryThreadPaint.strokeWidth = 1.35f * resources.displayMetrics.density
+                canvas.drawLine(threadStartX, threadStartY, threadEndX, threadEndY, rosaryThreadPaint)
+                rosaryThreadPaint.color = Color.argb(150, 255, 226, 171)
+                rosaryThreadPaint.strokeWidth = dp(1).toFloat()
+                canvas.drawLine(threadStartX, threadStartY, threadEndX, threadEndY, rosaryThreadPaint)
+
+                val travel = rosaryProgress[index].coerceIn(0f, 1f)
+                val beadPathRadius =
+                    outerThreadRadius + (seatedRadius - outerThreadRadius) * travel
+                val beadX = cx + directionX * beadPathRadius
+                val beadY = cy + directionY * beadPathRadius
+
+                canvas.drawCircle(
+                    beadX, beadY + beadRadius * 0.22f, beadRadius * 1.04f, agateShadowPaint
+                )
+                agatePaint.shader = RadialGradient(
+                    beadX - beadRadius * 0.34f,
+                    beadY - beadRadius * 0.40f,
+                    beadRadius * 1.65f,
+                    intArrayOf(
+                        Color.rgb(239, 211, 176),
+                        Color.rgb(183, 83, 68),
+                        Color.rgb(111, 39, 48),
+                        Color.rgb(42, 21, 29)
+                    ),
+                    floatArrayOf(0f, 0.28f, 0.70f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(beadX, beadY, beadRadius, agatePaint)
+                agatePaint.shader = null
+
+                agateOutlinePaint.color = Color.rgb(47, 20, 28)
+                agateOutlinePaint.strokeWidth = 0.8f * resources.displayMetrics.density
+                canvas.drawCircle(beadX, beadY, beadRadius, agateOutlinePaint)
+
+                // A fixed polished reflection gives the stone depth without flashing.
+                agateGlossPaint.color = Color.argb(92, 255, 238, 220)
+                agateGlossPaint.strokeWidth = 0.75f * resources.displayMetrics.density
+                canvas.drawArc(
+                    beadX - beadRadius * 0.62f,
+                    beadY - beadRadius * 0.66f,
+                    beadX + beadRadius * 0.42f,
+                    beadY + beadRadius * 0.34f,
+                    205f,
+                    68f,
+                    false,
+                    agateGlossPaint
+                )
             }
         }
 
@@ -1695,6 +1881,7 @@ class NativeTasbihActivity : Activity() {
         private const val PREFS_NAME = "anwar_tasbih_secure_v1"
         private const val STATE_KEY = "tasbih_envelope_v1"
         private const val KEY_ALIAS = "anwar_mofakira_tasbih_aes_gcm_v1"
+        private const val ROSARY_BEAD_COUNT = 33
         private const val MAX_COUNT = 1_000_000_000
         private const val MAX_CUSTOM_DHIKRS = 30
         private const val MAX_CUSTOM_LENGTH = 200
