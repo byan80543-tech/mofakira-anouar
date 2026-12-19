@@ -68,6 +68,9 @@ assert.equal(store.get(absolute('./index.html'))?.body,'cached:./index.html','in
 assert.equal(store.get(absolute('./manifest.webmanifest'))?.body,'cached:./manifest.webmanifest','install precaches the web manifest');
 assert.equal(store.get(absolute('./app-core.js?v=20261219-58'))?.body,'cached:./app-core.js?v=20261219-58','install precaches the current deferred main application bundle for offline startup');
 assert.equal(store.get(absolute('./twa-native-bridge.js'))?.body,'cached:./twa-native-bridge.js','install precaches the verified TWA native bridge for offline permission and schedule sync');
+assert.equal(store.get(absolute('./solar-engine-lab/'))?.body,'cached:./solar-engine-lab/','install precaches the canonical white solar lab route');
+assert.equal(store.get(absolute('./solar-engine-lab/index.html'))?.body,'cached:./solar-engine-lab/index.html','install precaches the white solar lab document');
+assert.equal(store.get(absolute('./solar-engine-lab/engine.js'))?.body,'cached:./solar-engine-lab/engine.js','install precaches the local solar lab engine');
 assert.equal(store.has(absolute('./poetry-dictation.js')),false,'install does not precache the inactive writing dictation controller');
 assert.equal(store.get(absolute('./tasbih-controller.js'))?.body,'cached:./tasbih-controller.js','install precaches the standalone tasbih controller for offline use');
 assert.equal(store.get(absolute('./protective-adhkar.js'))?.body,'cached:./protective-adhkar.js','install precaches protective adhkar data for offline use');
@@ -150,6 +153,23 @@ const localAdhan=makeFetchEvent({url:new URL('assets/adhan/beautiful-adhan.ogg',
 listeners.get('fetch')(localAdhan);
 assert.equal(await (await localAdhan.response).text(),'cached:./assets/adhan/beautiful-adhan.ogg','local adhan audio is served from precache without a network connection');
 assert.equal(networkCalls,audioNetworkCalls,'offline local adhan playback does not initiate a network request');
+const solarLabNavigation=makeFetchEvent({url:new URL('solar-engine-lab/',scopeUrl).href,method:'GET',mode:'navigate'});
+listeners.get('fetch')(solarLabNavigation);
+assert.equal(
+ await (await solarLabNavigation.response).text(),
+ 'cached:./solar-engine-lab/',
+ 'the blank solar lab opens from the local shell while offline after installation'
+);
+assert.equal(networkCalls,audioNetworkCalls,'offline solar lab navigation does not contact the network');
+const solarLabEngine=makeFetchEvent({url:new URL('solar-engine-lab/engine.js',scopeUrl).href,method:'GET',mode:'cors'});
+listeners.get('fetch')(solarLabEngine);
+assert.equal(
+ await (await solarLabEngine.response).text(),
+ 'cached:./solar-engine-lab/engine.js',
+ 'the solar engine script is served from the local cache'
+);
+assert.equal(networkCalls,audioNetworkCalls,'offline solar engine script load does not contact the network');
+
 const offlineNavigation=makeFetchEvent({url:onlineRoute,method:'GET',mode:'navigate'});
 listeners.get('fetch')(offlineNavigation);
 const offlineResponse=await offlineNavigation.response;
