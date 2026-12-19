@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const { PrayTime } = require('../vendor/praytime.js');
 const prayerEngine = require('../local-prayer-engine.js');
 const html = fs.readFileSync('solar-engine-lab/index.html', 'utf8');
+const appHtml = fs.readFileSync('index.html', 'utf8');
 const source = fs.readFileSync('solar-engine-lab/engine.js', 'utf8');
 const localEngineSource = fs.readFileSync('local-prayer-engine.js', 'utf8');
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
@@ -85,6 +86,7 @@ assert.doesNotMatch(html, /<button|<input|<select|<textarea|<nav|<main/i, 'no vi
 assert.doesNotMatch(html, /https?:|<iframe|<form/i, 'no remote resources, embedded frames, or forms');
 assert.match(html, /connect-src 'none'/, 'CSP blocks script-initiated network connections');
 assert.match(html, /script-src 'self'/, 'only same-origin scripts are allowed');
+assert.match(appHtml, /frame-src 'self'/, 'the parent app CSP permits only its own isolated lab frame');
 assert.match(html, /href="data:,"/, 'the browser does not need a remote favicon');
 
 // Pass 2 — real execution with deterministic time and the real local calculator.
