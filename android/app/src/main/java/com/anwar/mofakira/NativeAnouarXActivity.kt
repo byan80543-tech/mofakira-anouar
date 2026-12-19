@@ -21,9 +21,13 @@ import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.text.Editable
 import android.text.Spanned
+import android.text.Selection
 import android.text.TextWatcher
 import android.text.InputType
 import android.view.Gravity
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -709,6 +713,34 @@ class NativeAnouarXActivity : Activity() {
             setPadding(dp(17), dp(20), dp(17), dp(25))
             background = rounded(AnwarAndroidPalette.Surface, AnwarAndroidPalette.Outline, 3)
             setTextIsSelectable(true)
+            customSelectionActionModeCallback = object : ActionMode.Callback {
+                override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                    if (menu.findItem(android.R.id.copy) == null) {
+                        menu.add(Menu.NONE, android.R.id.copy, 0, "نسخ")
+                    }
+                    return true
+                }
+
+                override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = false
+
+                override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+                    if (item.itemId != android.R.id.copy) return false
+                    val content = text
+                    val start = Selection.getSelectionStart(content)
+                    val end = Selection.getSelectionEnd(content)
+                    if (start >= 0 && end > start) {
+                        NativeClipboardPrivacy.copy(
+                            this@NativeAnouarXActivity,
+                            "AnouarX",
+                            content.subSequence(start, end)
+                        )
+                    }
+                    mode.finish()
+                    return true
+                }
+
+                override fun onDestroyActionMode(mode: ActionMode) = Unit
+            }
         }
         readerScroller!!.addView(readerText)
         screen.addView(readerScroller, LinearLayout.LayoutParams(

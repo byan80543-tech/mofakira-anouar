@@ -218,23 +218,29 @@ public final class AnouarXLibraryStore {
         File file = documentFile(id);
         recoverDocumentFile(file);
         byte[] bytes = readBounded(file, MAX_DOCUMENT_BYTES);
-        String expected = item.optString("sha256");
-        if (expected.isEmpty() || !expected.equals(sha256(bytes))) {
-            throw new IllegalStateException("تعذّر التحقق من سلامة نسخة المكتبة؛ لم نفتح الملف ولم نعدّل محتواه.");
-        }
-
-        if (markOpened) {
-            JSONObject previous = new JSONObject(item.toString());
-            item.put("lastOpenedAt", nowUtc());
-            try {
-                saveCatalogue();
-            } catch (Exception error) {
-                replaceItem(id, previous);
-                java.util.Arrays.fill(bytes, (byte) 0);
-                throw error;
+        boolean handedToCaller = false;
+        try {
+            String expected = item.optString("sha256");
+            if (expected.isEmpty() || !expected.equals(sha256(bytes))) {
+                throw new IllegalStateException("تعذّر التحقق من سلامة نسخة المكتبة؛ لم نفتح الملف ولم نعدّل محتواه.");
             }
+
+            if (markOpened) {
+                JSONObject previous = new JSONObject(item.toString());
+                item.put("lastOpenedAt", nowUtc());
+                try {
+                    saveCatalogue();
+                } catch (Exception error) {
+                    replaceItem(id, previous);
+                    throw error;
+                }
+            }
+            handedToCaller = true;
+            return bytes;
+        } finally {
+            // The caller owns the returned encrypted bytes; failed reads own and clear them here.
+            if (!handedToCaller) java.util.Arrays.fill(bytes, (byte) 0);
         }
-        return bytes;
     }
 
     public synchronized JSONObject updateMetadata(
@@ -352,59 +358,79 @@ public final class AnouarXLibraryStore {
         }
 
         byte[] encrypted = readBounded(catalogueFile, MAX_CATALOG_BYTES);
-        if (encrypted.length < CATALOG_MAGIC.length + IV_LENGTH + 16) {
-            throw new IllegalStateException("فهرس المكتبة غير مكتمل؛ احتفظنا بالملفات ولم نستبدله.");
-        }
-        for (int i = 0; i < CATALOG_MAGIC.length; i++) {
-            if (encrypted[i] != CATALOG_MAGIC[i]) {
-                throw new IllegalStateException("صيغة فهرس المكتبة غير معروفة؛ لم نغيّر أي ملف.");
+        byte[] iv = null;
+        byte[] cipherText = null;
+        byte[] plain = null;
+        try {
+            if (encrypted.length < CATALOG_MAGIC.length + IV_LENGTH + 16) {
+                throw new IllegalStateException("فهرس المكتبة غير مكتمل؛ احتفظنا بالملفات ولم نستبدله.");
             }
-        }
+            for (int i = 0; i < CATALOG_MAGIC.length; i++) {
+                if (encrypted[i] != CATALOG_MAGIC[i]) {
+                    throw new IllegalStateException("صيغة فهرس المكتبة غير معروفة؛ لم نغيّر أي ملف.");
+                }
+            }
 
-        byte[] iv = new byte[IV_LENGTH];
-        System.arraycopy(encrypted, CATALOG_MAGIC.length, iv, 0, IV_LENGTH);
-        byte[] cipherText = new byte[encrypted.length - CATALOG_MAGIC.length - IV_LENGTH];
-        System.arraycopy(encrypted, CATALOG_MAGIC.length + IV_LENGTH, cipherText, 0, cipherText.length);
+            iv = new byte[IV_LENGTH];
+            System.arraycopy(encrypted, CATALOG_MAGIC.length, iv, 0, IV_LENGTH);
+            cipherText = new byte[encrypted.length - CATALOG_MAGIC.length - IV_LENGTH];
+            System.arraycopy(encrypted, CATALOG_MAGIC.length + IV_LENGTH, cipherText, 0, cipherText.length);
 
-        SecretKey key = getCatalogKey(false);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
-        cipher.updateAAD(CATALOG_AAD.getBytes(StandardCharsets.UTF_8));
-        byte[] plain = cipher.doFinal(cipherText);
-        JSONObject parsed = new JSONObject(new String(plain, StandardCharsets.UTF_8));
-        if (parsed.optInt("version", -1) != 1 || !(parsed.opt("items") instanceof JSONArray)) {
-            throw new IllegalStateException("بنية فهرس المكتبة غير صالحة؛ لم نستبدلها.");
-        }
-        if (parsed.getJSONArray("items").length() > MAX_ITEMS) {
-            throw new IllegalStateException("فهرس المكتبة يتجاوز الحدود المعتمدة؛ لم نستبدله.");
-        }
+            SecretKey key = getCatalogKey(false);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            cipher.updateAAD(CATALOG_AAD.getBytes(StandardCharsets.UTF_8));
+            plain = cipher.doFinal(cipherText);
+            JSONObject parsed = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+            if (parsed.optInt("version", -1) != 1 || !(parsed.opt("items") instanceof JSONArray)) {
+                throw new IllegalStateException("بنية فهرس المكتبة غير صالحة؛ لم نستبدلها.");
+            }
+            if (parsed.getJSONArray("items").length() > MAX_ITEMS) {
+                throw new IllegalStateException("فهرس المكتبة يتجاوز الحدود المعتمدة؛ لم نستبدله.");
+            }
 
-        catalogue = parsed;
-        loaded = true;
+            catalogue = parsed;
+            loaded = true;
+        } finally {
+            java.util.Arrays.fill(encrypted, (byte) 0);
+            if (iv != null) java.util.Arrays.fill(iv, (byte) 0);
+            if (cipherText != null) java.util.Arrays.fill(cipherText, (byte) 0);
+            if (plain != null) java.util.Arrays.fill(plain, (byte) 0);
+        }
     }
 
     private void saveCatalogue() throws Exception {
         ensureDirectory();
         byte[] plain = catalogue.toString().getBytes(StandardCharsets.UTF_8);
-        if (plain.length > MAX_CATALOG_BYTES - 64) {
-            throw new IllegalStateException("زاد حجم فهرس المكتبة عن الحد الآمن.");
-        }
-
-        SecretKey key = getCatalogKey(true);
         byte[] iv = new byte[IV_LENGTH];
-        secureRandom.nextBytes(iv);
+        byte[] cipherText = null;
+        byte[] encoded = null;
+        try {
+            if (plain.length > MAX_CATALOG_BYTES - 64) {
+                throw new IllegalStateException("زاد حجم فهرس المكتبة عن الحد الآمن.");
+            }
 
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
-        cipher.updateAAD(CATALOG_AAD.getBytes(StandardCharsets.UTF_8));
-        byte[] cipherText = cipher.doFinal(plain);
+            SecretKey key = getCatalogKey(true);
+            secureRandom.nextBytes(iv);
 
-        ByteBuffer buffer = ByteBuffer.allocate(CATALOG_MAGIC.length + IV_LENGTH + cipherText.length);
-        buffer.put(CATALOG_MAGIC);
-        buffer.put(iv);
-        buffer.put(cipherText);
-        writeCatalogueAtomically(buffer.array());
-        loaded = true;
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            cipher.updateAAD(CATALOG_AAD.getBytes(StandardCharsets.UTF_8));
+            cipherText = cipher.doFinal(plain);
+
+            ByteBuffer buffer = ByteBuffer.allocate(CATALOG_MAGIC.length + IV_LENGTH + cipherText.length);
+            buffer.put(CATALOG_MAGIC);
+            buffer.put(iv);
+            buffer.put(cipherText);
+            encoded = buffer.array();
+            writeCatalogueAtomically(encoded);
+            loaded = true;
+        } finally {
+            java.util.Arrays.fill(plain, (byte) 0);
+            java.util.Arrays.fill(iv, (byte) 0);
+            if (cipherText != null) java.util.Arrays.fill(cipherText, (byte) 0);
+            if (encoded != null) java.util.Arrays.fill(encoded, (byte) 0);
+        }
     }
 
     private SecretKey getCatalogKey(boolean createIfMissing) throws Exception {
