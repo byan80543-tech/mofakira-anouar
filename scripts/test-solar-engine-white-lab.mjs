@@ -32,7 +32,7 @@ function nextDateText(value) {
   ].join('-');
 }
 
-function bootLab({ now, config, windowName = '' }) {
+function bootLab({ now, config }) {
   const fixedNow = Date.parse(now);
   const windowListeners = new Map();
   const documentListeners = new Map();
@@ -56,7 +56,6 @@ function bootLab({ now, config, windowName = '' }) {
     PrayTime,
     AnwarLocalPrayerEngine: prayerEngine,
     ANWAR_SOLAR_LAB_CONFIG: config,
-    name: windowName,
     CustomEvent: TestCustomEvent,
     addEventListener: (type, listener) => add(windowListeners, type, listener),
     dispatchEvent: (event) => { dispatched.push(event); return true; },
@@ -106,10 +105,14 @@ const handoffConfig = {
 };
 const handoff = bootLab({
   now: nearMidnight,
-  windowName: 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig))
+  config: handoffConfig
 });
 assert.equal(handoff.context.AnouarSolarLab.snapshot().city, 'Rabat');
-assert.equal(handoff.context.name, '', 'the one-time window.name handoff is erased immediately after reading');
+assert.equal(
+  Object.prototype.hasOwnProperty.call(handoff.context, 'ANWAR_SOLAR_LAB_CONFIG'),
+  false,
+  'the one-use in-memory settings property is deleted immediately after reading'
+);
 const standardRabat = bootLab({
   now: nearMidnight,
   config: { country: 'Morocco', city: 'Rabat', method: '21', school: '0' }
@@ -121,18 +124,21 @@ assert.notEqual(
 );
 const malformedHandoff = bootLab({
   now: nearMidnight,
-  windowName: 'ANOUAR_SOLAR_LAB:%E0%A4%A'
+  config: []
 });
 assert.equal(malformedHandoff.context.AnouarSolarLab.snapshot(), null);
-assert.equal(malformedHandoff.context.name, '', 'malformed handoff data is also erased');
-assert.match(malformedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /تعذّرت قراءة إعدادات المختبر/);
+assert.equal(
+  Object.prototype.hasOwnProperty.call(malformedHandoff.context, 'ANWAR_SOLAR_LAB_CONFIG'),
+  false,
+  'malformed in-memory settings are deleted before rejection'
+);
+assert.match(malformedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /صيغة إعدادات المختبر غير صالحة/);
 const oversizedHandoff = bootLab({
   now: nearMidnight,
-  windowName: 'ANOUAR_SOLAR_LAB:' + 'x'.repeat(3000)
+  config: { country: 'Morocco', city: 'x'.repeat(3000), method: '21' }
 });
 assert.equal(oversizedHandoff.context.AnouarSolarLab.snapshot(), null);
-assert.equal(oversizedHandoff.context.name, '', 'oversized handoff data is cleared before rejection');
-assert.match(oversizedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /تعذّرت قراءة إعدادات المختبر/);
+assert.match(oversizedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
 assert.equal(snapshot.timeZone, 'Africa/Casablanca');
 assert.equal(snapshot.city, 'Meknes');
 assert.equal(snapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Africa/Casablanca'));
