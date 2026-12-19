@@ -292,9 +292,13 @@ class NativeAnouarXActivity : Activity() {
         }
         header.addView(text("AnouarX", 21f, Color.WHITE, true),
             LinearLayout.LayoutParams(0, dp(44), 1f))
-        header.addView(headerAction("فتح ملف") { launchPicker(REQUEST_OPEN_ONCE) })
+        header.addView(headerAction("النجاة") {
+            startActivity(Intent(this, AnouarXRecoveryActivity::class.java))
+        })
+        header.addView(headerAction("فتح ملف") { launchPicker(REQUEST_OPEN_ONCE) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
         header.addView(headerAction("استيراد") { launchPicker(REQUEST_IMPORT) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(6) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
         root.addView(header)
 
         val intro = LinearLayout(this).apply {

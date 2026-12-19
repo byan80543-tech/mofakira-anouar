@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(path, "utf8");
+const recoveryStore = read("android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryStore.java");
+const recoveryProvider = read("android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryProvider.java");
+const memoLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt");
+const recoveryClient = read("android/app/src/main/java/com/anwar/mofakira/AnouarXRecoveryClient.kt");
+const recoveryActivity = read("android/app/src/main/java/com/anwar/mofakira/AnouarXRecoveryActivity.kt");
+const memoManifest = read("android/app/src/main/AndroidManifest.xml");
+const anouarxManifest = read("android/anouarx-standalone/src/main/AndroidManifest.xml");
+const standaloneBuild = read("android/anouarx-standalone/build.gradle.kts");
+const standaloneActivity = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/MainActivity.kt");
+const libraryActivity = read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
+
+assert.match(recoveryStore, /AndroidKeyStore/);
+assert.match(recoveryStore, /AES\/GCM\/NoPadding/);
+assert.match(recoveryStore, /cipher\.init\(Cipher\.ENCRYPT_MODE, getKey\(true\)\)/);
+assert.match(recoveryStore, /iv = cipher\.getIV\(\)/);
+assert.doesNotMatch(recoveryStore, /random\.nextBytes\(iv\)/);
+assert.match(recoveryStore, /setKeySize\(256\)/);
+assert.match(recoveryStore, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(recoveryStore, /writeSynced\(temporary, encoded\)/);
+assert.match(recoveryStore, /temporary\.renameTo\(destination\)/);
+assert.match(recoveryStore, /readEnvelope\(destination\)/);
+assert.match(recoveryStore, /MAX_GENERATIONS = 32/);
+assert.match(recoveryStore, /privateVaultExcluded/);
+assert.match(recoveryStore, /root\.has\("privateVault"\)/);
+assert.match(recoveryStore, /sourcePackage/);
+
+assert.match(recoveryProvider, /PackageManager\.SIGNATURE_MATCH/);
+assert.match(recoveryProvider, /Binder\.getCallingUid\(\)/);
+assert.match(recoveryProvider, /ParcelFileDescriptor\.createPipe\(\)/);
+assert.match(recoveryProvider, /METHOD_BACKUP_RESULT/);
+assert.match(recoveryProvider, /MAX_SNAPSHOT_BYTES/);
+assert.doesNotMatch(recoveryProvider, /putString\("snapshot"/);
+
+assert.match(memoLibrary, /AnouarXRecoveryClient\.scheduleBackup\(context\)/);
+assert.match(memoLibrary, /fun createRecoverySnapshot\(/);
+assert.match(memoLibrary, /val entries = entriesFromSnapshot\(stored\)/);
+assert.doesNotMatch(memoLibrary.slice(memoLibrary.indexOf("internal fun createRecoverySnapshot"), memoLibrary.indexOf("internal fun restoreRecoverySnapshot")), /readEntries\(context\)/);
+assert.match(memoLibrary, /fun restoreRecoverySnapshot\(/);
+assert.match(memoLibrary, /privateVaultExcluded/);
+assert.match(memoLibrary, /val merged = LinkedHashMap\(existing\)/);
+assert.match(memoLibrary, /if \(targetId in merged\) targetId = UUID\.randomUUID\(\)\.toString\(\)/);
+assert.match(memoLibrary, /persistLibrary\(context, merged, privateVault\)/);
+assert.match(recoveryClient, /ExistingWorkPolicy\.APPEND_OR_REPLACE/);
+assert.match(recoveryClient, /openOutputStream\(streamUri, "w"\)/);
+assert.match(recoveryClient, /METHOD_BACKUP_RESULT/);
+assert.match(recoveryActivity, /setAllowedAuthenticators\(BiometricManager\.Authenticators\.DEVICE_CREDENTIAL\)/);
+assert.match(recoveryActivity, /setDeviceCredentialAllowed\(true\)/);
+assert.match(recoveryActivity, /restoreRecoverySnapshot\(applicationContext, snapshot\)/);
+assert.match(recoveryActivity, /الأعمال الموجودة لن تُستبدل/);
+assert.match(memoManifest, /com\.anwar\.anouarx\.permission\.RECOVERY/);
+assert.match(memoManifest, /com\.anwar\.anouarx\.recovery/);
+assert.match(anouarxManifest, /android:protectionLevel="signature"/);
+assert.match(anouarxManifest, /AnouarXRecoveryProvider/);
+assert.match(anouarxManifest, /android:exported="true"/);
+assert.match(standaloneBuild, /id\("com\.android\.application"\)/);
+assert.match(standaloneBuild, /applicationId = "com\.anwar\.anouarx"/);
+assert.match(standaloneBuild, /implementation\(project\(":anwarx"\)\)/);
+assert.doesNotMatch(anouarxManifest, /android\.permission\.INTERNET/);
+assert.match(standaloneActivity, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
+assert.match(standaloneActivity, /openMemoRestore\(id\)/);
+assert.match(libraryActivity, /headerAction\("النجاة"/);
+
+console.log("AnouarX local recovery bridge checks passed.");

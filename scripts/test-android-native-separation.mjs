@@ -22,6 +22,11 @@ const paths = {
   storageGradle: "android/anwarx/build.gradle.kts",
   storageManifest: "android/anwarx/src/main/AndroidManifest.xml",
   storage: "android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java",
+  standaloneBuild: "android/anouarx-standalone/build.gradle.kts",
+  standaloneManifest: "android/anouarx-standalone/src/main/AndroidManifest.xml",
+  standaloneMain: "android/anouarx-standalone/src/main/java/com/anwar/anwarx/MainActivity.kt",
+  standaloneReader: "android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXReaderActivity.java",
+  standaloneHtml: "android/anouarx-standalone/src/main/assets/index.html",
   bridge: "prosody/native-editor-bridge.js",
   bundler: "scripts/build-native-prosody-bundle.mjs",
   webBuilder: "scripts/build-cloudflare-pages.sh"
@@ -34,7 +39,10 @@ assert.match(sources.main, /NativeHomeScreen/);
 assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
 assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
-assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
+assert.ok(sources.main.includes("onOpenAnouarX = { openAnouarX() }"));
+assert.ok(sources.main.includes('getLaunchIntentForPackage("com.anwar.anouarx")'));
+assert.ok(sources.main.includes("PackageManager.SIGNATURE_MATCH"));
+assert.ok(sources.main.includes("open(NativeAnouarXActivity::class.java)"));
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
@@ -153,6 +161,21 @@ assert.match(sources.storageGradle, /id\("com\.android\.library"\)/);
 assert.doesNotMatch(sources.storageGradle, /androidx\.webkit|assets|WebView/);
 assert.doesNotMatch(sources.storageManifest, /<activity|WebView/);
 assert.equal(existsSync(resolve(root, "android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java")), false);
+
+// AnouarX is now a separate Android application. Its own reader may use the
+// local WebViewAssetLoader for bundled viewer assets; this code is not part
+// of Memo's APK, whose app module and manifest above remain WebView-free.
+assert.match(sources.standaloneBuild, /id\("com\.android\.application"\)/);
+assert.match(sources.standaloneBuild, /applicationId = "com\.anwar\.anouarx"/);
+assert.match(sources.standaloneBuild, /implementation\(project\(":anwarx"\)\)/);
+assert.match(sources.standaloneManifest, /com\.anwar\.anwarx\.AnouarXRecoveryProvider/);
+assert.match(sources.standaloneManifest, /android.intent.category.LAUNCHER/);
+assert.match(sources.standaloneMain, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
+assert.match(sources.standaloneReader, /WebViewAssetLoader/);
+assert.match(sources.standaloneReader, /MIXED_CONTENT_NEVER_ALLOW/);
+assert.match(sources.standaloneReader, /appassets\.androidplatform\.net/);
+assert.match(sources.standaloneHtml, /connect-src 'none'/);
+assert.match(sources.standaloneHtml, /script-src 'self'/);
 for (const path of [
   "android/anwarx/src/main/assets/index.html",
   "android/anwarx/src/main/assets/anwarx.js",
