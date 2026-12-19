@@ -259,13 +259,28 @@ class NativeAdhkarActivity : Activity() {
         }
 
         entries.forEachIndexed { index, entry ->
-            val item = card(Color.WHITE)
-            item.addView(text("ذكر " + (index + 1), 10f, muted, bottom = 6))
-            item.addView(text(entry.text, 18f, ink).apply {
-                setLineSpacing(dp(5).toFloat(), 1f)
-                setTextIsSelectable(true)
+            val item = card(AnwarAndroidPalette.Surface, border).apply {
+                elevation = dp(1).toFloat()
+            }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            header.addView(text("ذكر محفوظ " + (index + 1), 12f, green, true),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            header.addView(text("محلي", 9f, navy, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(9), dp(5), dp(9), dp(5))
+                background = rounded(AnwarAndroidPalette.PrimaryContainer, 12, border)
             })
-            listContainer.addView(item, marginTop(8))
+            item.addView(header)
+            item.addView(text(entry.text, 17f, ink).apply {
+                setLineSpacing(dp(6).toFloat(), 1.03f)
+                setTextIsSelectable(true)
+                setPadding(0, dp(8), 0, dp(2))
+            })
+            listContainer.addView(item, marginTop(9))
         }
     }
 
