@@ -129,7 +129,7 @@ public final class AnouarXRecoveryStore {
         }
     }
 
-    public synchronized JSONArray listSnapshots() throws Exception {
+    public synchronized JSONObject listSnapshots() throws Exception {
         ensureDirectory();
         File[] files = generationFiles();
         Arrays.sort(files, Comparator.comparingLong(AnouarXRecoveryStore::generationOf).reversed());
@@ -152,7 +152,7 @@ public final class AnouarXRecoveryStore {
                 .put("items", items)
                 .put("corruptCount", corruptCount)
                 .put("maxGenerations", MAX_GENERATIONS);
-        return new JSONArray().put(summary);
+        return summary;
     }
 
     public synchronized String readSnapshot(String id) throws Exception {
