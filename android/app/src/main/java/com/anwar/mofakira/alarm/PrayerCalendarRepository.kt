@@ -49,7 +49,11 @@ object PrayerCalendarRepository {
             }
         }
 
-        if (events.isEmpty()) return false
+        if (events.isEmpty()) {
+            AdhanEventMessenger.cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
+            return false
+        }
         return AdhanEventMessenger.publishCalendar(context, events)
     }
 }
