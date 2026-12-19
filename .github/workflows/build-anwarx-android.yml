@@ -83,8 +83,28 @@ jobs:
       - name: Validate the local AnouarX recovery bridge
         run: node scripts/test-anouarx-local-recovery.mjs
 
-      - name: Build standalone AnouarX
-        run: gradle -p android :anouarx-standalone:assembleDebug
+      - name: Build Memo and standalone AnouarX with one shared debug signing identity
+        run: gradle -p android :app:assembleDebug :anouarx-standalone:assembleDebug
+
+      - name: Verify the Memo and AnouarX APK signatures match
+        shell: bash
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          MEMO_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk"
+          MEMO_CERT="$("$APKSIGNER" verify --print-certs "$MEMO_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          ANOUARX_CERT="$("$APKSIGNER" verify --print-certs "$ANOUARX_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          test -n "$MEMO_CERT"
+          test -n "$ANOUARX_CERT"
+          test "$MEMO_CERT" = "$ANOUARX_CERT"
+
+      - name: Upload matching Memo APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-memo-matching-anouarx-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload standalone AnouarX APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
