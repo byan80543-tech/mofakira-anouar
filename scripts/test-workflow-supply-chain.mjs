@@ -89,14 +89,15 @@ assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use th
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const nativeBuild = read('build-anwar-android.yml');
-assert.match(nativeBuild, /attest-native-apks:[\\s\\S]*?needs: android-debug-apk/);
-assert.match(nativeBuild, /if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'/);
-assert.match(nativeBuild, /id-token: write[\\s\\S]*?attestations: write/);
-assert.match(nativeBuild, /actions\\/attest@1e69f48acb82d1966a394da916b4c1698aa569d6/);
-assert.match(nativeBuild, /subject-path: dist\\/memo\\/app-debug\\.apk/);
-assert.match(nativeBuild, /subject-path: dist\\/anouarx\\/anouarx-standalone-debug\\.apk/);
-assert.match(nativeBuild, /ANWAR_SOURCE_REVISION:/);
-assert.match(nativeBuild, /ANWAR_BUILD_RUN_ID:/);
+assert.ok(nativeBuild.includes('attest-native-apks:'), 'Android build includes a provenance attestation job');
+assert.ok(nativeBuild.includes('needs: android-debug-apk'), 'attestations run only after the native APK build succeeds');
+assert.ok(nativeBuild.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'Android attestations are generated from the main-branch build');
+assert.ok(nativeBuild.includes('id-token: write') && nativeBuild.includes('attestations: write'), 'the attestation job has its required scoped permissions');
+assert.ok(nativeBuild.includes('actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6'), 'the attestation action uses a reviewed immutable commit');
+assert.ok(nativeBuild.includes('subject-path: dist/memo/app-debug.apk'), 'the Memo APK receives build provenance');
+assert.ok(nativeBuild.includes('subject-path: dist/anouarx/anouarx-standalone-debug.apk'), 'the AnouarX APK receives build provenance');
+assert.ok(nativeBuild.includes('ANWAR_SOURCE_REVISION:'), 'the source revision is embedded in Android BuildConfig');
+assert.ok(nativeBuild.includes('ANWAR_BUILD_RUN_ID:'), 'the workflow run identity is embedded in Android BuildConfig');
 
 const androidRelease = read('android-release.yml');
 assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion/,
