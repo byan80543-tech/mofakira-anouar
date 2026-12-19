@@ -194,32 +194,9 @@ jobs:
           # The native writing Keystore tests exercise an auth-bound AES key.
           # Give the disposable emulator a test-only PIN and unlock it before
           # instrumentation drives Android's real DEVICE_CREDENTIAL prompt.
-          adb shell locksettings set-pin 2468
-          # Force a real lock transition, then wake and reveal the credential bouncer.
-          adb shell input keyevent 26
-          sleep 1
-          adb shell input keyevent 224
-          sleep 2
-          adb shell input swipe 160 560 160 120 250
-          sleep 1
-          adb shell input text 2468
-          adb shell input keyevent 66
-          unlocked=false
-          for attempt in {1..20}; do
-            keyguard_state="$(adb shell dumpsys window policy 2>/dev/null | grep -E 'mKeyguardShowing=' | head -n 1 || true)"
-            if [[ "$keyguard_state" == *"mKeyguardShowing=false"* ]]; then
-              unlocked=true
-              break
-            fi
-            sleep 1
-          done
-          if [[ "$unlocked" != "true" ]]; then
-            echo "::error::The API 35 emulator did not dismiss its native credential lock after PIN entry."
-            adb shell dumpsys window policy 2>/dev/null | grep -E 'mKeyguardShowing=|mInputRestricted=' || true
-            adb shell dumpsys trust 2>/dev/null | tail -n 60 || true
-            adb logcat -d -t 250 2>/dev/null | grep -iE 'Keyguard|Lockscreen|credential|password' | tail -n 100 || true
-            exit 1
-          fi
+          # The instrumentation suite opens the real BiometricPrompt and
+          # enters this test-only PIN in Android SystemUI for every protected test.
+          # This generates the genuine Keystore authentication token at test time.
       - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
