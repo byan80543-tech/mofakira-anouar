@@ -9,7 +9,6 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,16 +106,16 @@ class NativeSecurityRuntimeInstrumentedTest {
         val device = androidx.test.uiautomator.UiDevice.getInstance(
             InstrumentationRegistry.getInstrumentation()
         )
+        NativeInnerLockSession.lockWritingSpace()
         var lastCredentialFieldFound = false
 
-        repeat(3) {
-            if (NativeInnerLockSession.isUnlocked()) return@repeat
-            NativeInnerLockSession.lockWritingSpace()
+        for (attempt in 0 until 3) {
+            if (NativeInnerLockSession.isUnlocked()) break
             val scenario = ActivityScenario.launch(NativeInnerLockActivity::class.java)
             try {
                 device.waitForIdle()
-                // SystemUI exposes this as app:id/lockPassword on API 35;
-                // matching the resource suffix avoids assuming its package alias.
+                // API 35 SystemUI exposes the native password editor as app:id/lockPassword.
+                // Regex matching avoids hard-coding SystemUI's internal resource package alias.
                 val credentialField = device.wait(
                     androidx.test.uiautomator.Until.findObject(
                         androidx.test.uiautomator.By.res(".*:id/lockPassword")
@@ -129,8 +128,7 @@ class NativeSecurityRuntimeInstrumentedTest {
                     credentialField.click()
                     credentialField.setText("2468")
                 } else {
-                    // Fallback sends actual keyboard input to Android's focused
-                    // DEVICE_CREDENTIAL prompt; it never draws or simulates a PIN screen.
+                    // Send real key events to Android's focused DEVICE_CREDENTIAL prompt.
                     listOf(
                         android.view.KeyEvent.KEYCODE_2,
                         android.view.KeyEvent.KEYCODE_4,
@@ -167,7 +165,6 @@ class NativeSecurityRuntimeInstrumentedTest {
             NativeInnerLockSession.isUnlocked()
         )
     }
-
     @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
