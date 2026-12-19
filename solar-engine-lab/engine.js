@@ -15,35 +15,6 @@
     method: '21',
     school: '0'
   });
-  const COUNTRY_METHODS = Object.freeze({
-    'Morocco': '21', 'Algeria': '19', 'Tunisia': '18', 'Egypt': '5',
-    'Saudi Arabia': '4', 'Oman': '8', 'United Arab Emirates': '8',
-    'Qatar': '10', 'Bahrain': '8', 'Kuwait': '9', 'Jordan': '23',
-    'Turkey': '13', 'France': '12', 'United States': '2', 'Canada': '2',
-    'Pakistan': '1', 'Malaysia': '17'
-  });
-  const COUNTRY_DEFAULT_CITIES = Object.freeze({
-    'Morocco': 'Meknes', 'Algeria': 'Algiers', 'Tunisia': 'Tunis',
-    'Libya': 'Tripoli', 'Egypt': 'Cairo', 'Sudan': 'Khartoum',
-    'Mauritania': 'Nouakchott', 'Somalia': 'Mogadishu', 'Djibouti': 'Djibouti',
-    'Comoros': 'Moroni', 'Saudi Arabia': 'Riyadh', 'Yemen': 'Sanaa',
-    'Oman': 'Muscat', 'United Arab Emirates': 'Abu Dhabi', 'Qatar': 'Doha',
-    'Bahrain': 'Manama', 'Kuwait': 'Kuwait City', 'Iraq': 'Baghdad',
-    'Syria': 'Damascus', 'Lebanon': 'Beirut', 'Jordan': 'Amman',
-    'Palestine': 'Gaza', 'Turkey': 'Ankara', 'France': 'Paris',
-    'Germany': 'Berlin', 'United Kingdom': 'London',
-    'United States': 'Washington', 'Canada': 'Ottawa',
-    'Pakistan': 'Islamabad', 'India': 'New Delhi',
-    'Malaysia': 'Kuala Lumpur', 'Indonesia': 'Jakarta'
-  });
-  const COUNTRY_ALIASES = Object.freeze({
-    'المغرب': 'Morocco', 'الجزائر': 'Algeria', 'تونس': 'Tunisia',
-    'مصر': 'Egypt', 'السعودية': 'Saudi Arabia', 'عمان': 'Oman',
-    'الإمارات': 'United Arab Emirates', 'قطر': 'Qatar',
-    'البحرين': 'Bahrain', 'الكويت': 'Kuwait', 'الأردن': 'Jordan',
-    'تركيا': 'Turkey', 'فرنسا': 'France', 'الولايات المتحدة': 'United States',
-    'كندا': 'Canada', 'باكستان': 'Pakistan', 'ماليزيا': 'Malaysia'
-  });
   const ALLOWED_METHODS = new Set([
     'auto', '1', '2', '3', '4', '5', '8', '9', '10',
     '12', '13', '17', '18', '19', '21', '23'
@@ -54,15 +25,16 @@
     if (!supplied || typeof supplied !== 'object') return { ...FALLBACK };
     const country = typeof supplied.country === 'string' && supplied.country.trim()
       ? supplied.country.trim().slice(0, 80) : FALLBACK.country;
-    const canonicalCountry = COUNTRY_ALIASES[country] || country;
+    const isMorocco = country === 'Morocco' || country === 'المغرب';
+    const requestedCity = typeof supplied.city === 'string' ? supplied.city.trim() : '';
     const requestedMethod = typeof supplied.method === 'string' ? supplied.method.trim() : '';
+    if ((!requestedCity || !ALLOWED_METHODS.has(requestedMethod)) && !isMorocco) {
+      throw new Error('بيانات المدينة وطريقة الحساب غير مكتملة؛ لن يخمّن المختبر إعدادات بلد آخر');
+    }
     return {
       country,
-      city: typeof supplied.city === 'string' && supplied.city.trim()
-        ? supplied.city.trim().slice(0, 90)
-        : (COUNTRY_DEFAULT_CITIES[canonicalCountry] || FALLBACK.city),
-      method: ALLOWED_METHODS.has(requestedMethod)
-        ? requestedMethod : (COUNTRY_METHODS[canonicalCountry] || 'auto'),
+      city: requestedCity ? requestedCity.slice(0, 90) : FALLBACK.city,
+      method: ALLOWED_METHODS.has(requestedMethod) ? requestedMethod : FALLBACK.method,
       school: supplied.school === '1' ? '1' : '0'
     };
   }
