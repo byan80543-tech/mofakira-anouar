@@ -52,7 +52,10 @@ assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآ
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
 assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
 assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
-assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"),
+  "the home radio icon uses the one-tap Quran radio launcher");
+assert.match(main, /private fun startRadioQuickLaunch\(\) \{[\s\S]*?Intent\(this, NativeRadioQuickLaunchActivity::class\.java\)/);
+
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
@@ -136,7 +139,8 @@ assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fu
   "the saved-works screen does not duplicate the main radio gateway");
 assert.match(nativeHome, /HomeGlyph\.RADIO/);
 assert.match(nativeHome, /القرآن الكريم والإذاعات/);
-assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.doesNotMatch(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/,
+  'the home radio icon must not open the Quran reciter and surah selection screen');
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
 assert.match(catalog, /quickRadioStation\(\)[\s\S]*?https:\/\/asmaki\.ma:8000\/radio\.mp3/);
@@ -147,7 +151,8 @@ assert.match(radioLauncher, /finish\(\)/,
   "the standalone native quick-launch path exits after handing playback to the shared MediaSession");
 
 assert.match(main, /NativeHomeScreen\(/);
-assert.match(main, /NativeAudioActivity::class\.java/);
+assert.ok(main.includes("NativeRadioQuickLaunchActivity::class.java"),
+  "the home screen starts radio through its invisible native quick launcher");
 assert.match(nativeHome, /onOpenAudio/);
 assert.doesNotMatch(nativeHome + main, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.doesNotMatch(manifest, /LegacyWebActivity/);

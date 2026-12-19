@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         setContent {
             AnwarNativeTheme {
                 NativeHomeScreen(
-                    onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
+                    onOpenAudio = { startRadioQuickLaunch() },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenReligiousGate = { open(ReligiousGateActivity::class.java) },
@@ -152,11 +152,8 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         startActivity(Intent(this, destination))
     }
 
-    private fun openAudio(mode: String) {
-        startActivity(
-            Intent(this, NativeAudioActivity::class.java)
-                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
-        )
+    private fun startRadioQuickLaunch() {
+        startActivity(Intent(this, NativeRadioQuickLaunchActivity::class.java))
     }
 
     private fun lockApp() {

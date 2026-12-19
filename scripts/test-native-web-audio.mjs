@@ -16,6 +16,8 @@ const nativeAudio = read('android/app/src/main/java/com/anwar/mofakira/NativeAud
 const nativeArtwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
 const nativeRose = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
 const mediaService = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
+const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt');
+const mediaCatalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
 assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
@@ -26,7 +28,18 @@ assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآ
   'the Tasbih wall does not duplicate Quran, radio or audio lesson destinations');
 assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
 assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
-assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"),
+  "one tap on the home radio icon launches radio playback directly");
+assert.ok(main.includes("Intent(this, NativeRadioQuickLaunchActivity::class.java)"));
+assert.ok(radioLauncher.includes("NativeMediaCatalog.quickRadioStation()"));
+assert.ok(radioLauncher.includes("player.setMediaItem(item)"));
+assert.ok(radioLauncher.includes("player.prepare()"));
+assert.ok(radioLauncher.includes("player.play()"));
+assert.ok(radioLauncher.includes("finish()"));
+assert.ok(mediaCatalog.includes('LiveStation("إذاعة زين بلادي للقرآن الكريم", "https://asmaki.ma:8000/radio.mp3")'),
+  "one-tap radio remains the single Zain Biladi Quran station");
+assert.doesNotMatch(main, /onOpenAudio = \\{ openAudio\\(NativeAudioActivity\\.MODE_QURAN\\) \\}/,
+  "the radio icon must not open the Quran reciter and surah picker");
 
 assert.equal(
   exists('android/app/src/main/java/com/anwar/mofakira/NativeAudioWebActivity.kt'),
