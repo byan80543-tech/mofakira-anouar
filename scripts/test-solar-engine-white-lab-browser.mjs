@@ -56,7 +56,6 @@ try {
     return route.abort();
   });
   await page.addInitScript(() => {
-    window.__solarNameAtInit = window.name;
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
@@ -105,7 +104,6 @@ try {
   const handoffConfig = {
     country: 'Morocco', city: 'Rabat', method: '21', school: '1'
   };
-  const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
   await handoffPage.addInitScript(`
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
@@ -125,18 +123,18 @@ try {
     return route.abort();
   });
   await handoffPage.goto(`${origin}/parent/`, { waitUntil: 'load' });
-  await handoffPage.evaluate(({ name, src }) => {
+  await handoffPage.evaluate(({ config, src }) => {
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#fff';
     frame.addEventListener('load', () => {
       const lab = frame.contentWindow;
-      lab.name = name;
+      lab.ANWAR_SOLAR_LAB_CONFIG = config;
       lab.AnouarSolarLab.refresh();
     }, { once: true });
     frame.src = src;
     document.body.replaceChildren(frame);
-  }, { name: handoffName, src: '/solar-engine-lab/' });
+  }, { config: handoffConfig, src: '/solar-engine-lab/' });
   await handoffPage.waitForFunction(() => {
     const frame = document.querySelector('iframe');
     return !!frame?.contentWindow?.AnouarSolarLab?.snapshot();
@@ -146,7 +144,7 @@ try {
   const handoff = await handoffFrame.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     handoffReceived: window.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__,
-    name: window.name,
+    configRemaining: Object.prototype.hasOwnProperty.call(window, 'ANWAR_SOLAR_LAB_CONFIG'),
     href: window.location.href,
     bodyChildren: document.body.children.length,
     background: getComputedStyle(document.body).backgroundColor,
@@ -155,7 +153,7 @@ try {
   const frameName = await handoffPage.locator('iframe').getAttribute('name');
   assert.equal(handoff.handoffReceived, true, 'the solar engine reads the parent-injected in-memory handoff');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
-  assert.equal(handoff.name, '', 'the child clears its in-memory settings immediately after reading');
+  assert.equal(handoff.configRemaining, false, 'the child deletes its one-use settings property after reading');
   assert.equal(frameName, null, 'the iframe has no persistent name attribute');
   assert.equal(handoff.bodyChildren, 0, 'the child document renders no visible elements');
   assert.equal(handoff.background, 'rgb(255, 255, 255)', 'the handoff still presents a white surface');
