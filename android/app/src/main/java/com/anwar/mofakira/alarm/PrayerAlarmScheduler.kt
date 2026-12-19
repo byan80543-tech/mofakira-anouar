@@ -49,7 +49,14 @@ object PrayerAlarmScheduler {
         for (i in 0 until events.length()) {
             val item = events.optJSONObject(i) ?: continue
             val time = item.optLong("timestamp", -1L)
-            if (time > now + MIN_LEAD_MS && time < selectedTime) {
+            // Never schedule legacy or superseded events computed for another city or method.
+            val belongsToCurrentSettings =
+                item.optString("city") == config.city &&
+                item.optString("country") == config.country &&
+                item.optString("method") == config.method &&
+                item.optString("school") == config.school &&
+                item.optString("timeZone") == config.timeZone
+            if (belongsToCurrentSettings && time > now + MIN_LEAD_MS && time < selectedTime) {
                 selected = item
                 selectedTime = time
             }
