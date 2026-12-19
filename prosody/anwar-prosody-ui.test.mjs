@@ -522,7 +522,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
   assert.ok(sw.includes("'./solar-engine-lab/'"));
-  assert.ok(sw.includes("'./solar-engine-lab/engine.js?v=20261219-2'"));
+  assert.ok(sw.includes("'./solar-engine-lab/engine.js?v=20261219-3'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-positive-verdict-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-positive-verdict-1'"));
