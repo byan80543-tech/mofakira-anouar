@@ -94,8 +94,8 @@ try {
     country: 'Morocco', city: 'Rabat', method: '21', school: '1'
   };
   const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
-  await handoffPage.addInitScript((name) => {
-    window.name = name;
+  await handoffPage.addInitScript(`
+    window.name = ${JSON.stringify(handoffName)};
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
@@ -107,7 +107,7 @@ try {
       window.__solarTimerCalls.push('timeout');
       return originalTimeout(...args);
     };
-  }, handoffName);
+  `);
   await handoffPage.route('**/*', (route) => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.protocol === 'data:' || requestUrl.origin === origin) return route.continue();
