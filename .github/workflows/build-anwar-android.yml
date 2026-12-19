@@ -209,6 +209,8 @@ jobs:
           adb shell input keyevent 82
       - name: Install the matching standalone AnouarX companion for recovery IPC tests
         run: adb install -r android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
+      - name: Verify the standalone AnouarX launcher displays its first screen
+        run: gradle -p android :anouarx-standalone:connectedDebugAndroidTest
       - name: Run Android instrumentation tests for encrypted storage, recovery IPC and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
