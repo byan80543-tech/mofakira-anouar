@@ -93,9 +93,10 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun requestDeviceAuthentication(message: String? = null) {
-        if (isFinishing || isDestroyed || NativeInnerLockSession.isGateInProgress()) return
+        if (isFinishing || isDestroyed) return
         passwordPromptPending = true
         pendingDeviceGateMessage = message
+        if (NativeInnerLockSession.isGateInProgress()) return
         status.text = "تحقق بقفل شاشة الهاتف قبل فتح الخزنة الخاصة."
         content.removeAllViews()
         content.addView(TextView(this).apply {
