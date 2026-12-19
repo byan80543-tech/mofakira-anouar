@@ -521,10 +521,12 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   const sw = await readFile(new URL("../service-worker.js", root), "utf8");
   assert.ok(/anwar-shell-\d{4}-\d{2}-\d{2}-v\d+/.test(sw));
   assert.ok(sw.includes("'./prosody/index.html'"));
+  assert.ok(sw.includes("'./solar-engine-lab/'"));
+  assert.ok(sw.includes("'./solar-engine-lab/engine.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-positive-verdict-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-positive-verdict-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-19-v690"));
+  assert.ok(sw.includes("anwar-shell-2026-12-19-v691"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));
