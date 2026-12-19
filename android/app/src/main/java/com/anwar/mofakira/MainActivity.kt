@@ -27,6 +27,9 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Backfill the latest saved writing cards whenever Memo starts, so
+        // installing AnouarX later does not require re-editing every work.
+        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         updateManager = AppUpdateManager(this).also { it.start() }
 
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
