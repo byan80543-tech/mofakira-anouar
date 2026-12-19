@@ -424,7 +424,7 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
         }
         clearUnlockedSession("قُفلت الخزنة بعد خمس دقائق من عدم النشاط.")
         if (activityInForeground) {
-            showAccessPrompt("انتهت مدة الجلسة الخاصة. تحقّق مجددًا للمتابعة.")
+            requestDeviceAuthentication("انتهت مدة الجلسة الخاصة. تحقق بقفل الهاتف ثم أدخل عبارة المرور.")
         } else {
             reauthenticateOnResume = true
         }
