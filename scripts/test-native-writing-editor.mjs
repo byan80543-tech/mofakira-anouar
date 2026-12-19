@@ -279,9 +279,12 @@ assert.match(home, /writingCardsLoading/);
 assert.match(home, /writingStorageError/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { openAnouarX() }"));
-assert.ok(main.includes('getLaunchIntentForPackage("com.anwar.anouarx")'));
-assert.ok(main.includes("PackageManager.SIGNATURE_MATCH"));
-assert.ok(main.includes("open(NativeAnouarXActivity::class.java)"));
+const anouarXEntry = main.slice(
+  main.indexOf("private fun openAnouarX()"),
+  main.indexOf("private fun open(")
+);
+assert.match(anouarXEntry, /open\(NativeAnouarXActivity::class\.java\)/);
+assert.doesNotMatch(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/);
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
 assert.match(main, /private fun openWritingTools\(\)[\s\S]*?writingCards\.firstOrNull\(\)\?\.id/,
   "the tools shortcut reopens the latest saved work rather than creating a blank duplicate");
