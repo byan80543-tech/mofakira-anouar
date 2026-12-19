@@ -207,7 +207,9 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
-      - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
+      - name: Install the matching standalone AnouarX companion for recovery IPC tests
+        run: adb install -r android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
+      - name: Run Android instrumentation tests for encrypted storage, recovery IPC and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
         if: always()
