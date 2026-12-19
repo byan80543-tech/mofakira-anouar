@@ -9,6 +9,8 @@ const prayerEngine = require('../local-prayer-engine.js');
 const html = fs.readFileSync('solar-engine-lab/index.html', 'utf8');
 const source = fs.readFileSync('solar-engine-lab/engine.js', 'utf8');
 const localEngineSource = fs.readFileSync('local-prayer-engine.js', 'utf8');
+const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
+const prayerControllerSource = fs.readFileSync('prayer-times.js', 'utf8');
 const readme = fs.readFileSync('solar-engine-lab/README.md', 'utf8');
 
 function localDateText(instant, timeZone) {
@@ -250,6 +252,30 @@ assert.match(source, /calculateDay\(/, 'prayer times are calculated locally');
 assert.doesNotMatch(source, /navigator\.geolocation|XMLHttpRequest|WebSocket|sendBeacon/, 'no location or alternate network API');
 assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|wakeLock/, 'no polling, timer loop, or wake lock');
 assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|caches\./, 'no persistent storage access');
+const finishVaultOpen = appCoreSource.match(/function finishVaultOpen\(\)\{([\s\S]*?)\n\}/);
+assert.ok(finishVaultOpen, 'the encrypted vault open path is present');
+assert.ok(
+  finishVaultOpen[1].indexOf('AnwarPrivatePreferences.load(S.preferences)') <
+  finishVaultOpen[1].indexOf("dispatchEvent(new Event('anwar-vault-ready'))"),
+  'the vault-ready event fires only after encrypted preferences are restored'
+);
+assert.ok(
+  finishVaultOpen[1].indexOf('vaultReady=true') <
+  finishVaultOpen[1].indexOf("dispatchEvent(new Event('anwar-vault-ready'))"),
+  'the handoff cannot start before the vault is ready'
+);
+const launcher = prayerControllerSource.match(/function launchSolarEngineLabFromUnlockedSettings\(\)\{([\s\S]*?)\n \}/);
+assert.ok(launcher, 'the hidden launcher exists in the prayer controller');
+assert.match(launcher[1], /country:settings\.country/);
+assert.match(launcher[1], /city:settings\.city/);
+assert.match(launcher[1], /method:settings\.method/);
+assert.match(launcher[1], /school:settings\.school/);
+assert.match(launcher[1], /window\.name='ANOUAR_SOLAR_LAB:'/);
+assert.match(prayerControllerSource, /anouar-solar-lab/);
+assert.match(prayerControllerSource, /anwar-vault-ready/);
+assert.doesNotMatch(launcher[1], /localStorage|sessionStorage|indexedDB|fetch\s*\(|navigator\.geolocation/,
+  'the one-time settings handoff uses memory only');
+
 assert.match(readme, /ليست مشغّل أذان خلفيًا/, 'background limitations are documented');
 
 console.log('ANOUAR SOLAR ENGINE: runtime, local-city, timezone rollover, lifecycle, no-network and no-polling checks passed.');
