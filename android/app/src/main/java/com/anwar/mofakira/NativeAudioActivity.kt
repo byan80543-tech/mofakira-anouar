@@ -706,7 +706,7 @@ class NativeAudioActivity : Activity() {
                         )
                     }
                     row.layoutParams = AbsListView.LayoutParams(
-                        AbsListView.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
                         dp(60)
                     )
                     val title = text(
@@ -1265,7 +1265,7 @@ class NativeAudioActivity : Activity() {
             }
         }
         row.layoutParams = AbsListView.LayoutParams(
-            AbsListView.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
             dp(rowHeight)
         )
         row.addView(
