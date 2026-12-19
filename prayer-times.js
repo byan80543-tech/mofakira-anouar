@@ -311,7 +311,7 @@
  const audio=document.createElement('audio');
  audio.id='anwarPrayerAdhanAudio';audio.preload='none';audio.hidden=true;audio.controls=false;audio.setAttribute('playsinline','');audio.setAttribute('aria-label','صوت الأذان');
  const initialVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
- audio.src=initialVoice.url;
+ if(!requestSolarLab)audio.src=initialVoice.url;
  audio.volume=settings.volume;
  card.append(head,nextBox,timesGrid,dateLine,infoDetails,backgroundPermissionWrap,status,details,audio);
  const prayerMount=document.getElementById('anwarPrayerMount');
