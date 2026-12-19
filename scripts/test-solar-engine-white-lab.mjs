@@ -121,6 +121,16 @@ assert.notEqual(
 );
 assert.equal(londonSnapshot.tomorrow.date.gregorian.date, nextDateText(londonSnapshot.today.date.gregorian.date));
 
+const arabicMoroccoDefault = bootLab({
+  now: nearMidnight,
+  config: { country: 'المغرب', city: 'مكناس' }
+});
+assert.equal(
+  arabicMoroccoDefault.context.AnouarSolarLab.snapshot().today.meta.method,
+  'Morocco',
+  'country defaults preserve the Morocco calculation method when omitted'
+);
+
 // Pass 4 — lifecycle events recalculate only on resume/visibility, never on a timer.
 meknes.fireWindow('pageshow');
 meknes.fireWindow('focus');
@@ -134,6 +144,19 @@ assert.equal(meknes.dispatched.length, 4, 'visible state triggers a fresh calcul
 meknes.context.AnouarSolarLab.refresh();
 assert.equal(meknes.dispatched.length, 5, 'explicit diagnostic refresh works');
 assert.deepEqual(meknes.forbiddenCalls, { timer: 0, network: 0 }, 'no timers or network calls occur');
+
+// A failed recalculation must not leave yesterday's/previous city's snapshot available.
+meknes.context.ANWAR_SOLAR_LAB_CONFIG = {
+  country: 'Morocco', city: 'مدينة غير مدرجة', method: '21', school: '0'
+};
+assert.equal(meknes.context.AnouarSolarLab.refresh(), null);
+assert.equal(meknes.context.AnouarSolarLab.snapshot(), null);
+assert.match(meknes.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
+meknes.context.ANWAR_SOLAR_LAB_CONFIG = {
+  country: 'Morocco', city: 'Meknes', method: '21', school: '0'
+};
+assert.ok(meknes.context.AnouarSolarLab.refresh());
+assert.equal(meknes.context.__ANOUAR_SOLAR_LAB_ERROR__, undefined, 'successful recovery clears stale errors');
 
 const listenerCount = [...meknes.windowListeners.values()].reduce((sum, list) => sum + list.length, 0);
 vm.runInNewContext(source, meknes.context, { filename: 'solar-engine-lab/engine.js' });
