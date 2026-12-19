@@ -215,9 +215,14 @@ public final class AnouarXRecoveryStore {
                 throw new IllegalArgumentException("حجم نسخة الأعمال خارج الحد الآمن.");
             }
             JSONObject root = new JSONObject(snapshot);
+            String sourcePackage = root.optString("sourcePackage");
             if (!"anwar-writing-recovery".equals(root.optString("format"))
-                    || root.optInt("version", -1) != 1) {
-                throw new IllegalArgumentException("صيغة نسخة أعمال المفكرة غير مدعومة.");
+                    || root.optInt("version", -1) != 1
+                    || !("com.anwar.mofakira".equals(sourcePackage)
+                        || "com.anwar.mofakira.preview.nativecompose.v3".equals(sourcePackage))
+                    || root.optLong("createdAt", -1L) <= 0L
+                    || !root.optBoolean("privateVaultExcluded", false)) {
+                throw new IllegalArgumentException("صيغة نسخة أعمال المفكرة أو مصدرها غير معتمد.");
             }
             JSONArray works = root.optJSONArray("works");
             if (works == null || works.length() > MAX_WORKS) {
