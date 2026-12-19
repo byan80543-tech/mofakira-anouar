@@ -36,9 +36,12 @@ assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
 assert.match(home, /onOpenAnouarX = \{ openAnouarX\(\) \}/);
-assert.match(home, /getLaunchIntentForPackage\("com\.anwar\.anouarx"\)/);
-assert.match(home, /PackageManager\.SIGNATURE_MATCH/);
-assert.match(home, /open\(NativeAnouarXActivity::class\.java\)/);
+const anouarXEntry = home.slice(
+  home.indexOf("private fun openAnouarX()"),
+  home.indexOf("private fun open(")
+);
+assert.match(anouarXEntry, /open\(NativeAnouarXActivity::class\.java\)/);
+assert.doesNotMatch(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/);
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
