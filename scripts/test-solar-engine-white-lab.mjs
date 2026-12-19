@@ -278,4 +278,4 @@ assert.doesNotMatch(launcher[1], /localStorage|sessionStorage|indexedDB|fetch\s*
 
 assert.match(readme, /ليست مشغّل أذان خلفيًا/, 'background limitations are documented');
 
-console.log('ANOUAR SOLAR ENGINE: runtime, local-city, timezone rollover, lifecycle, no-network and no-polling checks passed.');
+console.log('ANOUAR SOLAR ENGINE: runtime, encrypted-settings handoff, city, timezone rollover, lifecycle, no-network and no-polling checks passed.');
