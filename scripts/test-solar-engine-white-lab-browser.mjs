@@ -141,6 +141,7 @@ try {
     bodyChildren: document.body.children.length,
     timerCalls: [...window.__solarTimerCalls]
   }));
+  assert.equal(handoff.nameAtInit, handoffName, 'same-origin navigation carries the in-memory handoff into the lab document');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
   assert.equal(handoff.bodyChildren, 0, 'the real settings handoff still opens the empty white page');
