@@ -629,6 +629,7 @@ function finishVaultOpen(){
  }else openNote(null);
  renderList();
  checkRescueReminder();
+ try{globalThis.__ANWAR_VAULT_READY__=true;globalThis.dispatchEvent(new Event('anwar-vault-ready'))}catch(_e){}
 }
 async function bootVault(){
  let mode=null,savedVault=null,savedBackup=null;
