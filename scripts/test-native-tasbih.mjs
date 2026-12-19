@@ -184,7 +184,7 @@ assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state r
 
 assert.match(religiousGate, /text\("جدار السبحة"/);
 assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
-assert.match(religiousGate, /PortalItem\("🎧", "الدروس والمحاضرات"/);
+assert.match(religiousGate, /PortalItem\(\s*"🎧",\s*"الدروس والمحاضرات"/);
 assert.match(religiousGate, /PortalItem\("🕌", "مواقيت الصلاة والأذان"/);
 assert.match(religiousGate, /PortalItem\("🤲", "أذكار التحصين"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
