@@ -127,6 +127,21 @@ assert.notEqual(
 );
 assert.equal(riyadhSnapshot.tomorrow.date.gregorian.date, nextDateText(riyadhSnapshot.today.date.gregorian.date));
 
+const londonBeforeDst = prayerEngine.calculateDay({
+  country: 'United Kingdom', city: 'London', method: 'auto', school: '0',
+  dateText: '27-03-2027'
+});
+const londonAfterDst = prayerEngine.calculateDay({
+  country: 'United Kingdom', city: 'London', method: 'auto', school: '0',
+  dateText: '28-03-2027'
+});
+const minuteOfDay = (value) => {
+  const [hour, minute] = value.split(':').map(Number);
+  return hour * 60 + minute;
+};
+const dstShift = minuteOfDay(londonAfterDst.timings.Dhuhr) - minuteOfDay(londonBeforeDst.timings.Dhuhr);
+assert.ok(dstShift >= 50 && dstShift <= 70, 'IANA daylight-saving transition is reflected in local prayer times');
+
 const arabicMoroccoDefault = bootLab({
   now: nearMidnight,
   config: { country: 'المغرب', city: 'مكناس' }
