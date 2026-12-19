@@ -47,6 +47,9 @@ assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
   'the single native writer opens directly after the app gate has authenticated');
 assert.match(home, /HomeHeaderAction/);
+assert.ok(home.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
+assert.doesNotMatch(home, /خيارات القرآن الكريم|audioExpanded|HomeServiceItem\("القرآن الكريم"\)/,
+  "the radio control is one tap with no small secondary arrow");
 assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
