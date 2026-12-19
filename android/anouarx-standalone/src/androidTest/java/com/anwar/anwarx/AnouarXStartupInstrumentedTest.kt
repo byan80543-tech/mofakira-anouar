@@ -41,7 +41,7 @@ class AnouarXStartupInstrumentedTest {
                 val visibleText = collectText(content)
                 assertTrue(
                     "The standalone AnouarX opening screen was not rendered: $visibleText",
-                    visibleText.any { it.contains("مكتبة النجاة المحلية") }
+                    visibleText.any { it.contains("مركز النجاة") }
                 )
             }
         }
