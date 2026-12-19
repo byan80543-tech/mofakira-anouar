@@ -165,10 +165,8 @@ class AnouarXRecoveryActivity : FragmentActivity() {
     }
 
     private fun authenticateForRestore() {
-        val info = BiometricManager.from(this).canAuthenticate(
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        )
-        if (info != BiometricManager.BIOMETRIC_SUCCESS) {
+        val keyguard = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!keyguard.isDeviceSecure) {
             AlertDialog.Builder(this)
                 .setTitle("يلزم قفل شاشة الهاتف")
                 .setMessage("فعّل نمط Android أو PIN أو كلمة مرور الهاتف، ثم أعد محاولة الاستعادة.")
@@ -217,7 +215,7 @@ class AnouarXRecoveryActivity : FragmentActivity() {
                     .getString("snapshot")
                     ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
                 val expected = item.optInt("workCount", -1)
-                val actual = NativeWritingLibraryStore.countSnapshotForRecovery(snapshot)
+                val actual = NativeWritingLibraryStore.countSnapshot(snapshot)
                 require(actual == expected) {
                     "لم يتطابق عدد الأعمال مع سجل نسخة النجاة؛ لم نكتب شيئاً."
                 }
