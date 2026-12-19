@@ -40,9 +40,15 @@ object AdhanEventMessenger {
         val config = PrayerSettings.read(context)
         if (config.city.isBlank()) {
             cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
             return false
         }
-        if (events.isEmpty() || events.size > MAX_CALENDAR_EVENTS) return false
+        if (events.isEmpty()) {
+            cancel(context)
+            PrayerSettings.saveEvents(context, "[]")
+            return false
+        }
+        if (events.size > MAX_CALENDAR_EVENTS) return false
 
         val seen = HashSet<String>()
         val payload = JSONArray()
