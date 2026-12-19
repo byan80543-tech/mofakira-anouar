@@ -29,7 +29,9 @@ class NativeLessonsQuickLaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val series = NativeMediaCatalog.lessonSeries.firstOrNull()
+        val requestedSeriesId = intent.getStringExtra(EXTRA_LESSON_SERIES_ID)
+        val series = NativeMediaCatalog.lessonSeries.firstOrNull { it.id == requestedSeriesId }
+            ?: NativeMediaCatalog.lessonSeries.firstOrNull()
         if (series == null || series.count !in 1..600) {
             finishWithError("لا توجد سلسلة دروس جاهزة للتشغيل الآن.")
             return
@@ -109,5 +111,9 @@ class NativeLessonsQuickLaunchActivity : Activity() {
         controllerFuture?.cancel(false)
         controllerFuture = null
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_LESSON_SERIES_ID = "com.anwar.mofakira.extra.LESSON_SERIES_ID"
     }
 }
