@@ -5,9 +5,11 @@ import android.content.Intent
 import android.security.keystore.KeyInfo
 import android.util.Base64
 import android.view.ViewGroup
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,7 +92,7 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Before
-    fun prepareTestsAfterTheRealDeviceCredentialUnlock() {
+    fun authenticateThroughTheNativeAndroidCredentialPrompt() {
         context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
             .edit().remove(WRITING_NAMESPACE).commit()
         context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
@@ -101,21 +103,67 @@ class NativeSecurityRuntimeInstrumentedTest {
             "The API 35 emulator must have a real device credential configured.",
             keyguard.isDeviceSecure
         )
-        assertFalse(
-            "The CI emulator must be unlocked by its real system PIN before storage tests run.",
-            keyguard.isKeyguardLocked
-        )
 
-        // The workflow unlocks the emulator through Android's own PIN screen
-        // immediately before instrumentation. That real system authentication
-        // creates the Keystore auth token required by the 300-second key.
-        // Seed only the app's process-local session flag after verifying that
-        // Android reports the actual secure device as unlocked; no fake PIN UI,
-        // test key, or weakened production authentication path is introduced.
-        NativeInnerLockSession.lockWritingSpace()
-        NativeInnerLockSession.completeAuthentication()
+        val device = androidx.test.uiautomator.UiDevice.getInstance(
+            InstrumentationRegistry.getInstrumentation()
+        )
+        var lastCredentialFieldFound = false
+
+        repeat(3) {
+            if (NativeInnerLockSession.isUnlocked()) return@repeat
+            NativeInnerLockSession.lockWritingSpace()
+            val scenario = ActivityScenario.launch(NativeInnerLockActivity::class.java)
+            try {
+                device.waitForIdle()
+                // SystemUI exposes this as app:id/lockPassword on API 35;
+                // matching the resource suffix avoids assuming its package alias.
+                val credentialField = device.wait(
+                    androidx.test.uiautomator.Until.findObject(
+                        androidx.test.uiautomator.By.res(".*:id/lockPassword")
+                    ),
+                    12_000
+                )
+                lastCredentialFieldFound = credentialField != null
+
+                if (credentialField != null) {
+                    credentialField.click()
+                    credentialField.setText("2468")
+                } else {
+                    // Fallback sends actual keyboard input to Android's focused
+                    // DEVICE_CREDENTIAL prompt; it never draws or simulates a PIN screen.
+                    listOf(
+                        android.view.KeyEvent.KEYCODE_2,
+                        android.view.KeyEvent.KEYCODE_4,
+                        android.view.KeyEvent.KEYCODE_6,
+                        android.view.KeyEvent.KEYCODE_8
+                    ).forEach { keyCode ->
+                        device.pressKeyCode(keyCode)
+                        SystemClock.sleep(120)
+                    }
+                }
+                device.pressEnter()
+                val deadline = SystemClock.elapsedRealtime() + 15_000L
+                while (!NativeInnerLockSession.isUnlocked() &&
+                    SystemClock.elapsedRealtime() < deadline
+                ) {
+                    SystemClock.sleep(200)
+                }
+            } finally {
+                scenario.close()
+            }
+            if (!NativeInnerLockSession.isUnlocked()) {
+                NativeInnerLockSession.closeGateWithoutAuthentication()
+                device.waitForIdle()
+                SystemClock.sleep(400)
+            }
+        }
+
         assertTrue(
-            "The writing session must be prepared only after real device unlock.",
+            if (lastCredentialFieldFound) {
+                "Android's real DEVICE_CREDENTIAL prompt did not report successful authentication."
+            } else {
+                "Could not find Android's native PIN field or complete its hardware-key fallback."
+            },
             NativeInnerLockSession.isUnlocked()
         )
     }
