@@ -79,6 +79,9 @@ assert.match(html, /\.\.\/vendor\/praytime\.js/, 'bundled PrayTime is loaded');
 assert.match(html, /\.\.\/local-prayer-engine\.js/, 'local city calculator is loaded');
 assert.doesNotMatch(html, /<button|<input|<select|<textarea|<nav|<main/i, 'no visible controls or content');
 assert.doesNotMatch(html, /https?:|<iframe|<form/i, 'no remote resources, embedded frames, or forms');
+assert.match(html, /connect-src 'none'/, 'CSP blocks script-initiated network connections');
+assert.match(html, /script-src 'self'/, 'only same-origin scripts are allowed');
+assert.match(html, /href="data:,"/, 'the browser does not need a remote favicon');
 
 // Pass 2 — real execution with deterministic time and the real local calculator.
 const nearMidnight = '2026-12-31T23:30:00.000Z';
