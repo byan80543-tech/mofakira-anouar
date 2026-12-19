@@ -28,9 +28,9 @@ const manifest = readFileSync(
 
 assert.ok(!gate.includes("NativeAudioActivity"),
   "the isolated Tasbih wall no longer contains duplicate Quran, radio or lesson routes");
-assert.ok(home.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
-assert.ok(home.includes("onClick = onOpenRadio"));
-assert.ok(main.includes("onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) }"));
+assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
+assert.ok(home.includes("onClick = onOpenAudio"));
+assert.ok(main.includes("onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) }"));
 assert.ok(lessonsQuickLaunch.includes("player.setMediaItems(items, 0, 0L)"),
   "the lesson entry starts its existing native playlist without opening the audio library");
 for (const mode of ["MODE_QURAN", "MODE_RADIO", "MODE_LESSONS"]) {
