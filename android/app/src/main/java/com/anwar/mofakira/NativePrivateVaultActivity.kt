@@ -154,8 +154,12 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
             NativePrivateVaultStore.isConfigured(this)
         } catch (error: Exception) {
             prompting = false
-            Toast.makeText(this, error.message ?: "تعذّر التحقق من الخزنة.", Toast.LENGTH_LONG).show()
-            finish()
+            if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                requestDeviceAuthentication("انتهت مهلة التحقق. تحقق بقفل الهاتف للمتابعة.")
+            } else {
+                Toast.makeText(this, error.message ?: "تعذّر التحقق من الخزنة.", Toast.LENGTH_LONG).show()
+                finish()
+            }
             return
         }
         val fields = LinearLayout(this).apply {
@@ -267,10 +271,24 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
                         return@runOnUiThread
                     }
                     setBusy(false)
-                    status.text = error.message ?: "تعذّر فتح الخزنة."
-                    showAccessPrompt(error.message ?: "تعذّر التحقق من عبارة المرور.")
+                    if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                        clearUnlockedSession("انتهت مهلة مفتاح الخزنة.")
+                        requestDeviceAuthentication("تحقق بقفل الهاتف ثم أعد إدخال عبارة مرور الخزنة.")
+                    } else {
+                        status.text = error.message ?: "تعذّر فتح الخزنة."
+                        showAccessPrompt(error.message ?: "تعذّر التحقق من عبارة المرور.")
+                    }
                 }
             }
+        }
+    }
+
+    private fun handleVaultOperationFailure(error: Throwable, fallback: String) {
+        if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+            clearUnlockedSession("انتهت مهلة مفتاح الخزنة. تحقق من الهاتف للمتابعة.")
+            requestDeviceAuthentication("تحقق بقفل الهاتف ثم أعد إدخال عبارة المرور المستقلة.")
+        } else {
+            Toast.makeText(this, error.message ?: fallback, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -358,7 +376,7 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
                     workPreviewDialog = dialog
                     dialog.show()
                 }.onFailure {
-                    Toast.makeText(this, it.message ?: "تعذّر قراءة العمل الخاص.", Toast.LENGTH_LONG).show()
+                    handleVaultOperationFailure(it, "تعذّر قراءة العمل الخاص.")
                 }
             }
         }
@@ -379,7 +397,7 @@ class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
                     renderCards(it)
                     Toast.makeText(this, "استُعيد العمل إلى بطاقات المفكرة.", Toast.LENGTH_LONG).show()
                 }.onFailure {
-                    Toast.makeText(this, it.message ?: "تعذّرت استعادة العمل؛ بقي في الخزنة.", Toast.LENGTH_LONG).show()
+                    handleVaultOperationFailure(it, "تعذّرت استعادة العمل؛ بقي في الخزنة.")
                 }
             }
         }
