@@ -118,6 +118,17 @@ jobs:
         run: gradle -p android assembleDebug testDebugUnitTest
       - name: Build standalone AnouarX recovery application
         run: gradle -p android :anouarx-standalone:assembleDebug
+      - name: Verify the Memo and AnouarX APK signatures match
+        shell: bash
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          MEMO_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk"
+          MEMO_CERT="$("$APKSIGNER" verify --print-certs "$MEMO_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          ANOUARX_CERT="$("$APKSIGNER" verify --print-certs "$ANOUARX_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          test -n "$MEMO_CERT"
+          test -n "$ANOUARX_CERT"
+          test "$MEMO_CERT" = "$ANOUARX_CERT"
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
