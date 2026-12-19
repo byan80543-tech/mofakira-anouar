@@ -343,7 +343,8 @@ internal object NativePrivateVaultStore {
             "عدد دورات اشتقاق مفتاح الخزنة غير مدعوم."
         }
         val encodedPassword = StandardCharsets.UTF_8.encode(CharBuffer.wrap(passphrase))
-        val passwordBytes = ByteArray(encodedPassword.remaining()).also(encodedPassword::get)
+        val passwordBytes = ByteArray(encodedPassword.remaining())
+        encodedPassword.get(passwordBytes)
         if (encodedPassword.hasArray()) Arrays.fill(encodedPassword.array(), 0)
         var u = ByteArray(0)
         var output = ByteArray(0)
