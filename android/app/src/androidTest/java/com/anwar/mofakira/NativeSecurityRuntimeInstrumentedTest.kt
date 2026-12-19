@@ -332,7 +332,7 @@ class NativeSecurityRuntimeInstrumentedTest {
 
     @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
-        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        val preferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
         val sourceNamespace = "instrumentation-source-" + UUID.randomUUID()
         val targetNamespace = "instrumentation-target-" + UUID.randomUUID()
 
