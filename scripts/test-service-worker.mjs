@@ -67,7 +67,7 @@ assert.equal(skipWaitingCalled,false,'install waits for user approval instead of
 assert.equal(store.get(absolute('./index.html'))?.body,'cached:./index.html','install precaches the local HTML shell');
 assert.equal(store.get(absolute('./manifest.webmanifest'))?.body,'cached:./manifest.webmanifest','install precaches the web manifest');
 assert.equal(store.get(absolute('./app-core.js?v=20261219-59'))?.body,'cached:./app-core.js?v=20261219-59','install precaches the current deferred main application bundle for offline startup');
-assert.equal(store.get(absolute('./prayer-times.js?v=20261219-2'))?.body,'cached:./prayer-times.js?v=20261219-2','install precaches the current encrypted prayer settings and solar lab launcher');
+assert.equal(store.get(absolute('./prayer-times.js?v=20261219-3'))?.body,'cached:./prayer-times.js?v=20261219-3','install precaches the current encrypted prayer settings and solar lab launcher');
 assert.equal(store.get(absolute('./twa-native-bridge.js'))?.body,'cached:./twa-native-bridge.js','install precaches the verified TWA native bridge for offline permission and schedule sync');
 assert.equal(store.get(absolute('./solar-engine-lab/'))?.body,'cached:./solar-engine-lab/','install precaches the canonical white solar lab route');
 assert.equal(store.get(absolute('./solar-engine-lab/index.html'))?.body,'cached:./solar-engine-lab/index.html','install precaches the white solar lab document');
