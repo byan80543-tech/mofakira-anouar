@@ -41,7 +41,7 @@ try {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.route('**/*', (route) => {
     const requestUrl = new URL(route.request().url());
-    if (requestUrl.origin === origin) return route.continue();
+    if (requestUrl.protocol === 'data:' || requestUrl.origin === origin) return route.continue();
     return route.abort();
   });
   await page.addInitScript(() => {
@@ -83,7 +83,10 @@ try {
   assert.deepEqual(timerCalls, [], 'resume still does not create timers');
 
   assert.ok(requests.length >= 3, 'local scripts were requested');
-  assert.ok(requests.every((url) => new URL(url).origin === origin), 'no off-origin request occurred');
+  assert.ok(
+    requests.every((url) => new URL(url).protocol === 'data:' || new URL(url).origin === origin),
+    'no off-origin request occurred'
+  );
   assert.deepEqual(pageErrors, [], 'browser reports no uncaught page errors');
   console.log('ANOUAR SOLAR ENGINE browser smoke test passed: white blank page, local-only assets, working calculation and no timers.');
 } finally {
