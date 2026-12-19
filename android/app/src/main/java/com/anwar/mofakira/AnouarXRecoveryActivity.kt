@@ -210,10 +210,10 @@ class AnouarXRecoveryActivity : FragmentActivity() {
         val id = item.optString("id")
         io.execute {
             val result = runCatching {
-                val extras = Bundle().apply { putString(AnouarXRecoveryClient.EXTRA_ID, id) }
-                val snapshot = callProvider(AnouarXRecoveryClient.METHOD_READ, extras)
-                    .getString("snapshot")
-                    ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
+                val streamUri = Uri.parse("${AnouarXRecoveryClient.CONTENT_URI}/read/$id")
+                val snapshot = contentResolver.openInputStream(streamUri)?.bufferedReader(Charsets.UTF_8)?.use {
+                    it.readText()
+                } ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
                 val expected = item.optInt("workCount", -1)
                 val actual = NativeWritingLibraryStore.countSnapshot(snapshot)
                 require(actual == expected) {
