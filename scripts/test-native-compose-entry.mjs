@@ -89,7 +89,7 @@ lacks(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\(
   "the home service dropdown no longer duplicates editor or religious destinations");
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
 has(home, 'HomeServiceItem("القرآن الكريم")');
-has(home, 'HomeHeaderAction(\n                    glyph = HomeGlyph.RADIO,\n                    label = "تشغيل الإذاعة المباشرة",\n                    onClick = onOpenRadio\n                )');
+assert.match(home, /HomeHeaderAction\(\s*glyph = HomeGlyph\.RADIO,\s*label = "تشغيل الإذاعة المباشرة",\s*onClick = onOpenRadio\s*\)/);
 has(home, 'label = "جدار السبحة والخدمات الدينية"');
 has(home, "HomeGlyph.TASBIH");
 lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
