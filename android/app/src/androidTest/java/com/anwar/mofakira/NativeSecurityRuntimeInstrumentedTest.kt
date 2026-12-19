@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.net.Uri
 import android.content.ClipDescription
 import android.os.Build
 import android.content.Intent
@@ -645,6 +646,87 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
         } finally {
             session?.close()
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun standaloneAnouarXStoresAndReturnsVerifiedLocalRecoveryGenerations() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val workId = UUID.randomUUID().toString()
+        val content = "قصيدة محفوظة في نسخة النجاة المحلية المستقلة."
+        val authority = "content://com.anwar.anouarx.recovery"
+
+        try {
+            NativeWritingLibraryStore.saveWork(
+                context,
+                workId,
+                "اختبار نسخة AnouarX المستقلة",
+                content,
+                workType = "poem"
+            )
+            val snapshot = requireNotNull(
+                NativeWritingLibraryStore.createRecoverySnapshot(context)
+            )
+            val requestId = UUID.randomUUID().toString()
+            val backupUri = Uri.parse("$authority/backup/$requestId")
+            val payload = snapshot.toByteArray(Charsets.UTF_8)
+            try {
+                val output = requireNotNull(context.contentResolver.openOutputStream(backupUri, "w"))
+                output.use {
+                    it.write(payload)
+                    it.flush()
+                }
+            } finally {
+                payload.fill(0)
+            }
+
+            val committed = requireNotNull(
+                context.contentResolver.call(
+                    Uri.parse(authority),
+                    "backupResult",
+                    requestId,
+                    null
+                )
+            )
+            val metadata = JSONObject(requireNotNull(committed.getString("metadata")))
+            assertTrue(metadata.optBoolean("valid"))
+            assertEquals(1, metadata.optInt("workCount"))
+            assertEquals("اختبار نسخة AnouarX المستقلة", NativeWritingLibraryStore.loadWork(context, workId).title)
+
+            val listed = requireNotNull(
+                context.contentResolver.call(Uri.parse(authority), "list", null, null)
+            )
+            val catalogue = JSONObject(requireNotNull(listed.getString("catalogue")))
+            val items = catalogue.getJSONArray("items")
+            val generation = (0 until items.length())
+                .map { items.getJSONObject(it) }
+                .first { it.optString("id") == metadata.optString("id") }
+            assertTrue(generation.optBoolean("valid"))
+
+            val restoredStream = requireNotNull(
+                context.contentResolver.openInputStream(
+                    Uri.parse("$authority/read/${metadata.getString("id")}")
+                )
+            )
+            val returnedSnapshot = restoredStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertEquals(snapshot, returnedSnapshot)
+
+            // Simulate loss of the Memo writing namespace while preserving the
+            // separately installed AnouarX application and its generation.
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+            val restoredCount = NativeWritingLibraryStore.restoreRecoverySnapshot(context, returnedSnapshot)
+            assertEquals(1, restoredCount)
+            assertEquals(content, NativeWritingLibraryStore.loadWork(context, workId).text)
+
+            // Repeating recovery is idempotent and never overwrites existing work.
+            assertEquals(
+                0,
+                NativeWritingLibraryStore.restoreRecoverySnapshot(context, returnedSnapshot)
+            )
+            assertEquals(1, NativeWritingLibraryStore.listWorks(context).size)
+        } finally {
             preferences.edit().remove(WRITING_NAMESPACE).commit()
         }
     }
