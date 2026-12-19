@@ -295,7 +295,7 @@ private fun ProjectInfoContactCard(
             ProjectInfoAction("اتصال", onDial)
         }
         Text(
-            text = "التواصل اختياري، ويفتح تطبيقًا خارجيًا عند اختيارك. لا تحتاج إلى إرسال عبارة المرور أو مفاتيح التشفير أو ملفاتك الخاصة.",
+            text = "قنوات التواصل مخصصة للاستفسار والدعم، وتظل إدارة أعمالك الخاصة وعبارات مرورك ومفاتيح التشفير ضمن مساحة المفكرة.",
             color = AnwarPalette.Muted,
             fontSize = 12.sp,
             lineHeight = 20.sp
@@ -329,7 +329,7 @@ private fun ProjectInfoEvidenceCard(
             )
         }
         Text(
-            text = "تُعرض نتائج الويب في توثيق الويب بصورة مستقلة؛ ولا تُنسب اختبارات الويب إلى تطبيق Android.",
+            text = "تجمع هذه المراجع شيفرة Android الأصلية واختبارات الأجهزة وسجلات بناء الحزم وبصماتها الرقمية.",
             color = AnwarPalette.Muted,
             fontSize = 12.sp,
             lineHeight = 20.sp
