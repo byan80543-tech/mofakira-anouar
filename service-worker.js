@@ -1,3 +1,4 @@
+/* 2026-12-19 v697 refreshes the offline shell for the final cache-busted solar engine. */
 /* 2026-12-19 v696 refreshes the offline shell for the bounded one-time settings handoff. */
 /* 2026-12-19 v695 refreshes the offline shell for the no-timer encrypted-settings handoff. */
 /* 2026-12-19 v694 refreshes the offline shell for the final hidden-lab navigation behavior. */
@@ -168,7 +169,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-19-v696';
+const CACHE_NAME='anwar-shell-2026-12-19-v697';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -258,7 +259,7 @@ const SHELL_ASSETS=[
  './local-prayer-engine.js',
  './solar-engine-lab/',
  './solar-engine-lab/index.html',
- './solar-engine-lab/engine.js',
+ './solar-engine-lab/engine.js?v=20261219-2',
  './twa-native-bridge.js',
  './assets/adhan/beautiful-adhan.ogg',
  './prayer-times.js?v=20261219-4',
