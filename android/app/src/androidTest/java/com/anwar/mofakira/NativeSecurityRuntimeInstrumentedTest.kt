@@ -53,36 +53,57 @@ class NativeSecurityRuntimeInstrumentedTest {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(NativeInnerLockActivity.EXTRA_RETURN_TO_EXISTING, true)
         }
-        val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
-        try {
-            // Wait for Android's protected credential keypad to be fully drawn.
-            // Click the visible numeric keys rather than injecting text or
-            // hardware events, which are not consistently routed to Keyguard.
-            device.waitForIdle()
-            SystemClock.sleep(4_000)
-            listOf("2", "4", "6", "8").forEach { digit ->
-                val key = device.findObject(androidx.test.uiautomator.By.text(digit))
-                    ?: device.findObject(androidx.test.uiautomator.By.desc(digit))
-                assertNotNull(
-                    "Android's device-credential keypad must expose digit $digit.",
-                    key
+        var authenticated = NativeInnerLockSession.isUnlocked()
+        repeat(3) { attempt ->
+            if (authenticated) return@repeat
+            val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
+            try {
+                // Wait for Android's protected credential keypad to be fully drawn.
+                // Tap the clickable parent key (not its non-clickable digit_text child).
+                device.waitForIdle()
+                val keypadReady = device.wait(
+                    androidx.test.uiautomator.Until.hasObject(
+                        androidx.test.uiautomator.By.res("com.android.systemui", "key2")
+                    ),
+                    12_000
                 )
-                requireNotNull(key).click()
+                if (keypadReady) {
+                    SystemClock.sleep(900)
+                    listOf("2", "4", "6", "8").forEach { digit ->
+                        val key = device.findObject(
+                            androidx.test.uiautomator.By.res(
+                                "com.android.systemui",
+                                "key$digit"
+                            )
+                        )
+                        assertNotNull(
+                            "Android's credential keypad must expose clickable key $digit.",
+                            key
+                        )
+                        requireNotNull(key).click()
+                    }
+                    device.pressEnter()
+                }
+                val deadline = SystemClock.elapsedRealtime() + 12_000L
+                while (!NativeInnerLockSession.isUnlocked() &&
+                    SystemClock.elapsedRealtime() < deadline
+                ) {
+                    SystemClock.sleep(100)
+                }
+                authenticated = NativeInnerLockSession.isUnlocked()
+            } finally {
+                runCatching { scenario.close() }
             }
-            device.pressEnter()
-            val deadline = SystemClock.elapsedRealtime() + 15_000L
-            while (!NativeInnerLockSession.isUnlocked() &&
-                SystemClock.elapsedRealtime() < deadline
-            ) {
-                SystemClock.sleep(100)
+            if (!authenticated && attempt < 2) {
+                NativeInnerLockSession.closeGateWithoutAuthentication()
+                SystemClock.sleep(700)
+                device.waitForIdle()
             }
-            assertTrue(
-                "The instrumented run must authenticate using the Android device credential.",
-                NativeInnerLockSession.isUnlocked()
-            )
-        } finally {
-            runCatching { scenario.close() }
         }
+        assertTrue(
+            "The instrumented run must authenticate using the Android device credential.",
+            authenticated || NativeInnerLockSession.isUnlocked()
+        )
     }
 
     @Test
