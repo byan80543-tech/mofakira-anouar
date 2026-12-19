@@ -200,6 +200,12 @@ assert.match(lessonsQuickLaunch, /it\.id == requestedSeriesId/);
 assert.match(religiousGate, /PopupMenu\(this, anchor\)/);
 assert.match(religiousGate, /menuAction = ::showLessonSeriesMenu/);
 assert.match(religiousGate, /private fun lessonMenuButton/);
+assert.match(religiousGate, /android\.R\.drawable\.arrow_down_float/,
+  "the lesson dropdown uses Android's own system arrow resource");
+assert.match(religiousGate, /marginStart = dp\(4\)/,
+  "the native arrow sits immediately beside the lessons icon");
+assert.doesNotMatch(religiousGate, /iconRow\.addView\(View\(this\)/,
+  "the lesson arrow is no longer pushed to the opposite edge of the tile");
 assert.match(religiousGate, /NativeMediaCatalog\.lessonSeries\.forEach/);
 assert.match(lessonsQuickLaunch, /\.map \{ index ->/);
 assert.match(lessonsQuickLaunch, /setMediaItems\(items, 0, 0L\)/,
