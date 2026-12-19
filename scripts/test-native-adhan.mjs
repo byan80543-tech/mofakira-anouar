@@ -120,6 +120,8 @@ assert.match(prayerSettings, /saved\.equals\("Meknes", ignoreCase = true\)/);
 assert.match(prayerSettings, /AnwarEncryptedStore\.write\(context, STORE_NAMESPACE/);
 assert.match(nativePrayer, /NativePrayerCountry\("Morocco", "المغرب", "", "21"/);
 assert.match(nativePrayer, /PrayerSettings\.read\(this\)\.city\.isBlank\(\)/);
+assert.match(nativePrayer, /belongsToCurrentSettings/);
+assert.match(nativePrayer, /item\.optString\("city"\) == config\.city/);
 assert.match(scheduler, /config\.city\.isBlank\(\)/);
 const adhanSourceBoundary = [nativePrayer, scheduler, receiver, service, calendar, messenger, prayerSettings, localCalculator].join("\n");
 assert.doesNotMatch(adhanSourceBoundary, /\b(?:LocationManager|FusedLocationProviderClient|requestLocationUpdates|requestSingleUpdate|LocationServices)\b/,
