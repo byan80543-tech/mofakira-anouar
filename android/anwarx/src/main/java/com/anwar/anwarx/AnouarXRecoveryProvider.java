@@ -174,24 +174,34 @@ public final class AnouarXRecoveryProvider extends ContentProvider {
 
     private void verifyMemoCaller() {
         if (getContext() == null) throw new SecurityException("Missing application context.");
-        String caller = getCallingPackage();
-        if (caller == null ||
-                !(MEMO_RELEASE_PACKAGE.equals(caller) || MEMO_DEBUG_PACKAGE.equals(caller))) {
-            throw new SecurityException("Only the signed Memo application may access recovery data.");
-        }
-        int signatures = getContext().getPackageManager().checkSignatures(
-                getContext().getPackageName(), caller);
-        if (signatures != PackageManager.SIGNATURE_MATCH) {
-            throw new SecurityException("Memo and AnouarX must share the trusted application signature.");
-        }
+        PackageManager manager = getContext().getPackageManager();
         int callingUid = Binder.getCallingUid();
-        try {
-            int packageUid = getContext().getPackageManager().getApplicationInfo(caller, 0).uid;
-            if (callingUid != packageUid) {
-                throw new SecurityException("The caller UID does not match the Memo application.");
+        String[] packages = manager.getPackagesForUid(callingUid);
+        if (packages == null || packages.length == 0) {
+            throw new SecurityException("Unable to identify the recovery caller.");
+        }
+
+        String verifiedMemo = null;
+        for (String candidate : packages) {
+            if (!MEMO_RELEASE_PACKAGE.equals(candidate) && !MEMO_DEBUG_PACKAGE.equals(candidate)) {
+                continue;
             }
-        } catch (PackageManager.NameNotFoundException missing) {
-            throw new SecurityException("The Memo application is not installed.", missing);
+            try {
+                int packageUid = manager.getApplicationInfo(candidate, 0).uid;
+                if (packageUid != callingUid) continue;
+                int signatures = manager.checkSignatures(getContext().getPackageName(), candidate);
+                if (signatures == PackageManager.SIGNATURE_MATCH) {
+                    if (verifiedMemo != null && !verifiedMemo.equals(candidate)) {
+                        throw new SecurityException("Ambiguous shared UID is not allowed for recovery.");
+                    }
+                    verifiedMemo = candidate;
+                }
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // A package removed during lookup cannot authenticate this request.
+            }
+        }
+        if (verifiedMemo == null) {
+            throw new SecurityException("Only the signed Memo application may access recovery data.");
         }
     }
 
