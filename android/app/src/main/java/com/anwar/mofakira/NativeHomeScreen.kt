@@ -423,7 +423,7 @@ private fun NativeMemoTopBar(
                 )
                 HomeHeaderAction(
                     glyph = HomeGlyph.RADIO,
-                    label = "القرآن الكريم والإذاعات"
+                    label = "القرآن الكريم والإذاعات",
                     onClick = onOpenAudio
                 )
                 HomeHeaderAction(
