@@ -2918,7 +2918,14 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         activityResumed = false
         sensitiveLock?.stop()
         super.onPause()
-        if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
+        if (::bodyInput.isInitialized &&
+            !loading &&
+            dirty &&
+            !saving &&
+            !reauthenticationRequiredForStorage &&
+            !NativeInnerLockSession.isGateInProgress() &&
+            hasPersistableContent()
+        ) {
             saveDraft()
         }
     }
