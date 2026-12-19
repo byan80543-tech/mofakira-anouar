@@ -49,10 +49,12 @@ assert.equal(
   'the dedicated audio WebView source file is removed'
 );
 
-assert.match(gate, /NativeAudioActivity::class\.java/);
-assert.match(gate, /NativeAudioActivity\.MODE_QURAN/);
-assert.match(gate, /NativeAudioActivity\.MODE_RADIO/);
-assert.match(gate, /NativeAudioActivity\.MODE_LESSONS/);
+assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
+  "the religious wall no longer duplicates Quran, radio or lesson destinations");
+assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
+assert.match(nativeHome, /HomeServiceItem\("تشغيل الإذاعة المباشرة"\)/);
+assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
@@ -128,7 +130,7 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
 assert.match(nativeHome, /HomeGlyph\.RADIO/);
-assert.match(nativeHome, /تشغيل الإذاعة مباشرة/);
+assert.match(nativeHome, /تشغيل الإذاعة المباشرة/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
