@@ -262,7 +262,7 @@ const SHELL_ASSETS=[
  './solar-engine-lab/engine.js?v=20261219-4',
  './twa-native-bridge.js',
  './assets/adhan/beautiful-adhan.ogg',
- './prayer-times.js?v=20261219-6',
+ './prayer-times.js?v=20261219-7',
  './prayer-card-design.css',
  './local-speech-privacy.js',
  './protective-adhkar.js',
