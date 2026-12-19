@@ -24,11 +24,9 @@ assert.doesNotMatch(gate, /NativeAudioWebActivity/,
   'the religious gateway has no route to the retired audio WebView');
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   'the Tasbih wall does not duplicate Quran, radio or audio lesson destinations');
-assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/,
+assert.ok(nativeHome.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
   'Quran is grouped under the radio icon on the native home');
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
-assert.match(nativeHome, /contentDescription = "خيارات القرآن الكريم"/);
-assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 
 assert.equal(
