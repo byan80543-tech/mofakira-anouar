@@ -30,6 +30,64 @@ class NativeSecurityRuntimeInstrumentedTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun anouarxRelocksWhenAuthenticatedActivityLeavesForeground() {
+        assertTrue(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = true,
+                promptingCredential = false,
+                externalActivityPending = false,
+                isChangingConfigurations = false,
+                isFinishing = false
+            )
+        )
+        assertFalse(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = false,
+                promptingCredential = false,
+                externalActivityPending = false,
+                isChangingConfigurations = false,
+                isFinishing = false
+            )
+        )
+        assertFalse(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = true,
+                promptingCredential = true,
+                externalActivityPending = false,
+                isChangingConfigurations = false,
+                isFinishing = false
+            )
+        )
+        assertFalse(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = true,
+                promptingCredential = false,
+                externalActivityPending = true,
+                isChangingConfigurations = false,
+                isFinishing = false
+            )
+        )
+        assertFalse(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = true,
+                promptingCredential = false,
+                externalActivityPending = false,
+                isChangingConfigurations = true,
+                isFinishing = false
+            )
+        )
+        assertFalse(
+            NativeAnouarXPrivacyPolicy.shouldRelockOnStop(
+                authenticated = true,
+                promptingCredential = false,
+                externalActivityPending = false,
+                isChangingConfigurations = false,
+                isFinishing = true
+            )
+        )
+    }
+
+    @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
         preferences.edit().remove(WRITING_NAMESPACE).commit()
