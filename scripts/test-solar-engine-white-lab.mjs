@@ -287,6 +287,14 @@ assert.match(prayerControllerSource, /anouar-solar-lab/);
 assert.match(prayerControllerSource, /anwar-vault-ready/);
 assert.doesNotMatch(launcher[1], /localStorage|sessionStorage|indexedDB|fetch\s*\(|navigator\.geolocation/,
   'the one-time settings handoff uses memory only');
+const preferenceApply = prayerControllerSource.match(/function applyVaultPrayerPreferences\(snapshot\)\{([\s\S]*?)\n \}/);
+assert.ok(preferenceApply, 'the encrypted prayer preference restore hook is present');
+assert.match(preferenceApply[1], /if\(!requestSolarLab\)[\s\S]*audio\.load\(\)/,
+  'the lab launch does not load the adhan media source');
+assert.match(preferenceApply[1], /if\(!requestSolarLab\)[\s\S]*syncNativeBackground\(\)/,
+  'the lab launch does not reschedule native alarms as a side effect');
+assert.match(prayerControllerSource, /if\(!requestSolarLab\)\{[\s\S]*window\.setInterval\(tick,1000\)/,
+  'the main prayer countdown interval is not started during the white-lab handoff');
 
 assert.match(readme, /ليست مشغّل أذان خلفيًا/, 'background limitations are documented');
 
