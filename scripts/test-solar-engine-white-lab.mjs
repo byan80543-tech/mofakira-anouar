@@ -109,6 +109,13 @@ const handoff = bootLab({
   config: handoffConfig
 });
 assert.equal(handoff.context.AnouarSolarLab.snapshot().city, 'Rabat');
+handoff.fireWindow('pageshow');
+handoff.fireWindow('focus');
+assert.equal(
+  handoff.context.AnouarSolarLab.snapshot().city,
+  'Rabat',
+  'lifecycle refreshes retain the explicitly selected city instead of reverting to the default'
+);
 assert.equal(
   Object.prototype.hasOwnProperty.call(handoff.context, 'ANWAR_SOLAR_LAB_CONFIG'),
   false,
