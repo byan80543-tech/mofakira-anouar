@@ -62,6 +62,12 @@ object AdhanEventMessenger {
                     .put("prayerKey", event.prayerKey)
                     .put("prayerName", event.prayerName)
                     .put("date", event.date)
+                    // Bind every event to the settings that produced its solar calculation.
+                    .put("city", config.city)
+                    .put("country", config.country)
+                    .put("method", config.method)
+                    .put("school", config.school)
+                    .put("timeZone", config.timeZone)
             )
         }
 
@@ -95,6 +101,8 @@ object AdhanEventMessenger {
         timestamp: Long
     ): Boolean {
         if (eventId.isBlank() || prayerKey !in allowedPrayerNames || timestamp <= 0L) return false
+        val config = PrayerSettings.read(context)
+        if (config.city.isBlank()) return false
         val raw = PrayerSettings.eventJson(context) ?: return false
         val events = runCatching { JSONArray(raw) }.getOrNull() ?: return false
         for (index in 0 until events.length()) {
@@ -102,7 +110,12 @@ object AdhanEventMessenger {
             val currentId = "${item.optString("date")}|${item.optString("prayerKey")}"
             if (currentId == eventId &&
                 item.optString("prayerKey") == prayerKey &&
-                item.optLong("timestamp", -1L) == timestamp
+                item.optLong("timestamp", -1L) == timestamp &&
+                item.optString("city") == config.city &&
+                item.optString("country") == config.country &&
+                item.optString("method") == config.method &&
+                item.optString("school") == config.school &&
+                item.optString("timeZone") == config.timeZone
             ) return true
         }
         return false
