@@ -79,18 +79,7 @@ internal object NativeProjectInfoContent {
         NativeProjectInfoLink(
             "سجلات بناء Android واختباراته",
             "https://github.com/byan80543-tech/mofakira-anouar/actions/workflows/build-anwar-android.yml"
-        ),
-        NativeProjectInfoLink(
-            "سجل الأدلة الرقمية وبصمات الإصدارات",
-            "https://github.com/byan80543-tech/mofakira-anouar/blob/main/EVIDENCE.md"
-        ),
-        NativeProjectInfoLink(
-            "الخصوصية والتحصين الرقمي",
-            "https://mofakira-anouar.pages.dev/privacy-security.html"
-        ),
-        NativeProjectInfoLink(
-            "سجلات بناء Android واختباراته",
-            "https://github.com/byan80543-tech/mofakira-anouar/actions/workflows/build-anwar-android.yml"
         )
     )
+}
 }
