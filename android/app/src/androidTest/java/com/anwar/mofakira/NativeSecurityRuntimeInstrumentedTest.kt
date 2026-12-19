@@ -58,33 +58,30 @@ class NativeSecurityRuntimeInstrumentedTest {
             if (authenticated) return@repeat
             val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
             try {
-                // Wait for Android's protected credential keypad to be fully drawn.
-                // Tap the clickable parent key (not its non-clickable digit_text child).
+                // Android 15's credential-only BiometricPrompt presents a real
+                // SystemUI password EditText (lockPassword), not the legacy
+                // clickable key2/key4 keypad nodes. Enter the emulator-only PIN
+                // into that native system field; never replace it with an app UI.
                 device.waitForIdle()
-                val keypadReady = device.wait(
-                    androidx.test.uiautomator.Until.hasObject(
-                        androidx.test.uiautomator.By.res("com.android.systemui", "key2")
+                val credentialField = device.wait(
+                    androidx.test.uiautomator.Until.findObject(
+                        androidx.test.uiautomator.By.res(
+                            "com.android.systemui",
+                            "lockPassword"
+                        )
                     ),
                     12_000
                 )
-                if (keypadReady) {
-                    SystemClock.sleep(900)
-                    listOf("2", "4", "6", "8").forEach { digit ->
-                        val key = device.findObject(
-                            androidx.test.uiautomator.By.res(
-                                "com.android.systemui",
-                                "key$digit"
-                            )
-                        )
-                        assertNotNull(
-                            "Android's credential keypad must expose clickable key $digit.",
-                            key
-                        )
-                        requireNotNull(key).click()
-                    }
-                    device.pressEnter()
+                assertNotNull(
+                    "Android's native DEVICE_CREDENTIAL prompt must expose its system PIN field.",
+                    credentialField
+                )
+                requireNotNull(credentialField).apply {
+                    click()
+                    setText("2468")
                 }
-                val deadline = SystemClock.elapsedRealtime() + 12_000L
+                device.pressEnter()
+                val deadline = SystemClock.elapsedRealtime() + 15_000L
                 while (!NativeInnerLockSession.isUnlocked() &&
                     SystemClock.elapsedRealtime() < deadline
                 ) {
