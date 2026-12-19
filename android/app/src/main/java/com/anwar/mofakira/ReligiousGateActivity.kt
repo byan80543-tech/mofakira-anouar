@@ -3,15 +3,14 @@ package com.anwar.mofakira
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
@@ -157,10 +156,11 @@ class ReligiousGateActivity : Activity() {
         }
         iconRow.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
         item.menuAction?.let { showMenu ->
-            iconRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             iconRow.addView(
                 lessonMenuButton(item.title, showMenu),
-                LinearLayout.LayoutParams(dp(36), dp(36))
+                LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginStart = dp(4)
+                }
             )
         }
         tile.addView(iconRow, LinearLayout.LayoutParams(
@@ -184,38 +184,22 @@ class ReligiousGateActivity : Activity() {
     private fun lessonMenuButton(
         title: String,
         onOpenMenu: (View) -> Unit
-    ): View = object : View(this) {
-        private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = navy
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2).toFloat()
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-
-        init {
-            contentDescription = "فتح قوائم $title"
-            background = ripple(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.Surface),
-                12,
-                AnwarAndroidPalette.Outline
-            )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                onOpenMenu(this)
-            }
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val cx = width / 2f
-            val cy = height / 2f
-            val dx = dp(5).toFloat()
-            val dy = dp(3).toFloat()
-            canvas.drawLine(cx - dx, cy - dy, cx, cy + dy, chevronPaint)
-            canvas.drawLine(cx, cy + dy, cx + dx, cy - dy, chevronPaint)
+    ): View = ImageView(this).apply {
+        setImageResource(android.R.drawable.arrow_down_float)
+        setColorFilter(navy)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(7), dp(7), dp(7), dp(7))
+        contentDescription = "فتح قوائم $title"
+        background = ripple(
+            intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.Surface),
+            12,
+            AnwarAndroidPalette.Outline
+        )
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            onOpenMenu(this)
         }
     }
 
