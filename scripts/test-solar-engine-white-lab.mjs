@@ -298,6 +298,8 @@ const preferenceApply = prayerControllerSource.match(/function applyVaultPrayerP
 assert.ok(preferenceApply, 'the encrypted prayer preference restore hook is present');
 assert.match(preferenceApply[1], /if\(!requestSolarLab\)[\s\S]*audio\.load\(\)/,
   'the lab launch does not load the adhan media source');
+assert.match(prayerControllerSource, /if\(!requestSolarLab\)audio\.src=initialVoice\.url/,
+  'the lab launch does not assign the adhan media URL');
 assert.match(preferenceApply[1], /if\(!requestSolarLab\)[\s\S]*syncNativeBackground\(\)/,
   'the lab launch does not reschedule native alarms as a side effect');
 assert.match(prayerControllerSource, /if\(!requestSolarLab\)\{[\s\S]*window\.setInterval\(tick,1000\)/,
