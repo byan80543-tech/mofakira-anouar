@@ -124,6 +124,13 @@ const malformedHandoff = bootLab({
 assert.equal(malformedHandoff.context.AnouarSolarLab.snapshot(), null);
 assert.equal(malformedHandoff.context.name, '', 'malformed handoff data is also erased');
 assert.match(malformedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /تعذّرت قراءة إعدادات المختبر/);
+const oversizedHandoff = bootLab({
+  now: nearMidnight,
+  windowName: 'ANOUAR_SOLAR_LAB:' + 'x'.repeat(3000)
+});
+assert.equal(oversizedHandoff.context.AnouarSolarLab.snapshot(), null);
+assert.equal(oversizedHandoff.context.name, '', 'oversized handoff data is cleared before rejection');
+assert.match(oversizedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /تعذّرت قراءة إعدادات المختبر/);
 assert.equal(snapshot.timeZone, 'Africa/Casablanca');
 assert.equal(snapshot.city, 'Meknes');
 assert.equal(snapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Africa/Casablanca'));
