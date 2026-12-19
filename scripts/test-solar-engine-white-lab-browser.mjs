@@ -106,6 +106,7 @@ try {
   };
   const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
   await handoffPage.addInitScript(`
+    window.__solarNameAtInit = window.name;
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
