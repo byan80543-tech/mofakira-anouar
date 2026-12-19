@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import com.anwar.mofakira.MainActivity
 import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
@@ -18,7 +17,6 @@ object PrayerAlarmScheduler {
     const val EXTRA_PRAYER_NAME = "prayer_name"
     const val EXTRA_TIMESTAMP = "timestamp"
     private const val REQUEST_CODE = 7021
-    private const val SHOW_REQUEST_CODE = 7022
     private const val MIN_LEAD_MS = 5_000L
     private const val TAG = "AnwarAdhan"
 
@@ -85,19 +83,12 @@ object PrayerAlarmScheduler {
         }
 
         return try {
-            // AlarmClock is Android's user-visible wake-up alarm path. An exact
-            // alarm may start the mediaPlayback foreground service from background.
-            val showIntent = PendingIntent.getActivity(
-                context,
-                SHOW_REQUEST_CODE,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            // Exact-and-while-idle wakes the device at prayer time without
+            // advertising the app as the system's next alarm-clock UI.
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP, selectedTime, operation
             )
-            alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(selectedTime, showIntent),
-                operation
-            )
-            Log.i(TAG, "AlarmClock scheduled: ${eventId} at ${selectedTime}")
+            Log.i(TAG, "Exact prayer alarm scheduled: ${eventId} at ${selectedTime}")
             true
         } catch (error: SecurityException) {
             cancel(context)
