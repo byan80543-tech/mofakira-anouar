@@ -47,40 +47,57 @@ object AnwarEncryptedStore {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, getKey(context), GCMParameterSpec(128, iv))
         cipher.updateAAD(namespace.toByteArray(StandardCharsets.UTF_8))
-        return String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
+        val plaintext = cipher.doFinal(ciphertext)
+        return try {
+            String(plaintext, StandardCharsets.UTF_8)
+        } finally {
+            plaintext.fill(0)
+        }
     }
 
     @Synchronized
     fun write(context: Context, namespace: String, plaintext: String) {
         require(namespace.isNotBlank()) { "Private storage namespace is required." }
         val plainBytes = plaintext.toByteArray(StandardCharsets.UTF_8)
-        require(plainBytes.size <= MAX_PLAINTEXT_BYTES) { "حجم البيانات الخاصة يتجاوز الحد الآمن." }
-
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getKey(context))
-        cipher.updateAAD(namespace.toByteArray(StandardCharsets.UTF_8))
-        val ciphertext = cipher.doFinal(plainBytes)
-        val envelope = JSONObject()
-            .put("format", FORMAT)
-            .put("version", VERSION)
-            .put("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
-            .toString()
-
-        val prefs = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
-        val previous = prefs.getString(namespace, null)
-        if (!prefs.edit().putString(namespace, envelope).commit()) {
-            throw IllegalStateException("تعذّر تثبيت البيانات الخاصة المشفرة.")
-        }
         try {
-            val verified = read(context, namespace)
-            if (verified != plaintext) throw IllegalStateException("لم تتطابق مراجعة التخزين المشفر.")
-        } catch (error: Exception) {
-            val rollback = prefs.edit()
-            if (previous == null) rollback.remove(namespace) else rollback.putString(namespace, previous)
-            rollback.commit()
-            throw error
+            require(plainBytes.size <= MAX_PLAINTEXT_BYTES) {
+                "حجم البيانات الخاصة يتجاوز الحد الآمن."
+            }
+
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, getKey(context))
+            cipher.updateAAD(namespace.toByteArray(StandardCharsets.UTF_8))
+            val ciphertext = cipher.doFinal(plainBytes)
+            val envelope = JSONObject()
+                .put("format", FORMAT)
+                .put("version", VERSION)
+                .put("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+                .toString()
+
+            val prefs = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+            val previous = prefs.getString(namespace, null)
+            if (!prefs.edit().putString(namespace, envelope).commit()) {
+                throw IllegalStateException("تعذّر تثبيت البيانات الخاصة المشفرة.")
+            }
+            try {
+                val verified = read(context, namespace)
+                if (verified != plaintext) {
+                    throw IllegalStateException("لم تتطابق مراجعة التخزين المشفر.")
+                }
+            } catch (error: Exception) {
+                val rollback = prefs.edit()
+                if (previous == null) rollback.remove(namespace) else rollback.putString(namespace, previous)
+                if (!rollback.commit()) {
+                    throw IllegalStateException(
+                        "تعذّر التحقق من التخزين المشفر أو استعادة النسخة السابقة بأمان.",
+                        error
+                    )
+                }
+                throw error
+            }
         } finally {
+            // Always clear the UTF-8 buffer, including size, encryption and I/O failures.
             plainBytes.fill(0)
         }
     }
