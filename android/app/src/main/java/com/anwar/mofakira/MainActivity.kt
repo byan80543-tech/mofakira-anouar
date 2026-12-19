@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
-                    onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
+                    onOpenAnouarX = { openAnouarX() },
                     onOpenPrivateVault = { openPrivateVault() },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
@@ -143,6 +144,27 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         updateManager = null
         writingStoreExecutor.shutdown()
         super.onDestroy()
+    }
+
+    private fun openAnouarX() {
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.anwar.anouarx")
+        if (launchIntent != null) {
+            val matchingSigner = packageManager.checkSignatures(
+                packageName,
+                "com.anwar.anouarx"
+            ) == android.content.pm.PackageManager.SIGNATURE_MATCH
+            if (matchingSigner) {
+                runCatching { startActivity(launchIntent) }
+                    .onSuccess { return }
+            } else {
+                Toast.makeText(
+                    this,
+                    "نسخة AnouarX المثبتة لا تحمل توقيع مفكرة أنوار؛ افتح المكتبة المدمجة أو ثبّت النسخة المطابقة.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        open(NativeAnouarXActivity::class.java)
     }
 
     private fun open(destination: Class<out Activity>) {
