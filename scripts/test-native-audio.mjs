@@ -32,7 +32,6 @@ assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:name="\.NativeAudioActivity"[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
-assert.match(main, /NativeRadioQuickLaunchActivity::class\.java/);
 assert.match(radioLauncher, /class NativeRadioQuickLaunchActivity : Activity\(\)/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
@@ -51,9 +50,9 @@ assert.equal(
 
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
-assert.ok(nativeHome.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل القرآن والإذاعة في الخلفية",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
-assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
+assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
@@ -136,8 +135,8 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
 assert.match(nativeHome, /HomeGlyph\.RADIO/);
-assert.match(nativeHome, /تشغيل القرآن والإذاعة في الخلفية/);
-assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+assert.match(nativeHome, /القرآن الكريم والإذاعات/);
+assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
 assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
 assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
 assert.match(catalog, /quickRadioStation\(\)[\s\S]*?https:\/\/asmaki\.ma:8000\/radio\.mp3/);
@@ -149,7 +148,7 @@ assert.match(radioLauncher, /finish\(\)/,
 
 assert.match(main, /NativeHomeScreen\(/);
 assert.match(main, /NativeAudioActivity::class\.java/);
-assert.match(nativeHome, /onOpenRadio/);
+assert.match(nativeHome, /onOpenAudio/);
 assert.doesNotMatch(nativeHome + main, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.doesNotMatch(manifest, /LegacyWebActivity/);
 assert.equal(fs.existsSync(legacyActivityPath), false,
