@@ -117,6 +117,22 @@ internal object NativeWritingLibraryStore {
         persistLibrary(context, readEntries(context), envelope)
     }
 
+    /** Atomically replace an authenticated private-vault envelope without touching writing cards. */
+    @Synchronized
+    internal fun replacePrivateVaultEnvelope(
+        context: Context,
+        expectedVault: JSONObject,
+        replacementVault: JSONObject
+    ) {
+        require(readPrivateVaultEnvelope(context)?.toString() == expectedVault.toString()) {
+            "تغيّرت الخزنة قبل ترقية التشفير؛ لم نكتب فوق أي بيانات."
+        }
+        persistLibrary(context, readEntries(context), replacementVault)
+        check(readPrivateVaultEnvelope(context)?.toString() == replacementVault.toString()) {
+            "تعذّر التحقق من ترقية الخزنة؛ احتفظنا بالسجل السابق."
+        }
+    }
+
     /** Move source and replace vault in one authenticated encrypted collection write. */
     @Synchronized
     internal fun moveWorkToPrivateVault(

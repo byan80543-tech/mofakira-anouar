@@ -19,12 +19,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
+import java.security.SecureRandom
+import java.nio.ByteBuffer
+import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.SecretKey
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class NativeSecurityRuntimeInstrumentedTest {
@@ -449,6 +456,10 @@ class NativeSecurityRuntimeInstrumentedTest {
                 NativeWritingLibraryStore.getWorkSnapshot(context, workId)
             )
             createdSession = NativePrivateVaultStore.create(context, password.toCharArray())
+            val newlyCreatedVault = JSONObject(
+                requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            ).getJSONObject("privateVault")
+            assertEquals(600_000, newlyCreatedVault.getInt("iterations"))
             NativePrivateVaultStore.moveWorkToVault(context, workId, createdSession!!)
             assertTrue(
                 "Moved work must disappear from the ordinary card list.",
@@ -484,6 +495,125 @@ class NativeSecurityRuntimeInstrumentedTest {
             createdSession?.close()
             unlockedSession?.close()
             preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun privateVaultMigratesLegacy310kKdfTo600kWithoutLosingWorks() {
+        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        preferences.edit().remove(WRITING_NAMESPACE).commit()
+        val workId = UUID.randomUUID().toString()
+        val title = "عمل يُرحّل دون فقدان"
+        val body = "يبقى هذا النص محفوظًا بعد تقوية مفتاح الخزنة."
+        val password = "أنوار-ترقية-الخزنة-بأمان-2026"
+        var session: NativePrivateVaultSession? = null
+
+        try {
+            NativeWritingLibraryStore.saveWork(context, workId, title, body)
+            session = NativePrivateVaultStore.create(context, password.toCharArray())
+            NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
+
+            val root = JSONObject(requireNotNull(
+                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+            ))
+            val currentEnvelope = JSONObject(root.getJSONObject("privateVault").toString())
+            assertEquals(600_000, currentEnvelope.getInt("iterations"))
+
+            // Re-encode a real authenticated payload with the former 310k KDF
+            // to model an installed pre-hardening vault, not a forged metadata flag.
+            val payload = decryptVaultForMigrationTest(currentEnvelope, password)
+            val oldSalt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val oldIv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+            val oldKey = deriveVaultKeyForMigrationTest(password, oldSalt, 310_000)
+            val oldCiphertext = try {
+                Cipher.getInstance("AES/GCM/NoPadding").run {
+                    init(Cipher.ENCRYPT_MODE, SecretKeySpec(oldKey, "AES"), GCMParameterSpec(128, oldIv))
+                    updateAAD("ANWAR_PRIVATE_WRITING_VAULT_V1".toByteArray(StandardCharsets.UTF_8))
+                    doFinal(payload.toByteArray(StandardCharsets.UTF_8))
+                }
+            } finally {
+                oldKey.fill(0)
+            }
+            val legacyEnvelope = JSONObject(currentEnvelope.toString())
+                .put("iterations", 310_000)
+                .put("salt", Base64.encodeToString(oldSalt, Base64.NO_WRAP))
+                .put("iv", Base64.encodeToString(oldIv, Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(oldCiphertext, Base64.NO_WRAP))
+            val legacyRevision = legacyEnvelope.getLong("revision")
+            root.put("privateVault", legacyEnvelope)
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, root.toString())
+
+            session!!.close()
+            session = null
+            val upgraded = NativePrivateVaultStore.unlock(context, password.toCharArray())
+            session = upgraded
+
+            val persisted = JSONObject(requireNotNull(
+                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+            )).getJSONObject("privateVault")
+            assertEquals(600_000, persisted.getInt("iterations"))
+            assertEquals(legacyRevision + 1L, persisted.getLong("revision"))
+            assertFalse(
+                "KDF migration must generate a fresh random salt.",
+                persisted.getString("salt") == legacyEnvelope.getString("salt")
+            )
+            assertEquals(title, NativePrivateVaultStore.listWorks(context, upgraded).single().title)
+            assertEquals(body, NativePrivateVaultStore.loadWork(context, workId, upgraded).text)
+        } finally {
+            session?.close()
+            preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    private fun decryptVaultForMigrationTest(envelope: JSONObject, password: String): String {
+        val salt = Base64.decode(envelope.getString("salt"), Base64.NO_WRAP)
+        val key = deriveVaultKeyForMigrationTest(password, salt, envelope.getInt("iterations"))
+        return try {
+            val plaintext = Cipher.getInstance("AES/GCM/NoPadding").run {
+                init(
+                    Cipher.DECRYPT_MODE,
+                    SecretKeySpec(key, "AES"),
+                    GCMParameterSpec(128, Base64.decode(envelope.getString("iv"), Base64.NO_WRAP))
+                )
+                updateAAD("ANWAR_PRIVATE_WRITING_VAULT_V1".toByteArray(StandardCharsets.UTF_8))
+                doFinal(Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP))
+            }
+            try {
+                String(plaintext, StandardCharsets.UTF_8)
+            } finally {
+                plaintext.fill(0)
+            }
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    private fun deriveVaultKeyForMigrationTest(
+        password: String,
+        salt: ByteArray,
+        iterations: Int
+    ): ByteArray {
+        val passwordBytes = password.toByteArray(StandardCharsets.UTF_8)
+        var u = ByteArray(0)
+        var output = ByteArray(0)
+        try {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
+            u = mac.doFinal(ByteBuffer.allocate(salt.size + 4).put(salt).putInt(1).array())
+            output = u.copyOf()
+            repeat(iterations - 1) {
+                val next = mac.doFinal(u)
+                u.fill(0)
+                u = next
+                for (index in output.indices) {
+                    output[index] = (output[index].toInt() xor u[index].toInt()).toByte()
+                }
+            }
+            return output.copyOf(32)
+        } finally {
+            passwordBytes.fill(0)
+            u.fill(0)
+            output.fill(0)
         }
     }
 
