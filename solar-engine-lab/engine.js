@@ -23,6 +23,7 @@
   function takeWindowConfig() {
     const prefix = 'ANOUAR_SOLAR_LAB:';
     const raw = typeof root.name === 'string' ? root.name : '';
+    root.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__ = raw.startsWith(prefix);
     if (!raw.startsWith(prefix)) return null;
     root.name = '';
     try {
