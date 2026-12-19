@@ -1,0 +1,37 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.anwar.anwarx"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.anwar.anouarx"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 3
+        versionName = "1.1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(project(":anwarx"))
+    implementation("androidx.webkit:webkit:1.13.0")
+}
+
+// Keep the portable document reader on the same canonical cryptography source
+// used by the Memo application; no separate crypto implementation is edited.
+val syncAnouarXCrypto = tasks.register<Copy>("syncAnouarXCrypto") {
+    from(rootProject.projectDir.parentFile.resolve("vault-crypto.js"))
+    into(layout.projectDirectory.dir("src/main/assets"))
+    rename { "vault-crypto.js" }
+}
+tasks.named("preBuild").configure {
+    dependsOn(syncAnouarXCrypto)
+}
