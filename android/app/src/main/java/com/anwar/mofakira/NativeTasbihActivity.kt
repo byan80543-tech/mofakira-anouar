@@ -12,7 +12,6 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -1373,40 +1372,6 @@ class NativeTasbihActivity : Activity() {
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
-    }
-
-    /**
-     * The royal counter keeps the deep emerald face and double antique-gold
-     * rim from the approved web design, while each selectable theme supplies
-     * its own accent. Insets create a second fine inner rim without an image
-     * dependency, so the Android view remains crisp at every screen density.
-     */
-    private fun counterBackground(): LayerDrawable {
-        val outer = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                blend(palette.accent, Color.BLACK, 0.38f),
-                palette.accent,
-                blend(palette.accent, Color.BLACK, 0.26f)
-            )
-        ).apply {
-            shape = GradientDrawable.OVAL
-            setStroke(dp(7), palette.border)
-        }
-        val inner = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                blend(palette.accent, palette.surface, 0.18f),
-                blend(palette.accent, Color.BLACK, 0.08f),
-                blend(palette.accent, Color.BLACK, 0.22f)
-            )
-        ).apply {
-            shape = GradientDrawable.OVAL
-            setStroke(dp(1), palette.accentSoft)
-        }
-        return LayerDrawable(arrayOf(outer, inner)).apply {
-            setLayerInset(1, dp(9), dp(9), dp(9), dp(9))
-        }
     }
 
     private fun rounded(
