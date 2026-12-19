@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onResume() {
         super.onResume()
+        // Detect a companion installed while Memo remained in the background.
+        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         updateManager?.onResume()
         if (!NativeInnerLockSession.isUnlocked()) {
             maskWritingCards()
