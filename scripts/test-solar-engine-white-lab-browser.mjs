@@ -111,9 +111,15 @@ try {
   const handoffConfig = {
     country: 'Morocco', city: 'Rabat', method: '21', school: '1'
   };
-  await handoffPage.addInitScript((name) => { window.name = name; },
-    'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig)));
   await handoffPage.goto(`${origin}/solar-engine-lab/`, { waitUntil: 'load' });
+  const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
+  await Promise.all([
+    handoffPage.waitForNavigation({ waitUntil: 'load' }),
+    handoffPage.evaluate((name) => {
+      window.name = name;
+      window.location.assign('./');
+    }, handoffName)
+  ]);
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     name: window.name,
