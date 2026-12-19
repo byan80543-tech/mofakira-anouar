@@ -85,12 +85,13 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(4), dp(14), dp(24))
         }
-        root.addView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(content)
-        }, LinearLayout.LayoutParams.MATCH_PARENT, 0).also {
-            (it.layoutParams as LinearLayout.LayoutParams).weight = 1f
         }
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
         setContentView(root)
         refreshGenerations()
     }
