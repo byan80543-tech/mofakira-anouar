@@ -61,7 +61,8 @@ internal interface NativeProsodyClockActions {
 /**
  * Compact Android-native instrument.
  * The UI is made from platform Views. The dial is one custom Canvas view:
- * its hand, selected station and centre reading share one animation timeline.
+ * its hand and selected station animate together; the active letter and symbol
+ * are presented in a separate Material reading panel below or beside the dial.
  */
 internal class NativeProsodyClockUi(
     context: Context,
@@ -526,9 +527,9 @@ internal class NativeProsodyClockUi(
 }
 
 /**
- * One native dial owns the complete visual state. The moving hand and the
- * letter/symbol reading settle together; the centre is never driven by a
- * separate animation or a web-style flash.
+ * One native dial owns the moving hand and twelve station markers. The
+ * active letter/symbol remains in the adjacent reading panel so the hub stays
+ * clear and cannot overlap the hand.
  */
 internal class NativeProsodyDialView(
     context: Context,
