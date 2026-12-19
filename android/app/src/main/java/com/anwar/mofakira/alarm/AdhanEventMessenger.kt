@@ -35,7 +35,7 @@ object AdhanEventMessenger {
     private val isoDatePattern = Regex("\\d{4}-\\d{2}-\\d{2}")
 
     /** Stable, compact event identity bound to the city and calculation settings. */
-    fun eventId(date: String, prayerKey: String, config: PrayerConfig): String {
+    fun createEventId(date: String, prayerKey: String, config: PrayerConfig): String {
         val context = listOf(
             config.country,
             config.city,
@@ -77,7 +77,7 @@ object AdhanEventMessenger {
                 !isoDatePattern.matches(event.date)
             ) return false
 
-            val eventId = eventId(event.date, event.prayerKey, config)
+            val eventId = createEventId(event.date, event.prayerKey, config)
             if (!seen.add(eventId)) return false
 
             payload.put(
@@ -131,7 +131,7 @@ object AdhanEventMessenger {
         val events = runCatching { JSONArray(raw) }.getOrNull() ?: return false
         for (index in 0 until events.length()) {
             val item = events.optJSONObject(index) ?: continue
-            val currentId = eventId(item.optString("date"), item.optString("prayerKey"), config)
+            val currentId = createEventId(item.optString("date"), item.optString("prayerKey"), config)
             if (currentId == eventId &&
                 item.optString("prayerKey") == prayerKey &&
                 item.optLong("timestamp", -1L) == timestamp &&
