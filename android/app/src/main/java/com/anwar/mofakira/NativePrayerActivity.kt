@@ -159,7 +159,7 @@ class NativePrayerActivity : Activity() {
                 PrayerRefreshWorker.ensurePeriodic(this)
                 PrayerRefreshWorker.enqueueNow(this)
             } else {
-                Toast.makeText(this, "لم يُفعّل إذن المنبهات الدقيقة؛ قد يتأخر التنبيه في وضع السكون.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "لم يُفعّل إذن المنبهات الدقيقة؛ لن يُجدول الأذان التلقائي في الخلفية حتى تمنح الإذن.", Toast.LENGTH_LONG).show()
             }
         }
         if (PrayerSettings.read(this).enabled) {
