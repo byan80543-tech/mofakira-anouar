@@ -86,7 +86,7 @@ assert.match(calendar, /AdhanEventMessenger\.publishCalendar\(context, events\)/
 assert.doesNotMatch(calendar, /PrayerAlarmScheduler\./,
   "the calendar calculator must publish through the messenger boundary");
 assert.match(calendar, /AdhanEventMessenger\.cancel\(context\)/);
-assert.match(calendar, /PrayerSettings\.saveEvents\(context, "\\[\\]"\)/);
+assert.ok(calendar.includes('PrayerSettings.saveEvents(context, "[]")'), "an unsupported or missing city must clear the encrypted prayer calendar");
 assert.doesNotMatch(calendar, /HttpURLConnection|api\.aladhan\.com|calendarByCity|URL\(/);
 assert.match(localCalculator, /Africa\/Casablanca/);
 assert.match(localCalculator, /"Meknes"/, "Meknes remains a supported city, not a forced default");
@@ -117,7 +117,6 @@ assert.match(prayerSettings, /fun updateNative\(/);
 assert.match(prayerSettings, /KEY_CITY_SELECTION_CONFIRMED/);
 assert.match(prayerSettings, /p\.optString\(KEY_CITY, ""\)/);
 assert.match(prayerSettings, /saved\.equals\("Meknes", ignoreCase = true\)/);
-assert.match(prayerSettings, /KEY_CITY_SELECTION_CONFIRMED/);
 assert.match(prayerSettings, /AnwarEncryptedStore\.write\(context, STORE_NAMESPACE/);
 assert.match(nativePrayer, /NativePrayerCountry\("Morocco", "المغرب", "", "21"/);
 assert.match(nativePrayer, /PrayerSettings\.read\(this\)\.city\.isBlank\(\)/);
