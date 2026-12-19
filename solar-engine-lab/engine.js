@@ -6,7 +6,8 @@
 (function (root) {
   'use strict';
 
-  if (root.__ANOUAR_SOLAR_LAB__) return;
+  if (root.__ANOUAR_SOLAR_LAB_INITIALIZED__) return;
+  root.__ANOUAR_SOLAR_LAB_INITIALIZED__ = true;
 
   const FALLBACK = Object.freeze({
     country: 'Morocco',
@@ -14,14 +15,39 @@
     method: '21',
     school: '0'
   });
+  const COUNTRY_METHODS = Object.freeze({
+    'Morocco': '21', 'Algeria': '19', 'Tunisia': '18', 'Egypt': '5',
+    'Saudi Arabia': '4', 'Oman': '8', 'United Arab Emirates': '8',
+    'Qatar': '10', 'Bahrain': '8', 'Kuwait': '9', 'Jordan': '23',
+    'Turkey': '13', 'France': '12', 'United States': '2', 'Canada': '2',
+    'Pakistan': '1', 'Malaysia': '17'
+  });
+  const COUNTRY_ALIASES = Object.freeze({
+    'المغرب': 'Morocco', 'الجزائر': 'Algeria', 'تونس': 'Tunisia',
+    'مصر': 'Egypt', 'السعودية': 'Saudi Arabia', 'عمان': 'Oman',
+    'الإمارات': 'United Arab Emirates', 'قطر': 'Qatar',
+    'البحرين': 'Bahrain', 'الكويت': 'Kuwait', 'الأردن': 'Jordan',
+    'تركيا': 'Turkey', 'فرنسا': 'France', 'الولايات المتحدة': 'United States',
+    'كندا': 'Canada', 'باكستان': 'Pakistan', 'ماليزيا': 'Malaysia'
+  });
+  const ALLOWED_METHODS = new Set([
+    'auto', '1', '2', '3', '4', '5', '8', '9', '10',
+    '12', '13', '17', '18', '19', '21', '23'
+  ]);
 
   function readConfig() {
     const supplied = root.ANWAR_SOLAR_LAB_CONFIG;
     if (!supplied || typeof supplied !== 'object') return { ...FALLBACK };
+    const country = typeof supplied.country === 'string' && supplied.country.trim()
+      ? supplied.country.trim().slice(0, 80) : FALLBACK.country;
+    const canonicalCountry = COUNTRY_ALIASES[country] || country;
+    const requestedMethod = typeof supplied.method === 'string' ? supplied.method.trim() : '';
     return {
-      country: typeof supplied.country === 'string' ? supplied.country : FALLBACK.country,
-      city: typeof supplied.city === 'string' ? supplied.city : FALLBACK.city,
-      method: typeof supplied.method === 'string' ? supplied.method : FALLBACK.method,
+      country,
+      city: typeof supplied.city === 'string' && supplied.city.trim()
+        ? supplied.city.trim().slice(0, 90) : FALLBACK.city,
+      method: ALLOWED_METHODS.has(requestedMethod)
+        ? requestedMethod : (COUNTRY_METHODS[canonicalCountry] || 'auto'),
       school: supplied.school === '1' ? '1' : '0'
     };
   }
@@ -67,13 +93,15 @@
     try {
       const snapshot = calculateSnapshot();
       root.__ANOUAR_SOLAR_LAB__ = snapshot;
+      delete root.__ANOUAR_SOLAR_LAB_ERROR__;
       if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
-        root.dispatchEvent(new CustomEvent('anouar-solar-cycle', {
+        root.dispatchEvent(new root.CustomEvent('anouar-solar-cycle', {
           detail: { reason, calculatedAt: snapshot.calculatedAt }
         }));
       }
       return snapshot;
     } catch (error) {
+      root.__ANOUAR_SOLAR_LAB__ = null;
       root.__ANOUAR_SOLAR_LAB_ERROR__ = String(error && error.message || error);
       return null;
     }
