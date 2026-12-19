@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.anwar.mofakira.playback.NativeMediaCatalog
@@ -72,9 +73,17 @@ class NativeLessonsQuickLaunchActivity : Activity() {
                 val currentId = player.currentMediaItem?.mediaId.orEmpty()
                 val sameSeries = currentId.startsWith("lesson:${series.id}:")
                 if (sameSeries) {
-                    // A paused lesson resumes in place; an already playing
-                    // lesson is left untouched rather than restarted.
-                    if (!player.isPlaying) player.play()
+                    // Resume a paused lesson; restart the series cleanly after
+                    // its last track has ended; never interrupt active playback.
+                    when {
+                        player.isPlaying -> Unit
+                        player.playbackState == Player.STATE_ENDED -> {
+                            player.seekToDefaultPosition()
+                            player.prepare()
+                            player.play()
+                        }
+                        else -> player.play()
+                    }
                 } else {
                     player.setMediaItems(items, 0, 0L)
                     player.prepare()
