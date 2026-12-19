@@ -46,7 +46,10 @@ internal object NativeWritingStore {
     private const val MAX_TABLE_CELL_CHARS = 1_200
 
     private fun readStored(context: Context): String? =
-        NativeWritingEncryptedStore.read(context, NAMESPACE, ::parseSnapshot)
+        NativeWritingEncryptedStore.read(context, NAMESPACE) { snapshot ->
+            parseSnapshot(snapshot)
+            Unit
+        }
 
     private fun writeStored(context: Context, snapshot: String) =
         NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot, ::parseSnapshot)
