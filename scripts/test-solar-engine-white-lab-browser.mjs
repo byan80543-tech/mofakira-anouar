@@ -17,6 +17,7 @@ const server = http.createServer((request, response) => {
   if (requestPath === '/parent/') {
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
