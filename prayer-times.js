@@ -150,6 +150,8 @@
   }catch(_e){return normalizeSavedSettings({})}
  }
  let settings=readSettings();
+ let requestSolarLab=false;
+ try{requestSolarLab=new URL(window.location.href).searchParams.get('anouar-solar-lab')==='1'}catch(_e){}
  function validTimeZone(value){try{new Intl.DateTimeFormat('en',{timeZone:value}).format();return value;}catch(_e){return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}}
  let todayData=null,tomorrowData=null,timeZone=validTimeZone((window.AnwarLocalPrayerEngine&&window.AnwarLocalPrayerEngine.getTimezone(settings.country,settings.city))||settings.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
  let loading=false,loadToken=0,lastTick=Date.now(),lastDateCheck='';
@@ -754,15 +756,19 @@
   enabledInput.checked=settings.enabled;
   volumeInput.value=String(settings.volume);
   audio.volume=settings.volume;
-  audio.pause();
-  const restoredVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
-  audio.src=restoredVoice.url;
-  audio.load();
+  if(!requestSolarLab){
+   audio.pause();
+   const restoredVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
+   audio.src=restoredVoice.url;
+   audio.load();
+  }
   todayData=null;tomorrowData=null;lastDateCheck='';
   updateHeader();updatePrivacyAudioDisclosure();
   showNextPrayerPlaceholder('بانتظار الحساب المحلي بعد استعادة الإعدادات');
-  refreshTimes(false);
-  if(settings.enabled)syncNativeBackground();
+  if(!requestSolarLab){
+   refreshTimes(false);
+   if(settings.enabled)syncNativeBackground();
+  }
  }
  const privatePrefs=window.AnwarPrivatePreferences;
  if(privatePrefs&&typeof privatePrefs.subscribe==='function')privatePrefs.subscribe(applyVaultPrayerPreferences);
@@ -783,13 +789,13 @@
   window.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
   window.location.assign('./solar-engine-lab/');
  }
- let requestSolarLab=false;
- try{requestSolarLab=new URL(window.location.href).searchParams.get('anouar-solar-lab')==='1'}catch(_e){}
  if(requestSolarLab)window.addEventListener('anwar-vault-ready',launchSolarEngineLabFromUnlockedSettings,{once:true});
 
- lastTick=Date.now();
- refreshTimes(false);
- window.setInterval(tick,1000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();}});
- window.addEventListener('focus',tick);
+ if(!requestSolarLab){
+  lastTick=Date.now();
+  refreshTimes(false);
+  window.setInterval(tick,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();}});
+  window.addEventListener('focus',tick);
+ }
 })();
