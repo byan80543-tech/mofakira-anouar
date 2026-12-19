@@ -85,6 +85,9 @@ assert.match(html, /href="data:,"/, 'the browser does not need a remote favicon'
 
 // Pass 2 — real execution with deterministic time and the real local calculator.
 const nearMidnight = '2026-12-31T23:30:00.000Z';
+const defaultLab = bootLab({ now: nearMidnight });
+assert.equal(defaultLab.context.AnouarSolarLab.snapshot().city, 'Meknes');
+assert.equal(defaultLab.context.AnouarSolarLab.snapshot().today.meta.method, 'Morocco');
 const meknes = bootLab({
   now: nearMidnight,
   config: { country: 'Morocco', city: 'Meknes', method: '21', school: '0' }
