@@ -131,7 +131,7 @@ assert.equal(malformedHandoff.context.AnouarSolarLab.snapshot(), null);
 assert.equal(
   Object.prototype.hasOwnProperty.call(malformedHandoff.context, 'ANWAR_SOLAR_LAB_CONFIG'),
   false,
-  'malformed in-memory settings are deleted before rejection'
+  'malformed settings are not retained on the child window'
 );
 assert.match(malformedHandoff.context.__ANOUAR_SOLAR_LAB_ERROR__, /صيغة إعدادات المختبر غير صالحة/);
 const oversizedHandoff = bootLab({
@@ -294,7 +294,6 @@ assert.match(launcher[1], /city:settings\.city/);
 assert.match(launcher[1], /method:settings\.method/);
 assert.match(launcher[1], /school:settings\.school/);
 assert.match(launcher[1], /frame\.setAttribute\('sandbox','allow-scripts allow-same-origin'\)/);
-assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(config\)/);
 assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(config\)/);
 assert.match(launcher[1], /frame\.src='\.\/solar-engine-lab\/'/);
 assert.match(launcher[1], /document\.body\.replaceChildren\(frame\)/);
