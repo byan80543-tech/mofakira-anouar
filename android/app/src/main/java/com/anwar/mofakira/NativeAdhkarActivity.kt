@@ -111,10 +111,20 @@ class NativeAdhkarActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(button("رجوع", Color.WHITE, green) { finish() },
-            LinearLayout.LayoutParams(dp(76), dp(42)))
-        header.addView(text("أذكار التحصين", 21f, navy, true),
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(button("‹", AnwarAndroidPalette.Surface, navy) { finish() }.apply {
+            textSize = 24f
+            contentDescription = "رجوع إلى جدار السبحة"
+            background = rounded(AnwarAndroidPalette.Surface, 21, border)
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val headerTitle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        headerTitle.addView(text("أذكار التحصين", 20f, navy, true))
+        headerTitle.addView(text("الصباح والمساء والأذكار اليومية", 10f, muted, top = 2))
+        header.addView(headerTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(12)
+        })
         content.addView(header)
 
         content.addView(text(
@@ -125,7 +135,9 @@ class NativeAdhkarActivity : Activity() {
             bottom = 14
         ))
 
-        val privacyCard = card(AnwarAndroidPalette.SurfaceVariant)
+        val privacyCard = card(AnwarAndroidPalette.SurfaceVariant, border).apply {
+            elevation = dp(1).toFloat()
+        }
         privacyCard.addView(text(
             "خصوصية وحفظ محلي",
             13f,
@@ -140,13 +152,30 @@ class NativeAdhkarActivity : Activity() {
         ))
         content.addView(privacyCard)
 
-        content.addView(text("الأذكار الواردة", 16f, navy, true, top = 18, bottom = 8))
+        val officialHeading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(0, dp(18), 0, dp(8))
+        }
+        officialHeading.addView(text("الأذكار الواردة", 16f, navy, true),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        officialHeading.addView(text("فهرس محلي", 10f, green, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = rounded(AnwarAndroidPalette.PrimaryContainer, 18, AnwarAndroidPalette.Outline)
+        })
+        content.addView(officialHeading)
         periodButtons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         content.addView(periodButtons)
-        officialCountLabel = text("جارٍ تحميل الأذكار…", 11f, muted, top = 8, bottom = 5)
+        officialCountLabel = text("جارٍ تحميل الأذكار…", 11f, muted, top = 8, bottom = 5).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(11), dp(6), dp(11), dp(6))
+            background = rounded(AnwarAndroidPalette.SurfaceVariant, 12, border)
+        }
         content.addView(officialCountLabel)
         officialContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -298,11 +327,18 @@ class NativeAdhkarActivity : Activity() {
                 textSize = 10f
                 setPadding(dp(7), dp(9), dp(7), dp(9))
             }
+            chip.background = rounded(
+                if (selected) green else AnwarAndroidPalette.Surface,
+                22,
+                if (selected) green else border
+            )
+            chip.elevation = if (selected) dp(1).toFloat() else 0f
+            chip.minHeight = dp(42)
             periodButtons.addView(
                 chip,
                 LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-                    marginStart = dp(2)
-                    marginEnd = dp(2)
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
                 }
             )
         }
@@ -317,19 +353,35 @@ class NativeAdhkarActivity : Activity() {
         if (visible.isEmpty()) return
 
         visible.forEachIndexed { index, item ->
-            val entryCard = card(Color.WHITE)
-            entryCard.addView(text(item.title, 13f, green, true, bottom = 7))
+            val entryCard = card(AnwarAndroidPalette.Surface, border).apply {
+                elevation = dp(1).toFloat()
+            }
+            val entryHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            entryHeader.addView(text(item.title, 13f, green, true),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            item.count?.let { repetitions ->
+                entryHeader.addView(text("التكرار الوارد: " + repetitions, 9f, navy, true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(5), dp(8), dp(5))
+                    background = rounded(AnwarAndroidPalette.PrimaryContainer, 12, border)
+                })
+            }
+            entryCard.addView(entryHeader)
             entryCard.addView(text(item.text, 18f, ink).apply {
                 setLineSpacing(dp(6).toFloat(), 1.05f)
                 setTextIsSelectable(true)
+                setPadding(0, dp(8), 0, dp(3))
             })
             val metadata = buildList {
-                item.count?.let { add("التكرار الوارد: $it") }
                 if (item.occasion.isNotBlank()) add(item.occasion)
                 if (item.source.isNotBlank()) add("المصدر: " + item.source)
             }
             if (metadata.isNotEmpty()) {
-                entryCard.addView(text(metadata.joinToString("\n"), 10f, muted, top = 9))
+                entryCard.addView(text(metadata.joinToString("\n"), 10f, muted, top = 8))
             }
             officialContainer.addView(entryCard, marginTop(if (index == 0) 2 else 8))
         }
@@ -568,7 +620,7 @@ class NativeAdhkarActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(backgroundColor, 14, stroke)
+        background = rounded(backgroundColor, 18, stroke)
         elevation = dp(1).toFloat()
     }
 
@@ -602,7 +654,7 @@ class NativeAdhkarActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(10), dp(9), dp(10), dp(9))
-        background = rounded(backgroundColor, 12, if (backgroundColor == Color.WHITE) border else null)
+        background = rounded(backgroundColor, 16, if (backgroundColor == Color.WHITE) border else null)
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
