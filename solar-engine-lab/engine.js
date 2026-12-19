@@ -28,13 +28,19 @@
     const isMorocco = country === 'Morocco' || country === 'المغرب';
     const requestedCity = typeof supplied.city === 'string' ? supplied.city.trim() : '';
     const requestedMethod = typeof supplied.method === 'string' ? supplied.method.trim() : '';
-    if ((!requestedCity || !ALLOWED_METHODS.has(requestedMethod)) && !isMorocco) {
-      throw new Error('بيانات المدينة وطريقة الحساب غير مكتملة؛ لن يخمّن المختبر إعدادات بلد آخر');
+    if (!requestedCity && !isMorocco) {
+      throw new Error('اسم المدينة غير مكتمل؛ لن يخمّن المختبر مدينة أخرى');
+    }
+    if (!requestedMethod && !isMorocco) {
+      throw new Error('طريقة الحساب غير محددة؛ لن يخمّن المختبر طريقة بلد آخر');
+    }
+    if (requestedMethod && !ALLOWED_METHODS.has(requestedMethod)) {
+      throw new Error('طريقة الحساب غير مدعومة في المحرك المحلي؛ أوقف المختبر الحساب بدل استخدام طريقة بديلة');
     }
     return {
       country,
       city: requestedCity ? requestedCity.slice(0, 90) : FALLBACK.city,
-      method: ALLOWED_METHODS.has(requestedMethod) ? requestedMethod : FALLBACK.method,
+      method: requestedMethod || FALLBACK.method,
       school: supplied.school === '1' ? '1' : '0'
     };
   }
