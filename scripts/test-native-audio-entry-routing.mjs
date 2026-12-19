@@ -28,7 +28,6 @@ const manifest = readFileSync(
 
 assert.ok(!gate.includes("NativeAudioActivity"),
   "the isolated Tasbih wall no longer contains duplicate Quran, radio or lesson routes");
-  "Quran is reached from the consolidated radio icon on the home screen");
 assert.ok(home.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
 assert.ok(home.includes("onClick = onOpenRadio"));
 assert.ok(main.includes("onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) }"));
