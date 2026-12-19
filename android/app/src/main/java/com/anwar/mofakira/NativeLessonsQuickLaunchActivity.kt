@@ -78,7 +78,7 @@ class NativeLessonsQuickLaunchActivity : Activity() {
                     when {
                         player.isPlaying -> Unit
                         player.playbackState == Player.STATE_ENDED -> {
-                            player.seekToDefaultPosition()
+                            player.seekTo(0, 0L)
                             player.prepare()
                             player.play()
                         }
