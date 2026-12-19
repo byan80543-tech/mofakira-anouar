@@ -110,6 +110,10 @@ jobs:
         run: node scripts/test-adhkar-ui.mjs
       - name: Test local offline prayer calculations and supported city coordinates
         run: node scripts/test-local-prayer-engine.mjs
+      - name: Test ANOUAR SOLAR ENGINE white lifecycle lab and no-polling privacy boundary
+        run: |
+          node --check solar-engine-lab/engine.js
+          node scripts/test-solar-engine-white-lab.mjs
       - name: Test official Morocco prayer timetable parity for Meknes
         run: node scripts/test-morocco-prayer-parity.mjs
       - name: Test local CC0 adhan audio and offline media caching
