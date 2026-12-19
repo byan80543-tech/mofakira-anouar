@@ -23,7 +23,7 @@ internal object NativeWritingLibraryStore {
     private const val VERSION = 2
     private const val MAX_WORKS = 160
     private const val MAX_LIBRARY_BYTES = 2 * 1024 * 1024
-    private const val LEGACY_CARD_ID = "legacy-writing-draft"
+    private val LEGACY_CARD_ID = UUID.nameUUIDFromBytes("anwar-native-legacy-writing-draft".toByteArray(Charsets.UTF_8)).toString()
     private val ID_PATTERN = Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
 
     @Synchronized
@@ -359,7 +359,11 @@ internal object NativeWritingLibraryStore {
      */
     @Synchronized
     internal fun createRecoverySnapshot(context: Context): String? {
-        val entries = readEntries(context)
+        // Backup generation is strictly read-only. Do not call readEntries()
+        // here: that method may migrate a legacy single draft and write to the
+        // Memo namespace, which could race with a save or a tamper-evidence check.
+        val stored = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE) ?: return null
+        val entries = entriesFromSnapshot(stored)
         val works = JSONArray()
         var latestWorkUpdate = 1L
         entries.forEach { (id, encoded) ->
