@@ -22,6 +22,20 @@
     'Turkey': '13', 'France': '12', 'United States': '2', 'Canada': '2',
     'Pakistan': '1', 'Malaysia': '17'
   });
+  const COUNTRY_DEFAULT_CITIES = Object.freeze({
+    'Morocco': 'Meknes', 'Algeria': 'Algiers', 'Tunisia': 'Tunis',
+    'Libya': 'Tripoli', 'Egypt': 'Cairo', 'Sudan': 'Khartoum',
+    'Mauritania': 'Nouakchott', 'Somalia': 'Mogadishu', 'Djibouti': 'Djibouti',
+    'Comoros': 'Moroni', 'Saudi Arabia': 'Riyadh', 'Yemen': 'Sanaa',
+    'Oman': 'Muscat', 'United Arab Emirates': 'Abu Dhabi', 'Qatar': 'Doha',
+    'Bahrain': 'Manama', 'Kuwait': 'Kuwait City', 'Iraq': 'Baghdad',
+    'Syria': 'Damascus', 'Lebanon': 'Beirut', 'Jordan': 'Amman',
+    'Palestine': 'Gaza', 'Turkey': 'Ankara', 'France': 'Paris',
+    'Germany': 'Berlin', 'United Kingdom': 'London',
+    'United States': 'Washington', 'Canada': 'Ottawa',
+    'Pakistan': 'Islamabad', 'India': 'New Delhi',
+    'Malaysia': 'Kuala Lumpur', 'Indonesia': 'Jakarta'
+  });
   const COUNTRY_ALIASES = Object.freeze({
     'المغرب': 'Morocco', 'الجزائر': 'Algeria', 'تونس': 'Tunisia',
     'مصر': 'Egypt', 'السعودية': 'Saudi Arabia', 'عمان': 'Oman',
@@ -45,7 +59,8 @@
     return {
       country,
       city: typeof supplied.city === 'string' && supplied.city.trim()
-        ? supplied.city.trim().slice(0, 90) : FALLBACK.city,
+        ? supplied.city.trim().slice(0, 90)
+        : (COUNTRY_DEFAULT_CITIES[canonicalCountry] || FALLBACK.city),
       method: ALLOWED_METHODS.has(requestedMethod)
         ? requestedMethod : (COUNTRY_METHODS[canonicalCountry] || 'auto'),
       school: supplied.school === '1' ? '1' : '0'
