@@ -74,39 +74,37 @@ object PrayerAlarmScheduler {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val operation = createPendingIntent(context, eventId, prayerKey, prayerName, selectedTime)
 
+        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        if (!exactAllowed) {
+            // Do not claim background playback is scheduled when Android cannot
+            // guarantee the exact-alarm launch path required by this audio service.
+            cancel(context)
+            Log.w(TAG, "Exact alarm access unavailable; background adhan is not scheduled")
+            return false
+        }
+
         return try {
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAllowed) {
-                // AlarmClock is the system's user-visible, wake-up alarm path.
-                // It still requires exact-alarm access on Android 12+.
-                val showIntent = PendingIntent.getActivity(
-                    context,
-                    SHOW_REQUEST_CODE,
-                    Intent(context, MainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(selectedTime, showIntent),
-                    operation
-                )
-                Log.i(TAG, "AlarmClock scheduled: ${eventId} at ${selectedTime}")
-            } else {
-                // Best-effort fallback only; it may be delayed by the system.
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-                Log.w(TAG, "Exact alarm access unavailable; inexact fallback scheduled")
-            }
+            // AlarmClock is Android's user-visible wake-up alarm path. An exact
+            // alarm may start the mediaPlayback foreground service from background.
+            val showIntent = PendingIntent.getActivity(
+                context,
+                SHOW_REQUEST_CODE,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(selectedTime, showIntent),
+                operation
+            )
+            Log.i(TAG, "AlarmClock scheduled: ${eventId} at ${selectedTime}")
             true
         } catch (error: SecurityException) {
-            Log.e(TAG, "Exact alarm scheduling denied; trying fallback", error)
-            runCatching {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-            }.onFailure { Log.e(TAG, "Fallback alarm scheduling failed", it) }.isSuccess
+            cancel(context)
+            Log.e(TAG, "Exact alarm scheduling denied; background adhan is not scheduled", error)
+            false
         } catch (error: Exception) {
+            cancel(context)
             Log.e(TAG, "Alarm scheduling failed", error)
             false
         }
