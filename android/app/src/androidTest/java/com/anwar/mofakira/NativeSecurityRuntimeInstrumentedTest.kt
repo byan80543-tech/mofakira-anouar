@@ -122,6 +122,11 @@ class NativeSecurityRuntimeInstrumentedTest {
                     keyInfo.userAuthenticationType and
                         android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL != 0
                 )
+                assertEquals(
+                    "The authenticated writing key must expire after the configured five-minute window.",
+                    300,
+                    keyInfo.userAuthenticationValidityDurationSeconds
+                )
             }
 
             val tamperedEnvelope = JSONObject(envelope)
