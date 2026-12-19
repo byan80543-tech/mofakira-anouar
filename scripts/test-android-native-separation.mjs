@@ -40,9 +40,12 @@ assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boole
 assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(sources.main.includes("onOpenAnouarX = { openAnouarX() }"));
-assert.ok(sources.main.includes('getLaunchIntentForPackage("com.anwar.anouarx")'));
-assert.ok(sources.main.includes("PackageManager.SIGNATURE_MATCH"));
-assert.ok(sources.main.includes("open(NativeAnouarXActivity::class.java)"));
+const anouarXEntry = sources.main.slice(
+  sources.main.indexOf("private fun openAnouarX()"),
+  sources.main.indexOf("private fun open(")
+);
+assert.match(anouarXEntry, /open\(NativeAnouarXActivity::class\.java\)/);
+assert.doesNotMatch(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/);
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
