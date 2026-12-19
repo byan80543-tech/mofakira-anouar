@@ -775,8 +775,13 @@
    school:settings.school
   };
   if(!config.country||!config.city||!config.method)return;
+  try{
+   const currentUrl=new URL(window.location.href);
+   currentUrl.searchParams.delete('anouar-solar-lab');
+   window.history.replaceState(null,'',currentUrl.pathname+currentUrl.search+currentUrl.hash);
+  }catch(_e){}
   window.name='ANOUAR_SOLAR_LAB:'+encodeURIComponent(JSON.stringify(config));
-  window.location.replace('./solar-engine-lab/');
+  window.location.assign('./solar-engine-lab/');
  }
  let requestSolarLab=false;
  try{requestSolarLab=new URL(window.location.href).searchParams.get('anouar-solar-lab')==='1'}catch(_e){}
