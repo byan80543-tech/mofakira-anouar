@@ -361,10 +361,12 @@ internal object NativeWritingLibraryStore {
     internal fun createRecoverySnapshot(context: Context): String? {
         val entries = readEntries(context)
         val works = JSONArray()
+        var latestWorkUpdate = 1L
         entries.forEach { (id, encoded) ->
             val draft = NativeWritingStore.parseSnapshot(encoded)
             if (draft.text.isNotBlank() || draft.tables.isNotEmpty()) {
                 works.put(JSONObject().put("id", id).put("draft", JSONObject(encoded)))
+                latestWorkUpdate = maxOf(latestWorkUpdate, draft.updatedAt)
             }
         }
         if (works.length() == 0) return null
@@ -372,7 +374,9 @@ internal object NativeWritingLibraryStore {
             .put("format", "anwar-writing-recovery")
             .put("version", 1)
             .put("sourcePackage", context.packageName)
-            .put("createdAt", System.currentTimeMillis())
+            // Stable across retries for unchanged work cards: this permits
+            // AnouarX to deduplicate repeated startup and queued backup jobs.
+            .put("createdAt", latestWorkUpdate)
             .put("privateVaultExcluded", true)
             .put("works", works)
             .toString()
