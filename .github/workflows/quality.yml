@@ -112,6 +112,8 @@ jobs:
         run: node scripts/test-local-prayer-engine.mjs
       - name: Test ANOUAR SOLAR ENGINE white lifecycle lab and no-polling privacy boundary
         run: |
+          node --check app-core.js
+          node --check prayer-times.js
           node --check solar-engine-lab/engine.js
           node scripts/test-solar-engine-white-lab.mjs
       - name: Audit Android solar scheduling, location privacy and battery boundaries
