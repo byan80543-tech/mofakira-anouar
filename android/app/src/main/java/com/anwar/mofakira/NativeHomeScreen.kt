@@ -66,7 +66,7 @@ private fun formatWritingCardDate(timestamp: Long): String =
 
 @Composable
 internal fun NativeHomeScreen(
-    onOpenRadio: () -> Unit,
+    onOpenAudio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenReligiousGate: () -> Unit,
@@ -104,6 +104,7 @@ internal fun NativeHomeScreen(
             NativeMemoTopBar(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
+                onOpenAudio = onOpenAudio,
                 onOpenArchive = onOpenAnouarX,
                 onOpenProjectInfo = onOpenProjectInfo,
                 onOpenUpdates = onOpenUpdates,
@@ -355,7 +356,7 @@ private fun NativeMemoTopBar(
     onToggleDarkMode: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenProjectInfo: () -> Unit,
-    onOpenRadio: () -> Unit,
+    onOpenAudio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenReligiousGate: () -> Unit,
@@ -422,8 +423,8 @@ private fun NativeMemoTopBar(
                 )
                 HomeHeaderAction(
                     glyph = HomeGlyph.RADIO,
-                    label = "تشغيل القرآن والإذاعة في الخلفية",
-                    onClick = onOpenRadio
+                    label = "القرآن الكريم والإذاعات"
+                    onClick = onOpenAudio
                 )
                 HomeHeaderAction(
                     glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
