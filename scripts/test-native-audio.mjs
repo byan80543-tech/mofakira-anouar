@@ -52,7 +52,9 @@ assert.equal(
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
 assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeServiceItem\("تشغيل الإذاعة المباشرة"\)/);
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/,
+  "the radio icon launches the existing one-tap background radio action");
+assert.match(nativeHome, /contentDescription = "خيارات القرآن الكريم"/);
 assert.match(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/);
 assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
 assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
