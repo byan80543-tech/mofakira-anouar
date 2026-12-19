@@ -110,6 +110,14 @@ jobs:
         run: node scripts/test-adhkar-ui.mjs
       - name: Test local offline prayer calculations and supported city coordinates
         run: node scripts/test-local-prayer-engine.mjs
+      - name: Test ANOUAR SOLAR ENGINE white lifecycle lab and no-polling privacy boundary
+        run: |
+          node --check app-core.js
+          node --check prayer-times.js
+          node --check solar-engine-lab/engine.js
+          node scripts/test-solar-engine-white-lab.mjs
+      - name: Audit Android solar scheduling, location privacy and battery boundaries
+        run: node scripts/test-solar-engine-android-boundaries.mjs
       - name: Test official Morocco prayer timetable parity for Meknes
         run: node scripts/test-morocco-prayer-parity.mjs
       - name: Test local CC0 adhan audio and offline media caching
@@ -223,6 +231,8 @@ jobs:
         run: npx playwright install chromium
       - name: Verify live editor DOM sanitization
         run: node scripts/test-editor-dom-sanitizer.mjs
+      - name: Smoke-test ANOUAR SOLAR ENGINE white page in Chromium
+        run: node scripts/test-solar-engine-white-lab-browser.mjs
       - name: Test Anwar Tool Center editing, tools selection and tables
         run: node scripts/test-anwar-tool-center.mjs
       - name: Test notebook language and country selector in Chromium

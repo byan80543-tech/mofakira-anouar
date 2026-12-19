@@ -150,6 +150,8 @@
   }catch(_e){return normalizeSavedSettings({})}
  }
  let settings=readSettings();
+ let requestSolarLab=false;
+ try{requestSolarLab=new URL(window.location.href).searchParams.get('anouar-solar-lab')==='1'}catch(_e){}
  function validTimeZone(value){try{new Intl.DateTimeFormat('en',{timeZone:value}).format();return value;}catch(_e){return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}}
  let todayData=null,tomorrowData=null,timeZone=validTimeZone((window.AnwarLocalPrayerEngine&&window.AnwarLocalPrayerEngine.getTimezone(settings.country,settings.city))||settings.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
  let loading=false,loadToken=0,lastTick=Date.now(),lastDateCheck='';
@@ -309,7 +311,7 @@
  const audio=document.createElement('audio');
  audio.id='anwarPrayerAdhanAudio';audio.preload='none';audio.hidden=true;audio.controls=false;audio.setAttribute('playsinline','');audio.setAttribute('aria-label','صوت الأذان');
  const initialVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
- audio.src=initialVoice.url;
+ if(!requestSolarLab)audio.src=initialVoice.url;
  audio.volume=settings.volume;
  card.append(head,nextBox,timesGrid,dateLine,infoDetails,backgroundPermissionWrap,status,details,audio);
  const prayerMount=document.getElementById('anwarPrayerMount');
@@ -754,21 +756,59 @@
   enabledInput.checked=settings.enabled;
   volumeInput.value=String(settings.volume);
   audio.volume=settings.volume;
-  audio.pause();
-  const restoredVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
-  audio.src=restoredVoice.url;
-  audio.load();
+  if(!requestSolarLab){
+   audio.pause();
+   const restoredVoice=VOICES.find(item=>item.key===settings.voice)||VOICES[0];
+   audio.src=restoredVoice.url;
+   audio.load();
+  }
   todayData=null;tomorrowData=null;lastDateCheck='';
   updateHeader();updatePrivacyAudioDisclosure();
   showNextPrayerPlaceholder('بانتظار الحساب المحلي بعد استعادة الإعدادات');
-  refreshTimes(false);
-  if(settings.enabled)syncNativeBackground();
+  if(!requestSolarLab){
+   refreshTimes(false);
+   if(settings.enabled)syncNativeBackground();
+  }
  }
  const privatePrefs=window.AnwarPrivatePreferences;
  if(privatePrefs&&typeof privatePrefs.subscribe==='function')privatePrefs.subscribe(applyVaultPrayerPreferences);
- lastTick=Date.now();
- refreshTimes(false);
- window.setInterval(tick,1000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();}});
- window.addEventListener('focus',tick);
+
+ function launchSolarEngineLabFromUnlockedSettings(){
+  const config={
+   country:settings.country,
+   city:settings.city,
+   method:settings.method,
+   school:settings.school
+  };
+  if(!config.country||!config.city||!config.method)return;
+  try{
+   const currentUrl=new URL(window.location.href);
+   currentUrl.searchParams.delete('anouar-solar-lab');
+   window.history.replaceState(null,'',currentUrl.pathname+currentUrl.search+currentUrl.hash);
+  }catch(_e){}
+  const frame=document.createElement('iframe');
+  frame.setAttribute('title','');
+  frame.setAttribute('aria-hidden','true');
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+  frame.style.cssText='position:fixed;inset:0;display:block;width:100vw;height:100dvh;border:0;margin:0;padding:0;background:#fff;z-index:2147483647';
+  frame.addEventListener('load',()=>{
+   const lab=frame.contentWindow;
+   if(!lab||!lab.AnouarSolarLab)return;
+   lab.AnouarSolarLab.refresh(config);
+  },{once:true});
+  frame.src='./solar-engine-lab/';
+  document.title='';
+  document.documentElement.style.cssText='width:100%;height:100%;margin:0;padding:0;background:#fff;overflow:hidden';
+  document.body.style.cssText='width:100%;height:100%;margin:0;padding:0;background:#fff;overflow:hidden';
+  document.body.replaceChildren(frame);
+ }
+ if(requestSolarLab)window.addEventListener('anwar-vault-ready',launchSolarEngineLabFromUnlockedSettings,{once:true});
+
+ if(!requestSolarLab){
+  lastTick=Date.now();
+  refreshTimes(false);
+  window.setInterval(tick,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();}});
+  window.addEventListener('focus',tick);
+ }
 })();

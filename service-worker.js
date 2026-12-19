@@ -1,3 +1,10 @@
+/* 2026-12-19 v697 refreshes the offline shell for the final cache-busted solar engine. */
+/* 2026-12-19 v696 refreshes the offline shell for the bounded one-time settings handoff. */
+/* 2026-12-19 v695 refreshes the offline shell for the no-timer encrypted-settings handoff. */
+/* 2026-12-19 v694 refreshes the offline shell for the final hidden-lab navigation behavior. */
+/* 2026-12-19 v693 refreshes the offline shell for the encrypted-settings solar lab handoff. */
+/* 2026-12-19 v692 refreshes the offline shell after the final solar configuration guard refinements. */
+/* 2026-12-19 v691 adds the isolated solar-engine white lab to the offline shell. */
 /* 2026-12-19 v690 refreshes the shell for the bilingual project-support and privacy documentation panel. */
 /* 2026-12-16 v689 refreshes the offline shell after the final security history and app metadata updates. */
 /* v669 refreshes the offline shell after the final focused-scansion layout adjustment. */
@@ -162,7 +169,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-19-v690';
+const CACHE_NAME='anwar-shell-2026-12-19-v702';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -244,15 +251,18 @@ const SHELL_ASSETS=[
  './manifest.webmanifest',
  './icon-192.png',
  './icon-512.png',
- './app-core.js?v=20261219-58',
+ './app-core.js?v=20261219-59',
  './adhkar-page-theme.js',
  './ibtihalat-radio.js',
  './ibtihalat-radio.css',
  './vendor/praytime.js',
  './local-prayer-engine.js',
+ './solar-engine-lab/',
+ './solar-engine-lab/index.html',
+ './solar-engine-lab/engine.js?v=20261219-7',
  './twa-native-bridge.js',
  './assets/adhan/beautiful-adhan.ogg',
- './prayer-times.js',
+ './prayer-times.js?v=20261219-8',
  './prayer-card-design.css',
  './local-speech-privacy.js',
  './protective-adhkar.js',

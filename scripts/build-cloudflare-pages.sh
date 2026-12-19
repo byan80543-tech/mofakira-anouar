@@ -39,14 +39,15 @@ while IFS= read -r -d '' file; do
       continue
       ;;
     */*)
-      # Match only one-level runtime assets plus the explicitly approved deeper
-      # meter modules and offline adhan. Never publish fixtures, tests, backups,
+      # Match only one-level runtime assets plus explicitly approved deeper
+      # meter modules, the isolated solar lab and offline adhan. Never publish fixtures, tests, backups,
       # previews, arbitrary nested files, or documentation.
       case "$file" in
         assets/bloom-closed.svg|assets/bloom-open.svg|assets/royal-rose-closed.svg|\
         assets/royal-rose-open.svg|assets/tasbih-backdrop.svg|assets/tasbih-medallion.svg|\
         assets/tasbih-mosque-emblem.svg|assets/tasbih-tulip-garden.avif|assets/tulip-cutout.svg|\
         assets/adhan/beautiful-adhan.ogg|\
+        solar-engine-lab/index.html|solar-engine-lab/engine.js|\
         vendor/jspdf.umd.min.js|vendor/praytime.js|vendor/JSPDF-LICENSE.txt|vendor/PRAYTIME-LICENSE.txt|\
         prosody/index.html|prosody/native-clock.html|prosody/anwar-basit-qafiya.js|prosody/anwar-linguistic-library.js|\
         prosody/anwar-meter-grammar.js|prosody/anwar-poem-input.js|prosody/anwar-poem-layout.js|\
