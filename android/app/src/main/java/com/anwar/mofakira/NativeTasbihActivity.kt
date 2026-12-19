@@ -560,14 +560,8 @@ class NativeTasbihActivity : Activity() {
         ).apply { bottomMargin = dp(7) })
 
         val counterFrame = FrameLayout(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(255, 237, 239), Color.rgb(244, 218, 223), Color.rgb(255, 247, 235))
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(2), Color.rgb(194, 157, 91))
-            }
-            elevation = dp(3).toFloat()
+            background = rounded(palette.surface, 24, palette.border, 1)
+            elevation = dp(2).toFloat()
         }
         clockFace = AnalogClockView(this)
         counterFrame.addView(clockFace, FrameLayout.LayoutParams(
@@ -1467,21 +1461,23 @@ class NativeTasbihActivity : Activity() {
             strokeCap = Paint.Cap.ROUND
         }
         private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(35, 76, 54)
+            color = palette.text
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("serif", Typeface.BOLD)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
         }
-        private val flowerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val leafPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val beadPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val beadTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+        }
+        private val beadHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         init {
-            contentDescription = "ساعة تناظرية تعرض الوقت المحلي، وعدّاد التسبيح أسفلها"
+            contentDescription = "ساعة محلية تحيط بقرصها ثلاث وثلاثون حبة عقيق للسبحة، والعداد أسفلها"
             isFocusable = false
         }
 
@@ -1495,25 +1491,27 @@ class NativeTasbihActivity : Activity() {
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
 
-            // Rounded blush ground and small tulip ornaments echo the approved web face.
-            backgroundPaint.shader = RadialGradient(
-                w * 0.48f, h * 0.44f, maxOf(w, h) * 0.82f,
-                intArrayOf(Color.rgb(255, 250, 244), Color.rgb(248, 221, 225), Color.rgb(238, 204, 211)),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRoundRect(
-                0f, 0f, w, h, dp(18).toFloat(), dp(18).toFloat(), backgroundPaint
-            )
-            backgroundPaint.shader = null
-            drawTulip(canvas, w * 0.075f, h * 0.22f, dp(20).toFloat(), Color.rgb(221, 119, 145))
-            drawTulip(canvas, w * 0.925f, h * 0.22f, dp(20).toFloat(), Color.rgb(222, 126, 153))
-            drawTulip(canvas, w * 0.075f, h * 0.79f, dp(17).toFloat(), Color.rgb(235, 145, 164))
-            drawTulip(canvas, w * 0.925f, h * 0.79f, dp(17).toFloat(), Color.rgb(224, 123, 151))
-
+            val side = minOf(w, h)
             val cx = w / 2f
             val cy = h / 2f
-            val radius = minOf(w, h) * 0.435f
+            val radius = side * 0.365f
+            val orbitRadius = side * 0.455f
+            val beadRadius = resources.displayMetrics.density * 4.4f
+
+            // Flat Material surface and a quiet double outline keep the dial native.
+            rimPaint.color = palette.border
+            canvas.drawCircle(cx, cy, radius + dp(5).toFloat(), rimPaint)
+            facePaint.color = palette.surface
+            canvas.drawCircle(cx, cy, radius, facePaint)
+            ringPaint.color = palette.border
+            ringPaint.strokeWidth = dp(1).toFloat()
+            canvas.drawCircle(cx, cy, radius - dp(5), ringPaint)
+            ringPaint.color = palette.accentSoft
+            ringPaint.strokeWidth = dp(1).toFloat()
+            canvas.drawCircle(cx, cy, radius * 0.69f, ringPaint)
+
+            drawAqeeqBeads(canvas, cx, cy, orbitRadius, beadRadius)
+
             val now = java.util.Calendar.getInstance()
             val hour = now.get(java.util.Calendar.HOUR)
             val minute = now.get(java.util.Calendar.MINUTE)
@@ -1522,55 +1520,13 @@ class NativeTasbihActivity : Activity() {
             val minuteAngle = (minute + second / 60f) * 6f
             val secondAngle = second * 6f
 
-            // Polished double gold bezel and warm ivory dial.
-            rimPaint.shader = RadialGradient(
-                cx - radius * 0.28f,
-                cy - radius * 0.34f,
-                radius * 1.55f,
-                intArrayOf(
-                    Color.rgb(255, 231, 164),
-                    Color.rgb(211, 169, 91),
-                    Color.rgb(137, 95, 37),
-                    Color.rgb(202, 157, 72)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, radius, rimPaint)
-            rimPaint.shader = null
-
-            facePaint.shader = RadialGradient(
-                cx - radius * 0.24f,
-                cy - radius * 0.30f,
-                radius * 1.45f,
-                intArrayOf(
-                    Color.rgb(255, 255, 250),
-                    Color.rgb(255, 250, 235),
-                    Color.rgb(239, 225, 194)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, radius - dp(5), facePaint)
-            facePaint.shader = null
-
-            ringPaint.color = Color.rgb(255, 252, 239)
-            ringPaint.strokeWidth = dp(2).toFloat()
-            canvas.drawCircle(cx, cy, radius - dp(8), ringPaint)
-            ringPaint.color = Color.argb(175, 177, 137, 62)
-            ringPaint.strokeWidth = dp(1).toFloat()
-            canvas.drawCircle(cx, cy, radius - dp(13), ringPaint)
-            ringPaint.color = Color.argb(120, 185, 146, 70)
-            ringPaint.strokeWidth = dp(1).toFloat()
-            canvas.drawCircle(cx, cy, radius * 0.70f, ringPaint)
-
-            // Sixty minute marks, with stronger marks at every hour.
+            // Sixty native clock marks with stronger hour positions.
             for (index in 0 until 60) {
                 val major = index % 5 == 0
                 val angle = index * 6f
                 val outer = radius * 0.88f
-                val inner = outer - if (major) radius * 0.085f else radius * 0.038f
-                tickPaint.color = if (major) Color.rgb(58, 91, 62) else Color.rgb(178, 143, 77)
+                val inner = outer - if (major) radius * 0.09f else radius * 0.035f
+                tickPaint.color = if (major) palette.text else palette.muted
                 tickPaint.strokeWidth = if (major) dp(2).toFloat() else dp(1).toFloat()
                 canvas.save()
                 canvas.rotate(angle, cx, cy)
@@ -1578,9 +1534,9 @@ class NativeTasbihActivity : Activity() {
                 canvas.restore()
             }
 
-            // Twelve upright numerals, positioned like the reference clock.
-            numberPaint.textSize = (radius * 0.115f).coerceAtLeast(dp(11).toFloat())
-            val numberRadius = radius * 0.72f
+            numberPaint.color = palette.text
+            numberPaint.textSize = (radius * 0.125f).coerceAtLeast(dp(11).toFloat())
+            val numberRadius = radius * 0.70f
             for (number in 1..12) {
                 val angle = Math.toRadians((number * 30 - 90).toDouble())
                 val x = cx + kotlin.math.cos(angle).toFloat() * numberRadius
@@ -1589,37 +1545,81 @@ class NativeTasbihActivity : Activity() {
                 canvas.drawText(number.toString(), x, y, numberPaint)
             }
 
-            // Hour and minute hands use the same deep green tones as the web clock.
-            drawHand(canvas, cx, cy, radius, hourAngle, 0.34f, dp(5).toFloat(), Color.rgb(12, 57, 40), Color.rgb(53, 117, 82))
-            drawHand(canvas, cx, cy, radius, minuteAngle, 0.49f, dp(3).toFloat(), Color.rgb(15, 65, 46), Color.rgb(69, 139, 100))
+            drawHand(canvas, cx, cy, radius, hourAngle, 0.34f, dp(5).toFloat(), palette.text)
+            drawHand(canvas, cx, cy, radius, minuteAngle, 0.50f, dp(3).toFloat(), palette.accent)
 
-            // The gold seconds hand advances in exact one-second steps.
+            // Thin second hand moves on the local device clock.
             canvas.save()
             canvas.rotate(secondAngle, cx, cy)
-            handPaint.color = Color.rgb(126, 87, 31)
-            handPaint.strokeWidth = dp(2).toFloat()
-            canvas.drawLine(cx, cy + radius * 0.13f, cx, cy - radius * 0.57f, handPaint)
-            handPaint.color = Color.rgb(218, 177, 94)
-            handPaint.strokeWidth = (dp(1).toFloat() * 0.8f)
-            canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.53f, handPaint)
-            goldPaint.color = Color.rgb(190, 143, 58)
-            canvas.drawCircle(cx, cy + radius * 0.13f, dp(2).toFloat(), goldPaint)
+            handPaint.color = palette.muted
+            handPaint.strokeWidth = dp(1).toFloat()
+            canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.58f, handPaint)
             canvas.restore()
 
-            // Gold central pivot, kept above all three hands.
-            goldPaint.shader = RadialGradient(
-                cx - dp(1).toFloat(), cy - dp(1).toFloat(), dp(5).toFloat(),
-                intArrayOf(Color.rgb(255, 244, 205), Color.rgb(196, 148, 59), Color.rgb(105, 75, 30)),
-                null,
-                Shader.TileMode.CLAMP
-            )
+            // A small pivot leaves the hands unobstructed.
+            goldPaint.color = palette.accent
             canvas.drawCircle(cx, cy, dp(5).toFloat(), goldPaint)
-            goldPaint.shader = null
 
-            // Keep the seconds pointer synchronized without a busy animation loop.
             if (isShown) {
                 val delay = 1000L - (System.currentTimeMillis() % 1000L)
                 postInvalidateDelayed(delay.coerceIn(40L, 1000L))
+            }
+        }
+
+        private fun drawAqeeqBeads(
+            canvas: Canvas,
+            cx: Float,
+            cy: Float,
+            orbitRadius: Float,
+            beadRadius: Float
+        ) {
+            beadTrackPaint.color = palette.border
+            beadTrackPaint.strokeWidth = dp(1).toFloat()
+            canvas.drawCircle(cx, cy, orbitRadius, beadTrackPaint)
+
+            val remainder = count % TASBIH_BEAD_COUNT
+            val activeCount = when {
+                count <= 0 -> 0
+                remainder == 0 -> TASBIH_BEAD_COUNT
+                else -> remainder
+            }
+            for (index in 0 until TASBIH_BEAD_COUNT) {
+                val angle = Math.toRadians(index * 360.0 / TASBIH_BEAD_COUNT - 90.0)
+                val x = cx + kotlin.math.cos(angle).toFloat() * orbitRadius
+                val y = cy + kotlin.math.sin(angle).toFloat() * orbitRadius
+                val active = index < activeCount
+                val radius = if (index == 0) beadRadius * 1.28f else beadRadius
+                val colors = if (active) {
+                    intArrayOf(
+                        Color.rgb(232, 174, 145),
+                        Color.rgb(143, 60, 48),
+                        Color.rgb(73, 29, 28)
+                    )
+                } else {
+                    intArrayOf(
+                        Color.rgb(202, 166, 151),
+                        Color.rgb(126, 75, 66),
+                        Color.rgb(70, 43, 40)
+                    )
+                }
+                beadPaint.shader = RadialGradient(
+                    x - radius * 0.34f,
+                    y - radius * 0.38f,
+                    radius * 1.75f,
+                    colors,
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(x, y, radius, beadPaint)
+                beadPaint.shader = null
+
+                beadHighlightPaint.color = if (active) 0x99FFF0DF.toInt() else 0x66F2E7DE
+                canvas.drawCircle(
+                    x - radius * 0.28f,
+                    y - radius * 0.30f,
+                    radius * 0.20f,
+                    beadHighlightPaint
+                )
             }
         }
 
@@ -1631,67 +1631,19 @@ class NativeTasbihActivity : Activity() {
             angle: Float,
             length: Float,
             width: Float,
-            dark: Int,
-            light: Int
+            color: Int
         ) {
             canvas.save()
             canvas.rotate(angle, cx, cy)
-            handPaint.color = dark
-            handPaint.strokeWidth = width + dp(1).toFloat()
+            handPaint.color = color
+            handPaint.strokeWidth = width
             canvas.drawLine(cx, cy + dp(2), cx, cy - radius * length, handPaint)
-            handPaint.color = light
-            handPaint.strokeWidth = (width * 0.48f).coerceAtLeast(dp(1).toFloat())
-            canvas.drawLine(cx, cy + dp(1), cx, cy - radius * (length * 0.94f), handPaint)
-            canvas.restore()
-        }
-
-        private fun drawTulip(
-            canvas: Canvas,
-            centerX: Float,
-            centerY: Float,
-            size: Float,
-            petalColor: Int
-        ) {
-            canvas.save()
-            canvas.rotate(-12f, centerX, centerY)
-            leafPaint.color = Color.rgb(67, 119, 75)
-            canvas.save()
-            canvas.rotate(-32f, centerX - size * 0.32f, centerY + size * 0.20f)
-            canvas.drawOval(
-                centerX - size * 0.78f, centerY + size * 0.03f,
-                centerX - size * 0.05f, centerY + size * 0.38f,
-                leafPaint
-            )
-            canvas.restore()
-            canvas.save()
-            canvas.rotate(34f, centerX + size * 0.28f, centerY + size * 0.20f)
-            canvas.drawOval(
-                centerX + size * 0.02f, centerY + size * 0.05f,
-                centerX + size * 0.77f, centerY + size * 0.40f,
-                leafPaint
-            )
-            canvas.restore()
-
-            flowerPaint.color = petalColor
-            for (petal in 0 until 5) {
-                canvas.save()
-                canvas.rotate(petal * 24f - 48f, centerX, centerY)
-                canvas.drawOval(
-                    centerX - size * 0.25f,
-                    centerY - size * 0.98f,
-                    centerX + size * 0.25f,
-                    centerY - size * 0.10f,
-                    flowerPaint
-                )
-                canvas.restore()
-            }
-            goldPaint.color = Color.rgb(207, 169, 91)
-            canvas.drawCircle(centerX, centerY - size * 0.06f, size * 0.14f, goldPaint)
             canvas.restore()
         }
     }
 
     companion object {
+        private const val TASBIH_BEAD_COUNT = 33
         private const val PREFS_NAME = "anwar_tasbih_secure_v1"
         private const val STATE_KEY = "tasbih_envelope_v1"
         private const val KEY_ALIAS = "anwar_mofakira_tasbih_aes_gcm_v1"
