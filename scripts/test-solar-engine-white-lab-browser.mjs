@@ -95,7 +95,6 @@ try {
   };
   const handoffName = 'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig));
   await handoffPage.addInitScript(`
-    window.name = ${JSON.stringify(handoffName)};
     window.__solarTimerCalls = [];
     const originalInterval = window.setInterval.bind(window);
     const originalTimeout = window.setTimeout.bind(window);
@@ -114,6 +113,8 @@ try {
     return route.abort();
   });
   await handoffPage.goto(`${origin}/solar-engine-lab/`, { waitUntil: 'load' });
+  await handoffPage.evaluate((name) => { window.name = name; }, handoffName);
+  await handoffPage.reload({ waitUntil: 'load' });
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     name: window.name,
