@@ -506,13 +506,23 @@ class NativePrayerActivity : Activity() {
     private fun hasCurrentDaySchedule(): Boolean {
         val raw = PrayerSettings.eventJson(this) ?: return false
         val events = runCatching { JSONArray(raw) }.getOrNull() ?: return false
+        val config = PrayerSettings.read(this)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone(PrayerSettings.read(this@NativePrayerActivity).timeZone) }
+            .apply { timeZone = TimeZone.getTimeZone(config.timeZone) }
             .format(Date())
         var count = 0
         for (index in 0 until events.length()) {
             val item = events.optJSONObject(index) ?: continue
-            if (item.optString("date") == today && item.optLong("timestamp", 0L) > 0L) count++
+            val belongsToCurrentSettings =
+                item.optString("city") == config.city &&
+                item.optString("country") == config.country &&
+                item.optString("method") == config.method &&
+                item.optString("school") == config.school &&
+                item.optString("timeZone") == config.timeZone
+            if (belongsToCurrentSettings &&
+                item.optString("date") == today &&
+                item.optLong("timestamp", 0L) > 0L
+            ) count++
         }
         return count >= 5
     }
