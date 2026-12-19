@@ -1,10 +1,12 @@
 package com.anwar.mofakira.alarm
 
 import android.content.Context
+import com.anwar.mofakira.PrayerConfig
 import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /**
  * Local-only adhan event boundary.
@@ -31,6 +33,22 @@ object AdhanEventMessenger {
         "Isha" to "العشاء"
     )
     private val isoDatePattern = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+    /** Stable, compact event identity bound to the city and calculation settings. */
+    fun eventId(date: String, prayerKey: String, config: PrayerConfig): String {
+        val context = listOf(
+            config.country,
+            config.city,
+            config.method,
+            config.school,
+            config.timeZone
+        ).joinToString("\u001f")
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(context.toByteArray(Charsets.UTF_8))
+            .take(8)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+        return "$date|$prayerKey|$fingerprint"
+    }
 
     /**
      * Publishes a complete, validated calendar. Invalid input is rejected
@@ -59,7 +77,7 @@ object AdhanEventMessenger {
                 !isoDatePattern.matches(event.date)
             ) return false
 
-            val eventId = "${event.date}|${event.prayerKey}"
+            val eventId = eventId(event.date, event.prayerKey, config)
             if (!seen.add(eventId)) return false
 
             payload.put(
@@ -113,7 +131,7 @@ object AdhanEventMessenger {
         val events = runCatching { JSONArray(raw) }.getOrNull() ?: return false
         for (index in 0 until events.length()) {
             val item = events.optJSONObject(index) ?: continue
-            val currentId = "${item.optString("date")}|${item.optString("prayerKey")}"
+            val currentId = eventId(item.optString("date"), item.optString("prayerKey"), config)
             if (currentId == eventId &&
                 item.optString("prayerKey") == prayerKey &&
                 item.optLong("timestamp", -1L) == timestamp &&
