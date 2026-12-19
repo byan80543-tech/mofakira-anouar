@@ -23,10 +23,11 @@ assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("ra
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
 assert.match(nativeHome, /HomeHeaderAction/);
 assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeServiceItem\("الإذاعات المباشرة"\)/);
-assert.match(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"\)/);
+assert.match(nativeHome, /HomeServiceItem\("تشغيل الإذاعة المباشرة"\)/);
+assert.doesNotMatch(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"/);
 assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
-assert.match(nativeHome, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
+assert.match(nativeHome, /HomeGlyph\.TASBIH/);
+assert.match(nativeHome, /label = "جدار السبحة والخدمات الدينية"/);
 assert.match(nativeHome, /HomeSearchField/);
 assert.match(nativeHome, /HomeCategoryChip/);
 assert.doesNotMatch(activity, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/);
