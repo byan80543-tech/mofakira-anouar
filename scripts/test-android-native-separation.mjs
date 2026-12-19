@@ -168,7 +168,7 @@ assert.equal(existsSync(resolve(root, "android/anwarx/src/main/java/com/anwar/an
 assert.match(sources.standaloneBuild, /id\("com\.android\.application"\)/);
 assert.match(sources.standaloneBuild, /applicationId = "com\.anwar\.anouarx"/);
 assert.match(sources.standaloneBuild, /implementation\(project\(":anwarx"\)\)/);
-assert.match(sources.standaloneManifest, /com\\.anwar\\.anwarx\\.AnouarXRecoveryProvider/);
+assert.match(sources.standaloneManifest, /com\.anwar\.anwarx\.AnouarXRecoveryProvider/);
 assert.match(sources.standaloneManifest, /android.intent.category.LAUNCHER/);
 assert.match(sources.standaloneMain, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
 assert.match(sources.standaloneReader, /WebViewAssetLoader/);
