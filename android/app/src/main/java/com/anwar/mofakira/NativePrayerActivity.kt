@@ -443,6 +443,13 @@ class NativePrayerActivity : Activity() {
         val futureEvents = ArrayList<JSONObject>()
         for (index in 0 until events.length()) {
             val item = events.optJSONObject(index) ?: continue
+            val belongsToCurrentSettings =
+                item.optString("city") == config.city &&
+                item.optString("country") == config.country &&
+                item.optString("method") == config.method &&
+                item.optString("school") == config.school &&
+                item.optString("timeZone") == config.timeZone
+            if (!belongsToCurrentSettings) continue
             val timestamp = item.optLong("timestamp", -1L)
             if (timestamp <= 0L) continue
             if (item.optString("date") == today) todayEvents.add(item)
