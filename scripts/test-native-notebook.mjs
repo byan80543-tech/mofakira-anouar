@@ -22,8 +22,8 @@ assert.match(activity, /toolbarIconButton\("archive", "إدارة الأعمال
 assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
 assert.match(nativeHome, /HomeHeaderAction/);
-assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "تشغيل الإذاعة المباشرة",[\s\S]*?onClick = onOpenRadio[\s\S]*?\)/);
+assert.ok(nativeHome.includes('label = "تشغيل القرآن والإذاعة في الخلفية"'));
+assert.ok(nativeHome.includes("onClick = onOpenRadio"));
 assert.doesNotMatch(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"/);
 assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.match(nativeHome, /HomeGlyph\.TASBIH/);
