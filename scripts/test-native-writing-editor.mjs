@@ -30,6 +30,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
 ]);
+const authWritingStore = await read("android/app/src/main/java/com/anwar/mofakira/NativeWritingEncryptedStore.kt");
+const privateVault = await read("android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultActivity.kt");
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
 // separate prosody activity reachable from the writing flow.
@@ -144,8 +146,9 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 // Encrypted draft stores work type, format spans and page settings and verifies
 // the exact content after authenticated read-back.
 assert.match(store, /native-writing-draft-v1/);
-assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
-assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(store, /NativeWritingEncryptedStore\.read\(context, NAMESPACE\)/);
+assert.match(store, /NativeWritingEncryptedStore\.write\(context, NAMESPACE, snapshot\)/);
+assert.match(store, /parseSnapshot\(snapshot\)/);
 assert.match(store, /val verified = load\(context\)/);
 assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /data class NativeWritingTable/);
@@ -172,8 +175,23 @@ assert.match(store, /fun encodeDraftSnapshot\(/);
 assert.match(store, /NativeWritingLibraryStore\.latestDraftFromSnapshot/);
 
 assert.match(libraryStore, /anwar-native-writing-library/);
-assert.match(libraryStore, /AnwarEncryptedStore\.read\(context, NativeWritingStore\.NAMESPACE\)/);
-assert.match(libraryStore, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.read\(/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.write\(/);
+assert.match(authWritingStore, /\.setUserAuthenticationRequired\(true\)/);
+assert.match(authWritingStore, /AUTH_DEVICE_CREDENTIAL/);
+assert.match(authWritingStore, /AUTH_VALIDITY_SECONDS = 300/);
+assert.match(authWritingStore, /AnwarEncryptedStore\.read\(context, namespace\)/);
+assert.match(authWritingStore, /AnwarEncryptedStore\.remove\(context, namespace\)/);
+assert.match(authWritingStore, /check\(verified == legacy\)/);
+assert.match(authWritingStore, /isAuthenticationExpired/);
+assert.match(activity, /retrySaveAfterStorageAuthentication/);
+assert.match(activity, /requestStorageKeyAuthentication\(\)/);
+assert.match(main, /NativeWritingEncryptedStore\.isAuthenticationExpired\(error\)/);
+assert.match(main, /NativeInnerLockSession\.openGate\(/);
+assert.match(privateVault, /class NativePrivateVaultActivity : Activity\(\), NativeInnerLockHost/);
+assert.match(privateVault, /requestDeviceAuthentication\(/);
+assert.match(privateVault, /NativeInnerLockSession\.openGate\(/);
+assert.match(privateVault, /override fun onInnerLockAuthenticated\(\)/);
 assert.match(libraryStore, /fun listWorks\(/);
 assert.match(libraryStore, /fun loadWork\(/);
 assert.match(libraryStore, /fun saveWork\(/);

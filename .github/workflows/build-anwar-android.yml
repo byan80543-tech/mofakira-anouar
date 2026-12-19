@@ -191,7 +191,12 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb shell input keyevent 82
+          # The native writing Keystore tests exercise an auth-bound AES key.
+          # Give the disposable emulator a test-only PIN and unlock it before
+          # instrumentation drives Android's real DEVICE_CREDENTIAL prompt.
+          # The instrumentation suite opens the real BiometricPrompt and
+          # enters this test-only PIN in Android SystemUI for every protected test.
+          # This generates the genuine Keystore authentication token at test time.
       - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
