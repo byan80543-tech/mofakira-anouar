@@ -354,7 +354,6 @@ internal fun NativeHomeScreen(
 private fun NativeMemoTopBar(
     darkMode: Boolean,
     onToggleDarkMode: () -> Unit,
-    onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenProjectInfo: () -> Unit,
     onOpenQuran: () -> Unit,
