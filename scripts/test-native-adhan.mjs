@@ -83,7 +83,7 @@ assert.doesNotMatch(messenger, /latitude|longitude|LocationManager|FusedLocation
 assert.match(receiver, /startForegroundService/);
 assert.match(service, /ServiceCompat\.startForeground/);
 assert.match(service, /MediaPlayer/);
-assert.match(service, /addAction\\(R\\.drawable\\.ic_stat_adhan, "إيقاف الأذان", stopPending\\)/);
+assert.match(service, /addAction\(R\.drawable\.ic_stat_adhan, "إيقاف الأذان", stopPending\)/);
 assert.match(service, /ACTION_STOP/);
 assert.match(service, /setOnCompletionListener/);
 assert.ok(service.includes("media.setVolume(config.volume, config.volume)"));
