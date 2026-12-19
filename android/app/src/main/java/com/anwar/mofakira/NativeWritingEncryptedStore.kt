@@ -236,7 +236,7 @@ internal object NativeWritingEncryptedStore {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(
             Cipher.DECRYPT_MODE,
-            getOrCreateKey(context),
+            getExistingKey(context),
             GCMParameterSpec(128, iv)
         )
         cipher.updateAAD(namespace.toByteArray(StandardCharsets.UTF_8))
@@ -246,6 +246,14 @@ internal object NativeWritingEncryptedStore {
         } finally {
             plaintext.fill(0)
         }
+    }
+
+    private fun getExistingKey(context: Context): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException(
+                "مفتاح سجل الكتابة المشفر غير موجود. احتفظنا بالملف كما هو ولم ننشئ مفتاحًا بديلًا؛ استعد نسخة الإنقاذ على جهاز موثوق."
+            )
     }
 
     private fun getOrCreateKey(context: Context): SecretKey {
