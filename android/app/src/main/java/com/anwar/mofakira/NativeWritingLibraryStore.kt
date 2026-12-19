@@ -78,6 +78,9 @@ internal object NativeWritingLibraryStore {
         check(verified == NativeWritingStore.parseSnapshot(encodedDraft)) {
             "لم تتطابق مراجعة العمل بعد الحفظ؛ احتفظنا بالنسخة السابقة."
         }
+        // The backup runs asynchronously in AnouarX. A missing companion or
+        // a failed backup must never turn a verified local save into a failure.
+        runCatching { AnouarXRecoveryClient.scheduleBackup(context) }
         return verified
     }
 
@@ -348,6 +351,96 @@ internal object NativeWritingLibraryStore {
         }
         if (storedVersion < VERSION) return null
         return root.optJSONObject("privateVault")?.let { JSONObject(it.toString()) }
+    }
+
+    /**
+     * Produces a portable recovery payload containing writing cards only.
+     * The separately protected private vault is intentionally not copied.
+     */
+    @Synchronized
+    internal fun createRecoverySnapshot(context: Context): String? {
+        val entries = readEntries(context)
+        val works = JSONArray()
+        entries.forEach { (id, encoded) ->
+            val draft = NativeWritingStore.parseSnapshot(encoded)
+            if (draft.text.isNotBlank() || draft.tables.isNotEmpty()) {
+                works.put(JSONObject().put("id", id).put("draft", JSONObject(encoded)))
+            }
+        }
+        if (works.length() == 0) return null
+        val snapshot = JSONObject()
+            .put("format", "anwar-writing-recovery")
+            .put("version", 1)
+            .put("sourcePackage", context.packageName)
+            .put("createdAt", System.currentTimeMillis())
+            .put("privateVaultExcluded", true)
+            .put("works", works)
+            .toString()
+        require(snapshot.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
+            "تجاوزت نسخة النجاة الحد الآمن؛ بقيت الأعمال الأصلية كما هي."
+        }
+        return snapshot
+    }
+
+    /**
+     * Restores by merging verified work cards. Existing work is never
+     * overwritten or deleted; the local private vault remains untouched.
+     */
+    @Synchronized
+    internal fun restoreRecoverySnapshot(context: Context, snapshot: String): Int {
+        require(snapshot.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
+            "تجاوزت نسخة النجاة الحد الآمن للقراءة."
+        }
+        val root = JSONObject(snapshot)
+        require(root.optString("format") == "anwar-writing-recovery" &&
+            root.optInt("version", -1) == 1) {
+            "صيغة نسخة النجاة غير مدعومة؛ لم نغيّر سجل المفكرة."
+        }
+        val works = root.optJSONArray("works")
+            ?: throw IllegalArgumentException("قائمة الأعمال في نسخة النجاة غير مكتملة.")
+        require(works.length() <= MAX_WORKS) {
+            "عدد الأعمال في نسخة النجاة يتجاوز الحد الآمن."
+        }
+
+        val incoming = linkedMapOf<String, String>()
+        for (index in 0 until works.length()) {
+            val item = works.optJSONObject(index)
+                ?: throw IllegalArgumentException("توجد بطاقة غير صالحة في نسخة النجاة.")
+            val id = item.optString("id")
+            require(ID_PATTERN.matches(id) && id !in incoming) {
+                "معرّف عمل غير صالح أو مكرر في نسخة النجاة."
+            }
+            val draft = item.optJSONObject("draft")
+                ?: throw IllegalArgumentException("محتوى إحدى بطاقات الأعمال غير مكتمل.")
+            val encoded = draft.toString()
+            val parsed = NativeWritingStore.parseSnapshot(encoded)
+            require(parsed.text.isNotBlank() || parsed.tables.isNotEmpty()) {
+                "تحتوي نسخة النجاة على بطاقة فارغة غير قابلة للاستعادة."
+            }
+            incoming[id] = encoded
+        }
+
+        val existing = readEntries(context)
+        val privateVault = readPrivateVaultEnvelope(context)
+        val merged = LinkedHashMap(existing)
+        var restored = 0
+        incoming.forEach { (id, encoded) ->
+            if (merged[id] == encoded || merged.values.any { it == encoded }) return@forEach
+            var targetId = id
+            if (targetId in merged) targetId = UUID.randomUUID().toString()
+            merged[targetId] = encoded
+            restored++
+        }
+        require(merged.size <= MAX_WORKS) {
+            "لا تتسع المفكرة لكل الأعمال؛ لم نستبدل أي بطاقة موجودة."
+        }
+        if (restored > 0) {
+            persistLibrary(context, merged, privateVault)
+            check(readEntries(context) == merged) {
+                "لم تتطابق مراجعة الأعمال المستعادة؛ احتفظنا بالنسخة السابقة."
+            }
+        }
+        return restored
     }
 
     private fun requireValidId(id: String) {
