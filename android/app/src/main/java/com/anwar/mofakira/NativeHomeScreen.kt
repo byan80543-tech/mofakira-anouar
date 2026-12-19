@@ -429,9 +429,22 @@ private fun NativeMemoTopBar(
                 Box {
                     HomeHeaderAction(
                         glyph = HomeGlyph.RADIO,
-                        label = "القرآن الكريم والإذاعات",
-                        onClick = { audioExpanded = !audioExpanded }
+                        label = "تشغيل الإذاعة المباشرة",
+                        onClick = onOpenRadio
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(HomeNavy)
+                            .border(1.dp, HomeGold.copy(alpha = 0.7f), CircleShape)
+                            .semantics { contentDescription = "خيارات القرآن الكريم" }
+                            .clickable { audioExpanded = !audioExpanded },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("⌄", color = HomeGold, fontSize = 11.sp, lineHeight = 11.sp)
+                    }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         DropdownMenu(
                             expanded = audioExpanded,
@@ -440,10 +453,6 @@ private fun NativeMemoTopBar(
                             HomeServiceItem("القرآن الكريم") {
                                 audioExpanded = false
                                 onOpenQuran()
-                            }
-                            HomeServiceItem("تشغيل الإذاعة المباشرة") {
-                                audioExpanded = false
-                                onOpenRadio()
                             }
                         }
                     }
