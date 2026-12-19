@@ -116,27 +116,40 @@ class NativeSecurityRuntimeInstrumentedTest {
             if (authenticated) return@repeat
             val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
             try {
-                // Android 15's credential-only BiometricPrompt presents a real
-                // SystemUI password EditText (lockPassword), not the legacy
-                // clickable key2/key4 keypad nodes. Enter the emulator-only PIN
-                // into that native system field; never replace it with an app UI.
+                // The Android 15 credential prompt is owned by SystemUI. Its
+                // accessibility resource package varies across emulator images
+                // ("app" vs "com.android.systemui"), so prefer the native PIN
+                // editor class and fall back to hardware key events delivered
+                // to the focused system credential field. Never draw an app PIN UI.
                 device.waitForIdle()
                 val credentialField = device.wait(
                     androidx.test.uiautomator.Until.findObject(
-                        androidx.test.uiautomator.By.res(
-                            "com.android.systemui",
-                            "lockPassword"
-                        )
+                        androidx.test.uiautomator.By.clazz("android.widget.ImeAwareEditText")
                     ),
-                    12_000
+                    5_000
+                ) ?: device.wait(
+                    androidx.test.uiautomator.Until.findObject(
+                        androidx.test.uiautomator.By.clazz("android.widget.EditText")
+                    ),
+                    5_000
                 )
-                assertNotNull(
-                    "Android's native DEVICE_CREDENTIAL prompt must expose its system PIN field.",
-                    credentialField
-                )
-                requireNotNull(credentialField).apply {
-                    click()
-                    setText("2468")
+
+                if (credentialField != null) {
+                    credentialField.click()
+                    credentialField.setText("2468")
+                } else {
+                    // AOSP may hide the credential EditText from accessibility.
+                    // Send the emulator-only PIN as real key events to SystemUI's
+                    // focused device-credential control.
+                    listOf(
+                        android.view.KeyEvent.KEYCODE_2,
+                        android.view.KeyEvent.KEYCODE_4,
+                        android.view.KeyEvent.KEYCODE_6,
+                        android.view.KeyEvent.KEYCODE_8
+                    ).forEach { keyCode ->
+                        device.pressKeyCode(keyCode)
+                        SystemClock.sleep(120)
+                    }
                 }
                 device.pressEnter()
                 val deadline = SystemClock.elapsedRealtime() + 15_000L
