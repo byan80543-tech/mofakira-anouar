@@ -14,6 +14,7 @@ const PINNED_ACTIONS = Object.freeze({
   'actions/cache': '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
   'actions/upload-artifact': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
   'actions/download-artifact': '9000827ccba6bdab643e8b6fd33ac0654aef8333',
+  'actions/attest': '1e69f48acb82d1966a394da916b4c1698aa569d6',
   'android-actions/setup-android': 'be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd',
   'gradle/actions/setup-gradle': '8da46b539cd8fe6ab27ca75128919a18d757604c',
   'reactivecircus/android-emulator-runner': 'a421e43855164a8197daf9d8d40fe71c6996bb0d',
@@ -86,6 +87,16 @@ assert.match(quality, /git diff --exit-code -- icon-192\.png icon-512\.png asset
 assert.match(quality, /node scripts\/test-workflow-supply-chain\.mjs/, 'supply-chain guard must run in CI');
 assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use the reviewed stable Playwright release');
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
+
+const nativeBuild = read('build-anwar-android.yml');
+assert.match(nativeBuild, /attest-native-apks:[\\s\\S]*?needs: android-debug-apk/);
+assert.match(nativeBuild, /if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'/);
+assert.match(nativeBuild, /id-token: write[\\s\\S]*?attestations: write/);
+assert.match(nativeBuild, /actions\\/attest@1e69f48acb82d1966a394da916b4c1698aa569d6/);
+assert.match(nativeBuild, /subject-path: dist\\/memo\\/app-debug\\.apk/);
+assert.match(nativeBuild, /subject-path: dist\\/anouarx\\/anouarx-standalone-debug\\.apk/);
+assert.match(nativeBuild, /ANWAR_SOURCE_REVISION:/);
+assert.match(nativeBuild, /ANWAR_BUILD_RUN_ID:/);
 
 const androidRelease = read('android-release.yml');
 assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion/,

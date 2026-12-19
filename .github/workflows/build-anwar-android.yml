@@ -42,6 +42,9 @@ jobs:
   android-debug-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      ANWAR_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,11 +233,74 @@ jobs:
           name: anouarx-standalone-android-debug-apk
           path: android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: anwar-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
+
+  attest-native-apks:
+    name: Generate signed Android build provenance
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: android-debug-apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download the Memo APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7.0.1
+        with:
+          name: anwar-android-debug-apk
+          path: dist/memo
+
+      - name: Download the standalone AnouarX APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7.0.1
+        with:
+          name: anouarx-standalone-android-debug-apk
+          path: dist/anouarx
+
+      - name: Create the release fingerprint manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/proof
+          MEMO_SHA="$(sha256sum dist/memo/app-debug.apk | cut -d ' ' -f 1)"
+          ANOUARX_SHA="$(sha256sum dist/anouarx/anouarx-standalone-debug.apk | cut -d ' ' -f 1)"
+          cat > dist/proof/android-build-verification.json <<EOF
+          {
+            "schema": "mofakira-anouar/android-build-verification/v1",
+            "project": "Mofakira Anouar",
+            "source_revision": "${GITHUB_SHA}",
+            "workflow_run_id": "${GITHUB_RUN_ID}",
+            "workflow_run_url": "https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}",
+            "artifacts": [
+              {"name": "app-debug.apk", "sha256": "${MEMO_SHA}"},
+              {"name": "anouarx-standalone-debug.apk", "sha256": "${ANOUARX_SHA}"}
+            ]
+          }
+          EOF
+          cat dist/proof/android-build-verification.json
+          sha256sum dist/memo/app-debug.apk dist/anouarx/anouarx-standalone-debug.apk
+
+      - name: Attest the Memo APK
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/memo/app-debug.apk
+
+      - name: Attest the standalone AnouarX APK
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/anouarx/anouarx-standalone-debug.apk
+
+      - name: Upload the signed build verification manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-build-verification
+          path: dist/proof/android-build-verification.json
+          if-no-files-found: error
+          retention-days: 90
