@@ -24,7 +24,7 @@ object PrayerAlarmScheduler {
 
     fun scheduleNext(context: Context): Boolean {
         val config = PrayerSettings.read(context)
-        if (!config.enabled || !VoiceCatalog.supports(config.voiceKey)) {
+        if (!config.enabled || config.city.isBlank() || !VoiceCatalog.supports(config.voiceKey)) {
             cancel(context)
             Log.i(TAG, "Scheduling skipped: adhan disabled or unsupported voice")
             return false
