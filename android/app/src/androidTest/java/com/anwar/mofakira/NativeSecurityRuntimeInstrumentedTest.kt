@@ -2,6 +2,8 @@ package com.anwar.mofakira
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.security.keystore.KeyInfo
 import android.util.Base64
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
@@ -14,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
@@ -28,6 +31,39 @@ import javax.crypto.SecretKey
 class NativeSecurityRuntimeInstrumentedTest {
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun authenticateDeviceCredentialForProtectedWritingTests() {
+        context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        NativeInnerLockSession.lockWritingSpace()
+
+        val intent = Intent(context, NativeInnerLockActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(NativeInnerLockActivity.EXTRA_RETURN_TO_EXISTING, true)
+        }
+        val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
+        try {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            SystemClock.sleep(900)
+            instrumentation.uiAutomation.executeShellCommand("input text 2468").close()
+            instrumentation.uiAutomation.executeShellCommand("input keyevent 66").close()
+            val deadline = SystemClock.elapsedRealtime() + 15_000L
+            while (!NativeInnerLockSession.isUnlocked() &&
+                SystemClock.elapsedRealtime() < deadline
+            ) {
+                SystemClock.sleep(100)
+            }
+            assertTrue(
+                "The instrumented run must authenticate using the Android device credential.",
+                NativeInnerLockSession.isUnlocked()
+            )
+        } finally {
+            runCatching { scenario.close() }
+        }
+    }
 
     @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
@@ -73,6 +109,19 @@ class NativeSecurityRuntimeInstrumentedTest {
             val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
             assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
+            val keyInfo = javax.crypto.SecretKeyFactory.getInstance("AES", "AndroidKeyStore")
+                .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+            assertTrue(
+                "The native writing key must require a fresh Android user-authentication token.",
+                keyInfo.isUserAuthenticationRequired
+            )
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                assertTrue(
+                    "The auth-bound key must accept the Android device credential.",
+                    keyInfo.userAuthenticationType and
+                        android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL != 0
+                )
+            }
 
             val tamperedEnvelope = JSONObject(envelope)
             val ciphertext = Base64.decode(
@@ -442,8 +491,9 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     companion object {
-        private const val STORE_FILE = "anwar_encrypted_preferences_v1"
+        private const val STORE_FILE = "anwar_native_writing_authenticated_store_v1"
+        private const val LEGACY_STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
-        private const val WRITING_KEY_ALIAS = "anwar_private_preferences_aes_gcm_v1"
+        private const val WRITING_KEY_ALIAS = "anwar_native_writing_authenticated_aes_gcm_v1"
     }
 }
