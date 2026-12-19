@@ -129,8 +129,7 @@ try {
     frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#fff';
     frame.addEventListener('load', () => {
       const lab = frame.contentWindow;
-      lab.ANWAR_SOLAR_LAB_CONFIG = config;
-      lab.AnouarSolarLab.refresh();
+      lab.AnouarSolarLab.refresh(config);
     }, { once: true });
     frame.src = src;
     document.body.replaceChildren(frame);
