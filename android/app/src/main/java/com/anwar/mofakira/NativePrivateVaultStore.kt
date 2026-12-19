@@ -122,10 +122,11 @@ internal object NativePrivateVaultStore {
             // Upgrade only after successful authentication. Use a fresh salt and
             // the current work factor; persist and read back before opening a session.
             val upgradedSalt = ByteArray(16).also(random::nextBytes)
-            upgradedKey = deriveKey(passphrase, upgradedSalt, KDF_ITERATIONS)
+            val replacementKey = deriveKey(passphrase, upgradedSalt, KDF_ITERATIONS)
+            upgradedKey = replacementKey
             val replacement = encryptPayload(
                 plaintext,
-                upgradedKey,
+                replacementKey,
                 upgradedSalt,
                 revision = envelope.getLong("revision") + 1L
             )
@@ -137,11 +138,10 @@ internal object NativePrivateVaultStore {
             check(verified.toString() == replacement.toString()) {
                 "لم تتطابق مراجعة ترقية الخزنة؛ احتفظنا بالنسخة السابقة."
             }
-            val sessionKey = upgradedKey
             upgradedKey = null
             Arrays.fill(legacyKey, 0)
             Arrays.fill(legacySalt, 0)
-            return NativePrivateVaultSession(sessionKey, upgradedSalt)
+            return NativePrivateVaultSession(replacementKey, upgradedSalt)
         } catch (error: Exception) {
             Arrays.fill(legacyKey, 0)
             Arrays.fill(legacySalt, 0)
