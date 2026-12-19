@@ -13,7 +13,17 @@ const assets = new Map([
 ]);
 
 const server = http.createServer((request, response) => {
-  const entry = assets.get(new URL(request.url, 'http://127.0.0.1').pathname);
+  const requestPath = new URL(request.url, 'http://127.0.0.1').pathname;
+  if (requestPath === '/parent/') {
+    response.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    response.end('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+    return;
+  }
+  const entry = assets.get(requestPath);
   if (!entry) {
     response.writeHead(404);
     response.end();
@@ -112,9 +122,14 @@ try {
     if (requestUrl.protocol === 'data:' || requestUrl.origin === origin) return route.continue();
     return route.abort();
   });
-  await handoffPage.goto(`${origin}/solar-engine-lab/`, { waitUntil: 'load' });
-  await handoffPage.evaluate((name) => { window.name = name; }, handoffName);
-  await handoffPage.reload({ waitUntil: 'load' });
+  await handoffPage.goto(`${origin}/parent/`, { waitUntil: 'load' });
+  await Promise.all([
+    handoffPage.waitForURL(`${origin}/solar-engine-lab/`, { waitUntil: 'load' }),
+    handoffPage.evaluate((name) => {
+      window.name = name;
+      window.location.assign('/solar-engine-lab/');
+    }, handoffName)
+  ]);
   const handoff = await handoffPage.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     name: window.name,
