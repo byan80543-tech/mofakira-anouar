@@ -90,6 +90,19 @@ try {
   assert.deepEqual(pageErrors, [], 'browser reports no uncaught page errors');
 
   const handoffPage = await browser.newPage();
+  await handoffPage.addInitScript(() => {
+    window.__solarTimerCalls = [];
+    const originalInterval = window.setInterval.bind(window);
+    const originalTimeout = window.setTimeout.bind(window);
+    window.setInterval = (...args) => {
+      window.__solarTimerCalls.push('interval');
+      return originalInterval(...args);
+    };
+    window.setTimeout = (...args) => {
+      window.__solarTimerCalls.push('timeout');
+      return originalTimeout(...args);
+    };
+  });
   await handoffPage.route('**/*', (route) => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.protocol === 'data:' || requestUrl.origin === origin) return route.continue();
@@ -105,12 +118,14 @@ try {
     city: window.AnouarSolarLab?.snapshot()?.city,
     name: window.name,
     href: window.location.href,
-    bodyChildren: document.body.children.length
+    bodyChildren: document.body.children.length,
+    timerCalls: [...window.__solarTimerCalls]
   }));
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
   assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
   assert.equal(handoff.bodyChildren, 0, 'the real settings handoff still opens the empty white page');
   assert.ok(!handoff.href.includes('Rabat'), 'the city is not placed in the URL or browser history');
+  assert.deepEqual(handoff.timerCalls, [], 'the real settings handoff page starts no timeout or interval');
   await handoffPage.close();
 
   console.log('ANOUAR SOLAR ENGINE browser smoke test passed: blank page, local-only assets, no timers and one-time settings handoff.');
