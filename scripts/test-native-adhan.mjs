@@ -54,7 +54,9 @@ assert.match(nativePrayer, /Intent\(this, ReligiousGateActivity::class\.java\)/)
 
 assert.match(scheduler, /setAlarmClock/);
 assert.match(scheduler, /AlarmClockInfo/);
-assert.match(scheduler, /setAndAllowWhileIdle/);
+assert.doesNotMatch(scheduler, /setAndAllowWhileIdle/, "background playback must not rely on an inexact alarm fallback");
+assert.match(scheduler, /Exact alarm access unavailable; background adhan is not scheduled/);
+assert.match(scheduler, /if \(!exactAllowed\)/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.match(receiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
 assert.match(receiver, /AdhanEventMessenger\.isCurrentEvent\(context, eventId, prayerKey, timestamp\)/);
