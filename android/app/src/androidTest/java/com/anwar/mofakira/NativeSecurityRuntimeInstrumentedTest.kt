@@ -2,6 +2,8 @@ package com.anwar.mofakira
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.security.keystore.KeyInfo
 import android.util.Base64
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
@@ -14,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
@@ -87,6 +90,77 @@ class NativeSecurityRuntimeInstrumentedTest {
         )
     }
 
+    @Before
+    fun authenticateDeviceCredentialForProtectedWritingTests() {
+        context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        assertTrue(
+            "The emulator must have its disposable device credential configured.",
+            keyguard.isDeviceSecure
+        )
+        if (NativeInnerLockSession.isUnlocked()) return
+
+        NativeInnerLockSession.lockWritingSpace()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+        device.wakeUp()
+        val intent = Intent(context, NativeInnerLockActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(NativeInnerLockActivity.EXTRA_RETURN_TO_EXISTING, true)
+        }
+        var authenticated = NativeInnerLockSession.isUnlocked()
+        repeat(3) { attempt ->
+            if (authenticated) return@repeat
+            val scenario = ActivityScenario.launch<NativeInnerLockActivity>(intent)
+            try {
+                // Android 15's credential-only BiometricPrompt presents a real
+                // SystemUI password EditText (lockPassword), not the legacy
+                // clickable key2/key4 keypad nodes. Enter the emulator-only PIN
+                // into that native system field; never replace it with an app UI.
+                device.waitForIdle()
+                val credentialField = device.wait(
+                    androidx.test.uiautomator.Until.findObject(
+                        androidx.test.uiautomator.By.res(
+                            "com.android.systemui",
+                            "lockPassword"
+                        )
+                    ),
+                    12_000
+                )
+                assertNotNull(
+                    "Android's native DEVICE_CREDENTIAL prompt must expose its system PIN field.",
+                    credentialField
+                )
+                requireNotNull(credentialField).apply {
+                    click()
+                    setText("2468")
+                }
+                device.pressEnter()
+                val deadline = SystemClock.elapsedRealtime() + 15_000L
+                while (!NativeInnerLockSession.isUnlocked() &&
+                    SystemClock.elapsedRealtime() < deadline
+                ) {
+                    SystemClock.sleep(100)
+                }
+                authenticated = NativeInnerLockSession.isUnlocked()
+            } finally {
+                runCatching { scenario.close() }
+            }
+            if (!authenticated && attempt < 2) {
+                NativeInnerLockSession.closeGateWithoutAuthentication()
+                SystemClock.sleep(700)
+                device.waitForIdle()
+            }
+        }
+        assertTrue(
+            "The instrumented run must authenticate using the Android device credential.",
+            authenticated || NativeInnerLockSession.isUnlocked()
+        )
+    }
+
     @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
@@ -130,7 +204,26 @@ class NativeSecurityRuntimeInstrumentedTest {
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
-            assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
+            val verifiedKey = requireNotNull(key)
+            assertNull("The AES key must not be exportable as encoded key bytes.", verifiedKey.encoded)
+            val keyInfo = javax.crypto.SecretKeyFactory.getInstance("AES", "AndroidKeyStore")
+                .getKeySpec(verifiedKey, KeyInfo::class.java) as KeyInfo
+            assertTrue(
+                "The native writing key must require a fresh Android user-authentication token.",
+                keyInfo.isUserAuthenticationRequired
+            )
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                assertTrue(
+                    "The auth-bound key must accept the Android device credential.",
+                    keyInfo.userAuthenticationType and
+                        android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL != 0
+                )
+                assertEquals(
+                    "The authenticated writing key must expire after the configured five-minute window.",
+                    300,
+                    keyInfo.userAuthenticationValidityDurationSeconds
+                )
+            }
 
             val tamperedEnvelope = JSONObject(envelope)
             val ciphertext = Base64.decode(
@@ -298,8 +391,50 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
+    fun legacyWritingEnvelopeMigratesToAuthBoundKeyWithoutDeletingOtherNamespaces() {
+        val legacyPreferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+        val unrelatedNamespace = "instrumentation-unrelated-" + UUID.randomUUID()
+        val oldDraft = NativeWritingStore.encodeDraftSnapshot(
+            NativeWritingDraft(
+                title = "مسودة قبل مفتاح المصادقة",
+                text = "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                updatedAt = System.currentTimeMillis(),
+                workType = "text"
+            )
+        )
+        try {
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, oldDraft)
+            AnwarEncryptedStore.write(context, unrelatedNamespace, "إعداد مستقل خارج مساحة الكتابة")
+
+            val migrated = NativeWritingStore.load(context)
+            assertEquals("مسودة قبل مفتاح المصادقة", migrated.title)
+            assertEquals(
+                "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                migrated.text
+            )
+            val migratedEnvelope = requireNotNull(
+                context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+                    .getString(WRITING_NAMESPACE, null)
+            )
+            assertFalse(migratedEnvelope.contains(migrated.title))
+            assertFalse(migratedEnvelope.contains(migrated.text))
+            assertNull(
+                "Only the migrated legacy writing namespace is removed after verified replacement.",
+                legacyPreferences.getString(WRITING_NAMESPACE, null)
+            )
+            assertEquals(
+                "Unrelated encrypted namespaces must not be removed during writer migration.",
+                "إعداد مستقل خارج مساحة الكتابة",
+                AnwarEncryptedStore.read(context, unrelatedNamespace)
+            )
+        } finally {
+            legacyPreferences.edit().remove(WRITING_NAMESPACE).remove(unrelatedNamespace).commit()
+        }
+    }
+
+    @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
-        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        val preferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
         val sourceNamespace = "instrumentation-source-" + UUID.randomUUID()
         val targetNamespace = "instrumentation-target-" + UUID.randomUUID()
 
@@ -451,7 +586,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(NativeWritingStore.parseSnapshot(originalSnapshot), restoredDraft)
 
             val outerPlaintext = requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { NativeWritingStore.parseSnapshot(it) }
             )
             assertFalse(outerPlaintext.contains(title))
             assertFalse(outerPlaintext.contains(body))
@@ -480,18 +615,29 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = NativePrivateVaultStore.create(context, password.toCharArray())
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
-            val stored = JSONObject(requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE)))
+            val stored = JSONObject(requireNotNull(
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) {
+                    NativeWritingStore.parseSnapshot(it)
+                }
+            ))
             val vault = stored.getJSONObject("privateVault")
             val ciphertext = Base64.decode(vault.getString("ciphertext"), Base64.NO_WRAP)
             ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
             vault.put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
             val tamperedSnapshot = stored.toString()
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot)
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot) {
+                NativeWritingStore.parseSnapshot(it)
+            }
 
             assertThrows(IllegalArgumentException::class.java) {
                 NativePrivateVaultStore.unlock(context, password.toCharArray())
             }
-            assertEquals(tamperedSnapshot, AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            assertEquals(
+                tamperedSnapshot,
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) {
+                    NativeWritingStore.parseSnapshot(it)
+                }
+            )
             assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
         } finally {
             session?.close()
@@ -500,8 +646,9 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     companion object {
-        private const val STORE_FILE = "anwar_encrypted_preferences_v1"
+        private const val STORE_FILE = "anwar_native_writing_authenticated_store_v1"
+        private const val LEGACY_STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
-        private const val WRITING_KEY_ALIAS = "anwar_private_preferences_aes_gcm_v1"
+        private const val WRITING_KEY_ALIAS = "anwar_native_writing_authenticated_aes_gcm_v1"
     }
 }

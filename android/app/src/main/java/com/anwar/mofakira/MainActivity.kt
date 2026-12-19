@@ -127,6 +127,15 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     writingSpaceLocked = false
                     writingStorageError = null
                 }.onFailure { error ->
+                    if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                        maskWritingCards()
+                        NativeInnerLockSession.openGate(
+                            this,
+                            returnToExisting = true,
+                            finishHost = false
+                        )
+                        return@runOnUiThread
+                    }
                     writingStorageError = error.message ?: "تعذّر التحقق من سجل الأعمال المحفوظة."
                 }
                 writingCardsLoading = false

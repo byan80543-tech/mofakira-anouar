@@ -103,11 +103,22 @@ internal object NativeWritingLibraryStore {
         return readEntries(context)[id]
     }
 
+    private fun validateStoredSnapshot(snapshot: String) {
+        val root = JSONObject(snapshot)
+        if (root.optString("format") == FORMAT) parseLibrarySnapshot(snapshot)
+        else NativeWritingStore.parseSnapshot(snapshot)
+    }
+
+    private fun readStoredSnapshot(context: Context): String? =
+        NativeWritingEncryptedStore.read(
+            context,
+            NativeWritingStore.NAMESPACE,
+            ::validateStoredSnapshot
+        )
+
     @Synchronized
     internal fun readPrivateVaultEnvelope(context: Context): JSONObject? =
-        readPrivateVaultEnvelopeFromSnapshot(
-            AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
-        )
+        readPrivateVaultEnvelopeFromSnapshot(readStoredSnapshot(context))
 
     @Synchronized
     internal fun initializePrivateVault(context: Context, envelope: JSONObject) {
@@ -211,7 +222,7 @@ internal object NativeWritingLibraryStore {
     }
 
     private fun readEntries(context: Context): LinkedHashMap<String, String> {
-        val stored = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
+        val stored = readStoredSnapshot(context)
             ?: return linkedMapOf()
         val root = JSONObject(stored)
         if (root.optString("format") == FORMAT) return parseLibrarySnapshot(stored)
@@ -311,9 +322,21 @@ internal object NativeWritingLibraryStore {
         require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
             "بلغ سجل الأعمال والخزنة الحد الآمن للتخزين؛ احتفظنا بالنسخة السابقة."
         }
-        AnwarEncryptedStore.write(context, NativeWritingStore.NAMESPACE, encoded)
-        val readBack = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
-            ?: throw IllegalStateException("لم نعثر على سجل الأعمال بعد الحفظ.")
+        // During legacy single-draft migration, the previous authenticated
+        // envelope is still a valid draft snapshot. Accept either the prior
+        // draft format or the new library format while validating the write;
+        // the freshly written value is parsed as a library immediately below.
+        NativeWritingEncryptedStore.write(
+            context,
+            NativeWritingStore.NAMESPACE,
+            encoded,
+            ::validateStoredSnapshot
+        )
+        val readBack = NativeWritingEncryptedStore.read(
+            context,
+            NativeWritingStore.NAMESPACE,
+            ::validateStoredSnapshot
+        ) ?: throw IllegalStateException("لم نعثر على سجل الأعمال بعد الحفظ.")
         check(parseLibrarySnapshot(readBack) == entries) {
             "لم تتطابق مراجعة سجل الأعمال؛ بقيت النسخة السابقة محفوظة."
         }

@@ -7,6 +7,8 @@ const notebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNot
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const writingStore = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt");
 const encryptedStore = read("../android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
+const authWritingStore = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingEncryptedStore.kt");
+const privateVault = read("../android/app/src/main/java/com/anwar/mofakira/NativePrivateVaultActivity.kt");
 const anouarX = read("../android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
 const anouarXStore = read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const physicalLock = read("../android/app/src/main/java/com/anwar/mofakira/NativeSensitiveLock.kt");
@@ -18,6 +20,7 @@ assert.match(anouarX, /FLAG_SECURE/, "native AnouarX reader must block ordinary 
 for (const [label, source] of [
   ["notebook keystore", notebook],
   ["private preferences keystore", encryptedStore],
+  ["native writing keystore", authWritingStore],
   ["AnouarX catalogue keystore", anouarXStore],
 ]) {
   assert.match(source, /setIsStrongBoxBacked\(true\)/, `${label} must prefer StrongBox on supported devices`);
@@ -25,6 +28,15 @@ for (const [label, source] of [
   assert.match(source, /setIsStrongBoxBacked\(false\)/, `${label} must retain the normal Android Keystore fallback`);
 }
 
+assert.match(authWritingStore, /\.setUserAuthenticationRequired\(true\)/);
+assert.match(authWritingStore, /setUserAuthenticationParameters\(/);
+assert.match(authWritingStore, /AUTH_DEVICE_CREDENTIAL/);
+assert.match(authWritingStore, /AUTH_VALIDITY_SECONDS = 300/);
+assert.match(writer, /NativeWritingEncryptedStore\.isAuthenticationExpired\(error\)/);
+assert.match(writer, /retrySaveAfterStorageAuthentication = true/);
+assert.match(writer, /requestStorageKeyAuthentication\(\)/);
+assert.match(privateVault, /requestDeviceAuthentication\(/);
+assert.match(privateVault, /NativeInnerLockSession\.openGate\(/);
 assert.match(physicalLock, /TYPE_ACCELEROMETER/, "physical privacy lock must support face-down detection");
 assert.match(physicalLock, /TYPE_PROXIMITY/, "physical privacy lock must support pocket/covered-sensor detection");
 assert.match(physicalLock, /CONFIRM_DELAY_MS = 900L/, "sensor lock must require a sustained signal");
