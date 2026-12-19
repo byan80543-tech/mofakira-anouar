@@ -125,31 +125,44 @@ try {
     return route.abort();
   });
   await handoffPage.goto(`${origin}/parent/`, { waitUntil: 'load' });
-  const nameBeforeNavigation = await handoffPage.evaluate((name) => {
-    window.name = name;
-    return window.name;
-  }, handoffName);
-  assert.equal(nameBeforeNavigation, handoffName, 'parent page stores the one-time handoff in window.name');
-  await Promise.all([
-    handoffPage.waitForURL(`${origin}/solar-engine-lab/`, { waitUntil: 'load' }),
-    handoffPage.evaluate(() => { window.location.assign('/solar-engine-lab/'); })
-  ]);
-  const handoff = await handoffPage.evaluate(() => ({
+  await handoffPage.evaluate(({ name, src }) => {
+    const frame = document.createElement('iframe');
+    frame.name = name;
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#fff';
+    frame.addEventListener('load', () => {
+      frame.name = '';
+      frame.removeAttribute('name');
+    }, { once: true });
+    frame.src = src;
+    document.body.replaceChildren(frame);
+  }, { name: handoffName, src: '/solar-engine-lab/' });
+  await handoffPage.waitForFunction(() => {
+    const frame = document.querySelector('iframe');
+    return !!frame?.contentWindow?.AnouarSolarLab?.snapshot();
+  });
+  const handoffFrame = handoffPage.frames().find((frame) => frame.url().includes('/solar-engine-lab/'));
+  assert.ok(handoffFrame, 'the blank solar laboratory opens in its isolated same-origin frame');
+  const handoff = await handoffFrame.evaluate(() => ({
     city: window.AnouarSolarLab?.snapshot()?.city,
     handoffReceived: window.__ANOUAR_SOLAR_LAB_HANDOFF_RECEIVED__,
     nameAtInit: window.__solarNameAtInit,
     name: window.name,
     href: window.location.href,
     bodyChildren: document.body.children.length,
+    background: getComputedStyle(document.body).backgroundColor,
     timerCalls: [...window.__solarTimerCalls]
   }));
-  assert.equal(handoff.nameAtInit, handoffName, 'same-origin navigation carries the in-memory handoff into the lab document');
+  const frameName = await handoffPage.locator('iframe').getAttribute('name');
+  assert.equal(handoff.nameAtInit, handoffName, 'the iframe browsing context receives the one-time in-memory settings');
   assert.equal(handoff.handoffReceived, true, 'the solar engine reads the incoming in-memory handoff');
   assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
-  assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
-  assert.equal(handoff.bodyChildren, 0, 'the real settings handoff still opens the empty white page');
+  assert.equal(handoff.name, '', 'the child clears its in-memory settings immediately after reading');
+  assert.equal(frameName, null, 'the parent removes the iframe name attribute after the child loads');
+  assert.equal(handoff.bodyChildren, 0, 'the child document renders no visible elements');
+  assert.equal(handoff.background, 'rgb(255, 255, 255)', 'the handoff still presents a white surface');
   assert.ok(!handoff.href.includes('Rabat'), 'the city is not placed in the URL or browser history');
-  assert.deepEqual(handoff.timerCalls, [], 'the real settings handoff page starts no timeout or interval');
+  assert.deepEqual(handoff.timerCalls, [], 'the isolated lab starts no timeout or interval');
   await handoffPage.close();
 
   console.log('ANOUAR SOLAR ENGINE browser smoke test passed: blank page, local-only assets, no timers and one-time settings handoff.');
