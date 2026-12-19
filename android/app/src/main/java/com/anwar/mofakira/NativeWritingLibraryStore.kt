@@ -322,11 +322,16 @@ internal object NativeWritingLibraryStore {
         require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
             "بلغ سجل الأعمال والخزنة الحد الآمن للتخزين؛ احتفظنا بالنسخة السابقة."
         }
+        // During legacy single-draft migration, the previous authenticated
+        // envelope is still a valid draft snapshot. Accept either the prior
+        // draft format or the new library format while validating the write;
+        // the freshly written value is parsed as a library immediately below.
         NativeWritingEncryptedStore.write(
             context,
             NativeWritingStore.NAMESPACE,
-            encoded
-        ) { snapshot -> parseLibrarySnapshot(snapshot) }
+            encoded,
+            ::validateStoredSnapshot
+        )
         val readBack = NativeWritingEncryptedStore.read(
             context,
             NativeWritingStore.NAMESPACE,
