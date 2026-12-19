@@ -271,6 +271,9 @@ assert.match(launcher[1], /city:settings\.city/);
 assert.match(launcher[1], /method:settings\.method/);
 assert.match(launcher[1], /school:settings\.school/);
 assert.match(launcher[1], /window\.name='ANOUAR_SOLAR_LAB:'/);
+assert.match(launcher[1], /searchParams\.delete\('anouar-solar-lab'\)/);
+assert.match(launcher[1], /window\.history\.replaceState/);
+assert.match(launcher[1], /window\.location\.assign\('\.\/solar-engine-lab\/'\)/);
 assert.match(prayerControllerSource, /anouar-solar-lab/);
 assert.match(prayerControllerSource, /anwar-vault-ready/);
 assert.doesNotMatch(launcher[1], /localStorage|sessionStorage|indexedDB|fetch\s*\(|navigator\.geolocation/,
