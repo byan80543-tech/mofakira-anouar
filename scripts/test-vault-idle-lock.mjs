@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 
 const html=fs.readFileSync(new URL('../app-core.js',import.meta.url),'utf8');
 const readme=fs.readFileSync(new URL('../README.md',import.meta.url),'utf8');
-assert.ok(readme.includes('يقفل المحتوى المشفر تلقائياً عند انتقال المفكرة إلى الخلفية أو مغادرتها'),
-  'project documentation describes immediate background locking');
-assert.ok(readme.includes('بعد خمس دقائق من عدم النشاط الموثوق'),
+assert.ok(readme.includes('بعد خمس دقائق من الخمول وعند انتقال التطبيق إلى الخلفية أو مغادرتها'),
+  'project documentation describes the five-minute idle lock and immediate background locking');
+assert.ok(readme.includes('بعد خمس دقائق من الخمول'),
   'project documentation describes the five-minute idle-lock policy');
 const start=html.indexOf('const VAULT_IDLE_LOCK_MS=5*60*1000;');
 const end=html.indexOf('function showVaultGate(mode,message){',start);
