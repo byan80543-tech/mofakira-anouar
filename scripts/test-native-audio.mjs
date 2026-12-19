@@ -70,6 +70,13 @@ assert.match(activity, /private fun showSurahPickerDialog\(/);
 assert.match(activity, /private fun applyReciterFilter\(/);
 assert.match(activity, /private fun renderRadio\(/);
 assert.match(activity, /private fun renderLessons\(/);
+assert.match(activity, /lessonList\.adapter = object : ArrayAdapter<String>/,
+  "lesson lists use native Android row layouts rather than the tulip artwork");
+assert.match(activity, /android\.R\.drawable\.ic_media_play/,
+  "each lesson row uses the Android system play glyph");
+assert.doesNotMatch(activity, /style = TulipRowStyle\.LESSON/);
+assert.doesNotMatch(nativeHome, /audioExpanded|خيارات القرآن الكريم|HomeServiceItem\("القرآن الكريم"\)/,
+  "the single radio icon has no secondary arrow or popup menu");
 assert.match(activity, /private fun renderIbtihalat\(/);
 assert.match(activity, /private fun playQuran\(/);
 assert.match(activity, /private fun playStation\(/);
