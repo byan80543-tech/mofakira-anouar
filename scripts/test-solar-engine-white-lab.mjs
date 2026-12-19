@@ -295,7 +295,7 @@ assert.match(launcher[1], /city:settings\.city/);
 assert.match(launcher[1], /method:settings\.method/);
 assert.match(launcher[1], /school:settings\.school/);
 assert.match(launcher[1], /frame\.setAttribute\('sandbox','allow-scripts allow-same-origin'\)/);
-assert.match(launcher[1], /lab\.name='ANOUAR_SOLAR_LAB:'/);
+assert.match(launcher[1], /lab\.ANWAR_SOLAR_LAB_CONFIG=config/);
 assert.match(launcher[1], /lab\.AnouarSolarLab\.refresh\(\)/);
 assert.match(launcher[1], /frame\.src='\.\/solar-engine-lab\/'/);
 assert.match(launcher[1], /document\.body\.replaceChildren\(frame\)/);
