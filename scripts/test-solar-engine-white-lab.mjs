@@ -73,10 +73,10 @@ function bootLab({ now, config }) {
 }
 
 // Pass 1 — presentation and isolation contract.
-assert.match(html, /<body>\\s*<\\/body>/, 'laboratory page body is visually empty');
+assert.match(html, /<body>\s*<\/body>/, 'laboratory page body is visually empty');
 assert.match(html, /background:#fff/, 'laboratory surface is white');
-assert.match(html, /\\.\\.\\/vendor\\/praytime\\.js/, 'bundled PrayTime is loaded');
-assert.match(html, /\\.\\.\\/local-prayer-engine\\.js/, 'local city calculator is loaded');
+assert.match(html, /\.\.\/vendor\/praytime\.js/, 'bundled PrayTime is loaded');
+assert.match(html, /\.\.\/local-prayer-engine\.js/, 'local city calculator is loaded');
 assert.doesNotMatch(html, /<button|<input|<select|<textarea|<nav|<main/i, 'no visible controls or content');
 assert.doesNotMatch(html, /https?:|<iframe|<form/i, 'no remote resources, embedded frames, or forms');
 
@@ -93,8 +93,8 @@ assert.equal(snapshot.city, 'Meknes');
 assert.equal(snapshot.today.date.gregorian.date, localDateText(Date.parse(nearMidnight), 'Africa/Casablanca'));
 assert.equal(snapshot.tomorrow.date.gregorian.date, nextDateText(snapshot.today.date.gregorian.date));
 for (const key of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
-  assert.match(snapshot.today.timings[key], /^\\d{2}:\\d{2}$/, key + ' has a valid local time');
-  assert.match(snapshot.tomorrow.timings[key], /^\\d{2}:\\d{2}$/, 'tomorrow ' + key + ' has a valid local time');
+  assert.match(snapshot.today.timings[key], /^\d{2}:\d{2}$/, key + ' has a valid local time');
+  assert.match(snapshot.tomorrow.timings[key], /^\d{2}:\d{2}$/, 'tomorrow ' + key + ' has a valid local time');
 }
 assert.equal(snapshot.today.meta.source, 'local');
 assert.equal(meknes.dispatched.length, 1, 'one initial calculation event is dispatched');
@@ -152,11 +152,11 @@ assert.equal(unsupported.context.AnouarSolarLab.snapshot(), null);
 assert.match(unsupported.context.__ANOUAR_SOLAR_LAB_ERROR__, /غير مدرجة/);
 assert.deepEqual(unsupported.forbiddenCalls, { timer: 0, network: 0 });
 
-assert.match(source, /getTimezone\\(/, 'timezone is resolved from the bundled city catalog');
-assert.match(source, /calculateDay\\(/, 'prayer times are calculated locally');
-assert.doesNotMatch(source, /navigator\\.geolocation|XMLHttpRequest|WebSocket|sendBeacon/, 'no location or alternate network API');
+assert.match(source, /getTimezone\(/, 'timezone is resolved from the bundled city catalog');
+assert.match(source, /calculateDay\(/, 'prayer times are calculated locally');
+assert.doesNotMatch(source, /navigator\.geolocation|XMLHttpRequest|WebSocket|sendBeacon/, 'no location or alternate network API');
 assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|wakeLock/, 'no polling, timer loop, or wake lock');
-assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|caches\\./, 'no persistent storage access');
+assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|caches\./, 'no persistent storage access');
 assert.match(readme, /ليست مشغّل أذان خلفيًا/, 'background limitations are documented');
 
 console.log('ANOUAR SOLAR ENGINE: runtime, local-city, timezone rollover, lifecycle, no-network and no-polling checks passed.');
