@@ -34,8 +34,8 @@ class ReligiousGateActivity : Activity() {
         val glyph: String,
         val title: String,
         val description: String,
-        val action: () -> Unit,
-        val menuAction: ((View) -> Unit)? = null
+        val menuAction: ((View) -> Unit)? = null,
+        val action: () -> Unit
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
