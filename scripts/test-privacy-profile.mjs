@@ -58,7 +58,7 @@ assert.doesNotMatch(html,/خزنة محلية اختيارية للملاحظا�
 assert.match(html,/45\/45/,'public profile contains the latest live production perimeter result');
 assert.match(html,/13\/13/,'public profile contains the latest live API gateway result');
 assert.match(html,/1,936 محاولة عبر 16 حقلاً/,'public profile contains the latest post-merge attack matrix size');
-assert.match(html,/OPTIONS بحالة 204/,'public profile documents the verified Android CORS preflight');
+assert.match(html,/OPTIONS الحالة 204/,'public profile documents the verified Android CORS preflight');
 assert.match(html,/تُثبّت بصمات SHA-256/,'public profile explains verified local prosody runtime assets');
 assert.match(html,/Live production security verification — 16 ديسمبر 2026/,'public profile links the latest live production verification');
 assert.match(html,/نتائج التحقق الأمني الحي/,'public profile foregrounds the live cybersecurity record');
