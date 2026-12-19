@@ -23,7 +23,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class NativePrivateVaultActivity : Activity() {
+class NativePrivateVaultActivity : Activity(), NativeInnerLockHost {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val idleLockRunnable = Runnable { enforceIdleLock() }
@@ -33,6 +33,8 @@ class NativePrivateVaultActivity : Activity() {
     private var unlocked = false
     private var reauthenticateOnResume = false
     private var prompting = false
+    private var passwordPromptPending = false
+    private var pendingDeviceGateMessage: String? = null
     private var activityInForeground = false
     private var pendingMoveWorkId: String? = null
     private lateinit var root: LinearLayout
@@ -48,7 +50,7 @@ class NativePrivateVaultActivity : Activity() {
         pendingMoveWorkId = intent.getStringExtra(EXTRA_MOVE_WORK_ID)
             ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
         buildShell()
-        showAccessPrompt()
+        requestDeviceAuthentication()
     }
 
     private fun buildShell() {
@@ -88,6 +90,61 @@ class NativePrivateVaultActivity : Activity() {
         scroller.addView(content)
         root.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+    }
+
+    private fun requestDeviceAuthentication(message: String? = null) {
+        if (isFinishing || isDestroyed || NativeInnerLockSession.isGateInProgress()) return
+        passwordPromptPending = true
+        pendingDeviceGateMessage = message
+        status.text = "تحقق بقفل شاشة الهاتف قبل فتح الخزنة الخاصة."
+        content.removeAllViews()
+        content.addView(TextView(this).apply {
+            text = "الخزنة محمية بقفل Android الأصلي، ثم بعبارة مرور مستقلة."
+            textSize = 14f
+            setTextColor(AnwarAndroidPalette.Muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(24), dp(12), dp(24))
+        })
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
+        )
+    }
+
+    private fun showDeviceAuthenticationRetry() {
+        passwordPromptPending = false
+        content.removeAllViews()
+        status.text = "لم يكتمل تحقق قفل الهاتف. أعد المحاولة للمتابعة."
+        content.addView(actionButton("إعادة التحقق بقفل الهاتف") {
+            requestDeviceAuthentication()
+        })
+    }
+
+    override fun onInnerLockTimeout() {
+        if (unlocked) clearUnlockedSession("انتهت مهلة جلسة الخزنة. تحقق مجددًا.")
+        reauthenticateOnResume = true
+        if (activityInForeground) {
+            reauthenticateOnResume = false
+            requestDeviceAuthentication("انتهت مهلة الجلسة.")
+        }
+    }
+
+    override fun onInnerLockBackground() {
+        if (unlocked) clearUnlockedSession("قُفلت الخزنة عند انتقال التطبيق إلى الخلفية.")
+        reauthenticateOnResume = true
+        passwordPromptPending = false
+    }
+
+    override fun onInnerLockAuthenticated() {
+        NativeInnerLockSession.attachHost(this)
+        reauthenticateOnResume = false
+        passwordPromptPending = true
+        if (activityInForeground && !prompting) {
+            passwordPromptPending = false
+            showAccessPrompt(pendingDeviceGateMessage)
+            pendingDeviceGateMessage = null
+        }
     }
 
     private fun showAccessPrompt(message: String? = null) {
@@ -375,6 +432,7 @@ class NativePrivateVaultActivity : Activity() {
 
     override fun onUserInteraction() {
         super.onUserInteraction()
+        NativeInnerLockSession.recordUserActivity(this)
         if (unlocked) armIdleLock()
     }
 
@@ -402,11 +460,22 @@ class NativePrivateVaultActivity : Activity() {
         if (unlocked) armIdleLock()
         if (reauthenticateOnResume && !prompting && !unlocked) {
             reauthenticateOnResume = false
-            showAccessPrompt()
+            requestDeviceAuthentication()
+            return
+        }
+        if (passwordPromptPending && !prompting) {
+            if (NativeInnerLockSession.isUnlocked()) {
+                passwordPromptPending = false
+                showAccessPrompt(pendingDeviceGateMessage)
+                pendingDeviceGateMessage = null
+            } else if (!NativeInnerLockSession.isGateInProgress()) {
+                showDeviceAuthenticationRetry()
+            }
         }
     }
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         cancelIdleLock()
         workPreviewDialog?.dismiss()
         workPreviewDialog = null
