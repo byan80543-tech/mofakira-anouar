@@ -114,7 +114,7 @@ object PrayerSettings {
         val saved = state(context)
             .put(KEY_ENABLED, config.enabled)
             .put(KEY_CITY, config.city)
-            .put(KEY_CITY_SELECTION_CONFIRMED, config.city.isNotBlank() && !config.city.equals("Meknes", ignoreCase = true) || json.optBoolean("city_selection_confirmed", false))
+            .put(KEY_CITY_SELECTION_CONFIRMED, (config.city.isNotBlank() && !config.city.equals("Meknes", ignoreCase = true)) || json.optBoolean("city_selection_confirmed", false))
             .put(KEY_COUNTRY, config.country)
             .put(KEY_METHOD, config.method)
             .put(KEY_SCHOOL, config.school)
