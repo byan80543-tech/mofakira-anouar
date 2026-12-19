@@ -88,7 +88,28 @@ try {
     'no off-origin request occurred'
   );
   assert.deepEqual(pageErrors, [], 'browser reports no uncaught page errors');
-  console.log('ANOUAR SOLAR ENGINE browser smoke test passed: white blank page, local-only assets, working calculation and no timers.');
+
+  const handoffPage = await browser.newPage();
+  await handoffPage.route('**/*', (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.protocol === 'data:' || requestUrl.origin === origin) return route.continue();
+    return route.abort();
+  });
+  const handoffConfig = {
+    country: 'Morocco', city: 'Rabat', method: '21', school: '1'
+  };
+  await handoffPage.addInitScript((name) => { window.name = name; },
+    'ANOUAR_SOLAR_LAB:' + encodeURIComponent(JSON.stringify(handoffConfig)));
+  await handoffPage.goto(`${origin}/solar-engine-lab/`, { waitUntil: 'load' });
+  const handoff = await handoffPage.evaluate(() => ({
+    city: window.AnouarSolarLab?.snapshot()?.city,
+    name: window.name
+  }));
+  assert.equal(handoff.city, 'Rabat', 'real browser consumes the city selected in the parent app');
+  assert.equal(handoff.name, '', 'real browser clears the one-time in-memory settings handoff');
+  await handoffPage.close();
+
+  console.log('ANOUAR SOLAR ENGINE browser smoke test passed: blank page, local-only assets, no timers and one-time settings handoff.');
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
