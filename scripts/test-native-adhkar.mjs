@@ -24,6 +24,12 @@ assert.match(activity, /assets\.open\("official-adhkar\.json"\)/,
   'the official catalog is bundled locally and never fetched from a server');
 assert.match(activity, /private fun loadOfficialCatalog\(\)/);
 assert.match(activity, /private fun renderOfficialEntries\(\)/);
+assert.match(activity, /فهرس محلي/,
+  "the official remembrance catalog is presented in the native Android card layout");
+assert.match(activity, /rounded\(backgroundColor, 18, stroke\)/);
+assert.match(activity, /AnwarAndroidPalette\.PrimaryContainer/);
+assert.match(activity, /entryHeader/);
+assert.match(activity, /التكرار الوارد:/);
 for (const period of ['PERIOD_MORNING', 'PERIOD_EVENING', 'PERIOD_DAILY', 'PERIOD_TASBIH']) {
   assert.ok(activity.includes(period), 'native official catalog supports ' + period);
 }
