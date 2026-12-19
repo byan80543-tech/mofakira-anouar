@@ -1,3 +1,4 @@
+/* 2026-12-19 v691 adds the isolated solar-engine white lab to the offline shell. */
 /* 2026-12-19 v690 refreshes the shell for the bilingual project-support and privacy documentation panel. */
 /* 2026-12-16 v689 refreshes the offline shell after the final security history and app metadata updates. */
 /* v669 refreshes the offline shell after the final focused-scansion layout adjustment. */
@@ -162,7 +163,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-19-v690';
+const CACHE_NAME='anwar-shell-2026-12-19-v691';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -250,6 +251,9 @@ const SHELL_ASSETS=[
  './ibtihalat-radio.css',
  './vendor/praytime.js',
  './local-prayer-engine.js',
+ './solar-engine-lab/',
+ './solar-engine-lab/index.html',
+ './solar-engine-lab/engine.js',
  './twa-native-bridge.js',
  './assets/adhan/beautiful-adhan.ogg',
  './prayer-times.js',
