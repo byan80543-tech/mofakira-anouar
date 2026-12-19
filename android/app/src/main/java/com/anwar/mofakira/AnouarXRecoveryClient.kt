@@ -81,8 +81,9 @@ internal class AnouarXRecoveryBackupWorker(
                 response.getString("metadata")
                     ?: throw IllegalStateException("AnouarX did not confirm the backup generation.")
             )
+            val sourceCount = JSONObject(snapshot).optJSONArray("works")?.length() ?: -1
             if (!metadata.optBoolean("valid", false) ||
-                metadata.optInt("workCount", -1) != NativeWritingLibraryStore.countSnapshot(snapshot)) {
+                metadata.optInt("workCount", -1) != sourceCount) {
                 throw IllegalStateException("AnouarX backup verification did not match the source work count.")
             }
 
