@@ -37,9 +37,12 @@ assert.match(writingEntry, /NativeInnerLockSession\.openGate/);
 assert.match(writingEntry, /nextWorkId = id/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { openAnouarX() }"));
-assert.ok(main.includes('getLaunchIntentForPackage("com.anwar.anouarx")'));
-assert.ok(main.includes("PackageManager.SIGNATURE_MATCH"));
-assert.ok(main.includes("open(NativeAnouarXActivity::class.java)"));
+const anouarXEntry = main.slice(
+  main.indexOf("private fun openAnouarX()"),
+  main.indexOf("private fun open(")
+);
+assert.match(anouarXEntry, /open\(NativeAnouarXActivity::class\.java\)/);
+assert.doesNotMatch(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/);
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
   'the single native writer opens directly after the app gate has authenticated');
