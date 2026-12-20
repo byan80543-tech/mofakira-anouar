@@ -39,6 +39,14 @@ object PrayerAlarmScheduler {
             return false
         }
 
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            cancel(context)
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
+            Log.w(TAG, "Precise background adhan is waiting for Android Alarms and reminders access")
+            return false
+        }
+
         val raw = try {
             PrayerSettings.eventJson(context)
         } catch (error: Exception) {
@@ -84,50 +92,31 @@ object PrayerAlarmScheduler {
         val prayerKey = event.optString("prayerKey")
         val prayerName = event.optString("prayerName", "الصلاة")
         val eventId = "${event.optString("date")}|${prayerKey}"
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val operation = createPendingIntent(context, eventId, prayerKey, prayerName, selectedTime)
-
         return try {
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAllowed) {
-                // AlarmClock is the system's user-visible, wake-up alarm path.
-                // It still requires exact-alarm access on Android 12+.
-                val showIntent = PendingIntent.getActivity(
-                    context,
-                    SHOW_REQUEST_CODE,
-                    Intent(context, MainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(selectedTime, showIntent),
-                    operation
-                )
-                Log.i(TAG, "Local prayer alarm scheduled with Android AlarmClock")
-            } else {
-                // Best-effort fallback only; it may be delayed by the system.
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-                Log.w(TAG, "Inexact local prayer alarm scheduled because exact-alarm access is unavailable")
-            }
+            // An exact AlarmClock is required here: Android explicitly permits
+            // a foreground service to start from this exact alarm while the
+            // application is backgrounded. An inexact alarm does not provide
+            // that exemption, so it must never masquerade as a guaranteed adhan.
+            val showIntent = PendingIntent.getActivity(
+                context,
+                SHOW_REQUEST_CODE,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(selectedTime, showIntent),
+                operation
+            )
+            Log.i(TAG, "Precise local prayer AlarmClock scheduled")
             true
         } catch (error: SecurityException) {
-            // Exact access is optional for basic operation. This inexact,
-            // idle-allowed alarm may be delayed, and the receiver accepts a
-            // late delivery until the event's local day ends.
-            Log.w(TAG, "Exact alarm access unavailable; using idle-allowed fallback", error)
-            runCatching {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-            }.onFailure {
-                NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
-                Log.e(TAG, "Fallback alarm scheduling failed", it)
-            }.isSuccess
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
+            Log.e(TAG, "Android denied the exact local prayer alarm; background playback was not scheduled", error)
+            false
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
-            Log.e(TAG, "Alarm scheduling failed", error)
+            Log.e(TAG, "Precise local prayer alarm scheduling failed", error)
             false
         }
     }
