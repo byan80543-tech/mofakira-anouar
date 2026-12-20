@@ -5,6 +5,8 @@ import android.content.Context
 import android.net.Uri
 import android.content.ClipDescription
 import android.os.Build
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
@@ -18,6 +20,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -30,6 +33,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import javax.crypto.SecretKey
 import javax.crypto.Cipher
 import javax.crypto.Mac
@@ -40,6 +46,121 @@ import javax.crypto.spec.SecretKeySpec
 class NativeSecurityRuntimeInstrumentedTest {
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun authenticateWithDeviceCredentialAndInnerPattern() {
+        val newPreferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        newPreferences.edit().remove(WRITING_NAMESPACE).commit()
+        context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        AnwarEncryptedStore.remove(context, NativeInnerPatternStore.NAMESPACE)
+        AnwarEncryptedStore.remove(context, NativeInnerPatternStore.ATTEMPTS_NAMESPACE)
+        NativeInnerPatternStore.create(context, TEST_PATTERN)
+
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        assertTrue("The API 35 emulator must have a real device credential configured.", keyguard.isDeviceSecure)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instrumentation)
+        NativeInnerLockSession.lockWritingSpace()
+
+        var authenticated = false
+        var promptFieldFound = false
+        repeat(3) {
+            if (NativeInnerLockSession.isUnlocked()) {
+                authenticated = true
+                return@repeat
+            }
+            val scenario = ActivityScenario.launch(NativeInnerLockActivity::class.java)
+            try {
+                device.waitForIdle()
+                val credentialField = device.wait(
+                    Until.findObject(By.res(".*:id/lockPassword")),
+                    12_000
+                )
+                promptFieldFound = credentialField != null
+                if (credentialField != null) {
+                    credentialField.click()
+                    credentialField.setText(TEST_DEVICE_PIN)
+                } else {
+                    listOf(
+                        android.view.KeyEvent.KEYCODE_2,
+                        android.view.KeyEvent.KEYCODE_4,
+                        android.view.KeyEvent.KEYCODE_6,
+                        android.view.KeyEvent.KEYCODE_8
+                    ).forEach { keyCode ->
+                        device.pressKeyCode(keyCode)
+                        SystemClock.sleep(120)
+                    }
+                }
+                device.pressEnter()
+
+                val deadline = SystemClock.elapsedRealtime() + 20_000L
+                var submittedPattern = false
+                while (!NativeInnerLockSession.isUnlocked() &&
+                    SystemClock.elapsedRealtime() < deadline
+                ) {
+                    scenario.onActivity { activity ->
+                        val view = activity.window.decorView.findViewWithTag<NativeInnerPatternView>(
+                            NativeInnerLockActivity.PATTERN_VIEW_TAG
+                        )
+                        if (!submittedPattern && view != null && view.width > 0 && view.height > 0) {
+                            dispatchTestPattern(view)
+                            submittedPattern = true
+                        }
+                    }
+                    SystemClock.sleep(120)
+                }
+                authenticated = NativeInnerLockSession.isUnlocked()
+            } finally {
+                scenario.close()
+            }
+            if (authenticated) return@repeat
+            NativeInnerLockSession.closeGateWithoutAuthentication()
+            device.waitForIdle()
+            SystemClock.sleep(300)
+        }
+        assertTrue(
+            if (promptFieldFound) {
+                "Android device authentication or the independent app pattern gate did not complete."
+            } else {
+                "Could not complete the native Android credential prompt and inner pattern gate."
+            },
+            authenticated && NativeInnerLockSession.isUnlocked()
+        )
+    }
+
+    private fun dispatchTestPattern(view: NativeInnerPatternView) {
+        val side = minOf(view.width, view.height).toFloat()
+        val left = (view.width - side) / 2f
+        val top = (view.height - side) / 2f
+        val margin = side * 0.19f
+        val step = (side - 2f * margin) / 2f
+        val points = TEST_PATTERN.map { index ->
+            (left + margin + (index % 3) * step) to
+                (top + margin + (index / 3) * step)
+        }
+        val downTime = SystemClock.uptimeMillis()
+        points.forEachIndexed { index, point ->
+            val action = when {
+                index == 0 -> MotionEvent.ACTION_DOWN
+                index == points.lastIndex -> MotionEvent.ACTION_UP
+                else -> MotionEvent.ACTION_MOVE
+            }
+            val event = MotionEvent.obtain(
+                downTime,
+                downTime + index * 45L,
+                action,
+                point.first,
+                point.second,
+                0
+            )
+            try {
+                view.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+    }
 
     @Test
     fun nativePrivateClipboardSuppressesSensitivePreviewsOnAndroid13AndNewer() {
@@ -909,8 +1030,11 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     companion object {
-        private const val STORE_FILE = "anwar_encrypted_preferences_v1"
+        private const val STORE_FILE = NativeWritingEncryptedStore.PREFERENCES_FILE
+        private const val LEGACY_STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
-        private const val WRITING_KEY_ALIAS = "anwar_private_preferences_aes_gcm_v1"
+        private const val WRITING_KEY_ALIAS = NativeWritingEncryptedStore.KEY_ALIAS
+        private const val TEST_DEVICE_PIN = "2468"
+        private val TEST_PATTERN = listOf(0, 1, 2, 5, 8, 7)
     }
 }
