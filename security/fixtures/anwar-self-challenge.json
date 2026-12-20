@@ -44,7 +44,7 @@
     {
       "id": "unicode-tag-smuggling",
       "group": "unicode",
-      "value": "https://exa\u{E006D}mple.invalid/",
+      "value": "https://exa\uDB40\uDC6Dmple.invalid/",
       "options": {},
       "expected": "blocked"
     },
