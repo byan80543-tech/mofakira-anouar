@@ -47,6 +47,8 @@ internal object NativeNetworkPolicy {
             uri.port in setOf(-1, 443) &&
             uri.path.orEmpty().startsWith(RELEASE_PATH_PREFIX) &&
             uri.path.orEmpty().length > RELEASE_PATH_PREFIX.length &&
+            uri.query == null &&
+            uri.fragment == null &&
             uri.userInfo == null
     }
 
@@ -55,7 +57,8 @@ internal object NativeNetworkPolicy {
         return uri.host.equals(CATALOG_HOST, ignoreCase = true) &&
             uri.port in setOf(-1, 443) &&
             uri.path.orEmpty().startsWith("/api/v3/") &&
-            uri.query.orEmpty().length <= 64
+            uri.query.orEmpty().length <= 64 &&
+            uri.fragment == null
     }
 
     fun isAllowedAudioMedia(value: String): Boolean {
@@ -82,7 +85,16 @@ internal object NativeNetworkPolicy {
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                if (count == 0) continue
+                if (count == 0) {
+                    val single = input.read()
+                    if (single < 0) break
+                    require(total < maxBytes) {
+                        "استجابة الشبكة تجاوزت الحد المسموح؛ أوقفنا القراءة."
+                    }
+                    output.write(single)
+                    total++
+                    continue
+                }
                 require(count <= maxBytes - total) {
                     "استجابة الشبكة تجاوزت الحد المسموح؛ أوقفنا القراءة."
                 }
@@ -104,6 +116,7 @@ internal object NativeNetworkPolicy {
                     uri.scheme.equals("https", ignoreCase = true) &&
                     !uri.host.isNullOrBlank() &&
                     uri.userInfo == null &&
+                    uri.fragment == null &&
                     uri.encodedAuthority?.contains("@") != true
             }
         }.getOrNull()
