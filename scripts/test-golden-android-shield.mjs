@@ -15,6 +15,7 @@ const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const pdfLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt");
 const pdfReader = read("android/app/src/main/java/com/anwar/mofakira/NativePdfLibraryActivity.kt");
 const fingerprint = read("android/app/src/main/java/com/anwar/mofakira/NativeBuildFingerprint.kt");
+const recovery = read("android/app/src/main/java/com/anwar/mofakira/AnouarXRecoveryActivity.kt");
 const networkPolicy = read("android/app/src/main/java/com/anwar/mofakira/NativeNetworkPolicy.kt");
 const gradle = read("android/app/build.gradle.kts");
 
@@ -71,6 +72,18 @@ assert.match(pdfLibrary, /PDF_REFERENCE_SAVED/);
 assert.match(pdfReader, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri/);
 assert.match(pdfReader, /MAX_PDF_FILE_BYTES/);
 assert.match(pdfReader, /MAX_PDF_PAGES/);
+assert.match(pdfLibrary, /NativeInnerLockHost/);
+assert.match(pdfLibrary, /NativeInnerLockSession\.openGate/);
+assert.match(pdfLibrary, /onInnerLockBackground/);
+assert.match(pdfLibrary, /onInnerLockGateCancelled/);
+assert.match(pdfLibrary, /books\.clear\(\)/);
+assert.match(pdfReader, /NativeInnerLockHost/);
+assert.match(pdfReader, /NativeInnerLockSession\.openGate/);
+assert.match(pdfReader, /onInnerLockBackground/);
+assert.match(pdfReader, /onInnerLockGateCancelled/);
+assert.match(pdfReader, /pageImage\.setImageDrawable\(null\)/);
+assert.match(anouarx, /if \(count == 0\)/);
+assert.match(recovery, /if \(count == 0\)/);
 
 assert.match(networkPolicy, /isAllowedUpdateMetadata/);
 assert.match(networkPolicy, /isAllowedAudioCatalog/);
