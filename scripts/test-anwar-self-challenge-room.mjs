@@ -14,6 +14,7 @@ const responseHeaders = read('_headers');
 const nativeReader = read('android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt');
 const nativeUriPolicy = read('android/app/src/main/java/com/anwar/mofakira/NativeAnouarXIntentPolicy.kt');
 const libraryStore = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
+const runnerSource = read('scripts/test-anwar-self-challenge-room.mjs');
 
 function createShield() {
   const document = {
@@ -75,7 +76,7 @@ for (const token of ['MAX_EVENTS = 128', 'MAX_SIGNALS = 16', "mode: 'observe-onl
   assert.ok(sentinelSource.includes(token), 'Behavior sentinel contract is missing ' + token);
 }
 assert.doesNotMatch(sentinelSource, /\b(?:localStorage|sessionStorage|indexedDB|fetch|XMLHttpRequest|sendBeacon)\b/);
-assert.doesNotMatch(test, /\b(?:fetch\s*\(|new\s+XMLHttpRequest|sendBeacon\s*\()/,
+assert.doesNotMatch(runnerSource, /\b(?:fetch\s*\(|new\s+XMLHttpRequest|sendBeacon\s*\()/,
   'The self-challenge runner must stay offline.');
 
 // Imported rich content remains constrained by the editor allowlist, and the
