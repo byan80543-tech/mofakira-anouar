@@ -76,7 +76,7 @@ class AdhanPlaybackService : Service() {
         }
 
         val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME)?.take(48) ?: "الصلاة"
-        Log.i(TAG, "Preparing local adhan audio; testMode=$testMode")
+        Log.i(TAG, "Preparing bundled local adhan audio")
         try {
             startAsForeground(prayerName)
             stopPlayerOnly()
