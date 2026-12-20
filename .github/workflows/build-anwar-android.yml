@@ -92,6 +92,8 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate the Android golden sovereign shield contracts
         run: node scripts/test-golden-android-shield.mjs
+      - name: Validate native Android egress allowlist
+        run: node scripts/test-native-network-policy.mjs
       - name: Validate Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
       - name: Validate native gesture-pattern lock and writing-card privacy
