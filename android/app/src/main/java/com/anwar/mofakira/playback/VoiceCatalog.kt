@@ -19,7 +19,7 @@ object VoiceCatalog {
     private val localVoice = AdhanVoice(
         key = LOCAL_VOICE_KEY,
         title = "أذان هادئ · محلي",
-        assetPath = "www/assets/adhan/beautiful-adhan.ogg",
+        assetPath = "adhan/beautiful-adhan.ogg",
         credit = "Adam-synagda",
         license = "CC0 1.0",
         fileName = "adhan-calm.ogg"
