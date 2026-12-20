@@ -14,7 +14,6 @@ const standaloneBuild = read("android/anouarx-standalone/build.gradle.kts");
 const standaloneActivity = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/MainActivity.kt");
 const libraryActivity = read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
 const lockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
-const mainActivity = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
 
 assert.match(recoveryStore, /AndroidKeyStore/);
 assert.match(recoveryStore, /AES\/GCM\/NoPadding/);
@@ -63,21 +62,11 @@ assert.match(mainOnResume, /if \(!NativeInnerLockSession\.isUnlocked\(\)\)[\s\S]
 assert.doesNotMatch(
   mainActivity.slice(0, mainActivity.indexOf("override fun onResume()")),
   /scheduleBackup/,
-  "Local backup must not be queued before the writing-space gate succeeds."
+  "Automatic AnouarX backup must not start before the writing-space credential and pattern are verified."
 );
 assert.match(recoveryClient, /isAuthenticationExpired\(error\)/);
 assert.match(recoveryClient, /waiting-for-device-auth/);
 assert.match(recoveryClient, /Result\.failure\(\)/);
-const mainOnResume = mainActivity.slice(
-  mainActivity.indexOf("override fun onResume()"),
-  mainActivity.indexOf("override fun onUserInteraction()")
-);
-assert.match(mainOnResume, /if \(!NativeInnerLockSession\.isUnlocked\(\)\)[\s\S]*?return[\s\S]*?scheduleBackup/);
-assert.doesNotMatch(
-  mainActivity.slice(0, mainActivity.indexOf("override fun onResume()")),
-  /scheduleBackup/,
-  "Automatic AnouarX backup must not start before the writing-space credential and pattern are verified."
-);
 assert.match(recoveryClient, /openOutputStream\(streamUri, "w"\)/);
 assert.match(recoveryClient, /METHOD_BACKUP_RESULT/);
 assert.match(recoveryActivity, /NativeInnerLockSession\.openGate\(/);
