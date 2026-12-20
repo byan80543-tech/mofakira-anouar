@@ -113,7 +113,7 @@ assert.match(deliveryPolicy, /lastFired == eventId/);
 assert.match(deliveryPolicy, /EARLY_TOLERANCE_MS/);
 assert.match(playback, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
 assert.match(playback, /prepared\.start\(\)/);
-assert.match(playback, /PrayerSettings\.setLastFired\(this, eventId\)/);
+assert.match(playback, /PrayerSettings\.setLastFired\(appContext, eventId\)/);
 assert.doesNotMatch(playback, /https?:\/\/|HttpURLConnection|URL\(/);
 assert.match(boot, /PrayerSettings\.read\(context\)/);
 assert.match(boot, /PRAYER_SETTINGS_REJECTED/);
