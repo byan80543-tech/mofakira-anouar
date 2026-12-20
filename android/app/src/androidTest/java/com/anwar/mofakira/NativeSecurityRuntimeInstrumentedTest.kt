@@ -65,8 +65,8 @@ class NativeSecurityRuntimeInstrumentedTest {
         NativeInnerLockSession.lockWritingSpace()
 
         var authenticated = false
-        var promptFieldFound = false
-        repeat(3) {
+        var credentialUiFound = false
+        repeat(2) {
             if (NativeInnerLockSession.isUnlocked()) {
                 authenticated = true
                 return@repeat
@@ -74,26 +74,55 @@ class NativeSecurityRuntimeInstrumentedTest {
             val scenario = ActivityScenario.launch(NativeInnerLockActivity::class.java)
             try {
                 device.waitForIdle()
-                val credentialField = device.wait(
-                    Until.findObject(By.res(".*:id/lockPassword")),
+
+                // AndroidX BiometricPrompt first presents its biometric sheet.
+                // With DEVICE_CREDENTIAL enabled, Android exposes a separate
+                // "Use PIN" button before the Keyguard PIN screen appears.
+                val useCredential = device.wait(
+                    Until.findObject(By.res(".*:id/button_use_credential")),
+                    10_000
+                )
+                if (useCredential != null) {
+                    credentialUiFound = true
+                    useCredential.click()
+                    device.waitForIdle()
+                }
+
+                val pinEntry = device.wait(
+                    Until.findObject(By.res(".*:id/(pinEntry|lockPassword|passwordEntry)")),
                     12_000
                 )
-                promptFieldFound = credentialField != null
-                if (credentialField != null) {
-                    credentialField.click()
-                    credentialField.setText(TEST_DEVICE_PIN)
-                } else {
-                    listOf(
-                        android.view.KeyEvent.KEYCODE_2,
-                        android.view.KeyEvent.KEYCODE_4,
-                        android.view.KeyEvent.KEYCODE_6,
-                        android.view.KeyEvent.KEYCODE_8
-                    ).forEach { keyCode ->
-                        device.pressKeyCode(keyCode)
-                        SystemClock.sleep(120)
+                val keypadTwo = device.wait(
+                    Until.findObject(By.res(".*:id/key2")),
+                    2_000
+                )
+                credentialUiFound = credentialUiFound || pinEntry != null || keypadTwo != null
+
+                if (pinEntry != null || keypadTwo != null) {
+                    val keypadIds = listOf("key2", "key4", "key6", "key8")
+                    keypadIds.forEachIndexed { index, keyId ->
+                        val key = device.wait(
+                            Until.findObject(By.res(".*:id/$keyId")),
+                            2_000
+                        )
+                        if (key != null) {
+                            key.click()
+                        } else {
+                            val keyCode = listOf(
+                                android.view.KeyEvent.KEYCODE_2,
+                                android.view.KeyEvent.KEYCODE_4,
+                                android.view.KeyEvent.KEYCODE_6,
+                                android.view.KeyEvent.KEYCODE_8
+                            )[index]
+                            device.pressKeyCode(keyCode)
+                        }
                     }
+                    val enterButton = device.wait(
+                        Until.findObject(By.res(".*:id/key_enter")),
+                        1_500
+                    )
+                    if (enterButton != null) enterButton.click() else device.pressEnter()
                 }
-                device.pressEnter()
 
                 val deadline = SystemClock.elapsedRealtime() + 20_000L
                 var submittedPattern = false
@@ -121,10 +150,10 @@ class NativeSecurityRuntimeInstrumentedTest {
             SystemClock.sleep(300)
         }
         assertTrue(
-            if (promptFieldFound) {
-                "Android device authentication or the independent app pattern gate did not complete."
+            if (credentialUiFound) {
+                "The Android PIN UI appeared, but Android credential authentication or the inner pattern gate did not complete."
             } else {
-                "Could not complete the native Android credential prompt and inner pattern gate."
+                "The BiometricPrompt device-credential fallback button and Keyguard PIN UI were not found."
             },
             authenticated && NativeInnerLockSession.isUnlocked()
         )
