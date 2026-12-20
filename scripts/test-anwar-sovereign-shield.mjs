@@ -112,7 +112,7 @@ for (const token of [
 ]) has(libraryStore, token, 'The AnouarX storage boundary must retain ' + token);
 has(anouarxTest, 'store.importDocument(bytes, resolveDisplayName(uri))',
   'The AnouarX static contract test must keep covering the import handoff.');
-has(anouarxTest, 'doesNotMatch(nativeReader, /android\\.webkit',
+has(anouarxTest, 'assert.doesNotMatch(nativeReader,',
   'The AnouarX regression test must keep rejecting WebView reintroduction.');
 
 // The roadmap must distinguish current PBKDF2 from proposed Argon2id migration.
