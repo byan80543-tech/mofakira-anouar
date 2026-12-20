@@ -32,10 +32,13 @@ assert.match(catalog, /NativeNetworkPolicy\.readUtf8Bounded/);
 assert.match(audio, /NativeNetworkPolicy\.isAllowedAudioMedia/);
 assert.match(audio, /Event\.NETWORK_EGRESS_REJECTED/);
 assert.match(quickRadio, /NativeNetworkPolicy\.isAllowedAudioMedia\(station\.url\)/);
-assert.match(mediaService, /DefaultHttpDataSource\.Factory\(\)\.setAllowCrossProtocolRedirects\(false\)/);
-assert.match(mediaService, /AllowlistedAudioDataSource/);
+assert.match(mediaService, /OkHttpClient\.Builder\(\)/);
+assert.match(mediaService, /followRedirects\(false\)/);
+assert.match(mediaService, /followSslRedirects\(false\)/);
+assert.match(mediaService, /MAX_MEDIA_REDIRECTS = 4/);
+assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(request\.url\.toString\(\)\)/);
+assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(target\.toString\(\)\)/);
 assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(uriText\)/);
-assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(resolved\.toString\(\)\)/);
 assert.match(mediaService, /recordRejectedAudioSource\(\)/);
 assert.match(tests, /nativeNetworkEgressPolicyAllowsOnlyReviewedHttpsDestinationsAndBoundsBodies/);
 
