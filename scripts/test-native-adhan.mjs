@@ -16,6 +16,7 @@ const calendar = read("android/app/src/main/java/com/anwar/mofakira/alarm/Prayer
 const prayer = read("prayer-times.js");
 const prayerSettings = read("android/app/src/main/java/com/anwar/mofakira/PrayerSettings.kt");
 const voiceCatalog = read("android/app/src/main/java/com/anwar/mofakira/playback/VoiceCatalog.kt");
+const androidBuild = read("android/app/build.gradle.kts");
 const companionReadme = read("android/README.md");
 const refreshWorker = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerRefreshWorker.kt");
 const localCalculator = read("android/app/src/main/java/com/anwar/mofakira/alarm/LocalPrayerCalculator.kt");
@@ -79,11 +80,18 @@ assert.match(prayer, /enabledInput\.addEventListener/);
 assert.match(prayer, /لا يضمن استمرار الصوت بعد إغلاق الصفحة/);
 assert.match(prayer, /const VOICES=\[\s*\{key:'calm',[^}]*assets\/adhan\/beautiful-adhan\.ogg[^}]*local:true\}\s*\]/);
 assert.doesNotMatch(prayer, /key:'aqsa'|key:'haram_makki'|key:'morocco_kamal'|key:'madina'/);
-assert.match(voiceCatalog, /assetPath = "www\/assets\/adhan\/beautiful-adhan\.ogg"/);
+assert.match(voiceCatalog, /assetPath = "adhan\/beautiful-adhan\.ogg"/);
+assert.match(androidBuild, /stageLocalAdhanAudio/);
+assert.match(androidBuild, /assets\.srcDir\(localAdhanAssets\)/);
+assert.match(androidBuild, /assets\/adhan\/beautiful-adhan\.ogg/);
+assert.match(androidBuild, /dependsOn\(stageLocalAdhanAudio\)/);
+assert.doesNotMatch(voiceCatalog + service, /https?:\/\/|HttpURLConnection|URL\(/,
+  "native background adhan must never resolve audio from a network source");
 assert.doesNotMatch(voiceCatalog, /https?:\/\/|HttpURLConnection|URL\(/);
 assert.match(voiceCatalog, /EXPECTED_SHA1 = "a1fa4fd942401922c5c3301816384aae86956522"/);
 const localAdhanBytes = fs.readFileSync(new URL("../assets/adhan/beautiful-adhan.ogg", import.meta.url));
 assert.equal(localAdhanBytes.length, 1_229_032);
+assert.equal(localAdhanBytes.subarray(0, 4).toString("ascii"), "OggS");
 assert.equal(createHash("sha1").update(localAdhanBytes).digest("hex"),
   "a1fa4fd942401922c5c3301816384aae86956522");
 assert.match(voiceCatalog, /context\.assets\.open\(voice\.assetPath\)/);

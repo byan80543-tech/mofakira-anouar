@@ -116,6 +116,18 @@ jobs:
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
+      - name: Verify the local adhan recording is embedded in the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AUDIO="$RUNNER_TEMP/anwar-local-adhan.ogg"
+          test -s "$APK"
+          unzip -p "$APK" assets/adhan/beautiful-adhan.ogg > "$AUDIO"
+          test "$(wc -c < "$AUDIO" | tr -d ' ')" = "1229032"
+          test "$(sha1sum "$AUDIO" | awk '{print $1}')" = "a1fa4fd942401922c5c3301816384aae86956522"
+          test "$(head -c 4 "$AUDIO")" = "OggS"
+          echo "PASS: the native APK contains the complete verified offline adhan recording."
       - name: Build standalone AnouarX recovery application
         run: gradle -p android :anouarx-standalone:assembleDebug
       - name: Verify the Memo and AnouarX APK signatures match
