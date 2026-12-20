@@ -3,8 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val anwarSourceRevision = providers.environmentVariable("ANWAR_SOURCE_REVISION").orElse("local-build").get()
-val anwarBuildRunId = providers.environmentVariable("ANWAR_BUILD_RUN_ID").orElse("local-build").get()
+// GitHub Actions supplies these automatically; local builds remain clearly labelled.
+val anwarSourceRevision = providers.environmentVariable("GITHUB_SHA").orElse("local-build").get()
+val anwarBuildRunId = providers.environmentVariable("GITHUB_RUN_ID").orElse("local-build").get()
 
 android {
     namespace = "com.anwar.mofakira"
