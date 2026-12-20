@@ -15,6 +15,8 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.anwar.mofakira.NativeNetworkPolicy
+import com.anwar.mofakira.NativeSecurityLedger
+import com.anwar.anwarx.AnwarShadowLedger
 import java.io.IOException
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -80,7 +82,9 @@ class NativeMediaService : MediaSessionService() {
             DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(false)
         )
         val guardedSources = DataSource.Factory {
-            AllowlistedAudioDataSource(approvedSources.createDataSource())
+            AllowlistedAudioDataSource(approvedSources.createDataSource()) {
+                recordRejectedAudioSource()
+            }
         }
         val exoPlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(guardedSources))
@@ -128,7 +132,10 @@ class NativeMediaService : MediaSessionService() {
         for (index in 0 until current.mediaItemCount) {
             val item = current.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            if (!NativeNetworkPolicy.isAllowedAudioMedia(uri)) continue
+            if (!NativeNetworkPolicy.isAllowedAudioMedia(uri)) {
+                recordRejectedAudioSource()
+                continue
+            }
             val metadata = item.mediaMetadata
             items.put(
                 JSONObject()
@@ -168,7 +175,10 @@ class NativeMediaService : MediaSessionService() {
             val saved = savedItems.optJSONObject(index) ?: continue
             val uriText = saved.optString("uri")
             val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: continue
-            if (!NativeNetworkPolicy.isAllowedAudioMedia(uriText)) continue
+            if (!NativeNetworkPolicy.isAllowedAudioMedia(uriText)) {
+                recordRejectedAudioSource()
+                continue
+            }
 
             val metadata = MediaMetadata.Builder()
                 .setTitle(saved.optString("title").take(160))
@@ -191,13 +201,23 @@ class NativeMediaService : MediaSessionService() {
         // Deliberately do not call prepare() or play(): the user resumes explicitly.
     }
 
+    private fun recordRejectedAudioSource() {
+        NativeSecurityLedger.recordIncident(
+            applicationContext,
+            AnwarShadowLedger.Event.NETWORK_EGRESS_REJECTED,
+            AnwarShadowLedger.Component.NATIVE_NETWORK_EGRESS,
+            AnwarShadowLedger.Outcome.REJECTED
+        )
+    }
+
     /**
      * Validates both the requested source and the resolved URI after the
      * platform HTTP data source finishes opening. The source never receives
      * bytes from a redirect target outside the approved audio host set.
      */
-    private class AllowlistedAudioDataSource(
-        private val delegate: DataSource
+    private inner class AllowlistedAudioDataSource(
+        private val delegate: DataSource,
+        private val onRejected: () -> Unit
     ) : DataSource by delegate {
         override fun open(dataSpec: DataSpec): Long {
             val initialUri = dataSpec.uri
@@ -208,6 +228,7 @@ class NativeMediaService : MediaSessionService() {
                 else -> false
             }
             if (!initialAllowed) {
+                onRejected()
                 throw IOException("Blocked unapproved native audio source.")
             }
 
@@ -217,6 +238,7 @@ class NativeMediaService : MediaSessionService() {
                 !NativeNetworkPolicy.isAllowedAudioMedia(resolved.toString())
             ) {
                 runCatching { delegate.close() }
+                onRejected()
                 throw IOException("Blocked an unapproved audio redirect target.")
             }
             if (resolved != null &&
@@ -224,6 +246,7 @@ class NativeMediaService : MediaSessionService() {
                     setOf("https", "content", "file", "asset", "android.resource")
             ) {
                 runCatching { delegate.close() }
+                onRejected()
                 throw IOException("Blocked an unsupported native audio scheme.")
             }
             return length
