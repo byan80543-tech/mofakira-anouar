@@ -24,6 +24,7 @@ object PrayerAlarmScheduler {
     private const val SHOW_REQUEST_CODE = 7022
     private const val MIN_LEAD_MS = 5_000L
     private const val TAG = "AnwarAdhan"
+    private val VALID_PRAYERS = setOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
     fun scheduleNext(context: Context): Boolean {
         val config = try {
