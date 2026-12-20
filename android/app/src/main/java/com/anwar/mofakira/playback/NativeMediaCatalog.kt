@@ -1,6 +1,6 @@
 package com.anwar.mofakira.playback
 
-import android.net.Uri
+import com.anwar.mofakira.NativeNetworkPolicy
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
