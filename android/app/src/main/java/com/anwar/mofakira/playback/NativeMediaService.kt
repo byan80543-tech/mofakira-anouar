@@ -164,12 +164,12 @@ class NativeMediaService : MediaSessionService() {
         var snapshot = runCatching { JSONObject(raw) }.getOrNull() ?: return
         // Convert the former plain-preference keys only after the legacy values
         // have been encrypted by readPreferencesJson().
-        if (snapshot.optJSONArray("queue") == null && !snapshot.optString("queue_v1").isNullOrBlank()) {
-            val migrated = runCatching { JSONArray(snapshot.getString("queue_v1")) }.getOrNull() ?: return
+        if (snapshot.optJSONArray("queue") == null && !snapshot.optString(KEY_QUEUE).isNullOrBlank()) {
+            val migrated = runCatching { JSONArray(snapshot.getString(KEY_QUEUE)) }.getOrNull() ?: return
             snapshot = JSONObject()
                 .put("queue", migrated)
-                .put("index", snapshot.optInt("current_index", 0))
-                .put("position", snapshot.optLong("position_ms", 0L))
+                .put("index", snapshot.optInt(KEY_INDEX, 0))
+                .put("position", snapshot.optLong(KEY_POSITION, 0L))
             runCatching {
                 AnwarEncryptedStore.read(this, STORAGE_NAMESPACE)
                 AnwarEncryptedStore.write(this, STORAGE_NAMESPACE, snapshot.toString())
@@ -214,6 +214,10 @@ class NativeMediaService : MediaSessionService() {
         private const val TAG = "AnwarNativeMedia"
         private const val LEGACY_PREFS = "anwar_native_media"
         private const val STORAGE_NAMESPACE = "native-media-session-v1"
+        // Former plaintext preference keys are retained only for verified migration.
+        private const val KEY_QUEUE = "queue_v1"
+        private const val KEY_INDEX = "current_index"
+        private const val KEY_POSITION = "position_ms"
         private const val PERSIST_INTERVAL_MS = 15_000L
         private const val MAX_RESTORED_ITEMS = 600
     }
