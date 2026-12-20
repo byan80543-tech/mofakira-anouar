@@ -90,10 +90,11 @@ assert.match(prayerSettings, /PrayerSettingsVault\.read\(context\)/);
 assert.match(prayerSettings, /PrayerSettingsVault\.write\(context/);
 assert.doesNotMatch(prayerSettings, /AnwarEncryptedStore|SharedPreferences/);
 
-// Same-day late delivery is accepted for inexact alarms, but duplicates and
-// yesterday's events are rejected. No ten-minute discard remains.
+// Exact AlarmClock is required for the background foreground-service exemption.
+// Same-day late delivery remains accepted; yesterday's events are rejected.
 assert.match(scheduler, /setAlarmClock/);
-assert.match(scheduler, /setAndAllowWhileIdle/);
+assert.doesNotMatch(scheduler, /setAndAllowWhileIdle/);
+assert.match(scheduler, /Precise background adhan is waiting for Android Alarms and reminders access/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.match(scheduler, /NativeShadowLedger\.record/);
 assert.doesNotMatch(receiver, /MAX_LATE_MS|10 \* 60 \* 1000/);
