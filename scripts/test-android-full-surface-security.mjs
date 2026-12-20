@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
   deliveryPolicy, playback, boot, worker, media, anouarX, mediaTest,
-  prayerVaultTest, deliveryTest, appWindowTest
+  prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest
 ] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt"),
@@ -27,7 +27,8 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeShadowLedgerInstrumentedTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsVaultInstrumentedTest.kt"),
   read("android/app/src/test/java/com/anwar/mofakira/alarm/PrayerAlarmDeliveryPolicyTest.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeAppWideSecurityInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeAppWideSecurityInstrumentedTest.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsMigrationInstrumentedTest.kt")
 ]);
 
 // One application-level policy covers every native Activity, not a short list
@@ -77,6 +78,11 @@ assert.match(prayerVault, /setKeySize\(256\)/);
 assert.match(prayerVault, /setIsStrongBoxBacked\(true\)/);
 assert.match(prayerVault, /StrongBoxUnavailableException/);
 assert.match(prayerVault, /read\(\) == plaintext/);
+assert.match(prayerVault, /LEGACY_SNAPSHOT_FIELD/);
+assert.match(prayerVault, /preferencesToJson\(legacyPreferences\.all\)/);
+assert.match(prayerVault, /legacyPreferences\.edit\(\)\.clear\(\)\.commit\(\)/);
+assert.match(prayerVault, /@Synchronized\s+fun read\(context: Context\)/);
+assert.match(prayerVault, /@Synchronized\s+fun write\(context: Context, plaintext: String\)/);
 assert.match(prayerVault, /if \(previous != null\) read\(\)/);
 assert.match(prayerVault, /AnwarEncryptedStore\.remove\(context, LEGACY_NAMESPACE\)/);
 assert.match(prayerSettings, /PrayerSettingsVault\.read\(context\)/);
@@ -91,6 +97,13 @@ assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.match(scheduler, /NativeShadowLedger\.record/);
 assert.doesNotMatch(receiver, /MAX_LATE_MS|10 \* 60 \* 1000/);
 assert.match(receiver, /PrayerAlarmDeliveryPolicy\.shouldDeliver/);
+assert.match(receiver, /goAsync\(\)/);
+assert.match(receiver, /pending\.finish\(\)/);
+assert.match(receiver, /AnwarPrayerAlarmReceiver/);
+assert.match(playback, /AnwarAdhanEventMarker/);
+assert.match(playback, /prepared\.start\(\)[\s\S]*?Thread\(/);
+assert.doesNotMatch(scheduler, /AlarmClock scheduled: \$\{eventId\} at \$\{selectedTime\}/);
+assert.doesNotMatch(playback, /Preparing local adhan audio for \$prayerName/);
 assert.match(receiver, /PRAYER_SETTINGS_REJECTED/);
 assert.match(receiver, /PRAYER_PLAYBACK_REJECTED/);
 assert.match(deliveryPolicy, /eventDate == today && eventDate == scheduledDay/);
@@ -139,5 +152,8 @@ for (const token of [
 ]) assert.ok(deliveryTest.includes(token), "missing prayer delivery policy test: " + token);
 assert.match(appWindowTest, /FLAG_SECURE/);
 assert.match(appWindowTest, /filterTouchesWhenObscured/);
+assert.ok(prayerMigrationTest.includes("conflictingLegacyPrayerPreferencesAreEncryptedBeforePlaintextCleanup"));
+assert.ok(prayerMigrationTest.includes("_legacy_shared_preferences_snapshot"));
+assert.ok(prayerMigrationTest.includes("oldPrefs.all.isEmpty()"));
 
 console.log("PASS: all native Activity windows, exported component allowlist, isolated adhan vault, local same-day delivery, trusted media and external AnouarX document gates.");
