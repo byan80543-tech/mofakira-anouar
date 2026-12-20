@@ -31,6 +31,8 @@ assert.match(ledger, /KEY_SEQUENCE/);
 assert.match(ledger, /KEY_HEAD/);
 assert.match(ledger, /prefs\.edit\(\)[\s\S]*?\.putString\(KEY_SNAPSHOT[\s\S]*?\.putLong\(KEY_SEQUENCE[\s\S]*?\.putString\(KEY_HEAD[\s\S]*?\.commit\(\)/);
 assert.match(ledger, /fun record\(signal: NativeShadowSignal\)/);
+assert.match(ledger, /AnwarShadowLedgerRecord/);
+assert.match(ledger, /isDaemon = true/);
 assert.doesNotMatch(ledger, /fun record\([^)]*String/);
 assert.doesNotMatch(ledger, /System\.currentTimeMillis|SystemClock|java\.net|HttpURLConnection|android\.location|Log\./);
 assert.doesNotMatch(ledger, /\.put\(["'](?:title|text|password|path|timestamp|deviceId)["']/i);
