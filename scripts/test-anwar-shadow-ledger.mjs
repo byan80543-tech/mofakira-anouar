@@ -71,7 +71,8 @@ for (const token of [
 
 requireText(shieldDoc, 'نموذج Android محلي معزول');
 requireText(ledgerDoc, 'لا يكشف استعادة نسخة قديمة كاملة وصحيحة');
-requireText(ledgerDoc, 'WebCrypto عبر IndexedDB');
+requireText(ledgerDoc, 'تحفظ الحدث محلياً في IndexedDB على أصل المفكرة نفسه');
+requireText(ledgerDoc, 'عبر WebCrypto مع');
 requireText(webLedger, "const DB_NAME = 'anwar-shadow-ledger-v1'");
 requireText(webLedger, "root.crypto.subtle.generateKey");
 requireText(webLedger, "false,\n      ['sign', 'verify']");
