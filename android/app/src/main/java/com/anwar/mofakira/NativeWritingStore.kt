@@ -352,6 +352,7 @@ internal object NativeWritingStore {
     }
 
     private fun removeEncrypted(context: Context) {
+        NativeSecurityLedger.assertHealthy(context)
         NativeWritingEncryptedStore.remove(context, NAMESPACE)
     }
 
