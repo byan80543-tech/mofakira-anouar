@@ -95,15 +95,34 @@ class AdhanPlaybackService : Service() {
             )
             media.setOnPreparedListener { prepared ->
                 if (player === prepared) {
-                    prepared.start()
-                    if (!testMode && !eventId.isNullOrBlank()) {
-                        runCatching { PrayerSettings.setLastFired(this, eventId) }
-                            .onFailure {
-                                NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
-                                Log.e(TAG, "Unable to commit local adhan event completion marker", it)
+                    try {
+                        // Start audio before recording the completion marker. The
+                        // encrypted calendar is large, so persist the marker off
+                        // the MediaPlayer callback thread.
+                        prepared.start()
+                        if (!testMode && !eventId.isNullOrBlank()) {
+                            val appContext = applicationContext
+                            Thread(
+                                {
+                                    runCatching { PrayerSettings.setLastFired(appContext, eventId) }
+                                        .onFailure {
+                                            NativeShadowLedger.record(appContext, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+                                            Log.e(TAG, "Unable to commit local adhan event completion marker", it)
+                                        }
+                                },
+                                "AnwarAdhanEventMarker"
+                            ).apply {
+                                isDaemon = true
+                                start()
                             }
+                        }
+                        Log.i(TAG, "Adhan playback started successfully")
+                    } catch (error: Exception) {
+                        NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+                        Log.e(TAG, "Adhan playback could not start", error)
+                        stopPlayback()
+                        stopSelf()
                     }
-                    Log.i(TAG, "Adhan playback started successfully")
                 }
             }
             media.setOnCompletionListener {
