@@ -141,12 +141,13 @@ internal class NativePrayerSettingsVault(
 
 /**
  * Safe one-time migration from the former shared encrypted namespace.
- * The old ciphertext is removed only after the new independent vault has
- * been written and read back byte-for-byte. Failed migration retains source.
+ * Any conflicting old preferences are first copied into an encrypted
+ * compatibility snapshot; plaintext is removed only after read-back.
  */
 internal object PrayerSettingsVault {
     private const val LEGACY_PREFS = "anwar_native_adhan"
     private const val LEGACY_NAMESPACE = "prayer.settings.v1"
+    private const val LEGACY_SNAPSHOT_FIELD = "_legacy_shared_preferences_snapshot"
 
     @Volatile
     private var instance: NativePrayerSettingsVault? = null
@@ -160,20 +161,41 @@ internal object PrayerSettingsVault {
         val target = store(context)
         val current = target.read()
         if (current != null) {
-            removeMatchingLegacyCopy(context, current)
-            return current
+            cleanupLegacyCopies(context, current)
+            return target.read()
         }
 
-        val legacy = AnwarEncryptedStore.read(context, LEGACY_NAMESPACE)
-            ?: AnwarEncryptedStore.readPreferencesJson(context, LEGACY_NAMESPACE, LEGACY_PREFS)
-            ?: return null
+        // readPreferencesJson first checks the old encrypted namespace and
+        // removes its identical plaintext mirror only after comparison.
+        val oldEncryptedState = AnwarEncryptedStore.readPreferencesJson(
+            context, LEGACY_NAMESPACE, LEGACY_PREFS
+        ) ?: return null
 
-        target.write(legacy)
-        check(target.read() == legacy) {
+        val legacyPreferences = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val remainingPlaintext = preferencesToJson(legacyPreferences.all)
+        val merged = JSONObject(oldEncryptedState)
+        if (remainingPlaintext.length() > 0) {
+            // Preserve any conflicting old values encrypted, rather than
+            // choosing one version and silently discarding the other.
+            merged.put(LEGACY_SNAPSHOT_FIELD, remainingPlaintext)
+        }
+
+        val migrated = merged.toString()
+        target.write(migrated)
+        check(target.read() == migrated) {
             "فشل التحقق من عزل إعدادات الأذان؛ احتفظنا بالمصدر القديم."
         }
+
+        if (legacyPreferences.all.isNotEmpty()) {
+            check(
+                legacyPreferences.edit().clear().commit() && legacyPreferences.all.isEmpty()
+            ) {
+                "شُفّرت إعدادات الأذان القديمة، لكن بقيت نسخة نصية لم يكتمل تنظيفها."
+            }
+        }
+
         runCatching { AnwarEncryptedStore.remove(context, LEGACY_NAMESPACE) }
-        return legacy
+        return migrated
     }
 
     @Synchronized
@@ -181,11 +203,60 @@ internal object PrayerSettingsVault {
         store(context).write(plaintext)
     }
 
-    private fun removeMatchingLegacyCopy(context: Context, current: String) {
-        val legacy = runCatching { AnwarEncryptedStore.read(context, LEGACY_NAMESPACE) }.getOrNull()
-        if (legacy == current) {
-            // A different or newer legacy value is deliberately kept.
+    private fun cleanupLegacyCopies(context: Context, current: String) {
+        val legacy = runCatching {
+            AnwarEncryptedStore.readPreferencesJson(context, LEGACY_NAMESPACE, LEGACY_PREFS)
+        }.getOrNull()
+        if (legacy != null && containsAllValues(current, legacy)) {
             runCatching { AnwarEncryptedStore.remove(context, LEGACY_NAMESPACE) }
         }
+
+        val remaining = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        if (remaining.all.isNotEmpty()) {
+            val archived = runCatching {
+                JSONObject(current).optJSONObject(LEGACY_SNAPSHOT_FIELD)
+            }.getOrNull()
+            val plaintextSnapshot = runCatching { preferencesToJson(remaining.all) }.getOrNull()
+            if (archived != null && plaintextSnapshot != null &&
+                archived.toString() == plaintextSnapshot.toString()
+            ) {
+                runCatching { remaining.edit().clear().commit() && remaining.all.isEmpty() }
+            }
+        }
+    }
+
+    private fun containsAllValues(current: String, legacy: String): Boolean = runCatching {
+        val currentJson = JSONObject(current)
+        val legacyJson = JSONObject(legacy)
+        legacyJson.keys().asSequence().all { key ->
+            currentJson.has(key) && valuesEqual(currentJson.opt(key), legacyJson.opt(key))
+        }
+    }.getOrDefault(false)
+
+    private fun valuesEqual(first: Any?, second: Any?): Boolean = when {
+        first is Number && second is Number -> first.toDouble() == second.toDouble()
+        first is JSONObject && second is JSONObject -> first.toString() == second.toString()
+        first is JSONArray && second is JSONArray -> first.toString() == second.toString()
+        else -> first == second
+    }
+
+    private fun preferencesToJson(values: Map<String, *>): JSONObject {
+        val snapshot = JSONObject()
+        values.forEach { (key, value) ->
+            when (value) {
+                is String, is Boolean, is Int, is Long, is Float, is Double ->
+                    snapshot.put(key, value)
+                is Set<*> -> {
+                    require(value.all { it is String }) {
+                        "نوع إعداد قديم غير مدعوم؛ احتفظنا بالمصدر كما هو."
+                    }
+                    snapshot.put(key, JSONArray(value.filterIsInstance<String>()))
+                }
+                else -> throw IllegalStateException(
+                    "نوع إعداد قديم غير مدعوم؛ احتفظنا بالمصدر كما هو."
+                )
+            }
+        }
+        return snapshot
     }
 }
