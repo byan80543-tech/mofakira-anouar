@@ -66,7 +66,11 @@ requireText(nativeAnouarX, 'NativeSecurityLedger.assertHealthy(this)');
 requireText(nativeAnouarX, 'NativeSecurityLedger.recordIncident(');
 requireText(nativeAnouarX, 'Event.ANOUARX_IMPORT_VERIFIED');
 requireText(nativeWritingLibrary, 'NativeSecurityLedger.assertHealthy(context)');
-requireText(nativeWritingLibrary, 'Event.WRITING_SAVE_VERIFIED');
+requireText(nativeWritingLibrary, 'NativeSecurityLedger.recordVerifiedSave(');
+requireText(ledger, 'WRITING_SAVE_VERIFIED(7)');
+requireText(ledger, 'RECOVERY_EXPORT_VERIFIED(8)');
+requireText(ledger, 'RECOVERY_RESTORE_VERIFIED(9)');
+requireText(ledger, 'ANOUARX_IMPORT_VERIFIED(11)');
 assert.doesNotMatch(nativeLedgerBridge, /String\s+(?:note|title|fileName|password|uri|path|rawText)\b/i,
   'The app-side bridge must never accept user content or paths.');
 
