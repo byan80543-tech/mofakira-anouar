@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import android.app.AlertDialog
-import android.content.ContentResolver
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -12,21 +11,23 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.concurrent.Executors
 
 /**
  * User-controlled restore screen for encrypted AnouarX generations.
  * It merges validated cards into Memo and never removes the AnouarX source.
  */
-class AnouarXRecoveryActivity : FragmentActivity() {
+class AnouarXRecoveryActivity : FragmentActivity(), NativeInnerLockHost {
+    private var restoreAwaitingAuthentication = false
+    private var catalogueLoaded = false
+    private var catalogueLoading = false
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var list: LinearLayout
     private var selectedGeneration: JSONObject? = null
@@ -69,14 +70,62 @@ class AnouarXRecoveryActivity : FragmentActivity() {
             addView(list)
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-        loadGenerations()
+        list.addView(message("يجري التحقق من قفل مساحة الكتابة قبل فتح سجل النجاة…"))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (NativeInnerLockSession.isUnlocked()) {
+            NativeInnerLockSession.attachHost(this)
+            if (!catalogueLoaded && !catalogueLoading) loadGenerations()
+        } else if (!NativeInnerLockSession.isGateInProgress()) {
+            NativeInnerLockSession.openGate(
+                this,
+                returnToExisting = true,
+                finishHost = false
+            )
+        }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        NativeInnerLockSession.recordUserActivity(this)
+    }
+
+    override fun onInnerLockTimeout() {
+        NativeInnerLockSession.lockWritingSpace()
+    }
+
+    override fun onInnerLockBackground() {
+        restoreAwaitingAuthentication = false
+        selectedGeneration = null
+        catalogueLoaded = false
+        finish()
+    }
+
+    override fun onInnerLockAuthenticated() {
+        if (restoreAwaitingAuthentication) {
+            restoreAwaitingAuthentication = false
+            restoreSelectedGeneration()
+        } else if (!catalogueLoaded && !catalogueLoading) {
+            loadGenerations()
+        }
+    }
+
+    override fun onInnerLockGateCancelled() {
+        restoreAwaitingAuthentication = false
+        Toast.makeText(this, "بقيت مكتبة النجاة مقفلة.", Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     private fun loadGenerations() {
+        if (!NativeInnerLockSession.isUnlocked() || catalogueLoading) return
+        catalogueLoading = true
         list.removeAllViews()
         list.addView(message("يجري التحقق من النسخ المتاحة…"))
         io.execute {
             val result = runCatching {
+                NativeSecurityLedger.assertHealthy(this)
                 callProvider(AnouarXRecoveryClient.METHOD_LIST, null)
                     .getString("catalogue")
                     ?.let(::JSONObject)
@@ -84,11 +133,14 @@ class AnouarXRecoveryActivity : FragmentActivity() {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                catalogueLoading = false
+                if (!NativeInnerLockSession.isUnlocked()) return@runOnUiThread
                 list.removeAllViews()
                 result.onFailure {
                     list.addView(message("تعذّر الوصول إلى AnouarX. تأكد من تثبيت التطبيق المستقل وتوافق توقيعه."))
                     return@onFailure
                 }
+                catalogueLoaded = true
                 val catalogue = result.getOrThrow()
                 val items = catalogue.optJSONArray("items")
                 val corrupt = catalogue.optInt("corruptCount", 0)
@@ -165,57 +217,40 @@ class AnouarXRecoveryActivity : FragmentActivity() {
     }
 
     private fun authenticateForRestore() {
-        val keyguard = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
-        if (!keyguard.isDeviceSecure) {
-            AlertDialog.Builder(this)
-                .setTitle("يلزم قفل شاشة الهاتف")
-                .setMessage("فعّل نمط Android أو PIN أو كلمة مرور الهاتف، ثم أعد محاولة الاستعادة.")
-                .setPositiveButton("إعداد القفل") { _, _ ->
-                    runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)) }
-                }
-                .setNegativeButton("إلغاء", null)
-                .show()
-            return
-        }
-
-        val prompt = BiometricPrompt(
+        if (selectedGeneration == null || restoreAwaitingAuthentication) return
+        restoreAwaitingAuthentication = true
+        NativeInnerLockSession.openGate(
             this,
-            ContextCompat.getMainExecutor(this),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    super.onAuthenticationSucceeded(result)
-                    restoreSelectedGeneration()
-                }
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    super.onAuthenticationError(errorCode, errString)
-                    Toast.makeText(this@AnouarXRecoveryActivity, "لم تُستعد الأعمال: $errString", Toast.LENGTH_LONG).show()
-                }
-            }
+            returnToExisting = true,
+            finishHost = false
         )
-        val builder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("تأكيد استعادة الأعمال")
-            .setSubtitle("تحقق بقفل Android الأصلي للمتابعة")
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            builder.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-        } else {
-            @Suppress("DEPRECATION")
-            builder.setDeviceCredentialAllowed(true)
-        }
-        prompt.authenticate(builder.build())
     }
 
     private fun restoreSelectedGeneration() {
         val item = selectedGeneration ?: return
         val id = item.optString("id")
+            .takeIf { it.matches(Regex("generation-[0-9]{12}-[a-f0-9]{32}")) }
+            ?: return
+        require(item.optBoolean("valid", false)) { "هذه النسخة لم تجتز فحص السلامة." }
         io.execute {
             val result = runCatching {
+                NativeSecurityLedger.assertHealthy(this)
                 val streamUri = Uri.parse("${AnouarXRecoveryClient.CONTENT_URI}/read/$id")
-                val snapshot = contentResolver.openInputStream(streamUri)?.bufferedReader(Charsets.UTF_8)?.use {
-                    it.readText()
-                } ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
+                require(
+                    streamUri.scheme == "content" &&
+                        streamUri.authority == AnouarXRecoveryClient.AUTHORITY
+                ) { "مصدر نسخة النجاة غير صالح." }
+                val snapshot = contentResolver.openInputStream(streamUri)?.use(::readBoundedRecoverySnapshot)
+                    ?: throw IllegalStateException("لم يُرجع AnouarX محتوى نسخة النجاة.")
+                val root = JSONObject(snapshot)
+                require(root.optString("sourcePackage") == packageName &&
+                    root.optBoolean("privateVaultExcluded", false) &&
+                    !root.has("privateVault")) {
+                    "بنية نسخة النجاة أو مصدرها غير مطابق؛ لم نكتب شيئاً."
+                }
                 val expected = item.optInt("workCount", -1)
-                val actual = JSONObject(snapshot).optJSONArray("works")?.length() ?: -1
+                require(expected in 0..160) { "عدد الأعمال المعلن في النسخة غير صالح." }
+                val actual = root.optJSONArray("works")?.length() ?: -1
                 require(actual == expected) {
                     "لم يتطابق عدد الأعمال مع سجل نسخة النجاة؛ لم نكتب شيئاً."
                 }
@@ -224,6 +259,7 @@ class AnouarXRecoveryActivity : FragmentActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { restored ->
+                    if (!NativeInnerLockSession.isUnlocked()) return@onSuccess
                     val text = if (restored == 0) {
                         "الأعمال موجودة بالفعل في المفكرة؛ لم نكررها."
                     } else {
@@ -242,6 +278,32 @@ class AnouarXRecoveryActivity : FragmentActivity() {
                         .show()
                 }
             }
+        }
+    }
+
+    private fun readBoundedRecoverySnapshot(input: InputStream): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        try {
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= NativeWritingLibraryStore.MAX_LIBRARY_BYTES) {
+                    "حجم نسخة النجاة يتجاوز الحد الآمن؛ لم نكتب أي بيانات."
+                }
+                output.write(buffer, 0, count)
+            }
+        } finally {
+            buffer.fill(0)
+        }
+        val bytes = output.toByteArray()
+        try {
+            require(bytes.isNotEmpty()) { "ملف نسخة النجاة فارغ." }
+            return String(bytes, Charsets.UTF_8)
+        } finally {
+            bytes.fill(0)
         }
     }
 
@@ -269,6 +331,7 @@ class AnouarXRecoveryActivity : FragmentActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         io.shutdown()
         super.onDestroy()
     }
