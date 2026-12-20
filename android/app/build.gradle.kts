@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val anwarSourceRevision = providers.environmentVariable("ANWAR_SOURCE_REVISION").orElse("local-build").get()
+val anwarBuildRunId = providers.environmentVariable("ANWAR_BUILD_RUN_ID").orElse("local-build").get()
+
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -11,10 +14,8 @@ android {
     }
     compileSdk = 36
     defaultConfig {
-        val sourceRevision = providers.environmentVariable("ANWAR_SOURCE_REVISION").orElse("local-build").get()
-        val workflowRunId = providers.environmentVariable("ANWAR_BUILD_RUN_ID").orElse("local-build").get()
-        buildConfigField("String", "ANWAR_SOURCE_REVISION", "\"$sourceRevision\"")
-        buildConfigField("String", "ANWAR_BUILD_RUN_ID", "\"$workflowRunId\"")
+        buildConfigField("String", "ANWAR_SOURCE_REVISION", "\"$anwarSourceRevision\"")
+        buildConfigField("String", "ANWAR_BUILD_RUN_ID", "\"$anwarBuildRunId\"")
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
