@@ -12,6 +12,7 @@ interface NativeInnerLockHost {
     fun onInnerLockTimeout()
     fun onInnerLockBackground()
     fun onInnerLockAuthenticated()
+    fun onInnerLockGateCancelled() {}
 }
 
 /**
@@ -118,10 +119,12 @@ internal object NativeInnerLockSession {
     }
 
     fun closeGateWithoutAuthentication() {
+        val returningHost = gateReturnHost?.get()
         if (!sessionUnlocked) {
             gateInProgress = false
             gateReturnHost = null
         }
+        returningHost?.onInnerLockGateCancelled()
     }
 
     /** The existing Activity stays underneath the system credential gate and is restored after success. */
