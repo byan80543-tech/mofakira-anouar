@@ -1088,6 +1088,9 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun readBounded(uri: Uri): ByteArray {
+        require(NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
+            "لا نقبل إلا معرّفات مستندات content:// الممنوحة من منتقي الملفات."
+        }
         val output = ByteArrayOutputStream()
         contentResolver.openInputStream(uri)?.use { input ->
             val buffer = ByteArray(8192)
