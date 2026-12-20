@@ -18,6 +18,9 @@ const [ledger, writingStore, notebook, main, manifest, instrumentation] = await 
 assert.match(ledger, /class NativeShadowLedgerStore/);
 assert.match(ledger, /KeyProperties\.KEY_ALGORITHM_HMAC_SHA256/);
 assert.match(ledger, /KeyProperties\.PURPOSE_SIGN or KeyProperties\.PURPOSE_VERIFY/);
+assert.match(ledger, /setIsStrongBoxBacked\(true\)/);
+assert.match(ledger, /StrongBoxUnavailableException/);
+assert.match(ledger, /setIsStrongBoxBacked\(false\)/);
 assert.match(ledger, /KeyStore\.getInstance\(ANDROID_KEYSTORE\)/);
 assert.match(ledger, /MessageDigest\.isEqual/);
 assert.match(ledger, /canonicalEvent\(/);
