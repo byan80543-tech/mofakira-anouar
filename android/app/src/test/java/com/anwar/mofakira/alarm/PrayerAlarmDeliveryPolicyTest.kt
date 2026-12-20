@@ -13,7 +13,7 @@ class PrayerAlarmDeliveryPolicyTest {
         date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
 
     @Test
-    fun delayedInexactAlarmStillPlaysOnItsLocalPrayerDay() {
+    fun delayedAlarmStillPlaysOnItsLocalPrayerDay() {
         val day = LocalDate.of(2026, 12, 20)
         val timestamp = instant(day, 12, 10)
         val now = instant(day, 12, 52)
