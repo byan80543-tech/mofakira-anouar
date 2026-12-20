@@ -24,7 +24,7 @@ import java.util.UUID
  * The original PDF stays in its document provider; only its reference and
  * display metadata are kept in the encrypted Android Keystore-backed store.
  */
-class NativeLibraryActivity : Activity() {
+class NativeLibraryActivity : Activity(), NativeInnerLockHost {
     private data class Book(val id: String, val uri: String, val title: String, val addedAt: Long)
 
     private val navy = AnwarAndroidPalette.PrimaryDark
@@ -39,6 +39,9 @@ class NativeLibraryActivity : Activity() {
     private var books = mutableListOf<Book>()
     private var storageAvailable = true
     private var storageError = ""
+    private var contentRevealed = false
+    private var externalPickerPending = false
+    private var pendingPickerResult: Intent? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,8 +52,81 @@ class NativeLibraryActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
+        list.removeAllViews()
+        status.text = "المكتبة مقفلة. تحقق للمتابعة."
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (NativeInnerLockSession.isUnlocked()) {
+            NativeInnerLockSession.attachHost(this)
+            revealLibraryContent()
+        } else {
+            requireInnerPattern()
+        }
+    }
+
+    override fun onStop() {
+        concealLibraryContent()
+        if (externalPickerPending) NativeInnerLockSession.lockWritingSpace()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
+        pendingPickerResult = null
+        super.onDestroy()
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
+            NativeInnerLockSession.isUnlocked()
+        ) NativeInnerLockSession.recordUserActivity(this)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onInnerLockTimeout() {
+        concealLibraryContent()
+        requireInnerPattern()
+    }
+
+    override fun onInnerLockBackground() {
+        concealLibraryContent()
+    }
+
+    override fun onInnerLockAuthenticated() {
+        revealLibraryContent()
+    }
+
+    override fun onInnerLockGateCancelled() {
+        concealLibraryContent()
+        finish()
+    }
+
+    private fun requireInnerPattern() {
+        if (!isFinishing && !NativeInnerLockSession.isUnlocked() &&
+            !NativeInnerLockSession.isGateInProgress()
+        ) NativeInnerLockSession.openGate(this, returnToExisting = true)
+    }
+
+    private fun revealLibraryContent() {
+        if (isFinishing || !NativeInnerLockSession.isUnlocked()) return
+        contentRevealed = true
         loadBooks()
         renderBooks()
+        val pending = pendingPickerResult
+        if (pending != null) {
+            pendingPickerResult = null
+            processPickerResult(pending)
+        }
+    }
+
+    private fun concealLibraryContent() {
+        contentRevealed = false
+        books.clear()
+        if (::list.isInitialized) list.removeAllViews()
+        if (::count.isInitialized) count.text = "—"
+        if (::status.isInitialized) status.text = "المكتبة مقفلة. تحقق للمتابعة."
     }
 
     private fun buildScreen(): View {
@@ -152,20 +228,49 @@ class NativeLibraryActivity : Activity() {
             status.text = storageError
             return
         }
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            requireInnerPattern()
+            return
+        }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = PDF_MIME
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
+        externalPickerPending = true
         runCatching { startActivityForResult(intent, REQUEST_OPEN_PDF) }
-            .onFailure { status.text = it.message ?: "تعذّر فتح ملفات الجهاز." }
+            .onFailure {
+                externalPickerPending = false
+                status.text = it.message ?: "تعذّر فتح ملفات الجهاز."
+            }
     }
 
     @Deprecated("Uses Android document picker for broad device compatibility.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_OPEN_PDF || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        if (requestCode != REQUEST_OPEN_PDF) return
+        externalPickerPending = false
+        if (resultCode != RESULT_OK || data?.data == null) {
+            if (NativeInnerLockSession.isUnlocked()) revealLibraryContent()
+            else requireInnerPattern()
+            return
+        }
+        pendingPickerResult = data
+        if (NativeInnerLockSession.isUnlocked()) {
+            pendingPickerResult = null
+            processPickerResult(data)
+        } else {
+            requireInnerPattern()
+        }
+    }
+
+    private fun processPickerResult(data: Intent) {
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            pendingPickerResult = data
+            requireInnerPattern()
+            return
+        }
+        val uri = data.data ?: return
         val alreadyInLibrary = books.any { it.uri == uri.toString() }
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         if (flags == 0 || data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) {
@@ -183,8 +288,6 @@ class NativeLibraryActivity : Activity() {
             val title = queryDisplayName(uri) ?: uri.lastPathSegment ?: "كتاب PDF"
             addBook(uri, title)
         } catch (error: Exception) {
-            // A failed duplicate refresh must never revoke the grant used by
-            // the already-indexed book. Release only a newly acquired grant.
             if (!alreadyInLibrary) {
                 runCatching { contentResolver.releasePersistableUriPermission(uri, flags) }
             }
@@ -292,6 +395,10 @@ class NativeLibraryActivity : Activity() {
     }
 
     private fun openBook(book: Book) {
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            requireInnerPattern()
+            return
+        }
         val uri = runCatching { Uri.parse(book.uri) }.getOrNull()
         if (uri == null || !NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
             status.text = "مرجع الملف غير صالح. أزل السجل وأعد إضافة الكتاب."
