@@ -13,7 +13,7 @@ import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
-import java.security.KeyGenerator;
+import javax.crypto.KeyGenerator;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.Arrays;
