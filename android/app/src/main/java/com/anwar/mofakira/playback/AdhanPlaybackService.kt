@@ -18,6 +18,8 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.anwar.mofakira.MainActivity
+import com.anwar.mofakira.NativeShadowLedger
+import com.anwar.mofakira.NativeShadowSignal
 import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.R
 
@@ -25,6 +27,7 @@ class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
     private var focusRequest: Any? = null
     private var audioManager: AudioManager? = null
+    private var pendingEventId: String? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -37,57 +40,91 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
 
-        val config = PrayerSettings.read(this)
-        val voice = VoiceCatalog.get(config.voiceKey)
-        val testMode = intent.getBooleanExtra(EXTRA_TEST_MODE, false)
-        if ((!config.enabled && !testMode) || voice == null) {
-            Log.w(TAG, "Playback rejected: disabled schedule or unsupported voice")
+        val config = try {
+            PrayerSettings.read(this)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+            Log.e(TAG, "Encrypted prayer settings could not be read", error)
             stopSelf(startId)
             return START_NOT_STICKY
         }
-
-        val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
-        Log.i(TAG, "Preparing adhan audio for $prayerName; testMode=$testMode; voice=${config.voiceKey}")
-        startAsForeground(prayerName)
-        stopPlayerOnly()
-        requestAudioFocus()
-
-        val media = MediaPlayer()
-        media.setVolume(config.volume, config.volume)
-        player = media
-        media.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-        media.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
-        media.setOnPreparedListener { prepared ->
-            if (player === prepared) {
-                prepared.start()
-                Log.i(TAG, "Adhan playback started successfully")
+        val voice = VoiceCatalog.get(config.voiceKey)
+        val testMode = intent.getBooleanExtra(EXTRA_TEST_MODE, false)
+        val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
+        val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY)
+        if ((!config.enabled && !testMode) || voice == null) {
+            NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+            Log.w(TAG, "Playback rejected because settings are disabled or the bundled voice is unavailable")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (!testMode) {
+            if (eventId.isNullOrBlank() || prayerKey !in VALID_PRAYERS) {
+                NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            if (runCatching { PrayerSettings.lastFired(this) }.getOrNull() == eventId ||
+                pendingEventId == eventId
+            ) {
+                Log.i(TAG, "Duplicate adhan service request ignored")
+                stopSelf(startId)
+                return START_NOT_STICKY
             }
         }
-        media.setOnCompletionListener {
-            stopPlayback()
-            stopSelf()
-        }
-        media.setOnErrorListener { _, what, extra ->
-            Log.e(TAG, "Adhan media playback failed: what=$what extra=$extra")
-            stopPlayback()
-            stopSelf()
-            true
-        }
 
+        val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME)?.take(48) ?: "الصلاة"
+        Log.i(TAG, "Preparing local adhan audio; testMode=$testMode")
         try {
+            startAsForeground(prayerName)
+            stopPlayerOnly()
+            requestAudioFocus()
+
+            val media = MediaPlayer()
+            media.setVolume(config.volume, config.volume)
+            player = media
+            pendingEventId = eventId
+            media.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+            media.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            media.setOnPreparedListener { prepared ->
+                if (player === prepared) {
+                    prepared.start()
+                    if (!testMode && !eventId.isNullOrBlank()) {
+                        runCatching { PrayerSettings.setLastFired(this, eventId) }
+                            .onFailure {
+                                NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+                                Log.e(TAG, "Unable to commit local adhan event completion marker", it)
+                            }
+                    }
+                    Log.i(TAG, "Adhan playback started successfully")
+                }
+            }
+            media.setOnCompletionListener {
+                stopPlayback()
+                stopSelf()
+            }
+            media.setOnErrorListener { _, what, extra ->
+                NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+                Log.e(TAG, "Adhan media playback failed: what=$what extra=$extra")
+                stopPlayback()
+                stopSelf()
+                true
+            }
+
             val bundledFile = VoiceCache.cachedFile(this, config.voiceKey)
                 ?: throw IllegalStateException("Verified bundled adhan audio is unavailable")
             media.setDataSource(bundledFile.absolutePath)
             media.prepareAsync()
         } catch (error: Exception) {
-            Log.e(TAG, "Unable to prepare adhan audio source", error)
+            NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+            Log.e(TAG, "Unable to prepare or start the local adhan audio service", error)
             stopPlayback()
-            stopSelf()
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
@@ -164,6 +201,7 @@ class AdhanPlaybackService : Service() {
 
     private fun stopPlayback() {
         stopPlayerOnly()
+        pendingEventId = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             (focusRequest as? android.media.AudioFocusRequest)?.let {
                 audioManager?.abandonAudioFocusRequest(it)
@@ -198,5 +236,6 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_EVENT_ID = "event_id"
         private const val CHANNEL_ID = "adhan_playback"
         private const val NOTIFICATION_ID = 7120
+        private val VALID_PRAYERS = setOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     }
 }
