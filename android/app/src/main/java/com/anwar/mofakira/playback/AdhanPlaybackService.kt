@@ -59,7 +59,7 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         if (!testMode) {
-            if (eventId.isNullOrBlank() || prayerKey !in VALID_PRAYERS) {
+            if (eventId.isNullOrBlank() || prayerKey.isNullOrBlank() || prayerKey !in VALID_PRAYERS) {
                 NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
                 stopSelf(startId)
                 return START_NOT_STICKY
