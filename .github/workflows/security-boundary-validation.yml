@@ -36,3 +36,6 @@ jobs:
       - name: Run the offline Anwar self-challenge room
         run: node scripts/test-anwar-self-challenge-room.mjs
 
+      - name: Validate the isolated Android shadow integrity ledger
+        run: node scripts/test-anwar-shadow-ledger.mjs
+

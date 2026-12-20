@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const ledger = read('android/anwarx/src/main/java/com/anwar/anwarx/AnwarShadowLedger.java');
+const instrumentation = read('android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt');
+const shieldDoc = read('ANWAR-SOVEREIGN-SHIELD.md');
+const ledgerDoc = read('ANWAR-SHADOW-LEDGER.md');
+const storageModule = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
+
+function requireText(source, value, reason) {
+  assert.ok(source.includes(value), reason || ('Missing shadow-ledger contract: ' + value));
+}
+
+// The API accepts enumerated codes only; no caller-controlled text or identifiers
+// are persisted as an event field.
+requireText(ledger, 'public Verification record(Event event, Component component, Outcome outcome)',
+  'The record API must accept only enumerated event/component/outcome values.');
+requireText(ledger, 'public enum Event');
+requireText(ledger, 'public enum Component');
+requireText(ledger, 'public enum Outcome');
+requireText(ledger, 'getFilesDir()');
+requireText(ledger, 'KeyProperties.KEY_ALGORITHM_HMAC_SHA256');
+requireText(ledger, 'KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY');
+requireText(ledger, '.setKeySize(256)');
+requireText(ledger, '.setDigests(KeyProperties.DIGEST_SHA256)');
+requireText(ledger, 'MessageDigest.isEqual(recordedMac, calculatedMac)',
+  'MAC validation must use a constant-time digest comparison.');
+requireText(ledger, 'MessageDigest.isEqual(recordedPreviousMac, previousMac)',
+  'The hash chain must bind each record to the previous authenticated record.');
+requireText(ledger, 'ANWAR_SHADOW_LEDGER_HMAC_SHA256_V1',
+  'The HMAC must be separated by a fixed domain label.');
+requireText(ledger, 'MAX_ENTRIES = 4096');
+requireText(ledger, 'MAX_JOURNAL_BYTES');
+requireText(ledger, 'channel.force(true)');
+requireText(ledger, 'Status.KEY_MISSING');
+requireText(ledger, 'Status.JOURNAL_MISSING');
+requireText(ledger, 'Status.CORRUPT');
+requireText(ledger, 'existing records were preserved');
+requireText(ledger, 'journal was preserved');
+requireText(ledger, 'capacity; no records were overwritten');
+
+assert.doesNotMatch(ledger, /\b(?:fetch\s*\(|new\s+URL\s*\(|HttpURLConnection|OkHttpClient|sendBeacon\s*\()/,
+  'The shadow ledger must not use network APIs.');
+assert.doesNotMatch(ledger, /android\.util\.Log|System\.out|System\.err/,
+  'The ledger must not emit event metadata into application logs.');
+assert.doesNotMatch(ledger, /String\s+(?:note|title|fileName|password|ipAddress|rawText)\b/i,
+  'The event model must not add note text or identifying fields.');
+for (const source of [
+  'android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt',
+  'android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java'
+]) {
+  assert.doesNotMatch(read(source), /AnwarShadowLedger/,
+    'The first ledger prototype must remain isolated until separately reviewed and approved: ' + source);
+}
+
+// Runtime tests prove integrity failure never resets the original evidence.
+for (const token of [
+  'shadowLedgerUsesNonExportableHmacAndRejectsTamperedRecords',
+  'shadowLedgerDetectsTruncatedTailAndMissingJournalWithoutReinitializing',
+  'assertNull("The HMAC key must not be exportable.", hmacKey.encoded)',
+  'AnwarShadowLedger.Status.CORRUPT',
+  'AnwarShadowLedger.Status.JOURNAL_MISSING',
+  'corrupt journal must not be overwritten',
+  'missing journal with its Keystore key must not be recreated'
+]) requireText(instrumentation, token, 'Missing Android instrumentation proof: ' + token);
+
+requireText(shieldDoc, 'نموذج Android محلي معزول');
+requireText(ledgerDoc, 'لا تكشف استعادة نسخة قديمة كاملة وصحيحة');
+requireText(ledgerDoc, 'WebCrypto **غير منفذة بعد**');
+requireText(shieldDoc, 'نموذج Android محلي معزول');
+requireText(storageModule, 'AndroidKeyStore');
+
+console.log(JSON.stringify({
+  kind: 'anwar-shadow-ledger-contract',
+  status: 'PASS',
+  keyStore: 'AndroidKeyStore HMAC-SHA-256',
+  privacy: 'enum-only metadata; no note text, title, filename, password or IP',
+  network: false,
+  wiredIntoUserFlows: false,
+  maximumEntries: 4096,
+  rollbackDetection: false,
+  limitation: 'The local MAC chain detects changed/reordered/truncated records, but does not detect replay of a complete older valid journal without an independent trusted monotonic anchor.'
+}));
