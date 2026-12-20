@@ -9,9 +9,9 @@ import android.graphics.Color
  */
 internal object AnwarAndroidPalette {
     val Primary = Color.rgb(40, 90, 80)                  // #285A50
-    val PrimaryDark = Color.rgb(35, 67, 79)          // #23434F
+    val PrimaryDark = Color.rgb(29, 68, 60)              // #1D443C
     val Secondary = Color.rgb(63, 118, 104)             // #3F7668
-    val Tertiary = Color.rgb(109, 134, 153)          // #6D8699
+    val Tertiary = Color.rgb(184, 137, 53)              // #B88935
     val Background = Color.rgb(244, 247, 244)           // #F4F7F4
     val Surface = Color.WHITE
     val SurfaceVariant = Color.rgb(225, 238, 232)      // #E1EEE8
@@ -28,7 +28,7 @@ internal object AnwarAndroidPalette {
     val DarkSurfaceVariant = Color.rgb(39, 59, 50)     // #273B32
     val DarkOnSurface = Color.rgb(242, 245, 241)       // #F2F5F1
     val DarkMuted = Color.rgb(175, 192, 181)          // #AFC0B5
-    val DarkOutline = Color.rgb(67, 87, 96)           // #435760
+    val DarkOutline = Color.rgb(70, 91, 79)             // #465B4F
     val DarkPrimary = Color.rgb(168, 201, 185)         // #A8C9B9
 }
 
