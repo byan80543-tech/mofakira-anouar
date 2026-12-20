@@ -130,8 +130,9 @@ assert.match(writing, /NativeWritingLibraryStore\.loadWork\(this, workId\)/);
 assert.match(writing, /NativeWritingLibraryStore\.saveWork\(this, workId/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);
 const writingLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt");
-assert.match(writingLibrary, /AnwarEncryptedStore\.read\(context, NativeWritingStore\.NAMESPACE\)/);
-assert.match(writingLibrary, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
+assert.match(writingLibrary, /NativeWritingEncryptedStore\.read\(/);
+assert.match(writingLibrary, /NativeWritingEncryptedStore\.write\(/);
+assert.match(writingLibrary, /NativeSecurityLedger\.assertHealthy\(context\)/);
 assert.match(writingLibrary, /check\(parseLibrarySnapshot\(readBack\) == entries\)/);
 
 console.log("PASS: the writing shield uses Android device credentials; encrypted writing cards and the outer device gate remain protected.");
