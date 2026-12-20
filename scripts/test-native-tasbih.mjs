@@ -117,6 +117,8 @@ assert.match(activity, /counterFrame\.addView\(clockFace/);
 assert.match(activity, /counterColumn\.addView\(counterCenter/,
   'the independent count pill remains below the analog dial');
 assert.match(activity, /private fun showDhikrSheet\(\)/);
+assert.match(activity, /listPanel\.parent as\? ViewGroup\)\?\.removeView\(listPanel\)/,
+  'the Android sheet detaches its root before reopening in a fresh dialog');
 assert.match(activity, /Dialog\(this\)/);
 assert.match(activity, /setWindowAnimations\(R\.style\.AnwarDhikrSheetAnimation\)/);
 assert.match(activity, /listPanel\.addView\(listScroll/);
