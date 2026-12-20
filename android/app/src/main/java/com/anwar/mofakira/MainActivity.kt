@@ -93,7 +93,6 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onInnerLockAuthenticated() {
         writingSpaceLocked = false
-        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         refreshWritingCards()
     }
 
