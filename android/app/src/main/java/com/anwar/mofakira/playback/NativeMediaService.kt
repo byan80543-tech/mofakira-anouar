@@ -8,16 +8,16 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.anwar.mofakira.NativeNetworkPolicy
 import com.anwar.mofakira.NativeSecurityLedger
 import com.anwar.anwarx.AnwarShadowLedger
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import org.json.JSONArray
@@ -77,15 +77,37 @@ class NativeMediaService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val approvedSources = DefaultDataSource.Factory(
-            this,
-            DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(false)
-        )
-        val guardedSources = DataSource.Factory {
-            AllowlistedAudioDataSource(approvedSources.createDataSource()) {
-                recordRejectedAudioSource()
+        val egressCheckedClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                var request = chain.request()
+                for (hop in 0..MAX_MEDIA_REDIRECTS) {
+                    if (!NativeNetworkPolicy.isAllowedAudioMedia(request.url.toString())) {
+                        recordRejectedAudioSource()
+                        throw IOException("Blocked unapproved native audio destination.")
+                    }
+                    val response = chain.proceed(request)
+                    if (!response.isRedirect) return@addInterceptor response
+                    val location = response.header("Location")
+                    val target = location?.let { request.url.resolve(it) }
+                    response.close()
+                    if (target == null || hop >= MAX_MEDIA_REDIRECTS ||
+                        !NativeNetworkPolicy.isAllowedAudioMedia(target.toString())
+                    ) {
+                        recordRejectedAudioSource()
+                        throw IOException("Blocked unapproved native audio redirect.")
+                    }
+                    request = request.newBuilder().url(target).build()
+                }
+                throw IOException("Native audio redirect limit exceeded.")
             }
-        }
+            .build()
+        val mediaHttpSources = OkHttpDataSource.Factory(egressCheckedClient)
+            .setUserAgent("Mofakirat-AnwarAndroid/0.10.6")
+        val guardedSources = DefaultDataSource.Factory(this, mediaHttpSources)
         val exoPlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(guardedSources))
             .build()
@@ -210,49 +232,6 @@ class NativeMediaService : MediaSessionService() {
         )
     }
 
-    /**
-     * Validates both the requested source and the resolved URI after the
-     * platform HTTP data source finishes opening. The source never receives
-     * bytes from a redirect target outside the approved audio host set.
-     */
-    private inner class AllowlistedAudioDataSource(
-        private val delegate: DataSource,
-        private val onRejected: () -> Unit
-    ) : DataSource by delegate {
-        override fun open(dataSpec: DataSpec): Long {
-            val initialUri = dataSpec.uri
-            val initialScheme = initialUri.scheme.orEmpty().lowercase()
-            val initialAllowed = when (initialScheme) {
-                "https" -> NativeNetworkPolicy.isAllowedAudioMedia(initialUri.toString())
-                "content", "file", "asset", "android.resource" -> true
-                else -> false
-            }
-            if (!initialAllowed) {
-                onRejected()
-                throw IOException("Blocked unapproved native audio source.")
-            }
-
-            val length = delegate.open(dataSpec)
-            val resolved = delegate.uri
-            if (resolved != null && resolved.scheme.equals("https", ignoreCase = true) &&
-                !NativeNetworkPolicy.isAllowedAudioMedia(resolved.toString())
-            ) {
-                runCatching { delegate.close() }
-                onRejected()
-                throw IOException("Blocked an unapproved audio redirect target.")
-            }
-            if (resolved != null &&
-                resolved.scheme.orEmpty().lowercase() !in
-                    setOf("https", "content", "file", "asset", "android.resource")
-            ) {
-                runCatching { delegate.close() }
-                onRejected()
-                throw IOException("Blocked an unsupported native audio scheme.")
-            }
-            return length
-        }
-    }
-
     companion object {
         private const val PREFS = "anwar_native_media"
         private const val KEY_QUEUE = "queue_v1"
@@ -260,5 +239,6 @@ class NativeMediaService : MediaSessionService() {
         private const val KEY_POSITION = "position_ms"
         private const val PERSIST_INTERVAL_MS = 15_000L
         private const val MAX_RESTORED_ITEMS = 600
+        private const val MAX_MEDIA_REDIRECTS = 4
     }
 }
