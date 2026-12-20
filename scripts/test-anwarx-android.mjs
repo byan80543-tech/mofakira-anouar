@@ -89,10 +89,21 @@ assert.match(libraryStore, /public synchronized String getExportFileName/);
 assert.match(libraryStore, /public synchronized JSONObject importDocument/);
 assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/);
 
-assert.match(palette, /#305B6C/);
-assert.match(palette, /#23434F/);
-assert.match(palette, /#F4F7F8/);
-assert.match(palette, /#E7EEF1/);
+assert.match(palette, /#285A50/);
+assert.match(palette, /#1D443C/);
+assert.match(palette, /#3F7668/);
+assert.match(palette, /#B88935/);
+assert.match(palette, /#F4F7F4/);
+assert.match(palette, /#E1EEE8/);
+assert.match(palette, /#202521/);
+assert.match(palette, /#5C6E65/);
+assert.match(palette, /#111916/);
+assert.match(palette, /#1B2520/);
+assert.match(palette, /#273B32/);
+assert.match(palette, /#F2F5F1/);
+assert.match(palette, /#AFC0B5/);
+assert.match(palette, /#465B4F/);
+assert.match(palette, /#A8C9B9/);
 assert.doesNotMatch(palette, /#09264D|#0D3B32|#C9A96A|#F7F3EA/,
   "native Android palette must remain distinct from the website palette");
 
