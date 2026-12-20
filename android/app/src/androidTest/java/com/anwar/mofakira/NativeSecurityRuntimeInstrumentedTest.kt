@@ -726,7 +726,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             )
             createdSession = NativePrivateVaultStore.create(context, password.toCharArray())
             val newlyCreatedVault = JSONObject(
-                requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+                requireNotNull(NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit })
             ).getJSONObject("privateVault")
             assertEquals(600_000, newlyCreatedVault.getInt("iterations"))
             NativePrivateVaultStore.moveWorkToVault(context, workId, createdSession!!)
@@ -751,7 +751,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(NativeWritingStore.parseSnapshot(originalSnapshot), restoredDraft)
 
             val outerPlaintext = requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             )
             assertFalse(outerPlaintext.contains(title))
             assertFalse(outerPlaintext.contains(body))
@@ -783,7 +783,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
             val root = JSONObject(requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             ))
             val currentEnvelope = JSONObject(root.getJSONObject("privateVault").toString())
             assertEquals(600_000, currentEnvelope.getInt("iterations"))
@@ -810,7 +810,7 @@ class NativeSecurityRuntimeInstrumentedTest {
                 .put("ciphertext", Base64.encodeToString(oldCiphertext, Base64.NO_WRAP))
             val legacyRevision = legacyEnvelope.getLong("revision")
             root.put("privateVault", legacyEnvelope)
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, root.toString())
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, root.toString()) { JSONObject(it); Unit }
 
             session!!.close()
             session = null
@@ -818,7 +818,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = upgraded
 
             val persisted = JSONObject(requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             )).getJSONObject("privateVault")
             assertEquals(600_000, persisted.getInt("iterations"))
             assertEquals(legacyRevision + 1L, persisted.getLong("revision"))
@@ -899,18 +899,18 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = NativePrivateVaultStore.create(context, password.toCharArray())
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
-            val stored = JSONObject(requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE)))
+            val stored = JSONObject(requireNotNull(NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }))
             val vault = stored.getJSONObject("privateVault")
             val ciphertext = Base64.decode(vault.getString("ciphertext"), Base64.NO_WRAP)
             ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
             vault.put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
             val tamperedSnapshot = stored.toString()
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot)
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot) { JSONObject(it); Unit }
 
             assertThrows(IllegalArgumentException::class.java) {
                 NativePrivateVaultStore.unlock(context, password.toCharArray())
             }
-            assertEquals(tamperedSnapshot, AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            assertEquals(tamperedSnapshot, NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit })
             assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
         } finally {
             session?.close()
