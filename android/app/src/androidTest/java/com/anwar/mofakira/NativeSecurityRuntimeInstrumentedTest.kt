@@ -68,9 +68,9 @@ class NativeSecurityRuntimeInstrumentedTest {
         var authenticated = false
         var credentialUiFound = false
         var systemUiFound = false
-        var pinKeyEventsSent = false
         var pinEntryFound = false
         var keypadFound = false
+        var pinKeyEventsSent = false
         repeat(2) {
             if (NativeInnerLockSession.isUnlocked()) {
                 authenticated = true
@@ -80,12 +80,10 @@ class NativeSecurityRuntimeInstrumentedTest {
             try {
                 device.waitForIdle()
 
-                // Some Android 15 emulator images show the device credential
-                // sheet directly (without a "Use PIN" button or legacy
-                // keyguard resource IDs). Try the explicit button when present.
+                // Click the credential selector when this Android image exposes it.
                 val useCredential = device.wait(
                     Until.findObject(By.res(".*:id/button_use_credential")),
-                    8_000
+                    1_500
                 )
                 if (useCredential != null) {
                     credentialUiFound = true
@@ -93,37 +91,40 @@ class NativeSecurityRuntimeInstrumentedTest {
                     device.waitForIdle()
                 }
 
-                // The PIN confirmation UI is hosted by SystemUI. Once that
-                // package is present, send real key events to Keyguard rather
-                // than depending on OEM-specific keypad view IDs.
+                // Android 15 may expose the active Keyguard prompt through a
+                // system surface that UiAutomator cannot enumerate. Record
+                // discoverability for diagnostics, but never gate key delivery
+                // on this accessibility query.
                 val systemUi = device.wait(
                     Until.findObject(By.pkg("com.android.systemui")),
-                    8_000
+                    1_000
                 )
                 systemUiFound = systemUiFound || systemUi != null
                 val pinEntry = device.wait(
                     Until.findObject(By.res(".*:id/(pinEntry|lockPassword|passwordEntry)")),
-                    1_500
+                    500
                 )
                 val keypadTwo = device.wait(
                     Until.findObject(By.res(".*:id/key2")),
-                    1_000
+                    500
                 )
                 pinEntryFound = pinEntryFound || pinEntry != null
                 keypadFound = keypadFound || keypadTwo != null
                 credentialUiFound = credentialUiFound ||
                     pinEntry != null || keypadTwo != null || systemUi != null
 
-                if (systemUi != null || pinEntry != null || keypadTwo != null) {
-                    TEST_DEVICE_PIN.forEach { digit ->
-                        device.pressKeyCode(
-                            android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
-                        )
-                    }
-                    device.pressEnter()
-                    pinKeyEventsSent = true
-                    device.waitForIdle()
+                // Send the configured PIN to the currently focused Android
+                // credential surface even when its view tree is hidden.
+                // These are ordinary key events: Android still validates 2468.
+                SystemClock.sleep(350)
+                TEST_DEVICE_PIN.forEach { digit ->
+                    device.pressKeyCode(
+                        android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
+                    )
                 }
+                device.pressEnter()
+                pinKeyEventsSent = true
+                device.waitForIdle()
 
                 val deadline = SystemClock.elapsedRealtime() + 12_000L
                 var submittedPattern = false
@@ -159,9 +160,9 @@ class NativeSecurityRuntimeInstrumentedTest {
             append(", authenticated=").append(authenticated)
             append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
             runCatching {
-                val dump = File("/sdcard/anwar-inner-lock-window.xml")
+                val dump = File(context.cacheDir, "anwar-inner-lock-window.xml")
                 device.dumpWindowHierarchy(dump)
-                append(", window=").append(device.executeShellCommand("cat /sdcard/anwar-inner-lock-window.xml").take(6000))
+                append(", window=").append(dump.readText().take(6000))
             }.onFailure { append(", hierarchyError=").append(it.javaClass.simpleName) }
         }
         assertTrue(
