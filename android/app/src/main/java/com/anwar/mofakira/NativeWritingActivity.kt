@@ -392,6 +392,11 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 42) {
+            lockWritingNow()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            leftMargin = dp(6)
+        })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
@@ -880,9 +885,39 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         saveDraft(exitAfterSave = true)
     }
 
+    /** One-tap shield: persist first, then clear decrypted controls and lock the space. */
+    private fun lockWritingNow() {
+        if (loading || isFinishing || isDestroyed) return
+        if (!storageAvailable) {
+            Toast.makeText(this, "تعذّر التحقق من الحفظ؛ أبقينا النص الحالي دون حذفه.", Toast.LENGTH_LONG).show()
+            return
+        }
+        lockOnExit = true
+        showPrivacyCurtain()
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        sensitiveLock?.stop()
+        if (saving) {
+            saveAfterCurrent = true
+            return
+        }
+        if (!hasPersistableContent()) {
+            dirty = false
+            finishWritingSpace()
+            return
+        }
+        if (!dirty) {
+            finishWritingSpace()
+            return
+        }
+        saveDraft(exitAfterSave = true)
+    }
+
     private fun finishWritingSpace() {
         if (isFinishing || isDestroyed) return
         lockOnExit = false
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        scrubEditorForInnerLock()
+        sensitiveLock?.stop()
         NativeInnerLockSession.lockWritingSpace()
         finish()
     }
