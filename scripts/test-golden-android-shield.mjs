@@ -12,6 +12,8 @@ const shadow = read("android/anwarx/src/main/java/com/anwar/anwarx/AnwarShadowLe
 const anouarx = read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
 const library = read("android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const pdfLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt");
+const pdfReader = read("android/app/src/main/java/com/anwar/mofakira/NativePdfLibraryActivity.kt");
 const fingerprint = read("android/app/src/main/java/com/anwar/mofakira/NativeBuildFingerprint.kt");
 const gradle = read("android/app/build.gradle.kts");
 
@@ -49,6 +51,11 @@ assert.match(library, /validateId/);
 assert.match(library, /writeDocumentAtomically/);
 assert.match(notebook, /NativeSecurityLedger\.assertHealthy\(this\)/);
 assert.match(notebook, /readLimited\(input, MAX_PORTABLE_FILE_BYTES\)/);
+assert.match(pdfLibrary, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri/);
+assert.match(pdfLibrary, /PDF_REFERENCE_SAVED/);
+assert.match(pdfReader, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri/);
+assert.match(pdfReader, /MAX_PDF_FILE_BYTES/);
+assert.match(pdfReader, /MAX_PDF_PAGES/);
 
 assert.match(fingerprint, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(gradle, /ANWAR_SOURCE_REVISION/);
