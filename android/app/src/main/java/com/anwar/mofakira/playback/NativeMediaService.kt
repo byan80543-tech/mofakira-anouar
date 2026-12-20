@@ -161,7 +161,24 @@ class NativeMediaService : MediaSessionService() {
             android.util.Log.e(TAG, "Encrypted media session state could not be read", error)
             return
         } ?: return
-        val snapshot = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        var snapshot = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        // Convert the former plain-preference keys only after the legacy values
+        // have been encrypted by readPreferencesJson().
+        if (snapshot.optJSONArray("queue") == null && !snapshot.optString("queue_v1").isNullOrBlank()) {
+            val migrated = runCatching { JSONArray(snapshot.getString("queue_v1")) }.getOrNull() ?: return
+            snapshot = JSONObject()
+                .put("queue", migrated)
+                .put("index", snapshot.optInt("current_index", 0))
+                .put("position", snapshot.optLong("position_ms", 0L))
+            runCatching {
+                AnwarEncryptedStore.read(this, STORAGE_NAMESPACE)
+                AnwarEncryptedStore.write(this, STORAGE_NAMESPACE, snapshot.toString())
+            }.onFailure {
+                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                android.util.Log.e(TAG, "Unable to normalize the encrypted legacy media state", it)
+                return
+            }
+        }
         val savedItems = snapshot.optJSONArray("queue") ?: return
         if (savedItems.length() !in 1..MAX_RESTORED_ITEMS) return
 
