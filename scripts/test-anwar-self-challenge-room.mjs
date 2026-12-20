@@ -131,8 +131,11 @@ assert.ok(validateWrapper.includes('validateEnvelope(wrapper.getJSONObject("enve
 const boundedRead = nativeReader.slice(readStart, readStart + 800);
 assert.ok(boundedRead.includes('MAX_DOCUMENT_BYTES =') === false,
   'The read method must refer to a fixed class-level limit rather than redefining it per call.');
-assert.ok(nativeReader.includes('total <= MAX_DOCUMENT_BYTES'),
-  'Android URI reads must enforce the size cap while streaming bytes.');
+assert.ok(
+  nativeReader.includes('if (total > MAX_DOCUMENT_BYTES)') &&
+    nativeReader.indexOf('if (total > MAX_DOCUMENT_BYTES)') < nativeReader.indexOf('output.write(buffer, 0, count)'),
+  'Android URI reads must reject over-limit bytes before writing them to the import buffer.'
+);
 assert.ok(libraryStore.includes('bytes.length > MAX_DOCUMENT_BYTES'),
   'AnouarX storage must reject over-size imports before parsing JSON.');
 assert.ok(libraryStore.includes('return new File(libraryDirectory, safe + ".document")'),
