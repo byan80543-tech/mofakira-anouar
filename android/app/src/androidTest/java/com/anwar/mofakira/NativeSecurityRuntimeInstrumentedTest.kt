@@ -258,6 +258,23 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
+    fun anouarxStoreRejectsTraversalIdentifiersAndOversizedDocuments() {
+        val store = com.anwar.anwarx.AnouarXLibraryStore(context)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.readDocument("../outside", false)
+        }
+
+        val oversized = ByteArray(12 * 1024 * 1024 + 1)
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                store.importDocument(oversized, "oversized.anouarx")
+            }
+        } finally {
+            oversized.fill(0)
+        }
+    }
+
+    @Test
     fun shadowLedgerUsesNonExportableHmacAndRejectsTamperedRecords() {
         val namespace = "test-" + UUID.randomUUID().toString().replace("-", "").take(20)
         val directory = File(context.filesDir, "anwar-shadow-ledger-" + namespace)
