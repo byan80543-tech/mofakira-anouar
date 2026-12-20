@@ -7,9 +7,12 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.anwar.mofakira.MainActivity
+import com.anwar.mofakira.NativeShadowLedger
+import com.anwar.mofakira.NativeShadowSignal
 import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
+import java.time.LocalDate
 
 object PrayerAlarmScheduler {
     const val ACTION_PRAYER_ALARM = "com.anwar.mofakira.action.PRAYER_ALARM"
@@ -23,14 +26,26 @@ object PrayerAlarmScheduler {
     private const val TAG = "AnwarAdhan"
 
     fun scheduleNext(context: Context): Boolean {
-        val config = PrayerSettings.read(context)
+        val config = try {
+            PrayerSettings.read(context)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+            Log.e(TAG, "Encrypted prayer settings are unavailable; the existing alarm was not modified", error)
+            return false
+        }
         if (!config.enabled || !VoiceCatalog.supports(config.voiceKey)) {
             cancel(context)
             Log.i(TAG, "Scheduling skipped: adhan disabled or unsupported voice")
             return false
         }
 
-        val raw = PrayerSettings.eventJson(context)
+        val raw = try {
+            PrayerSettings.eventJson(context)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+            Log.e(TAG, "Encrypted prayer calendar is unavailable; the existing alarm was not modified", error)
+            return false
+        }
         if (raw.isNullOrBlank()) {
             cancel(context)
             Log.w(TAG, "Scheduling failed: no saved prayer events")
@@ -39,6 +54,7 @@ object PrayerAlarmScheduler {
         val events = runCatching { JSONArray(raw) }.getOrNull()
         if (events == null) {
             cancel(context)
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
             Log.e(TAG, "Scheduling failed: saved prayer events are invalid JSON")
             return false
         }
@@ -49,7 +65,10 @@ object PrayerAlarmScheduler {
         for (i in 0 until events.length()) {
             val item = events.optJSONObject(i) ?: continue
             val time = item.optLong("timestamp", -1L)
-            if (time > now + MIN_LEAD_MS && time < selectedTime) {
+            val key = item.optString("prayerKey")
+            val date = item.optString("date")
+            val validDate = runCatching { LocalDate.parse(date) }.isSuccess
+            if (key in VALID_PRAYERS && validDate && time > now + MIN_LEAD_MS && time < selectedTime) {
                 selected = item
                 selectedTime = time
             }
@@ -57,6 +76,7 @@ object PrayerAlarmScheduler {
         val event = selected
         if (event == null) {
             cancel(context)
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
             Log.w(TAG, "Scheduling failed: no future prayer event in saved calendar")
             return false
         }
@@ -93,13 +113,20 @@ object PrayerAlarmScheduler {
             }
             true
         } catch (error: SecurityException) {
-            Log.e(TAG, "Exact alarm scheduling denied; trying fallback", error)
+            // Exact access is optional for basic operation. This inexact,
+            // idle-allowed alarm may be delayed, and the receiver accepts a
+            // late delivery until the event's local day ends.
+            Log.w(TAG, "Exact alarm access unavailable; using idle-allowed fallback", error)
             runCatching {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP, selectedTime, operation
                 )
-            }.onFailure { Log.e(TAG, "Fallback alarm scheduling failed", it) }.isSuccess
+            }.onFailure {
+                NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
+                Log.e(TAG, "Fallback alarm scheduling failed", it)
+            }.isSuccess
         } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
             Log.e(TAG, "Alarm scheduling failed", error)
             false
         }
