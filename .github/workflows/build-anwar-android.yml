@@ -90,6 +90,8 @@ jobs:
         run: node scripts/test-native-tasbih.mjs
       - name: Validate native notebook editor, encryption and recovery
         run: node scripts/test-native-notebook.mjs
+      - name: Validate the Android golden sovereign shield contracts
+        run: node scripts/test-golden-android-shield.mjs
       - name: Validate Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
       - name: Validate native gesture-pattern lock and writing-card privacy
@@ -228,7 +230,7 @@ jobs:
       - name: Verify the standalone AnouarX launcher displays its first screen
         run: gradle -p android :anouarx-standalone:connectedDebugAndroidTest
       - name: Run Android instrumentation tests for encrypted storage, recovery IPC and the isolated prosody engine
-        run: gradle -p android :app:connectedDebugAndroidTest
+        run: ANWAR_SOURCE_REVISION="$GITHUB_SHA" ANWAR_BUILD_RUN_ID="$GITHUB_RUN_ID" gradle -p android :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
