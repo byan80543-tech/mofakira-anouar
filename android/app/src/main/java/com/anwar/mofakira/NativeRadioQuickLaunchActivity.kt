@@ -38,6 +38,17 @@ class NativeRadioQuickLaunchActivity : Activity() {
                     return@addListener
                 }
                 controller = player
+                if (!NativeNetworkPolicy.isAllowedAudioMedia(station.url)) {
+                    NativeSecurityLedger.recordIncident(
+                        this,
+                        com.anwar.anwarx.AnwarShadowLedger.Event.NETWORK_EGRESS_REJECTED,
+                        com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_NETWORK_EGRESS,
+                        com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                    )
+                    Toast.makeText(this, "حُجب مصدر إذاعي غير معتمد.", Toast.LENGTH_LONG).show()
+                    finish()
+                    return@addListener
+                }
                 val mediaId = "radio:${station.url}"
                 if (!(player.isPlaying && player.currentMediaItem?.mediaId == mediaId)) {
                     val metadata = MediaMetadata.Builder()
