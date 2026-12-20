@@ -155,6 +155,7 @@ internal object PrayerSettingsVault {
     private fun store(context: Context): NativePrayerSettingsVault =
         instance ?: NativePrayerSettingsVault(context.applicationContext).also { instance = it }
 
+    @Synchronized
     fun read(context: Context): String? {
         val target = store(context)
         val current = target.read()
@@ -175,6 +176,7 @@ internal object PrayerSettingsVault {
         return legacy
     }
 
+    @Synchronized
     fun write(context: Context, plaintext: String) {
         store(context).write(plaintext)
     }
