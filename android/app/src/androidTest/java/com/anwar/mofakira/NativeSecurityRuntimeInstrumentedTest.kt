@@ -67,6 +67,10 @@ class NativeSecurityRuntimeInstrumentedTest {
 
         var authenticated = false
         var credentialUiFound = false
+        var systemUiFound = false
+        var pinKeyEventsSent = false
+        var pinEntryFound = false
+        var keypadFound = false
         repeat(2) {
             if (NativeInnerLockSession.isUnlocked()) {
                 authenticated = true
@@ -76,12 +80,12 @@ class NativeSecurityRuntimeInstrumentedTest {
             try {
                 device.waitForIdle()
 
-                // AndroidX BiometricPrompt first presents its biometric sheet.
-                // With DEVICE_CREDENTIAL enabled, Android exposes a separate
-                // "Use PIN" button before the Keyguard PIN screen appears.
+                // Some Android 15 emulator images show the device credential
+                // sheet directly (without a "Use PIN" button or legacy
+                // keyguard resource IDs). Try the explicit button when present.
                 val useCredential = device.wait(
                     Until.findObject(By.res(".*:id/button_use_credential")),
-                    10_000
+                    8_000
                 )
                 if (useCredential != null) {
                     credentialUiFound = true
@@ -89,43 +93,39 @@ class NativeSecurityRuntimeInstrumentedTest {
                     device.waitForIdle()
                 }
 
+                // The PIN confirmation UI is hosted by SystemUI. Once that
+                // package is present, send real key events to Keyguard rather
+                // than depending on OEM-specific keypad view IDs.
+                val systemUi = device.wait(
+                    Until.findObject(By.pkg("com.android.systemui")),
+                    8_000
+                )
+                systemUiFound = systemUiFound || systemUi != null
                 val pinEntry = device.wait(
                     Until.findObject(By.res(".*:id/(pinEntry|lockPassword|passwordEntry)")),
-                    12_000
+                    1_500
                 )
                 val keypadTwo = device.wait(
                     Until.findObject(By.res(".*:id/key2")),
-                    2_000
+                    1_000
                 )
-                credentialUiFound = credentialUiFound || pinEntry != null || keypadTwo != null
+                pinEntryFound = pinEntryFound || pinEntry != null
+                keypadFound = keypadFound || keypadTwo != null
+                credentialUiFound = credentialUiFound ||
+                    pinEntry != null || keypadTwo != null || systemUi != null
 
-                if (pinEntry != null || keypadTwo != null) {
-                    val keypadIds = listOf("key2", "key4", "key6", "key8")
-                    keypadIds.forEachIndexed { index, keyId ->
-                        val key = device.wait(
-                            Until.findObject(By.res(".*:id/$keyId")),
-                            2_000
+                if (systemUi != null || pinEntry != null || keypadTwo != null) {
+                    TEST_DEVICE_PIN.forEach { digit ->
+                        device.pressKeyCode(
+                            android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
                         )
-                        if (key != null) {
-                            key.click()
-                        } else {
-                            val keyCode = listOf(
-                                android.view.KeyEvent.KEYCODE_2,
-                                android.view.KeyEvent.KEYCODE_4,
-                                android.view.KeyEvent.KEYCODE_6,
-                                android.view.KeyEvent.KEYCODE_8
-                            )[index]
-                            device.pressKeyCode(keyCode)
-                        }
                     }
-                    val enterButton = device.wait(
-                        Until.findObject(By.res(".*:id/key_enter")),
-                        1_500
-                    )
-                    if (enterButton != null) enterButton.click() else device.pressEnter()
+                    device.pressEnter()
+                    pinKeyEventsSent = true
+                    device.waitForIdle()
                 }
 
-                val deadline = SystemClock.elapsedRealtime() + 20_000L
+                val deadline = SystemClock.elapsedRealtime() + 12_000L
                 var submittedPattern = false
                 while (!NativeInnerLockSession.isUnlocked() &&
                     SystemClock.elapsedRealtime() < deadline
@@ -152,6 +152,10 @@ class NativeSecurityRuntimeInstrumentedTest {
         }
         val gateDiagnostics = buildString {
             append("credentialUiFound=").append(credentialUiFound)
+            append(", systemUiFound=").append(systemUiFound)
+            append(", pinEntryFound=").append(pinEntryFound)
+            append(", keypadFound=").append(keypadFound)
+            append(", pinKeyEventsSent=").append(pinKeyEventsSent)
             append(", authenticated=").append(authenticated)
             append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
             runCatching {
