@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import android.content.Context
-import android.os.SystemClock
 import android.util.Base64
 import org.json.JSONObject
 import java.nio.ByteBuffer
