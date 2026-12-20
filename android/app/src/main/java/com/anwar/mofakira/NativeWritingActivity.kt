@@ -816,6 +816,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
+                    storageReauthSaveInProgress = false
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
@@ -862,6 +863,10 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                     }
                     if (lockOnExit) {
                         lockOnExit = false
+                        hidePrivacyCurtain()
+                    }
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
                         hidePrivacyCurtain()
                     }
                     // On an I/O failure retain the in-memory draft; never clear
