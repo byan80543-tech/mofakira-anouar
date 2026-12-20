@@ -30,6 +30,7 @@ import java.security.SecureRandom
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import java.io.ByteArrayInputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -189,6 +190,70 @@ class NativeSecurityRuntimeInstrumentedTest {
             } finally {
                 event.recycle()
             }
+        }
+    }
+
+    @Test
+    fun nativeNetworkEgressPolicyAllowsOnlyReviewedHttpsDestinationsAndBoundsBodies() {
+        assertTrue(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                NativeNetworkPolicy.UPDATE_METADATA_URL
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                "https://api.github.com.evil.example/repos/byan80543-tech/mofakira-anouar/releases/latest"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                "http://api.github.com/repos/byan80543-tech/mofakira-anouar/releases/latest"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedReleaseAsset(
+                "https://github.com/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedReleaseAsset(
+                "https://evil.example/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioCatalog(
+                "https://www.mp3quran.net/api/v3/reciters?language=ar"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioCatalog(
+                "https://evil.example/api/v3/reciters?language=ar"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://server9.mp3quran.net/reciter/001.mp3")
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://archive.org/download/series/001.mp3")
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://asmaki.ma:8000/radio.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("http://archive.org/download/series/001.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://archive.org.evil.example/track.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://user@archive.org/track.mp3")
+        )
+        assertEquals(
+            "safe",
+            NativeNetworkPolicy.readUtf8Bounded(ByteArrayInputStream("safe".toByteArray()), 4)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeNetworkPolicy.readUtf8Bounded(ByteArrayInputStream("oversized".toByteArray()), 4)
         }
     }
 
