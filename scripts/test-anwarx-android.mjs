@@ -49,6 +49,17 @@ assert.match(appManifest, /application\/vnd\.anwar\.paper\+json/);
 assert.match(appManifest, /android:mimeType="application\/json"/);
 assert.match(appManifest, /android:allowBackup="false"/);
 
+const nativeUriPolicy = read("../android/app/src/main/java/com/anwar/mofakira/NativeAnouarXIntentPolicy.kt");
+const nativeSecurityTests = read("../android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt");
+assert.match(nativeReader, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri\(uri\)/,
+  "all AnouarX ContentResolver reads must reject file and network URI schemes");
+assert.match(nativeUriPolicy, /uri\.scheme\.equals\("content", ignoreCase = true\)/);
+assert.match(nativeUriPolicy, /!uri\.authority\.isNullOrBlank\(\)/);
+assert.match(nativeSecurityTests, /anouarxExternalDocumentBoundaryAcceptsOnlyGrantedContentUris/);
+for (const rejectedScheme of ["file:///sdcard/private.anouarx", "https://example.test/private.anouarx", "content:/missing-authority"]) {
+  assert.ok(nativeSecurityTests.includes(rejectedScheme), "Android runtime tests must reject " + rejectedScheme);
+}
+
 assert.match(nativeReader, /class NativeAnouarXActivity : Activity\(\)/);
 assert.doesNotMatch(nativeReader, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
 assert.match(nativeReader, /createConfirmDeviceCredentialIntent/);

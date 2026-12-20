@@ -26,3 +26,6 @@ jobs:
 
       - name: Test production deployment trust boundary
         run: node --test scripts/test-deploy-workflow-security.mjs
+
+      - name: Validate the seven Anwar Sovereign Shield gates against source
+        run: node scripts/test-anwar-sovereign-shield.mjs

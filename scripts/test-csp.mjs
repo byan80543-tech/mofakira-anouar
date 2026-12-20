@@ -52,7 +52,11 @@ for(let i=0;i<inlineScripts.length;i++){
 }
 const styleSources=requireDirective('style-src',"'self'","'unsafe-inline'",'https://fonts.googleapis.com');
 assert.ok(styleSources.includes("'unsafe-inline'"),'inline styles remain supported intentionally');
-requireDirective('img-src',"'self'",'data:','blob:','https://upload.wikimedia.org');
+const imageSources = requireDirective('img-src',"'self'",'data:','blob:');
+assert.deepEqual([...imageSources].sort(), ["'self'",'data:','blob:'].sort(),
+ 'Remote images remain blocked until a dedicated consent-gated image viewer is implemented.');
+assert.ok(!html.includes('https://upload.wikimedia.org'),
+ 'The notebook shell must not hotlink the retired external tulip photograph.');
 requireDirective('font-src',"'self'",'data:','https://fonts.gstatic.com');
 const gatewayMatch=gatewayConfig.match(/globalThis[.]ANWAR_API_GATEWAY_BASE[ ]*=[ ]*["']([^"']*)["'][ ]*;/);
 assert.ok(gatewayMatch,'the API gateway configuration is explicit');

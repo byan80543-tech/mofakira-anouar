@@ -524,7 +524,7 @@ test("the service worker refreshes the cached prosody page, UI and human voice m
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-ui.js?v=20261216-positive-verdict-1'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-qafiya.js?v=20261216-positive-verdict-1'"));
-  assert.ok(sw.includes("anwar-shell-2026-12-19-v690"));
+  assert.match(sw, /const CACHE_NAME=["']anwar-shell-\d{4}-\d{2}-\d{2}-v\d+["'];/);
   assert.ok(sw.includes("'./prosody/anwar-prosody-voices.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js'"));
   assert.ok(sw.includes("'./prosody/anwar-prosody-quiz.js?v=20261215-clock-letter-teaching-guide-1'"));

@@ -116,6 +116,24 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
+    fun anouarxExternalDocumentBoundaryAcceptsOnlyGrantedContentUris() {
+        assertTrue(
+            NativeAnouarXIntentPolicy.isSupportedDocumentUri(
+                Uri.parse("content://com.android.providers.downloads.documents/document/42")
+            )
+        )
+        assertTrue(
+            NativeAnouarXIntentPolicy.isSupportedDocumentUri(
+                Uri.parse("CONTENT://com.example.documents/item/1")
+            )
+        )
+        assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(null))
+        assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("file:///sdcard/private.anouarx")))
+        assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("https://example.test/private.anouarx")))
+        assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("content:/missing-authority")))
+    }
+
+    @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
         preferences.edit().remove(WRITING_NAMESPACE).commit()
