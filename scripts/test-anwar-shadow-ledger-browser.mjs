@@ -183,43 +183,48 @@ try {
   assert.equal(keyLossState.status, 'KEY_MISSING', 'A missing key must not be regenerated over an existing journal.');
 
   const egressResult = await page.evaluate(async blockedUrl => {
-    const failed = [];
+    const violations = [];
+    document.addEventListener('securitypolicyviolation', event => {
+      violations.push({
+        directive: event.violatedDirective,
+        blockedURI: event.blockedURI
+      });
+    });
+    let fetchRejected = false;
     try {
       await fetch(blockedUrl, { method: 'POST', body: 'ANWAR_EGRESS_CANARY' });
     } catch (error) {
-      failed.push('fetch');
+      fetchRejected = true;
     }
-    try {
+    const xhrResult = await new Promise(resolve => {
       const request = new XMLHttpRequest();
-      await new Promise(resolve => {
-        request.onerror = resolve;
-        request.onload = resolve;
-        request.open('POST', blockedUrl);
-        request.send('ANWAR_EGRESS_CANARY');
-      });
-    } catch (error) {
-      failed.push('xhr');
-    }
+      request.onerror = () => resolve('error');
+      request.onload = () => resolve('loaded');
+      request.open('POST', blockedUrl);
+      request.send('ANWAR_EGRESS_CANARY');
+    });
+    let beaconAccepted = false;
     try {
-      navigator.sendBeacon(blockedUrl, 'ANWAR_EGRESS_CANARY');
-    } catch (error) {
-      failed.push('beacon');
-    }
+      beaconAccepted = navigator.sendBeacon(blockedUrl, 'ANWAR_EGRESS_CANARY');
+    } catch (error) {}
     const image = new Image();
     image.src = blockedUrl + '?pixel=ANWAR_EGRESS_CANARY';
     await new Promise(resolve => {
       image.onload = resolve;
       image.onerror = resolve;
-      setTimeout(resolve, 250);
+      setTimeout(resolve, 300);
     });
-    return failed;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return { violations, fetchRejected, xhrResult, beaconAccepted };
   }, 'http://127.0.0.1:' + blockedPort + '/collect');
 
-  await new Promise(resolve => setTimeout(resolve, 250));
+  await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(blockedOriginRequests, 0,
     'The production CSP must stop unapproved fetch/XHR/beacon/image destinations before they receive the canary.');
-  assert.ok(egressResult.includes('fetch') && egressResult.includes('xhr'),
-    'CSP must reject cross-origin fetch and XHR.');
+  assert.ok(egressResult.violations.some(item => item.directive === 'connect-src'),
+    'The browser must report a connect-src policy violation for blocked network APIs.');
+  assert.ok(egressResult.violations.some(item => item.directive === 'img-src'),
+    'The browser must report an img-src policy violation for the blocked tracking pixel.');
   await secondPage.close();
   await context.close();
 
