@@ -8,28 +8,28 @@ import android.graphics.Color
  * Native chrome must use this shared contract; document styling remains user-controlled.
  */
 internal object AnwarAndroidPalette {
-    val Primary = Color.rgb(48, 91, 108)             // #305B6C
+    val Primary = Color.rgb(40, 90, 80)                  // #285A50
     val PrimaryDark = Color.rgb(35, 67, 79)          // #23434F
-    val Secondary = Color.rgb(87, 127, 127)          // #577F7F
+    val Secondary = Color.rgb(63, 118, 104)             // #3F7668
     val Tertiary = Color.rgb(109, 134, 153)          // #6D8699
-    val Background = Color.rgb(244, 247, 248)        // #F4F7F8
+    val Background = Color.rgb(244, 247, 244)           // #F4F7F4
     val Surface = Color.WHITE
-    val SurfaceVariant = Color.rgb(231, 238, 241)    // #E7EEF1
-    val PrimaryContainer = Color.rgb(218, 233, 237)  // #DAE9ED
-    val OnSurface = Color.rgb(31, 43, 49)            // #1F2B31
-    val Muted = Color.rgb(100, 116, 125)             // #64747D
-    val Outline = Color.rgb(210, 222, 226)           // #D2DEE2
-    val Error = Color.rgb(181, 75, 82)               // #B54B52
-    val ErrorContainer = Color.rgb(249, 232, 233)    // #F9E8E9
-    val Success = Color.rgb(64, 121, 100)            // #407964
+    val SurfaceVariant = Color.rgb(225, 238, 232)      // #E1EEE8
+    val PrimaryContainer = Color.rgb(212, 231, 222)    // #D4E7DE
+    val OnSurface = Color.rgb(32, 37, 33)              // #202521
+    val Muted = Color.rgb(92, 110, 101)               // #5C6E65
+    val Outline = Color.rgb(211, 224, 216)             // #D3E0D8
+    val Error = Color.rgb(165, 66, 66)                // #A54242
+    val ErrorContainer = Color.rgb(249, 233, 231)      // #F9E9E7
+    val Success = Color.rgb(53, 116, 87)              // #357457
 
-    val DarkBackground = Color.rgb(17, 26, 31)       // #111A1F
-    val DarkSurface = Color.rgb(27, 39, 45)           // #1B272D
-    val DarkSurfaceVariant = Color.rgb(39, 56, 64)    // #273840
-    val DarkOnSurface = Color.rgb(229, 238, 241)      // #E5EEF1
-    val DarkMuted = Color.rgb(167, 184, 190)          // #A7B8BE
+    val DarkBackground = Color.rgb(17, 25, 22)         // #111916
+    val DarkSurface = Color.rgb(27, 37, 32)            // #1B2520
+    val DarkSurfaceVariant = Color.rgb(39, 59, 50)     // #273B32
+    val DarkOnSurface = Color.rgb(242, 245, 241)       // #F2F5F1
+    val DarkMuted = Color.rgb(175, 192, 181)          // #AFC0B5
     val DarkOutline = Color.rgb(67, 87, 96)           // #435760
-    val DarkPrimary = Color.rgb(158, 195, 207)        // #9EC3CF
+    val DarkPrimary = Color.rgb(168, 201, 185)         // #A8C9B9
 }
 
 internal object AnwarUiPreferences {
