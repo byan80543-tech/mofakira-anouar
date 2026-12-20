@@ -38,6 +38,8 @@ import android.graphics.drawable.GradientDrawable
 import android.util.Base64
 import androidx.core.text.HtmlCompat
 import com.anwar.anwarx.AnouarXLibraryStore
+import com.anwar.mofakira.NativeShadowLedger
+import com.anwar.mofakira.NativeShadowSignal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -90,15 +92,31 @@ class NativeAnouarXActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         applySystemBars()
         store = AnouarXLibraryStore.getInstance(this)
-        pendingItemId = validId(intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID))
-        if (intent.action == Intent.ACTION_VIEW) pendingUri = intent.data
+        val rawItemId = intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID)
+        pendingItemId = validId(rawItemId)
+        if (rawItemId != null && pendingItemId == null) {
+            NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
+        }
+        if (intent.action == Intent.ACTION_VIEW) {
+            pendingUri = intent.data
+            if (!isAllowedDocumentUri(pendingUri)) {
+                pendingUri = null
+                NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+            }
+        } else if (intent.action != null && intent.action != Intent.ACTION_MAIN) {
+            NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
+        }
         requestSystemCredential()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val id = validId(intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID))
+        val rawItemId = intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID)
+        val id = validId(rawItemId)
+        if (rawItemId != null && id == null) {
+            NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
+        }
         if (id != null) {
             pendingUri = null
             pendingItemId = id
@@ -106,7 +124,14 @@ class NativeAnouarXActivity : Activity() {
         } else if (intent.action == Intent.ACTION_VIEW) {
             pendingItemId = null
             pendingUri = intent.data
-            if (authenticated) openIncomingUri()
+            if (!isAllowedDocumentUri(pendingUri)) {
+                pendingUri = null
+                NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+            } else if (authenticated) {
+                openIncomingUri()
+            }
+        } else if (intent.action != null) {
+            NativeShadowLedger.record(this, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
         }
     }
 
@@ -425,6 +450,11 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun importFile(uri: Uri) {
+        if (!isAllowedDocumentUri(uri)) {
+            NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+            status.text = "مصدر الملف غير صالح."
+            return
+        }
         status.text = "يجري التحقق من الملف وإضافته إلى المكتبة…"
         worker.execute {
             val result = runCatching {
@@ -439,17 +469,28 @@ class NativeAnouarXActivity : Activity() {
                     status.text = if (imported.optBoolean("duplicate")) "هذه الوثيقة موجودة؛ تم التحقق من نسختها."
                         else "أُضيفت الوثيقة المشفّرة إلى مكتبة AnouarX."
                     if (id != null) openLibraryDocument(id)
-                }.onFailure { status.text = it.message ?: "تعذّر استيراد الوثيقة." }
+                }.onFailure {
+                    NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+                    status.text = it.message ?: "تعذّر استيراد الوثيقة."
+                }
             }
         }
     }
 
     private fun openFileOnce(uri: Uri) {
+        if (!isAllowedDocumentUri(uri)) {
+            NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+            status.text = "مصدر الملف غير صالح."
+            return
+        }
         worker.execute {
             val result = runCatching { readBounded(uri) to resolveDisplayName(uri) }
             runOnUiThread {
                 result.onSuccess { (bytes, name) -> askDocumentPassword(bytes, name, null) }
-                    .onFailure { status.text = it.message ?: "تعذّرت قراءة الملف." }
+                    .onFailure {
+                        NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
+                        status.text = it.message ?: "تعذّرت قراءة الملف."
+                    }
             }
         }
     }
@@ -478,6 +519,7 @@ class NativeAnouarXActivity : Activity() {
         val parsed = runCatching { validateWrapper(JSONObject(String(bytes, StandardCharsets.UTF_8))) }
         if (parsed.isFailure) {
             bytes.fill(0)
+            NativeShadowLedger.record(this, NativeShadowSignal.EXTERNAL_DOCUMENT_REJECTED)
             status.text = parsed.exceptionOrNull()?.message ?: "صيغة ملف AnouarX غير مدعومة."
             return
         }
@@ -942,6 +984,11 @@ class NativeAnouarXActivity : Activity() {
         ))) return null
         return value
     }
+
+    private fun isAllowedDocumentUri(uri: Uri?): Boolean =
+        uri != null && uri.scheme.equals("content", ignoreCase = true) &&
+            !uri.authority.isNullOrBlank()
+
 
     private fun normalize(value: String): String = value.lowercase(Locale.ROOT)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
