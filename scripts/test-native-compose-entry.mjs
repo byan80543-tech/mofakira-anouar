@@ -35,7 +35,7 @@ has(appGradle, "compose = true");
 has(appGradle, "buildConfig = true");
 has(appGradle, "compose-bom:2026.06.01");
 has(appGradle, "activity-compose:1.13.0");
-has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v3"');
+has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v4"');
 
 has(main, "class MainActivity : ComponentActivity(), NativeInnerLockHost");
 has(main, "AnwarNativeTheme");
