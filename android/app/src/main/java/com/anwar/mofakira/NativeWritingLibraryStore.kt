@@ -189,16 +189,18 @@ internal object NativeWritingLibraryStore {
 
     fun cardsFromSnapshot(snapshot: String?): List<NativeWritingCard> {
         if (snapshot.isNullOrBlank()) return emptyList()
-        return entriesFromSnapshot(snapshot).mapNotNull { (id, encoded) -> cardFrom(id, encoded) }
-            .sortedByDescending { it.updatedAt }
+        return entriesFromSnapshot(snapshot).entries
+            .sortedByDescending { entry ->
+                NativeWritingStore.parseSnapshot(entry.value).updatedAt
+            }
+            .mapNotNull { entry -> cardFrom(entry.key, entry.value) }
     }
 
     internal fun latestDraftFromSnapshot(snapshot: String): NativeWritingDraft {
-        val latest = entriesFromSnapshot(snapshot).maxByOrNull { (_, encoded) ->
-            NativeWritingStore.parseSnapshot(encoded).updatedAt
-        }?.value
-        return latest?.let(NativeWritingStore::parseSnapshot)
-            ?: NativeWritingDraft("عمل جديد", "", 0L)
+        val latest = entriesFromSnapshot(snapshot).values
+            .map(NativeWritingStore::parseSnapshot)
+            .maxByOrNull { it.updatedAt }
+        return latest ?: NativeWritingDraft("عمل جديد", "", 0L)
     }
 
     private fun cardFrom(id: String, encoded: String): NativeWritingCard? {
