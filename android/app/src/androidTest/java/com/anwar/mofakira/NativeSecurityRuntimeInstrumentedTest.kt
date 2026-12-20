@@ -6,6 +6,7 @@ import android.net.Uri
 import android.content.ClipDescription
 import android.os.Build
 import android.os.SystemClock
+import android.security.keystore.KeyInfo
 import android.view.MotionEvent
 import android.content.Intent
 import android.util.Base64
@@ -426,7 +427,19 @@ class NativeSecurityRuntimeInstrumentedTest {
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
-            assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
+            val authenticatedKey = requireNotNull(key)
+            assertNull("The AES key must not be exportable as encoded key bytes.", authenticatedKey.encoded)
+            val keyInfo = javax.crypto.SecretKeyFactory.getInstance("AES", "AndroidKeyStore")
+                .getKeySpec(authenticatedKey, KeyInfo::class.java) as KeyInfo
+            assertTrue("Native writing key must require Android user authentication.", keyInfo.isUserAuthenticationRequired)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                assertTrue(
+                    "The writing key must accept device credential authentication.",
+                    keyInfo.userAuthenticationType and
+                        android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL != 0
+                )
+                assertEquals(300, keyInfo.userAuthenticationValidityDurationSeconds)
+            }
 
             val tamperedEnvelope = JSONObject(envelope)
             val ciphertext = Base64.decode(
@@ -590,6 +603,62 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(2, NativeWritingLibraryStore.listWorks(context).size)
         } finally {
             preferences.edit().remove(WRITING_NAMESPACE).commit()
+        }
+    }
+
+    @Test
+    fun legacyWritingEnvelopeMigratesToAuthBoundKeyWithoutDeletingOtherNamespaces() {
+        val legacyPreferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+        val unrelatedNamespace = "instrumentation-unrelated-" + UUID.randomUUID()
+        val oldDraft = NativeWritingStore.encodeDraftSnapshot(
+            NativeWritingDraft(
+                title = "مسودة قبل مفتاح المصادقة",
+                text = "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                updatedAt = System.currentTimeMillis(),
+                workType = "text"
+            )
+        )
+        try {
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, oldDraft)
+            AnwarEncryptedStore.write(context, unrelatedNamespace, "إعداد مستقل خارج مساحة الكتابة")
+
+            val migrated = NativeWritingStore.load(context)
+            assertEquals("مسودة قبل مفتاح المصادقة", migrated.title)
+            assertEquals(
+                "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                migrated.text
+            )
+            val migratedEnvelope = requireNotNull(
+                context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+                    .getString(WRITING_NAMESPACE, null)
+            )
+            assertFalse(migratedEnvelope.contains(migrated.title))
+            assertFalse(migratedEnvelope.contains(migrated.text))
+            assertNull(
+                "Only the migrated legacy writing namespace is removed after verified replacement.",
+                legacyPreferences.getString(WRITING_NAMESPACE, null)
+            )
+            assertEquals(
+                "Unrelated encrypted namespaces must not be removed during writer migration.",
+                "إعداد مستقل خارج مساحة الكتابة",
+                AnwarEncryptedStore.read(context, unrelatedNamespace)
+            )
+        } finally {
+            legacyPreferences.edit().remove(WRITING_NAMESPACE).remove(unrelatedNamespace).commit()
+        }
+    }
+
+    @Test
+    fun innerPatternRequiresSixDistinctPointsAndThrottlesRepeatedFailures() {
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeInnerPatternStore.verify(context, listOf(0, 1, 2, 3, 4))
+        }
+        val wrongPattern = listOf(0, 1, 2, 3, 4, 5)
+        repeat(5) {
+            assertFalse(NativeInnerPatternStore.verify(context, wrongPattern))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeInnerPatternStore.verify(context, TEST_PATTERN)
         }
     }
 
