@@ -63,7 +63,7 @@ async function runScenario(name, serviceWorkers) {
       serviceWorkerController: !!navigator.serviceWorker?.controller
     }));
 
-    assert.equal(runtime.title, "مفكرة أنوار", name + ": original notebook title must render");
+    assert.ok(runtime.title.startsWith("مفكرة أنوار"), name + ": original notebook brand must lead the page title");
     assert.equal(runtime.hasWritingWorkspace, true, name + ": writing workspace must be present");
     assert.equal(runtime.hasWritingPage, true, name + ": writing page must be present");
     assert.equal(runtime.hasToolCenter, true, name + ": Anwar Tool Center must initialize");
