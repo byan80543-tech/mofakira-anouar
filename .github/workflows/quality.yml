@@ -227,6 +227,8 @@ jobs:
         run: node scripts/test-anwar-tool-center.mjs
       - name: Test notebook language and country selector in Chromium
         run: node scripts/test-anwar-i18n-browser.mjs
+      - name: Test local WebCrypto shadow ledger and production CSP egress boundary
+        run: node scripts/test-anwar-shadow-ledger-browser.mjs
 
   live-xss-smoke:
     if: >-
