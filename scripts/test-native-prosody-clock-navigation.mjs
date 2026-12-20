@@ -7,8 +7,9 @@ async function source(path) {
 }
 
 test("ساعة Android مبنية كأداة Views أصلية ذات قرص تفاعلي واحد", async () => {
-  const [activity, screen, catalog, gradle, motion, motionTests] = await Promise.all([
+  const [activity, store, screen, catalog, gradle, motion, motionTests] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockStore.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockCatalog.kt"),
     source("../android/app/build.gradle.kts"),
@@ -20,9 +21,19 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(activity, /setContentView\(clockUi\)/u);
   assert.match(activity, /Handler\(Looper\.getMainLooper\(\)\)/u);
   assert.match(activity, /scheduleAutoAdvance/u);
-  assert.match(activity, /putInt\("motionStep", motionStep\)/u);
-  assert.match(activity, /getInt\("motionStep", savedOffset\)/u);
-  assert.doesNotMatch(activity, /setContent\s*\{|WebView|NativeProsodyClockScreen\(/u);
+  assert.match(activity, /NativeProsodyClockStore\.read\(this, catalog\)/u);
+  assert.match(activity, /NativeProsodyClockStore\.write\(applicationContext, catalog, latest\)/u);
+  assert.match(activity, /motionStep = saved\.motionStep/u);
+  assert.match(activity, /PERSIST_INTERVAL_MS = 5_000L/u);
+  assert.match(activity, /storageExecutor\.schedule/u);
+  assert.match(activity, /persist\(force = true\)/u);
+  assert.match(activity, /pendingSnapshot = snapshot/u);
+  assert.doesNotMatch(activity, /getSharedPreferences|SharedPreferences|setContent\s*\{|WebView|NativeProsodyClockScreen\(/u);
+  assert.match(store, /AnwarEncryptedStore\.readPreferencesJson/u);
+  assert.match(store, /AnwarEncryptedStore\.write/u);
+  assert.match(store, /put\("motionStep", state\.motionStep\)/u);
+  assert.match(store, /optInt\("motionStep", stepOffset\)/u);
+  assert.match(store, /archiveRemainingLegacyPreferences/u);
 
   assert.match(screen, /class NativeProsodyClockUi\s*\(/u);
   assert.match(screen, /class NativeProsodyDialView\s*\(/u);

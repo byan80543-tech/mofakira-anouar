@@ -16,8 +16,6 @@ data class PrayerConfig(
 )
 
 object PrayerSettings {
-    private const val LEGACY_PREFS = "anwar_native_adhan"
-    private const val STORE_NAMESPACE = "prayer.settings.v1"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_CITY = "city"
     private const val KEY_COUNTRY = "country"
@@ -30,12 +28,12 @@ object PrayerSettings {
     private const val KEY_LAST_FIRED = "last_fired"
 
     private fun state(context: Context): JSONObject {
-        val raw = AnwarEncryptedStore.readPreferencesJson(context, STORE_NAMESPACE, LEGACY_PREFS)
+        val raw = PrayerSettingsVault.read(context)
         return if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
     }
 
     private fun saveState(context: Context, value: JSONObject) {
-        AnwarEncryptedStore.write(context, STORE_NAMESPACE, value.toString())
+        PrayerSettingsVault.write(context, value.toString())
     }
 
     fun read(context: Context): PrayerConfig {

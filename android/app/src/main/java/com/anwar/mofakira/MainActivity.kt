@@ -16,12 +16,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Verify the local native shadow ledger off the UI thread. This is
-        // local-only and never gates access to writing or the encrypted vault.
-        Thread(
-            { NativeShadowLedger.verifyOrInitialize(applicationContext) },
-            "AnwarShadowLedgerCheck"
-        ).start()
         updateManager = AppUpdateManager(this).also { it.start() }
 
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark

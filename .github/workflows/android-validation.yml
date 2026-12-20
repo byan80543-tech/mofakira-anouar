@@ -36,6 +36,8 @@ jobs:
           node-version: 22
       - name: Verify the native Android entry and independent color identity
         run: node scripts/test-native-compose-entry.mjs
+      - name: Verify all native Android windows, exported gateways and isolated adhan security
+        run: node scripts/test-android-full-surface-security.mjs
       - name: Verify encrypted Android private storage and device re-authentication
         run: node scripts/test-android-private-storage.mjs
       - name: Verify native Keystore-backed shadow ledger and privacy boundary

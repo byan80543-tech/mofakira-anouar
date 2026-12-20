@@ -159,8 +159,12 @@ class NativePrayerActivity : Activity() {
             }
         }
         if (PrayerSettings.read(this).enabled) {
-            PrayerAlarmScheduler.scheduleNext(this)
-            PrayerRefreshWorker.ensurePeriodic(this)
+            if (hasExactAlarmAccess()) {
+                PrayerAlarmScheduler.scheduleNext(this)
+                PrayerRefreshWorker.ensurePeriodic(this)
+            } else {
+                statusText.text = "الأذان محفوظ، لكن تشغيله الدقيق في الخلفية ينتظر إذن «المنبهات والتذكيرات» من Android."
+            }
         }
     }
 
@@ -533,8 +537,8 @@ class NativePrayerActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("تفعيل الأذان خارج التطبيق")
             .setMessage(
-                "يحتاج أنوار إلى إذن الإشعارات، وإذن «المنبهات والتذكيرات» لجدولة الأذان بدقة بعد إغلاق الواجهة. " +
-                    "اضغط متابعة لمنح الأذونات من نظام Android."
+                "يحتاج تشغيل الأذان تلقائيًا بدقة بعد إغلاق التطبيق إلى إذن «المنبهات والتذكيرات». " +
+                    "يسمح هذا الإذن لـ Android بإيقاظ التطبيق وتشغيل خدمة الصوت في الخلفية. إذن الإشعارات يُظهر حالة التشغيل."
             )
             .setPositiveButton("متابعة") { _, _ -> requestNotificationAccess() }
             .setNegativeButton("لاحقًا") { _, _ ->
@@ -573,7 +577,7 @@ class NativePrayerActivity : Activity() {
                 }
             }
             .setNegativeButton("لاحقًا") { _, _ ->
-                statusText.text = "يمكنك منح الإذن لاحقًا من إعدادات التطبيق."
+                statusText.text = "لن يعمل الأذان التلقائي في الخلفية بدقة حتى تمنح إذن «المنبهات والتذكيرات». أعد المحاولة من هذا الزر لاحقًا."
             }
             .show()
     }

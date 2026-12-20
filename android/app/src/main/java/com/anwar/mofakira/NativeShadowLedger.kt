@@ -35,7 +35,12 @@ internal enum class NativeShadowSignal(
 ) {
     VAULT_INTEGRITY_REJECTED("vault-integrity-rejected", "vault", "critical"),
     IMPORT_FORMAT_REJECTED("import-format-rejected", "import", "warning"),
-    RESTORE_VERIFICATION_REJECTED("restore-verification-rejected", "restore", "critical")
+    RESTORE_VERIFICATION_REJECTED("restore-verification-rejected", "restore", "critical"),
+    INVALID_COMPONENT_REQUEST("invalid-component-request", "component", "warning"),
+    EXTERNAL_DOCUMENT_REJECTED("external-document-rejected", "document", "warning"),
+    PRAYER_SETTINGS_REJECTED("prayer-settings-rejected", "adhan", "critical"),
+    PRAYER_SCHEDULE_REJECTED("prayer-schedule-rejected", "adhan", "warning"),
+    PRAYER_PLAYBACK_REJECTED("prayer-playback-rejected", "adhan", "critical")
 }
 
 internal enum class NativeShadowLedgerStatus {
