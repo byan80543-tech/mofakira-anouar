@@ -78,7 +78,9 @@ internal object NativeProsodyClockStore {
 
         val plaintext = encoded.toString()
         AnwarEncryptedStore.write(context, namespace, plaintext)
-        val verified = AnwarEncryptedStore.read(context, namespace)
+        val verified = requireNotNull(AnwarEncryptedStore.read(context, namespace)) {
+            "لم نعثر على حالة ساعة العروض بعد الحفظ."
+        }
         check(verified == plaintext) {
             "لم تتطابق مراجعة حالة ساعة العروض المشفرة."
         }
