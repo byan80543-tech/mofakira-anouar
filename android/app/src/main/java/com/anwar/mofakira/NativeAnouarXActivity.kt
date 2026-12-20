@@ -1128,6 +1128,22 @@ class NativeAnouarXActivity : Activity() {
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
+                    if (count == 0) {
+                        val single = input.read()
+                        if (single < 0) break
+                        if (total >= MAX_DOCUMENT_BYTES) {
+                            NativeSecurityLedger.recordIncident(
+                                this,
+                                com.anwar.anwarx.AnwarShadowLedger.Event.DOCUMENT_IMPORT_REJECTED,
+                                com.anwar.anwarx.AnwarShadowLedger.Component.INPUT_SHIELD,
+                                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                            )
+                            throw IllegalArgumentException("حجم الملف يتجاوز 12 ميغابايت.")
+                        }
+                        output.write(single)
+                        total++
+                        continue
+                    }
                     total += count
                     if (total > MAX_DOCUMENT_BYTES) {
                         NativeSecurityLedger.recordIncident(
