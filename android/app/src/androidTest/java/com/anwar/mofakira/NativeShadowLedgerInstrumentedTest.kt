@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import android.content.Context
-import android.security.keystore.KeyStore
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
