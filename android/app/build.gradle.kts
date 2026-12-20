@@ -14,8 +14,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.10.5"
+        versionCode = 25
+        versionName = "0.10.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -32,7 +32,7 @@ android {
     buildTypes {
         getByName("debug") {
             // Previews are kept apart from the production app and earlier previews.
-            applicationIdSuffix = ".preview.nativecompose.v3"
+            applicationIdSuffix = ".preview.nativecompose.v4"
             versionNameSuffix = "-preview"
         }
         getByName("release") {
