@@ -150,12 +150,18 @@ class NativeSecurityRuntimeInstrumentedTest {
             device.waitForIdle()
             SystemClock.sleep(300)
         }
+        val gateDiagnostics = buildString {
+            append("credentialUiFound=").append(credentialUiFound)
+            append(", authenticated=").append(authenticated)
+            append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
+            runCatching {
+                val dump = File("/sdcard/anwar-inner-lock-window.xml")
+                device.dumpWindowHierarchy(dump)
+                append(", window=").append(device.executeShellCommand("cat /sdcard/anwar-inner-lock-window.xml").take(6000))
+            }.onFailure { append(", hierarchyError=").append(it.javaClass.simpleName) }
+        }
         assertTrue(
-            if (credentialUiFound) {
-                "The Android PIN UI appeared, but Android credential authentication or the inner pattern gate did not complete."
-            } else {
-                "The BiometricPrompt device-credential fallback button and Keyguard PIN UI were not found."
-            },
+            "Could not complete the native Android credential prompt and inner pattern gate. $gateDiagnostics",
             authenticated && NativeInnerLockSession.isUnlocked()
         )
     }
