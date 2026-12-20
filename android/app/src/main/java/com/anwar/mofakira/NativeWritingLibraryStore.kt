@@ -22,7 +22,7 @@ internal object NativeWritingLibraryStore {
     const val FORMAT = "anwar-native-writing-library"
     private const val VERSION = 2
     private const val MAX_WORKS = 160
-    private const val MAX_LIBRARY_BYTES = 2 * 1024 * 1024
+    internal const val MAX_LIBRARY_BYTES = 2 * 1024 * 1024
     private val LEGACY_CARD_ID = UUID.nameUUIDFromBytes("anwar-native-legacy-writing-draft".toByteArray(Charsets.UTF_8)).toString()
     private val ID_PATTERN = Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
 
@@ -464,6 +464,12 @@ internal object NativeWritingLibraryStore {
         require(root.optString("format") == "anwar-writing-recovery" &&
             root.optInt("version", -1) == 1) {
             "صيغة نسخة النجاة غير مدعومة؛ لم نغيّر سجل المفكرة."
+        }
+        require(root.optString("sourcePackage") == context.packageName) {
+            "مصدر نسخة النجاة لا يطابق تطبيق Android الحالي؛ لم نكتب أي بيانات."
+        }
+        require(root.optBoolean("privateVaultExcluded", false) && !root.has("privateVault")) {
+            "نسخة النجاة لا تستوفي فصل الخزنة الخاصة عن مكتبة AnouarX؛ لم نكتب أي بيانات."
         }
         val works = root.optJSONArray("works")
             ?: throw IllegalArgumentException("قائمة الأعمال في نسخة النجاة غير مكتملة.")
