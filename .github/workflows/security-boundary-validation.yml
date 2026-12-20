@@ -33,3 +33,6 @@ jobs:
       - name: Validate Android permissions and exported component boundaries
         run: node scripts/test-android-component-boundaries.mjs
 
+      - name: Run the offline Anwar self-challenge room
+        run: node scripts/test-anwar-self-challenge-room.mjs
+
