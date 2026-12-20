@@ -358,9 +358,9 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         ) {
             NativeSecurityLedger.recordIncident(
                 this,
-                com.anwar.anouarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
-                com.anwar.anouarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
-                com.anwar.anouarx.AnwarShadowLedger.Outcome.REJECTED
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
             )
             statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
             if (!NativeInnerLockSession.isUnlocked()) requireInnerPattern()
@@ -390,9 +390,9 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         ) {
             NativeSecurityLedger.recordIncident(
                 this,
-                com.anwar.anouarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
-                com.anwar.anouarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
-                com.anwar.anouarx.AnwarShadowLedger.Outcome.REJECTED
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
             )
             statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
             return
