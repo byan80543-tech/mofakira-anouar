@@ -22,8 +22,12 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(activity, /Handler\(Looper\.getMainLooper\(\)\)/u);
   assert.match(activity, /scheduleAutoAdvance/u);
   assert.match(activity, /NativeProsodyClockStore\.read\(this, catalog\)/u);
-  assert.match(activity, /NativeProsodyClockStore\.write\(applicationContext, catalog, snapshot\)/u);
+  assert.match(activity, /NativeProsodyClockStore\.write\(applicationContext, catalog, latest\)/u);
   assert.match(activity, /motionStep = saved\.motionStep/u);
+  assert.match(activity, /PERSIST_INTERVAL_MS = 5_000L/u);
+  assert.match(activity, /storageExecutor\.schedule/u);
+  assert.match(activity, /persist\(force = true\)/u);
+  assert.match(activity, /pendingSnapshot = snapshot/u);
   assert.doesNotMatch(activity, /getSharedPreferences|SharedPreferences|setContent\s*\{|WebView|NativeProsodyClockScreen\(/u);
   assert.match(store, /AnwarEncryptedStore\.readPreferencesJson/u);
   assert.match(store, /AnwarEncryptedStore\.write/u);
