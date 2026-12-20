@@ -81,9 +81,19 @@ class NativeSecurityRuntimeInstrumentedTest {
                 device.waitForIdle()
 
                 // Click the credential selector when this Android image exposes it.
+                val systemUi = device.wait(
+                    Until.findObject(By.pkg("com.android.systemui")),
+                    2_000
+                )
+                systemUiFound = systemUiFound || systemUi != null
+
+                // UiAutomator By.res(String) matches one literal resource ID;
+                // it does not interpret regular expressions. Address the
+                // Android 15 Keyguard credential field by its exact package
+                // and resource name so the PIN reaches the system prompt.
                 val useCredential = device.wait(
-                    Until.findObject(By.res(".*:id/button_use_credential")),
-                    1_500
+                    Until.findObject(By.res("com.android.systemui", "button_use_credential")),
+                    1_000
                 )
                 if (useCredential != null) {
                     credentialUiFound = true
@@ -91,21 +101,12 @@ class NativeSecurityRuntimeInstrumentedTest {
                     device.waitForIdle()
                 }
 
-                // Android 15 may expose the active Keyguard prompt through a
-                // system surface that UiAutomator cannot enumerate. Record
-                // discoverability for diagnostics, but never gate key delivery
-                // on this accessibility query.
-                val systemUi = device.wait(
-                    Until.findObject(By.pkg("com.android.systemui")),
-                    1_000
-                )
-                systemUiFound = systemUiFound || systemUi != null
                 val pinEntry = device.wait(
-                    Until.findObject(By.res(".*:id/(pinEntry|lockPassword|passwordEntry)")),
-                    500
+                    Until.findObject(By.res("com.android.systemui", "lockPassword")),
+                    5_000
                 )
                 val keypadTwo = device.wait(
-                    Until.findObject(By.res(".*:id/key2")),
+                    Until.findObject(By.res("com.android.systemui", "key2")),
                     500
                 )
                 pinEntryFound = pinEntryFound || pinEntry != null
@@ -113,17 +114,23 @@ class NativeSecurityRuntimeInstrumentedTest {
                 credentialUiFound = credentialUiFound ||
                     pinEntry != null || keypadTwo != null || systemUi != null
 
-                // Send the configured PIN to the currently focused Android
-                // credential surface even when its view tree is hidden.
-                // These are ordinary key events: Android still validates 2468.
-                SystemClock.sleep(350)
-                TEST_DEVICE_PIN.forEach { digit ->
-                    device.pressKeyCode(
-                        android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
-                    )
+                // Prefer setting the focused Keyguard EditText through its
+                // exact system resource. Fall back to regular hardware key
+                // events for emulator images that expose no editable node.
+                if (pinEntry != null) {
+                    pinEntry.click()
+                    pinEntry.setText(TEST_DEVICE_PIN)
+                    pinKeyEventsSent = true
+                } else {
+                    SystemClock.sleep(350)
+                    TEST_DEVICE_PIN.forEach { digit ->
+                        device.pressKeyCode(
+                            android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
+                        )
+                    }
+                    pinKeyEventsSent = true
                 }
                 device.pressEnter()
-                pinKeyEventsSent = true
                 device.waitForIdle()
 
                 val deadline = SystemClock.elapsedRealtime() + 12_000L
