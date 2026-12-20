@@ -580,7 +580,7 @@ class NativeTasbihActivity : Activity() {
             contentDescription = "إغلاق قائمة الأذكار"
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = rounded(palette.surfaceVariant, 13, palette.border)
+            background = rounded(palette.accentSoft, 13, palette.border)
             isClickable = true
             isFocusable = true
             setOnClickListener { adhkarSheetDialog?.dismiss() }
