@@ -77,11 +77,14 @@ assert.match(pdfLibrary, /NativeInnerLockSession\.openGate/);
 assert.match(pdfLibrary, /onInnerLockBackground/);
 assert.match(pdfLibrary, /onInnerLockGateCancelled/);
 assert.match(pdfLibrary, /books\.clear\(\)/);
+assert.match(pdfLibrary, /NativeSecurityLedger\.assertHealthy/);
 assert.match(pdfReader, /NativeInnerLockHost/);
 assert.match(pdfReader, /NativeInnerLockSession\.openGate/);
 assert.match(pdfReader, /onInnerLockBackground/);
 assert.match(pdfReader, /onInnerLockGateCancelled/);
 assert.match(pdfReader, /pageImage\.setImageDrawable\(null\)/);
+assert.match(pdfReader, /NativeSecurityLedger\.assertHealthy/);
+assert.match(pdfReader, /NativeSecurityLedger\.record/);
 assert.match(anouarx, /if \(count == 0\)/);
 assert.match(recovery, /if \(count == 0\)/);
 
