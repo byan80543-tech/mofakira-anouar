@@ -31,9 +31,10 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            // Previews are kept apart from the production app and earlier previews.
-            applicationIdSuffix = ".preview.nativecompose.v4"
-            versionNameSuffix = "-preview"
+            // Development builds have a different package, visible stamp, and version.
+            // They install beside the golden reference APK and cannot replace it.
+            applicationIdSuffix = ".dev.shield.d20261220"
+            versionNameSuffix = "-DEV-SHIELD-20261220"
         }
         getByName("release") {
             // All public updates must retain this one private signing key forever.
