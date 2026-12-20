@@ -67,7 +67,9 @@ assert.ok(metaMatch, 'The HTML shell must declare a document CSP.');
 assert.ok(headerMatch, 'The deployment headers must declare a response CSP.');
 const metaCsp = directiveMap(metaMatch[1]);
 const headerCsp = directiveMap(headerMatch[1]);
-const expectedImageSources = ["'self'", 'data:', 'blob:', 'https://upload.wikimedia.org'];
+const expectedImageSources = ["'self'", 'data:', 'blob:'];
+assert.doesNotMatch(html, /https:\/\/upload\.wikimedia\.org/,
+  'The app shell must not hotlink third-party images before explicit consent.');
 assert.deepEqual(metaCsp.get('img-src'), expectedImageSources,
   'Images must remain restricted to the inventoried source set; do not add broad remote image access.');
 assert.deepEqual(headerCsp.get('img-src'), expectedImageSources,
