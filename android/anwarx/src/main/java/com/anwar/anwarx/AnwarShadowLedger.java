@@ -39,7 +39,12 @@ public final class AnwarShadowLedger {
         RECOVERY_AUTH_REJECTED(3),
         RECOVERY_RESTORE_REJECTED(4),
         VAULT_SAVE_BLOCKED(5),
-        URI_POLICY_REJECTED(6);
+        URI_POLICY_REJECTED(6),
+        WRITING_SAVE_VERIFIED(7),
+        RECOVERY_EXPORT_VERIFIED(8),
+        RECOVERY_RESTORE_VERIFIED(9),
+        WRITING_PATTERN_CREATED(10),
+        ANOUARX_IMPORT_VERIFIED(11);
 
         private final int code;
         Event(int code) { this.code = code; }
@@ -55,7 +60,9 @@ public final class AnwarShadowLedger {
         RECOVERY_PROVIDER(2),
         NATIVE_READER(3),
         MEMO_VAULT(4),
-        INPUT_SHIELD(5);
+        INPUT_SHIELD(5),
+        NATIVE_WRITING(6),
+        NATIVE_PATTERN_GATE(7);
 
         private final int code;
         Component(int code) { this.code = code; }
@@ -70,7 +77,10 @@ public final class AnwarShadowLedger {
         BLOCKED(1),
         REJECTED(2),
         INTEGRITY_FAILED(3),
-        AUTH_DENIED(4);
+        AUTH_DENIED(4),
+        VERIFIED(5),
+        SAVED(6),
+        RESTORED(7);
 
         private final int code;
         Outcome(int code) { this.code = code; }
