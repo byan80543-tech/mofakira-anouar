@@ -110,8 +110,9 @@ for (const token of [
   'MessageDigest.getInstance("SHA-256")',
   'writeDocumentAtomically'
 ]) has(libraryStore, token, 'The AnouarX storage boundary must retain ' + token);
-has(anouarxTest, 'store.importDocument(bytes, resolveDisplayName(uri))',
-  'The AnouarX static contract test must keep covering the import handoff.');
+has(nativeReader, 'store.importDocument(', 'The native reader must hand validated encrypted files to the isolated local library.');
+has(anouarxTest, 'assert.match(nativeReader,', 'The AnouarX regression suite must continue asserting native reader contracts.');
+has(anouarxTest, 'assert.match(libraryStore,', 'The AnouarX regression suite must continue asserting encrypted local storage contracts.');
 has(anouarxTest, 'assert.doesNotMatch(nativeReader,',
   'The AnouarX regression test must keep rejecting WebView reintroduction.');
 
