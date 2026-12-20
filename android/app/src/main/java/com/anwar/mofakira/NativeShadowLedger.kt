@@ -108,6 +108,7 @@ internal class NativeShadowLedgerStore(
             val previousMac = prefs.getString(KEY_HEAD, null)
                 ?: return NativeShadowLedgerStatus.INTEGRITY_FAILURE
             if (currentSequence < 0L) return NativeShadowLedgerStatus.INTEGRITY_FAILURE
+            if (currentSequence == Long.MAX_VALUE) return NativeShadowLedgerStatus.CAPACITY_REACHED
 
             val snapshot = JSONObject(snapshotText)
             val entries = snapshot.getJSONArray("entries")
@@ -209,7 +210,7 @@ internal class NativeShadowLedgerStore(
         expectedSequence: Long,
         expectedHead: String,
         key: SecretKey
-    ): Boolean {
+    ): Boolean = try {
         if (snapshotText.toByteArray(StandardCharsets.UTF_8).size > MAX_SNAPSHOT_BYTES) return false
         val snapshot = JSONObject(snapshotText)
         if (snapshot.length() != 3 ||
@@ -242,8 +243,9 @@ internal class NativeShadowLedgerStore(
             if (!constantTimeEquals(expectedMac, suppliedMac)) return false
             previousMac = suppliedMac
         }
-        return expectedHead.length == MAC_HEX_LENGTH &&
-            constantTimeEquals(previousMac, expectedHead)
+        expectedHead.length == MAC_HEX_LENGTH && constantTimeEquals(previousMac, expectedHead)
+    } catch (_: Exception) {
+        false
     }
 
     private fun keyExists(): Boolean {
