@@ -336,9 +336,18 @@ internal object NativeWritingStore {
     }
 
     private fun writeEncrypted(context: Context, snapshot: String) {
+        NativeSecurityLedger.assertHealthy(context)
         NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot) { value ->
             parseSnapshot(value)
             Unit
+        }
+        runCatching {
+            NativeSecurityLedger.record(
+                context,
+                com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_SAVE_VERIFIED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
+            )
         }
     }
 
