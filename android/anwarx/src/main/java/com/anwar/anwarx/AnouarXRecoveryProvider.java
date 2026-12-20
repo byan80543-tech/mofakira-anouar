@@ -32,7 +32,8 @@ public final class AnouarXRecoveryProvider extends ContentProvider {
     public static final String METHOD_BACKUP_RESULT = "backupResult";
 
     private static final String MEMO_RELEASE_PACKAGE = "com.anwar.mofakira";
-    private static final String MEMO_DEBUG_PACKAGE = "com.anwar.mofakira.preview.nativecompose.v3";
+    private static final String MEMO_DEBUG_PACKAGE_V3 = "com.anwar.mofakira.preview.nativecompose.v3";
+    private static final String MEMO_DEBUG_PACKAGE = "com.anwar.mofakira.preview.nativecompose.v4";
     private static final int MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
 
     private static final class PendingBackup {
@@ -183,7 +184,9 @@ public final class AnouarXRecoveryProvider extends ContentProvider {
 
         String verifiedMemo = null;
         for (String candidate : packages) {
-            if (!MEMO_RELEASE_PACKAGE.equals(candidate) && !MEMO_DEBUG_PACKAGE.equals(candidate)) {
+            if (!MEMO_RELEASE_PACKAGE.equals(candidate)
+                    && !MEMO_DEBUG_PACKAGE.equals(candidate)
+                    && !MEMO_DEBUG_PACKAGE_V3.equals(candidate)) {
                 continue;
             }
             try {
