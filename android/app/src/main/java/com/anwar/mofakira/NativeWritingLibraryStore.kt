@@ -388,14 +388,10 @@ internal object NativeWritingLibraryStore {
         check(readPrivateVaultEnvelopeFromSnapshot(readBack)?.toString() == privateVault?.toString()) {
             "لم تتطابق مراجعة الخزنة؛ بقيت النسخة السابقة محفوظة."
         }
-        runCatching {
-            NativeSecurityLedger.record(
-                context,
-                com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_SAVE_VERIFIED,
-                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
-                com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
-            )
-        }
+        NativeSecurityLedger.recordVerifiedSave(
+            context,
+            com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING
+        )
     }
 
     private fun readPrivateVaultEnvelopeFromSnapshot(snapshot: String?): JSONObject? {
