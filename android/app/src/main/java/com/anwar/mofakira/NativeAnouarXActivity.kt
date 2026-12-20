@@ -528,9 +528,30 @@ class NativeAnouarXActivity : Activity() {
         status.text = "يجري التحقق من الملف وإضافته إلى المكتبة…"
         worker.execute {
             val result = runCatching {
+                NativeSecurityLedger.assertHealthy(this)
                 val bytes = readBounded(uri)
-                try { store.importDocument(bytes, resolveDisplayName(uri)) }
-                finally { bytes.fill(0) }
+                try {
+                    val imported = store.importDocument(bytes, resolveDisplayName(uri))
+                    runCatching {
+                        NativeSecurityLedger.record(
+                            this,
+                            com.anwar.anwarx.AnwarShadowLedger.Event.ANOUARX_IMPORT_VERIFIED,
+                            com.anwar.anwarx.AnwarShadowLedger.Component.ANOUARX_LIBRARY,
+                            com.anwar.anwarx.AnwarShadowLedger.Outcome.VERIFIED
+                        )
+                    }
+                    imported
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+            if (result.isFailure) {
+                NativeSecurityLedger.recordIncident(
+                    this,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.DOCUMENT_IMPORT_REJECTED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.ANOUARX_LIBRARY,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                )
             }
             runOnUiThread {
                 if (!authenticated || isFinishing || isDestroyed) return@runOnUiThread
@@ -1088,21 +1109,40 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun readBounded(uri: Uri): ByteArray {
-        require(NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
-            "لا نقبل إلا معرّفات مستندات content:// الممنوحة من منتقي الملفات."
+        if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.INPUT_SHIELD,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+            throw IllegalArgumentException(
+                "لا نقبل إلا معرّفات مستندات content:// الممنوحة من منتقي الملفات."
+            )
         }
         val output = ByteArrayOutputStream()
         contentResolver.openInputStream(uri)?.use { input ->
             val buffer = ByteArray(8192)
             var total = 0
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                require(total <= MAX_DOCUMENT_BYTES) { "حجم الملف يتجاوز 12 ميغابايت." }
-                output.write(buffer, 0, count)
+            try {
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_DOCUMENT_BYTES) {
+                        NativeSecurityLedger.recordIncident(
+                            this,
+                            com.anwar.anwarx.AnwarShadowLedger.Event.DOCUMENT_IMPORT_REJECTED,
+                            com.anwar.anwarx.AnwarShadowLedger.Component.INPUT_SHIELD,
+                            com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                        )
+                        throw IllegalArgumentException("حجم الملف يتجاوز 12 ميغابايت.")
+                    }
+                    output.write(buffer, 0, count)
+                }
+            } finally {
+                buffer.fill(0)
             }
-            buffer.fill(0)
         } ?: throw IllegalStateException("تعذّر فتح الملف المحدد.")
         val result = output.toByteArray()
         require(result.isNotEmpty()) { "الملف فارغ." }
