@@ -80,7 +80,7 @@ while IFS= read -r -d '' file; do
       # Root application files have a narrow reviewed filename allowlist.
       case "$file" in
         index.html|features.html|origin-manifest.json|manifest.webmanifest|ANWAR-SHIELD-ISO3166-1.tsv|\
-        adhkar-management.js|adhkar-page-theme.js|anwar-behavior-sentinel.js|anwar-bird-clicks.js|\
+        adhkar-management.js|adhkar-page-theme.js|anwar-behavior-sentinel.js|anwar-shadow-ledger-web.js|anwar-bird-clicks.js|\
         anwar-i18n.js|anwar-shield-3d.js|anwar-tool-center.js|anwarx-export.js|\
         api-gateway-config.js|app-core.js|click-guard.js|editor-dom-sanitizer.js|\
         editor-writing-intelligence.js|floating-panels.js|inline-ribbon-panels.js|ibtihalat-radio.js|\
