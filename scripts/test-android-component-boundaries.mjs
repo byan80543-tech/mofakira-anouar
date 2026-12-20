@@ -18,6 +18,14 @@ function parseAttributes(source) {
   return attributes;
 }
 
+function applicationBody(xml, label) {
+  const start = xml.indexOf('<application');
+  const openingEnd = xml.indexOf('>', start);
+  const end = xml.lastIndexOf('</application>');
+  assert.ok(start >= 0 && openingEnd > start && end > openingEnd, label + ': application block must exist.');
+  return xml.slice(openingEnd + 1, end);
+}
+
 function parseComponents(xml) {
   const components = [];
   const openTags = /<(activity|service|receiver|provider)\b([^>]*)>/g;
@@ -99,7 +107,7 @@ assert.doesNotMatch(appManifest, /android\.permission\.(?:WRITE_EXTERNAL_STORAGE
 assert.match(appManifest, /<uses-feature[^>]*android:name="android\.hardware\.microphone"[^>]*android:required="false"/,
   'The microphone must remain an optional device feature.');
 
-const appComponents = parseExported(parseComponents(appManifest));
+const appComponents = parseExported(parseComponents(applicationBody(appManifest, 'Memo')));
 compareComponentContract(appComponents, [
   { key: 'activity:.MainActivity', exported: 'false' },
   { key: 'activity:.NativeProjectInfoActivity', exported: 'false' },
@@ -174,7 +182,7 @@ assert.equal(standaloneAttributes['android:usesCleartextTraffic'], 'false');
 assert.match(standaloneManifest, /<permission[\s\S]*?android:name="com\.anwar\.anouarx\.permission\.RECOVERY"[\s\S]*?android:protectionLevel="signature"/,
   'The recovery permission must be defined with signature-level protection.');
 
-const standaloneComponents = parseExported(parseComponents(standaloneManifest));
+const standaloneComponents = parseExported(parseComponents(applicationBody(standaloneManifest, 'Standalone AnouarX')));
 compareComponentContract(standaloneComponents, [
   { key: 'activity:com.anwar.anwarx.MainActivity', exported: 'true' },
   { key: 'provider:com.anwar.anwarx.AnouarXRecoveryProvider', exported: 'true', permission: 'com.anwar.anouarx.permission.RECOVERY' }
