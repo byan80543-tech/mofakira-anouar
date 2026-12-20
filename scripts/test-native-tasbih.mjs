@@ -54,6 +54,7 @@ assert.equal(
 );
 
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt');
+const androidPalette = read('android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
@@ -127,6 +128,9 @@ assert.doesNotMatch(activity, /🎙|⚙|✿/,
 assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_microphone.xml')));
 assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_dhikr_list.xml')));
 assert.match(activity, /private var themeKey = "emerald"/);
+assert.match(androidPalette, /Color\.rgb\(40, 90, 80\)/, 'Android native primary uses pine green #285A50');
+assert.match(androidPalette, /Color\.rgb\(244, 247, 244\)/, 'Android native surfaces use the soft green-white background');
+assert.match(androidPalette, /Color\.rgb\(184, 137, 53\)/, 'Android native tertiary uses the restrained gold accent');
 assert.doesNotMatch(activity, /saved == "emerald"\) "pink"/);
 assert.match(activity, /private fun showDhikrSheet\(\)/);
 assert.match(activity, /R\.drawable\.ic_dhikr_list/);
