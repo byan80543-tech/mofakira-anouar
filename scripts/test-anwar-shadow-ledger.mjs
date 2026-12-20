@@ -3,6 +3,10 @@ import fs from 'node:fs';
 
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const ledger = read('android/anwarx/src/main/java/com/anwar/anwarx/AnwarShadowLedger.java');
+const webLedger = read('anwar-shadow-ledger-web.js');
+const browserTest = read('scripts/test-anwar-shadow-ledger-browser.mjs');
+const indexHtml = read('index.html');
+const serviceWorker = read('service-worker.js');
 const instrumentation = read('android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt');
 const shieldDoc = read('ANWAR-SOVEREIGN-SHIELD.md');
 const ledgerDoc = read('ANWAR-SHADOW-LEDGER.md');
@@ -67,7 +71,22 @@ for (const token of [
 
 requireText(shieldDoc, 'نموذج Android محلي معزول');
 requireText(ledgerDoc, 'لا تكشف استعادة نسخة قديمة كاملة وصحيحة');
-requireText(ledgerDoc, 'WebCrypto **غير منفذة بعد**');
+requireText(ledgerDoc, 'WebCrypto عبر IndexedDB');
+requireText(webLedger, "const DB_NAME = 'anwar-shadow-ledger-v1'");
+requireText(webLedger, "root.crypto.subtle.generateKey");
+requireText(webLedger, "false,\n      ['sign', 'verify']");
+requireText(webLedger, "root.crypto.subtle.verify");
+requireText(webLedger, "const MAX_ENTRIES = 4096");
+requireText(webLedger, "root.addEventListener('anwar-behavior-signal', onSignal, true)");
+requireText(webLedger, "detail.kind === 'repeated-exploit-probing'");
+requireText(webLedger, "detail.kind === 'multi-surface-risk-probing'");
+assert.doesNotMatch(webLedger, /\\b(?:fetch\\s*\\(|new\\s+XMLHttpRequest|sendBeacon\\s*\\(|WebSocket)\\b/, 'Web shadow ledger must never use network APIs.');
+assert.doesNotMatch(webLedger, /localStorage|sessionStorage|noteText|password|ipAddress|deviceId/, 'Web shadow ledger must not persist user content or identifiers.');
+requireText(indexHtml, 'anwar-shadow-ledger-web.js?v=20261220-1');
+requireText(serviceWorker, 'anwar-shadow-ledger-web.js?v=20261220-1');
+requireText(browserTest, 'Concurrent tabs must serialize append operations');
+requireText(browserTest, 'A modified record must invalidate the chain.');
+requireText(browserTest, 'The production CSP must stop unapproved');
 requireText(shieldDoc, 'نموذج Android محلي معزول');
 requireText(storageModule, 'AndroidKeyStore');
 
