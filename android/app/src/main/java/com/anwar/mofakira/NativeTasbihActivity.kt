@@ -27,6 +27,7 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -799,6 +800,9 @@ class NativeTasbihActivity : Activity() {
         if (adhkarSheetDialog?.isShowing == true) return
         if (!::listPanel.isInitialized || !::listContainer.isInitialized) return
         renderDhikrList()
+        // The previous Dialog may still own this view after its window has been dismissed.
+        // Detach it before the next Dialog adopts it.
+        (listPanel.parent as? ViewGroup)?.removeView(listPanel)
         val dialog = Dialog(this)
         dialog.setContentView(listPanel)
         dialog.setCanceledOnTouchOutside(true)
