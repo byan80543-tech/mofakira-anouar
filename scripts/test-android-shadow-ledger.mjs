@@ -50,6 +50,7 @@ assert.match(notebook, /تعذّر التحقق من السجلين المشفر
 assert.match(notebook, /val backup = preferences\.getString\(BACKUP_KEY, null\)/);
 
 assert.match(main, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
+assert.match(main, /Thread\([\s\S]*?AnwarShadowLedgerCheck/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:usesCleartextTraffic="false"/);
 assert.doesNotMatch(ledger, /WebView|android\.webkit|fetch\s*\(|URL\(/);
