@@ -109,7 +109,7 @@ internal object NativeWritingLibraryStore {
     @Synchronized
     internal fun readPrivateVaultEnvelope(context: Context): JSONObject? =
         readPrivateVaultEnvelopeFromSnapshot(
-            AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
+            readStoredSnapshot(context)
         )
 
     @Synchronized
@@ -229,8 +229,57 @@ internal object NativeWritingLibraryStore {
         )
     }
 
+    private fun validateStoredSnapshot(snapshot: String) {
+        val root = JSONObject(snapshot)
+        if (root.optString("format") == FORMAT) parseLibrarySnapshot(snapshot)
+        else NativeWritingStore.parseSnapshot(snapshot)
+    }
+
+    private fun readStoredSnapshot(context: Context): String? {
+        NativeSecurityLedger.assertHealthy(context)
+        return try {
+            NativeWritingEncryptedStore.read(
+                context,
+                NativeWritingStore.NAMESPACE,
+                ::validateStoredSnapshot
+            )
+        } catch (error: Exception) {
+            if (!NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                NativeSecurityLedger.recordIncident(
+                    context,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.DOCUMENT_INTEGRITY_FAILURE,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.INTEGRITY_FAILED
+                )
+            }
+            throw error
+        }
+    }
+
+    private fun writeStoredSnapshot(context: Context, snapshot: String) {
+        NativeSecurityLedger.assertHealthy(context)
+        try {
+            NativeWritingEncryptedStore.write(
+                context,
+                NativeWritingStore.NAMESPACE,
+                snapshot,
+                ::validateStoredSnapshot
+            )
+        } catch (error: Exception) {
+            if (!NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                NativeSecurityLedger.recordIncident(
+                    context,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.VAULT_SAVE_BLOCKED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.BLOCKED
+                )
+            }
+            throw error
+        }
+    }
+
     private fun readEntries(context: Context): LinkedHashMap<String, String> {
-        val stored = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
+        val stored = readStoredSnapshot(context)
             ?: return linkedMapOf()
         val root = JSONObject(stored)
         if (root.optString("format") == FORMAT) return parseLibrarySnapshot(stored)
@@ -330,8 +379,8 @@ internal object NativeWritingLibraryStore {
         require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
             "بلغ سجل الأعمال والخزنة الحد الآمن للتخزين؛ احتفظنا بالنسخة السابقة."
         }
-        AnwarEncryptedStore.write(context, NativeWritingStore.NAMESPACE, encoded)
-        val readBack = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE)
+        writeStoredSnapshot(context, encoded)
+        val readBack = readStoredSnapshot(context)
             ?: throw IllegalStateException("لم نعثر على سجل الأعمال بعد الحفظ.")
         check(parseLibrarySnapshot(readBack) == entries) {
             "لم تتطابق مراجعة سجل الأعمال؛ بقيت النسخة السابقة محفوظة."
@@ -362,7 +411,7 @@ internal object NativeWritingLibraryStore {
         // Backup generation is strictly read-only. Do not call readEntries()
         // here: that method may migrate a legacy single draft and write to the
         // Memo namespace, which could race with a save or a tamper-evidence check.
-        val stored = AnwarEncryptedStore.read(context, NativeWritingStore.NAMESPACE) ?: return null
+        val stored = readStoredSnapshot(context) ?: return null
         val entries = entriesFromSnapshot(stored)
         val works = JSONArray()
         var latestWorkUpdate = 1L
@@ -386,6 +435,14 @@ internal object NativeWritingLibraryStore {
             .toString()
         require(snapshot.toByteArray(Charsets.UTF_8).size <= MAX_LIBRARY_BYTES) {
             "تجاوزت نسخة النجاة الحد الآمن؛ بقيت الأعمال الأصلية كما هي."
+        }
+        runCatching {
+            NativeSecurityLedger.record(
+                context,
+                com.anwar.anwarx.AnwarShadowLedger.Event.RECOVERY_EXPORT_VERIFIED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.VERIFIED
+            )
         }
         return snapshot
     }
@@ -446,6 +503,14 @@ internal object NativeWritingLibraryStore {
             persistLibrary(context, merged, privateVault)
             check(readEntries(context) == merged) {
                 "لم تتطابق مراجعة الأعمال المستعادة؛ احتفظنا بالنسخة السابقة."
+            }
+            runCatching {
+                NativeSecurityLedger.record(
+                    context,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.RECOVERY_RESTORE_VERIFIED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.RESTORED
+                )
             }
         }
         return restored
