@@ -218,6 +218,11 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # The native writing Keystore tests exercise an auth-bound AES key.
+          # Configure a deterministic PIN only on this disposable CI emulator.
+          # Instrumentation enters it through Android's genuine DEVICE_CREDENTIAL UI.
+          adb shell locksettings set-pin 2468
+          adb shell locksettings verify --old 2468
           adb shell input keyevent 82
       - name: Install the matching standalone AnouarX companion for recovery IPC tests
         run: adb install -r android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
