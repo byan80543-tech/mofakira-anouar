@@ -71,6 +71,8 @@ requireText(ledger, 'WRITING_SAVE_VERIFIED(7)');
 requireText(ledger, 'RECOVERY_EXPORT_VERIFIED(8)');
 requireText(ledger, 'RECOVERY_RESTORE_VERIFIED(9)');
 requireText(ledger, 'ANOUARX_IMPORT_VERIFIED(11)');
+requireText(ledger, 'NETWORK_EGRESS_REJECTED(13)');
+requireText(ledger, 'NATIVE_NETWORK_EGRESS(9)');
 assert.doesNotMatch(nativeLedgerBridge, /String\s+(?:note|title|fileName|password|uri|path|rawText)\b/i,
   'The app-side bridge must never accept user content or paths.');
 
