@@ -2,8 +2,10 @@ package com.anwar.mofakira
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
@@ -266,14 +268,24 @@ internal class NativeShadowLedgerStore(
             KeyProperties.KEY_ALGORITHM_HMAC_SHA256,
             ANDROID_KEYSTORE
         )
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                keyAlias,
-                KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
-            )
-                .setDigests(KeyProperties.DIGEST_SHA256)
-                .build()
+        val builder = KeyGenParameterSpec.Builder(
+            keyAlias,
+            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
         )
+            .setDigests(KeyProperties.DIGEST_SHA256)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true)
+                generator.init(builder.build())
+                return generator.generateKey()
+            } catch (_: StrongBoxUnavailableException) {
+                // Keep older and non-StrongBox devices fully supported.
+                builder.setIsStrongBoxBacked(false)
+            }
+        }
+
+        generator.init(builder.build())
         return generator.generateKey()
     }
 
