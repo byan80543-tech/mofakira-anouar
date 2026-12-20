@@ -247,6 +247,10 @@ class NativePdfLibraryActivity : Activity() {
         closeDocument()
         statusLabel.text = "جارٍ فتح ملف PDF…"
         try {
+            require(
+                uri.toString().length <= MAX_BOOKMARK_URI_LENGTH &&
+                    NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)
+            ) { "لا نفتح إلا مراجع PDF الممنوحة من منتقي مستندات Android." }
             val descriptor = contentResolver.openFileDescriptor(uri, "r")
                 ?: throw IllegalStateException("تعذّر فتح الملف للقراءة.")
             val fileSize = descriptor.statSize
@@ -424,7 +428,11 @@ class NativePdfLibraryActivity : Activity() {
         val uri = json.getString("uri")
         val name = json.getString("name")
         val page = json.getInt("page")
-        require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+        require(
+            uri.startsWith("content://") &&
+                uri.length <= MAX_BOOKMARK_URI_LENGTH &&
+                NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse(uri))
+        )
         require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
         require(page in 0 until MAX_PDF_PAGES)
         return ReaderBookmark(uri, name, page)
@@ -436,7 +444,11 @@ class NativePdfLibraryActivity : Activity() {
         val name = legacy.getString(LEGACY_KEY_LAST_NAME, null) ?: uri.substringAfterLast('/')
         val page = legacy.getInt(LEGACY_KEY_LAST_PAGE, 0)
         val bookmark = try {
-            require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+            require(
+                uri.startsWith("content://") &&
+                    uri.length <= MAX_BOOKMARK_URI_LENGTH &&
+                    NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse(uri))
+            )
             require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
             require(page in 0 until MAX_PDF_PAGES)
             ReaderBookmark(uri, name, page)
