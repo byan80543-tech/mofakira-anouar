@@ -816,7 +816,10 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
-                    storageReauthSaveInProgress = false
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
+                        hidePrivacyCurtain()
+                    }
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
