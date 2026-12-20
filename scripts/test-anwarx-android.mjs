@@ -12,6 +12,7 @@ const nativeWriting = read("../android/app/src/main/java/com/anwar/mofakira/Nati
 const nativeNotebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const palette = read("../android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt");
 const libraryStore = read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
+const recoveryStore = read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryStore.java");
 const cryptoSource = read("../vault-crypto.js");
 
 const oldReaderPath = new URL("../android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java", import.meta.url);
@@ -30,6 +31,12 @@ assert.match(appGradle, /implementation\(project\(":anwarx"\)\)/);
 assert.ok(appGradle.includes('applicationIdSuffix = ".preview.nativecompose.v4"'));
 assert.ok(standaloneManifest.includes('<package android:name="com.anwar.mofakira.preview.nativecompose.v4" />'));
 assert.ok(read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryProvider.java").includes('MEMO_DEBUG_PACKAGE = "com.anwar.mofakira.preview.nativecompose.v4"'));
+assert.ok(recoveryStore.includes('"com.anwar.mofakira.preview.nativecompose.v4".equals(sourcePackage)'),
+  "the encrypted recovery store must validate v4 snapshots as coming from the signed Memo preview");
+assert.ok(recoveryStore.includes('"com.anwar.mofakira.preview.nativecompose.v3".equals(sourcePackage)'),
+  "the encrypted recovery store must retain v3 snapshot compatibility");
+assert.ok(recoveryStore.includes('"com.anwar.mofakira".equals(sourcePackage)'),
+  "the encrypted recovery store must retain the production Memo package");
 
 assert.match(moduleGradle, /id\("com\.android\.library"\)/);
 assert.doesNotMatch(moduleGradle, /androidx\.webkit|syncAnouarXCrypto|src\/main\/assets/,
