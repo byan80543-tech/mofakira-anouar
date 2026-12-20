@@ -236,6 +236,18 @@ class NativePdfLibraryActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_OPEN_PDF || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) ||
+            uri.toString().length > MAX_BOOKMARK_URI_LENGTH
+        ) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+            statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
+            return
+        }
         val grantedFlags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         if (grantedFlags != 0) {
             runCatching { contentResolver.takePersistableUriPermission(uri, grantedFlags) }
