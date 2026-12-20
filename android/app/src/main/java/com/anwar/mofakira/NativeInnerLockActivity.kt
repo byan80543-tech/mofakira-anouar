@@ -202,6 +202,7 @@ class NativeInnerLockActivity : FragmentActivity() {
         root.addView(instructions, LinearLayout.LayoutParams(-1, -2))
 
         patternView = NativeInnerPatternView(this).apply {
+            tag = PATTERN_VIEW_TAG
             onPatternComplete = { pattern -> handlePattern(pattern) }
         }
         root.addView(patternView, LinearLayout.LayoutParams(dp(280), dp(280)))
@@ -273,6 +274,12 @@ class NativeInnerLockActivity : FragmentActivity() {
             val result = runCatching {
                 NativeSecurityLedger.assertHealthy(this)
                 NativeInnerPatternStore.create(this, pattern)
+                NativeSecurityLedger.record(
+                    this,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_PATTERN_CREATED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PATTERN_GATE,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.VERIFIED
+                )
                 true
             }
             runOnUiThread {
@@ -350,6 +357,7 @@ class NativeInnerLockActivity : FragmentActivity() {
     companion object {
         const val EXTRA_NEXT_WORK_ID = "com.anwar.mofakira.extra.INNER_LOCK_NEXT_WORK_ID"
         const val EXTRA_RETURN_TO_EXISTING = "com.anwar.mofakira.extra.INNER_LOCK_RETURN_TO_EXISTING"
+        internal const val PATTERN_VIEW_TAG = "anwar-native-inner-pattern-gate"
         private const val REQUEST_DEVICE_CREDENTIAL = 8101
     }
 }
