@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const manifest = read("android/app/src/main/AndroidManifest.xml");
+const lock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
+const pattern = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternStore.kt");
+const writer = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
+const encrypted = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingEncryptedStore.kt");
+const ledger = read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityLedger.kt");
+const shadow = read("android/anwarx/src/main/java/com/anwar/anwarx/AnwarShadowLedger.java");
+const anouarx = read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
+const library = read("android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
+const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const fingerprint = read("android/app/src/main/java/com/anwar/mofakira/NativeBuildFingerprint.kt");
+const gradle = read("android/app/build.gradle.kts");
+
+assert.match(manifest, /android:allowBackup="false"/);
+assert.match(manifest, /android:usesCleartextTraffic="false"/);
+assert.match(manifest, /android:name="\.NativeAnouarXActivity"/);
+assert.match(manifest, /android:permission="com\.anwar\.anouarx\.permission\.RECOVERY"/);
+assert.doesNotMatch(manifest, /android:name="\.LegacyWebActivity"/);
+
+assert.match(lock, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
+assert.match(lock, /NativeInnerPatternStore\.verify/);
+assert.match(pattern, /PBKDF2-HMAC-SHA256/);
+assert.match(pattern, /MIN_PATTERN_POINTS = 6/);
+assert.match(pattern, /MessageDigest\.isEqual/);
+assert.match(pattern, /MAX_LOCKOUT_MS/);
+
+assert.match(encrypted, /setUserAuthenticationRequired\(true\)/);
+assert.match(encrypted, /AUTH_DEVICE_CREDENTIAL/);
+assert.match(encrypted, /AES\/GCM\/NoPadding/);
+assert.match(encrypted, /updateAAD\(namespace/);
+assert.match(writer, /lockWritingNow\(\)/);
+assert.match(writer, /requestStorageKeyAuthentication\(\)/);
+assert.match(writer, /scrubEditorForInnerLock\(\)/);
+
+assert.match(ledger, /AnwarShadowLedger\(context\.applicationContext, NAMESPACE\)/);
+assert.match(ledger, /verification\.isHealthy\(\)/);
+for (const event of ["WRITING_SAVE_VERIFIED", "RECOVERY_EXPORT_VERIFIED", "RECOVERY_RESTORE_VERIFIED", "WRITING_PATTERN_CREATED", "ANOUARX_IMPORT_VERIFIED"]) {
+  assert.ok(shadow.includes(event), "Missing shadow event: " + event);
+}
+assert.match(anouarx, /NativeSecurityLedger\.assertHealthy/);
+assert.match(anouarx, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri/);
+assert.match(anouarx, /MAX_DOCUMENT_BYTES/);
+assert.match(library, /context\.getFilesDir\(\)/);
+assert.match(library, /validateId/);
+assert.match(library, /writeDocumentAtomically/);
+assert.match(notebook, /NativeSecurityLedger\.assertHealthy\(this\)/);
+assert.match(notebook, /readLimited\(input, MAX_PORTABLE_FILE_BYTES\)/);
+
+assert.match(fingerprint, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(gradle, /ANWAR_SOURCE_REVISION/);
+assert.match(gradle, /ANWAR_BUILD_RUN_ID/);
+assert.match(gradle, /versionCode = 25/);
+assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
+
+console.log("PASS: native golden shield contracts; no web/TWA source is modified by this test.");
