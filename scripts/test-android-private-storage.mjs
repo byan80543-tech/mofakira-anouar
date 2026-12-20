@@ -5,6 +5,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const secure = read('android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt');
 const adhkar = read('android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt');
 const prayer = read('android/app/src/main/java/com/anwar/mofakira/PrayerSettings.kt');
+const prayerVault = read('android/app/src/main/java/com/anwar/mofakira/NativePrayerSettingsVault.kt');
 const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const prayerActivity = read('android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
@@ -37,10 +38,16 @@ assert.match(adhkar, /storageAvailable = false/, 'storage failures block further
 assert.match(adhkar, /FLAG_SECURE/, 'personal adhkar are hidden from screenshots and recent-app previews');
 assert.match(prayerActivity, /FLAG_SECURE/, 'native prayer settings and schedule are hidden from screenshots and recent-app previews');
 
-assert.match(prayer, /AnwarEncryptedStore\.readPreferencesJson/, 'prayer settings and schedules load from encrypted storage');
-assert.match(prayer, /AnwarEncryptedStore\.write/, 'prayer settings and schedule updates are encrypted');
-assert.doesNotMatch(prayer, /getSharedPreferences\(PREFS/,
-  'native prayer settings no longer read plaintext SharedPreferences directly');
+assert.match(prayer, /PrayerSettingsVault\.read\(context\)/, 'prayer settings and schedules load from the dedicated encrypted adhan vault');
+assert.match(prayer, /PrayerSettingsVault\.write\(context/, 'prayer settings and schedule updates use the dedicated encrypted adhan vault');
+assert.doesNotMatch(prayer, /AnwarEncryptedStore|SharedPreferences/,
+  'native prayer settings no longer share the general memo storage API');
+assert.match(prayerVault, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/, 'the adhan settings use authenticated AES-GCM');
+assert.match(prayerVault, /KEY_ALIAS = "anwar_prayer_settings_aes_gcm_v2"/, 'the adhan settings have their own Android Keystore key');
+assert.match(prayerVault, /PREFERENCES_NAME = "anwar_prayer_private_v2"/, 'the adhan settings have their own private store');
+assert.match(prayerVault, /setIsStrongBoxBacked\(true\)/, 'StrongBox is preferred where available for the adhan key');
+assert.match(prayerVault, /_legacy_shared_preferences_snapshot/, 'conflicting legacy adhan preferences are preserved encrypted');
+assert.match(prayerVault, /legacyPreferences\.edit\(\)\.clear\(\)\.commit\(\)/, 'legacy plaintext is cleared after the new encrypted migration verifies');
 
 assert.match(notebook, /FLAG_SECURE/, 'native notebook screens are protected from screenshots and recent-app previews');
 assert.match(notebook, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/, 'Android 11+ accepts strong biometrics or the system device credential');
