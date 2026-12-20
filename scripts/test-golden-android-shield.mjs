@@ -37,9 +37,18 @@ assert.match(encrypted, /updateAAD\(namespace/);
 assert.match(writer, /lockWritingNow\(\)/);
 assert.match(writer, /requestStorageKeyAuthentication\(\)/);
 assert.match(writer, /scrubEditorForInnerLock\(\)/);
-assert.match(
-  writer,
-  /if \(storageReauthSaveInProgress\) \{\s*storageReauthSaveInProgress = false\s*hidePrivacyCurtain\(\)\}/,
+const saveDraftBody = writer.slice(
+  writer.indexOf("private fun saveDraft("),
+  writer.indexOf("private fun hasPersistableContent()")
+);
+const reauthSuccessStart = saveDraftBody.indexOf("if (storageReauthSaveInProgress)");
+assert.notEqual(reauthSuccessStart, -1, "The successful save path must handle storage re-authentication.");
+const reauthSuccessBlock = saveDraftBody.slice(
+  reauthSuccessStart,
+  saveDraftBody.indexOf("if (revision == saveRevision)", reauthSuccessStart)
+);
+assert.ok(reauthSuccessBlock.includes("storageReauthSaveInProgress = false"));
+assert.ok(reauthSuccessBlock.includes("hidePrivacyCurtain()"),
   "A successful save after Keystore re-authentication must remove the privacy curtain."
 );
 
