@@ -811,7 +811,6 @@ class NativeTasbihActivity : Activity() {
             if (adhkarSheetDialog === dialog) adhkarSheetDialog = null
         }
         adhkarSheetDialog = dialog
-        dialog.show()
         dialog.window?.let { sheetWindow ->
             sheetWindow.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             sheetWindow.setGravity(Gravity.BOTTOM)
@@ -823,6 +822,11 @@ class NativeTasbihActivity : Activity() {
             params.dimAmount = 0.34f
             sheetWindow.attributes = params
         }
+        dialog.show()
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
+        )
         listExpanded = true
         listToggle.setImageResource(R.drawable.ic_close)
         listToggle.contentDescription = "إغلاق قائمة الأذكار"
