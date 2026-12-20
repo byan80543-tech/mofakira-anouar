@@ -1,6 +1,6 @@
 package com.anwar.mofakira
 
-import com.anwar.anouarx.AnwarShadowLedger
+import com.anwar.anwarx.AnwarShadowLedger
 import android.content.Context
 import android.net.Uri
 import android.content.ClipDescription
@@ -186,8 +186,8 @@ class NativeSecurityRuntimeInstrumentedTest {
                 )
             }
             assertTrue(
-                tampered.contentEquals(journal.readBytes()),
-                "A corrupt journal must not be overwritten or silently reset."
+                "A corrupt journal must not be overwritten or silently reset.",
+                tampered.contentEquals(journal.readBytes())
             )
         } finally {
             clearShadowLedgerFixture(namespace)
@@ -247,8 +247,8 @@ class NativeSecurityRuntimeInstrumentedTest {
                 )
             }
             assertFalse(
-                missingJournal.exists(),
-                "A missing journal with its Keystore key must not be recreated as a new ledger."
+                "A missing journal with its Keystore key must not be recreated as a new ledger.",
+                missingJournal.exists()
             )
         } finally {
             clearShadowLedgerFixture(missingNamespace)
