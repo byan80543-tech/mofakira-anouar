@@ -80,6 +80,20 @@ val anwarSourceRoot = rootProject.projectDir.parentFile
 val nativeProsodySources = layout.buildDirectory.dir("native-prosody-source")
 val nativeProsodyBundle = layout.buildDirectory.dir("generated/native-prosody-assets")
 
+/**
+ * Bundle the verified, full recorded adhan in the exact APK asset path used
+ * by VoiceCache. The source stays canonical at repository assets/adhan.
+ */
+val nativeAdhanAssets = layout.buildDirectory.dir("generated/native-adhan-assets")
+val syncNativeAdhanAssets = tasks.register<Sync>("syncNativeAdhanAssets") {
+    from(anwarSourceRoot.resolve("assets/adhan/beautiful-adhan.ogg")) {
+        into("www/assets/adhan")
+    }
+    into(nativeAdhanAssets)
+}
+
+android.sourceSets.getByName("main").assets.srcDir(nativeAdhanAssets)
+
 val syncNativeProsodySources = tasks.register<Sync>("syncNativeProsodySources") {
     from(anwarSourceRoot.resolve("prosody")) {
         include("*.js")
@@ -136,6 +150,7 @@ val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCata
 }
 
 tasks.named("preBuild").configure {
+    dependsOn(syncNativeAdhanAssets)
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
