@@ -11,8 +11,12 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.anwar.mofakira.AnwarEncryptedStore
+import com.anwar.mofakira.NativeShadowLedger
+import com.anwar.mofakira.NativeShadowSignal
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /**
  * Shared native playback engine for Quran recitations, live radio, lessons,
@@ -25,6 +29,7 @@ import org.json.JSONObject
 class NativeMediaService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
+    private val persistenceExecutor = Executors.newSingleThreadExecutor()
 
     private val handler = Handler(Looper.getMainLooper())
     private val persistTicker = object : Runnable {
@@ -103,6 +108,7 @@ class NativeMediaService : MediaSessionService() {
         mediaSession = null
         player?.release()
         player = null
+        persistenceExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -124,27 +130,39 @@ class NativeMediaService : MediaSessionService() {
             )
         }
 
-        val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
-        if (items.length() == 0) {
-            preferences.edit()
-                .remove(KEY_QUEUE)
-                .remove(KEY_INDEX)
-                .remove(KEY_POSITION)
-                .apply()
-            return
-        }
+        val snapshot = if (items.length() == 0) null else JSONObject()
+            .put("queue", items)
+            .put("index", current.currentMediaItemIndex.coerceIn(0, items.length() - 1))
+            .put("position", current.currentPosition.coerceAtLeast(0L))
+            .toString()
 
-        preferences.edit()
-            .putString(KEY_QUEUE, items.toString())
-            .putInt(KEY_INDEX, current.currentMediaItemIndex.coerceIn(0, items.length() - 1))
-            .putLong(KEY_POSITION, current.currentPosition.coerceAtLeast(0L))
-            .apply()
+        persistenceExecutor.execute {
+            runCatching {
+                val existing = AnwarEncryptedStore.read(this, STORAGE_NAMESPACE)
+                if (snapshot == null) {
+                    if (existing != null) AnwarEncryptedStore.remove(this, STORAGE_NAMESPACE)
+                } else {
+                    // Preserve a damaged prior snapshot rather than replacing
+                    // it with a freshly serialized queue.
+                    AnwarEncryptedStore.write(this, STORAGE_NAMESPACE, snapshot)
+                }
+            }.onFailure {
+                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                android.util.Log.e(TAG, "Unable to persist encrypted media session state", it)
+            }
+        }
     }
 
     private fun restorePlaybackState(target: ExoPlayer) {
-        val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val raw = preferences.getString(KEY_QUEUE, null) ?: return
-        val savedItems = runCatching { JSONArray(raw) }.getOrNull() ?: return
+        val raw = try {
+            AnwarEncryptedStore.readPreferencesJson(this, STORAGE_NAMESPACE, LEGACY_PREFS)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            android.util.Log.e(TAG, "Encrypted media session state could not be read", error)
+            return
+        } ?: return
+        val snapshot = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        val savedItems = snapshot.optJSONArray("queue") ?: return
         if (savedItems.length() !in 1..MAX_RESTORED_ITEMS) return
 
         val items = ArrayList<MediaItem>(savedItems.length())
@@ -169,17 +187,16 @@ class NativeMediaService : MediaSessionService() {
         }
         if (items.isEmpty()) return
 
-        val index = preferences.getInt(KEY_INDEX, 0).coerceIn(0, items.lastIndex)
-        val position = preferences.getLong(KEY_POSITION, 0L).coerceAtLeast(0L)
+        val index = snapshot.optInt("index", 0).coerceIn(0, items.lastIndex)
+        val position = snapshot.optLong("position", 0L).coerceAtLeast(0L)
         target.setMediaItems(items, index, position)
         // Deliberately do not call prepare() or play(): the user resumes explicitly.
     }
 
     companion object {
-        private const val PREFS = "anwar_native_media"
-        private const val KEY_QUEUE = "queue_v1"
-        private const val KEY_INDEX = "current_index"
-        private const val KEY_POSITION = "position_ms"
+        private const val TAG = "AnwarNativeMedia"
+        private const val LEGACY_PREFS = "anwar_native_media"
+        private const val STORAGE_NAMESPACE = "native-media-session-v1"
         private const val PERSIST_INTERVAL_MS = 15_000L
         private const val MAX_RESTORED_ITEMS = 600
     }
