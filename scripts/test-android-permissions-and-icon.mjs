@@ -43,11 +43,11 @@ assert.match(notebook, /Manifest\.permission\.RECORD_AUDIO/);
 assert.match(tasbih, /checkSelfPermission\(Manifest\.permission\.RECORD_AUDIO\)/);
 assert.match(tasbih, /requestPermissions\([\s\S]*RECORD_AUDIO/);
 
-// Native adhan asks for notifications/exact alarm permissions, not microphone.
+// Native adhan uses Android's exact-alarm special access for timed background delivery.
+// Notification permission is optional and must not gate actual MediaPlayer playback.
 assert.match(nativePrayer, /requestRequiredAccess\(\)/);
-assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/);
 assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
-assert.doesNotMatch(nativePrayer, /LegacyWebActivity|WEB_MESSAGE_LISTENER|onPermissionRequest/);
+assert.doesNotMatch(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS|requestNotificationAccess|hasNotificationAccess/);
 
 assert.match(workflow, /node scripts\/test-android-permissions-and-icon\.mjs/);
 console.log("PASS: Android launcher art, legacy screen retirement and native on-demand microphone gates.");
