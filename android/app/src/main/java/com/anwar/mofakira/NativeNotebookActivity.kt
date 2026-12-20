@@ -2724,14 +2724,10 @@ class NativeNotebookActivity : FragmentActivity() {
             if (!verified.contentEquals(plain)) {
                 throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
             }
-            runCatching {
-                NativeSecurityLedger.record(
-                    this,
-                    com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_SAVE_VERIFIED,
-                    com.anwar.anwarx.AnwarShadowLedger.Component.MEMO_VAULT,
-                    com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
-                )
-            }
+            NativeSecurityLedger.recordVerifiedSave(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Component.MEMO_VAULT
+            )
             true
         } catch (error: Exception) {
             if (primaryMayHaveChanged && oldPrimary != null) {
