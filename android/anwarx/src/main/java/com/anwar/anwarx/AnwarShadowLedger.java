@@ -45,7 +45,8 @@ public final class AnwarShadowLedger {
         RECOVERY_RESTORE_VERIFIED(9),
         WRITING_PATTERN_CREATED(10),
         ANOUARX_IMPORT_VERIFIED(11),
-        PDF_REFERENCE_SAVED(12);
+        PDF_REFERENCE_SAVED(12),
+        NETWORK_EGRESS_REJECTED(13);
 
         private final int code;
         Event(int code) { this.code = code; }
@@ -64,7 +65,8 @@ public final class AnwarShadowLedger {
         INPUT_SHIELD(5),
         NATIVE_WRITING(6),
         NATIVE_PATTERN_GATE(7),
-        NATIVE_PDF_LIBRARY(8);
+        NATIVE_PDF_LIBRARY(8),
+        NATIVE_NETWORK_EGRESS(9);
 
         private final int code;
         Component(int code) { this.code = code; }
