@@ -113,6 +113,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
         if (isFinishing || !NativeInnerLockSession.isUnlocked()) return
         contentRevealed = true
         loadBooks()
+        status.text = if (storageAvailable) "قائمة الكتب محفوظة بتشفير محلي داخل التطبيق." else storageError
         renderBooks()
         val pending = pendingPickerResult
         if (pending != null) {
@@ -266,9 +267,14 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun processPickerResult(data: Intent) {
-        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+        if (!NativeInnerLockSession.isUnlocked()) {
             pendingPickerResult = data
             requireInnerPattern()
+            return
+        }
+        if (!contentRevealed) {
+            pendingPickerResult = data
+            revealLibraryContent()
             return
         }
         val uri = data.data ?: return
