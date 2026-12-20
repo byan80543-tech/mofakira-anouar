@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import com.anwar.anouarx.AnwarShadowLedger
 import android.content.Context
 import android.net.Uri
 import android.content.ClipDescription
@@ -19,6 +20,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.nio.ByteBuffer
@@ -131,6 +133,133 @@ class NativeSecurityRuntimeInstrumentedTest {
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("file:///sdcard/private.anouarx")))
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("https://example.test/private.anouarx")))
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("content:/missing-authority")))
+    }
+
+    @Test
+    fun shadowLedgerUsesNonExportableHmacAndRejectsTamperedRecords() {
+        val namespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val directory = File(context.filesDir, "anwar-shadow-ledger-" + namespace)
+        val journal = File(directory, "ledger.asl")
+        val alias = "anwar.shadow.ledger." + namespace + ".v1"
+        clearShadowLedgerFixture(namespace)
+
+        try {
+            val ledger = AnwarShadowLedger(context, namespace)
+            assertEquals(AnwarShadowLedger.Status.EMPTY, ledger.verify().status)
+
+            val first = ledger.record(
+                AnwarShadowLedger.Event.DOCUMENT_IMPORT_REJECTED,
+                AnwarShadowLedger.Component.ANOUARX_LIBRARY,
+                AnwarShadowLedger.Outcome.REJECTED
+            )
+            assertEquals(AnwarShadowLedger.Status.HEALTHY, first.status)
+            assertEquals(1, first.entryCount)
+            assertEquals(1L, first.lastSequence)
+
+            val second = ledger.record(
+                AnwarShadowLedger.Event.DOCUMENT_INTEGRITY_FAILURE,
+                AnwarShadowLedger.Component.ANOUARX_LIBRARY,
+                AnwarShadowLedger.Outcome.INTEGRITY_FAILED
+            )
+            assertEquals(AnwarShadowLedger.Status.HEALTHY, second.status)
+            assertEquals(2, second.entryCount)
+            assertEquals(2L, second.lastSequence)
+            assertTrue(journal.isFile())
+            assertEquals(8 + (2 * 92), journal.length().toInt())
+
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val hmacKey = keyStore.getKey(alias, null) as SecretKey
+            assertNull("The HMAC key must not be exportable.", hmacKey.encoded)
+
+            val original = journal.readBytes()
+            val tampered = original.clone()
+            val secondRecordLastMacByte = 8 + 92 + 92 - 1
+            tampered[secondRecordLastMacByte] = (tampered[secondRecordLastMacByte].toInt() xor 0x01).toByte()
+            journal.writeBytes(tampered)
+
+            assertEquals(AnwarShadowLedger.Status.CORRUPT, ledger.verify().status)
+            assertThrows(Exception::class.java) {
+                ledger.record(
+                    AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                    AnwarShadowLedger.Component.NATIVE_READER,
+                    AnwarShadowLedger.Outcome.BLOCKED
+                )
+            }
+            assertTrue(
+                tampered.contentEquals(journal.readBytes()),
+                "A corrupt journal must not be overwritten or silently reset."
+            )
+        } finally {
+            clearShadowLedgerFixture(namespace)
+        }
+    }
+
+    @Test
+    fun shadowLedgerDetectsTruncatedTailAndMissingJournalWithoutReinitializing() {
+        val truncatedNamespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val truncatedDirectory = File(context.filesDir, "anwar-shadow-ledger-" + truncatedNamespace)
+        val truncatedJournal = File(truncatedDirectory, "ledger.asl")
+        clearShadowLedgerFixture(truncatedNamespace)
+
+        try {
+            val ledger = AnwarShadowLedger(context, truncatedNamespace)
+            ledger.record(
+                AnwarShadowLedger.Event.RECOVERY_AUTH_REJECTED,
+                AnwarShadowLedger.Component.RECOVERY_PROVIDER,
+                AnwarShadowLedger.Outcome.AUTH_DENIED
+            )
+            val full = truncatedJournal.readBytes()
+            val truncated = full.copyOf(full.size - 1)
+            truncatedJournal.writeBytes(truncated)
+
+            assertEquals(AnwarShadowLedger.Status.CORRUPT, ledger.verify().status)
+            assertThrows(Exception::class.java) {
+                ledger.record(
+                    AnwarShadowLedger.Event.RECOVERY_RESTORE_REJECTED,
+                    AnwarShadowLedger.Component.RECOVERY_PROVIDER,
+                    AnwarShadowLedger.Outcome.REJECTED
+                )
+            }
+            assertTrue(truncated.contentEquals(truncatedJournal.readBytes()))
+        } finally {
+            clearShadowLedgerFixture(truncatedNamespace)
+        }
+
+        val missingNamespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val missingDirectory = File(context.filesDir, "anwar-shadow-ledger-" + missingNamespace)
+        val missingJournal = File(missingDirectory, "ledger.asl")
+        clearShadowLedgerFixture(missingNamespace)
+
+        try {
+            val ledger = AnwarShadowLedger(context, missingNamespace)
+            ledger.record(
+                AnwarShadowLedger.Event.DOCUMENT_INTEGRITY_FAILURE,
+                AnwarShadowLedger.Component.ANOUARX_LIBRARY,
+                AnwarShadowLedger.Outcome.INTEGRITY_FAILED
+            )
+            assertTrue(missingJournal.delete())
+            assertEquals(AnwarShadowLedger.Status.JOURNAL_MISSING, ledger.verify().status)
+            assertThrows(Exception::class.java) {
+                ledger.record(
+                    AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                    AnwarShadowLedger.Component.NATIVE_READER,
+                    AnwarShadowLedger.Outcome.BLOCKED
+                )
+            }
+            assertFalse(
+                missingJournal.exists(),
+                "A missing journal with its Keystore key must not be recreated as a new ledger."
+            )
+        } finally {
+            clearShadowLedgerFixture(missingNamespace)
+        }
+    }
+
+    private fun clearShadowLedgerFixture(namespace: String) {
+        File(context.filesDir, "anwar-shadow-ledger-" + namespace).deleteRecursively()
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val alias = "anwar.shadow.ledger." + namespace + ".v1"
+        if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
     }
 
     @Test
