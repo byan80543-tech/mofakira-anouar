@@ -16,6 +16,7 @@ const calendar = read("android/app/src/main/java/com/anwar/mofakira/alarm/Prayer
 const prayer = read("prayer-times.js");
 const prayerSettings = read("android/app/src/main/java/com/anwar/mofakira/PrayerSettings.kt");
 const voiceCatalog = read("android/app/src/main/java/com/anwar/mofakira/playback/VoiceCatalog.kt");
+const appGradle = read("android/app/build.gradle.kts");
 const companionReadme = read("android/README.md");
 const refreshWorker = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerRefreshWorker.kt");
 const localCalculator = read("android/app/src/main/java/com/anwar/mofakira/alarm/LocalPrayerCalculator.kt");
@@ -82,6 +83,18 @@ assert.match(prayer, /لا يضمن استمرار الصوت بعد إغلاق 
 assert.match(prayer, /const VOICES=\[\s*\{key:'calm',[^}]*assets\/adhan\/beautiful-adhan\.ogg[^}]*local:true\}\s*\]/);
 assert.doesNotMatch(prayer, /key:'aqsa'|key:'haram_makki'|key:'morocco_kamal'|key:'madina'/);
 assert.match(voiceCatalog, /assetPath = "www\/assets\/adhan\/beautiful-adhan\.ogg"/);
+
+assert.match(appGradle, /syncNativeAdhanAssets/);
+assert.match(appGradle, /assets\/adhan\/beautiful-adhan\.ogg/);
+assert.match(appGradle, /into\("www\/assets\/adhan"\)/);
+assert.match(appGradle, /assets\.srcDir\(nativeAdhanAssets\)/);
+assert.match(appGradle, /dependsOn\(syncNativeAdhanAssets\)/,
+  "the full recorded adhan must be staged before the APK is assembled");
+assert.match(nativePrayer, /أذان مسجّل كامل · 2:34 · صوت محلي/);
+assert.match(service, /media\.setDataSource\(bundledFile\.absolutePath\)/);
+assert.match(service, /prepared\.start\(\)/);
+assert.match(service, /setSound\(null, null\)/,
+  "the notification channel must stay silent; the recording itself is played by MediaPlayer");
 assert.doesNotMatch(voiceCatalog, /https?:\/\/|HttpURLConnection|URL\(/);
 assert.match(voiceCatalog, /EXPECTED_SHA1 = "a1fa4fd942401922c5c3301816384aae86956522"/);
 const localAdhanBytes = fs.readFileSync(new URL("../assets/adhan/beautiful-adhan.ogg", import.meta.url));
