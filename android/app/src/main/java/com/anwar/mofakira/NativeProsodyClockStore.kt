@@ -25,19 +25,24 @@ internal object NativeProsodyClockStore {
     private val VALID_PAUSES = setOf(1000, 1500, 2000, 3000)
 
     @Synchronized
-    fun read(context: Context, catalog: NativeProsodyClockCatalog): NativeProsodyClockState? {
-        var raw = AnwarEncryptedStore.read(context, NAMESPACE)
+    fun read(
+        context: Context,
+        catalog: NativeProsodyClockCatalog,
+        namespace: String = NAMESPACE,
+        legacyPreferences: String = LEGACY_PREFERENCES
+    ): NativeProsodyClockState? {
+        var raw = AnwarEncryptedStore.read(context, namespace)
         if (raw == null) {
             raw = AnwarEncryptedStore.readPreferencesJson(
                 context,
-                NAMESPACE,
-                LEGACY_PREFERENCES
+                namespace,
+                legacyPreferences
             ) ?: return null
         }
 
         val parsed = JSONObject(raw)
         val state = parseState(parsed, catalog)
-        archiveRemainingLegacyPreferences(context, parsed)
+        archiveRemainingLegacyPreferences(context, parsed, namespace, legacyPreferences)
         return state
     }
 
@@ -45,9 +50,10 @@ internal object NativeProsodyClockStore {
     fun write(
         context: Context,
         catalog: NativeProsodyClockCatalog,
-        state: NativeProsodyClockState
+        state: NativeProsodyClockState,
+        namespace: String = NAMESPACE
     ) {
-        val previous = AnwarEncryptedStore.read(context, NAMESPACE)
+        val previous = AnwarEncryptedStore.read(context, namespace)
         val legacySnapshot = if (previous == null) {
             null
         } else {
@@ -71,8 +77,8 @@ internal object NativeProsodyClockStore {
         parseState(encoded, catalog)
 
         val plaintext = encoded.toString()
-        AnwarEncryptedStore.write(context, NAMESPACE, plaintext)
-        val verified = AnwarEncryptedStore.read(context, NAMESPACE)
+        AnwarEncryptedStore.write(context, namespace, plaintext)
+        val verified = AnwarEncryptedStore.read(context, namespace)
         check(verified == plaintext) {
             "لم تتطابق مراجعة حالة ساعة العروض المشفرة."
         }
@@ -125,9 +131,11 @@ internal object NativeProsodyClockStore {
 
     private fun archiveRemainingLegacyPreferences(
         context: Context,
-        current: JSONObject
+        current: JSONObject,
+        namespace: String,
+        legacyPreferences: String
     ) {
-        val legacy = context.getSharedPreferences(LEGACY_PREFERENCES, Context.MODE_PRIVATE)
+        val legacy = context.getSharedPreferences(legacyPreferences, Context.MODE_PRIVATE)
         if (legacy.all.isEmpty()) return
 
         val legacyJson = preferencesToJson(legacy.all)
@@ -144,8 +152,8 @@ internal object NativeProsodyClockStore {
 
         current.put(LEGACY_SNAPSHOT, legacyJson)
         val plaintext = current.toString()
-        AnwarEncryptedStore.write(context, NAMESPACE, plaintext)
-        check(AnwarEncryptedStore.read(context, NAMESPACE) == plaintext) {
+        AnwarEncryptedStore.write(context, namespace, plaintext)
+        check(AnwarEncryptedStore.read(context, namespace) == plaintext) {
             "لم نتحقق من أرشفة إعدادات ساعة العروض القديمة."
         }
         check(legacy.edit().clear().commit() && legacy.all.isEmpty()) {
