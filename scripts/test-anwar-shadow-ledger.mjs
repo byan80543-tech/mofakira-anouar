@@ -5,6 +5,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const ledger = read('android/anwarx/src/main/java/com/anwar/anwarx/AnwarShadowLedger.java');
 const instrumentation = read('android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt');
 const shieldDoc = read('ANWAR-SOVEREIGN-SHIELD.md');
+const ledgerDoc = read('ANWAR-SHADOW-LEDGER.md');
 const storageModule = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
 
 function requireText(source, value, reason) {
@@ -65,8 +66,9 @@ for (const token of [
 ]) requireText(instrumentation, token, 'Missing Android instrumentation proof: ' + token);
 
 requireText(shieldDoc, 'نموذج Android محلي معزول');
-requireText(shieldDoc, 'لا يكتشف استرجاع نسخة قديمة كاملة');
-requireText(shieldDoc, 'الويب غير منفذ بعد');
+requireText(ledgerDoc, 'لا تكشف استعادة نسخة قديمة كاملة وصحيحة');
+requireText(ledgerDoc, 'WebCrypto **غير منفذة بعد**');
+requireText(shieldDoc, 'نموذج Android محلي معزول');
 requireText(storageModule, 'AndroidKeyStore');
 
 console.log(JSON.stringify({
