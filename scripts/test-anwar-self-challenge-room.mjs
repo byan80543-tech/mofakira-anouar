@@ -119,11 +119,37 @@ for (const token of [
   'context.getFilesDir()'
 ]) assert.ok(libraryStore.includes(token), 'AnouarX file boundary is missing ' + token);
 
+// The declared file challenges are tied to concrete guard clauses in both
+// the exported Android reader and the isolated encrypted local library.
+const validateWrapperStart = nativeReader.indexOf('private fun validateWrapper(wrapper: JSONObject)');
+assert.ok(validateWrapperStart >= 0);
+const validateWrapper = nativeReader.slice(validateWrapperStart, validateWrapperStart + 1_200);
+assert.ok(validateWrapper.includes('format == "anouarx-document" || format == "anwar-paper-document"'));
+assert.ok(validateWrapper.includes('wrapper.optInt("version", -1) == 1'));
+assert.ok(validateWrapper.includes('validateEnvelope(wrapper.getJSONObject("envelope"))'));
+const boundedRead = nativeReader.slice(readStart, readStart + 800);
+assert.ok(boundedRead.includes('MAX_DOCUMENT_BYTES =') === false,
+  'The read method must refer to a fixed class-level limit rather than redefining it per call.');
+assert.ok(nativeReader.includes('total <= MAX_DOCUMENT_BYTES'),
+  'Android URI reads must enforce the size cap while streaming bytes.');
+assert.ok(libraryStore.includes('bytes.length > MAX_DOCUMENT_BYTES'),
+  'AnouarX storage must reject over-size imports before parsing JSON.');
+assert.ok(libraryStore.includes('return new File(libraryDirectory, safe + ".document")'),
+  'Imported filenames must never become filesystem paths.');
+const idValidatorStart = libraryStore.indexOf('private static String validateId(String id)');
+assert.ok(idValidatorStart >= 0);
+const idValidator = libraryStore.slice(idValidatorStart, idValidatorStart + 330);
+assert.ok(idValidator.includes('[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}'),
+  'Only canonical UUIDs may identify stored document paths.');
+
 // File fixture declarations are inert expectations, not executable payloads.
 for (const fixture of fixtures.fileCases) {
   assert.ok(fixture.id && fixture.expected && fixture.group, 'Malformed file fixture declaration.');
 }
 assert.equal(fixtures.fileCases.find(item => item.id === 'anouarx-oversize-input').maximumBytes, 12 * 1024 * 1024);
+assert.match(read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java'),
+  /if \(expected\.isEmpty\(\) \|\| !expected\.equals\(sha256\(bytes\)\)\)/,
+  'A stored file whose SHA-256 digest changed must be rejected before opening.');
 
 console.log(JSON.stringify({
   kind: 'anwar-self-challenge-room',
