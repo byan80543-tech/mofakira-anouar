@@ -148,7 +148,7 @@ for (const token of [
   "damagedPrayerEnvelopeCannotBeSilentlyOverwritten"
 ]) assert.ok(prayerVaultTest.includes(token), "missing adhan-vault runtime test: " + token);
 for (const token of [
-  "delayedInexactAlarmStillPlaysOnItsLocalPrayerDay",
+  "delayedAlarmStillPlaysOnItsLocalPrayerDay",
   "delayedAlarmIsRejectedAfterLocalMidnight",
   "duplicatePrayerEventIsRejected"
 ]) assert.ok(deliveryTest.includes(token), "missing prayer delivery policy test: " + token);
