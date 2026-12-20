@@ -47,8 +47,10 @@ internal object NativeSecurityLedger {
         val now = SystemClock.elapsedRealtime()
         val previous = lastCoalescedAt[key]
         if (previous != null && now - previous < minimumIntervalMs) return
-        record(context, event, component, outcome)
+        // Throttle even when the bounded journal cannot append (for example,
+        // at capacity); otherwise a busy autosave could repeatedly scan a full log.
         lastCoalescedAt[key] = now
+        record(context, event, component, outcome)
     }
 
     fun recordVerifiedSave(
