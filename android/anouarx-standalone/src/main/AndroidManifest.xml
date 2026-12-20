@@ -3,6 +3,7 @@
     <queries>
         <package android:name="com.anwar.mofakira" />
         <package android:name="com.anwar.mofakira.preview.nativecompose.v3" />
+        <package android:name="com.anwar.mofakira.preview.nativecompose.v4" />
     </queries>
     <permission
         android:name="com.anwar.anouarx.permission.RECOVERY"
