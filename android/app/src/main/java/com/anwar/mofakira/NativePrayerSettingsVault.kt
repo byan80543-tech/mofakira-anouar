@@ -64,9 +64,9 @@ internal class NativePrayerSettingsVault(
 
         val prefs = preferences()
         val previous = prefs.getString(STORE_KEY, null)
-        // Never overwrite an unreadable existing schedule/configuration.
-        if (previous != null) read()
         try {
+            // Never overwrite an unreadable existing schedule/configuration.
+            if (previous != null) read()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getKey())
             cipher.updateAAD(aad())
