@@ -5,10 +5,13 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 /**
  * Hosts the prosody instrument as a platform Android view hierarchy.
@@ -19,9 +22,13 @@ class NativeProsodyClockActivity : Activity() {
 
     private lateinit var catalog: NativeProsodyClockCatalog
     private lateinit var clockUi: NativeProsodyClockUi
-    private val storageExecutor = Executors.newSingleThreadExecutor { task ->
+    private val storageExecutor = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "AnwarProsodyClockStorage").apply { isDaemon = true }
     }
+    private val storageLock = Any()
+    private var pendingSnapshot: NativeProsodyClockState? = null
+    private var pendingWrite: ScheduledFuture<*>? = null
+    private var lastPersistElapsedRealtime = 0L
     @Volatile private var storageWriteDisabled = false
 
     private var currentIndex = 0
@@ -77,11 +84,13 @@ class NativeProsodyClockActivity : Activity() {
     override fun onPause() {
         screenActive = false
         mainHandler.removeCallbacks(autoAdvance)
+        persist(force = true)
         super.onPause()
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        persist(force = true)
         storageExecutor.shutdown()
         super.onDestroy()
     }
@@ -136,7 +145,7 @@ class NativeProsodyClockActivity : Activity() {
         clockUi.render(buildUiState(), animate)
     }
 
-    private fun persist() {
+    private fun persist(force: Boolean = false) {
         if (storageWriteDisabled || !::catalog.isInitialized) return
         val tick = catalog.tick(currentIndex)
         val range = catalog.ranges.getValue(tick.meterKey)
@@ -148,13 +157,38 @@ class NativeProsodyClockActivity : Activity() {
             stepPauseMs = stepPauseMs,
             autoJumpMeters = autoJumpMeters
         )
-        storageExecutor.execute {
-            runCatching { NativeProsodyClockStore.write(applicationContext, catalog, snapshot) }
-                .onFailure { error ->
+
+        synchronized(storageLock) {
+            pendingSnapshot = snapshot
+            if (force) {
+                pendingWrite?.cancel(false)
+                pendingWrite = null
+            }
+            if (pendingWrite?.isDone == false) return
+
+            val now = SystemClock.elapsedRealtime()
+            val delayMs = if (force || lastPersistElapsedRealtime == 0L) {
+                0L
+            } else {
+                (PERSIST_INTERVAL_MS - (now - lastPersistElapsedRealtime)).coerceAtLeast(0L)
+            }
+            pendingWrite = storageExecutor.schedule({
+                val latest = synchronized(storageLock) {
+                    val value = pendingSnapshot
+                    pendingSnapshot = null
+                    pendingWrite = null
+                    if (value != null) lastPersistElapsedRealtime = SystemClock.elapsedRealtime()
+                    value
+                }
+                if (latest == null || storageWriteDisabled) return@schedule
+                runCatching {
+                    NativeProsodyClockStore.write(applicationContext, catalog, latest)
+                }.onFailure { error ->
                     storageWriteDisabled = true
                     NativeShadowLedger.record(applicationContext, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
                     android.util.Log.e(TAG, "Unable to verify encrypted prosody clock state; further writes are paused", error)
                 }
+            }, delayMs, TimeUnit.MILLISECONDS)
         }
     }
 
@@ -272,6 +306,7 @@ class NativeProsodyClockActivity : Activity() {
             "com.anwar.mofakira.extra.PAUSE_CLOCK_FOR_INSTRUMENTATION"
 
         private const val TAG = "AnwarProsodyClock"
+        private const val PERSIST_INTERVAL_MS = 5_000L
         private val VALID_PAUSES = setOf(1000, 1500, 2000, 3000)
     }
 }
