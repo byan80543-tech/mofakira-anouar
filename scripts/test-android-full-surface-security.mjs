@@ -170,12 +170,12 @@ assert.match(securityDoc, /## 1\. نافذة التطبيق وكل الشاشا�
 assert.match(securityDoc, /## 4\. عزل الأذان/);
 assert.match(securityDoc, /لا يطلب GPS/);
 assert.match(securityDoc, /حدود التشغيل الواقعية/);
-assert.match(clockStore, /AnwarEncryptedStore\\.readPreferencesJson/);
-assert.match(clockStore, /AnwarEncryptedStore\\.write/);
+assert.match(clockStore, /AnwarEncryptedStore\.readPreferencesJson/);
+assert.match(clockStore, /AnwarEncryptedStore\.write/);
 assert.match(clockStore, /parseState/);
 assert.match(clockStore, /archiveRemainingLegacyPreferences/);
-assert.match(clockActivity, /NativeProsodyClockStore\\.read\\(this, catalog\\)/);
-assert.match(clockActivity, /NativeProsodyClockStore\\.write\\(applicationContext, catalog, snapshot\\)/);
+assert.match(clockActivity, /NativeProsodyClockStore\.read\(this, catalog\)/);
+assert.match(clockActivity, /NativeProsodyClockStore\.write\(applicationContext, catalog, snapshot\)/);
 assert.doesNotMatch(clockActivity, /getSharedPreferences|SharedPreferences/);
 assert.match(clockStoreTest, /legacyClockPreferencesAreEncryptedBeforePlaintextCleanup/);
 assert.match(clockStoreTest, /damagedEncryptedClockStateCannotBeOverwritten/);
