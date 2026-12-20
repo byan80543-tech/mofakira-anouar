@@ -46,14 +46,14 @@ internal object NativeWritingStore {
     private const val MAX_TABLE_CELL_CHARS = 1_200
 
     fun load(context: Context): NativeWritingDraft {
-        val stored = AnwarEncryptedStore.read(context, NAMESPACE)
+        val stored = readEncrypted(context)
             ?: return NativeWritingDraft("عمل جديد", "", 0L)
         return parseSnapshot(stored)
     }
 
     /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
     fun exportSnapshot(context: Context): String? {
-        val stored = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        val stored = readEncrypted(context) ?: return null
         parseSnapshot(stored)
         return stored
     }
@@ -126,16 +126,16 @@ internal object NativeWritingStore {
             }
         }
         parseSnapshot(safeSnapshot)
-        val previous = AnwarEncryptedStore.read(context, NAMESPACE)
+        val previous = readEncrypted(context)
         try {
-            AnwarEncryptedStore.write(context, NAMESPACE, safeSnapshot)
-            check(AnwarEncryptedStore.read(context, NAMESPACE) == safeSnapshot) {
+            writeEncrypted(context, safeSnapshot)
+            check(readEncrypted(context) == safeSnapshot) {
                 "لم تتطابق مراجعة مسودة الكتابة المستعادة."
             }
         } catch (error: Exception) {
             runCatching {
-                if (previous == null) AnwarEncryptedStore.remove(context, NAMESPACE)
-                else AnwarEncryptedStore.write(context, NAMESPACE, previous)
+                if (previous == null) removeEncrypted(context)
+                else writeEncrypted(context, previous)
             }
             throw error
         }
@@ -144,13 +144,13 @@ internal object NativeWritingStore {
     /** Removes only the exact snapshot that was verified in the AnouarX archive. */
     fun removeSnapshot(context: Context, expectedSnapshot: String?) {
         if (expectedSnapshot == null) return
-        val current = AnwarEncryptedStore.read(context, NAMESPACE)
+        val current = readEncrypted(context)
             ?: throw IllegalStateException("لم نعثر على مسودة الكتابة الأصلية قبل إخلائها.")
         require(current == expectedSnapshot) {
             "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
         }
-        AnwarEncryptedStore.remove(context, NAMESPACE)
-        check(AnwarEncryptedStore.read(context, NAMESPACE) == null) {
+        removeEncrypted(context)
+        check(readEncrypted(context) == null) {
             "لم يكتمل تنظيف مسودة الكتابة المحلية."
         }
     }
@@ -286,7 +286,7 @@ internal object NativeWritingStore {
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
         // read-back verification, rolling back the old envelope on failure.
-        AnwarEncryptedStore.write(context, NAMESPACE, encoded)
+        writeEncrypted(context, encoded)
         val verified = load(context)
         check(verified.title == draft.title &&
             verified.text == draft.text &&
@@ -310,7 +310,7 @@ internal object NativeWritingStore {
             require(draft.text.isBlank() && draft.tables.isEmpty()) {
                 "لا يمكن حذف مسودة تحتوي على محتوى محفوظ."
             }
-            AnwarEncryptedStore.remove(context, NAMESPACE)
+            removeEncrypted(context)
             return
         }
         save(
@@ -325,6 +325,25 @@ internal object NativeWritingStore {
             tables = draft.tables,
             updatedAtOverride = draft.updatedAt
         )
+    }
+
+    private fun readEncrypted(context: Context): String? {
+        NativeSecurityLedger.assertHealthy(context)
+        return NativeWritingEncryptedStore.read(context, NAMESPACE) { snapshot ->
+            parseSnapshot(snapshot)
+            Unit
+        }
+    }
+
+    private fun writeEncrypted(context: Context, snapshot: String) {
+        NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot) { value ->
+            parseSnapshot(value)
+            Unit
+        }
+    }
+
+    private fun removeEncrypted(context: Context) {
+        NativeWritingEncryptedStore.remove(context, NAMESPACE)
     }
 
     private fun readTables(array: JSONArray?): List<NativeWritingTable> {
