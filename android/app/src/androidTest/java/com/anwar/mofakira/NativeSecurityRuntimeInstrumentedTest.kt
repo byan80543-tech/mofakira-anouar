@@ -137,7 +137,7 @@ class NativeSecurityRuntimeInstrumentedTest {
 
     @Test
     fun shadowLedgerUsesNonExportableHmacAndRejectsTamperedRecords() {
-        val namespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val namespace = "test-" + UUID.randomUUID().toString().replace("-", "").take(20)
         val directory = File(context.filesDir, "anwar-shadow-ledger-" + namespace)
         val journal = File(directory, "ledger.asl")
         val alias = "anwar.shadow.ledger." + namespace + ".v1"
@@ -196,7 +196,7 @@ class NativeSecurityRuntimeInstrumentedTest {
 
     @Test
     fun shadowLedgerDetectsTruncatedTailAndMissingJournalWithoutReinitializing() {
-        val truncatedNamespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val truncatedNamespace = "test-" + UUID.randomUUID().toString().replace("-", "").take(20)
         val truncatedDirectory = File(context.filesDir, "anwar-shadow-ledger-" + truncatedNamespace)
         val truncatedJournal = File(truncatedDirectory, "ledger.asl")
         clearShadowLedgerFixture(truncatedNamespace)
@@ -225,7 +225,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             clearShadowLedgerFixture(truncatedNamespace)
         }
 
-        val missingNamespace = "test-" + UUID.randomUUID().toString().replace("-", "")
+        val missingNamespace = "test-" + UUID.randomUUID().toString().replace("-", "").take(20)
         val missingDirectory = File(context.filesDir, "anwar-shadow-ledger-" + missingNamespace)
         val missingJournal = File(missingDirectory, "ledger.asl")
         clearShadowLedgerFixture(missingNamespace)
