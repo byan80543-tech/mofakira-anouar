@@ -103,13 +103,13 @@ object PrayerAlarmScheduler {
                     AlarmManager.AlarmClockInfo(selectedTime, showIntent),
                     operation
                 )
-                Log.i(TAG, "AlarmClock scheduled: ${eventId} at ${selectedTime}")
+                Log.i(TAG, "Local prayer alarm scheduled with Android AlarmClock")
             } else {
                 // Best-effort fallback only; it may be delayed by the system.
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP, selectedTime, operation
                 )
-                Log.w(TAG, "Exact alarm access unavailable; inexact fallback scheduled")
+                Log.w(TAG, "Inexact local prayer alarm scheduled because exact-alarm access is unavailable")
             }
             true
         } catch (error: SecurityException) {
