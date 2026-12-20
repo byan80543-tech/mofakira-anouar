@@ -46,9 +46,21 @@ internal object NativeWritingStore {
     private const val MAX_TABLE_CELL_CHARS = 1_200
 
     fun load(context: Context): NativeWritingDraft {
-        val stored = AnwarEncryptedStore.read(context, NAMESPACE)
-            ?: return NativeWritingDraft("عمل جديد", "", 0L)
-        return parseSnapshot(stored)
+        val stored = try {
+            AnwarEncryptedStore.read(context, NAMESPACE)
+        } catch (error: Exception) {
+            // Record only a fixed signal. The error message and private draft
+            // content never enter the shadow ledger.
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            throw error
+        } ?: return NativeWritingDraft("عمل جديد", "", 0L)
+
+        return try {
+            parseSnapshot(stored)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            throw error
+        }
     }
 
     /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
@@ -96,8 +108,19 @@ internal object NativeWritingStore {
 
     /** Replaces the current draft only after validating and verifying the imported snapshot. */
     fun restoreSnapshot(context: Context, snapshot: String) {
-        parseSnapshot(snapshot)
-        val previous = AnwarEncryptedStore.read(context, NAMESPACE)
+        try {
+            parseSnapshot(snapshot)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.IMPORT_FORMAT_REJECTED)
+            throw error
+        }
+
+        val previous = try {
+            AnwarEncryptedStore.read(context, NAMESPACE)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            throw error
+        }
         try {
             AnwarEncryptedStore.write(context, NAMESPACE, snapshot)
             check(AnwarEncryptedStore.read(context, NAMESPACE) == snapshot) {
@@ -108,6 +131,7 @@ internal object NativeWritingStore {
                 if (previous == null) AnwarEncryptedStore.remove(context, NAMESPACE)
                 else AnwarEncryptedStore.write(context, NAMESPACE, previous)
             }
+            NativeShadowLedger.record(context, NativeShadowSignal.RESTORE_VERIFICATION_REJECTED)
             throw error
         }
     }

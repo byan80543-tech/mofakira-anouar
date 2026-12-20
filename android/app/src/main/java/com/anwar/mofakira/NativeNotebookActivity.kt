@@ -2514,6 +2514,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 notes.addAll(parsed)
                 return
             } catch (primaryError: Exception) {
+                // Log only the fixed failure class. Never persist exception text,
+                // note metadata, or decrypted notebook content in the ledger.
+                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
                 val backup = preferences.getString(BACKUP_KEY, null)
                 if (backup != null) {
                     try {
@@ -2524,6 +2527,7 @@ class NativeNotebookActivity : FragmentActivity() {
                         storageMessage = "تعذّر التحقق من السجل الرئيسي، فعرضنا النسخة الاحتياطية المشفرة بوضع القراءة فقط. لم نكتب فوق أي سجل."
                         return
                     } catch (backupError: Exception) {
+                        NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
                         throw IllegalStateException("تعذّر التحقق من السجلين المشفرين.", backupError)
                     }
                 }
@@ -2533,11 +2537,16 @@ class NativeNotebookActivity : FragmentActivity() {
 
         val backup = preferences.getString(BACKUP_KEY, null)
         if (backup != null) {
-            val parsed = parseNotes(decryptState(backup))
-            notes.clear()
-            notes.addAll(parsed)
-            storageAvailable = false
-            storageMessage = "لم نعثر على السجل الرئيسي، لكن توجد نسخة احتياطية مشفرة. عُرضت للقراءة فقط حمايةً للبيانات."
+            try {
+                val parsed = parseNotes(decryptState(backup))
+                notes.clear()
+                notes.addAll(parsed)
+                storageAvailable = false
+                storageMessage = "لم نعثر على السجل الرئيسي، لكن توجد نسخة احتياطية مشفرة. عُرضت للقراءة فقط حمايةً للبيانات."
+            } catch (backupError: Exception) {
+                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                throw backupError
+            }
         }
     }
 

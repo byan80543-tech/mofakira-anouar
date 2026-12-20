@@ -38,6 +38,8 @@ jobs:
         run: node scripts/test-native-compose-entry.mjs
       - name: Verify encrypted Android private storage and device re-authentication
         run: node scripts/test-android-private-storage.mjs
+      - name: Verify native Keystore-backed shadow ledger and privacy boundary
+        run: node scripts/test-android-shadow-ledger.mjs
       - name: Verify the original rose play control and bloom animation are native Android
         run: node scripts/test-native-audio-rose.mjs
       - name: Verify the native Quran surah picker searches and selects from all surahs
