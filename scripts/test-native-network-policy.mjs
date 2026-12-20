@@ -7,6 +7,7 @@ const update = read("android/app/src/main/java/com/anwar/mofakira/AppUpdateManag
 const catalog = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt");
 const audio = read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
 const quickRadio = read("android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt");
+const mediaService = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt");
 const tests = read("android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt");
 
 assert.match(policy, /api\.github\.com/);
@@ -31,6 +32,11 @@ assert.match(catalog, /NativeNetworkPolicy\.readUtf8Bounded/);
 assert.match(audio, /NativeNetworkPolicy\.isAllowedAudioMedia/);
 assert.match(audio, /Event\.NETWORK_EGRESS_REJECTED/);
 assert.match(quickRadio, /NativeNetworkPolicy\.isAllowedAudioMedia\(station\.url\)/);
+assert.match(mediaService, /DefaultHttpDataSource\.Factory\(\)\.setAllowCrossProtocolRedirects\(false\)/);
+assert.match(mediaService, /AllowlistedAudioDataSource/);
+assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(uriText\)/);
+assert.match(mediaService, /NativeNetworkPolicy\.isAllowedAudioMedia\(resolved\.toString\(\)\)/);
+assert.match(mediaService, /recordRejectedAudioSource\(\)/);
 assert.match(tests, /nativeNetworkEgressPolicyAllowsOnlyReviewedHttpsDestinationsAndBoundsBodies/);
 
 console.log("PASS: native Android egress is limited to explicit update and audio endpoints; redirects and oversized catalog responses are rejected.");
