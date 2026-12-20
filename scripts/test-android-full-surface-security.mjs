@@ -71,6 +71,10 @@ assert.deepEqual(
 );
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:usesCleartextTraffic="false"/);
+assert.match(tasbih, /setIsStrongBoxBacked\(true\)/);
+assert.match(tasbih, /StrongBoxUnavailableException/);
+assert.match(tasbih, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/);
+assert.doesNotMatch(tasbih, /preferences\.edit\(\)\.putString\(STATE_KEY, json\.toString\(\)\)/);
 assert.doesNotMatch(manifest, /ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION/);
 
 // The adhan has an independent, encrypted settings/calendar boundary.
