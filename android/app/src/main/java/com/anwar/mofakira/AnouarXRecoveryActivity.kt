@@ -231,9 +231,9 @@ class AnouarXRecoveryActivity : FragmentActivity(), NativeInnerLockHost {
         val id = item.optString("id")
             .takeIf { it.matches(Regex("generation-[0-9]{12}-[a-f0-9]{32}")) }
             ?: return
-        require(item.optBoolean("valid", false)) { "هذه النسخة لم تجتز فحص السلامة." }
         io.execute {
             val result = runCatching {
+                require(item.optBoolean("valid", false)) { "هذه النسخة لم تجتز فحص السلامة." }
                 NativeSecurityLedger.assertHealthy(this)
                 val streamUri = Uri.parse("${AnouarXRecoveryClient.CONTENT_URI}/read/$id")
                 require(
