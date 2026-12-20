@@ -11,6 +11,8 @@ const religiousGate = read("android/app/src/main/java/com/anwar/mofakira/Religio
 const nativePrayer = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt");
 const scheduler = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmScheduler.kt");
 const receiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmReceiver.kt");
+const messenger = read("android/app/src/main/java/com/anwar/mofakira/alarm/AdhanEventMessenger.kt");
+const bootReceiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/BootReceiver.kt");
 const service = read("android/app/src/main/java/com/anwar/mofakira/playback/AdhanPlaybackService.kt");
 const calendar = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerCalendarRepository.kt");
 const prayer = read("prayer-times.js");
@@ -24,6 +26,8 @@ assert.match(manifest, /SCHEDULE_EXACT_ALARM/);
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:foregroundServiceType="mediaPlayback"/);
 assert.match(manifest, /RECEIVE_BOOT_COMPLETED/);
+assert.doesNotMatch(manifest, /android\.permission\.ACCESS_(?:COARSE|FINE|BACKGROUND)_LOCATION/,
+  "the adhan must not request foreground or background location access");
 assert.match(manifest, /android:name="\.NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.match(manifest, /android:name="\.MainActivity"[\s\S]*?android:exported="false"/);
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
@@ -53,21 +57,54 @@ assert.match(nativePrayer, /AdhanPlaybackService\.EXTRA_TEST_MODE/);
 assert.match(nativePrayer, /تفعيل الأذان خارج التطبيق/);
 assert.match(nativePrayer, /Intent\(this, ReligiousGateActivity::class\.java\)/);
 
-assert.match(scheduler, /setAlarmClock/);
-assert.match(scheduler, /AlarmClockInfo/);
-assert.match(scheduler, /setAndAllowWhileIdle/);
+assert.match(scheduler, /setExactAndAllowWhileIdle/);
+assert.doesNotMatch(scheduler, /AlarmClockInfo|setAlarmClock/, "prayer timing must not advertise an alarm-clock UI");
+assert.doesNotMatch(scheduler, /setAndAllowWhileIdle/, "background playback must not rely on an inexact alarm fallback");
+assert.match(scheduler, /Exact alarm access unavailable; background adhan is not scheduled/);
+assert.match(scheduler, /if \(!exactAllowed\)/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
-assert.match(receiver, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
+assert.match(receiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
+assert.match(receiver, /AdhanEventMessenger\.isCurrentEvent\(context, eventId, prayerKey, timestamp\)/);
+assert.ok(receiver.indexOf("AdhanEventMessenger.isCurrentEvent") < receiver.indexOf("startForegroundService"), "reject stale events before starting audio");
+assert.doesNotMatch(bootReceiver, /startForegroundService|AdhanPlaybackService/, "boot receiver must only restore schedules, not start media playback");
+assert.match(bootReceiver, /AdhanEventMessenger\.scheduleNext\(context\)/);
+assert.match(messenger, /fun publishCalendar\(/);
+assert.match(messenger, /fun createEventId\(/);
+assert.match(messenger, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(scheduler, /AdhanEventMessenger\.createEventId\(/);
+assert.match(messenger, /PrayerSettings\.saveEvents\(context, payload\.toString\(\)\)/);
+assert.match(messenger, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
+assert.match(messenger, /fun isCurrentEvent\(/);
+for (const field of ["city", "country", "method", "school", "timeZone"]) {
+  assert.ok(messenger.includes(`.put("${field}", config.${field})`),
+    `each prayer event must be bound to the selected ${field}`);
+}
+assert.match(messenger, /item\.optString\("city"\) == config\.city/);
+assert.match(messenger, /item\.optString\("country"\) == config\.country/);
+assert.match(messenger, /item\.optString\("method"\) == config\.method/);
+assert.match(messenger, /item\.optString\("school"\) == config\.school/);
+assert.match(messenger, /item\.optString\("timeZone"\) == config\.timeZone/);
+assert.match(scheduler, /belongsToCurrentSettings/);
+assert.match(scheduler, /item\.optString\("city"\) == config\.city/);
+assert.doesNotMatch(messenger, /latitude|longitude|LocationManager|FusedLocationProviderClient|https?:\/\//i,
+  "the event messenger may carry prayer events only, never location data or network requests");
 assert.match(receiver, /startForegroundService/);
 assert.match(service, /ServiceCompat\.startForeground/);
 assert.match(service, /MediaPlayer/);
+assert.match(service, /addAction\(R\.drawable\.ic_stat_adhan, "إيقاف الأذان", stopPending\)/);
+assert.match(service, /ACTION_STOP/);
+assert.match(service, /setOnCompletionListener/);
 assert.ok(service.includes("media.setVolume(config.volume, config.volume)"));
 assert.match(service, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
 assert.match(calendar, /LocalPrayerCalculator\.calculateDay/);
-assert.match(calendar, /PrayerSettings\.saveEvents/);
+assert.match(calendar, /AdhanEventMessenger\.publishCalendar\(context, events\)/);
+assert.doesNotMatch(calendar, /PrayerAlarmScheduler\./,
+  "the calendar calculator must publish through the messenger boundary");
+assert.match(calendar, /AdhanEventMessenger\.cancel\(context\)/);
+assert.ok(calendar.includes('PrayerSettings.saveEvents(context, "[]")'), "an unsupported or missing city must clear the encrypted prayer calendar");
 assert.doesNotMatch(calendar, /HttpURLConnection|api\.aladhan\.com|calendarByCity|URL\(/);
 assert.match(localCalculator, /Africa\/Casablanca/);
-assert.match(localCalculator, /"Meknes"/);
+assert.match(localCalculator, /"Meknes"/, "Meknes remains a supported city, not a forced default");
 assert.match(localCalculator, /"الحسيمة"/);
 assert.match(localCalculator, /fun supportedCities\(\)/);
 assert.match(localCalculator, /tuneSunrise = -5\.0, tuneDhuhr = 5\.0, tuneMaghrib = 5\.0/);
@@ -92,8 +129,21 @@ assert.match(refreshWorker, /ExistingPeriodicWorkPolicy\.UPDATE/);
 assert.doesNotMatch(refreshWorker, /NetworkType|Constraints|CONNECTED/);
 assert.equal((prayerSettings.match(/voiceKey = "calm"/g) || []).length, 3);
 assert.match(prayerSettings, /fun updateNative\(/);
-assert.match(calendar, /if \(config\.enabled && VoiceCatalog\.supports\(config\.voiceKey\)\)/);
-assert.match(calendar, /PrayerAlarmScheduler\.cancel\(context\)/);
+assert.match(prayerSettings, /KEY_CITY_SELECTION_CONFIRMED/);
+assert.match(prayerSettings, /p\.optString\(KEY_CITY, ""\)/);
+assert.match(prayerSettings, /saved\.equals\("Meknes", ignoreCase = true\)/);
+assert.match(prayerSettings, /AnwarEncryptedStore\.write\(context, STORE_NAMESPACE/);
+assert.match(nativePrayer, /NativePrayerCountry\("Morocco", "المغرب", "", "21"/);
+assert.match(nativePrayer, /PrayerSettings\.read\(this\)\.city\.isBlank\(\)/);
+assert.match(nativePrayer, /belongsToCurrentSettings/);
+assert.match(nativePrayer, /if \(!belongsToCurrentSettings\) continue/);
+assert.match(nativePrayer, /item\.optString\("city"\) == config\.city/);
+assert.match(scheduler, /config\.city\.isBlank\(\)/);
+const adhanSourceBoundary = [nativePrayer, scheduler, receiver, service, calendar, messenger, prayerSettings, localCalculator].join("\n");
+assert.doesNotMatch(adhanSourceBoundary, /\b(?:LocationManager|FusedLocationProviderClient|requestLocationUpdates|requestSingleUpdate|LocationServices)\b/,
+  "the native adhan path must never read or monitor the device location");
+assert.match(messenger, /if \(config\.enabled && VoiceCatalog\.supports\(config\.voiceKey\)\)/);
+assert.match(messenger, /PrayerAlarmScheduler\.cancel\(context\)/);
 assert.match(companionReadme, /Chrome.*PWA/);
 assert.match(companionReadme, /المنبهات والتذكيرات/);
 

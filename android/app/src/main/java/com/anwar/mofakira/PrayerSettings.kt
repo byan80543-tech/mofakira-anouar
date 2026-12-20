@@ -20,6 +20,7 @@ object PrayerSettings {
     private const val STORE_NAMESPACE = "prayer.settings.v1"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_CITY = "city"
+    private const val KEY_CITY_SELECTION_CONFIRMED = "city_selection_confirmed"
     private const val KEY_COUNTRY = "country"
     private const val KEY_METHOD = "method"
     private const val KEY_SCHOOL = "school"
@@ -44,7 +45,10 @@ object PrayerSettings {
         val zone = runCatching { ZoneId.of(rawZone).id }.getOrElse { "Africa/Casablanca" }
         return PrayerConfig(
             enabled = p.optBoolean(KEY_ENABLED, false),
-            city = safeText(p.optString(KEY_CITY, "Meknes"), "Meknes"),
+            // Meknes was a historical fallback, so an unconfirmed legacy value is not treated as a user choice.
+            city = safeText(p.optString(KEY_CITY, ""), "").let { saved ->
+                if (saved.equals("Meknes", ignoreCase = true) && !p.optBoolean(KEY_CITY_SELECTION_CONFIRMED, false)) "" else saved
+            },
             country = safeText(p.optString(KEY_COUNTRY, "Morocco"), "Morocco"),
             method = safeText(p.optString(KEY_METHOD, "21"), "21"),
             school = if (p.optString(KEY_SCHOOL, "0") == "1") "1" else "0",
@@ -80,6 +84,7 @@ object PrayerSettings {
         val saved = state(context)
             .put(KEY_ENABLED, config.enabled)
             .put(KEY_CITY, config.city)
+            .put(KEY_CITY_SELECTION_CONFIRMED, config.city.isNotBlank())
             .put(KEY_COUNTRY, config.country)
             .put(KEY_METHOD, config.method)
             .put(KEY_SCHOOL, config.school)
@@ -109,6 +114,7 @@ object PrayerSettings {
         val saved = state(context)
             .put(KEY_ENABLED, config.enabled)
             .put(KEY_CITY, config.city)
+            .put(KEY_CITY_SELECTION_CONFIRMED, (config.city.isNotBlank() && !config.city.equals("Meknes", ignoreCase = true)) || json.optBoolean("city_selection_confirmed", false))
             .put(KEY_COUNTRY, config.country)
             .put(KEY_METHOD, config.method)
             .put(KEY_SCHOOL, config.school)

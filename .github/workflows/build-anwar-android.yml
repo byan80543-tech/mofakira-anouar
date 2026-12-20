@@ -116,6 +116,16 @@ jobs:
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest
+      - name: Verify packaged Android APK requests no device location permissions
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          PERMISSIONS="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$APK")"
+          printf '%s\n' "$PERMISSIONS"
+          if grep -Eq 'android.permission.ACCESS_(COARSE|FINE|BACKGROUND)_LOCATION' <<<"$PERMISSIONS"; then
+            echo "::error::The packaged Android app requests device location access, which is forbidden for the adhan design."
+            exit 1
+          fi
       - name: Build standalone AnouarX recovery application
         run: gradle -p android :anouarx-standalone:assembleDebug
       - name: Verify the Memo and AnouarX APK signatures match

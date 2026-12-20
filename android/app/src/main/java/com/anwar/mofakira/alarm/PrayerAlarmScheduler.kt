@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import com.anwar.mofakira.MainActivity
 import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
@@ -18,13 +17,12 @@ object PrayerAlarmScheduler {
     const val EXTRA_PRAYER_NAME = "prayer_name"
     const val EXTRA_TIMESTAMP = "timestamp"
     private const val REQUEST_CODE = 7021
-    private const val SHOW_REQUEST_CODE = 7022
     private const val MIN_LEAD_MS = 5_000L
     private const val TAG = "AnwarAdhan"
 
     fun scheduleNext(context: Context): Boolean {
         val config = PrayerSettings.read(context)
-        if (!config.enabled || !VoiceCatalog.supports(config.voiceKey)) {
+        if (!config.enabled || config.city.isBlank() || !VoiceCatalog.supports(config.voiceKey)) {
             cancel(context)
             Log.i(TAG, "Scheduling skipped: adhan disabled or unsupported voice")
             return false
@@ -49,7 +47,14 @@ object PrayerAlarmScheduler {
         for (i in 0 until events.length()) {
             val item = events.optJSONObject(i) ?: continue
             val time = item.optLong("timestamp", -1L)
-            if (time > now + MIN_LEAD_MS && time < selectedTime) {
+            // Never schedule legacy or superseded events computed for another city or method.
+            val belongsToCurrentSettings =
+                item.optString("city") == config.city &&
+                item.optString("country") == config.country &&
+                item.optString("method") == config.method &&
+                item.optString("school") == config.school &&
+                item.optString("timeZone") == config.timeZone
+            if (belongsToCurrentSettings && time > now + MIN_LEAD_MS && time < selectedTime) {
                 selected = item
                 selectedTime = time
             }
@@ -63,43 +68,34 @@ object PrayerAlarmScheduler {
 
         val prayerKey = event.optString("prayerKey")
         val prayerName = event.optString("prayerName", "الصلاة")
-        val eventId = "${event.optString("date")}|${prayerKey}"
+        val eventId = AdhanEventMessenger.createEventId(event.optString("date"), prayerKey, config)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val operation = createPendingIntent(context, eventId, prayerKey, prayerName, selectedTime)
 
+        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        if (!exactAllowed) {
+            // Do not claim background playback is scheduled when Android cannot
+            // guarantee the exact-alarm launch path required by this audio service.
+            cancel(context)
+            Log.w(TAG, "Exact alarm access unavailable; background adhan is not scheduled")
+            return false
+        }
+
         return try {
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAllowed) {
-                // AlarmClock is the system's user-visible, wake-up alarm path.
-                // It still requires exact-alarm access on Android 12+.
-                val showIntent = PendingIntent.getActivity(
-                    context,
-                    SHOW_REQUEST_CODE,
-                    Intent(context, MainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(selectedTime, showIntent),
-                    operation
-                )
-                Log.i(TAG, "AlarmClock scheduled: ${eventId} at ${selectedTime}")
-            } else {
-                // Best-effort fallback only; it may be delayed by the system.
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-                Log.w(TAG, "Exact alarm access unavailable; inexact fallback scheduled")
-            }
+            // Exact-and-while-idle wakes the device at prayer time without
+            // advertising the app as the system's next alarm-clock UI.
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP, selectedTime, operation
+            )
+            Log.i(TAG, "Exact prayer alarm scheduled: ${eventId} at ${selectedTime}")
             true
         } catch (error: SecurityException) {
-            Log.e(TAG, "Exact alarm scheduling denied; trying fallback", error)
-            runCatching {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, selectedTime, operation
-                )
-            }.onFailure { Log.e(TAG, "Fallback alarm scheduling failed", it) }.isSuccess
+            cancel(context)
+            Log.e(TAG, "Exact alarm scheduling denied; background adhan is not scheduled", error)
+            false
         } catch (error: Exception) {
+            cancel(context)
             Log.e(TAG, "Alarm scheduling failed", error)
             false
         }
