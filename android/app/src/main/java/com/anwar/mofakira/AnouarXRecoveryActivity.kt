@@ -289,6 +289,16 @@ class AnouarXRecoveryActivity : FragmentActivity(), NativeInnerLockHost {
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
+                if (count == 0) {
+                    val single = input.read()
+                    if (single < 0) break
+                    total++
+                    require(total <= NativeWritingLibraryStore.MAX_LIBRARY_BYTES) {
+                        "حجم نسخة النجاة يتجاوز الحد الآمن؛ لم نكتب أي بيانات."
+                    }
+                    output.write(single)
+                    continue
+                }
                 total += count
                 require(total <= NativeWritingLibraryStore.MAX_LIBRARY_BYTES) {
                     "حجم نسخة النجاة يتجاوز الحد الآمن؛ لم نكتب أي بيانات."
