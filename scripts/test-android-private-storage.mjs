@@ -6,6 +6,7 @@ const secure = read('android/app/src/main/java/com/anwar/mofakira/AnwarEncrypted
 const adhkar = read('android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt');
 const prayer = read('android/app/src/main/java/com/anwar/mofakira/PrayerSettings.kt');
 const prayerVault = read('android/app/src/main/java/com/anwar/mofakira/NativePrayerSettingsVault.kt');
+const tasbih = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt');
 const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const prayerActivity = read('android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
@@ -37,6 +38,11 @@ assert.doesNotMatch(adhkar, /preferences\.edit\(\)\.putString\(KEY_ENTRIES/,
 assert.match(adhkar, /storageAvailable = false/, 'storage failures block further edits instead of replacing unreadable records');
 assert.match(adhkar, /FLAG_SECURE/, 'personal adhkar are hidden from screenshots and recent-app previews');
 assert.match(prayerActivity, /FLAG_SECURE/, 'native prayer settings and schedule are hidden from screenshots and recent-app previews');
+assert.match(tasbih, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/, 'native tasbih state uses authenticated encryption');
+assert.match(tasbih, /setIsStrongBoxBacked\(true\)/, 'new tasbih keys prefer StrongBox when available');
+assert.match(tasbih, /StrongBoxUnavailableException/, 'tasbih key generation retains fallback support on devices without StrongBox');
+assert.match(tasbih, /preferences\.getString\(STATE_KEY, null\)/, 'tasbih loads only its encrypted state envelope');
+assert.match(tasbih, /preferences\.edit\(\)\.putString\(STATE_KEY, encrypted\)/, 'tasbih persists only the encrypted state envelope');
 
 assert.match(prayer, /PrayerSettingsVault\.read\(context\)/, 'prayer settings and schedules load from the dedicated encrypted adhan vault');
 assert.match(prayer, /PrayerSettingsVault\.write\(context/, 'prayer settings and schedule updates use the dedicated encrypted adhan vault');
