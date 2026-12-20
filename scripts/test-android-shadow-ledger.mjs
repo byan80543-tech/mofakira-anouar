@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 
-const [ledger, writingStore, main, manifest, instrumentation] = await Promise.all([
+const [ledger, writingStore, notebook, main, manifest, instrumentation] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeShadowLedger.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeShadowLedgerInstrumentedTest.kt")
@@ -40,6 +41,10 @@ assert.match(writingStore, /NativeShadowLedger\.record\(context, NativeShadowSig
 assert.match(writingStore, /NativeShadowLedger\.record\(context, NativeShadowSignal\.IMPORT_FORMAT_REJECTED\)/);
 assert.match(writingStore, /NativeShadowLedger\.record\(context, NativeShadowSignal\.RESTORE_VERIFICATION_REJECTED\)/);
 assert.match(writingStore, /throw error/, "the original save/import failure remains visible to the existing safe-failure path");
+assert.match(notebook, /NativeShadowLedger\.record\(this, NativeShadowSignal\.VAULT_INTEGRITY_REJECTED\)/);
+assert.match(notebook, /تعذّر التحقق من السجل الرئيسي/);
+assert.match(notebook, /تعذّر التحقق من السجلين المشفرين/);
+assert.match(notebook, /val backup = preferences\.getString\(BACKUP_KEY, null\)/);
 
 assert.match(main, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
 assert.match(manifest, /android:allowBackup="false"/);
