@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Canvas
@@ -11,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
@@ -25,8 +27,11 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -81,10 +86,10 @@ class NativeTasbihActivity : Activity() {
     private val themes = listOf(
         ThemeSpec(
             "emerald", "الأخضر والذهبي",
-            Color.rgb(244, 234, 214), Color.rgb(255, 250, 240),
-            Color.rgb(18, 61, 50), Color.rgb(101, 112, 103),
-            Color.rgb(23, 99, 77), Color.rgb(216, 189, 124),
-            Color.rgb(200, 164, 94), Color.rgb(232, 211, 160), Color.rgb(198, 160, 91)
+            Color.rgb(244, 247, 244), Color.WHITE,
+            Color.rgb(32, 37, 33), Color.rgb(92, 110, 101),
+            Color.rgb(40, 90, 80), Color.rgb(225, 238, 232),
+            Color.rgb(211, 224, 216), Color.rgb(212, 231, 222), Color.rgb(184, 137, 53)
         ),
         ThemeSpec(
             "dark", "الفخم الداكن",
@@ -157,7 +162,7 @@ class NativeTasbihActivity : Activity() {
     private var selectedKey = "builtin:legacy-default"
     private var selectedTitle = "سبوح قدوس رب الملائكة والروح"
     private var selectedText = "سبوح قدوس رب الملائكة والروح."
-    private var themeKey = "pink"
+    private var themeKey = "emerald"
     private var storageAvailable = true
     private var storageFailureMessage = ""
 
@@ -166,20 +171,21 @@ class NativeTasbihActivity : Activity() {
     private lateinit var countView: TextView
     private lateinit var counterCenter: LinearLayout
     private lateinit var clockFace: AnalogClockView
-    private lateinit var listToggle: TextView
+    private lateinit var listToggle: ImageView
     private lateinit var listPanel: LinearLayout
     private lateinit var listContainer: LinearLayout
     private lateinit var themePanel: LinearLayout
-    private lateinit var themeToggle: TextView
+    private lateinit var themeToggle: ImageView
     private lateinit var customInput: EditText
     private lateinit var customStatus: TextView
     private lateinit var restoreButton: TextView
     private lateinit var removeButton: TextView
-    private lateinit var voiceButton: TextView
+    private lateinit var voiceButton: ImageView
     private lateinit var voiceStatus: TextView
 
     private var listExpanded = false
     private var themeExpanded = false
+    private var adhkarSheetDialog: Dialog? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var speechRecognizer: SpeechRecognizer? = null
@@ -217,6 +223,8 @@ class NativeTasbihActivity : Activity() {
     }
 
     override fun onDestroy() {
+        adhkarSheetDialog?.dismiss()
+        adhkarSheetDialog = null
         stopVoice(null)
         speechRecognizer?.destroy()
         speechRecognizer = null
@@ -289,9 +297,8 @@ class NativeTasbihActivity : Activity() {
             val raw = decryptState(envelope)
             val json = JSONObject(String(raw, StandardCharsets.UTF_8))
             count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
-            themeKey = json.optString("theme", "pink")
-                .let { saved -> if (saved == "emerald") "pink" else saved }
-                .takeIf { value -> themes.any { it.key == value } } ?: "pink"
+            themeKey = json.optString("theme", "emerald")
+                .takeIf { value -> themes.any { it.key == value } } ?: "emerald"
             customDhikrs.clear()
             val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
             for (index in 0 until custom.length()) {
@@ -449,7 +456,7 @@ class NativeTasbihActivity : Activity() {
             setPadding(dp(8), dp(9), dp(8), dp(9))
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(42, 79, 66), Color.rgb(27, 57, 49))
+                intArrayOf(Color.rgb(40, 90, 80), Color.rgb(29, 68, 60))
             ).apply {
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), palette.border)
@@ -465,10 +472,35 @@ class NativeTasbihActivity : Activity() {
             true,
             Gravity.CENTER
         ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        themeToggle = actionButton("⚙", Color.rgb(235, 215, 211), Color.rgb(42, 79, 66), 18f) {
-            themeExpanded = !themeExpanded
-            themePanel.visibility = if (themeExpanded) View.VISIBLE else View.GONE
-            themeToggle.text = if (themeExpanded) "×" else "⚙"
+        listToggle = ImageView(this).apply {
+            setImageResource(R.drawable.ic_dhikr_list)
+            setColorFilter(palette.accent)
+            contentDescription = "فتح قائمة الأذكار"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = rounded(palette.surface, 13, palette.border)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (listExpanded) adhkarSheetDialog?.dismiss() else showDhikrSheet()
+            }
+        }
+        header.addView(listToggle, LinearLayout.LayoutParams(dp(40), dp(40)))
+        themeToggle = ImageView(this).apply {
+            setImageResource(R.drawable.ic_settings)
+            setColorFilter(palette.accent)
+            contentDescription = "ألوان السبحة"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = rounded(palette.surface, 13, palette.border)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                themeExpanded = !themeExpanded
+                themePanel.visibility = if (themeExpanded) View.VISIBLE else View.GONE
+                setImageResource(if (themeExpanded) R.drawable.ic_close else R.drawable.ic_settings)
+                contentDescription = if (themeExpanded) "إغلاق ألوان السبحة" else "ألوان السبحة"
+            }
         }
         header.addView(themeToggle, LinearLayout.LayoutParams(dp(40), dp(40)))
         outer.addView(header)
@@ -518,24 +550,58 @@ class NativeTasbihActivity : Activity() {
         listPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(7), dp(8), dp(7), dp(8))
-            background = rounded(palette.background, 18, palette.border)
-            visibility = View.VISIBLE
+            setPadding(dp(14), dp(8), dp(14), dp(18))
+            background = GradientDrawable().apply {
+                setColor(palette.surface)
+                val radius = dp(25).toFloat()
+                cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                setStroke(dp(1), palette.border)
+            }
         }
-        listPanel.addView(textView(
-            "أعظمها كلمات الذكر:",
-            13f,
-            palette.text,
-            true,
-            Gravity.CENTER,
-            bottom = 7
-        ))
+        val sheetHandle = View(this).apply {
+            background = rounded(palette.muted, 3)
+        }
+        listPanel.addView(sheetHandle, LinearLayout.LayoutParams(dp(42), dp(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(4)
+            bottomMargin = dp(10)
+        })
+        val sheetHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        sheetHeader.addView(textView("أذكار السبحة", 17f, palette.text, true),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        sheetHeader.addView(textView("اختر الذكر ليظهر في العداد", 10f, palette.muted),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val closeSheet = ImageView(this).apply {
+            setImageResource(R.drawable.ic_close)
+            setColorFilter(palette.text)
+            contentDescription = "إغلاق قائمة الأذكار"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = rounded(palette.accentSoft, 13, palette.border)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { adhkarSheetDialog?.dismiss() }
+        }
+        sheetHeader.addView(closeSheet, LinearLayout.LayoutParams(dp(40), dp(40)))
+        listPanel.addView(sheetHeader, marginTop(2))
         listContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        listPanel.addView(listContainer)
-        // The clock needs a full-width stage; the adhkar list remains directly below it.
+        val listScroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+            setPadding(0, dp(10), 0, dp(16))
+            addView(listContainer)
+        }
+        listPanel.addView(listScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
 
         val counterColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -579,7 +645,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(5), dp(14), dp(5))
-            background = rounded(Color.rgb(255, 251, 242), 15, Color.rgb(190, 151, 78), 2)
+            background = rounded(palette.accentSoft, 15, palette.accent, 2)
             elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
@@ -604,12 +670,12 @@ class NativeTasbihActivity : Activity() {
         countView = textView(
             arabicNumber(count),
             34f,
-            Color.rgb(35, 83, 59),
+            palette.accent,
             true,
             Gravity.CENTER
         )
         counterCenter.addView(countView)
-        counterCenter.addView(textView("تسبيحة", 12f, Color.rgb(128, 98, 46), true, Gravity.CENTER).apply {
+        counterCenter.addView(textView("تسبيحة", 12f, palette.accent, true, Gravity.CENTER).apply {
             setPadding(dp(7), dp(2), dp(7), dp(2))
         })
         counterColumn.addView(counterCenter, LinearLayout.LayoutParams(
@@ -622,27 +688,30 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        countActions.addView(actionButton("+", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(actionButton("+", palette.surface, palette.accent, 21f) {
             addCount(1)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
-        countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(actionButton("−", palette.surface, palette.accent, 21f) {
             addCount(-1)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
-        counterColumn.addView(actionButton("↻  تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        counterColumn.addView(actionButton("↻  تصفير", palette.accent, Color.WHITE, 11f) {
             resetCount()
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)).apply {
             topMargin = dp(6)
         })
 
-        voiceButton = actionButton(
-            if (voiceRequested) "■" else "🎙",
-            Color.rgb(48, 91, 74),
-            Color.WHITE,
-            17f
-        ) { toggleVoice() }.apply {
+        voiceButton = ImageView(this).apply {
+            setImageResource(if (voiceRequested) R.drawable.ic_stop else R.drawable.ic_microphone)
+            setColorFilter(Color.WHITE)
             contentDescription = if (voiceRequested) "إيقاف العد الصوتي" else "ابدأ العد الصوتي"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(13), dp(13), dp(13), dp(13))
+            background = rounded(palette.accent, 15, palette.border)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { toggleVoice() }
         }
         counterColumn.addView(voiceButton, LinearLayout.LayoutParams(dp(52), dp(49)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -656,8 +725,6 @@ class NativeTasbihActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        mainRow.addView(listPanel, marginTop(10))
-
         outer.addView(mainRow, marginTop(10))
 
         val managementPanel = LinearLayout(this).apply {
@@ -689,7 +756,7 @@ class NativeTasbihActivity : Activity() {
         customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
             marginEnd = dp(5)
         })
-        customRow.addView(actionButton("إضافة", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        customRow.addView(actionButton("إضافة", palette.accent, Color.WHITE, 11f) {
             addCustomDhikr()
         }, LinearLayout.LayoutParams(dp(68), dp(42)))
         managementPanel.addView(customRow)
@@ -727,6 +794,46 @@ class NativeTasbihActivity : Activity() {
             ))
         }
         return scroll
+    }
+
+    private fun showDhikrSheet() {
+        if (adhkarSheetDialog?.isShowing == true) return
+        if (!::listPanel.isInitialized || !::listContainer.isInitialized) return
+        renderDhikrList()
+        // The previous Dialog may still own this view after its window has been dismissed.
+        // Detach it before the next Dialog adopts it.
+        (listPanel.parent as? ViewGroup)?.removeView(listPanel)
+        val dialog = Dialog(this)
+        dialog.setContentView(listPanel)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener {
+            listExpanded = false
+            if (::listToggle.isInitialized) {
+                listToggle.setImageResource(R.drawable.ic_dhikr_list)
+                listToggle.contentDescription = "فتح قائمة الأذكار"
+            }
+            if (adhkarSheetDialog === dialog) adhkarSheetDialog = null
+        }
+        adhkarSheetDialog = dialog
+        dialog.window?.let { sheetWindow ->
+            sheetWindow.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            sheetWindow.setGravity(Gravity.BOTTOM)
+            sheetWindow.setWindowAnimations(R.style.AnwarDhikrSheetAnimation)
+            sheetWindow.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            val params = sheetWindow.attributes
+            params.width = WindowManager.LayoutParams.MATCH_PARENT
+            params.height = (resources.displayMetrics.heightPixels * 0.82f).toInt()
+            params.dimAmount = 0.34f
+            sheetWindow.attributes = params
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
+        )
+        listExpanded = true
+        listToggle.setImageResource(R.drawable.ic_close)
+        listToggle.contentDescription = "إغلاق قائمة الأذكار"
     }
 
     private fun renderDhikrList() {
@@ -799,13 +906,6 @@ class NativeTasbihActivity : Activity() {
             ))
         }
 
-        val cardColors = listOf(
-            Color.rgb(249, 220, 226),
-            Color.rgb(224, 234, 220),
-            Color.rgb(250, 232, 203),
-            Color.rgb(235, 225, 239),
-            Color.rgb(224, 235, 234)
-        )
         items.forEach { item ->
             val key = when {
                 custom -> "custom:" + item.text
@@ -813,16 +913,15 @@ class NativeTasbihActivity : Activity() {
                 else -> "builtin:" + item.id
             }
             val selected = key == selectedKey
-            val colorIndex = listContainer.childCount % cardColors.size
-            val cardColor = cardColors[colorIndex]
+            val cardColor = palette.surface
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 background = rounded(
-                    if (selected) blend(cardColor, palette.accentSoft, 0.42f) else cardColor,
-                    12,
-                    if (selected) palette.accent else blend(cardColor, palette.border, 0.28f),
+                    if (selected) palette.accentSoft else cardColor,
+                    14,
+                    if (selected) palette.accent else palette.border,
                     if (selected) 2 else 1
                 )
                 isClickable = true
@@ -840,13 +939,12 @@ class NativeTasbihActivity : Activity() {
                 palette.text,
                 true
             ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            itemHeading.addView(textView(
-                if (selected) "✓" else "✿",
-                15f,
-                if (selected) palette.accent else Color.rgb(112, 132, 105),
-                true,
-                Gravity.CENTER
-            ), LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT))
+            itemHeading.addView(ImageView(this).apply {
+                setImageResource(if (selected) R.drawable.ic_check_circle else R.drawable.ic_circle_outline)
+                setColorFilter(if (selected) palette.accent else palette.muted)
+                contentDescription = if (selected) "الذكر المحدد" else "اختيار الذكر"
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, LinearLayout.LayoutParams(dp(20), dp(20)))
             card.addView(itemHeading)
 
             if (item.text != item.title || official) {
@@ -1318,7 +1416,7 @@ class NativeTasbihActivity : Activity() {
             voiceStatus.setTextColor(if (error) Color.rgb(158, 65, 57) else palette.muted)
         }
         if (::voiceButton.isInitialized) {
-            voiceButton.text = if (voiceRequested) "■" else "🎙"
+            voiceButton.setImageResource(if (voiceRequested) R.drawable.ic_stop else R.drawable.ic_microphone)
             voiceButton.contentDescription =
                 if (voiceRequested) "إيقاف العد الصوتي" else "ابدأ العد الصوتي"
             voiceButton.isEnabled = true

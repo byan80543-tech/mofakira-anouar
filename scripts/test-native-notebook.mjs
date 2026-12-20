@@ -148,6 +148,10 @@ assert.match(activity, /applySavedAppearance\(screen\)/, "the chosen notebook ap
 assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook uses the shared Android palette");
 assert.match(activity, /AnwarAndroidPalette\.PrimaryDark/, "the native notebook chrome uses the shared Android primary");
 assert.doesNotMatch(activity, /preferences\.getInt\("palette_color"/, "website-like per-screen palette overrides are removed");
+assert.doesNotMatch(activity, /⭐|🪶|💡|📜/, "notebook card icons do not rely on keyboard emoji");
+assert.match(activity, /R\.drawable\.ic_note_poem/);
+assert.match(activity, /R\.drawable\.ic_note_idea/);
+assert.match(activity, /R\.drawable\.ic_note_text/);
 
 assert.match(activity, /put\("text", note\.text\)/,
   'native records store plain text using the legacy-compatible text field');
@@ -246,16 +250,16 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity/);
 assert.match(activity, /"فتح مكتبة أنوار الأصلية"/);
 assert.match(activity, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
-assert.match(gradle, /versionCode = 24/);
-assert.ok(gradle.includes('versionName = "0.10.5"'));
-assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
+assert.match(gradle, /versionCode = 25/);
+assert.ok(gradle.includes('versionName = "0.10.6"'));
+assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v4"/,
   'the Compose preview has its own install identity and local storage separate from stable and older previews');
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
   'the production application id remains unchanged');
 assert.doesNotMatch(gradle, /applicationIdSuffix = "\.preview.v21"/,
   'the new preview does not replace the existing v21 preview installation');
 assert.match(gradle, /versionNameSuffix = "-preview"/);
-assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 3<\/string>/);
+assert.match(debugStrings, /<string name="app_name">مفكرة أنوار - معاينة Android 4<\/string>/);
 assert.match(releaseStrings, /<string name="app_name">مفكرة أنوار<\/string>/);
 assert.doesNotMatch(debugStrings, /التجريبية/);
 assert.match(workflow, /node scripts\/test-native-notebook\.mjs/);

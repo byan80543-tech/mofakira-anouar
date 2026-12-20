@@ -24,8 +24,8 @@ const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeR
 const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
-assert.match(gradle, /versionCode = 24/);
-assert.match(gradle, /versionName = "0.10.5"/);
+assert.match(gradle, /versionCode = 25/);
+assert.match(gradle, /versionName = "0.10.6"/);
 assert.match(gradle, /androidx\.media3:media3-exoplayer:1\.11\.1/);
 assert.match(gradle, /androidx\.media3:media3-session:1\.11\.1/);
 assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);

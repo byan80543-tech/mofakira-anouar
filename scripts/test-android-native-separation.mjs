@@ -102,10 +102,21 @@ assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofak
 
 // One application identity palette is shared across Android activities.
 // User-controlled paper and text colors remain document formatting, not app chrome.
-assert.match(sources.palette, /#305B6C/);
-assert.match(sources.palette, /#23434F/);
-assert.match(sources.palette, /#F4F7F8/);
-assert.match(sources.palette, /#E7EEF1/);
+assert.match(sources.palette, /#285A50/);
+assert.match(sources.palette, /#1D443C/);
+assert.match(sources.palette, /#3F7668/);
+assert.match(sources.palette, /#B88935/);
+assert.match(sources.palette, /#F4F7F4/);
+assert.match(sources.palette, /#E1EEE8/);
+assert.match(sources.palette, /#202521/);
+assert.match(sources.palette, /#5C6E65/);
+assert.match(sources.palette, /#111916/);
+assert.match(sources.palette, /#1B2520/);
+assert.match(sources.palette, /#273B32/);
+assert.match(sources.palette, /#F2F5F1/);
+assert.match(sources.palette, /#AFC0B5/);
+assert.match(sources.palette, /#465B4F/);
+assert.match(sources.palette, /#A8C9B9/);
 assert.match(sources.theme, /AnwarPalette\.Primary/);
 assert.doesNotMatch(sources.palette, /#09264D|#0D3B32|#C9A96A|#F7F3EA/);
 assert.doesNotMatch(sources.home, /paletteExpanded|selectedPalette|HomePaletteItem/);

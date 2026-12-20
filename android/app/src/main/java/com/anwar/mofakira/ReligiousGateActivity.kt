@@ -31,7 +31,7 @@ class ReligiousGateActivity : Activity() {
     private val muted = AnwarAndroidPalette.Muted
 
     private data class PortalItem(
-        val glyph: String,
+        val iconRes: Int,
         val title: String,
         val description: String,
         val menuAction: ((View) -> Unit)? = null,
@@ -91,11 +91,11 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val items = listOf(
-            PortalItem("📿", "السبحة", "السبحة والعدّ") {
+            PortalItem(R.drawable.ic_portal_tasbih, "السبحة", "السبحة والعدّ") {
                 startActivity(Intent(this, NativeTasbihActivity::class.java))
             },
             PortalItem(
-                "🎧",
+                R.drawable.ic_portal_audio,
                 "الدروس والمحاضرات",
                 "تشغيل متتابع في الخلفية",
                 action = {
@@ -103,10 +103,10 @@ class ReligiousGateActivity : Activity() {
                 },
                 menuAction = ::showLessonSeriesMenu
             ),
-            PortalItem("🕌", "مواقيت الصلاة والأذان", "المواقيت والتنبيهات") {
+            PortalItem(R.drawable.ic_portal_mosque, "مواقيت الصلاة والأذان", "المواقيت والتنبيهات") {
                 startActivity(Intent(this, NativePrayerActivity::class.java))
             },
-            PortalItem("🤲", "أذكار التحصين", "الأذكار اليومية والرقية") {
+            PortalItem(R.drawable.ic_portal_adhkar, "أذكار التحصين", "الأذكار اليومية والرقية") {
                 startActivity(Intent(this, NativeAdhkarActivity::class.java))
             }
         )
@@ -147,12 +147,13 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val icon = TextView(this).apply {
-            text = item.glyph
-            textSize = 27f
-            setTextColor(green)
-            gravity = Gravity.CENTER
+        val icon = ImageView(this).apply {
+            setImageResource(item.iconRes)
+            imageTintList = ColorStateList.valueOf(green)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(13), dp(13), dp(13), dp(13))
             background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 17)
+            contentDescription = item.title
         }
         iconRow.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
         item.menuAction?.let { showMenu ->
