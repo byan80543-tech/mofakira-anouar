@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const appManifest = read("../android/app/src/main/AndroidManifest.xml");
 const moduleManifest = read("../android/anwarx/src/main/AndroidManifest.xml");
+const standaloneManifest = read("../android/anouarx-standalone/src/main/AndroidManifest.xml");
 const appGradle = read("../android/app/build.gradle.kts");
 const moduleGradle = read("../android/anwarx/build.gradle.kts");
 const nativeReader = read("../android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
@@ -27,7 +28,7 @@ for (const path of oldWebAssets) {
 
 assert.match(appGradle, /implementation\(project\(":anwarx"\)\)/);
 assert.ok(appGradle.includes('applicationIdSuffix = ".preview.nativecompose.v4"'));
-assert.ok(moduleManifest.includes('<package android:name="com.anwar.mofakira.preview.nativecompose.v4" />'));
+assert.ok(standaloneManifest.includes('<package android:name="com.anwar.mofakira.preview.nativecompose.v4" />'));
 assert.ok(read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryProvider.java").includes('MEMO_DEBUG_PACKAGE = "com.anwar.mofakira.preview.nativecompose.v4"'));
 
 assert.match(moduleGradle, /id\("com\.android\.library"\)/);
