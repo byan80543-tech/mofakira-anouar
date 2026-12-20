@@ -115,7 +115,7 @@ jobs:
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
-        run: gradle -p android assembleDebug testDebugUnitTest
+        run: ANWAR_SOURCE_REVISION="$GITHUB_SHA" ANWAR_BUILD_RUN_ID="$GITHUB_RUN_ID" gradle -p android assembleDebug testDebugUnitTest
       - name: Verify the local adhan recording is embedded in the APK
         shell: bash
         run: |
