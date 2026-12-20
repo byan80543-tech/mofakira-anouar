@@ -26,9 +26,9 @@ for (const path of oldWebAssets) {
 }
 
 assert.match(appGradle, /implementation\(project\(":anwarx"\)\)/);
-assert.match(appGradle, /applicationIdSuffix = "\\.preview\\.nativecompose\\.v4"/);
-assert.match(moduleManifest, /com\\.anwar\\.mofakira\\.preview\\.nativecompose\\.v4/);
-assert.match(read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryProvider.java"), /MEMO_DEBUG_PACKAGE = "com\\.anwar\\.mofakira\\.preview\\.nativecompose\\.v4"/);
+assert.ok(appGradle.includes('applicationIdSuffix = ".preview.nativecompose.v4"'));
+assert.ok(moduleManifest.includes('<package android:name="com.anwar.mofakira.preview.nativecompose.v4" />'));
+assert.ok(read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXRecoveryProvider.java").includes('MEMO_DEBUG_PACKAGE = "com.anwar.mofakira.preview.nativecompose.v4"'));
 
 assert.match(moduleGradle, /id\("com\.android\.library"\)/);
 assert.doesNotMatch(moduleGradle, /androidx\.webkit|syncAnouarXCrypto|src\/main\/assets/,
