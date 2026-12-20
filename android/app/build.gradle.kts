@@ -106,6 +106,14 @@ val bundleNativeProsodyEngine = tasks.register<Exec>("bundleNativeProsodyEngine"
 
 android.sourceSets.getByName("main").assets.srcDir(nativeProsodyBundle)
 
+// The background adhan is a verified local OGG shipped inside this native APK.
+val localAdhanAssets = layout.buildDirectory.dir("generated/local-adhan-assets")
+val stageLocalAdhanAudio = tasks.register<Sync>("stageLocalAdhanAudio") {
+    from(anwarSourceRoot.resolve("assets/adhan/beautiful-adhan.ogg"))
+    into(localAdhanAssets.map { it.dir("adhan") })
+}
+android.sourceSets.getByName("main").assets.srcDir(localAdhanAssets)
+
 val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
 )
@@ -136,6 +144,7 @@ val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCata
 }
 
 tasks.named("preBuild").configure {
+    dependsOn(stageLocalAdhanAudio)
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
