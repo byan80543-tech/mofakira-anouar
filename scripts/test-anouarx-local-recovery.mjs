@@ -13,6 +13,8 @@ const anouarxManifest = read("android/anouarx-standalone/src/main/AndroidManifes
 const standaloneBuild = read("android/anouarx-standalone/build.gradle.kts");
 const standaloneActivity = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/MainActivity.kt");
 const libraryActivity = read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
+const lockSession = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
+const mainActivity = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
 
 assert.match(recoveryStore, /AndroidKeyStore/);
 assert.match(recoveryStore, /AES\/GCM\/NoPadding/);
@@ -41,6 +43,10 @@ assert.match(memoLibrary, /fun createRecoverySnapshot\(/);
 assert.match(memoLibrary, /val entries = entriesFromSnapshot\(stored\)/);
 assert.doesNotMatch(memoLibrary.slice(memoLibrary.indexOf("internal fun createRecoverySnapshot"), memoLibrary.indexOf("internal fun restoreRecoverySnapshot")), /readEntries\(context\)/);
 assert.match(memoLibrary, /fun restoreRecoverySnapshot\(/);
+assert.match(memoLibrary, /sourcePackage/);
+assert.match(memoLibrary, /privateVaultExcluded/);
+assert.match(memoLibrary, /!root\.has\("privateVault"\)/);
+assert.match(memoLibrary, /MAX_LIBRARY_BYTES = 2 \* 1024 \* 1024/);
 assert.match(memoLibrary, /privateVaultExcluded/);
 assert.match(memoLibrary, /val merged = LinkedHashMap\(existing\)/);
 assert.match(memoLibrary, /if \(targetId in merged\) targetId = UUID\.randomUUID\(\)\.toString\(\)/);
@@ -57,12 +63,33 @@ assert.match(mainOnResume, /if \(!NativeInnerLockSession\.isUnlocked\(\)\)[\s\S]
 assert.doesNotMatch(
   mainActivity.slice(0, mainActivity.indexOf("override fun onResume()")),
   /scheduleBackup/,
+  "Local backup must not be queued before the writing-space gate succeeds."
+);
+assert.match(recoveryClient, /isAuthenticationExpired\(error\)/);
+assert.match(recoveryClient, /waiting-for-device-auth/);
+assert.match(recoveryClient, /Result\.failure\(\)/);
+const mainOnResume = mainActivity.slice(
+  mainActivity.indexOf("override fun onResume()"),
+  mainActivity.indexOf("override fun onUserInteraction()")
+);
+assert.match(mainOnResume, /if \(!NativeInnerLockSession\.isUnlocked\(\)\)[\s\S]*?return[\s\S]*?scheduleBackup/);
+assert.doesNotMatch(
+  mainActivity.slice(0, mainActivity.indexOf("override fun onResume()")),
+  /scheduleBackup/,
   "Automatic AnouarX backup must not start before the writing-space credential and pattern are verified."
 );
 assert.match(recoveryClient, /openOutputStream\(streamUri, "w"\)/);
 assert.match(recoveryClient, /METHOD_BACKUP_RESULT/);
-assert.match(recoveryActivity, /setAllowedAuthenticators\(BiometricManager\.Authenticators\.DEVICE_CREDENTIAL\)/);
-assert.match(recoveryActivity, /setDeviceCredentialAllowed\(true\)/);
+assert.match(recoveryActivity, /NativeInnerLockSession\.openGate\(/);
+assert.match(recoveryActivity, /NativeInnerLockHost/);
+assert.match(recoveryActivity, /onInnerLockAuthenticated\(\)/);
+assert.match(recoveryActivity, /onInnerLockGateCancelled\(\)/);
+assert.doesNotMatch(recoveryActivity, /BiometricPrompt/);
+assert.match(recoveryActivity, /readBoundedRecoverySnapshot/);
+assert.match(recoveryActivity, /NativeWritingLibraryStore\.MAX_LIBRARY_BYTES/);
+assert.match(recoveryActivity, /sourcePackage/);
+assert.match(recoveryActivity, /privateVaultExcluded/);
+assert.match(lockSession, /onInnerLockGateCancelled\(\)/);
 assert.match(recoveryActivity, /restoreRecoverySnapshot\(applicationContext, snapshot\)/);
 assert.match(recoveryActivity, /الأعمال الموجودة لن تُستبدل/);
 assert.match(memoManifest, /com\.anwar\.anouarx\.permission\.RECOVERY/);
