@@ -357,6 +357,15 @@ internal object NativeShadowLedger {
     fun verifyOrInitialize(context: Context): NativeShadowLedgerStatus =
         store(context).verifyOrInitialize()
 
-    fun record(context: Context, signal: NativeShadowSignal): NativeShadowLedgerStatus =
-        store(context).record(signal)
+    fun record(context: Context, signal: NativeShadowSignal) {
+        // Logging is strictly best-effort and never blocks the writer or the
+        // vault recovery path on Keystore hardware work.
+        Thread(
+            { runCatching { store(context).record(signal) } },
+            "AnwarShadowLedgerRecord"
+        ).apply {
+            isDaemon = true
+            start()
+        }
+    }
 }
