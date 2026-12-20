@@ -341,14 +341,10 @@ internal object NativeWritingStore {
             parseSnapshot(value)
             Unit
         }
-        runCatching {
-            NativeSecurityLedger.record(
-                context,
-                com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_SAVE_VERIFIED,
-                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING,
-                com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
-            )
-        }
+        NativeSecurityLedger.recordVerifiedSave(
+            context,
+            com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING
+        )
     }
 
     private fun removeEncrypted(context: Context) {
