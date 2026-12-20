@@ -48,7 +48,8 @@ assert.match(prayer, /PrayerSettingsVault\.read\(context\)/, 'prayer settings an
 assert.match(prayer, /PrayerSettingsVault\.write\(context/, 'prayer settings and schedule updates use the dedicated encrypted adhan vault');
 assert.doesNotMatch(prayer, /AnwarEncryptedStore|SharedPreferences/,
   'native prayer settings no longer share the general memo storage API');
-assert.match(prayerVault, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/, 'the adhan settings use authenticated AES-GCM');
+assert.match(prayerVault, /TRANSFORMATION = "AES\/GCM\/NoPadding"/, 'the adhan settings use authenticated AES-GCM');
+assert.match(prayerVault, /Cipher\.getInstance\(TRANSFORMATION\)/, 'the adhan vault uses its fixed AES-GCM transformation');
 assert.match(prayerVault, /KEY_ALIAS = "anwar_prayer_settings_aes_gcm_v2"/, 'the adhan settings have their own Android Keystore key');
 assert.match(prayerVault, /PREFERENCES_NAME = "anwar_prayer_private_v2"/, 'the adhan settings have their own private store');
 assert.match(prayerVault, /setIsStrongBoxBacked\(true\)/, 'StrongBox is preferred where available for the adhan key');
