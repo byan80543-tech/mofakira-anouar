@@ -717,16 +717,10 @@ class NativeNotebookActivity : FragmentActivity() {
                             .append(" — ").append(note.text.take(110).replace('\n', ' '))
                     }
                 }
-                if (writingDraftSnapshot != null) {
-                    NativeWritingLibraryStore.cardsFromSnapshot(writingDraftSnapshot)
-                        .forEachIndexed { index, card ->
-                            if (length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
-                                append("\n\nعمل محرر ").append(index + 1).append(": ")
-                                    .append(card.title)
-                                    .append(" — ")
-                                    .append(card.preview.take(110).replace('\n', ' '))
-                            }
-                        }
+                if (writingWorkCount > 0 && length < MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS) {
+                    // Keep writing-card metadata out of archive summaries; the encrypted
+                    // snapshot below retains the complete authenticated writing records.
+                    append("\n\nعدد أعمال المحرر المشفّرة: ").append(writingWorkCount)
                 }
             }.take(MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS)
                 .ifBlank { "أرشيف آمن لمفكرة أنوار." }
