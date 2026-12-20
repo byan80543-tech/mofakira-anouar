@@ -9,7 +9,8 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
   deliveryPolicy, playback, boot, worker, media, anouarX, mediaTest,
-  prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc
+  prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc,
+  clockStore, clockActivity, clockStoreTest
 ] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt"),
@@ -29,7 +30,10 @@ const [
   read("android/app/src/test/java/com/anwar/mofakira/alarm/PrayerAlarmDeliveryPolicyTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeAppWideSecurityInstrumentedTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsMigrationInstrumentedTest.kt"),
-  read("android/NATIVE-ANDROID-ALL-SURFACES-SECURITY.md")
+  read("android/NATIVE-ANDROID-ALL-SURFACES-SECURITY.md"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeProsodyClockStoreInstrumentedTest.kt")
 ]);
 
 // One application-level policy covers every native Activity, not a short list
@@ -161,5 +165,14 @@ assert.match(securityDoc, /## 1\. نافذة التطبيق وكل الشاشا�
 assert.match(securityDoc, /## 4\. عزل الأذان/);
 assert.match(securityDoc, /لا يطلب GPS/);
 assert.match(securityDoc, /حدود التشغيل الواقعية/);
+assert.match(clockStore, /AnwarEncryptedStore\\.readPreferencesJson/);
+assert.match(clockStore, /AnwarEncryptedStore\\.write/);
+assert.match(clockStore, /parseState/);
+assert.match(clockStore, /archiveRemainingLegacyPreferences/);
+assert.match(clockActivity, /NativeProsodyClockStore\\.read\\(this, catalog\\)/);
+assert.match(clockActivity, /NativeProsodyClockStore\\.write\\(applicationContext, catalog, snapshot\\)/);
+assert.doesNotMatch(clockActivity, /getSharedPreferences|SharedPreferences/);
+assert.match(clockStoreTest, /legacyClockPreferencesAreEncryptedBeforePlaintextCleanup/);
+assert.match(clockStoreTest, /damagedEncryptedClockStateCannotBeOverwritten/);
 
 console.log("PASS: all native Activity windows, exported component allowlist, isolated adhan vault, local same-day delivery, trusted media and external AnouarX document gates.");
