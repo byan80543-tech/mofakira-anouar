@@ -225,7 +225,8 @@ public final class AnouarXRecoveryStore {
             if (!"anwar-writing-recovery".equals(root.optString("format"))
                     || root.optInt("version", -1) != 1
                     || !("com.anwar.mofakira".equals(sourcePackage)
-                        || "com.anwar.mofakira.preview.nativecompose.v3".equals(sourcePackage))
+                        || "com.anwar.mofakira.preview.nativecompose.v3".equals(sourcePackage)
+                        || "com.anwar.mofakira.preview.nativecompose.v4".equals(sourcePackage))
                     || root.optLong("createdAt", -1L) <= 0L
                     || !root.optBoolean("privateVaultExcluded", false)
                     || root.has("privateVault")) {
