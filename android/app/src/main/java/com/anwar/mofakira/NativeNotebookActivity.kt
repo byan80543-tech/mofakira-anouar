@@ -39,6 +39,7 @@ import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -1534,7 +1535,7 @@ class NativeNotebookActivity : FragmentActivity() {
             "poem" to "قصائد",
             "text" to "نصوص",
             "idea" to "أفكار",
-            "pinned" to "⭐ المثبتة"
+            "pinned" to "المثبتة"
         )
         filters.forEach { (key, label) ->
             val selected = activeFilter == key
@@ -1650,9 +1651,18 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val typeLabel = text(typeIcon(note.type) + "  " + typeName(note.type), 10f, muted)
-        top.addView(typeLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(text(if (note.pinned) "⭐ مثبتة" else "", 10f, gold, true))
+        val typeIconView = ImageView(this).apply {
+            setImageResource(typeIcon(note.type))
+            setColorFilter(green)
+            contentDescription = typeName(note.type)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }
+        top.addView(typeIconView, LinearLayout.LayoutParams(dp(19), dp(19)).apply {
+            marginEnd = dp(5)
+        })
+        top.addView(text(typeName(note.type), 10f, muted),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(text(if (note.pinned) "مثبتة" else "", 10f, gold, true))
         card.addView(top)
 
         card.addView(text(
@@ -3592,10 +3602,10 @@ class NativeNotebookActivity : FragmentActivity() {
         else -> "نص"
     }
 
-    private fun typeIcon(type: String): String = when (type) {
-        "poem" -> "🪶"
-        "idea" -> "💡"
-        else -> "📜"
+    private fun typeIcon(type: String): Int = when (type) {
+        "poem" -> R.drawable.ic_note_poem
+        "idea" -> R.drawable.ic_note_idea
+        else -> R.drawable.ic_note_text
     }
 
     private fun formatDate(timestamp: Long): String =
