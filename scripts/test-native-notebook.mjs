@@ -148,6 +148,10 @@ assert.match(activity, /applySavedAppearance\(screen\)/, "the chosen notebook ap
 assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook uses the shared Android palette");
 assert.match(activity, /AnwarAndroidPalette\.PrimaryDark/, "the native notebook chrome uses the shared Android primary");
 assert.doesNotMatch(activity, /preferences\.getInt\("palette_color"/, "website-like per-screen palette overrides are removed");
+assert.doesNotMatch(activity, /⭐|🪶|💡|📜/, "notebook card icons do not rely on keyboard emoji");
+assert.match(activity, /R\.drawable\.ic_note_poem/);
+assert.match(activity, /R\.drawable\.ic_note_idea/);
+assert.match(activity, /R\.drawable\.ic_note_text/);
 
 assert.match(activity, /put\("text", note\.text\)/,
   'native records store plain text using the legacy-compatible text field');
