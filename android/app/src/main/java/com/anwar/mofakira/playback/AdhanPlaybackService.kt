@@ -64,10 +64,12 @@ class AdhanPlaybackService : Service() {
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
-            if (runCatching { PrayerSettings.lastFired(this) }.getOrNull() == eventId ||
-                pendingEventId == eventId
-            ) {
-                Log.i(TAG, "Duplicate adhan service request ignored")
+            if (pendingEventId == eventId && player != null) {
+                Log.i(TAG, "Duplicate in-flight adhan service request ignored")
+                return START_NOT_STICKY
+            }
+            if (runCatching { PrayerSettings.lastFired(this) }.getOrNull() == eventId) {
+                Log.i(TAG, "Already completed adhan event ignored")
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
