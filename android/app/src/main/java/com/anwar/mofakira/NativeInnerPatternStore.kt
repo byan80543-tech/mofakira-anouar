@@ -19,8 +19,8 @@ internal object NativeInnerPatternStore {
     private const val VERSION = 1
     private const val KDF = "PBKDF2-HMAC-SHA256"
     private const val ITERATIONS = 310_000
-    private const val NAMESPACE = "native_app_inner_pattern_v1"
-    private const val ATTEMPTS_NAMESPACE = "native_app_inner_pattern_attempts_v1"
+    internal const val NAMESPACE = "native_app_inner_pattern_v1"
+    internal const val ATTEMPTS_NAMESPACE = "native_app_inner_pattern_attempts_v1"
     private const val MAX_FAILURES_BEFORE_DELAY = 5
     private const val MAX_LOCKOUT_MS = 30L * 60L * 1000L
     private val random = SecureRandom()
