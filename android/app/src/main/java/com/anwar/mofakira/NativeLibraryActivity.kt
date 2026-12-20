@@ -130,7 +130,11 @@ class NativeLibraryActivity : Activity() {
                 val title = item.getString("title")
                 val addedAt = item.getLong("addedAt")
                 require(id.isNotBlank() && ids.add(id))
-                require(uri.startsWith("content://") && uri.length <= MAX_URI_LENGTH)
+                require(
+                    uri.startsWith("content://") &&
+                        NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse(uri)) &&
+                        uri.length <= MAX_URI_LENGTH
+                )
                 require(title.isNotBlank() && title.length <= MAX_TITLE_LENGTH)
                 require(addedAt > 0L)
                 parsed += Book(id, uri, title, addedAt)
@@ -169,6 +173,11 @@ class NativeLibraryActivity : Activity() {
             return
         }
         try {
+            require(uri.toString().length <= MAX_URI_LENGTH &&
+                NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
+                "نقبل مراجع PDF من منتقي مستندات Android فقط."
+            }
+            NativeSecurityLedger.assertHealthy(this)
             contentResolver.takePersistableUriPermission(uri, flags)
             validatePdf(uri)
             val title = queryDisplayName(uri) ?: uri.lastPathSegment ?: "كتاب PDF"
@@ -184,6 +193,9 @@ class NativeLibraryActivity : Activity() {
     }
 
     private fun validatePdf(uri: Uri) {
+        require(NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
+            "مرجع PDF ليس Content URI صالحًا."
+        }
         val descriptor = contentResolver.openFileDescriptor(uri, "r")
             ?: throw IllegalArgumentException("تعذّر فتح الملف للقراءة.")
         descriptor.use { fd ->
@@ -202,7 +214,9 @@ class NativeLibraryActivity : Activity() {
 
     private fun addBook(uri: Uri, rawTitle: String) {
         val value = uri.toString()
-        require(value.startsWith("content://") && value.length <= MAX_URI_LENGTH)
+        require(value.startsWith("content://") &&
+            NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) &&
+            value.length <= MAX_URI_LENGTH)
         val title = rawTitle.replace(Regex("[\\u0000-\\u001F]"), " ").trim()
             .take(MAX_TITLE_LENGTH).ifBlank { "كتاب PDF" }
         val existing = books.firstOrNull { it.uri == value }
@@ -242,11 +256,20 @@ class NativeLibraryActivity : Activity() {
                 }
             }).toString()
         try {
+            NativeSecurityLedger.assertHealthy(this)
             AnwarEncryptedStore.write(this, STORE_NAMESPACE, json)
             check(AnwarEncryptedStore.read(this, STORE_NAMESPACE) == json) {
                 "تعذّر التحقق من حفظ فهرس المكتبة المشفر."
             }
             books = next.toMutableList()
+            runCatching {
+                NativeSecurityLedger.record(
+                    this,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.PDF_REFERENCE_SAVED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
+                )
+            }
             renderBooks()
         } catch (error: Exception) {
             storageAvailable = false
@@ -270,11 +293,12 @@ class NativeLibraryActivity : Activity() {
 
     private fun openBook(book: Book) {
         val uri = runCatching { Uri.parse(book.uri) }.getOrNull()
-        if (uri == null) {
+        if (uri == null || !NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)) {
             status.text = "مرجع الملف غير صالح. أزل السجل وأعد إضافة الكتاب."
             return
         }
         try {
+            NativeSecurityLedger.assertHealthy(this)
             contentResolver.openFileDescriptor(uri, "r")?.close()
                 ?: throw IllegalStateException("لم يعد الملف متاحًا. تحقق من مزوّد الملفات.")
             startActivity(Intent(this, NativePdfLibraryActivity::class.java).apply {
