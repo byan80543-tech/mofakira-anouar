@@ -116,7 +116,7 @@ class NativePrayerActivity : Activity() {
     )
 
     private val voices = listOf(
-        NativePrayerVoice("calm", "أذان هادئ · ملف محلي CC0")
+        NativePrayerVoice("calm", "أذان مسجّل كامل · 2:34 · صوت محلي")
     )
 
     private val countdownTicker = object : Runnable {
