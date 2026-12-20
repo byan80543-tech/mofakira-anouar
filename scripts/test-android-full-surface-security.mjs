@@ -10,7 +10,7 @@ const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
   deliveryPolicy, playback, boot, worker, media, anouarX, mediaTest,
   prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc,
-  clockStore, clockActivity, clockStoreTest
+  clockStore, clockActivity, clockStoreTest, tasbih
 ] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt"),
@@ -33,7 +33,8 @@ const [
   read("android/NATIVE-ANDROID-ALL-SURFACES-SECURITY.md"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeProsodyClockStoreInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeProsodyClockStoreInstrumentedTest.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt")
 ]);
 
 // One application-level policy covers every native Activity, not a short list
