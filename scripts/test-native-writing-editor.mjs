@@ -147,8 +147,9 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 // Encrypted draft stores work type, format spans and page settings and verifies
 // the exact content after authenticated read-back.
 assert.match(store, /native-writing-draft-v1/);
-assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
-assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(store, /NativeWritingEncryptedStore\.read/);
+assert.match(store, /NativeWritingEncryptedStore\.write/);
+assert.match(store, /NativeSecurityLedger\.assertHealthy\(context\)/);
 assert.match(store, /val verified = load\(context\)/);
 assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /data class NativeWritingTable/);
@@ -175,8 +176,9 @@ assert.match(store, /fun encodeDraftSnapshot\(/);
 assert.match(store, /NativeWritingLibraryStore\.latestDraftFromSnapshot/);
 
 assert.match(libraryStore, /anwar-native-writing-library/);
-assert.match(libraryStore, /AnwarEncryptedStore\.read\(context, NativeWritingStore\.NAMESPACE\)/);
-assert.match(libraryStore, /AnwarEncryptedStore\.write\(context, NativeWritingStore\.NAMESPACE, encoded\)/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.read/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.write/);
+assert.match(libraryStore, /NativeSecurityLedger\.assertHealthy\(context\)/);
 assert.match(libraryStore, /fun listWorks\(/);
 assert.match(libraryStore, /fun loadWork\(/);
 assert.match(libraryStore, /fun saveWork\(/);
