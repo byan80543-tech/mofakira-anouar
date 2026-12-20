@@ -11,6 +11,8 @@ const security = read('SECURITY.md');
 const htmlSafetyTest = read('scripts/test-html-safety.mjs');
 const sanitizerTest = read('scripts/test-editor-dom-sanitizer.mjs');
 const cspTest = read('scripts/test-csp.mjs');
+const nativeUriPolicy = read('android/app/src/main/java/com/anwar/mofakira/NativeAnouarXIntentPolicy.kt');
+const nativeSecurityTests = read('android/app/src/androidTest/java/com/anwar/mofakira/NativeSecurityRuntimeInstrumentedTest.kt');
 const nativeManifest = read('android/app/src/main/AndroidManifest.xml');
 const nativeReader = read('android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt');
 const libraryStore = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
@@ -78,6 +80,11 @@ for (const [name, policy] of [['document', metaCsp], ['response', headerCsp]]) {
 }
 has(cspTest, 'Cloudflare response connect-src must match the page policy',
   'A CSP parity regression test must remain part of the project.');
+
+has(nativeUriPolicy, 'uri.scheme.equals("content", ignoreCase = true)', 'The exported AnouarX document boundary must accept only content URIs.');
+has(nativeUriPolicy, '!uri.authority.isNullOrBlank()', 'Content URIs without an authority must be rejected.');
+has(nativeReader, 'NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)', 'Every AnouarX file read must pass through the URI policy.');
+has(nativeSecurityTests, 'anouarxExternalDocumentBoundaryAcceptsOnlyGrantedContentUris', 'Android instrumentation must test the external URI boundary.');
 
 // Android's local reader/storage boundary: internal files, bounded data and authenticated integrity.
 has(nativeManifest, 'android:allowBackup="false"', 'Android backup must remain disabled.');
