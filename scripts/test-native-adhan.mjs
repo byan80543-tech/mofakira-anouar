@@ -41,11 +41,16 @@ assert.match(nativePrayer, /class NativePrayerActivity : Activity\(\)/);
 assert.match(nativePrayer, /PrayerCalendarRepository\.refreshAndSchedule\(this\)/);
 assert.match(nativePrayer, /PrayerSettings\.updateNative\(/);
 assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
-assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/);
-assert.match(nativePrayer, /requestNotificationAccess\(\)/);
+assert.doesNotMatch(nativePrayer, /POST_NOTIFICATIONS|requestNotificationAccess|hasNotificationAccess|onRequestPermissionsResult/,
+  "the exact background adhan must not be gated by the optional notification permission");
+assert.match(nativePrayer, /if \(hasExactAlarmAccess\(\)\)/);
+assert.match(nativePrayer, /waitingForExactAlarmSettings = true/);
+assert.match(nativePrayer, /يفتح Android صفحة إذن المنبّهات الدقيقة/);
+assert.match(nativePrayer, /لا اتصال أو تحديد موقع/);
+assert.doesNotMatch(nativePrayer, /AlertDialog|Toast/,
+  "adhan activation must not add intermediate permission prompts or toast noise");
 assert.match(nativePrayer, /requestExactAlarmAccess\(\)/);
 assert.match(nativePrayer, /AdhanPlaybackService\.EXTRA_TEST_MODE/);
-assert.match(nativePrayer, /تفعيل الأذان خارج التطبيق/);
 assert.match(nativePrayer, /Intent\(this, ReligiousGateActivity::class\.java\)/);
 
 assert.match(scheduler, /setAlarmClock/);
