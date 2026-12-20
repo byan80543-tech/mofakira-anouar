@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
   deliveryPolicy, playback, boot, worker, media, anouarX, mediaTest,
-  prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest
+  prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc
 ] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt"),
@@ -28,7 +28,8 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsVaultInstrumentedTest.kt"),
   read("android/app/src/test/java/com/anwar/mofakira/alarm/PrayerAlarmDeliveryPolicyTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeAppWideSecurityInstrumentedTest.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsMigrationInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsMigrationInstrumentedTest.kt"),
+  read("android/NATIVE-ANDROID-ALL-SURFACES-SECURITY.md")
 ]);
 
 // One application-level policy covers every native Activity, not a short list
@@ -155,5 +156,9 @@ assert.match(appWindowTest, /filterTouchesWhenObscured/);
 assert.ok(prayerMigrationTest.includes("conflictingLegacyPrayerPreferencesAreEncryptedBeforePlaintextCleanup"));
 assert.ok(prayerMigrationTest.includes("_legacy_shared_preferences_snapshot"));
 assert.ok(prayerMigrationTest.includes("oldPrefs.all.isEmpty()"));
+assert.match(securityDoc, /## 1\. نافذة التطبيق وكل الشاشات/);
+assert.match(securityDoc, /## 4\. عزل الأذان/);
+assert.match(securityDoc, /لا يطلب GPS/);
+assert.match(securityDoc, /حدود التشغيل الواقعية/);
 
 console.log("PASS: all native Activity windows, exported component allowlist, isolated adhan vault, local same-day delivery, trusted media and external AnouarX document gates.");
