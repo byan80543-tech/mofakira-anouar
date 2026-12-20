@@ -219,6 +219,10 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
+      - name: Configure a real system credential for Android Keystore tests
+        run: |
+          adb shell locksettings set-pin 2468
+          adb shell locksettings verify --old 2468
       - name: Install the matching standalone AnouarX companion for recovery IPC tests
         run: adb install -r android/anouarx-standalone/build/outputs/apk/debug/anouarx-standalone-debug.apk
       - name: Verify the standalone AnouarX launcher displays its first screen
