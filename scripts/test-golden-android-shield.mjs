@@ -15,6 +15,7 @@ const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const pdfLibrary = read("android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt");
 const pdfReader = read("android/app/src/main/java/com/anwar/mofakira/NativePdfLibraryActivity.kt");
 const fingerprint = read("android/app/src/main/java/com/anwar/mofakira/NativeBuildFingerprint.kt");
+const networkPolicy = read("android/app/src/main/java/com/anwar/mofakira/NativeNetworkPolicy.kt");
 const gradle = read("android/app/build.gradle.kts");
 
 assert.match(manifest, /android:allowBackup="false"/);
@@ -71,6 +72,10 @@ assert.match(pdfReader, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri/);
 assert.match(pdfReader, /MAX_PDF_FILE_BYTES/);
 assert.match(pdfReader, /MAX_PDF_PAGES/);
 
+assert.match(networkPolicy, /isAllowedUpdateMetadata/);
+assert.match(networkPolicy, /isAllowedAudioCatalog/);
+assert.match(networkPolicy, /isAllowedAudioMedia/);
+assert.match(networkPolicy, /readUtf8Bounded/);
 assert.match(fingerprint, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(gradle, /ANWAR_SOURCE_REVISION/);
 assert.match(gradle, /ANWAR_BUILD_RUN_ID/);
