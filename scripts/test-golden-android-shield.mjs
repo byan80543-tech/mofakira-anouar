@@ -37,6 +37,11 @@ assert.match(encrypted, /updateAAD\(namespace/);
 assert.match(writer, /lockWritingNow\(\)/);
 assert.match(writer, /requestStorageKeyAuthentication\(\)/);
 assert.match(writer, /scrubEditorForInnerLock\(\)/);
+assert.match(
+  writer,
+  /if \(storageReauthSaveInProgress\) \{\s*storageReauthSaveInProgress = false\s*hidePrivacyCurtain\(\)\}/,
+  "A successful save after Keystore re-authentication must remove the privacy curtain."
+);
 
 assert.match(ledger, /AnwarShadowLedger\(context\.applicationContext, NAMESPACE\)/);
 assert.match(ledger, /verification\.isHealthy\(\)/);
