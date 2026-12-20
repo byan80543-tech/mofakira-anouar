@@ -142,14 +142,26 @@ has(writing, 'iconButton("more", "فتح ساعة العقارب العروضي�
 has(writing, "startActivity(Intent(this, NativeProsodyClockActivity::class.java))");
 lacks(writing, /openLegacyArchive|الأعمال السابقة/);
 
-has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 3</string>');
+has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 4</string>');
 has(appGradle, "androidx.javascriptengine:javascriptengine:1.1.1");
 has(appGradle, "bundleNativeProsodyEngine");
 has(appGradle, "build-native-prosody-bundle.mjs");
 lacks(appGradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
-has(palette, "#305B6C");
-has(palette, "#23434F");
-has(palette, "#F4F7F8");
+has(palette, "#285A50");
+has(palette, "#1D443C");
+has(palette, "#3F7668");
+has(palette, "#B88935");
+has(palette, "#F4F7F4");
+has(palette, "#E1EEE8");
+has(palette, "#202521");
+has(palette, "#5C6E65");
+has(palette, "#111916");
+has(palette, "#1B2520");
+has(palette, "#273B32");
+has(palette, "#F2F5F1");
+has(palette, "#AFC0B5");
+has(palette, "#465B4F");
+has(palette, "#A8C9B9");
 lacks(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
 lacks(writing, /android\.webkit|WebView|prosodyWebView/);
 
