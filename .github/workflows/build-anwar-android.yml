@@ -191,6 +191,10 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # The emulator is disposable: install a deterministic PIN so Android's
+          # real DEVICE_CREDENTIAL prompt can mint Keystore auth tokens in tests.
+          adb shell locksettings set-pin 2468
+          adb shell locksettings verify --old 2468
           adb shell input keyevent 82
       - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
