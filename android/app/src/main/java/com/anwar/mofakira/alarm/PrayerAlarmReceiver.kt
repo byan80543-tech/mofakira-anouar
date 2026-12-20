@@ -11,8 +11,35 @@ import com.anwar.mofakira.PrayerSettings
 import com.anwar.mofakira.playback.AdhanPlaybackService
 import com.anwar.mofakira.playback.VoiceCatalog
 
+/**
+ * Receives the local OS alarm and performs the encrypted calendar read on a
+ * worker thread. goAsync keeps the broadcast execution window alive while the
+ * same-day policy and foreground playback request are processed.
+ */
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        val pending = goAsync()
+        val appContext = context.applicationContext
+        val copiedIntent = intent?.let(::Intent)
+        Thread(
+            {
+                try {
+                    handleAlarm(appContext, copiedIntent)
+                } catch (error: Exception) {
+                    NativeShadowLedger.record(appContext, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+                    Log.e(TAG, "Unexpected failure while handling local prayer alarm", error)
+                } finally {
+                    pending.finish()
+                }
+            },
+            "AnwarPrayerAlarmReceiver"
+        ).apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun handleAlarm(context: Context, intent: Intent?) {
         if (intent?.action != PrayerAlarmScheduler.ACTION_PRAYER_ALARM) {
             NativeShadowLedger.record(context, NativeShadowSignal.INVALID_COMPONENT_REQUEST)
             return
@@ -36,14 +63,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         val config = try {
             PrayerSettings.read(context)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
-            Log.e(TAG, "Encrypted prayer settings could not be read")
+            Log.e(TAG, "Encrypted prayer settings could not be read", error)
             return
         }
 
-        // Queue the next event first. Failure to queue it must not silence the
-        // event that has just arrived.
+        // Queue the following event before attempting playback. A failure to
+        // prepare the next alarm must not silence the current prayer.
         runCatching { PrayerAlarmScheduler.scheduleNext(context) }
             .onFailure {
                 NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
@@ -55,7 +82,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        val lastFired = runCatching { PrayerSettings.lastFired(context) }.getOrNull()
+        val lastFired = try {
+            PrayerSettings.lastFired(context)
+        } catch (error: Exception) {
+            NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+            Log.e(TAG, "Unable to read the encrypted adhan duplicate marker", error)
+            return
+        }
         if (lastFired == eventId) {
             Log.i(TAG, "Duplicate prayer event ignored")
             return
@@ -75,12 +108,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .putExtra(AdhanPlaybackService.EXTRA_PRAYER_NAME, prayerName.take(48))
             .putExtra(AdhanPlaybackService.EXTRA_PRAYER_KEY, prayerKey)
             .putExtra(AdhanPlaybackService.EXTRA_EVENT_ID, eventId)
+
         try {
             ContextCompat.startForegroundService(context, serviceIntent)
-            Log.i(TAG, "Foreground adhan playback requested")
+            Log.i(TAG, "Local foreground adhan playback request accepted")
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
-            Log.e(TAG, "Unable to start the local adhan playback service", error)
+            Log.e(TAG, "Unable to start local background adhan playback", error)
         }
     }
 
