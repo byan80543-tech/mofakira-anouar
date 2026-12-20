@@ -51,6 +51,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     private var pendingDocumentName: String? = null
     private var pendingRestoreLastPage = false
     private var externalPickerPending = false
+    private var pendingPickerResult: Intent? = null
 
     private lateinit var pageImage: ImageView
     private lateinit var pageLabel: TextView
@@ -96,6 +97,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
 
     override fun onDestroy() {
         NativeInnerLockSession.detachHost(this)
+        pendingPickerResult = null
         renderGeneration += 1
         closeDocument()
         renderExecutor.shutdownNow()
@@ -123,6 +125,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     override fun onInnerLockGateCancelled() {
+        pendingPickerResult = null
         concealPdfContent()
         finish()
     }
@@ -136,6 +139,12 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     private fun revealPdfContent() {
         if (isFinishing || !NativeInnerLockSession.isUnlocked() || contentRevealed) return
         contentRevealed = true
+        val pickerResult = pendingPickerResult
+        if (pickerResult != null) {
+            pendingPickerResult = null
+            processPickerResult(pickerResult)
+            return
+        }
         val uri = pendingDocumentUri
         if (uri != null) {
             openPdf(
@@ -349,9 +358,41 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         ) {
             NativeSecurityLedger.recordIncident(
                 this,
-                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
-                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
-                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                com.anwar.anouarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anouarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anouarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+            statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
+            if (!NativeInnerLockSession.isUnlocked()) requireInnerPattern()
+            return
+        }
+        pendingPickerResult = data
+        if (NativeInnerLockSession.isUnlocked()) {
+            if (!contentRevealed) revealPdfContent()
+            else {
+                pendingPickerResult = null
+                processPickerResult(data)
+            }
+        } else {
+            requireInnerPattern()
+        }
+    }
+
+    private fun processPickerResult(data: Intent) {
+        if (!NativeInnerLockSession.isUnlocked()) {
+            pendingPickerResult = data
+            requireInnerPattern()
+            return
+        }
+        val uri = data.data ?: return
+        if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) ||
+            uri.toString().length > MAX_BOOKMARK_URI_LENGTH
+        ) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anouarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anouarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anouarx.AnwarShadowLedger.Outcome.REJECTED
             )
             statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
             return
@@ -363,11 +404,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         pendingDocumentUri = uri
         pendingDocumentName = null
         pendingRestoreLastPage = false
-        if (NativeInnerLockSession.isUnlocked()) {
-            revealPdfContent()
-        } else {
-            requireInnerPattern()
-        }
+        openPdf(uri, restoreLastPage = false)
     }
 
     private fun openPdf(uri: Uri, restoreLastPage: Boolean, preferredName: String? = null) {
