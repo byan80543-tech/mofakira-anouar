@@ -33,6 +33,7 @@ try {
     "index.html",
     "app-core.js",
     "api-gateway-config.js",
+    "anwar-shadow-ledger-web.js",
     "service-worker.js",
     "manifest.webmanifest",
     "origin-manifest.json",

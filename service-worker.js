@@ -1,3 +1,4 @@
+/* 2026-12-20 v692 adds the local WebCrypto shadow ledger and its offline shell asset. */
 /* 2026-12-20 v691 removes third-party image loading and refreshes the privacy-hardened offline shell. */
 /* 2026-12-16 v689 refreshes the offline shell after the final security history and app metadata updates. */
 /* v669 refreshes the offline shell after the final focused-scansion layout adjustment. */
@@ -162,7 +163,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-20-v691';
+const CACHE_NAME='anwar-shell-2026-12-20-v692';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -258,6 +259,7 @@ const SHELL_ASSETS=[
  './protective-adhkar.js',
  './anwar-shield-3d.js?v=20261207-1',
  './anwar-behavior-sentinel.js',
+ './anwar-shadow-ledger-web.js?v=20261220-1',
  './editor-dom-sanitizer.js',
  './tasbih-controller.js',
  './official-adhkar.js',
