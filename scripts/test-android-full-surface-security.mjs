@@ -175,7 +175,7 @@ assert.match(clockStore, /AnwarEncryptedStore\.write/);
 assert.match(clockStore, /parseState/);
 assert.match(clockStore, /archiveRemainingLegacyPreferences/);
 assert.match(clockActivity, /NativeProsodyClockStore\.read\(this, catalog\)/);
-assert.match(clockActivity, /NativeProsodyClockStore\.write\(applicationContext, catalog, snapshot\)/);
+assert.match(clockActivity, /NativeProsodyClockStore\.write\(applicationContext, catalog, latest\)/);
 assert.doesNotMatch(clockActivity, /getSharedPreferences|SharedPreferences/);
 assert.match(clockStoreTest, /legacyClockPreferencesAreEncryptedBeforePlaintextCleanup/);
 assert.match(clockStoreTest, /damagedEncryptedClockStateCannotBeOverwritten/);
