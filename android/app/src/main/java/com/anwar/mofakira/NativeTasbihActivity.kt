@@ -224,10 +224,6 @@ class NativeTasbihActivity : Activity() {
     override fun onDestroy() {
         adhkarSheetDialog?.dismiss()
         adhkarSheetDialog = null
-        super.onDestroy()
-    }
-
-    override fun onDestroy() {
         stopVoice(null)
         speechRecognizer?.destroy()
         speechRecognizer = null
@@ -459,7 +455,7 @@ class NativeTasbihActivity : Activity() {
             setPadding(dp(8), dp(9), dp(8), dp(9))
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(42, 79, 66), Color.rgb(27, 57, 49))
+                intArrayOf(Color.rgb(40, 90, 80), Color.rgb(29, 68, 60))
             ).apply {
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), palette.border)
@@ -477,7 +473,7 @@ class NativeTasbihActivity : Activity() {
         ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         listToggle = ImageView(this).apply {
             setImageResource(R.drawable.ic_dhikr_list)
-            setColorFilter(Color.WHITE)
+            setColorFilter(palette.accent)
             contentDescription = "فتح قائمة الأذكار"
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(9), dp(9), dp(9), dp(9))
@@ -491,7 +487,7 @@ class NativeTasbihActivity : Activity() {
         header.addView(listToggle, LinearLayout.LayoutParams(dp(40), dp(40)))
         themeToggle = ImageView(this).apply {
             setImageResource(R.drawable.ic_settings)
-            setColorFilter(Color.WHITE)
+            setColorFilter(palette.accent)
             contentDescription = "ألوان السبحة"
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(9), dp(9), dp(9), dp(9))
@@ -648,7 +644,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(5), dp(14), dp(5))
-            background = rounded(Color.rgb(255, 251, 242), 15, Color.rgb(190, 151, 78), 2)
+            background = rounded(palette.accentSoft, 15, palette.accent, 2)
             elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
@@ -673,12 +669,12 @@ class NativeTasbihActivity : Activity() {
         countView = textView(
             arabicNumber(count),
             34f,
-            Color.rgb(35, 83, 59),
+            palette.accent,
             true,
             Gravity.CENTER
         )
         counterCenter.addView(countView)
-        counterCenter.addView(textView("تسبيحة", 12f, Color.rgb(128, 98, 46), true, Gravity.CENTER).apply {
+        counterCenter.addView(textView("تسبيحة", 12f, palette.accent, true, Gravity.CENTER).apply {
             setPadding(dp(7), dp(2), dp(7), dp(2))
         })
         counterColumn.addView(counterCenter, LinearLayout.LayoutParams(
@@ -691,15 +687,15 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        countActions.addView(actionButton("+", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(actionButton("+", palette.surface, palette.accent, 21f) {
             addCount(1)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
-        countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(actionButton("−", palette.surface, palette.accent, 21f) {
             addCount(-1)
         }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
-        counterColumn.addView(actionButton("↻  تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        counterColumn.addView(actionButton("↻  تصفير", palette.accent, Color.WHITE, 11f) {
             resetCount()
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)).apply {
             topMargin = dp(6)
@@ -759,7 +755,7 @@ class NativeTasbihActivity : Activity() {
         customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
             marginEnd = dp(5)
         })
-        customRow.addView(actionButton("إضافة", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        customRow.addView(actionButton("إضافة", palette.accent, Color.WHITE, 11f) {
             addCustomDhikr()
         }, LinearLayout.LayoutParams(dp(68), dp(42)))
         managementPanel.addView(customRow)
