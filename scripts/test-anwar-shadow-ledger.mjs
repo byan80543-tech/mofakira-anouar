@@ -59,6 +59,9 @@ assert.doesNotMatch(ledger, /String\s+(?:note|title|fileName|password|ipAddress|
 requireText(nativeLedgerBridge, 'AnwarShadowLedger(context.applicationContext, NAMESPACE)');
 requireText(nativeLedgerBridge, 'verification.isHealthy()');
 requireText(nativeLedgerBridge, 'fun recordIncident(');
+requireText(nativeLedgerBridge, 'fun recordCoalesced(');
+requireText(nativeLedgerBridge, 'SAVE_COALESCE_MS');
+requireText(nativeLedgerBridge, 'INCIDENT_COALESCE_MS');
 requireText(nativeAnouarX, 'NativeSecurityLedger.assertHealthy(this)');
 requireText(nativeAnouarX, 'NativeSecurityLedger.recordIncident(');
 requireText(nativeAnouarX, 'Event.ANOUARX_IMPORT_VERIFIED');
