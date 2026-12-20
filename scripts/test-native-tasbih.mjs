@@ -115,9 +115,23 @@ assert.doesNotMatch(activity, /drawTulip|flowerPaint|leafPaint|Color\.rgb\(255, 
 assert.match(activity, /counterFrame\.addView\(clockFace/);
 assert.match(activity, /counterColumn\.addView\(counterCenter/,
   'the independent count pill remains below the analog dial');
-assert.match(activity, /mainRow\.addView\(listPanel/);
-assert.match(activity, /private var themeKey = "pink"/);
-assert.match(activity, /saved == "emerald"\) "pink"/);
+assert.match(activity, /private fun showDhikrSheet\(\)/);
+assert.match(activity, /Dialog\(this\)/);
+assert.match(activity, /setWindowAnimations\(R\.style\.AnwarDhikrSheetAnimation\)/);
+assert.match(activity, /listPanel\.addView\(listScroll/);
+assert.doesNotMatch(activity, /mainRow\.addView\(listPanel/);
+assert.doesNotMatch(activity, /Color\.rgb\(249, 220, 226\)|Color\.rgb\(235, 225, 239\)/,
+  'the legacy mixed pastel cards have been replaced by the native palette');
+assert.doesNotMatch(activity, /🎙|⚙|✿/,
+  'tasbih controls use native vector icons rather than keyboard glyphs');
+assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_microphone.xml')));
+assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_dhikr_list.xml')));
+assert.match(activity, /private var themeKey = "emerald"/);
+assert.doesNotMatch(activity, /saved == "emerald"\) "pink"/);
+assert.match(activity, /private fun showDhikrSheet\(\)/);
+assert.match(activity, /R\.drawable\.ic_dhikr_list/);
+assert.match(activity, /R\.drawable\.ic_settings/);
+assert.match(activity, /R\.drawable\.ic_check_circle/);
 assert.doesNotMatch(activity, /يتطلب إذن الميكروفون وخدمة التعرف الصوتي/);
 assert.doesNotMatch(activity, /انطق الذكر المختار كاملاً\. لا تُعرض الكلمات المسموعة/);
 assert.doesNotMatch(activity, /listPanel\.visibility = View\.GONE/);
@@ -173,8 +187,8 @@ assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
 
-assert.match(gradle, /versionCode = 24/);
-assert.ok(gradle.includes('versionName = "0.10.5"'));
+assert.match(gradle, /versionCode = 25/);
+assert.ok(gradle.includes('versionName = "0.10.6"'));
 
 assert.ok(oldController.includes("preferences.set('tasbih'"),
   'the existing encrypted web preference adapter remains in place');
@@ -183,10 +197,12 @@ assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Morocca
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
 assert.match(religiousGate, /text\("جدار السبحة"/);
-assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
-assert.match(religiousGate, /PortalItem\(\s*"🎧",\s*"الدروس والمحاضرات"/);
-assert.match(religiousGate, /PortalItem\("🕌", "مواقيت الصلاة والأذان"/);
-assert.match(religiousGate, /PortalItem\("🤲", "أذكار التحصين"/);
+assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_tasbih, "السبحة"/);
+assert.match(religiousGate, /R\.drawable\.ic_portal_audio[\s\S]*?"الدروس والمحاضرات"/);
+assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_mosque, "مواقيت الصلاة والأذان"/);
+assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_adhkar, "أذكار التحصين"/);
+assert.doesNotMatch(religiousGate, /📿|🎧|🕌|🤲/,
+  'the religious gateway replaces keyboard emojis with native VectorDrawables');
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 assert.match(religiousGate, /NativeLessonsQuickLaunchActivity::class\.java/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
