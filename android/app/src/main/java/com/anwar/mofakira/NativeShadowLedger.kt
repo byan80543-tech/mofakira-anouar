@@ -210,42 +210,44 @@ internal class NativeShadowLedgerStore(
         expectedSequence: Long,
         expectedHead: String,
         key: SecretKey
-    ): Boolean = try {
-        if (snapshotText.toByteArray(StandardCharsets.UTF_8).size > MAX_SNAPSHOT_BYTES) return false
-        val snapshot = JSONObject(snapshotText)
-        if (snapshot.length() != 3 ||
-            snapshot.optString("format") != FORMAT ||
-            snapshot.optInt("version", -1) != VERSION
-        ) return false
-
-        val entries = snapshot.optJSONArray("entries") ?: return false
-        if (entries.length() > MAX_EVENTS || expectedSequence != entries.length().toLong()) return false
-
-        var previousMac = calculateMac(key, ROOT_CANONICAL)
-        for (index in 0 until entries.length()) {
-            val entry = entries.optJSONObject(index) ?: return false
-            if (entry.length() != 5) return false
-
-            val sequence = entry.optLong("sequence", -1L)
-            val code = entry.optString("signal", "")
-            val surface = entry.optString("surface", "")
-            val severity = entry.optString("severity", "")
-            val suppliedMac = entry.optString("mac", "")
-            val signal = NativeShadowSignal.values().firstOrNull { it.code == code } ?: return false
-
-            if (sequence != index.toLong() + 1L ||
-                surface != signal.surface ||
-                severity != signal.severity ||
-                suppliedMac.length != MAC_HEX_LENGTH
+    ): Boolean {
+        return try {
+            if (snapshotText.toByteArray(StandardCharsets.UTF_8).size > MAX_SNAPSHOT_BYTES) return false
+            val snapshot = JSONObject(snapshotText)
+            if (snapshot.length() != 3 ||
+                snapshot.optString("format") != FORMAT ||
+                snapshot.optInt("version", -1) != VERSION
             ) return false
 
-            val expectedMac = calculateMac(key, canonicalEvent(sequence, signal, previousMac))
-            if (!constantTimeEquals(expectedMac, suppliedMac)) return false
-            previousMac = suppliedMac
+            val entries = snapshot.optJSONArray("entries") ?: return false
+            if (entries.length() > MAX_EVENTS || expectedSequence != entries.length().toLong()) return false
+
+            var previousMac = calculateMac(key, ROOT_CANONICAL)
+            for (index in 0 until entries.length()) {
+                val entry = entries.optJSONObject(index) ?: return false
+                if (entry.length() != 5) return false
+
+                val sequence = entry.optLong("sequence", -1L)
+                val code = entry.optString("signal", "")
+                val surface = entry.optString("surface", "")
+                val severity = entry.optString("severity", "")
+                val suppliedMac = entry.optString("mac", "")
+                val signal = NativeShadowSignal.values().firstOrNull { it.code == code } ?: return false
+
+                if (sequence != index.toLong() + 1L ||
+                    surface != signal.surface ||
+                    severity != signal.severity ||
+                    suppliedMac.length != MAC_HEX_LENGTH
+                ) return false
+
+                val expectedMac = calculateMac(key, canonicalEvent(sequence, signal, previousMac))
+                if (!constantTimeEquals(expectedMac, suppliedMac)) return false
+                previousMac = suppliedMac
+            }
+            expectedHead.length == MAC_HEX_LENGTH && constantTimeEquals(previousMac, expectedHead)
+        } catch (_: Exception) {
+            false
         }
-        expectedHead.length == MAC_HEX_LENGTH && constantTimeEquals(previousMac, expectedHead)
-    } catch (_: Exception) {
-        false
     }
 
     private fun keyExists(): Boolean {
