@@ -180,6 +180,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
         storageAvailable = true
         storageError = ""
         val raw = try {
+            NativeSecurityLedger.assertHealthy(this)
             AnwarEncryptedStore.read(this, STORE_NAMESPACE)
         } catch (error: Exception) {
             storageAvailable = false
