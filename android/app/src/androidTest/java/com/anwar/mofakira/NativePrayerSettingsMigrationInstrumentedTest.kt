@@ -45,7 +45,8 @@ class NativePrayerSettingsMigrationInstrumentedTest {
                 .putString("country", "Morocco")
                 .commit()
 
-            val migrated = JSONObject(requireNotNull(PrayerSettingsVault.read(context)))
+            val migratedPlaintext = requireNotNull(PrayerSettingsVault.read(context))
+            val migrated = JSONObject(migratedPlaintext)
             assertEquals(true, migrated.getBoolean("enabled"))
             assertEquals("Meknes", migrated.getString("city"))
 
@@ -63,7 +64,7 @@ class NativePrayerSettingsMigrationInstrumentedTest {
             )
 
             val target = NativePrayerSettingsVault(context)
-            assertEquals(migrated.toString(), target.read())
+            assertEquals(migratedPlaintext, target.read())
             val envelope = requireNotNull(newPrefs.getString("sealed_prayer_state", null))
             assertTrue(envelope.isNotBlank())
             assertTrue("The new dedicated store must have its own KeyStore key.",
