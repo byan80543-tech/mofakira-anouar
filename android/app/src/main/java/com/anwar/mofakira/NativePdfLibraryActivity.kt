@@ -338,7 +338,12 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
             else requireInnerPattern()
             return
         }
-        val uri = data?.data ?: return
+        val uri = data?.data
+        if (uri == null) {
+            if (NativeInnerLockSession.isUnlocked()) revealPdfContent()
+            else requireInnerPattern()
+            return
+        }
         if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) ||
             uri.toString().length > MAX_BOOKMARK_URI_LENGTH
         ) {
@@ -536,6 +541,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
      */
     private fun readBookmark(): ReaderBookmark? {
         val encrypted = try {
+            NativeSecurityLedger.assertHealthy(this)
             AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE)
         } catch (error: Exception) {
             statusLabel.text = "تعذّر فتح سجل آخر كتاب المشفر. لم نغيّر النسخة القديمة."
@@ -630,10 +636,17 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
             .put("name", bookmark.name)
             .put("page", bookmark.page)
             .toString()
+        NativeSecurityLedger.assertHealthy(this)
         AnwarEncryptedStore.write(this, BOOKMARK_STORE_NAMESPACE, json)
         check(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) == json) {
             "تعذّر التحقق من علامة آخر كتاب المشفرة."
         }
+        NativeSecurityLedger.record(
+            this,
+            com.anwar.anwarx.AnwarShadowLedger.Event.PDF_REFERENCE_SAVED,
+            com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+            com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
+        )
     }
 
     private fun closeDocument() {
