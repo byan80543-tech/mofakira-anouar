@@ -11,7 +11,7 @@
 | jsPDF 4.2.1 (محلي) | إنشاء PDF | jsPDF الرسمي، وسم v4.2.1؛ رخصة MIT محفوظة في `vendor/JSPDF-LICENSE.txt` | التحقق من التحديثات الأمنية قبل ترقية لاحقة |
 | qrcodejs 1.0.0 | إنشاء QR | qrcodejs | الاحتفاظ بنص الترخيص والإصدار |
 | MP3Quran API | بيانات قراء وسور وإذاعات | MP3Quran | مراجعة شروط API ومصادر الصوت |
-| صورة التوليب الفوتوغرافية | الزهرة المصغّرة بجوار اسم القارئ | Benjamin D. Esham عبر [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pink_tulip_flower.jpg)؛ [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | إبقاء النسبة للمصور ورابط المصدر والترخيص؛ لم تُعدّل الصورة |
+| صورة التوليب الفوتوغرافية (متقاعدة في 20 ديسمبر 2026) | كانت الزهرة المصغّرة بجوار اسم القارئ | Benjamin D. Esham عبر [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pink_tulip_flower.jpg)؛ [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | أزيل التحميل المباشر لتقليل الاتصالات الخارجية؛ استُبدلت برسمة `assets/tulip-cutout.svg` المحلية. يُحفظ هذا السطر لتوثيق أصل المورد السابق لا للاعتماد التشغيلي. |
 | تسجيلات ودروس خارجية | تشغيل الصوت | أصحاب التسجيلات والمواقع | عدم ادعاء ملكيتها والتحقق من الإذن |
 | التسجيلان المختاران للشيخ سيد النقشبندي (004 و007) | مشغل مختارات داخل صفحة الإذاعات | [مجموعة الابتهالات على Internet Archive](https://archive.org/details/20240309_20240309_1714)؛ تعرض صفحة العنصر بيان Usage: Public Domain Mark 1.0 | إبقاء نسبة الأداء والمصدر؛ الملف 007 يبقى بصيغته المنشورة ضمن المجموعة، ولا تُنسخ ملفات MP3 إلى حزمة التطبيق |
 
