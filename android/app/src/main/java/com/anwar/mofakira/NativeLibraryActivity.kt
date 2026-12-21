@@ -149,7 +149,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(68), dp(44)))
+            LinearLayout.LayoutParams(dp(68), dp(48)))
         header.addView(text("مكتبة أنوار", 20f, navy, true),
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
