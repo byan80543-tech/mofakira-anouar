@@ -123,6 +123,39 @@ val stageLocalAdhanAudio = tasks.register<Sync>("stageLocalAdhanAudio") {
 }
 android.sourceSets.getByName("main").assets.srcDir(localAdhanAssets)
 
+// The two original native rose drawings are stored as text-encoded PNG sources.
+// Decode them before Android resource merging so checked-in binary corruption
+// cannot reach AAPT2, while the app still packages ordinary native PNG drawables.
+val nativeRosePngSources = layout.projectDirectory.dir("src/main/rose-png-base64")
+val nativeRoseResources = layout.buildDirectory.dir("generated/native-rose-resources")
+val generateNativeRoseResources = tasks.register("generateNativeRoseResources") {
+    inputs.dir(nativeRosePngSources)
+    outputs.dir(nativeRoseResources)
+    doLast {
+        val outputRoot = nativeRoseResources.get().asFile
+        outputRoot.deleteRecursively()
+        val drawableDirectory = outputRoot.resolve("drawable-nodpi")
+        check(drawableDirectory.mkdirs() || drawableDirectory.isDirectory)
+
+        listOf("anwar_rose_closed", "anwar_rose_open").forEach { imageName ->
+            val encoded = nativeRosePngSources.file("$imageName.png.b64")
+                .asFile.readText()
+                .filterNot { it.isWhitespace() }
+            val pngBytes = java.util.Base64.getDecoder().decode(encoded)
+            check(pngBytes.size >= 33) { "Native rose PNG is unexpectedly short: $imageName" }
+            val signature = byteArrayOf(
+                0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+            )
+            check(pngBytes.copyOfRange(0, 8).contentEquals(signature)) {
+                "Native rose PNG has an invalid signature: $imageName"
+            }
+            drawableDirectory.resolve("$imageName.png").writeBytes(pngBytes)
+        }
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(nativeRoseResources)
+
+
 val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
 )
@@ -157,4 +190,5 @@ tasks.named("preBuild").configure {
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
+    dependsOn(generateNativeRoseResources)
 }
