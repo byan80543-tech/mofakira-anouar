@@ -93,7 +93,7 @@ assert.match(activity, /AnwarNativeViewStyle\.iconResourceFor/);
 assert.doesNotMatch(activity, /NativeEditorGlyphView/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
 assert.doesNotMatch(activity, /LegacyWebActivity|onOpenProsodyClock/);
-assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/);
+assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 48\)/);
 assert.match(activity, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/,
   "the three-dot editor action opens the native prosody clock directly");
 assert.match(activity, /learnButton = meter/);
