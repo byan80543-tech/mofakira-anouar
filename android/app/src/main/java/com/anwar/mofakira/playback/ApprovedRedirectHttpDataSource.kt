@@ -33,8 +33,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
         close()
         transferInitializing(dataSpec)
 
-        if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET) {
-            throw IOException("Only GET requests are supported by the approved media source")
+        if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET || dataSpec.httpBody != null) {
+            throw IOException("Only body-free GET requests are supported by the approved media source")
         }
         if (!NativeMediaCatalog.isAllowedMediaUrl(dataSpec.uri.toString())) {
             throw IOException("Media URL is outside the approved HTTPS provider list")
@@ -44,6 +44,14 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
             URL(dataSpec.uri.toString())
         } catch (error: Exception) {
             throw IOException("Invalid media URL", error)
+        }
+
+        if (dataSpec.length == 0L) {
+            openedUri = dataSpec.uri
+            bytesRemaining = 0L
+            transferStarted(dataSpec)
+            transferIsStarted = true
+            return 0L
         }
 
         try {
