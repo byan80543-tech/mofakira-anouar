@@ -199,7 +199,7 @@ class NativePrayerActivity : Activity() {
         todayRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
+            AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
             setPadding(dp(13), dp(5), dp(13), dp(5))
         }
         root.addView(todayRows)
@@ -303,10 +303,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(17), dp(16), dp(16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(navy, blue)
-            ).apply { cornerRadius = dp(18).toFloat() }
+            AnwarNativeViewStyle.applyCard(this, navy, navy, 16)
         }
         box.addView(text("الصلاة القادمة", 12f, AnwarAndroidPalette.DarkPrimary, true, bottom = 5).apply { gravity = Gravity.CENTER })
         nextPrayerName = text("بانتظار المواقيت", 21f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
