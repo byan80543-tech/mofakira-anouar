@@ -634,8 +634,7 @@ class NativeAdhkarActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(backgroundColor, 18, stroke)
-        elevation = dp(1).toFloat()
+        AnwarNativeViewStyle.applyCard(this, backgroundColor, stroke ?: border, 16)
     }
 
     private fun text(
