@@ -83,9 +83,9 @@ assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the private signing key must be decoded and verified before building');
 assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
   'the default-branch listener must only receive successful Golden build events');
-assert.match(releaseWorkflow, /github\\.event\\.workflow_run\\.head_branch == 'stable\\/native-golden'/,
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
   'only the native Golden branch may publish an official update');
-assert.match(releaseWorkflow, /github\\.ref == 'refs\\/heads\\/stable\\/native-golden'/,
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
   'manual release publishing must also target the native Golden branch');
 assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
   'the default-branch listener must build the exact native Golden Android project');
