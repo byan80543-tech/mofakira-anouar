@@ -1207,9 +1207,11 @@ class NativeTasbihActivity : Activity() {
             autoStartButton.text = if (autoCountRunning) "Ⅱ  إيقاف مؤقت" else "▶  ابدأ العد التلقائي"
             autoStartButton.contentDescription =
                 if (autoCountRunning) "إيقاف العد التلقائي مؤقتاً" else "ابدأ العد التلقائي"
-            autoStartButton.setBackground(
-                rounded(if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74), 12, palette.border)
-            )
+            (autoStartButton as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74)
+                )
+            autoStartButton.isSelected = autoCountRunning
             autoStartButton.setTextColor(if (autoCountRunning) palette.text else Color.WHITE)
         }
         autoSpeedButtons.forEach { (key, button) ->
