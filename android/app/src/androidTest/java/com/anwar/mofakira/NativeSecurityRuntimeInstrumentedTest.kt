@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.security.keystore.KeyInfo
 import android.content.Intent
+import android.graphics.Point
 import android.util.Base64
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
@@ -55,9 +56,23 @@ class NativeSecurityRuntimeInstrumentedTest {
         newPreferences.edit().remove(WRITING_NAMESPACE).commit()
         context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
             .edit().remove(WRITING_NAMESPACE).commit()
-        AnwarEncryptedStore.remove(context, NativeInnerPatternStore.NAMESPACE)
         AnwarEncryptedStore.remove(context, NativeInnerPatternStore.ATTEMPTS_NAMESPACE)
-        NativeInnerPatternStore.create(context, TEST_PATTERN)
+        synchronized(PATTERN_FIXTURE_LOCK) {
+            if (!patternFixtureInitialized) {
+                // Never erase or replace an already-enrolled encrypted pattern.
+                // On a clean, wiped CI emulator create one deterministic fixture;
+                // otherwise verify that the existing pattern is the fixture.
+                if (NativeInnerPatternStore.isConfigured(context)) {
+                    assertTrue(
+                        "An encrypted writing pattern already exists and does not match the isolated test fixture; refusing to replace it.",
+                        NativeInnerPatternStore.verify(context, TEST_PATTERN)
+                    )
+                } else {
+                    NativeInnerPatternStore.create(context, TEST_PATTERN)
+                }
+                patternFixtureInitialized = true
+            }
+        }
 
         val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
         assertTrue("The API 35 emulator must have a real device credential configured.", keyguard.isDeviceSecure)
@@ -247,13 +262,13 @@ class NativeSecurityRuntimeInstrumentedTest {
         val top = (height - side) / 2f
         val margin = side * 0.19f
         val step = (side - 2f * margin) / 2f
-        val segments = TEST_PATTERN.flatMap { index ->
-            listOf(
+        val points = TEST_PATTERN.map { index ->
+            Point(
                 (viewLeft + left + margin + (index % 3) * step).roundToInt(),
                 (viewTop + top + margin + (index / 3) * step).roundToInt()
             )
-        }.toIntArray()
-        return device.swipe(segments, 18)
+        }.toTypedArray()
+        return device.swipe(points, 18)
     }
 
     @Test
@@ -1278,6 +1293,8 @@ class NativeSecurityRuntimeInstrumentedTest {
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
         private const val WRITING_KEY_ALIAS = NativeWritingEncryptedStore.KEY_ALIAS
         private const val TEST_DEVICE_PIN = "2468"
+        private val PATTERN_FIXTURE_LOCK = Any()
+        @Volatile private var patternFixtureInitialized = false
         private val TEST_PATTERN = listOf(0, 1, 2, 5, 8, 7)
     }
 }
