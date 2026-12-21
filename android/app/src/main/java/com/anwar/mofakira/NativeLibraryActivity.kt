@@ -494,24 +494,14 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun actionButton(label: String, backgroundColor: Int, textColor: Int,
-                             onClick: () -> Unit): TextView = TextView(this).apply {
-        text = label
-        textSize = 12f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = GradientDrawable().apply {
-            setColor(backgroundColor)
-            cornerRadius = dp(11).toFloat()
-            setStroke(dp(1), border)
-        }
-        minHeight = dp(44)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+                             onClick: () -> Unit): TextView =
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            textSizeSp = 14f
+        ) { onClick() }
 
     private fun matchWrap(height: Int = LinearLayout.LayoutParams.WRAP_CONTENT) =
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height)
