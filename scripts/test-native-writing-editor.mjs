@@ -267,7 +267,21 @@ assert.match(activity, /completeForegroundInnerLock\(\)/);
 assert.match(activity, /scrubEditorForInnerLock\(\)/);
 assert.match(activity, /NativeInnerLockSession\.lockWritingSpace\(\)/);
 assert.match(activity, /privacyCurtain\.visibility = View\.VISIBLE/);
-assert.match(activity, /iconButton\("shield", "قفل الكتابة"/);
+const editorToolbar = activity.slice(
+  activity.indexOf("private fun buildTopToolbar()"),
+  activity.indexOf("private fun buildBottomDock()")
+);
+assert.match(editorToolbar, /iconButton\("back", "العودة"/,
+  "The editor must retain a separate back control."
+);
+assert.match(editorToolbar, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"[\s\S]*?lockWritingNow\(\)/,
+  "The remaining shield must save and lock the writing space."
+);
+assert.equal(
+  [...editorToolbar.matchAll(/iconButton\("shield"/g)].length,
+  1,
+  "The editor must show one shield only; back navigation is not a shield action."
+);
 assert.match(innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(innerSession, /previousHost\?\.onInnerLockBackground\(\)/);
 assert.match(innerGate, /BiometricPrompt/);
