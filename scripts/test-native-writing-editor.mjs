@@ -245,10 +245,10 @@ assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'),
   "the existing Golden prosody clock remains reachable from its established native services route");
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
-assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
-assert.ok(home.includes('HomeGlyph.TASBIH'));
-assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
-assert.ok(home.includes("onClick = onOpenAudio"));
+assert.ok(home.includes('label = "الخدمات والأدوات"'));
+assert.ok(home.includes('HomeGlyph.TOOLS'));
+assert.ok(home.includes('label = "تشغيل الإذاعة مباشرة"'));
+assert.ok(home.includes("onClick = onOpenRadio"));
 // Keep the established Golden services panel intact while adding the
 // security-only writer changes; the legacy passphrase vault is not a Home item.
 for (const item of [
