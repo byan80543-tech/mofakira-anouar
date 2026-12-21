@@ -28,8 +28,10 @@ assert.match(gate, /Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.R/);
 assert.match(gate, /onActivityResult/);
 assert.match(gate, /resultCode == RESULT_OK/);
 assert.match(gate, /NativeInnerLockSession\.completeAuthentication\(\)/);
-assert.doesNotMatch(gate, /NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2/,
-  "the app must not collect or verify a second pattern or passphrase");
+assert.match(gate, /completeAfterDeviceCredential\(\)/);
+assert.match(gate, /NativeSecurityLedger\.assertHealthy\(this\)/);
+assert.doesNotMatch(gate, /NativeInnerPatternStore|NativeInnerPatternView|NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2|showPatternGate|handlePattern/,
+  "the app must not collect or verify an additional app-owned pattern or passphrase");
 
 assert.match(session, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(session, /recordUserActivity\(activity: Activity\)/);
@@ -50,7 +52,21 @@ assert.match(main, /FLAG_SECURE/);
 
 assert.match(writer, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(writer, /FLAG_SECURE/);
-assert.match(writer, /iconButton\("shield", "قفل الكتابة"/);
+const topToolbar = writer.slice(
+  writer.indexOf("private fun buildTopToolbar()"),
+  writer.indexOf("private fun buildBottomDock()")
+);
+assert.match(topToolbar, /iconButton\("back", "العودة"/,
+  "The editor must retain a separate back-to-home control."
+);
+assert.match(topToolbar, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"[\s\S]*?lockWritingNow\(\)/,
+  "The single shield must invoke the dedicated save-and-lock action."
+);
+assert.equal(
+  [...topToolbar.matchAll(/iconButton\("shield"/g)].length,
+  1,
+  "The editor toolbar must not contain a second shield that only exits."
+);
 assert.match(writer, /finishWritingSpace\(\)/);
 assert.match(writer, /privacyCurtain\.visibility = View\.VISIBLE/);
 assert.match(writer, /override fun onInnerLockTimeout\(\)/);
