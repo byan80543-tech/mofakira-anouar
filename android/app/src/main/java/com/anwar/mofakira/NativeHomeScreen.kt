@@ -561,7 +561,7 @@ private fun HomeWritingCard(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "فتح العمل \${card.title}" },
+            .semantics { contentDescription = "فتح العمل ${card.title}" },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -595,7 +595,7 @@ private fun HomeWritingCard(
                     modifier = Modifier
                         .size(40.dp)
                         .semantics {
-                            contentDescription = "إخفاء \${card.title}"
+                            contentDescription = "إخفاء ${card.title}"
                         }
                 ) {
                     Icon(
