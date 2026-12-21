@@ -76,7 +76,7 @@ has(home, "HomeSearchField");
 has(home, "OutlinedTextField");
 has(home, "FilterChip");
 has(home, "CardDefaults");
-lacks(home, /HomeGlyph|Canvas\\(/, "home icons are Material vectors rather than hand-drawn web-style glyphs");
+lacks(home, /HomeGlyph|Canvas\(/, "home icons are Material vectors rather than hand-drawn web-style glyphs");
 lacks(home, /ic_launcher_artwork|غلاف مفكرة أنوار/, "the decorative shield artwork is not consuming space on the home screen");
 has(home, "HomeCategoryChip");
 has(home, "IconButton");
