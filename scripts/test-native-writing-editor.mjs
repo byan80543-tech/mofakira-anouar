@@ -88,7 +88,7 @@ assert.match(activity, /private fun applyParagraphAlignment/);
 assert.match(activity, /private fun applyParagraphSpan/);
 assert.match(activity, /private fun restoreOriginalDraftAndExit/);
 assert.match(activity, /تصدير العمل إلى AnouarX/);
-assert.match(activity, /NativeEditorGlyphView/);
+assert.match(activity, /AnwarNativeViewStyle\.iconButton/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
 assert.doesNotMatch(activity, /LegacyWebActivity|onOpenProsodyClock/);
