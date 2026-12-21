@@ -342,12 +342,11 @@ class NativeAdhkarActivity : Activity() {
                 textSize = 10f
                 setPadding(dp(7), dp(9), dp(7), dp(9))
             }
-            chip.background = rounded(
-                if (selected) green else AnwarAndroidPalette.Surface,
-                22,
-                if (selected) green else border
-            )
-            chip.elevation = if (selected) dp(1).toFloat() else 0f
+            (chip as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) green else AnwarAndroidPalette.Surface
+                )
+            chip.isSelected = selected
             chip.minHeight = dp(42)
             periodButtons.addView(
                 chip,
