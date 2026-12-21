@@ -221,7 +221,7 @@ class NativePrayerActivity : Activity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.SurfaceVariant)
         }
         locationCard.addView(cityInput, matchWrap(dp(48)))
         root.addView(locationCard)
@@ -594,7 +594,7 @@ class NativePrayerActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
+        AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
     }
 
     private fun sectionHeading(value: String) = text(value, 15f, green, true, top = 19, bottom = 8)
