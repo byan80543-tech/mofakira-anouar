@@ -55,7 +55,7 @@ assert.ok(home.includes("private fun unlockWritingSpace"));
 assert.ok(nativeHome.includes('label = "قفل الكتابة"'));
 assert.ok(nativeHome.includes("Icons.Filled.Lock"));
 assert.ok(nativeHome.includes("writingSpaceLocked"));
-assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
+assert.ok(nativeHome.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(nativeHome, /🔒|🔐|🔓/);
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
