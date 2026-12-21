@@ -1267,22 +1267,17 @@ class NativeTasbihActivity : Activity() {
         textColor: Int,
         size: Float,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = size
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(8), dp(7), dp(8), dp(7))
-        background = rounded(backgroundColor, 12, palette.border)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = size,
+        horizontalPaddingDp = 10
+    ) { onClick() }
 
     /**
+     * The royal counter    /**
      * The royal counter keeps the deep emerald face and double antique-gold
      * rim from the approved web design, while each selectable theme supplies
      * its own accent. Insets create a second fine inner rim without an image
