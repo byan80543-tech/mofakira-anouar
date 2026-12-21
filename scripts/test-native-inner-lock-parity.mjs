@@ -28,8 +28,10 @@ assert.match(gate, /Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.R/);
 assert.match(gate, /onActivityResult/);
 assert.match(gate, /resultCode == RESULT_OK/);
 assert.match(gate, /NativeInnerLockSession\.completeAuthentication\(\)/);
-assert.doesNotMatch(gate, /NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2/,
-  "the app must not collect or verify a second pattern or passphrase");
+assert.match(gate, /completeAfterDeviceCredential\\(\\)/);
+assert.match(gate, /NativeSecurityLedger\\.assertHealthy\\(this\\)/);
+assert.doesNotMatch(gate, /NativeInnerPatternStore|NativeInnerPatternView|NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2|showPatternGate|handlePattern/,
+  "the app must not collect or verify an additional app-owned pattern or passphrase");
 
 assert.match(session, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(session, /recordUserActivity\(activity: Activity\)/);
