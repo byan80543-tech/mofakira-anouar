@@ -71,6 +71,7 @@ class NativeSecurityRuntimeInstrumentedTest {
         var pinEntryFound = false
         var keypadFound = false
         var pinKeyEventsSent = false
+        var patternGateFound = false
         repeat(2) {
             if (NativeInnerLockSession.isUnlocked()) {
                 authenticated = true
@@ -133,6 +134,13 @@ class NativeSecurityRuntimeInstrumentedTest {
                 device.pressEnter()
                 device.waitForIdle()
 
+                // Keyguard dismissal is not enough: wait for the app's own
+                // native pattern gate before injecting the pattern gesture.
+                patternGateFound = patternGateFound || device.wait(
+                    Until.hasObject(By.text("تحقق نمط مساحة الكتابة")),
+                    10_000
+                )
+
                 val deadline = SystemClock.elapsedRealtime() + 12_000L
                 var submittedPattern = false
                 while (!NativeInnerLockSession.isUnlocked() &&
@@ -164,6 +172,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             append(", pinEntryFound=").append(pinEntryFound)
             append(", keypadFound=").append(keypadFound)
             append(", pinKeyEventsSent=").append(pinKeyEventsSent)
+            append(", patternGateFound=").append(patternGateFound)
             append(", authenticated=").append(authenticated)
             append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
             runCatching {
