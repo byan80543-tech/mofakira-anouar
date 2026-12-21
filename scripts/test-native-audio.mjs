@@ -139,7 +139,7 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
-assert.match(nativeHome, /HomeGlyph\.RADIO/);
+assert.match(nativeHome, /Icons\.Filled\.Radio/);
 assert.match(nativeHome, /القرآن الكريم والإذاعات/);
 assert.doesNotMatch(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/,
   'the home radio icon must not open the Quran reciter and surah selection screen');
