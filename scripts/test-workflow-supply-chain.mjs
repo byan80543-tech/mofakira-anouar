@@ -92,8 +92,8 @@ assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion
   'signed Android release must wait for the native Android build and runtime validation');
 assert.match(androidRelease, /workflow_run\.conclusion == 'success'/,
   'signed Android release must reject failed Android validation');
-assert.match(androidRelease, /workflow_run\.head_branch == 'main'/,
-  'signed Android release must be restricted to the main branch');
+assert.match(androidRelease, /workflow_run\.head_branch == 'stable\/native-golden'/,
+  'signed Android release must be restricted to the native Golden branch');
 assert.match(androidRelease, /workflow_run\.repository\.full_name == github\.repository/);
 assert.match(androidRelease, /workflow_run\.head_repository\.full_name == github\.repository/);
 assert.match(androidRelease, /workflow_run\.path == '\.github\/workflows\/build-anwar-android\.yml'/);
@@ -103,6 +103,10 @@ assert.doesNotMatch(androidRelease, /Cloudflare|Pages|deploy-cloudflare-pages/,
   'the signed native Android release must be independent of website deployment');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
+assert.match(androidRelease, /:\(exclude\)android\/README\.md/,
+  'documentation-only edits must not trigger a duplicate signed APK release');
+assert.doesNotMatch(androidRelease, /scripts\/test-\*\.mjs/,
+  'test-only edits must not trigger a duplicate signed APK release');
 assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,

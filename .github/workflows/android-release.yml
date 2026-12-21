@@ -8,7 +8,7 @@ on:
     types:
       - completed
     branches:
-      - main
+      - stable/native-golden
 
 permissions:
   actions: read
@@ -24,10 +24,10 @@ jobs:
       github.repository == 'byan80543-tech/mofakira-anouar' &&
       (
         (github.event_name == 'workflow_dispatch' &&
-         github.ref == 'refs/heads/main') ||
+         github.ref == 'refs/heads/stable/native-golden') ||
         (github.event_name == 'workflow_run' &&
          github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.head_branch == 'stable/native-golden' &&
          github.event.workflow_run.repository.full_name == github.repository &&
          github.event.workflow_run.head_repository.full_name == github.repository &&
          github.event.workflow_run.name == 'Build Anwar Android Companion' &&
@@ -92,9 +92,7 @@ jobs:
             'scripts/build-native-prosody-bundle.mjs' \
             'scripts/export-native-prosody-clock-catalog.mjs' \
             'scripts/generate-native-adhkar-catalog.mjs' \
-            'scripts/test-*.mjs' \
-            '.github/workflows/build-anwar-android.yml' \
-            '.github/workflows/android-validation.yml'; then
+            ':(exclude)android/README.md'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           else
