@@ -98,7 +98,7 @@ assert.match(releaseWorkflow, /cmp "\$KEYSTORE_PATH" "\$SIGNING_DIR\/verify\.jks
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the existing or newly created signing key must be verified before building');
 assert.ok(
-  releaseWorkflow.indexOf('Decode the private release keystore')
+  releaseWorkflow.indexOf('Restore or create the persistent encrypted release key')
     < releaseWorkflow.indexOf('Build the signed production APK')
     && releaseWorkflow.indexOf('Build the signed production APK')
       < releaseWorkflow.indexOf('Publish the update release'),
