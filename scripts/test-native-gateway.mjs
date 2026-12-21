@@ -18,7 +18,7 @@ assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\
   'the main home opens the isolated tasbih wall');
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
   'the primary home opens the native library manager, not a web reader');
-assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
+assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية",/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(main, /NativeHomeScreen/, 'The production app enters the restored native home after authentication.');
 assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
@@ -50,21 +50,21 @@ assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.doesNotMatch(home, /خيارات القرآن الكريم|audioExpanded|HomeServiceItem\("القرآن الكريم"\)/,
   "the radio control is one tap with no small secondary arrow");
-assert.ok(home.includes("HomeGlyph.TOOLS"));
+assert.ok(home.includes("Icons.Filled.MoreVert"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.ok(!home.includes('HomeServiceItem("مركز أدوات أنوار")'));
-assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية",'));
 assert.ok(!home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
-assert.ok(home.includes('HomeGlyph.TASBIH'));
-assert.match(home, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
+assert.ok(home.includes('Icons.Filled.Spa'));
+assert.match(home, /HomeHeaderAction\([\s\S]*?icon = Icons\.Filled\.Radio,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
 assert.match(home, /label = "مكتبة AnouarX"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
-assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("Icons.Filled.Lock"));
 assert.ok(home.includes("writingSpaceLocked"));
-assert.ok(home.includes("Arrangement.SpaceEvenly"));
+assert.ok(home.includes("CenterAlignedTopAppBar"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   'the native header lock uses a drawn Android icon, never a keyboard emoji');
@@ -82,8 +82,8 @@ assert.ok(!notebook.includes('toolbarIconButton("tools"'));
 assert.ok(!notebook.includes('toolbarIconButton("radio"'));
 assert.ok(!notebook.includes('toolbarIconButton("theme"'));
 assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRadioPlayback|private fun syncRadioToolbarState/);
-assert.ok(home.includes("HomeGlyph.RADIO"));
-assert.ok(home.includes("HomeGlyph.ARCHIVE"));
+assert.ok(home.includes("Icons.Filled.Radio"));
+assert.ok(home.includes("Icons.Filled.FolderOpen"));
 
 assert.match(portal, /جدار السبحة/);
 for (const label of ['السبحة','الدروس والمحاضرات','مواقيت الصلاة والأذان','أذكار التحصين']) {
