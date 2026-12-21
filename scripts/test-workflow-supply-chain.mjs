@@ -103,9 +103,9 @@ assert.doesNotMatch(androidRelease, /Cloudflare|Pages|deploy-cloudflare-pages/,
   'the signed native Android release must be independent of website deployment');
 assert.doesNotMatch(androidRelease, /^  push:/m,
   'signed Android release must not publish directly from an unverified push');
-assert.match(androidRelease, /:\\(exclude\\)android\\/README\\.md/,
+assert.match(androidRelease, /:\(exclude\)android\/README\.md/,
   'documentation-only edits must not trigger a duplicate signed APK release');
-assert.doesNotMatch(androidRelease, /scripts\\/test-\\*\\.mjs/,
+assert.doesNotMatch(androidRelease, /scripts\/test-\*\.mjs/,
   'test-only edits must not trigger a duplicate signed APK release');
 assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
