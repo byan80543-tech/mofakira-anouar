@@ -88,7 +88,7 @@ has(viewStyle, "contentDescription = label");
 has(platformStyles, "@style/AnwarNativeButton");
 has(platformStyles, "@style/AnwarNativeDialog");
 has(platformStyles, "android:alertDialogTheme");
-has(platformStyles, "android:minHeight">48dp");
+has(platformStyles, 'android:minHeight">48dp');
 for (const [screenName, screen] of [
   ["audio", audio], ["tasbih", tasbih], ["adhkar", adhkar],
   ["prayer", prayer], ["library", library], ["AnouarX", anouarX],
