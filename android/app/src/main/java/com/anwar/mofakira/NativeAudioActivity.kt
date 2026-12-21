@@ -728,7 +728,7 @@ class NativeAudioActivity : Activity() {
                         showLessonRows(position)
                         playLessons(series, position)
                     }
-                    row.addView(play, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                    row.addView(play, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
                         marginStart = dp(8)
                     })
                     row.setOnClickListener {
