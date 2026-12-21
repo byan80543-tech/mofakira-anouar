@@ -82,7 +82,7 @@ has(home, "HomeCategoryChip");
 has(home, "IconButton");
 has(home, "CenterAlignedTopAppBar");
 has(home, "Icons.Filled.MoreVert");
-lacks(home, /text = "مفكرة أنوار"/, "the app name is not duplicated in the home action bar");
+has(home, 'text = "مفكرة أنوار"', "the app name remains the centered native app-bar title");
 lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard emoji");
 has(home, 'label = "قفل الكتابة"');
 has(home, "Icons.Filled.Lock");
