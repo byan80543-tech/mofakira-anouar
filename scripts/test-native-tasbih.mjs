@@ -111,20 +111,20 @@ assert.match(activity, /mainRow\.addView\(listPanel/);
 assert.match(activity, /private var themeKey = "pink"/);
 assert.match(activity, /saved == "emerald"\) "pink"/);
 // The native Tasbih uses a user-started local timer rather than audio capture.
-assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
+assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
 assert.match(activity, /private var autoCountRunning = false/);
 assert.match(activity, /private var autoSpeedKey = "normal"/);
-assert.match(activity, /private fun toggleAutoCount\\(\\)/);
-assert.match(activity, /private fun scheduleAutoCountTick\\(\\)/);
-assert.match(activity, /private fun stopAutoCount\\(message: String\\?\\)/);
-assert.match(activity, /private fun selectAutoSpeed\\(nextSpeed: String\\)/);
+assert.match(activity, /private fun toggleAutoCount\(\)/);
+assert.match(activity, /private fun scheduleAutoCountTick\(\)/);
+assert.match(activity, /private fun stopAutoCount\(message: String\?\)/);
+assert.match(activity, /private fun selectAutoSpeed\(nextSpeed: String\)/);
 assert.match(activity, /"slow" -> 1_800L/);
 assert.match(activity, /"normal" -> 1_100L/);
 assert.match(activity, /"fast" -> 650L/);
-assert.match(activity, /mainHandler\\.postDelayed\\(tick, autoIntervalMillis\\(\\)\\)/);
-assert.match(activity, /if \\(!autoCountRunning \\|\\| isFinishing \\|\\| isDestroyed\\) return/);
-assert.match(activity, /stopAutoCount\\("توقف العد التلقائي عند مغادرة شاشة السبحة/);
-assert.match(activity, /\\.put\\("autoSpeed", autoSpeedKey\\)/,
+assert.match(activity, /mainHandler\.postDelayed\(tick, autoIntervalMillis\(\)\)/);
+assert.match(activity, /if \(!autoCountRunning \|\| isFinishing \|\| isDestroyed\) return/);
+assert.match(activity, /stopAutoCount\("توقف العد التلقائي عند مغادرة شاشة السبحة/);
+assert.match(activity, /\.put\("autoSpeed", autoSpeedKey\)/,
   "the selected automatic speed is stored inside the encrypted Tasbih state");
 assert.match(activity, /AUTO_SAVE_EVERY_N = 5/,
   "automatic increments are encrypted in small batches instead of writing on every timer tick");
@@ -135,22 +135,11 @@ assert.match(activity, /متوسط/);
 assert.match(activity, /سريع/);
 assert.match(activity, /ابدأ العد التلقائي/);
 assert.match(activity, /إيقاف مؤقت/);
-assert.match(activity, /private fun addCount\\(amount: Int, persist: Boolean = true\\)/,
+assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = true\)/,
   "manual counting remains available and is persisted immediately");
-assert.doesNotMatch(activity, /Cloudflare|Workers AI|fetch\(/,
-  "native tasbih recognition never uploads audio to a cloud endpoint");
-assert.match(activity, /listOf\("ar-MA", "ar-SA", "ar"\)/);
-assert.match(activity, /private fun normalizeSpeech/);
-assert.match(activity, /private fun countPhraseMatches/);
-assert.match(activity, /private fun bestSpeechCandidate/);
-assert.match(activity, /partialSpeechText/);
-assert.match(activity, /finalSpeechSegments/);
-assert.doesNotMatch(activity, /voiceStatus\.text\s*=\s*(candidate|partialSpeechText|completeText)/,
-  'recognized words are never displayed');
-assert.doesNotMatch(activity, /put\("(transcript|speechText|recognizedWords|audio)"/,
-  'recognized words/audio are never included in the saved tasbih state');
-
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+assert.doesNotMatch(activity, /http:\/\//,
+  "native Tasbih has no plain-HTTP dependency");
+assert.doesNotMatch(manifest, /android\.permission\.RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/);
 assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android\.speech\.RecognitionService/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
@@ -171,6 +160,6 @@ assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
   ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
-  'custom/remove/restore, Android Keystore encryption, Arabic speech counting, ' +
+  'custom/remove/restore, Android Keystore encryption, user-started automatic counting with three speeds, ' +
   'legacy access and version wiring.'
 );
