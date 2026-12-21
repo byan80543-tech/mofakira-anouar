@@ -81,22 +81,22 @@ assert.match(releaseWorkflow, /Decode the private release keystore/);
 assert.match(releaseWorkflow, /KEYSTORE_BASE64/);
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the private signing key must be decoded and verified before building');
-assert.match(releaseWorkflow, /:app:assembleRelease :anouarx-standalone:assembleRelease/,
-  'the production release must build both Memo and standalone AnouarX');
-assert.match(releaseWorkflow, /Verify Memo and AnouarX use the exact same release certificate/,
-  'both production APKs must share the same release certificate');
-assert.match(releaseWorkflow, /anouarx-standalone-update\.json/,
-  'the standalone recovery app must have verified release metadata');
-assert.match(releaseWorkflow, /com\.anwar\.anouarx/,
-  'the standalone release metadata must identify the AnouarX package');
+assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
+  'the default-branch listener must only receive successful Golden build events');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'only the native Golden branch may publish an official update');
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
+  'manual release publishing must also target the native Golden branch');
+assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
+  'the default-branch listener must build the exact native Golden Android project');
+assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
+  'the release workflow must not request modules that do not exist in the Golden source branch');
 assert.ok(
   releaseWorkflow.indexOf('Decode the private release keystore')
-    < releaseWorkflow.indexOf('Build the signed Memo and standalone AnouarX production APKs')
-    && releaseWorkflow.indexOf('Build the signed Memo and standalone AnouarX production APKs')
-      < releaseWorkflow.indexOf('Verify Memo and AnouarX use the exact same release certificate')
-    && releaseWorkflow.indexOf('Verify Memo and AnouarX use the exact same release certificate')
+    < releaseWorkflow.indexOf('Build the signed Golden Memo production APK')
+    && releaseWorkflow.indexOf('Build the signed Golden Memo production APK')
       < releaseWorkflow.indexOf('Publish the update release'),
-  'the shared release key must be decoded before building, and both certificates must be verified before publishing'
+  'the fixed release key must be decoded before building and publishing the Golden APK'
 );
 
 console.log('Android in-app update, package identity, SHA-256 verification, installer permission and signed release workflow checks passed.');
