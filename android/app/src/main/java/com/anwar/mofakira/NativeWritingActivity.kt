@@ -409,29 +409,21 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
-        val meter = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(10), 0, dp(10), 0)
-            background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 13)
+        val meter = AnwarNativeViewStyle.button(
+            context = this,
+            label = "حلل قصيدتك",
+            backgroundColor = AnwarAndroidPalette.PrimaryContainer,
+            textColor = AnwarAndroidPalette.PrimaryDark,
+            textSizeSp = 14f,
+            horizontalPaddingDp = 12
+        ) { analyzeText() }.apply {
             contentDescription = "حلل قصيدتك لكشف بحر البيت أو القصيدة"
-            isClickable = true
-            isFocusable = true
-            foreground = ripple(AnwarAndroidPalette.Primary, 13)
-            setOnClickListener { analyzeText() }
+            setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_balance, 0, 0, 0)
+            compoundDrawablePadding = dp(6)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(
+                AnwarAndroidPalette.PrimaryDark
+            )
         }
-        meter.addView(
-            AnwarNativeViewStyle.iconView(this, "balance", AnwarAndroidPalette.PrimaryDark),
-            LinearLayout.LayoutParams(dp(22), dp(22))
-        )
-        meter.addView(TextView(this).apply {
-            text = "حلل قصيدتك"
-            setTextColor(AnwarAndroidPalette.PrimaryDark)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(dp(6), 0, 0, 0)
-        })
         learnButton = meter
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
