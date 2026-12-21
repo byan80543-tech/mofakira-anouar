@@ -394,8 +394,10 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
-        brand.addView(NativeNotebookToolbarGlyphView(this, "archive", AnwarAndroidPalette.Tertiary),
-            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
+        brand.addView(
+            AnwarNativeViewStyle.iconView(this, "archive", AnwarAndroidPalette.Tertiary),
+            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
+        )
         toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
             marginStart = dp(5)
             marginEnd = dp(5)
@@ -2130,25 +2132,17 @@ class NativeNotebookActivity : FragmentActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
         ))
         brand.addView(
-            NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Primary),
+            AnwarNativeViewStyle.iconView(this, "pen", AnwarAndroidPalette.Primary),
             LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
         )
         header.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
-        val backAction = FrameLayout(this).apply {
-            contentDescription = "العودة إلى المفكرة دون حفظ"
-            isClickable = true
-            isFocusable = true
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                10
-            )
-            addView(
-                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
-                FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
-            )
-            setOnClickListener { closeEditor() }
-        }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(42), dp(40)))
+        val backAction = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_arrow_back,
+            "العودة إلى المفكرة دون حفظ",
+            navy
+        ) { closeEditor() }
+        header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
