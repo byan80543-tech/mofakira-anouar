@@ -111,11 +111,15 @@ class NativeAdhkarActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(button("‹", AnwarAndroidPalette.Surface, navy) { finish() }.apply {
-            textSize = 24f
-            contentDescription = "رجوع إلى جدار السبحة"
-            background = rounded(AnwarAndroidPalette.Surface, 21, border)
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(
+            AnwarNativeViewStyle.iconButton(
+                this,
+                R.drawable.ic_arrow_back,
+                "رجوع إلى جدار السبحة",
+                navy
+            ) { finish() },
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
         val headerTitle = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
