@@ -120,6 +120,10 @@ internal object NativeInteractionShield {
         exitStarted = false
     }
 
+    /** Runtime instrumentation observes the actual cooldown after injected taps. */
+    internal fun isCoolingDownForTest(): Boolean =
+        policy.isCoolingDown(SystemClock.uptimeMillis())
+
     private data class Gesture(
         val downTime: Long,
         val downX: Float,
