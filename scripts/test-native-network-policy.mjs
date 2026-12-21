@@ -18,7 +18,7 @@ assert.match(policy, /asmaki\.ma/);
 assert.match(policy, /isAllowedUpdateMetadata/);
 assert.match(policy, /isAllowedReleaseMetadataAssetApiUrl/);
 assert.match(policy, /isAllowedReleaseMetadataRedirect/);
-assert.match(update, /getReleaseMetadata\\(metadataAsset\\)/);
+assert.ok(update.includes("getReleaseMetadata(metadataAsset)"));
 assert.match(update, /NativeNetworkPolicy\\.isAllowedReleaseMetadataAssetApiUrl/);
 assert.match(update, /NativeNetworkPolicy\\.isAllowedReleaseMetadataRedirect/);
 assert.match(update, /instanceFollowRedirects = false/);
