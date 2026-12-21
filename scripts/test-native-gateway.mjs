@@ -65,7 +65,7 @@ assert.ok(home.includes('label = "قفل الكتابة"'));
 assert.ok(home.includes("Icons.Filled.Lock"));
 assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(home.includes("CenterAlignedTopAppBar"));
-assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.ok(home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   'the native header lock uses a drawn Android icon, never a keyboard emoji');
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
