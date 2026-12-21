@@ -64,7 +64,7 @@ assert.match(activity, /columns = table\.columns \+ 1/);
 assert.match(activity, /writingTables\.removeAt\(tableIndex\)/);
 assert.match(activity, /if \(hasFocus\) selectedTableId = table\.id/);
 assert.doesNotMatch(activity, /saveButton|حفظ العمل الآن|حفظ الآن/);
-assert.match(activity, /text = "حلل قصيدتك"/, "the top toolbar identifies the prosody action without repeating the memo brand");
+assert.match(activity, /label = "حلل قصيدتك"/, "the native Android analysis button has its accessible action label");
 assert.match(activity, /إخفاء التحليل/, "the result panel exposes a dedicated user-controlled dismiss action");
 assert.match(activity, /private fun hideAnalysisResult/);
 assert.match(activity, /private fun hasPersistableContent/);
