@@ -35,13 +35,12 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebActivity/);
 assert.ok(!fs.existsSync(legacyActivityPath));
 
-// Microphone access remains on-demand in the two native features that use it.
-assert.match(notebook, /private fun startPoetryDictation\(editor: EditText\)[\s\S]*?requestPermissions\([\s\S]*REQUEST_MICROPHONE/);
-assert.match(notebook, /if \(requestCode != REQUEST_MICROPHONE\) return/);
-assert.match(notebook, /private const val REQUEST_MICROPHONE = 7401/);
-assert.match(notebook, /Manifest\.permission\.RECORD_AUDIO/);
+// Only the dedicated Tasbih voice-counting feature retains microphone access.
+// The writing editor must not request, expose or invoke voice dictation.
+assert.doesNotMatch(notebook, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/);
 assert.match(tasbih, /checkSelfPermission\(Manifest\.permission\.RECORD_AUDIO\)/);
 assert.match(tasbih, /requestPermissions\([\s\S]*RECORD_AUDIO/);
+assert.match(manifest, /android\.speech\.RecognitionService/);
 
 // Native adhan uses Android's exact-alarm special access for timed background delivery.
 // Notification permission is optional and must not gate actual MediaPlayer playback.
