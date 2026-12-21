@@ -219,6 +219,10 @@ jobs:
       - name: Build the signed native mainline production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          # The standalone recovery APK shares the exact same signing identity.
+          ANWAR_RELEASE_STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_RELEASE_KEY_ALIAS: anwar-release
+          ANWAR_RELEASE_KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
           ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android assembleRelease
