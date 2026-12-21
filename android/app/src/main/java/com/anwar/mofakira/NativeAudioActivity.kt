@@ -338,9 +338,10 @@ class NativeAudioActivity : Activity() {
         contentArea.removeAllViews()
         tabButtons.forEach { (key, button) ->
             val selected = key == mode
-            button.background = rounded(if (selected) navy else Color.WHITE, 11,
-                if (selected) gold else AnwarAndroidPalette.Outline)
+            (button as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(if (selected) navy else Color.WHITE)
             button.setTextColor(if (selected) Color.WHITE else navy)
+            button.isSelected = selected
         }
         when (mode) {
             MODE_QURAN -> renderQuran()
