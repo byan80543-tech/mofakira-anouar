@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const session = read("../android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt");
 const gate = read("../android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
-const app = read("../android/app/src/main/java/com/anwar/mofakira/AnwarMofakiraApplication.kt");
+const app = read("../android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt");
 const main = read("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const manifest = read("../android/app/src/main/AndroidManifest.xml");
@@ -13,7 +13,7 @@ const externalNotebook = read("../android/app/src/main/java/com/anwar/mofakira/N
 const appGate = read("../android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt");
 const web = read("../app-core.js");
 
-assert.match(manifest, /android:name="\.AnwarMofakiraApplication"/);
+assert.match(manifest, /android:name="\.NativeSecurityApplication"/);
 assert.match(manifest, /android:name="\.NativeInnerLockActivity"/);
 
 // The writing gate is a real OS credential request, with a pre-Android-11 fallback.
@@ -44,10 +44,16 @@ assert.match(app, /lockForAppBackground\(\)/);
 assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 
 assert.match(main, /class MainActivity : ComponentActivity\(\), NativeInnerLockHost/);
+// The Golden home lock remains the independent app-wide notebook/device gate.
+// The inner writer shield and its timeout mask only the protected work cards.
 const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
-assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity/);
+assert.match(homeLock, /NativeNotebookActivity::class\.java/);
+assert.match(homeLock, /NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME/);
+assert.doesNotMatch(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
 assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.match(main, /card\.copy\(title = "", preview = "", updatedAt = 0L\)/);
+assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
 assert.match(main, /FLAG_SECURE/);
 
 assert.match(writer, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
