@@ -96,7 +96,7 @@ jobs:
         run: node scripts/test-native-network-policy.mjs
       - name: Validate Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
-      - name: Validate native gesture-pattern lock and writing-card privacy
+      - name: Validate single Android credential gate and writing-card privacy
         run: node scripts/test-native-pattern-lock.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
