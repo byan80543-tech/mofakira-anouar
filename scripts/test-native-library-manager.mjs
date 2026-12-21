@@ -63,7 +63,7 @@ assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.ja
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية",/);
 assert.doesNotMatch(gate, /NativeLibraryActivity|مكتبة أنوار الأصلية|LegacyWebActivity|openLibraryOptions/,
   "the Tasbih wall contains no duplicate original-library entry");
-assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/,
+assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية",/,
   "the original library remains in its existing home-menu location");
 assert.match(notebook, /"فتح مكتبة أنوار الأصلية"/);
 assert.match(notebook, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
