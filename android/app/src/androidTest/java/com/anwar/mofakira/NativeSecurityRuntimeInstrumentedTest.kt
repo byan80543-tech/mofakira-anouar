@@ -7,8 +7,6 @@ import android.content.ClipDescription
 import android.os.Build
 import android.os.SystemClock
 import android.security.keystore.KeyInfo
-import android.view.MotionEvent
-import android.view.InputDevice
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
@@ -36,6 +34,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -73,6 +72,10 @@ class NativeSecurityRuntimeInstrumentedTest {
         var keypadFound = false
         var pinKeyEventsSent = false
         var patternGateFound = false
+        var patternViewFound = false
+        var patternSwipeAttempted = false
+        var patternSwipeSucceeded: Boolean? = null
+        var patternViewBounds = "unavailable"
         repeat(2) {
             if (NativeInnerLockSession.isUnlocked()) {
                 authenticated = true
@@ -155,6 +158,7 @@ class NativeSecurityRuntimeInstrumentedTest {
                         if (!submittedPattern && view != null && view.isShown &&
                             view.isEnabled && view.width > 0 && view.height > 0
                         ) {
+                            patternViewFound = true
                             val location = IntArray(2)
                             view.getLocationOnScreen(location)
                             target.set(
@@ -167,9 +171,30 @@ class NativeSecurityRuntimeInstrumentedTest {
                             )
                         }
                     }
-                    val bounds = target.get()
+                    var bounds = target.get()
+                    if (bounds == null && !submittedPattern) {
+                        val accessiblePattern = device.wait(
+                            Until.findObject(
+                                By.desc("شبكة نمط داخلية من تسع نقاط؛ اربط ست نقاط مختلفة على الأقل")
+                            ),
+                            500
+                        )
+                        if (accessiblePattern != null) {
+                            val visible = accessiblePattern.visibleBounds
+                            patternViewFound = true
+                            bounds = floatArrayOf(
+                                visible.left.toFloat(),
+                                visible.top.toFloat(),
+                                visible.width().toFloat(),
+                                visible.height().toFloat()
+                            )
+                        }
+                    }
                     if (!submittedPattern && bounds != null) {
-                        dispatchTestPattern(instrumentation, bounds)
+                        patternViewBounds = bounds.joinToString(",")
+                        patternSwipeAttempted = true
+                        patternSwipeSucceeded = dispatchTestPattern(device, bounds)
+                        device.waitForIdle()
                         submittedPattern = true
                     }
                     SystemClock.sleep(120)
@@ -190,6 +215,10 @@ class NativeSecurityRuntimeInstrumentedTest {
             append(", keypadFound=").append(keypadFound)
             append(", pinKeyEventsSent=").append(pinKeyEventsSent)
             append(", patternGateFound=").append(patternGateFound)
+            append(", patternViewFound=").append(patternViewFound)
+            append(", patternSwipeAttempted=").append(patternSwipeAttempted)
+            append(", patternSwipeSucceeded=").append(patternSwipeSucceeded)
+            append(", patternViewBounds=").append(patternViewBounds)
             append(", authenticated=").append(authenticated)
             append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
             runCatching {
@@ -205,14 +234,10 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     /**
-     * Inject a real touchscreen gesture through Android's input channel.
-     * Calling View.dispatchTouchEvent() directly bypasses InputDispatcher and
-     * does not reproduce the device's actual touch path.
+     * Use UiAutomator's multi-segment swipe so the gesture passes through
+     * Android's input dispatcher exactly like a finger tracing the native grid.
      */
-    private fun dispatchTestPattern(
-        instrumentation: android.app.Instrumentation,
-        bounds: FloatArray
-    ) {
+    private fun dispatchTestPattern(device: UiDevice, bounds: FloatArray): Boolean {
         val viewLeft = bounds[0]
         val viewTop = bounds[1]
         val width = bounds[2]
@@ -222,34 +247,13 @@ class NativeSecurityRuntimeInstrumentedTest {
         val top = (height - side) / 2f
         val margin = side * 0.19f
         val step = (side - 2f * margin) / 2f
-        val points = TEST_PATTERN.map { index ->
-            (viewLeft + left + margin + (index % 3) * step) to
-                (viewTop + top + margin + (index / 3) * step)
-        }
-        val downTime = SystemClock.uptimeMillis()
-        points.forEachIndexed { index, point ->
-            val action = when {
-                index == 0 -> MotionEvent.ACTION_DOWN
-                index == points.lastIndex -> MotionEvent.ACTION_UP
-                else -> MotionEvent.ACTION_MOVE
-            }
-            val event = MotionEvent.obtain(
-                downTime,
-                SystemClock.uptimeMillis(),
-                action,
-                point.first,
-                point.second,
-                0
-            ).apply {
-                source = InputDevice.SOURCE_TOUCHSCREEN
-            }
-            try {
-                instrumentation.sendPointerSync(event)
-            } finally {
-                event.recycle()
-            }
-            SystemClock.sleep(55)
-        }
+        val segments = TEST_PATTERN.flatMap { index ->
+            listOf(
+                (viewLeft + left + margin + (index % 3) * step).roundToInt(),
+                (viewTop + top + margin + (index / 3) * step).roundToInt()
+            )
+        }.toIntArray()
+        return device.swipe(segments, 18)
     }
 
     @Test
