@@ -8,7 +8,6 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const nativePrayer = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt");
-const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt");
 const adaptiveIcon = read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
 const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xml");
 const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
@@ -20,8 +19,8 @@ const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofak
 
 assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
 assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
-assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
-  "the native Android app no longer declares microphone permission, hardware use or a speech-recognition service query");
+assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
+  "microphone permission remains only for explicit notebook dictation requested by the user");
 
 assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
 assert.match(adaptiveIcon, /android:drawable="@drawable\/ic_launcher_artwork"/);
@@ -43,11 +42,10 @@ assert.match(notebook, /private fun startPoetryDictation\\(editor: EditText\\)[\
 assert.match(notebook, /Manifest\\.permission\\.RECORD_AUDIO/);
 assert.doesNotMatch(tasbih, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\\.permission|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
 
-// Native adhan uses Android's exact-alarm special access for timed background delivery.
-// Notification permission is optional and must not gate actual MediaPlayer playback.
-assert.match(nativePrayer, /requestRequiredAccess\(\)/);
+// Native adhan asks for notification visibility and exact-alarm access explicitly.
+assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/);
+assert.match(nativePrayer, /requestNotificationAccess\(\)/);
 assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
-assert.doesNotMatch(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS|requestNotificationAccess|hasNotificationAccess/);
 
 assert.match(workflow, /node scripts\/test-android-permissions-and-icon\.mjs/);
 console.log("PASS: Android launcher art, legacy screen retirement and microphone-free native writing/Tasbih.");
