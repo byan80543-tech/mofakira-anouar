@@ -20,18 +20,19 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.10.6"
+        versionCode = 27
+        versionName = "0.10.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("ANWAR_RELEASE_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
+            val releasePassword = System.getenv("ANWAR_RELEASE_PASSWORD")
+            if (!keystorePath.isNullOrBlank() && !releasePassword.isNullOrBlank()) {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("ANWAR_RELEASE_STORE_PASSWORD")
-                keyAlias = System.getenv("ANWAR_RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("ANWAR_RELEASE_KEY_PASSWORD")
+                storePassword = releasePassword
+                keyAlias = "anwar-release"
+                keyPassword = releasePassword
             }
         }
     }
