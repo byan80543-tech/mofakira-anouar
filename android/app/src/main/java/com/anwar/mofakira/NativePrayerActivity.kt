@@ -187,7 +187,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(42)))
+        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(48)))
         val headerTitle = text("مواقيت الصلاة والأذان", 20f, navy, true)
         headerTitle.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
