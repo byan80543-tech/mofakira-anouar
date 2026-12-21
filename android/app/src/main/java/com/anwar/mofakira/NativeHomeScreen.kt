@@ -208,6 +208,7 @@ fun NativeHomeScreen(
                                             .background(Color.White)
                                             .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
                                             .clickable(onClick = onUnlockWritingSpace)
+                                            .semantics { contentDescription = "مساحة كتابة مقفلة؛ انقر للتحقق بقفل الجهاز" }
                                     )
                                 } else {
                                     placeholders.forEach { card ->
@@ -219,6 +220,7 @@ fun NativeHomeScreen(
                                                 .background(Color.White)
                                                 .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
                                                 .clickable { onOpenWritingWork(card.id) }
+                                                .semantics { contentDescription = "عمل مقفل؛ انقر للتحقق بقفل الجهاز" }
                                         )
                                     }
                                 }
