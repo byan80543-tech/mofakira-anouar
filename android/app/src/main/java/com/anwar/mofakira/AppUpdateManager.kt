@@ -18,6 +18,7 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -40,6 +41,15 @@ internal class AppUpdateManager(
         val sha256: String,
         val releaseNotes: String
     )
+
+    private data class UpdateCheckResult(
+        val update: UpdateInfo? = null,
+        val currentVersionName: String? = null,
+        val failureMessage: String? = null
+    )
+
+    private class UpdateNetworkException(message: String, cause: Throwable? = null) :
+        IOException(message, cause)
 
     val isSupported: Boolean
         get() = activity.packageName == PRODUCTION_PACKAGE
@@ -178,15 +188,23 @@ internal class AppUpdateManager(
         checkInProgress = true
         preferences.edit().putLong(KEY_LAST_CHECK, now).apply()
         thread(name = "AnwarAppUpdateCheck") {
-            val result = runCatching { findLatestUpdate() }.getOrNull()
+            val result = runCatching { findLatestUpdate() }.getOrElse { error ->
+                UpdateCheckResult(
+                    failureMessage = when (error) {
+                        is IOException -> "تعذّر الاتصال بخادم تحديث مفكرة أنوار. تحقق من الإنترنت وحاول مجدداً."
+                        else -> "تعذّرت قراءة بيانات التحديث المنشورة. سنحافظ على التطبيق وبياناتك كما هي؛ حاول مجدداً لاحقاً."
+                    }
+                )
+            }
             mainHandler.post {
                 checkInProgress = false
                 if (destroyed || activity.isFinishing || activity.isDestroyed) return@post
-                latestUpdate = result
-                if (result != null) {
+                latestUpdate = result.update
+                val available = result.update
+                if (available != null) {
                     val notifiedVersion = preferences.getString(KEY_NOTIFIED_VERSION, null)
-                    if (notifiedVersion != result.versionName) {
-                        preferences.edit().putString(KEY_NOTIFIED_VERSION, result.versionName).apply()
+                    if (notifiedVersion != available.versionName) {
+                        preferences.edit().putString(KEY_NOTIFIED_VERSION, available.versionName).apply()
                         Toast.makeText(
                             activity,
                             "يتوفر تحديث جديد لمفكرة أنوار. افتح الخدمات ثم «تحديث مفكرة أنوار».",
@@ -199,10 +217,15 @@ internal class AppUpdateManager(
                     val prepared = preparedApkFile()
                     when {
                         prepared != null -> showPreparedUpdateDialog()
-                        result != null -> showAvailableUpdateDialog(result)
+                        available != null -> showAvailableUpdateDialog(available)
+                        result.currentVersionName != null -> Toast.makeText(
+                            activity,
+                            "مفكرتك محدّثة بالفعل — الإصدار " + result.currentVersionName + ".",
+                            Toast.LENGTH_LONG
+                        ).show()
                         else -> Toast.makeText(
                             activity,
-                            "تعذّر العثور على تحديث الآن؛ تحقق من الاتصال وحاول مجدداً.",
+                            result.failureMessage ?: "تعذّر التحقق من التحديث الآن. حاول مجدداً لاحقاً.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -211,33 +234,66 @@ internal class AppUpdateManager(
         }
     }
 
-    private fun findLatestUpdate(): UpdateInfo? {
+    private fun findLatestUpdate(): UpdateCheckResult {
         val release = getJson(LATEST_RELEASE_URL)
-        val assets = release.optJSONArray("assets") ?: return null
-        val metadataAsset = findAsset(assets, UPDATE_METADATA_ASSET) ?: return null
-        val metadataUrl = metadataAsset.optString("browser_download_url")
-        if (!isTrustedReleaseUrl(metadataUrl)) return null
+        val assets = release.optJSONArray("assets")
+            ?: throw IllegalStateException("The latest release has no asset list")
+        val metadataAsset = findAsset(assets, UPDATE_METADATA_ASSET)
+            ?: throw IllegalStateException("The published update manifest is missing")
+        val metadata = getReleaseMetadata(metadataAsset)
 
-        val metadata = getJson(metadataUrl)
         val targetPackage = metadata.optString("packageName")
         val versionName = metadata.optString("versionName")
         val versionCode = metadata.optLong("versionCode", -1L)
         val apkAssetName = metadata.optString("apkAssetName")
         val sha256 = metadata.optString("sha256").lowercase()
 
-        if (targetPackage != PRODUCTION_PACKAGE ||
-            versionName.isBlank() ||
-            versionCode <= currentInstalledVersionCode() ||
-            apkAssetName.isBlank() ||
+        if (targetPackage != PRODUCTION_PACKAGE || versionName.isBlank() ||
+            versionCode <= 0L || apkAssetName.isBlank() ||
             !sha256.matches(Regex("^[a-f0-9]{64}$"))
-        ) return null
+        ) throw IllegalStateException("The published update manifest is invalid")
 
-        val apkAsset = findAsset(assets, apkAssetName) ?: return null
+        val apkAsset = findAsset(assets, apkAssetName)
+            ?: throw IllegalStateException("The APK asset named by the manifest is missing")
         val apkUrl = apkAsset.optString("browser_download_url")
-        if (!isTrustedReleaseUrl(apkUrl)) return null
+        if (!isTrustedReleaseUrl(apkUrl)) {
+            throw IllegalStateException("The APK asset URL is not an approved repository release URL")
+        }
+
+        val currentCode = currentInstalledVersionCode()
+        if (versionCode <= currentCode) {
+            return UpdateCheckResult(currentVersionName = currentInstalledVersionName())
+        }
 
         val notes = metadata.optString("releaseNotes").take(MAX_RELEASE_NOTES_LENGTH)
-        return UpdateInfo(versionName, versionCode, apkUrl, apkAssetName, sha256, notes)
+        return UpdateCheckResult(
+            update = UpdateInfo(versionName, versionCode, apkUrl, apkAssetName, sha256, notes)
+        )
+    }
+
+    /**
+     * GitHub's asset API supports a binary Accept header and redirects to the
+     * asset CDN. Prefer that documented endpoint, then fall back to the
+     * repository-scoped browser download URL for networks/proxies that reject it.
+     */
+    private fun getReleaseMetadata(asset: JSONObject): JSONObject {
+        val apiUrl = asset.optString("url")
+        if (isTrustedReleaseAssetApiUrl(apiUrl)) {
+            val apiMetadata = runCatching {
+                getJson(apiUrl, "application/octet-stream")
+            }.getOrNull()
+            if (apiMetadata?.has("packageName") == true) return apiMetadata
+        }
+
+        val browserUrl = asset.optString("browser_download_url")
+        if (!isTrustedReleaseUrl(browserUrl)) {
+            throw IllegalStateException("The update manifest URL is not an approved repository release URL")
+        }
+        val browserMetadata = getJson(browserUrl, "application/octet-stream")
+        if (!browserMetadata.has("packageName")) {
+            throw IllegalStateException("The downloaded update manifest has no package identity")
+        }
+        return browserMetadata
     }
 
     private fun findAsset(assets: org.json.JSONArray, name: String): JSONObject? {
@@ -248,17 +304,25 @@ internal class AppUpdateManager(
         return null
     }
 
-    private fun getJson(address: String): JSONObject {
+    private fun getJson(
+        address: String,
+        accept: String = "application/vnd.github+json"
+    ): JSONObject {
         val connection = URL(address).openConnection() as HttpURLConnection
         connection.connectTimeout = NETWORK_TIMEOUT_MS
         connection.readTimeout = NETWORK_TIMEOUT_MS
         connection.requestMethod = "GET"
-        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("Accept", accept)
         connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        connection.setRequestProperty("Cache-Control", "no-cache")
+        connection.setRequestProperty("Pragma", "no-cache")
         connection.instanceFollowRedirects = true
         try {
             val status = connection.responseCode
-            if (status !in 200..299) throw IllegalStateException("Update server returned HTTP $status")
+            if (status !in 200..299) {
+                throw UpdateNetworkException("Update server returned HTTP $status")
+            }
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             if (body.length > MAX_JSON_LENGTH) throw IllegalStateException("Update metadata is too large")
             return JSONObject(body)
@@ -273,6 +337,17 @@ internal class AppUpdateManager(
             uri.scheme == "https" &&
                 uri.host == "github.com" &&
                 uri.path.orEmpty().startsWith(RELEASE_DOWNLOAD_PATH)
+        }.getOrDefault(false)
+    }
+
+    private fun isTrustedReleaseAssetApiUrl(value: String): Boolean {
+        return runCatching {
+            val uri = Uri.parse(value)
+            uri.scheme == "https" &&
+                uri.host == "api.github.com" &&
+                uri.path.orEmpty().matches(
+                    Regex("^/repos/byan80543-tech/mofakira-anouar/releases/assets/[0-9]+$")
+                )
         }.getOrDefault(false)
     }
 
@@ -467,6 +542,12 @@ internal class AppUpdateManager(
         }
     }
 
+    private fun currentInstalledVersionName(): String {
+        @Suppress("DEPRECATION")
+        return activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+            ?: "المثبت حالياً"
+    }
+
     private fun isInstalledVersionNewerThanPending(): Boolean {
         val targetCode = preferences.getLong(KEY_PENDING_VERSION_CODE, -1L)
         if (targetCode <= 0L) return false
@@ -502,7 +583,7 @@ internal class AppUpdateManager(
         const val KEY_PENDING_ASSET_NAME = "pending_asset_name"
         const val KEY_VERIFIED_APK_PATH = "verified_apk_path"
         const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
-        const val NETWORK_TIMEOUT_MS = 12_000
+        const val NETWORK_TIMEOUT_MS = 20_000
         const val MAX_JSON_LENGTH = 64 * 1024
         const val MAX_RELEASE_NOTES_LENGTH = 700
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
