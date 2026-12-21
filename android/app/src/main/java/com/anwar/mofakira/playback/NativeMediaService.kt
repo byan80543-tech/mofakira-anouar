@@ -118,7 +118,7 @@ class NativeMediaService : MediaSessionService() {
         for (index in 0 until current.mediaItemCount) {
             val item = current.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            if (!uri.startsWith("https://", ignoreCase = true)) continue
+            if (!NativeMediaCatalog.isAllowedMediaUrl(uri)) continue
             val metadata = item.mediaMetadata
             items.put(
                 JSONObject()
@@ -187,7 +187,7 @@ class NativeMediaService : MediaSessionService() {
             val saved = savedItems.optJSONObject(index) ?: continue
             val uriText = saved.optString("uri")
             val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: continue
-            if (!uriText.startsWith("https://", ignoreCase = true) || uri.host.isNullOrBlank()) continue
+            if (!NativeMediaCatalog.isAllowedMediaUrl(uriText)) continue
 
             val metadata = MediaMetadata.Builder()
                 .setTitle(saved.optString("title").take(160))
