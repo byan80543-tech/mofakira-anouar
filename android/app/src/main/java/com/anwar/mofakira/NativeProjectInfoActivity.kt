@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -177,11 +179,11 @@ internal fun NativeProjectInfoScreen(
 
 @Composable
 private fun ProjectInfoIdentityCard() {
-    Surface(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(17.dp),
-        color = AnwarPalette.PrimaryDark,
-        shadowElevation = 2.dp
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = AnwarPalette.PrimaryDark),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
@@ -194,21 +196,16 @@ private fun ProjectInfoIdentityCard() {
                 modifier = Modifier.size(58.dp)
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("مفكرة أنوار", color = Color.White, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = "مفكرة أنوار",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "أنوار أومليلي · الحسيمة، المملكة المغربية",
+                    "أنوار أومليلي · الحسيمة، المملكة المغربية",
                     color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "صاحب المشروع ومطوّره",
+                    "صاحب المشروع ومطوّره",
                     color = Color(0xFFD5AF61),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -348,16 +345,16 @@ private fun ProjectInfoEvidenceCard(
 private fun ProjectInfoCard(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Surface(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(15.dp),
-        color = AnwarPalette.Surface,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = AnwarPalette.Surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, AnwarPalette.Border),
-        shadowElevation = 1.dp
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
     }
