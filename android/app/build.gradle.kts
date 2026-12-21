@@ -21,11 +21,12 @@ android {
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("ANWAR_RELEASE_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
+            val releasePassword = System.getenv("ANWAR_RELEASE_PASSWORD")
+            if (!keystorePath.isNullOrBlank() && !releasePassword.isNullOrBlank()) {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("ANWAR_RELEASE_STORE_PASSWORD")
-                keyAlias = System.getenv("ANWAR_RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("ANWAR_RELEASE_KEY_PASSWORD")
+                storePassword = releasePassword
+                keyAlias = "anwar-release"
+                keyPassword = releasePassword
             }
         }
     }
