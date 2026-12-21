@@ -31,7 +31,7 @@ internal data class NativeWritingDraft(
 )
 
 internal object NativeWritingStore {
-    private const val NAMESPACE = "native-writing-draft-v1"
+    internal const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
     private val ALLOWED_FORMATS = setOf(
@@ -46,32 +46,31 @@ internal object NativeWritingStore {
     private const val MAX_TABLE_CELL_CHARS = 1_200
 
     fun load(context: Context): NativeWritingDraft {
-        val stored = try {
-            AnwarEncryptedStore.read(context, NAMESPACE)
-        } catch (error: Exception) {
-            // Record only a fixed signal. The error message and private draft
-            // content never enter the shadow ledger.
-            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-            throw error
-        } ?: return NativeWritingDraft("عمل جديد", "", 0L)
-
-        return try {
-            parseSnapshot(stored)
-        } catch (error: Exception) {
-            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-            throw error
-        }
+        val stored = readEncrypted(context)
+            ?: return NativeWritingDraft("عمل جديد", "", 0L)
+        return parseSnapshot(stored)
     }
 
     /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
     fun exportSnapshot(context: Context): String? {
-        val stored = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        val stored = readEncrypted(context) ?: return null
         parseSnapshot(stored)
         return stored
     }
 
     /** Validates a portable draft snapshot without changing the current draft. */
     fun parseSnapshot(stored: String): NativeWritingDraft {
+        require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
+            "حجم سجل الأعمال أو مسودة الكتابة يتجاوز الحد الآمن."
+        }
+        val envelope = JSONObject(stored)
+        if (envelope.optString("format") == NativeWritingLibraryStore.FORMAT) {
+            return NativeWritingLibraryStore.latestDraftFromSnapshot(stored)
+        }
+        return parseDraftSnapshot(stored)
+    }
+
+    private fun parseDraftSnapshot(stored: String): NativeWritingDraft {
         require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
             "حجم مسودة الكتابة يتجاوز الحد الآمن."
         }
@@ -108,30 +107,36 @@ internal object NativeWritingStore {
 
     /** Replaces the current draft only after validating and verifying the imported snapshot. */
     fun restoreSnapshot(context: Context, snapshot: String) {
-        try {
-            parseSnapshot(snapshot)
-        } catch (error: Exception) {
-            NativeShadowLedger.record(context, NativeShadowSignal.IMPORT_FORMAT_REJECTED)
-            throw error
+        var safeSnapshot = snapshot
+        val currentPrivateVault = NativeWritingLibraryStore.readPrivateVaultEnvelope(context)
+        if (currentPrivateVault != null) {
+            val incoming = JSONObject(snapshot)
+            require(incoming.optString("format") == NativeWritingLibraryStore.FORMAT) {
+                "توجد خزنة خاصة على هذا الجهاز. لا يمكن استبدال سجل الأعمال بنسخة قديمة لا تحمل بيانات الخزنة؛ لم نغيّر أي محتوى."
+            }
+            val incomingVault = incoming.optJSONObject("privateVault")
+            if (incomingVault == null) {
+                incoming.put("version", 2)
+                incoming.put("privateVault", JSONObject(currentPrivateVault.toString()))
+                safeSnapshot = incoming.toString()
+            } else {
+                require(incomingVault.toString() == currentPrivateVault.toString()) {
+                    "تحتوي النسخة المستوردة على خزنة مختلفة؛ احتفظنا بالخزنة المحلية ولم نستبدلها."
+                }
+            }
         }
-
-        val previous = try {
-            AnwarEncryptedStore.read(context, NAMESPACE)
-        } catch (error: Exception) {
-            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-            throw error
-        }
+        parseSnapshot(safeSnapshot)
+        val previous = readEncrypted(context)
         try {
-            AnwarEncryptedStore.write(context, NAMESPACE, snapshot)
-            check(AnwarEncryptedStore.read(context, NAMESPACE) == snapshot) {
+            writeEncrypted(context, safeSnapshot)
+            check(readEncrypted(context) == safeSnapshot) {
                 "لم تتطابق مراجعة مسودة الكتابة المستعادة."
             }
         } catch (error: Exception) {
             runCatching {
-                if (previous == null) AnwarEncryptedStore.remove(context, NAMESPACE)
-                else AnwarEncryptedStore.write(context, NAMESPACE, previous)
+                if (previous == null) removeEncrypted(context)
+                else writeEncrypted(context, previous)
             }
-            NativeShadowLedger.record(context, NativeShadowSignal.RESTORE_VERIFICATION_REJECTED)
             throw error
         }
     }
@@ -139,15 +144,64 @@ internal object NativeWritingStore {
     /** Removes only the exact snapshot that was verified in the AnouarX archive. */
     fun removeSnapshot(context: Context, expectedSnapshot: String?) {
         if (expectedSnapshot == null) return
-        val current = AnwarEncryptedStore.read(context, NAMESPACE)
+        val current = readEncrypted(context)
             ?: throw IllegalStateException("لم نعثر على مسودة الكتابة الأصلية قبل إخلائها.")
         require(current == expectedSnapshot) {
             "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
         }
-        AnwarEncryptedStore.remove(context, NAMESPACE)
-        check(AnwarEncryptedStore.read(context, NAMESPACE) == null) {
+        removeEncrypted(context)
+        check(readEncrypted(context) == null) {
             "لم يكتمل تنظيف مسودة الكتابة المحلية."
         }
+    }
+
+
+    /** Encodes one validated document without writing it to the legacy single-draft slot. */
+    internal fun encodeDraftSnapshot(draft: NativeWritingDraft): String {
+        val safeTitle = draft.title.trim().ifEmpty { "عمل جديد" }
+        require(safeTitle.length <= MAX_TITLE_CHARS && draft.text.length <= MAX_TEXT_CHARS) {
+            "تجاوز العمل حدود العنوان أو النص الآمنة."
+        }
+        validateFormats(draft.formats, draft.text.length)
+        validateTables(draft.tables)
+        require(draft.updatedAt > 0L &&
+            draft.fontSizeSp in 14..56 &&
+            draft.fontFamily in setOf("serif", "sans-serif") &&
+            draft.paperStyle in setOf("plain", "cream", "ruled", "framed") &&
+            draft.workType in NativeWritingClassifier.WORK_TYPES
+        ) { "إعدادات العمل أو وقت حفظه غير صالحة." }
+
+        return JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("title", safeTitle)
+            .put("text", draft.text)
+            .put("updatedAt", draft.updatedAt)
+            .put("formats", JSONArray().apply {
+                draft.formats.distinct().forEach { span ->
+                    put(JSONObject()
+                        .put("start", span.start)
+                        .put("end", span.end)
+                        .put("kind", span.kind)
+                        .put("value", span.value ?: ""))
+                }
+            })
+            .put("fontSizeSp", draft.fontSizeSp)
+            .put("fontFamily", draft.fontFamily)
+            .put("paperStyle", draft.paperStyle)
+            .put("workType", draft.workType)
+            .put("tables", JSONArray().apply {
+                draft.tables.forEach { table ->
+                    put(JSONObject()
+                        .put("id", table.id)
+                        .put("rows", table.rows)
+                        .put("columns", table.columns)
+                        .put("cells", JSONArray().apply {
+                            table.cells.forEach { put(it) }
+                        }))
+                }
+            })
+            .toString()
     }
 
     fun save(
@@ -232,7 +286,7 @@ internal object NativeWritingStore {
 
         // AnwarEncryptedStore performs an authenticated AES-GCM write and
         // read-back verification, rolling back the old envelope on failure.
-        AnwarEncryptedStore.write(context, NAMESPACE, encoded)
+        writeEncrypted(context, encoded)
         val verified = load(context)
         check(verified.title == draft.title &&
             verified.text == draft.text &&
@@ -256,7 +310,7 @@ internal object NativeWritingStore {
             require(draft.text.isBlank() && draft.tables.isEmpty()) {
                 "لا يمكن حذف مسودة تحتوي على محتوى محفوظ."
             }
-            AnwarEncryptedStore.remove(context, NAMESPACE)
+            removeEncrypted(context)
             return
         }
         save(
@@ -271,6 +325,31 @@ internal object NativeWritingStore {
             tables = draft.tables,
             updatedAtOverride = draft.updatedAt
         )
+    }
+
+    private fun readEncrypted(context: Context): String? {
+        NativeSecurityLedger.assertHealthy(context)
+        return NativeWritingEncryptedStore.read(context, NAMESPACE) { snapshot ->
+            parseSnapshot(snapshot)
+            Unit
+        }
+    }
+
+    private fun writeEncrypted(context: Context, snapshot: String) {
+        NativeSecurityLedger.assertHealthy(context)
+        NativeWritingEncryptedStore.write(context, NAMESPACE, snapshot) { value ->
+            parseSnapshot(value)
+            Unit
+        }
+        NativeSecurityLedger.recordVerifiedSave(
+            context,
+            com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_WRITING
+        )
+    }
+
+    private fun removeEncrypted(context: Context) {
+        NativeSecurityLedger.assertHealthy(context)
+        NativeWritingEncryptedStore.remove(context, NAMESPACE)
     }
 
     private fun readTables(array: JSONArray?): List<NativeWritingTable> {
