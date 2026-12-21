@@ -1281,7 +1281,7 @@ class NativeTasbihActivity : Activity() {
     ) { onClick() }
 
     /**
-     * The royal counter    /**
+     * The royal counter
      * The royal counter keeps the deep emerald face and double antique-gold
      * rim from the approved web design, while each selectable theme supplies
      * its own accent. Insets create a second fine inner rim without an image
