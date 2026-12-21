@@ -100,8 +100,8 @@ jobs:
         run: node scripts/test-golden-android-shield.mjs
       - name: Validate native inner-lock lifecycle parity
         run: node scripts/test-native-inner-lock-parity.mjs
-      - name: Validate Anouar shadow-ledger event invariants
-        run: node scripts/test-anwar-shadow-ledger.mjs
+      - name: Validate native Android shadow-ledger event invariants
+        run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate native network egress policy
         run: node scripts/test-native-network-policy.mjs
       - name: Validate protected AnouarX recovery integration
