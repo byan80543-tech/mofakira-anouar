@@ -17,7 +17,7 @@ on:
       - "scripts/test-android-*.mjs"
       - ".github/workflows/build-anwar-android.yml"
   push:
-    branches: [main]
+    branches: [main, stable/native-golden]
     paths:
       - "android/**"
       - "prosody/**"
