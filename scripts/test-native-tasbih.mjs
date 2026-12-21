@@ -76,7 +76,7 @@ assert.match(activity, /val minuteAngle =/);
 assert.match(activity, /val secondAngle = second \* 6f/);
 assert.match(activity, /java\.util\.Calendar\.getInstance\(\)/,
   'clock hands use the device local time rather than tasbih-count progress');
-assert.match(activity, /private fun addCount\(amount: Int\)/);
+assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = true\)/);
 assert.match(activity, /private fun resetCount\(\)/);
 assert.match(activity, /MAX_COUNT = 1_000_000_000/);
 
