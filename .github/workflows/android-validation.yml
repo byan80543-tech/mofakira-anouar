@@ -54,8 +54,8 @@ jobs:
         run: node scripts/test-android-notebook-auth-bound-key.mjs
       - name: Verify Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
-      - name: Verify the private Android archive uses the native device lock
-        run: node scripts/test-android-web-vault-device-unlock.mjs
+      # The Golden Native baseline has no separate legacy passphrase-vault Activity;
+      # its live writer gate and AnouarX recovery are covered by native-specific checks.
       - name: Verify native PDF library SAF permissions and encrypted index
         run: node scripts/test-native-library-manager.mjs
       - name: Verify no website UI or WebView is packaged into Android
