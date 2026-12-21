@@ -18,6 +18,7 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioA
 const artwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
 const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
+const redirectGuard = read('android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt');
