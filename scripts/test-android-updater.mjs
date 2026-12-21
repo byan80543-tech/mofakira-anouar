@@ -64,10 +64,13 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 25/);
-assert.ok(gradle.includes('versionName = "0.10.6"'));
+assert.match(gradle, /versionCode = 27/);
+assert.ok(gradle.includes('versionName = "0.10.8"'));
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
+assert.match(gradle, /storePassword = releasePassword/);
+assert.match(gradle, /keyAlias = "anwar-release"/);
+assert.match(gradle, /keyPassword = releasePassword/);
 
 assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
 assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD/,
@@ -77,6 +80,9 @@ assert.match(releaseWorkflow, /Restore or create the persistent encrypted releas
 assert.match(releaseWorkflow, /keytool -genkeypair/);
 assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
+assert.match(releaseWorkflow, /source_commit=\$SOURCE_COMMIT/);
+assert.match(releaseWorkflow, /--target "\$TARGET_COMMIT"/,
+  'the Android release tag must point to the exact commit whose native validation passed');
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);
 assert.match(releaseWorkflow, /sha256sum/,
   'every published update must include its APK digest');
