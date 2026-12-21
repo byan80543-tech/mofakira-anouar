@@ -8,7 +8,10 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.anwar.mofakira.AnwarEncryptedStore
@@ -28,6 +31,7 @@ import com.google.common.util.concurrent.ListenableFuture
  * The current queue and position are persisted locally; a restored queue is
  * prepared for the user but is never started automatically.
  */
+@OptIn(UnstableApi::class)
 class NativeMediaService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
@@ -75,7 +79,12 @@ class NativeMediaService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val exoPlayer = ExoPlayer.Builder(this).build()
+        val guardedHttpFactory = ApprovedRedirectHttpDataSource.Factory()
+        val mediaDataSourceFactory = DefaultDataSource.Factory(this, guardedHttpFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(mediaDataSourceFactory)
+        val exoPlayer = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build()
         exoPlayer.setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)

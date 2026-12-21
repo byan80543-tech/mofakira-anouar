@@ -18,6 +18,7 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioA
 const artwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
 const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
+const redirectGuard = read('android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt');
@@ -90,6 +91,27 @@ assert.match(catalog, /fun isAllowedMediaUrl/);
 assert.match(service, /onAddMediaItems/);
 assert.match(service, /Futures\.immediateFuture/);
 assert.match(service, /NativeMediaCatalog\.isAllowedMediaUrl/);
+
+assert.match(service, /ApprovedRedirectHttpDataSource\.Factory\(\)/,
+  'the shared playback service constructs the guarded HTTP source');
+assert.match(service, /DefaultDataSource\.Factory\(this, guardedHttpFactory\)/,
+  'local Android sources still use DefaultDataSource while HTTP(S) uses the guard');
+assert.match(service, /setMediaSourceFactory\(mediaSourceFactory\)/,
+  'the guarded factory is installed in the actual ExoPlayer instance');
+assert.match(redirectGuard, /instanceFollowRedirects = false/,
+  'automatic platform redirects are disabled so every hop can be checked');
+assert.match(redirectGuard, /NativeMediaRedirectPolicy\.resolveRedirect\(currentUrl, location\)/,
+  'every redirect is checked before opening its destination');
+assert.match(redirectGuard, /MAX_REDIRECTS = 5/,
+  'redirect chains are bounded');
+assert.match(redirectGuard, /isCrossHostHop[\s\S]*credentialHeader/,
+  'authorization and cookie headers are not forwarded to a different host');
+assert.match(redirectGuard, /dataSpec\.position[\s\S]*Range/,
+  'seeking and byte-range playback remain supported');
+assert.match(redirectGuard, /override fun read\(/);
+assert.match(redirectGuard, /override fun close\(/);
+assert.match(redirectGuard, /NativeMediaCatalog\.isAllowedMediaUrl\(dataSpec\.uri\.toString\(\)\)/,
+  'the initial media URL is checked before the first request');
 assert.match(activity, /NativeAudioArtwork\.badge/);
 assert.match(activity, /NativeRosePlayButton\(/);
 
