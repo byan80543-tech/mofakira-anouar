@@ -216,9 +216,11 @@ jobs:
           chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
-      - name: Build the signed Golden Memo production APK
+      - name: Build the signed native mainline production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android assembleRelease
 
       - name: Prepare APK and verified update metadata
