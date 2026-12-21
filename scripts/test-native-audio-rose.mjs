@@ -12,12 +12,12 @@ const openSvg = readText("../android/app/src/main/assets/audio/royal-rose-open.s
 // Keep the complete, original rose gradients and integrated play emblem as
 // packaged local assets. They are rendered to cached native Android bitmaps;
 // no WebView, network request, or damaged raster resource is involved.
-assert.match(closedSvg, /^<svg\\b/);
-assert.match(openSvg, /^<svg\\b/);
+assert.match(closedSvg, /^<svg\b/);
+assert.match(openSvg, /^<svg\b/);
 assert.match(closedSvg, /radialGradient id="bud"/);
 assert.match(closedSvg, /linearGradient id="playGold"/);
 assert.match(closedSvg, /linearGradient id="playGreen"/);
-assert.match(closedSvg, /<path d="M22\\.2 19\\.7L28\\.4 23\\.5 22\\.2 27\\.3Z"/);
+assert.match(closedSvg, /<path d="M22\.2 19\.7L28\.4 23\.5 22\.2 27\.3Z"/);
 assert.match(openSvg, /radialGradient id="core"/);
 assert.match(openSvg, /linearGradient id="outer"/);
 assert.match(openSvg, /linearGradient id="petal"/);
@@ -40,7 +40,7 @@ assert.ok(rose.includes("duration = 163L"));
 assert.ok(rose.includes("duration = 139L"));
 assert.ok(rose.includes('contentDescription = "تشغيل: $itemLabel"'));
 assert.ok(rose.includes('"إيقاف مؤقت: $itemLabel"'));
-assert.doesNotMatch(rose, /android\\.webkit\\.WebView|JavascriptInterface/);
+assert.doesNotMatch(rose, /android\.webkit\.WebView|JavascriptInterface/);
 assert.doesNotMatch(gradle, /nativeRosePngSources|generateNativeRoseResources/);
 
 assert.ok(activity.includes("NativeRosePlayButton"));
@@ -50,6 +50,6 @@ assert.ok(activity.includes('currentMediaItem?.mediaId == "radio:${station.url}"
 assert.ok(activity.includes('currentMediaId == "ibtihal:$trackId"'));
 assert.ok(activity.includes("pendingRoseBloomKeys.remove(key)"));
 assert.ok(activity.includes("animateRose = playing && shouldAnimateRose(position)"));
-assert.doesNotMatch(activity, /android\\.webkit\\.WebView|JavascriptInterface/);
+assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
 
 console.log("Native rose play-control, original vector artwork, offline rendering, accessibility and bloom-animation checks passed.");
