@@ -97,19 +97,21 @@ assert.match(activity, /NativeRosePlayButton\(/);
 
 assert.match(artwork, /private const val TULIP_ASSET = "audio\/tulip-cutout\.svg"/);
 assert.match(artwork, /BitmapFactory\.decodeByteArray/);
-assert.match(roseButton, /R\.drawable\.anwar_rose_closed/);
-assert.match(roseButton, /R\.drawable\.anwar_rose_open/);
+assert.match(roseButton, /SVG\.getFromAsset\(context\.applicationContext\.assets, assetName\)/);
+assert.match(roseButton, /renderToPicture\(96, 96\)/);
+assert.match(roseButton, /Canvas\(bitmap\)\.drawPicture\(picture\)/);
+assert.match(gradle, /com\.caverock:androidsvg-aar:1\.4/);
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'),
   'the exact original tulip asset remains bundled for NativeAudioArtwork');
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'));
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-closed.svg'));
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-open.svg'));
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'), false);
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'), false);
 
 for (const path of [
   'android/app/src/main/assets/audio/index.html',
   'android/app/src/main/assets/audio/app.css',
-  'android/app/src/main/assets/audio/app.js',
-  'android/app/src/main/assets/audio/royal-rose-closed.svg',
-  'android/app/src/main/assets/audio/royal-rose-open.svg'
+  'android/app/src/main/assets/audio/app.js'
 ]) {
   assert.equal(exists(path), false, 'obsolete audio WebView asset is removed: ' + path);
 }

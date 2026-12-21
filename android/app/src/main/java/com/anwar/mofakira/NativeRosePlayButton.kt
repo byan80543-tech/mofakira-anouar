@@ -4,17 +4,44 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
+import com.caverock.androidsvg.SVG
 import kotlin.math.roundToInt
 
 /**
  * Android-native version of Anwar's original closed/open rose play control.
- * The artwork is rasterized from the two original SVGs without changing their
- * gradients, outlines, integrated play mark, or petal proportions.
+ * The original local SVG artwork is rendered to a cached bitmap on-device,
+ * preserving its gradients, outlines, integrated play mark and petal shapes.
  */
+private object NativeRoseArtwork {
+    private var closedBitmap: Bitmap? = null
+    private var openBitmap: Bitmap? = null
+
+    @Synchronized
+    fun get(context: Context, isOpen: Boolean): Bitmap {
+        val cached = if (isOpen) openBitmap else closedBitmap
+        if (cached != null && !cached.isRecycled) return cached
+
+        val assetName = if (isOpen) {
+            "audio/royal-rose-open.svg"
+        } else {
+            "audio/royal-rose-closed.svg"
+        }
+        val picture = SVG.getFromAsset(context.applicationContext.assets, assetName)
+            .renderToPicture(96, 96)
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawPicture(picture)
+
+        if (isOpen) openBitmap = bitmap else closedBitmap = bitmap
+        return bitmap
+    }
+}
+
 internal class NativeRosePlayButton(
     context: Context,
     private val itemLabel: String,
@@ -29,7 +56,7 @@ internal class NativeRosePlayButton(
         val density = context.resources.displayMetrics.density
         val inset = (((viewSizeDp - artworkSizeDp).coerceAtLeast(0) / 2f) * density).roundToInt()
         setPadding(inset, inset, inset, inset)
-        setImageResource(R.drawable.anwar_rose_closed)
+        setImageBitmap(NativeRoseArtwork.get(context, false))
         scaleType = ScaleType.FIT_CENTER
         background = null
         minimumWidth = (viewSizeDp * density).roundToInt()
@@ -47,9 +74,7 @@ internal class NativeRosePlayButton(
         playing = active
         bloomAnimator?.cancel()
         bloomAnimator = null
-        setImageResource(
-            if (active) R.drawable.anwar_rose_open else R.drawable.anwar_rose_closed
-        )
+        setImageBitmap(NativeRoseArtwork.get(context, active))
         contentDescription = if (active) {
             "إيقاف مؤقت: $itemLabel"
         } else {

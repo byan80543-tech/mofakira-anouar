@@ -49,12 +49,15 @@ assert.equal(
 for (const path of [
   'android/app/src/main/assets/audio/index.html',
   'android/app/src/main/assets/audio/app.css',
-  'android/app/src/main/assets/audio/app.js',
-  'android/app/src/main/assets/audio/royal-rose-closed.svg',
-  'android/app/src/main/assets/audio/royal-rose-open.svg'
+  'android/app/src/main/assets/audio/app.js'
 ]) {
   assert.equal(exists(path), false, 'obsolete WebView audio asset is deleted: ' + path);
 }
+
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-closed.svg'),
+  'the closed rose is a local vector asset rendered by the native Android audio control');
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-open.svg'),
+  'the open rose is a local vector asset rendered by the native Android audio control');
 
 assert.doesNotMatch(nativeAudio, /WebView|JavascriptInterface|WebViewClient|android\.webkit/,
   'the native audio Activity contains no browser surface or JavaScript bridge');
@@ -71,10 +74,13 @@ assert.match(nativeAudio, /private fun renderIbtihalat\(/);
 assert.match(nativeArtwork, /TULIP_ASSET = "audio\/tulip-cutout\.svg"/,
   'the exact original tulip is retained as the native list artwork');
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'));
-assert.match(nativeRose, /R\.drawable\.anwar_rose_closed/);
-assert.match(nativeRose, /R\.drawable\.anwar_rose_open/);
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'));
+assert.match(nativeRose, /SVG\.getFromAsset\(context\.applicationContext\.assets, assetName\)/);
+assert.match(nativeRose, /renderToPicture\(96, 96\)/);
+assert.match(nativeRose, /Canvas\(bitmap\)\.drawPicture\(picture\)/);
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-closed.svg'));
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'), false);
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-open.svg'));
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'), false);
 
 assert.match(mediaService, /class NativeMediaService : MediaSessionService/);
 assert.match(mediaService, /persistPlaybackState\(\)/);
@@ -86,7 +92,7 @@ assert.equal(exists(legacyActivityPath), false,
   'the general legacy WebView activity source has been retired with the new native home');
 
 const audioAssetNames = fs.readdirSync(new URL('../android/app/src/main/assets/audio/', import.meta.url)).sort();
-assert.deepEqual(audioAssetNames, ['tulip-cutout.svg'],
-  'the audio assets folder retains only the tulip bitmap container consumed by native Android');
+assert.deepEqual(audioAssetNames, ['royal-rose-closed.svg', 'royal-rose-open.svg', 'tulip-cutout.svg'],
+  'the audio assets folder retains only the local SVG artwork consumed by native Android');
 
 console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and original tulip/rose artwork retained. The legacy full-screen WebView route is retired.');

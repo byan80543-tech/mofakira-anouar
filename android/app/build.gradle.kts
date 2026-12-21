@@ -69,6 +69,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.javascriptengine:javascriptengine:1.1.1")
+    implementation("com.caverock:androidsvg-aar:1.4")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
@@ -122,6 +123,8 @@ val stageLocalAdhanAudio = tasks.register<Sync>("stageLocalAdhanAudio") {
     into(localAdhanAssets.map { it.dir("adhan") })
 }
 android.sourceSets.getByName("main").assets.srcDir(localAdhanAssets)
+
+
 
 val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
