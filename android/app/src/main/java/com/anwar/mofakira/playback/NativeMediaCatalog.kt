@@ -250,8 +250,8 @@ object NativeMediaCatalog {
             val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching null
             val hostAllowed =
                 host == "mp3quran.net" || host.endsWith(".mp3quran.net") ||
-                host == "way2quran.com" || host.endsWith(".way2quran.com") ||
-                host == "asmaki.ma" || host.endsWith(".asmaki.ma")
+                host == "media.way2quran.com" ||
+                host == "asmaki.ma"
             val portAllowed = uri.port == -1 || uri.port == 443 ||
                 (host == "asmaki.ma" && uri.port == 8000)
             if (uri.scheme != "https" || !hostAllowed || !portAllowed ||
@@ -266,11 +266,11 @@ object NativeMediaCatalog {
         val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching false
         val hostAllowed =
             host == "mp3quran.net" || host.endsWith(".mp3quran.net") ||
-            host == "way2quran.com" || host.endsWith(".way2quran.com") ||
-            host == "asmaki.ma" || host.endsWith(".asmaki.ma") ||
+            host == "media.way2quran.com" ||
+            host == "asmaki.ma" ||
             host == "archive.org" || host.endsWith(".archive.org") ||
-            host == "sabil-alrashad.com" || host.endsWith(".sabil-alrashad.com") ||
-            host == "al-badr.net" || host.endsWith(".al-badr.net") ||
+            host == "sabil-alrashad.com" || host == "www.sabil-alrashad.com" ||
+            host == "al-badr.net" || host == "mail.al-badr.net" ||
             host == "d1.islamhouse.com"
         val portAllowed = uri.port == -1 || uri.port == 443 ||
             (host == "asmaki.ma" && uri.port == 8000)
