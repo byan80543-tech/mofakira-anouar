@@ -47,8 +47,8 @@ assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أن
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
 assert.ok(updater.includes("getReleaseMetadata(metadataAsset)"));
-assert.match(updater, /NativeNetworkPolicy\\.isAllowedReleaseMetadataAssetApiUrl/);
-assert.match(updater, /NativeNetworkPolicy\\.isAllowedReleaseMetadataRedirect/);
+assert.ok(updater.includes("NativeNetworkPolicy.isAllowedReleaseMetadataAssetApiUrl"));
+assert.ok(updater.includes("NativeNetworkPolicy.isAllowedReleaseMetadataRedirect"));
 assert.ok(updater.includes('setRequestProperty("Accept", "application/octet-stream")'));
 assert.match(updater, /instanceFollowRedirects = false/);
 assert.match(updater, /MessageDigest\.getInstance\("SHA-256"\)/,
