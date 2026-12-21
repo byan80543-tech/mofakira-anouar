@@ -72,9 +72,16 @@ assert.match(gradle, /storePassword = releasePassword/);
 assert.match(gradle, /keyAlias = "anwar-release"/);
 assert.match(gradle, /keyPassword = releasePassword/);
 
-assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
-assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD/,
-  'the default-branch release listener must require only one user-managed password secret');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD: \\$\\{\\{ secrets\\.ANWAR_RELEASE_PASSWORD \\}\\}/,
+  'the release listener must use the single user-managed password secret');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_STORE_PASSWORD: \\$\\{\\{ secrets\\.ANWAR_RELEASE_PASSWORD \\}\\}/,
+  'the standalone recovery APK must reuse the same release-store password');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_ALIAS: anwar-release/,
+  'the standalone recovery APK must reuse the established release alias');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_PASSWORD: \\$\\{\\{ secrets\\.ANWAR_RELEASE_PASSWORD \\}\\}/,
+  'the standalone recovery APK must reuse the same key password');
+assert.doesNotMatch(releaseWorkflow, /secrets\\.(?:ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD)/,
+  'both native APKs must be signed using only the single user-managed password secret');
 assert.match(releaseWorkflow, /anwar-release-keystore\.jks\.gpg/);
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -genkeypair/);
