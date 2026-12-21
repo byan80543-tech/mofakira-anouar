@@ -97,12 +97,18 @@ assert.match(releaseWorkflow, /keytool -list -keystore/);
 assert.match(releaseWorkflow, /cmp "\$KEYSTORE_PATH" "\$SIGNING_DIR\/verify\.jks"/);
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the existing or newly created signing key must be verified before building');
-assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- main\s*\n\s*- stable\/native-golden/,
-  'the default-branch listener must receive verified Android builds from main and Golden');
-assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'main'[\s\S]*\|\|[\s\S]*github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
-  'the verified main or Golden branch may publish an official update');
-assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/main'[\s\S]*\|\|[\s\S]*github\.ref == 'refs\/heads\/stable\/native-golden'/,
-  'manual release publishing may target main or the Golden branch');
+assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
+  'the default-branch listener must receive verified Android builds from Golden');
+assert.doesNotMatch(releaseWorkflow, /branches:[\s\S]*?\n\s*- main\s*(?:\n|$)/,
+  'the main branch must stay outside the Golden release channel');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'only the verified Golden branch may publish an official update');
+assert.doesNotMatch(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'main'/,
+  'main must never publish into the Golden update channel');
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
+  'manual release publishing must target the Golden branch');
+assert.doesNotMatch(releaseWorkflow, /github\.ref == 'refs\/heads\/main'/,
+  'manual release publishing must not target main');
 assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
   'the default-branch listener must build the exact native Golden Android project');
 assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
