@@ -296,9 +296,9 @@ class NativeAnouarXActivity : Activity() {
             startActivity(Intent(this, AnouarXRecoveryActivity::class.java))
         })
         header.addView(headerAction("فتح ملف") { launchPicker(REQUEST_OPEN_ONCE) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(5) })
         header.addView(headerAction("استيراد") { launchPicker(REQUEST_IMPORT) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(5) })
         root.addView(header)
 
         val intro = LinearLayout(this).apply {
@@ -1262,7 +1262,7 @@ class NativeAnouarXActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
 
-    private fun weight() = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+    private fun weight() = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
         marginStart = dp(2)
         marginEnd = dp(2)
     }
