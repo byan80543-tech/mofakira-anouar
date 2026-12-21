@@ -43,6 +43,8 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /ACTION_CANCEL/u);
   assert.match(screen, /performHapticFeedback/u);
   assert.match(screen, /RippleDrawable/u);
+  assert.match(screen, /AnwarNativeViewStyle\.button/u, "clock actions are real Android buttons");
+  assert.match(screen, /private fun makeAction/u);
   assert.match(screen, /GradientDrawable/u);
   assert.match(screen, /tokens|renderFootTokens/u);
   assert.match(screen, /تلقائي|تثبيت البحر/u);
