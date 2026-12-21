@@ -37,7 +37,7 @@ assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebAc
 assert.ok(!fs.existsSync(legacyActivityPath));
 
 // The Android notebook and Tasbih are both microphone-free.
-assert.doesNotMatch(notebook + tasbih, /RecognizerIntent|SpeechRecognizer|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|إلقاء صوتي/);
+assert.doesNotMatch(notebook + tasbih, /RecognizerIntent|SpeechRecognizer|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي/);
 
 // Native adhan uses Android's exact-alarm special access for timed background delivery.
 // Notification permission is optional and must not gate actual MediaPlayer playback.
@@ -46,4 +46,4 @@ assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
 assert.doesNotMatch(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS|requestNotificationAccess|hasNotificationAccess/);
 
 assert.match(workflow, /node scripts\/test-android-permissions-and-icon\.mjs/);
-console.log("PASS: Android launcher art, legacy screen retirement and native on-demand microphone gates.");
+console.log("PASS: Android launcher art, legacy screen retirement and microphone-free native writing/Tasbih.");
