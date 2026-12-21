@@ -56,8 +56,10 @@ assert.match(nativePrayer, /Intent\(this, ReligiousGateActivity::class\.java\)/)
 
 assert.match(scheduler, /setAlarmClock/);
 assert.match(scheduler, /AlarmClockInfo/);
-assert.match(scheduler, /setAndAllowWhileIdle/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
+assert.match(scheduler, /NativeShadowLedger\.record\(context, NativeShadowSignal\.PRAYER_SCHEDULE_REJECTED\)/);
+assert.doesNotMatch(scheduler, /setAndAllowWhileIdle/,
+  'the local adhan must not silently fall back to an inexact alarm that can be delayed');
 assert.match(receiver, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
 assert.match(receiver, /startForegroundService/);
 assert.match(service, /ServiceCompat\.startForeground/);
