@@ -1559,11 +1559,11 @@ class NativeNotebookActivity : FragmentActivity() {
             chip.textSize = 11f
             chip.maxLines = 1
             chip.setPadding(dp(2), dp(5), dp(2), dp(5))
-            chip.background = rounded(
-                intArrayOf(if (selected) AnwarAndroidPalette.Primary else Color.WHITE, if (selected) AnwarAndroidPalette.Primary else Color.WHITE),
-                22,
-                if (selected) AnwarAndroidPalette.Primary else border
-            )
+            (chip as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) AnwarAndroidPalette.Primary else Color.WHITE
+                )
+            chip.isSelected = selected
             filterContainer.addView(chip, LinearLayout.LayoutParams(
                 0,
                 dp(38),
