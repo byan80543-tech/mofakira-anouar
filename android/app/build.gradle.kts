@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// GitHub Actions supplies these automatically; local builds remain clearly labelled.
+val anwarSourceRevision = providers.environmentVariable("ANWAR_SOURCE_REVISION").orElse("local-build").get()
+val anwarBuildRunId = providers.environmentVariable("ANWAR_BUILD_RUN_ID").orElse("local-build").get()
+
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -11,11 +15,13 @@ android {
     }
     compileSdk = 36
     defaultConfig {
+        buildConfigField("String", "ANWAR_SOURCE_REVISION", "\"$anwarSourceRevision\"")
+        buildConfigField("String", "ANWAR_BUILD_RUN_ID", "\"$anwarBuildRunId\"")
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.10.5"
+        versionCode = 25
+        versionName = "0.10.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -32,7 +38,7 @@ android {
     buildTypes {
         getByName("debug") {
             // Previews are kept apart from the production app and earlier previews.
-            applicationIdSuffix = ".preview.nativecompose.v3"
+            applicationIdSuffix = ".preview.nativecompose.v4"
             versionNameSuffix = "-preview"
         }
         getByName("release") {
@@ -65,11 +71,13 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
     implementation(project(":anwarx"))
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
 
 
@@ -79,20 +87,6 @@ dependencies {
 val anwarSourceRoot = rootProject.projectDir.parentFile
 val nativeProsodySources = layout.buildDirectory.dir("native-prosody-source")
 val nativeProsodyBundle = layout.buildDirectory.dir("generated/native-prosody-assets")
-
-/**
- * Bundle the verified, full recorded adhan in the exact APK asset path used
- * by VoiceCache. The source stays canonical at repository assets/adhan.
- */
-val nativeAdhanAssets = layout.buildDirectory.dir("generated/native-adhan-assets")
-val syncNativeAdhanAssets = tasks.register<Sync>("syncNativeAdhanAssets") {
-    from(anwarSourceRoot.resolve("assets/adhan/beautiful-adhan.ogg")) {
-        into("www/assets/adhan")
-    }
-    into(nativeAdhanAssets)
-}
-
-android.sourceSets.getByName("main").assets.srcDir(nativeAdhanAssets)
 
 val syncNativeProsodySources = tasks.register<Sync>("syncNativeProsodySources") {
     from(anwarSourceRoot.resolve("prosody")) {
@@ -119,6 +113,14 @@ val bundleNativeProsodyEngine = tasks.register<Exec>("bundleNativeProsodyEngine"
 }
 
 android.sourceSets.getByName("main").assets.srcDir(nativeProsodyBundle)
+
+// The background adhan is a verified local OGG shipped inside this native APK.
+val localAdhanAssets = layout.buildDirectory.dir("generated/local-adhan-assets")
+val stageLocalAdhanAudio = tasks.register<Sync>("stageLocalAdhanAudio") {
+    from(anwarSourceRoot.resolve("assets/adhan/beautiful-adhan.ogg"))
+    into(localAdhanAssets.map { it.dir("adhan") })
+}
+android.sourceSets.getByName("main").assets.srcDir(localAdhanAssets)
 
 val nativeClockCatalogFile = layout.buildDirectory.file(
     "generated/native-clock-assets/prosody-clock-catalog.json"
@@ -150,7 +152,7 @@ val generateNativeAdhkarCatalog = tasks.register<Exec>("generateNativeAdhkarCata
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(syncNativeAdhanAssets)
+    dependsOn(stageLocalAdhanAudio)
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
