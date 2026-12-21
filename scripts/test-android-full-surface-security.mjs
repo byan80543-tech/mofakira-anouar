@@ -50,8 +50,8 @@ assert.match(app, /setHideOverlayWindows\(true\)/);
 assert.match(app, /filterTouchesWhenObscured = true/);
 assert.match(app, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
 
-// Exported component review: only the launcher, the validated AnouarX content
-// entry, and the trusted MediaSession service are intentionally exported.
+// Exported component review: launcher, validated AnouarX content entry,
+// signature-permission recovery endpoint, and trusted MediaSession service.
 const componentTags = [...manifest.matchAll(/<(activity|service|receiver|provider)\b([^>]*)>/g)];
 assert.ok(componentTags.length >= 15, "manifest component inventory must remain comprehensive");
 const exported = [];
@@ -64,11 +64,17 @@ for (const [, kind, attributes] of componentTags) {
 assert.deepEqual(
   exported.sort(),
   [
+    "activity:.AnouarXRecoveryActivity",
     "activity:.NativeAnouarXActivity",
     "activity:.NativeAppGateActivity",
     "service:.playback.NativeMediaService"
   ].sort(),
   "unexpected Android entry point was exported"
+);
+assert.match(
+  manifest,
+  /android:name="\.AnouarXRecoveryActivity"[\s\S]*?android:exported="true"[\s\S]*?android:permission="com\.anwar\.anouarx\.permission\.RECOVERY"/,
+  "the recovery Activity is exported only behind AnouarX's signature-level permission"
 );
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:usesCleartextTraffic="false"/);
