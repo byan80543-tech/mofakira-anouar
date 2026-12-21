@@ -155,7 +155,14 @@ internal object NativeInteractionGuard {
     ): Boolean {
         if (nowMs < bucket.blockedUntil) return false
 
-        if (nowMs < bucket.windowStartedAt ||
+        // Expiring a cooldown also opens a fresh counting window. A stopped
+        // attacker therefore cannot leave the user locked out by the old burst.
+        if (bucket.blockedUntil > 0L && nowMs >= bucket.blockedUntil) {
+            bucket.windowStartedAt = nowMs
+            bucket.lastAcceptedAt = NO_ACCEPTED_ACTION
+            bucket.acceptedCount = 0
+            bucket.blockedUntil = 0L
+        } else if (nowMs < bucket.windowStartedAt ||
             nowMs - bucket.windowStartedAt >= windowMs
         ) {
             bucket.windowStartedAt = nowMs
