@@ -4,20 +4,33 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.UUID
+import java.util.concurrent.Executors
 
 /**
- * The installed Android app opens one native home. Writing and app services
- * stay on Android screens; the former in-app PWA home is retired.
+ * Native Golden home with separately encrypted writing cards.
+ * The app-wide lock remains the original device-credential route; the
+ * writing session adds its own timed privacy curtain without a second pattern.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), NativeInnerLockHost {
     private var updateManager: AppUpdateManager? = null
+    private var writingCards by mutableStateOf<List<NativeWritingCard>>(emptyList())
+    private var writingStorageError by mutableStateOf<String?>(null)
+    private var writingCardsLoading by mutableStateOf(true)
+    private var writingSpaceLocked by mutableStateOf(true)
+    private val writingStoreExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         updateManager = AppUpdateManager(this).also { it.start() }
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -40,21 +53,93 @@ class MainActivity : ComponentActivity() {
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
+                    writingCards = writingCards,
+                    writingStorageError = writingStorageError,
+                    writingCardsLoading = writingCardsLoading,
+                    writingSpaceLocked = writingSpaceLocked,
+                    onOpenWritingWork = { openWritingWork(it) },
+                    onUnlockWritingSpace = { unlockWritingSpace() },
                     onLockApp = { lockApp() }
                 )
             }
         }
     }
 
-
     override fun onResume() {
         super.onResume()
         updateManager?.onResume()
+        if (!NativeInnerLockSession.isUnlocked()) {
+            maskWritingCards()
+            return
+        }
+        writingSpaceLocked = false
+        NativeInnerLockSession.attachHost(this)
+        // The recovery companion receives only locally verified snapshots.
+        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
+        refreshWritingCards()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        NativeInnerLockSession.recordUserActivity(this)
+    }
+
+    override fun onInnerLockTimeout() {
+        NativeInnerLockSession.lockWritingSpace()
+        maskWritingCards()
+    }
+
+    override fun onInnerLockBackground() {
+        maskWritingCards()
+    }
+
+    override fun onInnerLockAuthenticated() {
+        writingSpaceLocked = false
+        refreshWritingCards()
+    }
+
+    private fun maskWritingCards() {
+        writingSpaceLocked = true
+        writingCards = writingCards.map { card ->
+            card.copy(title = "", preview = "", updatedAt = 0L)
+        }
+        writingCardsLoading = false
+        writingStorageError = null
+    }
+
+    private fun refreshWritingCards() {
+        if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+            maskWritingCards()
+            return
+        }
+        writingSpaceLocked = false
+        writingCardsLoading = true
+        writingStoreExecutor.execute {
+            val result = runCatching {
+                NativeWritingLibraryStore.listWorks(applicationContext)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !NativeInnerLockSession.isUnlocked()) {
+                    maskWritingCards()
+                    return@runOnUiThread
+                }
+                result.onSuccess {
+                    writingCards = it
+                    writingSpaceLocked = false
+                    writingStorageError = null
+                }.onFailure { error ->
+                    writingStorageError = error.message ?: "تعذّر التحقق من سجل الأعمال المحفوظة."
+                }
+                writingCardsLoading = false
+            }
+        }
     }
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         updateManager?.destroy()
         updateManager = null
+        writingStoreExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -69,6 +154,7 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** Keep the existing global notebook/device lock independent of the writing shield. */
     private fun lockApp() {
         startActivity(
             Intent(this, NativeNotebookActivity::class.java)
@@ -77,13 +163,55 @@ class MainActivity : ComponentActivity() {
         finish()
     }
 
+    private fun unlockWritingSpace() {
+        if (NativeInnerLockSession.isUnlocked()) {
+            writingSpaceLocked = false
+            refreshWritingCards()
+            return
+        }
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
+        )
+    }
+
     private fun openWritingTools() {
-        openPrimaryWriting(openTools = true)
+        val latestWorkId = writingCards.firstOrNull { it.title.isNotBlank() }?.id
+        if (latestWorkId != null) {
+            openWritingWork(latestWorkId, openTools = true)
+        } else {
+            openPrimaryWriting(openTools = true)
+        }
     }
 
     private fun openPrimaryWriting(openTools: Boolean) {
+        openWritingWork(UUID.randomUUID().toString(), openTools)
+    }
+
+    private fun openWritingWork(id: String, openTools: Boolean = false) {
+        if (!NativeInnerLockSession.isUnlocked()) {
+            writingSpaceLocked = true
+            if (writingCards.none { it.id == id }) {
+                writingCards = writingCards + NativeWritingCard(
+                    id = id,
+                    title = "",
+                    preview = "",
+                    updatedAt = 0L,
+                    kind = NativeWritingKind.FREE
+                )
+            }
+            NativeInnerLockSession.openGate(
+                this,
+                nextWorkId = id,
+                returnToExisting = false,
+                finishHost = false
+            )
+            return
+        }
         startActivity(
             Intent(this, NativeWritingActivity::class.java)
+                .putExtra(NativeWritingActivity.EXTRA_WORK_ID, id)
                 .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools)
         )
     }
