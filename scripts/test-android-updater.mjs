@@ -105,8 +105,8 @@ assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
   'the release workflow must not request modules that do not exist in the Golden source branch');
 assert.ok(
   releaseWorkflow.indexOf('Restore or create the persistent encrypted release key')
-    < releaseWorkflow.indexOf('Build the signed Golden Memo production APK')
-    && releaseWorkflow.indexOf('Build the signed Golden Memo production APK')
+    < releaseWorkflow.indexOf('Build the signed native mainline production APK')
+    && releaseWorkflow.indexOf('Build the signed native mainline production APK')
       < releaseWorkflow.indexOf('Publish the update release'),
   'the fixed release key must be decoded before building and publishing the Golden APK'
 );
