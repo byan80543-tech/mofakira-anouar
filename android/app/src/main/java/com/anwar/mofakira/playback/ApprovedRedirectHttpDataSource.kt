@@ -26,7 +26,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
     private var inputStream: InputStream? = null
     private var openedUri: Uri? = null
     private var responseHeaders: Map<String, List<String>> = emptyMap()
-    private var bytesRemaining: Long = C.LENGTH_UNSET
+    private var bytesRemaining: Long = C.LENGTH_UNSET.toLong()
     private var transferIsStarted = false
 
     override fun open(dataSpec: DataSpec): Long {
@@ -80,8 +80,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                         activeConnection.setRequestProperty(name, value)
                     }
                 }
-                if (dataSpec.position > 0L || dataSpec.length != C.LENGTH_UNSET) {
-                    val end = if (dataSpec.length == C.LENGTH_UNSET) {
+                if (dataSpec.position > 0L || dataSpec.length != C.LENGTH_UNSET.toLong()) {
+                    val end = if (dataSpec.length == C.LENGTH_UNSET.toLong()) {
                         ""
                     } else {
                         val lastByte = try {
@@ -136,11 +136,11 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                 val availableBytes = contentLength
                     ?.minus(skipBytes)
                     ?.coerceAtLeast(0L)
-                    ?: C.LENGTH_UNSET
+                    ?: C.LENGTH_UNSET.toLong()
                 bytesRemaining = when {
-                    dataSpec.length != C.LENGTH_UNSET && availableBytes != C.LENGTH_UNSET ->
+                    dataSpec.length != C.LENGTH_UNSET.toLong() && availableBytes != C.LENGTH_UNSET.toLong() ->
                         minOf(dataSpec.length, availableBytes)
-                    dataSpec.length != C.LENGTH_UNSET -> dataSpec.length
+                    dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
                     else -> availableBytes
                 }
 
@@ -162,7 +162,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
         if (bytesRemaining == 0L) return C.RESULT_END_OF_INPUT
 
         val stream = inputStream ?: throw IOException("Media stream is not open")
-        val requested = if (bytesRemaining == C.LENGTH_UNSET) {
+        val requested = if (bytesRemaining == C.LENGTH_UNSET.toLong()) {
             length
         } else {
             minOf(length.toLong(), bytesRemaining).toInt()
@@ -175,7 +175,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
             return C.RESULT_END_OF_INPUT
         }
         bytesTransferred(count)
-        if (bytesRemaining != C.LENGTH_UNSET) bytesRemaining -= count.toLong()
+        if (bytesRemaining != C.LENGTH_UNSET.toLong()) bytesRemaining -= count.toLong()
         return count
     }
 
@@ -193,7 +193,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
             inputStream = null
             openedUri = null
             responseHeaders = emptyMap()
-            bytesRemaining = C.LENGTH_UNSET
+            bytesRemaining = C.LENGTH_UNSET.toLong()
             closeConnection()
             if (transferIsStarted) {
                 transferIsStarted = false
