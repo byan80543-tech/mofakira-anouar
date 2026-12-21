@@ -37,7 +37,7 @@ has(appGradle, "compose-bom:2026.06.01");
 has(appGradle, "activity-compose:1.13.0");
 has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v3"');
 
-has(main, "class MainActivity : ComponentActivity(), NativeInnerLockHost");
+has(main, "class MainActivity : ComponentActivity()");
 has(main, "AnwarNativeTheme");
 has(main, "NativeHomeScreen");
 lacks(main, /LegacyWebActivity|onOpenFullExperience/);
@@ -45,22 +45,10 @@ lacks(main, /openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
   "MainActivity must not open a second notebook or list screen");
 has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
-has(main, "NativeInnerLockSession.lockWritingSpace");
-has(main, "private fun unlockWritingSpace");
-has(main, "NativeInnerLockSession.openGate");
-lacks(main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace")),
-  /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/,
-  "the home shield locks the writing area without conflating it with the outer notebook Activity");
-has(main, "nextWorkId = id");
-has(main, "onOpenAnouarX = { openAnouarX() }");
-const anouarXEntry = main.slice(
-  main.indexOf("private fun openAnouarX()"),
-  main.indexOf("private fun open(")
-);
-has(anouarXEntry, "open(NativeAnouarXActivity::class.java)");
-lacks(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/,
-  "the AnouarX button always opens the advanced native library, not the recovery companion");
-has(main, "onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }");
+has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
+has(main, "finish()");
+has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
+has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeWritingActivity::class.java)");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
@@ -78,20 +66,18 @@ has(home, "private enum class HomeGlyph");
 has(home, "HomeGlyph.TOOLS");
 lacks(home, /text = "مفكرة أنوار"/, "the app name is not duplicated in the home action bar");
 lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard emoji");
-has(home, 'label = "قفل الكتابة"');
-has(home, "HomeGlyph.SHIELD");
-has(home, "writingSpaceLocked");
-has(home, "onUnlockWritingSpace");
+has(home, 'label = "قفل المفكرة"');
+has(home, "HomeGlyph.LOCK");
 has(home, "Arrangement.SpaceEvenly");
 has(home, "مكتبة AnouarX");
 has(home, "HomeHeaderAction");
-lacks(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"\)/,
-  "the home service dropdown no longer duplicates editor or religious destinations");
+has(home, 'HomeServiceItem("مركز أدوات أنوار")');
+has(home, 'HomeServiceItem("القرآن الكريم")');
+has(home, 'HomeServiceItem("الإذاعات المباشرة")');
+has(home, 'HomeServiceItem("الدروس والمحاضرات")');
+has(home, 'HomeServiceItem("مواقيت الصلاة والأذان")');
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
-assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
-assert.ok(home.includes("onClick = onOpenAudio"));
-has(home, 'label = "جدار السبحة والخدمات الدينية"');
-has(home, "HomeGlyph.TASBIH");
+has(home, 'HomeServiceItem("ساعة العقارب العروضية")');
 lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
   "the restored home must not expose a second notebook button or the replacement mini-home");
 lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
@@ -101,7 +87,6 @@ has(home, "onOpenArchive = onOpenAnouarX");
 
 has(gate, "class NativeAppGateActivity");
 has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
-has(gate, "NativeInnerLockSession.lockForAppBackground()");
 has(gate, "startActivity");
 has(notebook, "private fun authenticateBeforeOpening()");
 has(notebook, "ensureAuthBoundKeystoreKey()");
@@ -115,8 +100,6 @@ lacks(notebook.slice(notebook.indexOf("if (unlockToHome) {"), notebook.indexOf("
   "the successful app-gate branch must navigate straight to MainActivity without loading the old notebook");
 has(notebook, "REQUEST_DEVICE_UNLOCK");
 
-has(manifest, 'android:name=".NativeSecurityApplication"');
-has(manifest, 'android:name=".NativeInnerLockActivity"');
 has(manifest, 'android:name=".NativeAppGateActivity"');
 has(manifest, 'android:name=".MainActivity"');
 has(manifest, 'android:exported="false"');
@@ -138,30 +121,16 @@ has(writing, 'text = "حلل قصيدتك"');
 has(writing, "setOnClickListener { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
-has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 38)');
-has(writing, "startActivity(Intent(this, NativeProsodyClockActivity::class.java))");
-lacks(writing, /openLegacyArchive|الأعمال السابقة/);
+lacks(writing, /NativeProsodyClockActivity::class\.java|openLegacyArchive|الأعمال السابقة/);
 
 has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 3</string>');
 has(appGradle, "androidx.javascriptengine:javascriptengine:1.1.1");
 has(appGradle, "bundleNativeProsodyEngine");
 has(appGradle, "build-native-prosody-bundle.mjs");
 lacks(appGradle, /androidx\.webkit|syncAnwarWebAssets|build-cloudflare-pages\.sh/);
-has(palette, "#285A50");
-has(palette, "#1D443C");
-has(palette, "#3F7668");
-has(palette, "#B88935");
-has(palette, "#F4F7F4");
-has(palette, "#E1EEE8");
-has(palette, "#202521");
-has(palette, "#5C6E65");
-has(palette, "#111916");
-has(palette, "#1B2520");
-has(palette, "#273B32");
-has(palette, "#F2F5F1");
-has(palette, "#AFC0B5");
-has(palette, "#465B4F");
-has(palette, "#A8C9B9");
+has(palette, "#305B6C");
+has(palette, "#23434F");
+has(palette, "#F4F7F8");
 lacks(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
 lacks(writing, /android\.webkit|WebView|prosodyWebView/);
 
