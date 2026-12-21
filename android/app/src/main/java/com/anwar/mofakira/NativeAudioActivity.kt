@@ -236,11 +236,7 @@ class NativeAudioActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(10), dp(14), dp(11))
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-                setStroke(dp(1), AnwarAndroidPalette.Outline)
-            }
+            AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
         }
         nowPlayingText = text("لا يوجد تشغيل نشط", 12f, navy, true)
         panel.addView(nowPlayingText)
