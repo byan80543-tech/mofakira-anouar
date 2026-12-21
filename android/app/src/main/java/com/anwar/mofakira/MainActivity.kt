@@ -181,7 +181,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun openWritingTools() {
-        val latestWorkId = writingCards.firstOrNull { it.title.isNotBlank() }?.id
+        val latestWorkId = writingCards.firstOrNull()?.id
         if (latestWorkId != null) {
             openWritingWork(latestWorkId, openTools = true)
         } else {
