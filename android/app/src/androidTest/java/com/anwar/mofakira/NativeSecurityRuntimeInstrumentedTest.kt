@@ -192,6 +192,31 @@ class NativeSecurityRuntimeInstrumentedTest {
                 "https://github.com/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
             )
         )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedReleaseMetadataAssetApiUrl(
+                "https://api.github.com/repos/byan80543-tech/mofakira-anouar/releases/assets/917583812"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedReleaseMetadataAssetApiUrl(
+                "https://api.github.com.evil.example/repos/byan80543-tech/mofakira-anouar/releases/assets/917583812"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedReleaseMetadataRedirect(
+                "https://release-assets.githubusercontent.com/github-production-release-asset/file?token=bounded"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedReleaseMetadataRedirect(
+                "https://release-assets.githubusercontent.com.evil.example/file?token=bounded"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedReleaseMetadataRedirect(
+                "http://release-assets.githubusercontent.com/file"
+            )
+        )
         assertFalse(
             NativeNetworkPolicy.isAllowedReleaseAsset(
                 "https://evil.example/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
