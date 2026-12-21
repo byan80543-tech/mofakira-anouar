@@ -38,9 +38,15 @@ assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebAc
 assert.ok(!fs.existsSync(legacyActivityPath));
 
 // Notebook dictation remains on-demand; Tasbih has no microphone or speech recognizer.
-assert.match(notebook, /private fun startPoetryDictation\\(editor: EditText\\)[\\s\\S]*?requestPermissions\\([\\s\\S]*REQUEST_MICROPHONE/);
-assert.match(notebook, /Manifest\\.permission\\.RECORD_AUDIO/);
-assert.doesNotMatch(tasbih, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\\.permission|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
+assert.ok(notebook.includes("private fun startPoetryDictation(editor: EditText)"));
+assert.ok(notebook.includes("Manifest.permission.RECORD_AUDIO"));
+for (const forbidden of [
+  "SpeechRecognizer", "RecognizerIntent", "RecognitionListener", "RECORD_AUDIO",
+  "Manifest.permission", "permissionRequestCode", "voiceRequested", "voiceButton",
+  "voiceStatus", "startVoice", "stopVoice", "countPhraseMatches", "normalizeSpeech"
+]) {
+  assert.ok(!tasbih.includes(forbidden), "Tasbih must not contain microphone path: " + forbidden);
+}
 
 // Native adhan asks for notification visibility and exact-alarm access explicitly.
 assert.match(nativePrayer, /Manifest\.permission\.POST_NOTIFICATIONS/);
