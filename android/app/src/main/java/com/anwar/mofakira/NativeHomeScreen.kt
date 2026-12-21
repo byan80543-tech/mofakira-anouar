@@ -1,14 +1,11 @@
 package com.anwar.mofakira
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,54 +13,73 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val HomeNavy = AnwarPalette.Primary
-private val HomeBlue = AnwarPalette.Primary
 private val HomeGold = AnwarPalette.Tertiary
-private val HomeBorder = AnwarPalette.Border
-private val HomeSearch = AnwarPalette.SurfaceVariant
-private val HomeHint = AnwarPalette.Muted
 
 private fun formatWritingCardDate(timestamp: Long): String =
     java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm", java.util.Locale("ar"))
         .format(java.util.Date(timestamp))
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NativeHomeScreen(
     onOpenAudio: () -> Unit,
@@ -88,231 +104,202 @@ internal fun NativeHomeScreen(
     var servicesExpanded by rememberSaveable { mutableStateOf(false) }
     var darkMode by rememberSaveable { mutableStateOf(false) }
 
-    val accent = AnwarPalette.Primary
-    val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else AnwarPalette.Background
-    val mainText = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink
-    val mutedText = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else HomeHint
-    val searchBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
-    val controlBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
+    val homeColors = if (darkMode) {
+        darkColorScheme(
+            primary = Color(AnwarAndroidPalette.DarkPrimary),
+            onPrimary = Color(AnwarAndroidPalette.DarkBackground),
+            secondary = Color(AnwarAndroidPalette.Secondary),
+            onSecondary = Color.White,
+            tertiary = Color(AnwarAndroidPalette.Tertiary),
+            background = Color(AnwarAndroidPalette.DarkBackground),
+            onBackground = Color(AnwarAndroidPalette.DarkOnSurface),
+            surface = Color(AnwarAndroidPalette.DarkSurface),
+            onSurface = Color(AnwarAndroidPalette.DarkOnSurface),
+            surfaceVariant = Color(AnwarAndroidPalette.DarkSurfaceVariant),
+            onSurfaceVariant = Color(AnwarAndroidPalette.DarkMuted),
+            outline = Color(AnwarAndroidPalette.DarkOutline)
+        )
+    } else {
+        lightColorScheme(
+            primary = AnwarPalette.Primary,
+            onPrimary = Color.White,
+            secondary = AnwarPalette.Secondary,
+            onSecondary = Color.White,
+            tertiary = AnwarPalette.Tertiary,
+            background = AnwarPalette.Background,
+            onBackground = AnwarPalette.Ink,
+            surface = AnwarPalette.Surface,
+            onSurface = AnwarPalette.Ink,
+            surfaceVariant = AnwarPalette.SurfaceVariant,
+            onSurfaceVariant = AnwarPalette.Muted,
+            outline = AnwarPalette.Border
+        )
+    }
+
+    val visibleWritingCards = writingCards.filter { card ->
+        val query = searchQuery.trim()
+        val queryMatches = query.isBlank() ||
+            card.title.contains(query, ignoreCase = true) ||
+            card.preview.contains(query, ignoreCase = true)
+        val categoryMatches = when (selectedCategory) {
+            "قصائد" -> card.kind == NativeWritingKind.POEM
+            "نصوص" -> card.kind == NativeWritingKind.PROSE ||
+                card.kind == NativeWritingKind.FREE || card.kind == NativeWritingKind.LIST
+            "أفكار" -> card.kind == NativeWritingKind.IDEA
+            "المثبتة" -> false
+            else -> true
+        }
+        queryMatches && categoryMatches
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(pageBackground)
-        ) {
-            NativeMemoTopBar(
-                darkMode = darkMode,
-                onToggleDarkMode = { darkMode = !darkMode },
-                onOpenAudio = onOpenAudio,
-                onOpenArchive = onOpenAnouarX,
-                onOpenProjectInfo = onOpenProjectInfo,
-                onOpenUpdates = onOpenUpdates,
-                showUpdateOption = showUpdateOption,
-                onOpenReligiousGate = onOpenReligiousGate,
-                onOpenLibrary = onOpenPdfLibrary,
-                servicesExpanded = servicesExpanded,
-                onToggleServices = { servicesExpanded = !servicesExpanded },
-                onDismissServices = { servicesExpanded = false },
-                onLockApp = onLockApp
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)
-            ) {
-                Spacer(Modifier.height(2.dp))
-
-                HomeSearchField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    background = searchBackground,
-                    border = controlBorder,
-                    textColor = mainText,
-                    hintColor = mutedText,
-                    accent = accent
-                )
-
-                Spacer(Modifier.height(9.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
-                        HomeCategoryChip(
-                            label = category,
-                            selected = selectedCategory == category,
-                            accent = accent,
-                            border = controlBorder,
-                            textColor = mainText,
-                            onClick = { selectedCategory = category }
-                        )
+        MaterialTheme(colorScheme = homeColors) {
+            Scaffold(
+                containerColor = homeColors.background,
+                topBar = {
+                    NativeMemoTopBar(
+                        darkMode = darkMode,
+                        onToggleDarkMode = { darkMode = !darkMode },
+                        onOpenAudio = onOpenAudio,
+                        onOpenArchive = onOpenAnouarX,
+                        onOpenProjectInfo = onOpenProjectInfo,
+                        onOpenUpdates = onOpenUpdates,
+                        showUpdateOption = showUpdateOption,
+                        onOpenReligiousGate = onOpenReligiousGate,
+                        onOpenLibrary = onOpenPdfLibrary,
+                        servicesExpanded = servicesExpanded,
+                        onToggleServices = { servicesExpanded = !servicesExpanded },
+                        onDismissServices = { servicesExpanded = false },
+                        onLockApp = onLockApp
+                    )
+                },
+                bottomBar = {
+                    Surface(
+                        color = homeColors.surface,
+                        tonalElevation = 3.dp
+                    ) {
+                        Button(
+                            onClick = onOpenNativeWriting,
+                            enabled = writingStorageError == null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .height(52.dp),
+                            shape = MaterialTheme.shapes.large,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = homeColors.primary,
+                                contentColor = homeColors.onPrimary
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 0.dp,
+                                pressedElevation = 2.dp
+                            )
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                text = "عمل جديد",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
-
-                Spacer(Modifier.height(9.dp))
-
-
-                val visibleWritingCards = writingCards.filter { card ->
-                    val query = searchQuery.trim()
-                    val queryMatches = query.isBlank() ||
-                        card.title.contains(query, ignoreCase = true) ||
-                        card.preview.contains(query, ignoreCase = true)
-                    val categoryMatches = when (selectedCategory) {
-                        "قصائد" -> card.kind == NativeWritingKind.POEM
-                        "نصوص" -> card.kind == NativeWritingKind.PROSE ||
-                            card.kind == NativeWritingKind.FREE || card.kind == NativeWritingKind.LIST
-                        "أفكار" -> card.kind == NativeWritingKind.IDEA
-                        "المثبتة" -> false
-                        else -> true
-                    }
-                    queryMatches && categoryMatches
-                }
-
-                Box(
+            ) { innerPadding ->
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(bottom = 8.dp)
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
+                    HomeSearchField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        background = homeColors.surface,
+                        border = homeColors.outline,
+                        textColor = homeColors.onSurface,
+                        hintColor = homeColors.onSurfaceVariant,
+                        accent = homeColors.primary
+                    )
+
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
+                            HomeCategoryChip(
+                                label = category,
+                                selected = selectedCategory == category,
+                                accent = homeColors.primary,
+                                border = homeColors.outline,
+                                textColor = homeColors.onSurface,
+                                onClick = { selectedCategory = category }
+                            )
+                        }
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         when {
                             writingSpaceLocked -> {
                                 val placeholders = writingCards.take(12)
                                 if (placeholders.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(78.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(Color.White)
-                                            .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
-                                            .clickable(onClick = onUnlockWritingSpace)
-                                    )
+                                    item {
+                                        HomeLockedWritingCard(onClick = onUnlockWritingSpace)
+                                    }
                                 } else {
-                                    placeholders.forEach { card ->
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(78.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(Color.White)
-                                                .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
-                                                .clickable { onOpenWritingWork(card.id) }
+                                    items(placeholders, key = { it.id }) {
+                                        HomeLockedWritingCard(
+                                            onClick = { onOpenWritingWork(it.id) }
                                         )
                                     }
                                 }
                             }
+
                             writingStorageError != null -> {
-                                Text(
-                                    text = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
-                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                                    color = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else mutedText,
-                                    fontSize = 15.sp,
-                                    textAlign = TextAlign.Center
-                                )
+                                item {
+                                    HomeStatusCard(
+                                        message = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
+                                        isError = true
+                                    )
+                                }
                             }
+
                             writingCardsLoading && writingCards.isEmpty() -> {
-                                Text(
-                                    text = "جارٍ التحقق من الأعمال المحفوظة…",
-                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                                    color = mutedText,
-                                    fontSize = 15.sp,
-                                    textAlign = TextAlign.Center
-                                )
+                                item {
+                                    HomeStatusCard(
+                                        message = "جارٍ التحقق من الأعمال المحفوظة…",
+                                        isError = false
+                                    )
+                                }
                             }
+
                             visibleWritingCards.isEmpty() -> {
                                 val emptyMessage = when {
                                     searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
                                     selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
                                     else -> "لا شيء هنا بعد"
                                 }
-                                Text(
-                                    text = emptyMessage,
-                                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
-                                    color = mutedText,
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            else -> visibleWritingCards.forEach { card ->
-                                val kindLabel = when (card.kind) {
-                                    NativeWritingKind.POEM -> "قصيدة"
-                                    NativeWritingKind.PROSE -> "نص"
-                                    NativeWritingKind.IDEA -> "فكرة"
-                                    NativeWritingKind.LIST -> "قائمة"
-                                    NativeWritingKind.FREE -> "كتابة"
+                                item {
+                                    HomeStatusCard(message = emptyMessage, isError = false)
                                 }
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White)
-                                        .border(
-                                            BorderStroke(1.dp, controlBorder),
-                                            RoundedCornerShape(14.dp)
-                                        )
-                                        .clickable { onOpenWritingWork(card.id) }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                                        .semantics {
-                                            contentDescription = "فتح العمل ${card.title}"
-                                        }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = card.title,
-                                            color = mainText,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
-                                        )
-                                        Spacer(Modifier.weight(1f))
-                                        Text(
-                                            text = kindLabel,
-                                            color = mutedText,
-                                            fontSize = 11.sp
-                                        )
-                                        Text(
-                                            text = "إخفاء",
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { onMoveWorkToPrivateVault(card.id) }
-                                                .semantics {
-                                                    contentDescription = "نقل ${card.title} إلى الخزنة الخاصة"
-                                                }
-                                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                            color = HomeGold,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                    Text(
-                                        text = card.preview,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-                                        color = mainText,
-                                        fontSize = 13.sp,
-                                        maxLines = 3
-                                    )
-                                    Text(
-                                        text = formatWritingCardDate(card.updatedAt),
-                                        modifier = Modifier.padding(top = 8.dp),
-                                        color = mutedText,
-                                        fontSize = 10.sp
+                            }
+
+                            else -> {
+                                items(visibleWritingCards, key = { it.id }) { card ->
+                                    HomeWritingCard(
+                                        card = card,
+                                        onOpen = { onOpenWritingWork(card.id) },
+                                        onHide = { onMoveWorkToPrivateVault(card.id) }
                                     )
                                 }
                             }
@@ -320,36 +307,11 @@ internal fun NativeHomeScreen(
                     }
                 }
             }
-
-            Button(
-                onClick = onOpenNativeWriting,
-                enabled = writingStorageError == null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(42.dp),
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accent,
-                    contentColor = Color.White
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 2.dp
-                )
-            ) {
-                Text(
-                    text = "+ عمل جديد",
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NativeMemoTopBar(
     darkMode: Boolean,
@@ -366,303 +328,110 @@ private fun NativeMemoTopBar(
     onDismissServices: () -> Unit,
     onLockApp: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .background(HomeNavy)
-    ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                text = "مفكرة أنوار",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        navigationIcon = {
+            HomeHeaderAction(
+                icon = Icons.Filled.Lock,
+                label = "قفل الكتابة",
+                onClick = onLockApp
+            )
+        },
+        actions = {
+            HomeHeaderAction(
+                icon = Icons.Filled.Radio,
+                label = "القرآن الكريم والإذاعات",
+                onClick = onOpenAudio
+            )
+            HomeHeaderAction(
+                icon = Icons.Filled.Spa,
+                label = "جدار السبحة والخدمات الدينية",
+                onClick = onOpenReligiousGate
+            )
+            Box {
                 HomeHeaderAction(
-                    glyph = HomeGlyph.SHIELD,
-                    label = "قفل الكتابة",
-                    onClick = onLockApp,
-                    iconTint = HomeGold
+                    icon = Icons.Filled.MoreVert,
+                    label = "المزيد",
+                    onClick = onToggleServices
                 )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.PROJECT_INFO,
-                    label = "رسالة المشروع والدعم",
-                    onClick = onOpenProjectInfo,
-                    iconTint = HomeGold
-                )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.TASBIH,
-                    label = "جدار السبحة والخدمات الدينية",
-                    onClick = onOpenReligiousGate
-                )
-                Box {
-                    HomeHeaderAction(
-                        glyph = HomeGlyph.TOOLS,
-                        label = "المكتبة والتحديثات",
-                        onClick = onToggleServices
-                    )
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        DropdownMenu(
-                            expanded = servicesExpanded,
-                            onDismissRequest = onDismissServices
-                        ) {
-                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
-                            if (showUpdateOption) {
-                                HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
-                            }
+                DropdownMenu(
+                    expanded = servicesExpanded,
+                    onDismissRequest = onDismissServices
+                ) {
+                    HomeServiceItem("مكتبة AnouarX", Icons.Filled.FolderOpen) {
+                        onDismissServices()
+                        onOpenArchive()
+                    }
+                    HomeServiceItem("مكتبة أنوار الأصلية", Icons.Filled.LibraryBooks) {
+                        onDismissServices()
+                        onOpenLibrary()
+                    }
+                    HomeServiceItem("رسالة المشروع والدعم", Icons.Filled.Info) {
+                        onDismissServices()
+                        onOpenProjectInfo()
+                    }
+                    if (showUpdateOption) {
+                        HomeServiceItem("تحديث مفكرة أنوار", Icons.Filled.SystemUpdate) {
+                            onDismissServices()
+                            onOpenUpdates()
                         }
                     }
+                    HomeServiceItem(
+                        if (darkMode) "الوضع النهاري" else "الوضع الليلي",
+                        if (darkMode) Icons.Filled.LightMode else Icons.Filled.DarkMode
+                    ) {
+                        onDismissServices()
+                        onToggleDarkMode()
+                    }
                 }
-                HomeHeaderAction(
-                    glyph = HomeGlyph.ARCHIVE,
-                    label = "مكتبة AnouarX",
-                    onClick = onOpenArchive
-                )
-                HomeHeaderAction(
-                    glyph = HomeGlyph.RADIO,
-                    label = "القرآن الكريم والإذاعات",
-                    onClick = onOpenAudio
-                )
-                HomeHeaderAction(
-                    glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
-                    label = if (darkMode) "الوضع النهاري" else "الوضع الليلي",
-                    onClick = onToggleDarkMode
-                )
             }
-        }
-    }
-}
-
-private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS, TASBIH, PROJECT_INFO
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = if (darkMode) Color(AnwarAndroidPalette.DarkSurface)
+            else Color(AnwarAndroidPalette.PrimaryDark),
+            titleContentColor = Color.White,
+            navigationIconContentColor = Color.White,
+            actionIconContentColor = Color.White
+        )
+    )
 }
 
 @Composable
 private fun HomeHeaderAction(
-    glyph: HomeGlyph,
+    icon: ImageVector,
     label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    iconTint: Color = Color.White
+    onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier
-            .size(width = 32.dp, height = 32.dp)
-            .semantics { contentDescription = label }
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = Color.White.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = label }
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            HomeGlyphIcon(glyph, iconTint, Modifier.size(21.dp))
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null
+        )
     }
 }
 
 @Composable
-private fun HomeGlyphIcon(
-    glyph: HomeGlyph,
-    tint: Color,
-    modifier: Modifier = Modifier
+private fun HomeServiceItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
 ) {
-    Canvas(modifier = modifier) {
-        val sx = size.width / 24f
-        val sy = size.height / 24f
-        withTransform({
-            scale(sx, sy, pivot = Offset.Zero)
-        }) {
-            val stroke = Stroke(width = 1.8f)
-            fun point(x: Float, y: Float) = Offset(x, y)
-            fun drawSegment(x1: Float, y1: Float, x2: Float, y2: Float) {
-                drawLine(tint, point(x1, y1), point(x2, y2), strokeWidth = 1.8f)
-            }
-            fun drawDot(x: Float, y: Float, radius: Float, filled: Boolean = false) {
-                drawCircle(
-                    color = tint,
-                    radius = radius,
-                    center = point(x, y),
-                    style = if (filled) androidx.compose.ui.graphics.drawscope.Fill else stroke
-                )
-            }
-            fun outline(block: Path.() -> Unit) {
-                drawPath(Path().apply(block), tint, style = stroke)
-            }
-
-            when (glyph) {
-                HomeGlyph.PALETTE -> {
-                    outline {
-                        moveTo(12f, 3f)
-                        cubicTo(6f, 3f, 2.5f, 7.2f, 2.5f, 12f)
-                        cubicTo(2.5f, 17.5f, 6.5f, 21f, 12f, 21f)
-                        lineTo(14f, 21f)
-                        cubicTo(16.2f, 21f, 17.2f, 18.2f, 15.5f, 16.7f)
-                        cubicTo(14f, 15.4f, 15f, 13.6f, 17f, 13.6f)
-                        lineTo(19f, 13.6f)
-                        cubicTo(21f, 13.6f, 22f, 12.1f, 21.6f, 10.2f)
-                        cubicTo(20.8f, 5.8f, 16.8f, 3f, 12f, 3f)
-                        close()
-                    }
-                    drawDot(7.5f, 10f, 1f, true)
-                    drawDot(10.6f, 6.9f, 1f, true)
-                    drawDot(15f, 7f, 1f, true)
-                    drawDot(18f, 10.2f, 1f, true)
-                }
-                HomeGlyph.SUN -> {
-                    drawDot(12f, 12f, 4.2f)
-                    drawSegment(12f, 1.8f, 12f, 4.2f)
-                    drawSegment(12f, 19.8f, 12f, 22.2f)
-                    drawSegment(1.8f, 12f, 4.2f, 12f)
-                    drawSegment(19.8f, 12f, 22.2f, 12f)
-                    drawSegment(4.7f, 4.7f, 6.4f, 6.4f)
-                    drawSegment(17.6f, 17.6f, 19.3f, 19.3f)
-                    drawSegment(17.6f, 6.4f, 19.3f, 4.7f)
-                    drawSegment(4.7f, 19.3f, 6.4f, 17.6f)
-                }
-                HomeGlyph.MOON -> outline {
-                    moveTo(19.8f, 15.1f)
-                    cubicTo(16.1f, 16f, 11.9f, 14.2f, 10.4f, 10.6f)
-                    cubicTo(9.4f, 8.2f, 10f, 5.8f, 11.3f, 4.1f)
-                    cubicTo(6.5f, 4.2f, 3f, 8f, 3f, 12.4f)
-                    cubicTo(3f, 17.2f, 6.8f, 21f, 11.6f, 21f)
-                    cubicTo(15.2f, 21f, 18.3f, 18.8f, 19.8f, 15.1f)
-                    close()
-                }
-                HomeGlyph.RADIO -> {
-                    outline {
-                        moveTo(5f, 8.5f)
-                        lineTo(19f, 8.5f)
-                        cubicTo(20.4f, 8.5f, 21.5f, 9.6f, 21.5f, 11f)
-                        lineTo(21.5f, 18.5f)
-                        cubicTo(21.5f, 19.9f, 20.4f, 21f, 19f, 21f)
-                        lineTo(5f, 21f)
-                        cubicTo(3.6f, 21f, 2.5f, 19.9f, 2.5f, 18.5f)
-                        lineTo(2.5f, 11f)
-                        cubicTo(2.5f, 9.6f, 3.6f, 8.5f, 5f, 8.5f)
-                        close()
-                        moveTo(5f, 5.5f)
-                        lineTo(18f, 2.5f)
-                    }
-                    drawSegment(5f, 12f, 10f, 12f)
-                    drawDot(16.5f, 15.2f, 3f)
-                }
-                HomeGlyph.ARCHIVE -> outline {
-                    moveTo(3f, 5f)
-                    lineTo(21f, 5f)
-                    lineTo(21f, 9f)
-                    lineTo(3f, 9f)
-                    close()
-                    moveTo(5f, 9.5f)
-                    lineTo(5f, 20f)
-                    lineTo(19f, 20f)
-                    lineTo(19f, 9.5f)
-                    moveTo(9f, 13f)
-                    lineTo(15f, 13f)
-                    moveTo(9f, 16.5f)
-                    lineTo(15f, 16.5f)
-                }
-                HomeGlyph.LOCK -> {
-                    outline {
-                        moveTo(5f, 10f)
-                        lineTo(19f, 10f)
-                        lineTo(19f, 20.5f)
-                        lineTo(5f, 20.5f)
-                        close()
-                        moveTo(8f, 10f)
-                        lineTo(8f, 7f)
-                        cubicTo(8f, 1.8f, 16f, 1.8f, 16f, 7f)
-                        lineTo(16f, 10f)
-                    }
-                    drawDot(12f, 14.5f, 1f, true)
-                    drawSegment(12f, 15.5f, 12f, 17.5f)
-                }
-                HomeGlyph.SHIELD -> {
-                    outline {
-                        moveTo(12f, 2.5f)
-                        lineTo(20f, 5.5f)
-                        lineTo(19f, 12.2f)
-                        cubicTo(18.5f, 16.1f, 15.7f, 19.3f, 12f, 21.5f)
-                        cubicTo(8.3f, 19.3f, 5.5f, 16.1f, 5f, 12.2f)
-                        lineTo(4f, 5.5f)
-                        close()
-                    }
-                    drawSegment(8.3f, 11.8f, 11f, 14.5f)
-                    drawSegment(11f, 14.5f, 16f, 9.2f)
-                }
-                HomeGlyph.TOOLS -> {
-                    drawSegment(3.5f, 6f, 20.5f, 6f)
-                    drawSegment(3.5f, 12f, 20.5f, 12f)
-                    drawSegment(3.5f, 18f, 20.5f, 18f)
-                    drawDot(8f, 6f, 2f, true)
-                    drawDot(15.5f, 12f, 2f, true)
-                    drawDot(10.5f, 18f, 2f, true)
-                }
-                HomeGlyph.TASBIH -> {
-                    // A recognizable native prayer-bead strand: individual
-                    // beads, a larger separator bead and a short tassel.
-                    val beads = listOf(
-                        point(7.0f, 4.7f), point(10.0f, 3.2f), point(13.4f, 3.2f),
-                        point(16.8f, 4.7f), point(19.0f, 7.7f), point(20.0f, 11.2f),
-                        point(19.0f, 14.6f), point(16.8f, 17.3f), point(13.7f, 18.5f),
-                        point(10.3f, 18.5f), point(7.2f, 17.3f), point(5.0f, 14.5f),
-                        point(4.0f, 11.2f), point(5.0f, 7.7f)
-                    )
-                    beads.forEachIndexed { index, bead ->
-                        drawCircle(tint.copy(alpha = if (index % 2 == 0) 0.95f else 0.72f),
-                            1.08f, bead, style = androidx.compose.ui.graphics.drawscope.Fill)
-                        drawCircle(tint, 1.08f, bead, style = Stroke(width = 0.7f))
-                    }
-                    drawDot(12f, 19.2f, 1.65f, true)
-                    drawSegment(12f, 20.5f, 12f, 22.1f)
-                    drawSegment(11.1f, 20.6f, 10.1f, 21.8f)
-                    drawSegment(12.9f, 20.6f, 13.9f, 21.8f)
-                }
-                HomeGlyph.PROJECT_INFO -> {
-                    // Open book topped by the Moroccan five-point star.
-                    val green = Color(0xFF006233)
-                    val gold = Color(0xFFD5AF61)
-                    drawPath(
-                        Path().apply {
-                            moveTo(12f, 2.2f)
-                            lineTo(13.4f, 6.0f)
-                            lineTo(17.5f, 6.0f)
-                            lineTo(14.2f, 8.4f)
-                            lineTo(15.5f, 12.2f)
-                            lineTo(12f, 9.9f)
-                            lineTo(8.5f, 12.2f)
-                            lineTo(9.8f, 8.4f)
-                            lineTo(6.5f, 6.0f)
-                            lineTo(10.6f, 6.0f)
-                            close()
-                        },
-                        green,
-                        style = Stroke(width = 1.5f)
-                    )
-                    drawPath(
-                        Path().apply {
-                            moveTo(12f, 21.7f)
-                            cubicTo(9.2f, 19.5f, 6.1f, 18.8f, 3.1f, 19.3f)
-                            lineTo(3.1f, 13.6f)
-                            cubicTo(6.5f, 12.8f, 9.5f, 13.7f, 12f, 15.5f)
-                            cubicTo(14.5f, 13.7f, 17.5f, 12.8f, 20.9f, 13.6f)
-                            lineTo(20.9f, 19.3f)
-                            cubicTo(17.9f, 18.8f, 14.8f, 19.5f, 12f, 21.7f)
-                            close()
-                        },
-                        gold,
-                        style = Stroke(width = 1.65f)
-                    )
-                    drawLine(gold, point(12f, 15.5f), point(12f, 21.4f), strokeWidth = 1.4f)
-                    drawLine(gold, point(5.5f, 15.3f), point(9.3f, 16.4f), strokeWidth = 1.15f)
-                    drawLine(gold, point(18.5f, 15.3f), point(14.7f, 16.4f), strokeWidth = 1.15f)
-                }
-            }
-        }
-    }
+    DropdownMenuItem(
+        text = { Text(label) },
+        leadingIcon = {
+            Icon(imageVector = icon, contentDescription = null)
+        },
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -675,47 +444,29 @@ private fun HomeSearchField(
     hintColor: Color,
     accent: Color
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(34.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(background)
-            .border(1.dp, border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "البحث في المفكرة" },
-            singleLine = true,
-            textStyle = TextStyle(
-                color = textColor,
-                fontSize = 16.sp,
-                textAlign = TextAlign.End,
-                textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
-            ),
-            cursorBrush = SolidColor(accent),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "ابحث...",
-                            color = hintColor,
-                            fontSize = 16.sp
-                        )
-                    }
-                    innerTextField()
-                }
-            }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = MaterialTheme.shapes.extraLarge,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = textColor),
+        placeholder = { Text("ابحث في أعمالك", color = hintColor) },
+        leadingIcon = {
+            Icon(Icons.Filled.Search, contentDescription = null)
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = textColor,
+            unfocusedTextColor = textColor,
+            focusedBorderColor = accent,
+            unfocusedBorderColor = border,
+            focusedContainerColor = background,
+            unfocusedContainerColor = background,
+            focusedPlaceholderColor = hintColor,
+            unfocusedPlaceholderColor = hintColor,
+            cursorColor = accent
         )
-    }
+    )
 }
 
 @Composable
@@ -727,38 +478,147 @@ private fun HomeCategoryChip(
     textColor: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = if (selected) accent else Color.Transparent,
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        },
+        shape = MaterialTheme.shapes.large,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.Transparent,
+            labelColor = textColor,
+            selectedContainerColor = accent,
+            selectedLabelColor = Color.White
+        ),
         border = BorderStroke(1.dp, if (selected) accent else border)
+    )
+}
+
+@Composable
+private fun HomeLockedWritingCard(
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(76.dp)
+            .semantics { contentDescription = "عمل مقفل" },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {}
+}
+
+@Composable
+private fun HomeStatusCard(
+    message: String,
+    isError: Boolean
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+        )
     ) {
         Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-            color = if (selected) Color.White else textColor,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1
+            text = message,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            color = if (isError) MaterialTheme.colorScheme.onErrorContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-private fun HomeServiceItem(
-    label: String,
-    onClick: () -> Unit
+private fun HomeWritingCard(
+    card: NativeWritingCard,
+    onOpen: () -> Unit,
+    onHide: () -> Unit
 ) {
-    DropdownMenuItem(
-        text = {
+    val kindLabel = when (card.kind) {
+        NativeWritingKind.POEM -> "قصيدة"
+        NativeWritingKind.PROSE -> "نص"
+        NativeWritingKind.IDEA -> "فكرة"
+        NativeWritingKind.LIST -> "قائمة"
+        NativeWritingKind.FREE -> "كتابة"
+    }
+
+    Card(
+        onClick = onOpen,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "فتح العمل \${card.title}" },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = card.title,
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = kindLabel,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                IconButton(
+                    onClick = onHide,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .semantics {
+                            contentDescription = "إخفاء \${card.title}"
+                        }
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.VisibilityOff,
+                        contentDescription = null
+                    )
+                }
+            }
             Text(
-                text = label,
+                text = card.preview,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 14.sp
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
-        },
-        onClick = onClick
-    )
+            Text(
+                text = formatWritingCardDate(card.updatedAt),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
 }
