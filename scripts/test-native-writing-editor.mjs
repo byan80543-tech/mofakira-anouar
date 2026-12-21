@@ -249,7 +249,16 @@ assert.ok(home.includes('label = "جدار السبحة والخدمات الد�
 assert.ok(home.includes('HomeGlyph.TASBIH'));
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.ok(home.includes("onClick = onOpenAudio"));
-assert.doesNotMatch(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"/);
+// Keep the established Golden services panel intact while adding the
+// security-only writer changes; the legacy passphrase vault is not a Home item.
+for (const item of [
+  "مركز أدوات أنوار",
+  "الدروس والمحاضرات",
+  "مواقيت الصلاة والأذان",
+  "السبحة",
+  "أذكار التحصين"
+]) assert.ok(home.includes(`HomeServiceItem("${item}")`), "missing existing Golden service: " + item);
+assert.ok(!home.includes('HomeServiceItem("الخزنة الخاصة")'));
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
