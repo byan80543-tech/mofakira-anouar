@@ -2060,6 +2060,7 @@ class NativeNotebookActivity : FragmentActivity() {
             } else {
                 val index = notes.indexOfFirst { it.id == existing.id }
                 if (index < 0) {
+                    editorSavePending = false
                     Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
                     return
                 }
