@@ -59,7 +59,7 @@ assert.ok(!home.includes('HomeServiceItem("مواقيت الصلاة والأذ�
 assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
 assert.ok(home.includes('Icons.Filled.Spa'));
 assert.match(home, /HomeHeaderAction\([\s\S]*?icon = Icons\.Filled\.Radio,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
-assert.match(home, /label = "مكتبة AnouarX"/);
+assert.match(home, /HomeServiceItem\("مكتبة AnouarX", Icons\.Filled\.FolderOpen\)/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
 assert.ok(home.includes("Icons.Filled.Lock"));
