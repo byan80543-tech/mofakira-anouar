@@ -1216,11 +1216,10 @@ class NativeTasbihActivity : Activity() {
         }
         autoSpeedButtons.forEach { (key, button) ->
             val selected = key == autoSpeedKey
-            button.setBackground(rounded(
-                if (selected) palette.accentSoft else palette.surface,
-                9,
-                if (selected) palette.accent else palette.border
-            ))
+            (button as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) palette.accentSoft else palette.surface
+                )
             button.setTextColor(palette.text)
             button.alpha = if (selected) 1f else 0.82f
             button.isSelected = selected
