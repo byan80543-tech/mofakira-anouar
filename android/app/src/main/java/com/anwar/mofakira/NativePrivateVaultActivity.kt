@@ -425,11 +425,12 @@ class NativePrivateVaultActivity : Activity() {
             textSizeSp = 14f
         ) { action() }
 
-    private fun roundedCard() = GradientDrawable().apply {
-        setColor(Color.WHITE)
-        cornerRadius = dp(14).toFloat()
-        setStroke(dp(1), AnwarAndroidPalette.Outline)
-    }
+    private fun roundedCard() = AnwarNativeViewStyle.cardBackground(
+        this,
+        Color.WHITE,
+        AnwarAndroidPalette.Outline,
+        16
+    )
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
