@@ -387,15 +387,13 @@ class NativeNotebookActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(7), dp(2), dp(7), dp(2))
-            background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
         brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "أعمالي", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
         brand.addView(
-            AnwarNativeViewStyle.iconView(this, "archive", AnwarAndroidPalette.Tertiary),
+            AnwarNativeViewStyle.iconView(this, "archive", Color.WHITE),
             LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
         )
         toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
@@ -2107,20 +2105,13 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(9), dp(5), dp(9), dp(5))
             setBackgroundColor(Color.WHITE)
         }
-        val saveAction = TextView(this).apply {
-            text = "حفظ"
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
-                10
-            )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { saveEditor() }
-        }
+        val saveAction = AnwarNativeViewStyle.button(
+            context = this,
+            label = "حفظ",
+            backgroundColor = AnwarAndroidPalette.Primary,
+            textColor = Color.WHITE,
+            textSizeSp = 14f
+        ) { saveEditor() }
         header.addView(saveAction, LinearLayout.LayoutParams(dp(72), dp(48)))
 
         val brand = LinearLayout(this).apply {
