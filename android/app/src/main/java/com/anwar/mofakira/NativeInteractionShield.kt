@@ -2,7 +2,6 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.os.SystemClock
-import android.widget.EditText
 import android.widget.Toast
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -92,8 +91,9 @@ internal class TapFloodPolicy(
 }
 
 /**
- * Observes real tap gestures at each native Activity window. Scrolling,
- * multi-touch, long presses, and taps while an EditText owns focus are excluded.
+ * Observes real tap gestures at each guarded native Activity window. Scrolling,
+ * multi-touch, and long presses are excluded. Keyboard events are not touch events
+ * dispatched to this Activity window and remain unaffected.
  * The dedicated tasbih screen and the device-credential gate use their own
  * interaction rules and are not monitored here.
  */
@@ -105,7 +105,6 @@ internal object NativeInteractionShield {
     fun install(activity: Activity) {
         if (
             activity is NativeTasbihActivity ||
-            activity is NativeNotebookActivity ||
             activity is NativeAppGateActivity
         ) return
 
@@ -182,8 +181,7 @@ internal object NativeInteractionShield {
                     val isShortTap = current != null &&
                         !current.moved &&
                         event.pointerCount == 1 &&
-                        now - current.downTime in 0L..MAX_TAP_DURATION_MS &&
-                        activity.currentFocus !is EditText
+                        now - current.downTime in 0L..MAX_TAP_DURATION_MS
 
                     if (isShortTap) {
                         when (policy.onTap(now)) {
