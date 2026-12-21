@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
-  libraryStore, innerSession, innerGate, appGate
+  libraryStore, innerSession, innerGate, appGate, viewStyle
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -28,7 +28,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeViewStyle.kt")
 ]);
 
 // One native full-page editor; the prosody clock is reached from its compact
@@ -235,7 +236,11 @@ assert.equal((catalog.match(/NativeWritingToolCategory\("/g) || []).length, 12);
 assert.equal((catalog.match(/ to listOf\(/g) || []).length, 50);
 assert.match(catalog, /"calendar-check" to listOf/);
 assert.match(catalog, /"audio" to listOf/);
-assert.match(activity, /PathParser\.createPathFromPathData/);
+assert.match(activity, /AnwarNativeViewStyle\.iconResourceFor/);
+assert.match(viewStyle, /"balance" -> R\.drawable\.ic_balance/);
+assert.match(viewStyle, /"table" -> R\.drawable\.ic_table/);
+assert.match(viewStyle, /"mic" -> R\.drawable\.ic_mic/);
+assert.doesNotMatch(activity, /NativeEditorGlyphView/);
 assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
