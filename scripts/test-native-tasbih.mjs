@@ -141,7 +141,6 @@ assert.doesNotMatch(activity, /http:\/\//,
   "native Tasbih has no plain-HTTP dependency");
 assert.doesNotMatch(manifest, /android\.permission\.RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/);
 assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
-assert.match(manifest, /android\.speech\.RecognitionService/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
