@@ -538,6 +538,13 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun showArchiveMenu() {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-dialogs",
+                actionKey = "archive-menu",
+                policy = NativeInteractionGuard.DIALOG_OPEN
+            )
+        ) return
+
         val choices = arrayOf(
             "مكتبة الأعمال AnouarX",
             "إنشاء كتاب PDF من الأعمال",
@@ -571,6 +578,15 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun beginSafeEvacuation() {
         if (!authenticated || !notebookOpened || !storageAvailable) {
             Toast.makeText(this, "توقف الإخلاء لأن سجل المفكرة لم يُقرأ ويتحقق منه بالكامل.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-exports",
+                actionKey = "safe-evacuation",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) {
+            Toast.makeText(this, "تم إبطاء تكرار الإخلاء لحماية سجلاتك.", Toast.LENGTH_SHORT).show()
             return
         }
         askPassphrase("حماية أرشيف الإخلاء في AnouarX", confirm = true) { password ->
@@ -981,6 +997,13 @@ class NativeNotebookActivity : FragmentActivity() {
     }.getOrDefault(false)
 
     private fun restoreAnouarXDocument(id: String) {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-imports",
+                actionKey = "restore-anouarx-document",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) return
+
         Thread {
             val result = runCatching {
                 val bytes = AnouarXLibraryStore.getInstance(applicationContext).readDocument(id, false)
@@ -1169,6 +1192,12 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "لا توجد أعمال محفوظة لإنشاء كتاب.", Toast.LENGTH_SHORT).show()
             return
         }
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-dialogs",
+                actionKey = "book-export-options",
+                policy = NativeInteractionGuard.DIALOG_OPEN
+            )
+        ) return
         val labels = arrayOf("كل الأعمال المحفوظة", "القصائد فقط", "النصوص والأفكار")
         AlertDialog.Builder(this)
             .setTitle("إنشاء كتاب PDF")
@@ -1191,6 +1220,13 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show()
             return
         }
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-exports",
+                actionKey = "book-pdf",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) return
+
         val snapshot = selectedNotes.toList()
         val progress = AlertDialog.Builder(this)
             .setMessage("جارٍ تجهيز كتابك محلياً…")
@@ -1698,6 +1734,12 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "بلغت المفكرة حدها الأقصى وهو " + MAX_NOTES + " عمل.", Toast.LENGTH_LONG).show()
             return
         }
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-navigation",
+                actionKey = if (existing == null) "new-editor" else "edit-existing",
+                policy = NativeInteractionGuard.HOME_NAVIGATION
+            )
+        ) return
 
         var selectedType = existing?.type ?: "poem"
         var selectedFont = existing?.font ?: "serif"
@@ -1941,6 +1983,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val notebookContent = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
         var editorBackCallback: androidx.activity.OnBackPressedCallback? = null
+        var editorSavePending = false
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
             editorBackCallback?.remove()
@@ -1958,6 +2001,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         fun saveEditor() {
+            if (editorSavePending) return
             val title = titleInput.text.toString().trim()
             val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
             if (body.isBlank()) {
@@ -1974,6 +2018,14 @@ class NativeNotebookActivity : FragmentActivity() {
                 Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
                 return
             }
+
+            if (!NativeInteractionGuard.tryAcquire(
+                    scopeKey = "notebook-saves",
+                    actionKey = "save-current-editor",
+                    policy = NativeInteractionGuard.EXPENSIVE_ACTION
+                )
+            ) return
+            editorSavePending = true
 
             val previous = notes.toList()
             val changed = existing != null && (
@@ -2017,6 +2069,7 @@ class NativeNotebookActivity : FragmentActivity() {
             if (!saveEncryptedState()) {
                 notes.clear()
                 notes.addAll(previous)
+                editorSavePending = false
                 Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
                 return
             }
@@ -2991,6 +3044,12 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun exportPortableBackup() {
         if (!storageAvailable) return
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-exports",
+                actionKey = "encrypted-backup-export",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) return
         askPassphrase("حماية النسخة الاحتياطية", confirm = true) { password ->
             try {
                 val envelope = encryptPortableBackup(password)
@@ -3012,6 +3071,12 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun selectBackupFile() {
         if (!storageAvailable) return
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "notebook-imports",
+                actionKey = "encrypted-backup-import",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
