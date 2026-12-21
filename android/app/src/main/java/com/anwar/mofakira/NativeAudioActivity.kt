@@ -359,7 +359,7 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
         }
         contentArea.addView(search, matchWrap(dp(46)))
         val reciterList = ListView(this).apply {
@@ -696,10 +696,12 @@ class NativeAudioActivity : Activity() {
                         layoutDirection = View.LAYOUT_DIRECTION_RTL
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(dp(12), dp(7), dp(12), dp(7))
-                        background = rounded(
+                        AnwarNativeViewStyle.applyCard(
+                            this,
                             if (isPlaying) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface,
-                            13,
-                            if (isSelected || isPlaying) green else AnwarAndroidPalette.Outline
+                            if (isSelected || isPlaying) green else AnwarAndroidPalette.Outline,
+                            16,
+                            clickable = true
                         )
                     }
                     row.layoutParams = AbsListView.LayoutParams(
@@ -716,24 +718,15 @@ class NativeAudioActivity : Activity() {
                         maxLines = 2
                     }
                     row.addView(title, LinearLayout.LayoutParams(0, dp(44), 1f))
-                    val play = ImageView(this@NativeAudioActivity).apply {
-                        setImageResource(android.R.drawable.ic_media_play)
-                        setColorFilter(if (isPlaying) Color.WHITE else green)
-                        scaleType = ImageView.ScaleType.CENTER_INSIDE
-                        setPadding(dp(8), dp(8), dp(8), dp(8))
-                        background = rounded(
-                            if (isPlaying) green else AnwarAndroidPalette.SurfaceVariant,
-                            11,
-                            if (isPlaying) green else AnwarAndroidPalette.Outline
-                        )
-                        contentDescription = "تشغيل " + series.trackTitle(position)
-                        isFocusable = true
-                        isClickable = true
-                        setOnClickListener {
-                            selectedLessonIndex = position
-                            showLessonRows(position)
-                            playLessons(series, position)
-                        }
+                    val play = AnwarNativeViewStyle.iconButton(
+                        this@NativeAudioActivity,
+                        R.drawable.ic_play_arrow,
+                        "تشغيل " + series.trackTitle(position),
+                        if (isPlaying) Color.WHITE else green
+                    ) {
+                        selectedLessonIndex = position
+                        showLessonRows(position)
+                        playLessons(series, position)
                     }
                     row.addView(play, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
                         marginStart = dp(8)
@@ -776,7 +769,7 @@ class NativeAudioActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(12), dp(12), dp(12), dp(12))
-                background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
+                AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16, clickable = true)
             }
             val copy = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -907,19 +900,17 @@ class NativeAudioActivity : Activity() {
     private fun updateQuranPlaybackModeControls() {
         val continuousSelected = quranPlaybackMode == QURAN_PLAY_MODE_CONTINUOUS
         quranContinuousButton?.apply {
-            background = rounded(
-                if (continuousSelected) gold else Color.WHITE,
-                11,
-                if (continuousSelected) navy else AnwarAndroidPalette.Outline
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (continuousSelected) gold else Color.WHITE
             )
+            isSelected = continuousSelected
             setTextColor(navy)
         }
         quranSingleButton?.apply {
-            background = rounded(
-                if (continuousSelected) Color.WHITE else gold,
-                11,
-                if (continuousSelected) AnwarAndroidPalette.Outline else navy
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (continuousSelected) Color.WHITE else gold
             )
+            isSelected = !continuousSelected
             setTextColor(navy)
         }
         quranPlayButton?.text = quranPlayButtonLabel()
