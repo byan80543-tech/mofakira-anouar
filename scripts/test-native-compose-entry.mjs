@@ -175,11 +175,11 @@ assert.ok(mainManifestStart >= 0 && mainManifestEnd > mainManifestStart, "the in
 lacks(manifest.slice(mainManifestStart, mainManifestEnd), /android.intent.category.LAUNCHER/, "MainActivity is not a launcher");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-has(writing, 'text = "حلل قصيدتك"');
-has(writing, "setOnClickListener { analyzeText() }");
+has(writing, 'label = "حلل قصيدتك"');
+has(writing, ") { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
-has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 38)');
+has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 48)');
 has(writing, "startActivity(Intent(this, NativeProsodyClockActivity::class.java))");
 lacks(writing, /openLegacyArchive|الأعمال السابقة/);
 
