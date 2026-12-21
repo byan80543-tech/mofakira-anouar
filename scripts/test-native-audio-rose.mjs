@@ -7,14 +7,16 @@ const readBytes = (path) => readFileSync(new URL(path, import.meta.url));
 const activity = readText("../android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
 const rose = readText("../android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt");
 
-function assertPng(path) {
+function assertWebp(path) {
   const bytes = readBytes(path);
-  assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
-  assert.equal(bytes.readUInt32BE(16), 96);
-  assert.equal(bytes.readUInt32BE(20), 96);
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+  assert.equal(bytes.toString("ascii", 12, 16), "VP8X");
+  assert.equal(bytes.readUIntLE(24, 3) + 1, 96);
+  assert.equal(bytes.readUIntLE(27, 3) + 1, 96);
 }
-assertPng("../android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png");
-assertPng("../android/app/src/main/res/drawable-nodpi/anwar_rose_open.png");
+assertWebp("../android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp");
+assertWebp("../android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp");
 
 assert.ok(rose.includes("R.drawable.anwar_rose_closed"));
 assert.ok(rose.includes("R.drawable.anwar_rose_open"));

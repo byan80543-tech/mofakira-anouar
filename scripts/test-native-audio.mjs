@@ -121,8 +121,8 @@ assert.match(roseButton, /R\.drawable\.anwar_rose_closed/);
 assert.match(roseButton, /R\.drawable\.anwar_rose_open/);
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'),
   'the exact original tulip asset remains bundled for NativeAudioArtwork');
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'));
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'));
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'));
 
 for (const path of [
   'android/app/src/main/assets/audio/index.html',

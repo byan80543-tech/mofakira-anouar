@@ -76,6 +76,8 @@ jobs:
         run: node scripts/test-android-updater.mjs
       - name: Validate native Media3 audio engine and catalogs
         run: node scripts/test-native-audio.mjs
+      - name: Validate native rose assets and play-control artwork
+        run: node scripts/test-native-audio-rose.mjs
       - name: Validate native Quran single-surah and continuous playback modes
         run: node scripts/test-native-audio-play-mode.mjs
       - name: Validate native notebook PDF book export and safe document saving

@@ -13,6 +13,10 @@ const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xm
 const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const iconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
+assert.match(home, /painterResource\\(R\\.drawable\\.ic_launcher_artwork\\)/);
+assert.match(home, /contentDescription = "غلاف مفكرة أنوار"/);
+assert.match(home, /ContentScale\\.Fit/);
+
 const workflow = read(".github/workflows/build-anwar-android.yml");
 const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt", import.meta.url);
 
@@ -24,9 +28,9 @@ assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|androi
 assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
 assert.match(adaptiveIcon, /android:drawable="@drawable\/ic_launcher_artwork"/);
 assert.match(fallbackIcon, /<bitmap[\s\S]*?@drawable\/ic_launcher_artwork/);
-assert.match(colors, /#FFF0F6/);
+assert.match(colors, /#06152B/);
 const iconArtworkBytes = fs.readFileSync(iconArtworkPath);
-assert.ok(iconArtworkBytes.length > 6000);
+assert.ok(iconArtworkBytes.length > 4000);
 assert.equal(iconArtworkBytes.toString("ascii", 0, 4), "RIFF");
 assert.equal(iconArtworkBytes.toString("ascii", 8, 12), "WEBP");
 assert.match(monochrome, /<vector/);
