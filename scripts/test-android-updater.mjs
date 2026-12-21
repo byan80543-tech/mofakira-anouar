@@ -46,6 +46,11 @@ assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أن
   'download completion must direct the user to the services menu for installation');
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
+assert.match(updater, /getReleaseMetadata\\(metadataAsset\\)/);
+assert.match(updater, /isAllowedReleaseMetadataAssetApiUrl/);
+assert.match(updater, /isAllowedReleaseMetadataRedirect/);
+assert.match(updater, /setRequestProperty\\("Accept", "application\\/octet-stream"\\)/);
+assert.match(updater, /instanceFollowRedirects = false/);
 assert.match(updater, /MessageDigest\.getInstance\("SHA-256"\)/,
   'the downloaded APK must pass its published SHA-256 check');
 assert.match(updater, /getPackageArchiveInfo/,
@@ -64,8 +69,8 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 27/);
-assert.ok(gradle.includes('versionName = "0.10.8"'));
+assert.match(gradle, /versionCode = 30/);
+assert.ok(gradle.includes('versionName = "0.10.11"'));
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
 assert.match(gradle, /storePassword = releasePassword/);
