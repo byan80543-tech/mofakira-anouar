@@ -135,8 +135,13 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(10))
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 17, AnwarAndroidPalette.Outline)
-            elevation = dp(1).toFloat()
+            AnwarNativeViewStyle.applyCard(
+                this,
+                Color.WHITE,
+                AnwarAndroidPalette.Outline,
+                16,
+                clickable = true
+            )
             isClickable = true
             isFocusable = true
             contentDescription = item.title
