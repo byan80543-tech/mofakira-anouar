@@ -13,6 +13,7 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -149,6 +150,14 @@ class NativeTasbihActivity : Activity() {
     private var officialDhikrs: List<DhikrItem> = emptyList()
 
     private var count = 0
+    // Manual dhikr taps have their own respectful rhythm guard; auto/voice counting is unaffected.
+    private var previousManualDhikrTapAt = 0L
+    private var manualDhikrFastStreak = 0
+    private var manualDhikrPauseUntil = 0L
+    private var manualDhikrResumeRunnable: Runnable? = null
+    private val manualDhikrFastIntervalMs = 300L
+    private val manualDhikrFastIntervalsRequired = 3
+    private val manualDhikrRecoveryMs = 3_500L
     private var selectedKey = "builtin:legacy-default"
     private var selectedTitle = "سبوح قدوس رب الملائكة والروح"
     private var selectedText = "سبوح قدوس رب الملائكة والروح."
@@ -201,11 +210,13 @@ class NativeTasbihActivity : Activity() {
     }
 
     override fun onPause() {
+        clearManualDhikrPause()
         stopAutoCount("توقف العد التلقائي عند مغادرة شاشة السبحة.")
         super.onPause()
     }
 
     override fun onDestroy() {
+        clearManualDhikrPause()
         stopAutoCount(null)
         autoCountRunnable?.let(mainHandler::removeCallbacks)
         autoCountRunnable = null
@@ -578,6 +589,7 @@ class NativeTasbihActivity : Activity() {
             isFocusable = true
             contentDescription = "عداد السبحة: اضغط للزيادة"
             setOnClickListener {
+                if (!acceptManualDhikrTap()) return@setOnClickListener
                 animate().cancel()
                 scaleX = 0.97f
                 scaleY = 0.97f
@@ -589,7 +601,7 @@ class NativeTasbihActivity : Activity() {
                     (keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
                         keyCode == android.view.KeyEvent.KEYCODE_SPACE)
                 ) {
-                    addCount(1)
+                    if (acceptManualDhikrTap()) addCount(1)
                     true
                 } else false
             }
@@ -901,6 +913,73 @@ class NativeTasbihActivity : Activity() {
         if (::counterCenter.isInitialized) {
             counterCenter.contentDescription = "عداد السبحة: " + arabicNumber(count) +
                 ". الذكر المحدد: " + selectedTitle + ". اضغط للزيادة."
+        }
+    }
+
+    /**
+     * Manual counter taps should follow a readable dhikr rhythm. Four
+     * consecutive intervals shorter than 300 ms are treated as an abnormal
+     * burst; the triggering tap is not counted and the counter pauses while
+     * the respectful reminder remains visible. Auto and voice counting call
+     * addCount directly and are intentionally not affected.
+     */
+    private fun acceptManualDhikrTap(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now < manualDhikrPauseUntil) return false
+
+        val previous = previousManualDhikrTapAt
+        if (previous > 0L && now - previous in 0L until manualDhikrFastIntervalMs) {
+            manualDhikrFastStreak += 1
+        } else {
+            manualDhikrFastStreak = 0
+        }
+        previousManualDhikrTapAt = now
+
+        if (manualDhikrFastStreak >= manualDhikrFastIntervalsRequired) {
+            pauseManualDhikrCounter()
+            return false
+        }
+        return true
+    }
+
+    private fun pauseManualDhikrCounter() {
+        manualDhikrPauseUntil = SystemClock.elapsedRealtime() + manualDhikrRecoveryMs
+        previousManualDhikrTapAt = 0L
+        manualDhikrFastStreak = 0
+
+        val reminder = "توقف قليلاً، واقرأ بخشوع."
+        if (::counterCenter.isInitialized) {
+            counterCenter.isEnabled = false
+            counterCenter.alpha = 0.62f
+        }
+        if (::customStatus.isInitialized) customStatus.text = reminder
+        Toast.makeText(this, reminder, Toast.LENGTH_LONG).show()
+
+        manualDhikrResumeRunnable?.let(mainHandler::removeCallbacks)
+        val resume = Runnable {
+            manualDhikrPauseUntil = 0L
+            if (!isFinishing && !isDestroyed && ::counterCenter.isInitialized) {
+                counterCenter.isEnabled = true
+                counterCenter.alpha = 1f
+                if (::customStatus.isInitialized) {
+                    customStatus.text = if (storageAvailable) "يمكنك متابعة الذكر." else storageFailureMessage
+                }
+            }
+            manualDhikrResumeRunnable = null
+        }
+        manualDhikrResumeRunnable = resume
+        mainHandler.postDelayed(resume, manualDhikrRecoveryMs)
+    }
+
+    private fun clearManualDhikrPause() {
+        manualDhikrResumeRunnable?.let(mainHandler::removeCallbacks)
+        manualDhikrResumeRunnable = null
+        manualDhikrPauseUntil = 0L
+        previousManualDhikrTapAt = 0L
+        manualDhikrFastStreak = 0
+        if (::counterCenter.isInitialized) {
+            counterCenter.isEnabled = true
+            counterCenter.alpha = 1f
         }
     }
 

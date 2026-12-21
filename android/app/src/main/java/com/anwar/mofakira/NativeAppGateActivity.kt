@@ -12,6 +12,7 @@ import android.os.Bundle
 class NativeAppGateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NativeInteractionShield.resetForFreshLaunch()
         if (savedInstanceState == null) {
             startActivity(
                 Intent(this, NativeNotebookActivity::class.java)
