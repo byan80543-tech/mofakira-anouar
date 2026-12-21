@@ -174,8 +174,8 @@ assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,
   'font settings are grouped behind the Aa dock action');
-assert.match(editorScreen, /editorDockGlyphButton\("mic"/,
-  'voice dictation is available through a native vector icon');
+assert.doesNotMatch(editorScreen, /editorDockGlyphButton\("mic"|إلقاء صوتي|startPoetryDictation|RecognizerIntent/,
+  'the writing editor exposes no microphone or speech-recognition action');
 assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
   'secondary options open as focused menus rather than crowded rows');
 assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
