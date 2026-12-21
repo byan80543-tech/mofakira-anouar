@@ -94,6 +94,22 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
+      - name: Validate single Android credential gate and writing-card privacy
+        run: node scripts/test-native-pattern-lock.mjs
+      - name: Validate the Golden single-shield and Keystore-bound writer
+        run: node scripts/test-golden-android-shield.mjs
+      - name: Validate native inner-lock lifecycle parity
+        run: node scripts/test-native-inner-lock-parity.mjs
+      - name: Validate Anouar shadow-ledger event invariants
+        run: node scripts/test-anwar-shadow-ledger.mjs
+      - name: Validate native network egress policy
+        run: node scripts/test-native-network-policy.mjs
+      - name: Validate protected AnouarX recovery integration
+        run: node scripts/test-anouarx-local-recovery.mjs
+      - name: Validate Android component ownership boundaries
+        run: node scripts/test-android-component-boundaries.mjs
+      - name: Validate encrypted Android device-unlock migration
+        run: node scripts/test-android-web-vault-device-unlock.mjs
       - name: Validate native Keystore-backed shadow ledger and privacy boundary
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
