@@ -111,18 +111,15 @@ jobs:
         id: signing
         shell: bash
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANWAR_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_KEY_PASSWORD }}
+          SIGNING_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
         run: |
-          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+          if [[ -z "$SIGNING_PASSWORD" || ${#SIGNING_PASSWORD} -lt 16 ]]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::The signed Android update was not published because one or more ANWAR_RELEASE_* secrets are not configured."
+            echo "::warning::The signed Android update needs ANWAR_RELEASE_PASSWORD (at least 16 characters)."
             {
               echo "### Android update not published"
               echo "The verified source passed the release gate, but the signed APK was not created."
-              echo "Configure the four ANWAR_RELEASE_* Actions secrets described in android/README.md before expecting an installable native Android update."
+              echo "Add the single ANWAR_RELEASE_PASSWORD Actions secret with a strong passphrase of at least 16 characters."
               echo "The web deployment and TWA release are separate deliverables and are not rolled back by this missing signing setup."
             } >> "$GITHUB_STEP_SUMMARY"
           else
@@ -170,22 +167,58 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Decode the private release keystore
+      - name: Restore or create the persistent encrypted release key
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANWAR_RELEASE_KEYSTORE_BASE64 }}
+          ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
-          KEYSTORE_PATH="$RUNNER_TEMP/anwar-release.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          SIGNING_DIR="$RUNNER_TEMP/anwar-signing"
+          KEYSTORE_PATH="$SIGNING_DIR/anwar-release.jks"
+          ENCRYPTED_KEY="$SIGNING_DIR/anwar-release-keystore.jks.gpg"
+          mkdir -p "$SIGNING_DIR"
+          chmod 700 "$SIGNING_DIR"
+
+          LAST_ANDROID_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
+          if [[ -n "$LAST_ANDROID_TAG" ]]; then
+            ASSET_NAMES="$(gh release view "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+            if ! grep -Fxq "anwar-release-keystore.jks.gpg" <<< "$ASSET_NAMES"; then
+              echo "::error::A previous Android release exists but its persistent signing-key backup is missing. Refusing to create a replacement key."
+              exit 1
+            fi
+            gh release download "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "anwar-release-keystore.jks.gpg" --dir "$SIGNING_DIR"
+            printf '%s\n' "$ANWAR_RELEASE_PASSWORD" | gpg --batch --yes --pinentry-mode loopback \
+              --passphrase-fd 0 --decrypt "$ENCRYPTED_KEY" > "$KEYSTORE_PATH"
+            echo "Restored the existing encrypted Android signing key."
+          else
+            keytool -genkeypair -noprompt -v -storetype JKS \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$ANWAR_RELEASE_PASSWORD" \
+              -keypass "$ANWAR_RELEASE_PASSWORD" \
+              -alias anwar-release -keyalg RSA -keysize 4096 -validity 10000 \
+              -dname "CN=Mofakira Anouar, OU=Android Release, O=Anouar, C=MA"
+            printf '%s\n' "$ANWAR_RELEASE_PASSWORD" | gpg --batch --yes --pinentry-mode loopback \
+              --passphrase-fd 0 --s2k-mode 3 --s2k-digest-algo SHA512 \
+              --s2k-count 65011712 --cipher-algo AES256 --symmetric \
+              --output "$ENCRYPTED_KEY" "$KEYSTORE_PATH"
+            printf '%s\n' "$ANWAR_RELEASE_PASSWORD" | gpg --batch --yes --pinentry-mode loopback \
+              --passphrase-fd 0 --decrypt "$ENCRYPTED_KEY" > "$SIGNING_DIR/verify.jks"
+            cmp "$KEYSTORE_PATH" "$SIGNING_DIR/verify.jks"
+            rm "$SIGNING_DIR/verify.jks"
+            echo "Created the first release key and encrypted its persistent backup."
+          fi
+
           test -s "$KEYSTORE_PATH"
-          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANWAR_RELEASE_PASSWORD" \
+            -alias anwar-release >/dev/null
+          chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build the signed production APK
         env:
-          ANWAR_RELEASE_STORE_PASSWORD: ${{ secrets.ANWAR_RELEASE_STORE_PASSWORD }}
-          ANWAR_RELEASE_KEY_ALIAS: ${{ secrets.ANWAR_RELEASE_KEY_ALIAS }}
-          ANWAR_RELEASE_KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_KEY_PASSWORD }}
+          ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
         run: gradle -p android assembleRelease
 
       - name: Prepare APK and verified update metadata
@@ -205,6 +238,7 @@ jobs:
           test -s "$APK"
           mkdir -p "$RUNNER_TEMP/anwar-release"
           cp "$APK" "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk"
+          cp "$RUNNER_TEMP/anwar-signing/anwar-release-keystore.jks.gpg" "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg"
           APK_NAME="mofakira-anwar-release.apk"
           SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$APK_NAME" | awk '{print $1}')"
           TAG="android-v${VERSION_NAME}-b${VERSION_CODE}"
@@ -258,6 +292,7 @@ jobs:
           gh release create "${{ steps.package.outputs.tag }}" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-update.json" \
+            "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg" \
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
             --notes "تحديث رسمي لمفكرة أنوار. رقم البناء ${{ steps.package.outputs.version_code }}." \
