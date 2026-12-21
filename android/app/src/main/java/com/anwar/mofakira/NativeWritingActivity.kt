@@ -345,7 +345,12 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             isFocusable = true
             visibility = View.GONE
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, "shield", AnwarAndroidPalette.Primary),
+                AnwarNativeViewStyle.iconView(
+                    this@NativeWritingActivity,
+                    "shield",
+                    AnwarAndroidPalette.Primary,
+                    "مساحة الكتابة مقفلة"
+                ),
                 LinearLayout.LayoutParams(dp(54), dp(54))
             )
             addView(TextView(this@NativeWritingActivity).apply {
@@ -1941,7 +1946,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             isFocusable = true
             contentDescription = "$title. $description"
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
+                AnwarNativeViewStyle.iconView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
                 LinearLayout.LayoutParams(dp(27), dp(27))
             )
             addView(TextView(this@NativeWritingActivity).apply {
