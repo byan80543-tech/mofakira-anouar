@@ -3,7 +3,6 @@ package com.anwar.mofakira
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -762,6 +761,8 @@ class NativeAudioActivity : Activity() {
             )
             contentArea.addView(card, marginTop(dp(7)))
         }
+    }
+
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
             MODE_QURAN -> if (reciters.isEmpty()) {
