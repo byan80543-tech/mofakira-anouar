@@ -399,12 +399,12 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setBackgroundColor(Color.WHITE)
         }
-        toolbar.addView(iconButton("back", "العودة", 42) {
+        toolbar.addView(iconButton("back", "العودة", 48) {
             requestExit()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 42) {
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 48) {
             lockWritingNow()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             leftMargin = dp(6)
         })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -436,7 +436,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
         ))
-        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 38) {
+        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 48) {
             startActivity(Intent(this, NativeProsodyClockActivity::class.java))
         }, LinearLayout.LayoutParams(dp(38), dp(40)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
