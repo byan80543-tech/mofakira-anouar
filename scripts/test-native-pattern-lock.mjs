@@ -55,7 +55,8 @@ assert.match(ledger, /verification\.isHealthy\(\)/);
 assert.match(notebook, /NativeSecurityLedger\.assertHealthy\(this\)/);
 assert.match(outerGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 
-// One shield saves, masks and locks; home locking continues to blank the cards.
+// One editor shield saves, masks and locks the writing session. The Golden
+// home retains its separate app-wide lock while protected cards stay blank.
 assert.match(writer, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"/);
 assert.match(writer, /fun lockWritingNow\(\)/);
 assert.match(writer, /scrubEditorForInnerLock\(\)/);
@@ -63,6 +64,9 @@ assert.match(writer, /FLAG_SECURE/);
 assert.match(session, /fun lockWritingSpace\(\)/);
 assert.match(session, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(main, /card\.copy\(title = "", preview = "", updatedAt = 0L\)/);
-assert.match(home, /label = "قفل الكتابة"/);
+assert.match(main, /private fun lockApp\(\)[\s\S]*?NativeNotebookActivity::class\.java/);
+assert.match(home, /label = "قفل المفكرة"/);
+assert.match(home, /writingSpaceLocked/);
+assert.match(home, /visibleWritingCards/);
 
 console.log("PASS: single Android device-credential gate, Keystore-bound encrypted writing, fail-closed ledger and one save-and-scrub shield.");
