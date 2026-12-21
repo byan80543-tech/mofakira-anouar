@@ -13,7 +13,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,9 +22,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,47 +112,43 @@ internal fun NativeProjectInfoScreen(
     onOpenLink: (String) -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AnwarPalette.Background)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(AnwarPalette.PrimaryDark)
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "رجوع",
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .clickable(onClick = onBack)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "رسالة المشروع والدعم",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+        Scaffold(
+            containerColor = AnwarPalette.Background,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = "رسالة المشروع والدعم",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "رجوع"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = AnwarPalette.PrimaryDark,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White
+                    )
                 )
             }
-
+        ) { innerPadding ->
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .background(AnwarPalette.Background)
+                    .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(14.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ProjectInfoIdentityCard()
-
                 ProjectInfoMessageCard(
                     title = "النص العربي",
                     message = NativeProjectInfoContent.arabicMessage,
@@ -152,7 +156,6 @@ internal fun NativeProjectInfoScreen(
                     copyLabel = "نسخ النص العربي",
                     onCopy = { onCopy("رسالة مفكرة أنوار - العربية", NativeProjectInfoContent.arabicMessage) }
                 )
-
                 ProjectInfoMessageCard(
                     title = "English version",
                     message = NativeProjectInfoContent.englishMessage,
@@ -160,16 +163,8 @@ internal fun NativeProjectInfoScreen(
                     copyLabel = "Copy English text",
                     onCopy = { onCopy("Mofakira Anouar support message - English", NativeProjectInfoContent.englishMessage) }
                 )
-
-                ProjectInfoContactCard(
-                    onWhatsApp = onWhatsApp,
-                    onDial = onDial
-                )
-
-                ProjectInfoEvidenceCard(
-                    onOpenLink = onOpenLink
-                )
-
+                ProjectInfoContactCard(onWhatsApp = onWhatsApp, onDial = onDial)
+                ProjectInfoEvidenceCard(onOpenLink = onOpenLink)
                 NativeBuildFingerprintCard(
                     fingerprint = fingerprint,
                     onCopy = onCopy,
@@ -374,20 +369,33 @@ internal fun ProjectInfoAction(
     onClick: () -> Unit,
     emphasized: Boolean = false
 ) {
-    Surface(
-        modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = label },
-        shape = RoundedCornerShape(9.dp),
-        color = if (emphasized) AnwarPalette.PrimaryContainer else AnwarPalette.SurfaceVariant
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            color = AnwarPalette.PrimaryDark,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+    if (emphasized) {
+        Button(
+            onClick = onClick,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AnwarPalette.Primary,
+                contentColor = Color.White
+            ),
+            modifier = Modifier.semantics { contentDescription = label }
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.semantics { contentDescription = label }
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
