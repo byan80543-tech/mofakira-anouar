@@ -38,6 +38,18 @@ assert.match(encrypted, /AES\/GCM\/NoPadding/);
 assert.match(encrypted, /updateAAD\(namespace/);
 assert.match(writer, /lockWritingNow\(\)/);
 assert.match(writer, /requestStorageKeyAuthentication\(\)/);
+const topToolbar = writer.slice(
+  writer.indexOf("private fun buildTopToolbar()"),
+  writer.indexOf("private fun buildBottomDock()")
+);
+assert.match(topToolbar, /iconButton\("back", "العودة"/,
+  "The editor must retain a distinct navigation control."
+);
+assert.equal(
+  [...topToolbar.matchAll(/iconButton\("shield"/g)].length,
+  1,
+  "The writing toolbar must expose exactly one shield; a duplicate exit shield is redundant."
+);
 assert.match(writer, /scrubEditorForInnerLock\(\)/);
 const saveDraftBody = writer.slice(
   writer.indexOf("private fun saveDraft("),
