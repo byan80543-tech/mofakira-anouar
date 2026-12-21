@@ -37,7 +37,7 @@ has(appGradle, "compose-bom:2026.06.01");
 has(appGradle, "activity-compose:1.13.0");
 has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v3"');
 
-has(main, "class MainActivity : ComponentActivity()");
+assert.match(main, /class MainActivity : ComponentActivity\(\), NativeInnerLockHost/);
 has(main, "AnwarNativeTheme");
 has(main, "NativeHomeScreen");
 lacks(main, /LegacyWebActivity|onOpenFullExperience/);
@@ -47,16 +47,33 @@ has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
 has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
 has(main, "finish()");
-has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
+has(main, "onOpenAnouarX = { openAnouarX() }");
+has(main, "NativeWritingLibraryStore.listWorks(applicationContext)");
+has(main, "NativeInnerLockSession.attachHost(this)");
+has(main, "NativeInnerLockSession.recordUserActivity(this)");
+has(main, "NativeInnerLockSession.lockWritingSpace()");
+has(main, "AnouarXRecoveryClient.scheduleBackup(applicationContext)");
+has(main, "nextWorkId = id");
+has(main, "writingCards = it");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeWritingActivity::class.java)");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
+has(main, "onOpenWritingWork = { openWritingWork(it) }");
+has(main, "onUnlockWritingSpace = { unlockWritingSpace() }");
+has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "setContent {");
 
 has(theme, "lightColorScheme");
 has(home, "LocalLayoutDirection provides LayoutDirection.Rtl");
 has(home, "onOpenNativeWriting");
+has(home, "writingCards");
+has(home, "writingStorageError");
+has(home, "writingCardsLoading");
+has(home, "writingSpaceLocked");
+has(home, "visibleWritingCards");
+has(home, "onOpenWritingWork(card.id)");
+has(home, "clickable(onClick = onUnlockWritingSpace)");
 has(home, "+ عمل جديد");
 has(home, "NativeMemoTopBar");
 has(home, "HomeSearchField");
@@ -95,6 +112,9 @@ has(notebook, "setAllowedAuthenticators(authenticators)");
 has(notebook, "unlockToHome");
 has(notebook, "Intent(this, MainActivity::class.java)");
 has(notebook, "if (unlockToHome) {");
+has(notebook, "NativeInnerLockSession.completeAuthentication()");
+lacks(notebook, /Authenticators\.BIOMETRIC_STRONG/,
+  "the global device gate and writing key share the same Android device credential");
 lacks(notebook.slice(notebook.indexOf("if (unlockToHome) {"), notebook.indexOf("if (openWritingAfterAuth) {")),
   /buildScreen\(|loadNotes\(/,
   "the successful app-gate branch must navigate straight to MainActivity without loading the old notebook");
