@@ -81,6 +81,8 @@ assert.match(releaseWorkflow, /keytool -genkeypair/);
 assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
 assert.match(releaseWorkflow, /source_commit=\$SOURCE_COMMIT/);
+assert.match(releaseWorkflow, /ANWAR_SOURCE_REVISION:/);
+assert.match(releaseWorkflow, /ANWAR_BUILD_RUN_ID:/);
 assert.match(releaseWorkflow, /--target "\$TARGET_COMMIT"/,
   'the Android release tag must point to the exact commit whose native validation passed');
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);
