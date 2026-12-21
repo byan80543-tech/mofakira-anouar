@@ -58,8 +58,8 @@ assert.match(nativeArtwork, /TULIP_ASSET = "audio\/tulip-cutout\.svg"/,
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'));
 assert.match(nativeRose, /R\.drawable\.anwar_rose_closed/);
 assert.match(nativeRose, /R\.drawable\.anwar_rose_open/);
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'));
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'));
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'));
 
 assert.match(mediaService, /class NativeMediaService : MediaSessionService/);
 assert.match(mediaService, /persistPlaybackState\(\)/);
