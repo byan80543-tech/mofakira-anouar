@@ -111,6 +111,8 @@ assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose native CI succeeded');
+assert.match(androidRelease, /--target "\$TARGET_COMMIT"/,
+  'the published release tag must be attached to the exact verified source commit');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no Android inputs changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
