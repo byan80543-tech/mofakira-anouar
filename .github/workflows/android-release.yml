@@ -92,9 +92,7 @@ jobs:
             'scripts/build-native-prosody-bundle.mjs' \
             'scripts/export-native-prosody-clock-catalog.mjs' \
             'scripts/generate-native-adhkar-catalog.mjs' \
-            'scripts/test-*.mjs' \
-            '.github/workflows/build-anwar-android.yml' \
-            '.github/workflows/android-validation.yml'; then
+            ':(exclude)android/README.md'; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           else
