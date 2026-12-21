@@ -214,7 +214,7 @@ object NativeMediaCatalog {
             if (connection.responseCode !in 200..299) {
                 throw IllegalStateException("Catalog HTTP response rejected")
             }
-            val declaredLength = connection.contentLengthLong
+            val declaredLength = connection.contentLength.toLong()
             require(declaredLength < 0L || declaredLength <= MAX_CATALOG_BYTES) {
                 "Audio catalog response is too large"
             }
