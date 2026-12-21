@@ -67,17 +67,12 @@ class ReligiousGateActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(text("جدار السبحة", 20f, navy, true), LinearLayout.LayoutParams(0, dp(48), 1f))
-        val home = TextView(this).apply {
-            text = "×"
-            textSize = 26f
-            setTextColor(navy)
-            gravity = Gravity.CENTER
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 14, gold)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "إغلاق الخدمات والعودة إلى المفكرة"
-            setOnClickListener { finish() }
-        }
+        val home = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_close,
+            "إغلاق الخدمات والعودة إلى المفكرة",
+            navy
+        ) { finish() }
         header.addView(home, LinearLayout.LayoutParams(dp(46), dp(46)))
         content.addView(header)
 
@@ -190,23 +185,14 @@ class ReligiousGateActivity : Activity() {
     private fun lessonMenuButton(
         title: String,
         onOpenMenu: (View) -> Unit
-    ): View = ImageView(this).apply {
-        setImageResource(android.R.drawable.arrow_down_float)
-        setColorFilter(navy)
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(7), dp(7), dp(7), dp(7))
-        contentDescription = "فتح قوائم $title"
-        background = ripple(
-            intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.Surface),
-            12,
-            AnwarAndroidPalette.Outline
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener {
-            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-            onOpenMenu(this)
-        }
+    ): View = AnwarNativeViewStyle.iconButton(
+        this,
+        R.drawable.ic_more_vert,
+        "فتح قوائم $title",
+        navy
+    ) {
+        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        onOpenMenu(this)
     }
 
     private fun showLessonSeriesMenu(anchor: View) {
