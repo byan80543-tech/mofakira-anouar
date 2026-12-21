@@ -1370,18 +1370,13 @@ class NativeAudioActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = 12f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = rounded(backgroundColor, 11, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { action() }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
