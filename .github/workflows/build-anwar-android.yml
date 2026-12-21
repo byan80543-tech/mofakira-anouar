@@ -70,7 +70,7 @@ jobs:
         run: node scripts/test-android-full-surface-security.mjs
       - name: Validate fully local Android adhan calendar, audio and offline boundaries
         run: node scripts/test-native-adhan.mjs
-      - name: Validate Android launcher icon and on-demand microphone permissions
+      - name: Validate Android launcher icon and Tasbih-only microphone permission
         run: node scripts/test-android-permissions-and-icon.mjs
       - name: Validate in-app Android update and signed release flow
         run: node scripts/test-android-updater.mjs
