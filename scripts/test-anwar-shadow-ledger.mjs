@@ -11,6 +11,9 @@ const instrumentation = read('android/app/src/androidTest/java/com/anwar/mofakir
 const shieldDoc = read('ANWAR-SOVEREIGN-SHIELD.md');
 const ledgerDoc = read('ANWAR-SHADOW-LEDGER.md');
 const storageModule = read('android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java');
+const nativeLedgerBridge = read('android/app/src/main/java/com/anwar/mofakira/NativeSecurityLedger.kt');
+const nativeAnouarX = read('android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt');
+const nativeWritingLibrary = read('android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt');
 
 function requireText(source, value, reason) {
   assert.ok(source.includes(value), reason || ('Missing shadow-ledger contract: ' + value));
@@ -50,13 +53,28 @@ assert.doesNotMatch(ledger, /android\.util\.Log|System\.out|System\.err/,
   'The ledger must not emit event metadata into application logs.');
 assert.doesNotMatch(ledger, /String\s+(?:note|title|fileName|password|ipAddress|rawText)\b/i,
   'The event model must not add note text or identifying fields.');
-for (const source of [
-  'android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt',
-  'android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java'
-]) {
-  assert.doesNotMatch(read(source), /AnwarShadowLedger/,
-    'The first ledger prototype must remain isolated until separately reviewed and approved: ' + source);
-}
+// The ledger implementation remains isolated behind a narrow app-side bridge.
+// Product flows may record only enumerated outcomes; they must never handle raw
+// journal records or pass user text, paths, filenames, or identifiers into it.
+requireText(nativeLedgerBridge, 'AnwarShadowLedger(context.applicationContext, NAMESPACE)');
+requireText(nativeLedgerBridge, 'verification.isHealthy()');
+requireText(nativeLedgerBridge, 'fun recordIncident(');
+requireText(nativeLedgerBridge, 'fun recordCoalesced(');
+requireText(nativeLedgerBridge, 'SAVE_COALESCE_MS');
+requireText(nativeLedgerBridge, 'INCIDENT_COALESCE_MS');
+requireText(nativeAnouarX, 'NativeSecurityLedger.assertHealthy(this)');
+requireText(nativeAnouarX, 'NativeSecurityLedger.recordIncident(');
+requireText(nativeAnouarX, 'Event.ANOUARX_IMPORT_VERIFIED');
+requireText(nativeWritingLibrary, 'NativeSecurityLedger.assertHealthy(context)');
+requireText(nativeWritingLibrary, 'NativeSecurityLedger.recordVerifiedSave(');
+requireText(ledger, 'WRITING_SAVE_VERIFIED(7)');
+requireText(ledger, 'RECOVERY_EXPORT_VERIFIED(8)');
+requireText(ledger, 'RECOVERY_RESTORE_VERIFIED(9)');
+requireText(ledger, 'ANOUARX_IMPORT_VERIFIED(11)');
+requireText(ledger, 'NETWORK_EGRESS_REJECTED(13)');
+requireText(ledger, 'NATIVE_NETWORK_EGRESS(9)');
+assert.doesNotMatch(nativeLedgerBridge, /String\s+(?:note|title|fileName|password|uri|path|rawText)\b/i,
+  'The app-side bridge must never accept user content or paths.');
 
 // Runtime tests prove integrity failure never resets the original evidence.
 for (const token of [
@@ -97,7 +115,7 @@ console.log(JSON.stringify({
   keyStore: 'AndroidKeyStore HMAC-SHA-256',
   privacy: 'enum-only metadata; no note text, title, filename, password or IP',
   network: false,
-  wiredIntoUserFlows: false,
+  wiredIntoUserFlows: true,
   maximumEntries: 4096,
   rollbackDetection: false,
   limitation: 'The local MAC chain detects changed/reordered/truncated records, but does not detect replay of a complete older valid journal without an independent trusted monotonic anchor.'

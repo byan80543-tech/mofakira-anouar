@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// GitHub Actions supplies these automatically; local builds remain clearly labelled.
+val anwarSourceRevision = providers.environmentVariable("ANWAR_SOURCE_REVISION").orElse("local-build").get()
+val anwarBuildRunId = providers.environmentVariable("ANWAR_BUILD_RUN_ID").orElse("local-build").get()
+
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -11,6 +15,8 @@ android {
     }
     compileSdk = 36
     defaultConfig {
+        buildConfigField("String", "ANWAR_SOURCE_REVISION", "\"$anwarSourceRevision\"")
+        buildConfigField("String", "ANWAR_BUILD_RUN_ID", "\"$anwarBuildRunId\"")
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
@@ -65,11 +71,13 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
     implementation(project(":anwarx"))
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
 
 

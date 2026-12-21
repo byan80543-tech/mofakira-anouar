@@ -135,6 +135,11 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private var innerLockAfterSave = false
     private var innerLockBackgroundPending = false
     private var reloadAfterInnerUnlock = false
+    private var activityResumed = false
+    private var reauthenticationRequiredForStorage = false
+    private var retrySaveAfterStorageAuthentication = false
+    private var pendingExitAfterStorageAuthentication = false
+    private var storageReauthSaveInProgress = false
     private var revision = 0
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
@@ -392,6 +397,11 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 42) {
+            lockWritingNow()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            leftMargin = dp(6)
+        })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
@@ -806,6 +816,10 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
+                        hidePrivacyCurtain()
+                    }
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
@@ -832,6 +846,19 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                         scheduleAutoSave()
                     }
                 }.onFailure { error ->
+                    if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                        innerLockAfterSave = false
+                        innerLockBackgroundPending = false
+                        retrySaveAfterStorageAuthentication = true
+                        pendingExitAfterStorageAuthentication =
+                            exitAfterSave || saveAfterCurrent || lockOnExit
+                        if (pendingExitAfterStorageAuthentication) saveAfterCurrent = true
+                        storageReauthSaveInProgress = true
+                        lastSaveError = "انتهت مهلة مفتاح الكتابة. بقيت المسودة الحالية في الذاكرة المحمية حتى إعادة التحقق."
+                        setStatus("يلزم التحقق بقفل الهاتف لإكمال الحفظ.")
+                        requestStorageKeyAuthentication()
+                        return@onFailure
+                    }
                     if (innerLockAfterSave) {
                         innerLockAfterSave = false
                         NativeInnerLockSession.cancelIdleLockRequest(this)
@@ -839,6 +866,10 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
                     }
                     if (lockOnExit) {
                         lockOnExit = false
+                        hidePrivacyCurtain()
+                    }
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
                         hidePrivacyCurtain()
                     }
                     // On an I/O failure retain the in-memory draft; never clear
@@ -880,9 +911,39 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         saveDraft(exitAfterSave = true)
     }
 
+    /** One-tap shield: persist first, then clear decrypted controls and lock the space. */
+    private fun lockWritingNow() {
+        if (loading || isFinishing || isDestroyed) return
+        if (!storageAvailable) {
+            Toast.makeText(this, "تعذّر التحقق من الحفظ؛ أبقينا النص الحالي دون حذفه.", Toast.LENGTH_LONG).show()
+            return
+        }
+        lockOnExit = true
+        showPrivacyCurtain()
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        sensitiveLock?.stop()
+        if (saving) {
+            saveAfterCurrent = true
+            return
+        }
+        if (!hasPersistableContent()) {
+            dirty = false
+            finishWritingSpace()
+            return
+        }
+        if (!dirty) {
+            finishWritingSpace()
+            return
+        }
+        saveDraft(exitAfterSave = true)
+    }
+
     private fun finishWritingSpace() {
         if (isFinishing || isDestroyed) return
         lockOnExit = false
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        scrubEditorForInnerLock()
+        sensitiveLock?.stop()
         NativeInnerLockSession.lockWritingSpace()
         finish()
     }
@@ -2834,14 +2895,59 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         // behind FLAG_SECURE rather than discard the only unsaved copy.
     }
 
-    override fun onInnerLockAuthenticated() {
-        if (reloadAfterInnerUnlock && !isFinishing && !isDestroyed) {
-            loadDraft()
+    private fun requestStorageKeyAuthentication() {
+        reauthenticationRequiredForStorage = true
+        showPrivacyCurtain()
+        if (activityResumed && !NativeInnerLockSession.isGateInProgress()) {
+            NativeInnerLockSession.openGate(
+                this,
+                returnToExisting = true,
+                finishHost = false
+            )
         }
+    }
+
+    override fun onInnerLockAuthenticated() {
+        if (reauthenticationRequiredForStorage && !isFinishing && !isDestroyed) {
+            reauthenticationRequiredForStorage = false
+            if (retrySaveAfterStorageAuthentication) {
+                retrySaveAfterStorageAuthentication = false
+                val shouldExitAfterSave = pendingExitAfterStorageAuthentication
+                pendingExitAfterStorageAuthentication = false
+                innerLockAfterSave = false
+                innerLockBackgroundPending = false
+                if (shouldExitAfterSave) saveAfterCurrent = true
+                if (dirty && storageAvailable) {
+                    saveDraft(exitAfterSave = shouldExitAfterSave)
+                } else if (reloadAfterInnerUnlock) {
+                    loadDraft()
+                } else {
+                    storageReauthSaveInProgress = false
+                    hidePrivacyCurtain()
+                }
+                return
+            }
+            if (reloadAfterInnerUnlock) {
+                loadDraft()
+                return
+            }
+        }
+        if (reloadAfterInnerUnlock && !isFinishing && !isDestroyed) loadDraft()
     }
 
     override fun onResume() {
         super.onResume()
+        activityResumed = true
+        if (reauthenticationRequiredForStorage) {
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+            return
+        }
         if (!NativeInnerLockSession.isUnlocked()) {
             if (!NativeInnerLockSession.isGateInProgress()) {
                 NativeInnerLockSession.openGate(
@@ -2865,6 +2971,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     override fun onPause() {
+        activityResumed = false
         sensitiveLock?.stop()
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {

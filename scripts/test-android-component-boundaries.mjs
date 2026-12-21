@@ -167,7 +167,8 @@ const fileProvider = appComponents.find(item => item.key === 'provider:androidx.
 assert.equal(fileProvider.authority, '${applicationId}.updates');
 assert.match(appManifest, /android:grantUriPermissions="true"/);
 
-const uriReader = nativeAnouarX.slice(nativeAnouarX.indexOf('private fun readBounded(uri: Uri)'), nativeAnouarX.indexOf('private fun readBounded(uri: Uri)') + 650);
+const uriReaderStart = nativeAnouarX.indexOf('private fun readBounded(uri: Uri)');
+const uriReader = nativeAnouarX.slice(uriReaderStart, nativeAnouarX.indexOf('\n    private fun ', uriReaderStart + 1));
 assert.match(uriReader, /NativeAnouarXIntentPolicy\.isSupportedDocumentUri\(uri\)/,
   'The exported document receiver must validate a URI before ContentResolver access.');
 assert.match(uriPolicy, /uri\.scheme\.equals\("content", ignoreCase = true\)/);

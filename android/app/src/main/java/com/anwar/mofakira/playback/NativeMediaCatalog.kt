@@ -1,6 +1,7 @@
 package com.anwar.mofakira.playback
 
 import android.net.Uri
+import com.anwar.mofakira.NativeNetworkPolicy
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -207,20 +208,24 @@ object NativeMediaCatalog {
     }
 
     private fun getJson(rawUrl: String): JSONObject {
+        require(NativeNetworkPolicy.isAllowedAudioCatalog(rawUrl)) {
+            "حُجب طلب كتالوج صوتي خارج مصدر القرآن المعتمد."
+        }
         val connection = (URL(rawUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
             readTimeout = 10_000
             requestMethod = "GET"
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "MofakiraAnwarAndroid/0.2")
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
         }
         try {
             if (connection.responseCode !in 200..299) {
                 throw IllegalStateException("Catalog HTTP ${connection.responseCode}")
             }
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            require(body.length <= 5_000_000) { "Audio catalog response is too large" }
+            val body = connection.inputStream.use {
+                NativeNetworkPolicy.readUtf8Bounded(it, 5_000_000)
+            }
             return JSONObject(body)
         } finally {
             connection.disconnect()
@@ -231,9 +236,7 @@ object NativeMediaCatalog {
         val candidate = raw.trim()
         if (candidate.length !in 9..2_000) return null
         return runCatching {
-            val uri = Uri.parse(candidate)
-            if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null) null
-            else uri.toString()
+            if (NativeNetworkPolicy.isAllowedAudioMedia(candidate)) candidate else null
         }.getOrNull()
     }
 

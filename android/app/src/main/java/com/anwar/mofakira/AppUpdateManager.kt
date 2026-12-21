@@ -249,32 +249,31 @@ internal class AppUpdateManager(
     }
 
     private fun getJson(address: String): JSONObject {
+        require(NativeNetworkPolicy.isAllowedUpdateMetadata(address)) {
+            "حُجب اتصال تحديث خارج وجهة GitHub المعتمدة."
+        }
         val connection = URL(address).openConnection() as HttpURLConnection
         connection.connectTimeout = NETWORK_TIMEOUT_MS
         connection.readTimeout = NETWORK_TIMEOUT_MS
         connection.requestMethod = "GET"
         connection.setRequestProperty("Accept", "application/vnd.github+json")
         connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
-        connection.instanceFollowRedirects = true
+        // Do not silently follow a redirect to an unreviewed host.
+        connection.instanceFollowRedirects = false
         try {
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Update server returned HTTP $status")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (body.length > MAX_JSON_LENGTH) throw IllegalStateException("Update metadata is too large")
+            val body = connection.inputStream.use {
+                NativeNetworkPolicy.readUtf8Bounded(it, MAX_JSON_LENGTH)
+            }
             return JSONObject(body)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun isTrustedReleaseUrl(value: String): Boolean {
-        return runCatching {
-            val uri = Uri.parse(value)
-            uri.scheme == "https" &&
-                uri.host == "github.com" &&
-                uri.path.orEmpty().startsWith(RELEASE_DOWNLOAD_PATH)
-        }.getOrDefault(false)
-    }
+    private fun isTrustedReleaseUrl(value: String): Boolean =
+        NativeNetworkPolicy.isAllowedReleaseAsset(value)
 
     private fun downloadUpdate(update: UpdateInfo) {
         if (preparedApkFile() != null) {
@@ -282,6 +281,9 @@ internal class AppUpdateManager(
             return
         }
 
+        require(NativeNetworkPolicy.isAllowedReleaseAsset(update.apkUrl)) {
+            "حُجبت وجهة تنزيل تحديث غير معتمدة."
+        }
         val manager = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(update.apkUrl))
             .setTitle("تحديث مفكرة أنوار " + update.versionName)

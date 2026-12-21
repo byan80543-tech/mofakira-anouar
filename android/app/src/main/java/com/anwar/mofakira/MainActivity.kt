@@ -28,9 +28,6 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Backfill the latest saved writing cards whenever Memo starts, so
-        // installing AnouarX later does not require re-editing every work.
-        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         updateManager = AppUpdateManager(this).also { it.start() }
 
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -67,8 +64,6 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onResume() {
         super.onResume()
-        // Detect a companion installed while Memo remained in the background.
-        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         updateManager?.onResume()
         if (!NativeInnerLockSession.isUnlocked()) {
             maskWritingCards()
@@ -76,6 +71,10 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         }
         writingSpaceLocked = false
         NativeInnerLockSession.attachHost(this)
+        // The encrypted writing key is available only after the user has
+        // completed the native Android credential and the independent pattern.
+        // Queue local AnouarX backup only from this authenticated foreground path.
+        runCatching { AnouarXRecoveryClient.scheduleBackup(applicationContext) }
         refreshWritingCards()
     }
 

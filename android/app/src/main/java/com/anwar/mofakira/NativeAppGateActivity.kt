@@ -13,8 +13,8 @@ class NativeAppGateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            // The Android device credential remains the outer gate. Once it
-            // succeeds, MainActivity will separately require the app passphrase.
+            // The Android device credential is the outer app gate.
+            // Protected writing and document screens use the separate inner pattern.
             NativeInnerLockSession.lockForAppBackground()
             startActivity(
                 Intent(this, NativeNotebookActivity::class.java)

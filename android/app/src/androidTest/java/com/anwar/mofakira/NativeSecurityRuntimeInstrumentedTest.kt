@@ -5,7 +5,10 @@ import android.content.Context
 import android.net.Uri
 import android.content.ClipDescription
 import android.os.Build
+import android.os.SystemClock
+import android.security.keystore.KeyInfo
 import android.content.Intent
+import android.graphics.Point
 import android.util.Base64
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
@@ -18,6 +21,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -26,10 +30,15 @@ import java.security.SecureRandom
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import java.io.ByteArrayInputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import javax.crypto.SecretKey
 import javax.crypto.Cipher
 import javax.crypto.Mac
@@ -40,6 +49,304 @@ import javax.crypto.spec.SecretKeySpec
 class NativeSecurityRuntimeInstrumentedTest {
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun authenticateWithDeviceCredentialAndInnerPattern() {
+        val newPreferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        newPreferences.edit().remove(WRITING_NAMESPACE).commit()
+        context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+            .edit().remove(WRITING_NAMESPACE).commit()
+        AnwarEncryptedStore.remove(context, NativeInnerPatternStore.ATTEMPTS_NAMESPACE)
+        synchronized(PATTERN_FIXTURE_LOCK) {
+            if (!patternFixtureInitialized) {
+                // Never erase or replace an already-enrolled encrypted pattern.
+                // On a clean, wiped CI emulator create one deterministic fixture;
+                // otherwise verify that the existing pattern is the fixture.
+                if (NativeInnerPatternStore.isConfigured(context)) {
+                    assertTrue(
+                        "An encrypted writing pattern already exists and does not match the isolated test fixture; refusing to replace it.",
+                        NativeInnerPatternStore.verify(context, TEST_PATTERN)
+                    )
+                } else {
+                    NativeInnerPatternStore.create(context, TEST_PATTERN)
+                }
+                patternFixtureInitialized = true
+            }
+        }
+
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        assertTrue("The API 35 emulator must have a real device credential configured.", keyguard.isDeviceSecure)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instrumentation)
+        NativeInnerLockSession.lockWritingSpace()
+
+        var authenticated = false
+        var credentialUiFound = false
+        var systemUiFound = false
+        var pinEntryFound = false
+        var keypadFound = false
+        var pinKeyEventsSent = false
+        var patternGateFound = false
+        var patternViewFound = false
+        var patternSwipeAttempted = false
+        var patternSwipeSucceeded: Boolean? = null
+        var patternViewBounds = "unavailable"
+        repeat(2) {
+            if (NativeInnerLockSession.isUnlocked()) {
+                authenticated = true
+                return@repeat
+            }
+            val scenario = ActivityScenario.launch(NativeInnerLockActivity::class.java)
+            try {
+                device.waitForIdle()
+
+                // Click the credential selector when this Android image exposes it.
+                val systemUi = device.wait(
+                    Until.findObject(By.pkg("com.android.systemui")),
+                    2_000
+                )
+                systemUiFound = systemUiFound || systemUi != null
+
+                // UiAutomator By.res(String) matches one literal resource ID;
+                // it does not interpret regular expressions. Address the
+                // Android 15 Keyguard credential field by its exact package
+                // and resource name so the PIN reaches the system prompt.
+                val useCredential = device.wait(
+                    Until.findObject(By.res("com.android.systemui", "button_use_credential")),
+                    1_000
+                )
+                if (useCredential != null) {
+                    credentialUiFound = true
+                    useCredential.click()
+                    device.waitForIdle()
+                }
+
+                val pinEntry = device.wait(
+                    Until.findObject(By.res("com.android.systemui", "lockPassword")),
+                    5_000
+                )
+                val keypadTwo = device.wait(
+                    Until.findObject(By.res("com.android.systemui", "key2")),
+                    500
+                )
+                pinEntryFound = pinEntryFound || pinEntry != null
+                keypadFound = keypadFound || keypadTwo != null
+                credentialUiFound = credentialUiFound ||
+                    pinEntry != null || keypadTwo != null || systemUi != null
+
+                // Prefer the real Keyguard EditText when the Android image exposes it.
+                // Some Android 15 PIN bouncers expose only clickable numeric keys;
+                // tap those actual SystemUI controls instead of sending hardware
+                // key events that may not be routed to the credential view.
+                if (pinEntry != null) {
+                    pinEntry.click()
+                    pinEntry.setText(TEST_DEVICE_PIN)
+                    pinKeyEventsSent = true
+                } else if (keypadTwo != null) {
+                    TEST_DEVICE_PIN.forEach { digit ->
+                        val key = device.wait(
+                            Until.findObject(By.res("com.android.systemui", "key$digit")),
+                            2_000
+                        )
+                        requireNotNull(key) {
+                            "Android Keyguard did not expose keypad digit $digit."
+                        }.click()
+                        device.waitForIdle()
+                    }
+                    pinKeyEventsSent = true
+                } else {
+                    throw AssertionError(
+                        "Android Keyguard exposed neither an editable PIN field nor its numeric keypad."
+                    )
+                }
+                val enterKey = device.wait(
+                    Until.findObject(By.res("com.android.systemui", "key_enter")),
+                    750
+                )
+                if (enterKey != null) enterKey.click() else device.pressEnter()
+                device.waitForIdle()
+
+                // Keyguard dismissal is not enough: wait for the app's own
+                // native pattern gate before injecting the pattern gesture.
+                patternGateFound = patternGateFound || device.wait(
+                    Until.hasObject(By.text("تحقق نمط مساحة الكتابة")),
+                    10_000
+                )
+
+                val deadline = SystemClock.elapsedRealtime() + 12_000L
+                var submittedPattern = false
+                while (!NativeInnerLockSession.isUnlocked() &&
+                    SystemClock.elapsedRealtime() < deadline
+                ) {
+                    val target = AtomicReference<FloatArray?>()
+                    scenario.onActivity { activity ->
+                        val view = activity.window.decorView.findViewWithTag<NativeInnerPatternView>(
+                            NativeInnerLockActivity.PATTERN_VIEW_TAG
+                        )
+                        if (!submittedPattern && view != null && view.isShown &&
+                            view.isEnabled && view.width > 0 && view.height > 0
+                        ) {
+                            patternViewFound = true
+                            val location = IntArray(2)
+                            view.getLocationOnScreen(location)
+                            target.set(
+                                floatArrayOf(
+                                    location[0].toFloat(),
+                                    location[1].toFloat(),
+                                    view.width.toFloat(),
+                                    view.height.toFloat()
+                                )
+                            )
+                        }
+                    }
+                    var bounds = target.get()
+                    if (bounds == null && !submittedPattern) {
+                        val accessiblePattern = device.wait(
+                            Until.findObject(
+                                By.desc("شبكة نمط داخلية من تسع نقاط؛ اربط ست نقاط مختلفة على الأقل")
+                            ),
+                            500
+                        )
+                        if (accessiblePattern != null) {
+                            val visible = accessiblePattern.visibleBounds
+                            patternViewFound = true
+                            bounds = floatArrayOf(
+                                visible.left.toFloat(),
+                                visible.top.toFloat(),
+                                visible.width().toFloat(),
+                                visible.height().toFloat()
+                            )
+                        }
+                    }
+                    if (!submittedPattern && bounds != null) {
+                        patternViewBounds = bounds.joinToString(",")
+                        patternSwipeAttempted = true
+                        patternSwipeSucceeded = dispatchTestPattern(device, bounds)
+                        device.waitForIdle()
+                        submittedPattern = true
+                    }
+                    SystemClock.sleep(120)
+                }
+                authenticated = NativeInnerLockSession.isUnlocked()
+            } finally {
+                scenario.close()
+            }
+            if (authenticated) return@repeat
+            NativeInnerLockSession.closeGateWithoutAuthentication()
+            device.waitForIdle()
+            SystemClock.sleep(300)
+        }
+        val gateDiagnostics = buildString {
+            append("credentialUiFound=").append(credentialUiFound)
+            append(", systemUiFound=").append(systemUiFound)
+            append(", pinEntryFound=").append(pinEntryFound)
+            append(", keypadFound=").append(keypadFound)
+            append(", pinKeyEventsSent=").append(pinKeyEventsSent)
+            append(", patternGateFound=").append(patternGateFound)
+            append(", patternViewFound=").append(patternViewFound)
+            append(", patternSwipeAttempted=").append(patternSwipeAttempted)
+            append(", patternSwipeSucceeded=").append(patternSwipeSucceeded)
+            append(", patternViewBounds=").append(patternViewBounds)
+            append(", authenticated=").append(authenticated)
+            append(", sessionUnlocked=").append(NativeInnerLockSession.isUnlocked())
+            runCatching {
+                val dump = File(context.cacheDir, "anwar-inner-lock-window.xml")
+                device.dumpWindowHierarchy(dump)
+                append(", window=").append(dump.readText().take(6000))
+            }.onFailure { append(", hierarchyError=").append(it.javaClass.simpleName) }
+        }
+        assertTrue(
+            "Could not complete the native Android credential prompt and inner pattern gate. $gateDiagnostics",
+            authenticated && NativeInnerLockSession.isUnlocked()
+        )
+    }
+
+    /**
+     * Use UiAutomator's multi-segment swipe so the gesture passes through
+     * Android's input dispatcher exactly like a finger tracing the native grid.
+     */
+    private fun dispatchTestPattern(device: UiDevice, bounds: FloatArray): Boolean {
+        val viewLeft = bounds[0]
+        val viewTop = bounds[1]
+        val width = bounds[2]
+        val height = bounds[3]
+        val side = minOf(width, height)
+        val left = (width - side) / 2f
+        val top = (height - side) / 2f
+        val margin = side * 0.19f
+        val step = (side - 2f * margin) / 2f
+        val points = TEST_PATTERN.map { index ->
+            Point(
+                (viewLeft + left + margin + (index % 3) * step).roundToInt(),
+                (viewTop + top + margin + (index / 3) * step).roundToInt()
+            )
+        }.toTypedArray()
+        return device.swipe(points, 18)
+    }
+
+    @Test
+    fun nativeNetworkEgressPolicyAllowsOnlyReviewedHttpsDestinationsAndBoundsBodies() {
+        assertTrue(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                NativeNetworkPolicy.UPDATE_METADATA_URL
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                "https://api.github.com.evil.example/repos/byan80543-tech/mofakira-anouar/releases/latest"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedUpdateMetadata(
+                "http://api.github.com/repos/byan80543-tech/mofakira-anouar/releases/latest"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedReleaseAsset(
+                "https://github.com/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedReleaseAsset(
+                "https://evil.example/byan80543-tech/mofakira-anouar/releases/download/v4/anwar.apk"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioCatalog(
+                "https://www.mp3quran.net/api/v3/reciters?language=ar"
+            )
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioCatalog(
+                "https://evil.example/api/v3/reciters?language=ar"
+            )
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://server9.mp3quran.net/reciter/001.mp3")
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://archive.org/download/series/001.mp3")
+        )
+        assertTrue(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://asmaki.ma:8000/radio.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("http://archive.org/download/series/001.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://archive.org.evil.example/track.mp3")
+        )
+        assertFalse(
+            NativeNetworkPolicy.isAllowedAudioMedia("https://user@archive.org/track.mp3")
+        )
+        assertEquals(
+            "safe",
+            NativeNetworkPolicy.readUtf8Bounded(ByteArrayInputStream("safe".toByteArray()), 4)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeNetworkPolicy.readUtf8Bounded(ByteArrayInputStream("oversized".toByteArray()), 4)
+        }
+    }
 
     @Test
     fun nativePrivateClipboardSuppressesSensitivePreviewsOnAndroid13AndNewer() {
@@ -133,6 +440,23 @@ class NativeSecurityRuntimeInstrumentedTest {
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("file:///sdcard/private.anouarx")))
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("https://example.test/private.anouarx")))
         assertFalse(NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse("content:/missing-authority")))
+    }
+
+    @Test
+    fun anouarxStoreRejectsTraversalIdentifiersAndOversizedDocuments() {
+        val store = com.anwar.anwarx.AnouarXLibraryStore(context)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.readDocument("../outside", false)
+        }
+
+        val oversized = ByteArray(12 * 1024 * 1024 + 1)
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                store.importDocument(oversized, "oversized.anouarx")
+            }
+        } finally {
+            oversized.fill(0)
+        }
     }
 
     @Test
@@ -305,7 +629,19 @@ class NativeSecurityRuntimeInstrumentedTest {
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
-            assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
+            val authenticatedKey = requireNotNull(key)
+            assertNull("The AES key must not be exportable as encoded key bytes.", authenticatedKey.encoded)
+            val keyInfo = javax.crypto.SecretKeyFactory.getInstance("AES", "AndroidKeyStore")
+                .getKeySpec(authenticatedKey, KeyInfo::class.java) as KeyInfo
+            assertTrue("Native writing key must require Android user authentication.", keyInfo.isUserAuthenticationRequired)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                assertTrue(
+                    "The writing key must accept device credential authentication.",
+                    keyInfo.userAuthenticationType and
+                        android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL != 0
+                )
+                assertEquals(300, keyInfo.userAuthenticationValidityDurationSeconds)
+            }
 
             val tamperedEnvelope = JSONObject(envelope)
             val ciphertext = Base64.decode(
@@ -473,8 +809,66 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     @Test
+    fun legacyWritingEnvelopeMigratesToAuthBoundKeyWithoutDeletingOtherNamespaces() {
+        val legacyPreferences = context.getSharedPreferences(LEGACY_STORE_FILE, Context.MODE_PRIVATE)
+        val unrelatedNamespace = "instrumentation-unrelated-" + UUID.randomUUID()
+        val oldDraft = NativeWritingStore.encodeDraftSnapshot(
+            NativeWritingDraft(
+                title = "مسودة قبل مفتاح المصادقة",
+                text = "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                updatedAt = System.currentTimeMillis(),
+                workType = "text"
+            )
+        )
+        try {
+            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, oldDraft)
+            AnwarEncryptedStore.write(context, unrelatedNamespace, "إعداد مستقل خارج مساحة الكتابة")
+
+            val migrated = NativeWritingStore.load(context)
+            assertEquals("مسودة قبل مفتاح المصادقة", migrated.title)
+            assertEquals(
+                "نص الترحيل يجب أن يبقى كما هو بعد ربط المفتاح بقفل الجهاز.",
+                migrated.text
+            )
+            val migratedEnvelope = requireNotNull(
+                context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+                    .getString(WRITING_NAMESPACE, null)
+            )
+            assertFalse(migratedEnvelope.contains(migrated.title))
+            assertFalse(migratedEnvelope.contains(migrated.text))
+            assertNull(
+                "Only the migrated legacy writing namespace is removed after verified replacement.",
+                legacyPreferences.getString(WRITING_NAMESPACE, null)
+            )
+            assertEquals(
+                "Unrelated encrypted namespaces must not be removed during writer migration.",
+                "إعداد مستقل خارج مساحة الكتابة",
+                AnwarEncryptedStore.read(context, unrelatedNamespace)
+            )
+        } finally {
+            legacyPreferences.edit().remove(WRITING_NAMESPACE).remove(unrelatedNamespace).commit()
+        }
+    }
+
+    @Test
+    fun innerPatternRequiresSixDistinctPointsAndThrottlesRepeatedFailures() {
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeInnerPatternStore.verify(context, listOf(0, 1, 2, 3, 4))
+        }
+        val wrongPattern = listOf(0, 1, 2, 3, 4, 5)
+        repeat(5) {
+            assertFalse(NativeInnerPatternStore.verify(context, wrongPattern))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeInnerPatternStore.verify(context, TEST_PATTERN)
+        }
+    }
+
+    @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
-        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        // AnwarEncryptedStore uses its own encrypted-preferences file, not the
+        // separate auth-bound native-writing store.
+        val preferences = context.getSharedPreferences("anwar_encrypted_preferences_v1", Context.MODE_PRIVATE)
         val sourceNamespace = "instrumentation-source-" + UUID.randomUUID()
         val targetNamespace = "instrumentation-target-" + UUID.randomUUID()
 
@@ -605,7 +999,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             )
             createdSession = NativePrivateVaultStore.create(context, password.toCharArray())
             val newlyCreatedVault = JSONObject(
-                requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+                requireNotNull(NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit })
             ).getJSONObject("privateVault")
             assertEquals(600_000, newlyCreatedVault.getInt("iterations"))
             NativePrivateVaultStore.moveWorkToVault(context, workId, createdSession!!)
@@ -630,7 +1024,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals(NativeWritingStore.parseSnapshot(originalSnapshot), restoredDraft)
 
             val outerPlaintext = requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             )
             assertFalse(outerPlaintext.contains(title))
             assertFalse(outerPlaintext.contains(body))
@@ -662,7 +1056,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
             val root = JSONObject(requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             ))
             val currentEnvelope = JSONObject(root.getJSONObject("privateVault").toString())
             assertEquals(600_000, currentEnvelope.getInt("iterations"))
@@ -689,7 +1083,7 @@ class NativeSecurityRuntimeInstrumentedTest {
                 .put("ciphertext", Base64.encodeToString(oldCiphertext, Base64.NO_WRAP))
             val legacyRevision = legacyEnvelope.getLong("revision")
             root.put("privateVault", legacyEnvelope)
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, root.toString())
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, root.toString()) { JSONObject(it); Unit }
 
             session!!.close()
             session = null
@@ -697,7 +1091,7 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = upgraded
 
             val persisted = JSONObject(requireNotNull(
-                AnwarEncryptedStore.read(context, WRITING_NAMESPACE)
+                NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }
             )).getJSONObject("privateVault")
             assertEquals(600_000, persisted.getInt("iterations"))
             assertEquals(legacyRevision + 1L, persisted.getLong("revision"))
@@ -778,18 +1172,18 @@ class NativeSecurityRuntimeInstrumentedTest {
             session = NativePrivateVaultStore.create(context, password.toCharArray())
             NativePrivateVaultStore.moveWorkToVault(context, workId, session!!)
 
-            val stored = JSONObject(requireNotNull(AnwarEncryptedStore.read(context, WRITING_NAMESPACE)))
+            val stored = JSONObject(requireNotNull(NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit }))
             val vault = stored.getJSONObject("privateVault")
             val ciphertext = Base64.decode(vault.getString("ciphertext"), Base64.NO_WRAP)
             ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
             vault.put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
             val tamperedSnapshot = stored.toString()
-            AnwarEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot)
+            NativeWritingEncryptedStore.write(context, WRITING_NAMESPACE, tamperedSnapshot) { JSONObject(it); Unit }
 
             assertThrows(IllegalArgumentException::class.java) {
                 NativePrivateVaultStore.unlock(context, password.toCharArray())
             }
-            assertEquals(tamperedSnapshot, AnwarEncryptedStore.read(context, WRITING_NAMESPACE))
+            assertEquals(tamperedSnapshot, NativeWritingEncryptedStore.read(context, WRITING_NAMESPACE) { JSONObject(it); Unit })
             assertTrue(NativeWritingLibraryStore.listWorks(context).none { it.id == workId })
         } finally {
             session?.close()
@@ -909,8 +1303,13 @@ class NativeSecurityRuntimeInstrumentedTest {
     }
 
     companion object {
-        private const val STORE_FILE = "anwar_encrypted_preferences_v1"
+        private const val STORE_FILE = NativeWritingEncryptedStore.PREFERENCES_FILE
+        private const val LEGACY_STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
-        private const val WRITING_KEY_ALIAS = "anwar_private_preferences_aes_gcm_v1"
+        private const val WRITING_KEY_ALIAS = NativeWritingEncryptedStore.KEY_ALIAS
+        private const val TEST_DEVICE_PIN = "2468"
+        private val PATTERN_FIXTURE_LOCK = Any()
+        @Volatile private var patternFixtureInitialized = false
+        private val TEST_PATTERN = listOf(0, 1, 2, 5, 8, 7)
     }
 }

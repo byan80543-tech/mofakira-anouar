@@ -40,7 +40,7 @@ internal object AnouarXRecoveryClient {
             .build()
         WorkManager.getInstance(appContext).enqueueUniqueWork(
             UNIQUE_WORK,
-            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            ExistingWorkPolicy.KEEP,
             request
         )
     }
@@ -113,6 +113,15 @@ internal class AnouarXRecoveryBackupWorker(
             prefs.edit().putString(AnouarXRecoveryClient.KEY_BACKUP_STATE, "invalid-snapshot").apply()
             Result.failure()
         } catch (error: Exception) {
+            if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                // The writing key requires a recent device credential.
+                // Do not spin background retries; the next authenticated app
+                // foreground will enqueue a fresh, user-authorized backup.
+                prefs.edit()
+                    .putString(AnouarXRecoveryClient.KEY_BACKUP_STATE, "waiting-for-device-auth")
+                    .commit()
+                return Result.failure()
+            }
             prefs.edit().putString(AnouarXRecoveryClient.KEY_BACKUP_STATE, "retry-needed").apply()
             Result.retry()
         }

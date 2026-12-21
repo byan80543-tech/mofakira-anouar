@@ -56,6 +56,7 @@ class NativeProjectInfoActivity : ComponentActivity() {
         setContent {
             AnwarNativeTheme {
                 NativeProjectInfoScreen(
+                    fingerprint = NativeBuildFingerprintReader.read(this),
                     onBack = { finish() },
                     onCopy = { label, text -> copyText(label, text) },
                     onWhatsApp = { openExternal(NativeProjectInfoContent.WHATSAPP_URL) },
@@ -95,6 +96,7 @@ class NativeProjectInfoActivity : ComponentActivity() {
 
 @Composable
 internal fun NativeProjectInfoScreen(
+    fingerprint: NativeBuildFingerprint?,
     onBack: () -> Unit,
     onCopy: (String, String) -> Unit,
     onWhatsApp: () -> Unit,
@@ -165,6 +167,12 @@ internal fun NativeProjectInfoScreen(
                 )
 
                 ProjectInfoEvidenceCard(
+                    onOpenLink = onOpenLink
+                )
+
+                NativeBuildFingerprintCard(
+                    fingerprint = fingerprint,
+                    onCopy = onCopy,
                     onOpenLink = onOpenLink
                 )
             }
@@ -361,7 +369,7 @@ private fun ProjectInfoCard(
 }
 
 @Composable
-private fun ProjectInfoAction(
+internal fun ProjectInfoAction(
     label: String,
     onClick: () -> Unit,
     emphasized: Boolean = false

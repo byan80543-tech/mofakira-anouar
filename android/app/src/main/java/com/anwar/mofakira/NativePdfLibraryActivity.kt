@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * User-selected books are opened from Android document-provider URIs.
  * Bookmarks are stored with the Android Keystore-backed encrypted store.
  */
-class NativePdfLibraryActivity : Activity() {
+class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val green = AnwarAndroidPalette.Secondary
     private val gold = AnwarAndroidPalette.Tertiary
@@ -46,6 +46,12 @@ class NativePdfLibraryActivity : Activity() {
     private var currentPage = 0
     private var zoomFactor = 1f
     private var renderGeneration = 0
+    private var contentRevealed = false
+    private var pendingDocumentUri: Uri? = null
+    private var pendingDocumentName: String? = null
+    private var pendingRestoreLastPage = false
+    private var externalPickerPending = false
+    private var pendingPickerResult: Intent? = null
 
     private lateinit var pageImage: ImageView
     private lateinit var pageLabel: TextView
@@ -67,20 +73,110 @@ class NativePdfLibraryActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         setContentView(buildScreen())
-        updateLastBookAction()
-        val initialUri = runCatching {
+        pendingDocumentUri = runCatching {
             intent.getStringExtra(EXTRA_DOCUMENT_URI)?.let(Uri::parse)
         }.getOrNull()
-        if (initialUri != null) {
-            openPdf(initialUri, restoreLastPage = false, preferredName = intent.getStringExtra(EXTRA_DOCUMENT_NAME))
+        pendingDocumentName = intent.getStringExtra(EXTRA_DOCUMENT_NAME)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (NativeInnerLockSession.isUnlocked()) {
+            NativeInnerLockSession.attachHost(this)
+            revealPdfContent()
+        } else {
+            requireInnerPattern()
         }
     }
 
+    override fun onStop() {
+        concealPdfContent()
+        if (externalPickerPending) NativeInnerLockSession.lockWritingSpace()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
+        pendingPickerResult = null
         renderGeneration += 1
         closeDocument()
         renderExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
+            NativeInnerLockSession.isUnlocked()
+        ) NativeInnerLockSession.recordUserActivity(this)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onInnerLockTimeout() {
+        concealPdfContent()
+        requireInnerPattern()
+    }
+
+    override fun onInnerLockBackground() {
+        concealPdfContent()
+    }
+
+    override fun onInnerLockAuthenticated() {
+        revealPdfContent()
+    }
+
+    override fun onInnerLockGateCancelled() {
+        pendingPickerResult = null
+        concealPdfContent()
+        finish()
+    }
+
+    private fun requireInnerPattern() {
+        if (!isFinishing && !NativeInnerLockSession.isUnlocked() &&
+            !NativeInnerLockSession.isGateInProgress()
+        ) NativeInnerLockSession.openGate(this, returnToExisting = true)
+    }
+
+    private fun revealPdfContent() {
+        if (isFinishing || !NativeInnerLockSession.isUnlocked() || contentRevealed) return
+        contentRevealed = true
+        val pickerResult = pendingPickerResult
+        if (pickerResult != null) {
+            pendingPickerResult = null
+            processPickerResult(pickerResult)
+            return
+        }
+        val uri = pendingDocumentUri
+        if (uri != null) {
+            openPdf(
+                uri,
+                restoreLastPage = pendingRestoreLastPage,
+                preferredName = pendingDocumentName
+            )
+        } else if (pendingRestoreLastPage) {
+            pendingRestoreLastPage = false
+            val bookmark = readBookmark()
+            val savedUri = runCatching { bookmark?.uri?.let(Uri::parse) }.getOrNull()
+            if (savedUri != null) openPdf(savedUri, restoreLastPage = true, preferredName = bookmark?.name)
+            else updateLastBookAction()
+        } else {
+            updateLastBookAction()
+        }
+    }
+
+    private fun concealPdfContent() {
+        if (currentUri != null) {
+            persistCurrentBookmark()
+            pendingDocumentUri = currentUri
+            pendingDocumentName = currentName
+            pendingRestoreLastPage = true
+        }
+        contentRevealed = false
+        renderGeneration += 1
+        closeDocument()
+        if (::statusLabel.isInitialized) statusLabel.text = "قارئ PDF مقفل. تحقق للمتابعة."
+        if (::pageLabel.isInitialized) pageLabel.text = "—"
+        if (::pageImage.isInitialized) pageImage.setImageDrawable(null)
+        if (::previousButton.isInitialized && ::nextButton.isInitialized) updatePageControls(false)
     }
 
     private fun buildScreen(): View {
@@ -211,17 +307,27 @@ class NativePdfLibraryActivity : Activity() {
     }
 
     private fun openDocumentPicker() {
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            requireInnerPattern()
+            return
+        }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = PDF_MIME
         }
+        externalPickerPending = true
         runCatching { startActivityForResult(intent, REQUEST_OPEN_PDF) }
             .onFailure { error ->
+                externalPickerPending = false
                 statusLabel.text = error.message ?: "تعذّر فتح منتقي الملفات."
             }
     }
 
     private fun openLastDocument() {
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            requireInnerPattern()
+            return
+        }
         val bookmark = readBookmark()
         val uri = runCatching { bookmark?.uri?.let(Uri::parse) }.getOrNull()
         if (uri == null) {
@@ -234,19 +340,88 @@ class NativePdfLibraryActivity : Activity() {
     @Deprecated("Uses Android document picker for broad device compatibility.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_OPEN_PDF || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        if (requestCode != REQUEST_OPEN_PDF) return
+        externalPickerPending = false
+        if (resultCode != RESULT_OK) {
+            if (NativeInnerLockSession.isUnlocked()) revealPdfContent()
+            else requireInnerPattern()
+            return
+        }
+        val uri = data?.data
+        if (uri == null) {
+            if (NativeInnerLockSession.isUnlocked()) revealPdfContent()
+            else requireInnerPattern()
+            return
+        }
+        if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) ||
+            uri.toString().length > MAX_BOOKMARK_URI_LENGTH
+        ) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+            statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
+            if (!NativeInnerLockSession.isUnlocked()) requireInnerPattern()
+            return
+        }
+        pendingPickerResult = data
+        if (NativeInnerLockSession.isUnlocked()) {
+            if (!contentRevealed) revealPdfContent()
+            else {
+                pendingPickerResult = null
+                processPickerResult(data)
+            }
+        } else {
+            requireInnerPattern()
+        }
+    }
+
+    private fun processPickerResult(data: Intent) {
+        if (!NativeInnerLockSession.isUnlocked()) {
+            pendingPickerResult = data
+            requireInnerPattern()
+            return
+        }
+        val uri = data.data ?: return
+        if (!NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri) ||
+            uri.toString().length > MAX_BOOKMARK_URI_LENGTH
+        ) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.URI_POLICY_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+            statusLabel.text = "نقبل مراجع PDF من منتقي مستندات Android فقط."
+            return
+        }
         val grantedFlags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         if (grantedFlags != 0) {
             runCatching { contentResolver.takePersistableUriPermission(uri, grantedFlags) }
         }
+        pendingDocumentUri = uri
+        pendingDocumentName = null
+        pendingRestoreLastPage = false
         openPdf(uri, restoreLastPage = false)
     }
 
     private fun openPdf(uri: Uri, restoreLastPage: Boolean, preferredName: String? = null) {
+        if (!contentRevealed || !NativeInnerLockSession.isUnlocked()) {
+            pendingDocumentUri = uri
+            pendingDocumentName = preferredName
+            pendingRestoreLastPage = restoreLastPage
+            requireInnerPattern()
+            return
+        }
         closeDocument()
         statusLabel.text = "جارٍ فتح ملف PDF…"
         try {
+            require(
+                uri.toString().length <= MAX_BOOKMARK_URI_LENGTH &&
+                    NativeAnouarXIntentPolicy.isSupportedDocumentUri(uri)
+            ) { "لا نفتح إلا مراجع PDF الممنوحة من منتقي مستندات Android." }
             val descriptor = contentResolver.openFileDescriptor(uri, "r")
                 ?: throw IllegalStateException("تعذّر فتح الملف للقراءة.")
             val fileSize = descriptor.statSize
@@ -282,6 +457,9 @@ class NativePdfLibraryActivity : Activity() {
                 pdfRenderer = renderer
             }
             currentUri = uri
+            pendingDocumentUri = null
+            pendingDocumentName = null
+            pendingRestoreLastPage = false
             currentName = queryDisplayName(uri) ?: preferredName ?: uri.lastPathSegment ?: "كتاب PDF"
             val storedBookmark = readBookmark()
             currentPage = if (restoreLastPage && storedBookmark?.uri == uri.toString()) {
@@ -400,6 +578,7 @@ class NativePdfLibraryActivity : Activity() {
      */
     private fun readBookmark(): ReaderBookmark? {
         val encrypted = try {
+            NativeSecurityLedger.assertHealthy(this)
             AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE)
         } catch (error: Exception) {
             statusLabel.text = "تعذّر فتح سجل آخر كتاب المشفر. لم نغيّر النسخة القديمة."
@@ -424,7 +603,11 @@ class NativePdfLibraryActivity : Activity() {
         val uri = json.getString("uri")
         val name = json.getString("name")
         val page = json.getInt("page")
-        require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+        require(
+            uri.startsWith("content://") &&
+                uri.length <= MAX_BOOKMARK_URI_LENGTH &&
+                NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse(uri))
+        )
         require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
         require(page in 0 until MAX_PDF_PAGES)
         return ReaderBookmark(uri, name, page)
@@ -436,7 +619,11 @@ class NativePdfLibraryActivity : Activity() {
         val name = legacy.getString(LEGACY_KEY_LAST_NAME, null) ?: uri.substringAfterLast('/')
         val page = legacy.getInt(LEGACY_KEY_LAST_PAGE, 0)
         val bookmark = try {
-            require(uri.startsWith("content://") && uri.length <= MAX_BOOKMARK_URI_LENGTH)
+            require(
+                uri.startsWith("content://") &&
+                    uri.length <= MAX_BOOKMARK_URI_LENGTH &&
+                    NativeAnouarXIntentPolicy.isSupportedDocumentUri(Uri.parse(uri))
+            )
             require(name.isNotBlank() && name.length <= MAX_BOOKMARK_NAME_LENGTH)
             require(page in 0 until MAX_PDF_PAGES)
             ReaderBookmark(uri, name, page)
@@ -486,10 +673,17 @@ class NativePdfLibraryActivity : Activity() {
             .put("name", bookmark.name)
             .put("page", bookmark.page)
             .toString()
+        NativeSecurityLedger.assertHealthy(this)
         AnwarEncryptedStore.write(this, BOOKMARK_STORE_NAMESPACE, json)
         check(AnwarEncryptedStore.read(this, BOOKMARK_STORE_NAMESPACE) == json) {
             "تعذّر التحقق من علامة آخر كتاب المشفرة."
         }
+        NativeSecurityLedger.record(
+            this,
+            com.anwar.anwarx.AnwarShadowLedger.Event.PDF_REFERENCE_SAVED,
+            com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PDF_LIBRARY,
+            com.anwar.anwarx.AnwarShadowLedger.Outcome.SAVED
+        )
     }
 
     private fun closeDocument() {
