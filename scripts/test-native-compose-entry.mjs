@@ -121,7 +121,8 @@ has(writing, 'text = "حلل قصيدتك"');
 has(writing, "setOnClickListener { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
-lacks(writing, /NativeProsodyClockActivity::class\.java|openLegacyArchive|الأعمال السابقة/);
+lacks(writing, /openLegacyArchive|الأعمال السابقة/);
+has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 38)');
 
 has(debugStrings, '<string name="app_name">مفكرة أنوار - معاينة Android 3</string>');
 has(appGradle, "androidx.javascriptengine:javascriptengine:1.1.1");
