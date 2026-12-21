@@ -88,7 +88,6 @@ const expectedPermissions = [
   'android.permission.INTERNET',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.RECEIVE_BOOT_COMPLETED',
-  'android.permission.RECORD_AUDIO',
   'android.permission.REQUEST_INSTALL_PACKAGES',
   'android.permission.SCHEDULE_EXACT_ALARM',
   'android.permission.WAKE_LOCK',
@@ -104,8 +103,8 @@ assert.equal(appAttributes['android:allowBackup'], 'false');
 assert.equal(appAttributes['android:usesCleartextTraffic'], 'false');
 assert.doesNotMatch(appManifest, /android\.permission\.(?:WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|QUERY_ALL_PACKAGES)/,
   'Broad storage, location, and package-enumeration permissions are not allowed.');
-assert.match(appManifest, /<uses-feature[^>]*android:name="android\.hardware\.microphone"[^>]*android:required="false"/,
-  'The microphone must remain an optional device feature.');
+assert.doesNotMatch(appManifest, /android\.permission\.RECORD_AUDIO|android\.hardware\.microphone/,
+  'The native Memo app must not request or declare microphone access.');
 
 const appComponents = parseExported(parseComponents(applicationBody(appManifest, 'Memo')));
 compareComponentContract(appComponents, [
@@ -116,11 +115,9 @@ compareComponentContract(appComponents, [
   { key: 'activity:.ReligiousGateActivity', exported: 'false' },
   { key: 'activity:.NativeAudioActivity', exported: 'false' },
   { key: 'activity:.NativeRadioQuickLaunchActivity', exported: 'false' },
-  { key: 'activity:.NativeLessonsQuickLaunchActivity', exported: 'false' },
   { key: 'activity:.NativePrayerActivity', exported: 'false' },
   { key: 'activity:.NativeTasbihActivity', exported: 'false' },
   { key: 'activity:.NativeNotebookActivity', exported: 'false' },
-  { key: 'activity:.NativePrivateVaultActivity', exported: 'false' },
   { key: 'activity:.NativePdfLibraryActivity', exported: 'false' },
   { key: 'activity:.NativeLibraryActivity', exported: 'false' },
   { key: 'activity:.NativeWritingActivity', exported: 'false' },
