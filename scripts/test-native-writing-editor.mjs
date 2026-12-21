@@ -287,7 +287,9 @@ assert.match(innerSession, /previousHost\?\.onInnerLockBackground\(\)/);
 assert.match(innerGate, /BiometricPrompt/);
 assert.match(innerGate, /Authenticators\.DEVICE_CREDENTIAL/);
 assert.match(innerGate, /createConfirmDeviceCredentialIntent/);
-assert.doesNotMatch(innerGate, /NativeInnerLockStore|NativePatternLockView|EditText/);
+assert.match(innerGate, /completeAfterDeviceCredential/);
+assert.doesNotMatch(innerGate, /NativeInnerPatternStore|NativeInnerPatternView|NativeInnerLockStore|NativePatternLockView|EditText|PBKDF2|showPatternGate/,
+  "native editor access must not require a second app-owned pattern");
 assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
 assert.ok(home.includes("HomeGlyph.SHIELD"));
