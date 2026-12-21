@@ -32,7 +32,7 @@ const manifest = readFileSync(
 
 assert.ok(!gate.includes("NativeAudioActivity"),
   "the isolated Tasbih wall no longer contains duplicate Quran, radio or lesson routes");
-assert.ok(home.includes('glyph = HomeGlyph.RADIO'));
+assert.ok(home.includes('icon = Icons.Filled.Radio'));
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.ok(home.includes("onClick = onOpenAudio"));
 assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"));
