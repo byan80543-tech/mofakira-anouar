@@ -6,20 +6,15 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import java.util.concurrent.Executors
 
 /**
- * Two independent checks protect the writing space:
- * Android verifies the device credential for the Keystore key, then the
- * app verifies its own salted pattern. Neither credential is stored in text.
+ * The Android system credential is the single authentication gate for the
+ * encrypted writing space. The app does not collect a second, app-owned pattern.
  */
 class NativeInnerLockActivity : FragmentActivity() {
     private var authenticated = false
@@ -28,10 +23,6 @@ class NativeInnerLockActivity : FragmentActivity() {
     private var credentialPrompt: androidx.biometric.BiometricPrompt? = null
     private var returnToExisting = false
     private var nextWorkId: String? = null
-    private var patternConfigured = false
-    private var pendingPattern: List<Int>? = null
-    private var patternBusy = false
-    private lateinit var patternView: NativeInnerPatternView
     private lateinit var heading: TextView
     private lateinit var instructions: TextView
     private lateinit var status: TextView
@@ -87,7 +78,7 @@ class NativeInnerLockActivity : FragmentActivity() {
                     result: androidx.biometric.BiometricPrompt.AuthenticationResult
                 ) {
                     super.onAuthenticationSucceeded(result)
-                    showPatternGate()
+                    completeAfterDeviceCredential()
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -150,161 +141,28 @@ class NativeInnerLockActivity : FragmentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_DEVICE_CREDENTIAL) return
-        if (resultCode == RESULT_OK) showPatternGate() else finish()
+        if (resultCode == RESULT_OK) completeAfterDeviceCredential() else finish()
     }
 
-    private fun showPatternGate() {
+    /** Check the integrity ledger, then open directly after Android authenticates the device owner. */
+    private fun completeAfterDeviceCredential() {
         if (isFinishing || isDestroyed) return
-        val readiness = runCatching {
-            NativeSecurityLedger.assertHealthy(this)
-            NativeInnerPatternStore.isConfigured(this)
-        }
+        val readiness = runCatching { NativeSecurityLedger.assertHealthy(this) }
         readiness.onFailure { error ->
             showAuthenticationFailure(
                 error.message ?: "تعذّر التحقق من سجل سلامة الحماية؛ بقيت الكتابة مقفلة."
             )
             return
         }
-        patternConfigured = readiness.getOrThrow()
-        pendingPattern = null
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(24), dp(26), dp(24), dp(24))
-            setBackgroundColor(AnwarAndroidPalette.Background)
+        // Remove the retired app-owned pattern verifier and attempt counter, if
+        // this installation created them in an earlier version. Cleanup is
+        // non-blocking: these legacy values are no longer part of authentication.
+        runCatching {
+            AnwarEncryptedStore.remove(this, LEGACY_PATTERN_NAMESPACE)
+            AnwarEncryptedStore.remove(this, LEGACY_PATTERN_ATTEMPTS_NAMESPACE)
         }
-        root.addView(TextView(this).apply {
-            text = "مفكرة أنوار"
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.PrimaryDark)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(-1, dp(52)))
-
-        heading = TextView(this).apply {
-            text = if (patternConfigured) "تحقق نمط مساحة الكتابة" else "أنشئ نمط مساحة الكتابة"
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.OnSurface)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding(0, dp(12), 0, dp(8))
-        }
-        root.addView(heading, LinearLayout.LayoutParams(-1, -2))
-
-        instructions = TextView(this).apply {
-            text = if (patternConfigured) {
-                "ارسم نمطك الخاص لفتح الأعمال المحفوظة."
-            } else {
-                "اربط ست نقاط مختلفة على الأقل. ستُطلب منك إعادة رسم النمط لتأكيده."
-            }
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.Muted)
-            setPadding(dp(8), 0, dp(8), dp(12))
-        }
-        root.addView(instructions, LinearLayout.LayoutParams(-1, -2))
-
-        patternView = NativeInnerPatternView(this).apply {
-            tag = PATTERN_VIEW_TAG
-            onPatternComplete = { pattern -> handlePattern(pattern) }
-        }
-        root.addView(patternView, LinearLayout.LayoutParams(dp(280), dp(280)))
-
-        status = TextView(this).apply {
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.PrimaryDark)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-        }
-        root.addView(status, LinearLayout.LayoutParams(-1, -2))
-        root.addView(TextView(this).apply {
-            text = "قفل الجهاز والنمط الداخلي حارسان مستقلان."
-            textSize = 11f
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.Muted)
-            setPadding(0, dp(12), 0, 0)
-        }, LinearLayout.LayoutParams(-1, -2))
-        setContentView(root)
-    }
-
-    private fun handlePattern(pattern: List<Int>) {
-        if (patternBusy || isFinishing || isDestroyed) return
-        if (pattern.size !in NativeInnerPatternStore.MIN_PATTERN_POINTS..NativeInnerPatternStore.MAX_PATTERN_POINTS) {
-            showPatternStatus("النمط قصير؛ اربط ست نقاط مختلفة على الأقل.")
-            return
-        }
-
-        if (patternConfigured) {
-            patternBusy = true
-            patternView.isEnabled = false
-            worker.execute {
-                val result = runCatching {
-                    NativeSecurityLedger.assertHealthy(this)
-                    NativeInnerPatternStore.verify(this, pattern)
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    patternBusy = false
-                    patternView.isEnabled = true
-                    result.onSuccess { valid ->
-                        if (valid) completeAndOpen()
-                        else showPatternStatus("النمط غير صحيح. بقيت الكتابة مخفية.")
-                    }.onFailure { error ->
-                        showPatternStatus(error.message ?: "تعذّر التحقق؛ بقيت الكتابة مقفلة.")
-                    }
-                }
-            }
-            return
-        }
-
-        val first = pendingPattern
-        if (first == null) {
-            pendingPattern = pattern.toList()
-            instructions.text = "أعد رسم النمط نفسه مرة ثانية لتأكيده."
-            showPatternStatus("سُجل النمط الأول. أعد رسمه للتأكيد.")
-            return
-        }
-        if (first != pattern) {
-            pendingPattern = null
-            instructions.text = "اربط ست نقاط مختلفة على الأقل، ثم أعد رسم النمط للتأكيد."
-            showPatternStatus("النمطان غير متطابقين. ابدأ من جديد.")
-            return
-        }
-
-        patternBusy = true
-        patternView.isEnabled = false
-        worker.execute {
-            val result = runCatching {
-                NativeSecurityLedger.assertHealthy(this)
-                NativeInnerPatternStore.create(this, pattern)
-                NativeSecurityLedger.record(
-                    this,
-                    com.anwar.anwarx.AnwarShadowLedger.Event.WRITING_PATTERN_CREATED,
-                    com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_PATTERN_GATE,
-                    com.anwar.anwarx.AnwarShadowLedger.Outcome.VERIFIED
-                )
-                true
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                patternBusy = false
-                patternView.isEnabled = true
-                result.onSuccess { completeAndOpen() }
-                    .onFailure { error ->
-                        pendingPattern = null
-                        patternConfigured = runCatching { NativeInnerPatternStore.isConfigured(this) }.getOrDefault(false)
-                        showPatternStatus(error.message ?: "تعذّر حفظ النمط المشفر؛ بقيت الكتابة مقفلة.")
-                    }
-            }
-        }
-    }
-
-    private fun showPatternStatus(message: String) {
-        if (!::status.isInitialized) return
-        status.text = message
-        patternView.clearPattern()
+        completeAndOpen()
     }
 
     private fun showDeviceLockRequired() {
@@ -356,14 +214,14 @@ class NativeInnerLockActivity : FragmentActivity() {
     override fun onDestroy() {
         if (!authenticated) NativeInnerLockSession.closeGateWithoutAuthentication()
         credentialPrompt = null
-        worker.shutdownNow()
         super.onDestroy()
     }
 
     companion object {
         const val EXTRA_NEXT_WORK_ID = "com.anwar.mofakira.extra.INNER_LOCK_NEXT_WORK_ID"
         const val EXTRA_RETURN_TO_EXISTING = "com.anwar.mofakira.extra.INNER_LOCK_RETURN_TO_EXISTING"
-        internal const val PATTERN_VIEW_TAG = "anwar-native-inner-pattern-gate"
+        private const val LEGACY_PATTERN_NAMESPACE = "native_app_inner_pattern_v1"
+        private const val LEGACY_PATTERN_ATTEMPTS_NAMESPACE = "native_app_inner_pattern_attempts_v1"
         private const val REQUEST_DEVICE_CREDENTIAL = 8101
     }
 }
