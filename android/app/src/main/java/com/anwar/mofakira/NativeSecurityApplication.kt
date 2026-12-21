@@ -48,5 +48,8 @@ class NativeSecurityApplication : Application() {
         // On supported Android versions, the framework drops input delivered
         // while another window obscures the touched view.
         window.decorView.filterTouchesWhenObscured = true
+
+        // Watch native short-tap bursts without interfering with the dedicated tasbih rhythm guard.
+        NativeInteractionShield.install(activity)
     }
 }
