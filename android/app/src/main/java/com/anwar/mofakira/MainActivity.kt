@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
-                    onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
+                    onOpenAnouarX = { openAnouarX() },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
@@ -141,6 +141,10 @@ class MainActivity : ComponentActivity(), NativeInnerLockHost {
         updateManager = null
         writingStoreExecutor.shutdown()
         super.onDestroy()
+    }
+
+    private fun openAnouarX() {
+        open(NativeAnouarXActivity::class.java)
     }
 
     private fun open(destination: Class<out Activity>) {
