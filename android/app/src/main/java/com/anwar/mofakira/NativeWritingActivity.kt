@@ -417,7 +417,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             setOnClickListener { analyzeText() }
         }
         meter.addView(
-            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.PrimaryDark),
+            AnwarNativeViewStyle.iconView(this, "balance", AnwarAndroidPalette.PrimaryDark),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
@@ -429,7 +429,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         })
         learnButton = meter
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
         ))
         toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 38) {
             startActivity(Intent(this, NativeProsodyClockActivity::class.java))
@@ -473,7 +473,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         })
         addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
         dock.addView(formatting, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val documentTools = actionRow()
@@ -2733,32 +2733,23 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun iconButton(glyph: String, label: String, sizeDp: Int, action: () -> Unit): View =
-        FrameLayout(this).apply {
-            contentDescription = label
-            isClickable = true
-            isFocusable = true
-            background = ripple(AnwarAndroidPalette.SurfaceVariant, 11)
-            addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
-                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
-            )
-            setOnClickListener { action() }
-            minimumWidth = dp(sizeDp)
-            minimumHeight = dp(sizeDp)
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            AnwarAndroidPalette.Primary
+        ) { action() }.apply {
+            minimumWidth = dp(sizeDp.coerceAtLeast(48))
+            minimumHeight = dp(sizeDp.coerceAtLeast(48))
         }
 
     private fun dockGlyphButton(glyph: String, label: String, action: () -> Unit): View =
-        FrameLayout(this).apply {
-            isClickable = true
-            isFocusable = true
-            contentDescription = label
-            background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
-            addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
-                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
-            )
-            setOnClickListener { action() }
-        }
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            AnwarAndroidPalette.Primary
+        ) { action() }
 
     private fun dockTextButton(
         label: String,
@@ -2766,16 +2757,19 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         textSize: Float,
         style: Int,
         action: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        gravity = Gravity.CENTER
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = AnwarAndroidPalette.SurfaceVariant,
+        textColor = AnwarAndroidPalette.OnSurface,
+        textSizeSp = textSize,
+        horizontalPaddingDp = 6
+    ) {
+        Unit
+    }.apply {
         contentDescription = description
-        setTextColor(AnwarAndroidPalette.OnSurface)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
         typeface = Typeface.create("sans-serif", style)
-        isClickable = true
-        isFocusable = true
-        background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
+        if (label == "U") paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
         setOnClickListener { action() }
     }
 
