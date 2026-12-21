@@ -84,12 +84,14 @@ assert.match(prayer, /const VOICES=\[\s*\{key:'calm',[^}]*assets\/adhan\/beautif
 assert.doesNotMatch(prayer, /key:'aqsa'|key:'haram_makki'|key:'morocco_kamal'|key:'madina'/);
 assert.match(voiceCatalog, /assetPath = "www\/assets\/adhan\/beautiful-adhan\.ogg"/);
 
-assert.match(appGradle, /syncNativeAdhanAssets/);
+assert.match(appGradle, /stageLocalAdhanAudio/);
 assert.match(appGradle, /assets\/adhan\/beautiful-adhan\.ogg/);
-assert.match(appGradle, /into\("www\/assets\/adhan"\)/);
-assert.match(appGradle, /assets\.srcDir\(nativeAdhanAssets\)/);
-assert.match(appGradle, /dependsOn\(syncNativeAdhanAssets\)/,
-  "the full recorded adhan must be staged before the APK is assembled");
+assert.match(appGradle, /dir\("www\/assets\/adhan"\)/);
+assert.match(appGradle, /assets\.srcDir\(localAdhanAssets\)/);
+assert.match(appGradle, /dependsOn\(stageLocalAdhanAudio\)/,
+  "the full recorded adhan must be staged at the exact VoiceCatalog asset path before the APK is assembled");
+assert.doesNotMatch(appGradle, /syncNativeAdhanAssets|nativeAdhanAssets/,
+  "the retired legacy staging task must not be reintroduced");
 assert.match(nativePrayer, /أذان مسجّل كامل · 2:34 · صوت محلي/);
 assert.match(service, /media\.setDataSource\(bundledFile\.absolutePath\)/);
 assert.match(service, /prepared\.start\(\)/);
