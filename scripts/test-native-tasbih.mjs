@@ -142,7 +142,6 @@ assert.doesNotMatch(activity, /http:\/\//,
 assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
   'the shared permission remains only for on-demand notebook dictation; Tasbih has no microphone path');
 assert.doesNotMatch(activity, /RECORD_AUDIO|SpeechRecognizer|RecognizerIntent|Manifest\.permission/);
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
