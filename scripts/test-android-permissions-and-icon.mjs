@@ -13,9 +13,9 @@ const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xm
 const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const iconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
-assert.match(home, /painterResource\\(R\\.drawable\\.ic_launcher_artwork\\)/);
-assert.match(home, /contentDescription = "غلاف مفكرة أنوار"/);
-assert.match(home, /ContentScale\\.Fit/);
+assert.ok(home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
+assert.ok(home.includes('contentDescription = "غلاف مفكرة أنوار"'));
+assert.ok(home.includes("ContentScale.Fit"));
 
 const workflow = read(".github/workflows/build-anwar-android.yml");
 const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt", import.meta.url);
