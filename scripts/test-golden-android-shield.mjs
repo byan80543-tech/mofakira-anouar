@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const lock = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt");
-const pattern = read("android/app/src/main/java/com/anwar/mofakira/NativeInnerPatternStore.kt");
 const writer = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const encrypted = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingEncryptedStore.kt");
 const ledger = read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityLedger.kt");
@@ -25,12 +24,11 @@ assert.match(manifest, /android:name="\.NativeAnouarXActivity"/);
 assert.match(manifest, /android:permission="com\.anwar\.anouarx\.permission\.RECOVERY"/);
 assert.doesNotMatch(manifest, /android:name="\.LegacyWebActivity"/);
 
-assert.match(lock, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
-assert.match(lock, /NativeInnerPatternStore\.verify/);
-assert.match(pattern, /PBKDF2-HMAC-SHA256/);
-assert.match(pattern, /MIN_PATTERN_POINTS = 6/);
-assert.match(pattern, /MessageDigest\.isEqual/);
-assert.match(pattern, /MAX_LOCKOUT_MS/);
+assert.match(lock, /BiometricManager\\.Authenticators\\.DEVICE_CREDENTIAL/);
+assert.match(lock, /completeAfterDeviceCredential/);
+assert.match(lock, /NativeSecurityLedger\\.assertHealthy/);
+assert.doesNotMatch(lock, /NativeInnerPatternStore|NativeInnerPatternView|PBKDF2|showPatternGate|handlePattern|WRITING_PATTERN_CREATED|NATIVE_PATTERN_GATE/,
+  "the golden writing gate must rely on the Android credential only");
 
 assert.match(encrypted, /setUserAuthenticationRequired\(true\)/);
 assert.match(encrypted, /AUTH_DEVICE_CREDENTIAL/);
