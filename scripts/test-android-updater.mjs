@@ -47,6 +47,20 @@ assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أن
   'download completion must direct the user to the services menu for installation');
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
+assert.match(updater, /getReleaseMetadata\(metadataAsset\)/,
+  'the update manifest must be read through the dedicated release-asset resolver');
+assert.match(updater, /getJson\(apiUrl, "application\\/octet-stream"\)/,
+  'the updater must support GitHub release asset API downloads');
+assert.match(updater, /isTrustedReleaseAssetApiUrl/,
+  'the release asset API URL must be restricted to this repository and numeric asset IDs');
+assert.match(updater, /getJson\(browserUrl, "application\\/octet-stream"\)/,
+  'the updater must keep a safe browser-download fallback for the release manifest');
+assert.match(updater, /Cache-Control", "no-cache"/);
+assert.match(updater, /Pragma", "no-cache"/);
+assert.match(updater, /مفكرتك محدّثة بالفعل/,
+  'the updater must distinguish an already-current installation from an update lookup failure');
+assert.match(updater, /تعذّر الاتصال بخادم تحديث مفكرة أنوار/,
+  'the updater must report connectivity failures separately');
 assert.match(updater, /MessageDigest\.getInstance\("SHA-256"\)/,
   'the downloaded APK must pass its published SHA-256 check');
 assert.match(updater, /getPackageArchiveInfo/,
