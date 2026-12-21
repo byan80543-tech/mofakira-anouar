@@ -381,7 +381,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
             lockNotebookAndAuthenticate()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -405,7 +405,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         toolbar.addView(toolbarIconButton("archive", "إدارة الأعمال والنسخ") {
             showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         shell.addView(toolbar)
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
@@ -2121,7 +2121,7 @@ class NativeNotebookActivity : FragmentActivity() {
             isFocusable = true
             setOnClickListener { saveEditor() }
         }
-        header.addView(saveAction, LinearLayout.LayoutParams(dp(66), dp(40)))
+        header.addView(saveAction, LinearLayout.LayoutParams(dp(72), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
