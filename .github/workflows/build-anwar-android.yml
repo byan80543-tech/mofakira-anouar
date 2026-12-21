@@ -94,6 +94,8 @@ jobs:
         run: node scripts/test-native-notebook.mjs
       - name: Validate Android physical hardening and safe AnouarX evacuation
         run: node scripts/test-android-physical-security.mjs
+      - name: Validate native click-flood and partial tapjacking protection
+        run: node scripts/test-android-click-flood-protection.mjs
       - name: Validate native Keystore-backed shadow ledger and privacy boundary
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
