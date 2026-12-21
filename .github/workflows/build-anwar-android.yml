@@ -108,8 +108,9 @@ jobs:
         run: node scripts/test-anouarx-local-recovery.mjs
       - name: Validate Android component ownership boundaries
         run: node scripts/test-android-component-boundaries.mjs
-      - name: Validate encrypted Android device-unlock migration
-        run: node scripts/test-android-web-vault-device-unlock.mjs
+      # Golden Native keeps one system-credential writing gate and the separate
+      # AnouarX recovery module; the legacy passphrase-vault Activity is not in
+      # this branch's approved Android baseline.
       - name: Validate native Keystore-backed shadow ledger and privacy boundary
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
