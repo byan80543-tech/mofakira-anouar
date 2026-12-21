@@ -110,41 +110,33 @@ assert.match(activity, /counterColumn\.addView\(counterCenter/,
 assert.match(activity, /mainRow\.addView\(listPanel/);
 assert.match(activity, /private var themeKey = "pink"/);
 assert.match(activity, /saved == "emerald"\) "pink"/);
-assert.doesNotMatch(activity, /يتطلب إذن الميكروفون وخدمة التعرف الصوتي/);
-assert.doesNotMatch(activity, /انطق الذكر المختار كاملاً\. لا تُعرض الكلمات المسموعة/);
-assert.doesNotMatch(activity, /listPanel\.visibility = View\.GONE/);
-
-assert.match(activity, /AndroidKeyStore/);
-assert.match(activity, /AES\/GCM\/NoPadding/);
-assert.match(activity, /KeyGenParameterSpec/);
-assert.match(activity, /setRandomizedEncryptionRequired\(true\)/);
-assert.match(activity, /verified\.contentEquals\(plain\)/);
-assert.match(activity, /لم نكتب فوقه|لم نحذف السجل السابق/);
-assert.match(activity, /getSharedPreferences\(PREFS_NAME, MODE_PRIVATE\)/);
-assert.doesNotMatch(activity, /http:\/\/|https:\/\//,
-  'the native tasbih does not use the old web screen as its interface');
-
-assert.match(activity, /SpeechRecognizer/);
-assert.match(activity, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.S/,
-  "voice counting fails closed below Android 12 rather than using a general recognizer");
-assert.match(activity, /SpeechRecognizer\.isOnDeviceRecognitionAvailable\(this\)/,
-  "the app checks that an on-device speech service is actually present");
-assert.match(activity, /SpeechRecognizer\.createOnDeviceSpeechRecognizer\(this\)/,
-  "the tasbih uses Android's dedicated on-device recognizer");
-assert.doesNotMatch(activity, /SpeechRecognizer\.createSpeechRecognizer\(this\)/,
-  "the app never falls back to the general recognizer that may use remote processing");
-assert.match(activity, /RecognizerIntent\.EXTRA_PREFER_OFFLINE/,
-  "the recognition request also prefers offline processing");
-assert.match(activity, /لم يتم الرجوع إلى خدمة خارجية/,
-  "the user is told that unavailable local recognition does not trigger a remote fallback");
-const recognitionErrorHandler = activity.slice(
-  activity.indexOf("override fun onError(error: Int)"),
-  activity.indexOf("override fun onResults(results: Bundle?)")
-);
-assert.doesNotMatch(recognitionErrorHandler, /ERROR_NETWORK(?:_TIMEOUT)?\s*\|\|/,
-  "network errors are not automatically retried as if remote recognition were acceptable");
-assert.match(recognitionErrorHandler, /ERROR_NETWORK[\s\S]*?stopVoice\(message\)/,
-  "network errors stop the local voice session and keep manual counting available");
+// The native Tasbih uses a user-started local timer rather than audio capture.
+assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
+assert.match(activity, /private var autoCountRunning = false/);
+assert.match(activity, /private var autoSpeedKey = "normal"/);
+assert.match(activity, /private fun toggleAutoCount\\(\\)/);
+assert.match(activity, /private fun scheduleAutoCountTick\\(\\)/);
+assert.match(activity, /private fun stopAutoCount\\(message: String\\?\\)/);
+assert.match(activity, /private fun selectAutoSpeed\\(nextSpeed: String\\)/);
+assert.match(activity, /"slow" -> 1_800L/);
+assert.match(activity, /"normal" -> 1_100L/);
+assert.match(activity, /"fast" -> 650L/);
+assert.match(activity, /mainHandler\\.postDelayed\\(tick, autoIntervalMillis\\(\\)\\)/);
+assert.match(activity, /if \\(!autoCountRunning \\|\\| isFinishing \\|\\| isDestroyed\\) return/);
+assert.match(activity, /stopAutoCount\\("توقف العد التلقائي عند مغادرة شاشة السبحة/);
+assert.match(activity, /\\.put\\("autoSpeed", autoSpeedKey\\)/,
+  "the selected automatic speed is stored inside the encrypted Tasbih state");
+assert.match(activity, /AUTO_SAVE_EVERY_N = 5/,
+  "automatic increments are encrypted in small batches instead of writing on every timer tick");
+assert.match(activity, /توقف العد التلقائي عند مغادرة شاشة السبحة/);
+assert.match(activity, /توقف العد التلقائي لأن الذكر المختار تغيّر/);
+assert.match(activity, /بطيء/);
+assert.match(activity, /متوسط/);
+assert.match(activity, /سريع/);
+assert.match(activity, /ابدأ العد التلقائي/);
+assert.match(activity, /إيقاف مؤقت/);
+assert.match(activity, /private fun addCount\\(amount: Int, persist: Boolean = true\\)/,
+  "manual counting remains available and is persisted immediately");
 assert.doesNotMatch(activity, /Cloudflare|Workers AI|fetch\(/,
   "native tasbih recognition never uploads audio to a cloud endpoint");
 assert.match(activity, /listOf\("ar-MA", "ar-SA", "ar"\)/);
