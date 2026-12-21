@@ -20,8 +20,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.10.8"
+        versionCode = 30
+        versionName = "0.10.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
