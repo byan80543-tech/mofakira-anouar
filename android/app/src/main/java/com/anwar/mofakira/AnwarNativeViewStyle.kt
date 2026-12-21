@@ -35,7 +35,6 @@ internal object AnwarNativeViewStyle {
         gravity = android.view.Gravity.CENTER
         textAlignment = View.TEXT_ALIGNMENT_CENTER
         contentDescription = label
-        minHeight = dp(context, 48)
         minimumHeight = dp(context, 48)
         setPadding(dp(context, horizontalPaddingDp), 0, dp(context, horizontalPaddingDp), 0)
         backgroundTintList = ColorStateList.valueOf(backgroundColor)
@@ -64,7 +63,6 @@ internal object AnwarNativeViewStyle {
             selectableAttributes.recycle()
         }
         background = selectableBackground
-        minWidth = dp(context, 48)
         minimumWidth = dp(context, 48)
         minHeight = dp(context, 48)
         minimumHeight = dp(context, 48)
