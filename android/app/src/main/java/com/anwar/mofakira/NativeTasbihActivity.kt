@@ -501,7 +501,7 @@ class NativeTasbihActivity : Activity() {
                 (choice as? android.widget.Button)?.backgroundTintList =
                     android.content.res.ColorStateList.valueOf(spec.surface)
                 choice.isSelected = spec.key == themeKey
-                row.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                row.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
                     topMargin = dp(4)
@@ -671,7 +671,7 @@ class NativeTasbihActivity : Activity() {
             "▶  ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
         ) { toggleAutoCount() }
         counterColumn.addView(autoStartButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(7) })
         autoStatus = textView("العد التلقائي متوقف.", 9f, palette.muted, false, Gravity.CENTER, top = 4)
         counterColumn.addView(autoStatus)
