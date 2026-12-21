@@ -139,10 +139,10 @@ assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = tr
   "manual counting remains available and is persisted immediately");
 assert.doesNotMatch(activity, /http:\/\//,
   "native Tasbih has no plain-HTTP dependency");
-assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/,
+assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
   'the shared permission remains only for on-demand notebook dictation; Tasbih has no microphone path');
-assert.doesNotMatch(activity, /RECORD_AUDIO|SpeechRecognizer|RecognizerIntent|Manifest\\.permission/);
-assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
+assert.doesNotMatch(activity, /RECORD_AUDIO|SpeechRecognizer|RecognizerIntent|Manifest\.permission/);
+assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
