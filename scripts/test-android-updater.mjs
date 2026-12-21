@@ -46,10 +46,10 @@ assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أن
   'download completion must direct the user to the services menu for installation');
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
-assert.match(updater, /getReleaseMetadata\\(metadataAsset\\)/);
-assert.match(updater, /isAllowedReleaseMetadataAssetApiUrl/);
-assert.match(updater, /isAllowedReleaseMetadataRedirect/);
-assert.match(updater, /setRequestProperty\\("Accept", "application\\/octet-stream"\\)/);
+assert.ok(updater.includes("getReleaseMetadata(metadataAsset)"));
+assert.match(updater, /NativeNetworkPolicy\\.isAllowedReleaseMetadataAssetApiUrl/);
+assert.match(updater, /NativeNetworkPolicy\\.isAllowedReleaseMetadataRedirect/);
+assert.ok(updater.includes('setRequestProperty("Accept", "application/octet-stream")'));
 assert.match(updater, /instanceFollowRedirects = false/);
 assert.match(updater, /MessageDigest\.getInstance\("SHA-256"\)/,
   'the downloaded APK must pass its published SHA-256 check');
