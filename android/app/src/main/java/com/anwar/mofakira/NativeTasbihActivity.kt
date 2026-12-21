@@ -633,15 +633,15 @@ class NativeTasbihActivity : Activity() {
         }
         countActions.addView(actionButton("+", palette.surface, Color.rgb(42, 79, 66), 21f) {
             addCount(1)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
         countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
             addCount(-1)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
         counterColumn.addView(actionButton("↻  تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
             resetCount()
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)).apply {
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
             topMargin = dp(6)
         })
 
@@ -661,7 +661,7 @@ class NativeTasbihActivity : Activity() {
             autoSpeedButtons[speedKey] = speedButton
             autoSpeedRow.addView(
                 speedButton,
-                LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     if (speedKey != "fast") marginEnd = dp(4)
                 }
             )
@@ -710,12 +710,12 @@ class NativeTasbihActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = rounded(palette.background, 12, palette.border)
         }
-        customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+        customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(5)
         })
         customRow.addView(actionButton("إضافة", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
             addCustomDhikr()
-        }, LinearLayout.LayoutParams(dp(68), dp(42)))
+        }, LinearLayout.LayoutParams(dp(72), dp(48)))
         managementPanel.addView(customRow)
         customStatus = textView("", 9f, palette.muted, false, top = 5)
         managementPanel.addView(customStatus)
@@ -729,11 +729,11 @@ class NativeTasbihActivity : Activity() {
         restoreButton = actionButton("استعادة المحذوف", palette.accentSoft, palette.text, 10f) {
             restoreRemovedDhikrs()
         }
-        managementActions.addView(removeButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        managementActions.addView(removeButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(4)
             topMargin = dp(7)
         })
-        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             topMargin = dp(7)
         })
