@@ -182,8 +182,11 @@ assert.match(editorScreen, /setContentView\(editorRoot\)/,
   'the protected notebook editor replaces the activity content with a real full-screen native page');
 assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.OnBackPressedCallback/,
   'Android system back returns from the full-screen editor');
-assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
-  'the page header has a direct save action');
+assert.match(editorScreen, /AnwarNativeViewStyle\.button/,
+  'the page header uses a native Android save button');
+assert.match(editorScreen, /label = "حفظ"/);
+assert.match(editorScreen, /\) \{ saveEditor\(\) \}/,
+  'the native save button calls the direct save action');
 assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,
