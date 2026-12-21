@@ -48,11 +48,11 @@ assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finis
   "the in-app shield locks the writing space, independently of device authentication");
 assert.ok(main.includes("private fun unlockWritingSpace"));
 assert.ok(home.includes('label = "قفل الكتابة"'));
-assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("Icons.Filled.Lock"));
 assert.ok(home.includes("writingSpaceLocked"));
-assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.ok(home.includes('text = "مفكرة أنوار"'), "the app name stays in the native top app bar");
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
-  "the one-tap lock uses the native drawn icon, not a keyboard emoji");
+  "the one-tap lock uses a Material lock vector, not a keyboard emoji");
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(main.includes("onOpenAnouarX = { openAnouarX() }"));
