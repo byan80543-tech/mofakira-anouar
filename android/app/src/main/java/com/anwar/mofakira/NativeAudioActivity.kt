@@ -677,11 +677,6 @@ class NativeAudioActivity : Activity() {
             playLessons(selectedLessonSeries, selectedLessonIndex)
         }
         contentArea.addView(playSeries, marginTop(dp(8)))
-        val sourceButton = actionButton("فتح فهرس السلسلة الأصلي", Color.WHITE, green) {
-            openExternal(selectedLessonSeries.sourceUrl)
-        }
-        contentArea.addView(sourceButton, marginTop(dp(7)))
-
         fun showLessonRows(selectedPosition: Int = selectedLessonIndex) {
             val series = selectedLessonSeries
             val labels = (0 until series.count).map { index ->
@@ -767,11 +762,6 @@ class NativeAudioActivity : Activity() {
             )
             contentArea.addView(card, marginTop(dp(7)))
         }
-        contentArea.addView(actionButton("فتح صفحة المجموعة الصوتية", Color.WHITE, green) {
-            openExternal("https://archive.org/details/20240309_20240309_1714")
-        }, marginTop(dp(10)))
-    }
-
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
             MODE_QURAN -> if (reciters.isEmpty()) {
@@ -909,6 +899,10 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun playStation(station: LiveStation) {
+        if (!NativeMediaCatalog.isAllowedMediaUrl(station.url)) {
+            statusText.text = "رُفض مصدر إذاعي خارج قائمة المصادر المعتمدة."
+            return
+        }
         val c = controller ?: return notConnected()
         val item = mediaItem(
             id = "radio:${station.url}",
@@ -927,7 +921,7 @@ class NativeAudioActivity : Activity() {
         val c = controller ?: return notConnected()
         if (series.count <= 0) {
             statusText.text = "لا توجد ملفات مباشرة لهذه السلسلة. افتح فهرس المصدر."
-            openExternal(series.sourceUrl)
+            statusText.text = "لا توجد ملفات صوتية مباشرة لهذه السلسلة داخل المكتبة."
             return
         }
         val items = (0 until series.count).map { index ->
@@ -973,6 +967,15 @@ class NativeAudioActivity : Activity() {
     private fun startPlaylist(c: MediaController, items: List<MediaItem>, index: Int, description: String) {
         if (items.isEmpty()) {
             statusText.text = "لا توجد ملفات صالحة للتشغيل."
+            return
+        }
+        if (items.any { item ->
+                !NativeMediaCatalog.isAllowedMediaUrl(
+                    item.localConfiguration?.uri?.toString().orEmpty()
+                )
+            }
+        ) {
+            statusText.text = "رُفضت قائمة تحتوي على مصدر صوتي غير معتمد."
             return
         }
         c.setMediaItems(items, index, 0L)
@@ -1062,11 +1065,6 @@ class NativeAudioActivity : Activity() {
 
     private fun notConnected() {
         statusText.text = "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
-    }
-
-    private fun openExternal(url: String) {
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            .onFailure { statusText.text = "تعذّر فتح صفحة المصدر." }
     }
 
     private fun normalizeMode(value: String?): String =
