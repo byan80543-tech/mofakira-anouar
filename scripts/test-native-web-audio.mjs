@@ -49,12 +49,15 @@ assert.equal(
 for (const path of [
   'android/app/src/main/assets/audio/index.html',
   'android/app/src/main/assets/audio/app.css',
-  'android/app/src/main/assets/audio/app.js',
-  'android/app/src/main/assets/audio/royal-rose-closed.svg',
-  'android/app/src/main/assets/audio/royal-rose-open.svg'
+  'android/app/src/main/assets/audio/app.js'
 ]) {
   assert.equal(exists(path), false, 'obsolete WebView audio asset is deleted: ' + path);
 }
+
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-closed.svg'),
+  'the closed rose is a local vector asset rendered by the native Android audio control');
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-open.svg'),
+  'the open rose is a local vector asset rendered by the native Android audio control');
 
 assert.doesNotMatch(nativeAudio, /WebView|JavascriptInterface|WebViewClient|android\.webkit/,
   'the native audio Activity contains no browser surface or JavaScript bridge');
