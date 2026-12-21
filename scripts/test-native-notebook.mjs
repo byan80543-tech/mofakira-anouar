@@ -35,7 +35,7 @@ assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
 assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(home, /onOpenAnouarX = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
+assert.match(home, /onOpenAnouarX = \{ openAnouarX\(\) \}/);
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
@@ -66,8 +66,10 @@ assert.match(activity, /brand\.addView\(text\("تحرير العمل"/,
   "editing an existing saved work is labeled as an editor, not a second app home");
 assert.match(activity, /FLAG_SECURE/,
   'private notebook content is hidden from screenshots and recent-app previews');
-assert.match(activity, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/,
-  'Android 11+ accepts strong biometrics or the system device credential');
+assert.match(activity, /val authenticators = androidx\.biometric\.BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/,
+  'the app gate uses the device credential required by the protected writing key');
+assert.match(activity, /NativeInnerLockSession\.completeAuthentication\(\)/,
+  'one successful device credential unlocks the writing session without prompting twice');
 assert.match(activity, /setAllowedAuthenticators\(authenticators\)/,
   'the Android biometric prompt explicitly uses the configured device-authentication policy');
 assert.match(activity, /createConfirmDeviceCredentialIntent/,
