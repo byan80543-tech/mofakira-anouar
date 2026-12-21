@@ -457,10 +457,10 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
             }
             actions.addView(actionButton("فتح الكتاب", gold, navy) {
                 openBook(book)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
             actions.addView(actionButton("إزالة من المكتبة", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 removeBook(book)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
             card.addView(actions)
             list.addView(card, marginTop(dp(8)))
         }
