@@ -16,7 +16,7 @@ assert.match(closedSvg, /^<svg\b/);
 assert.match(openSvg, /^<svg\b/);
 assert.match(closedSvg, /radialGradient id="bud"/);
 assert.match(closedSvg, /linearGradient id="playGold"/);
-assert.match(closedSvg, /linearGradient id="playGreen"/);
+assert.match(closedSvg, /radialGradient id="playGreen"/);
 assert.match(closedSvg, /<path d="M22\.2 19\.7L28\.4 23\.5 22\.2 27\.3Z"/);
 assert.match(openSvg, /radialGradient id="core"/);
 assert.match(openSvg, /linearGradient id="outer"/);
