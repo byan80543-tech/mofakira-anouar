@@ -8,7 +8,8 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
+  libraryStore, innerSession, innerGate, appGate
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -23,12 +24,16 @@ const [
   read("android/app/build.gradle.kts"),
   read(".github/workflows/build-anwar-android.yml"),
   read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
-  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
 ]);
 
-// One native full-page editor; no Compose form, no in-app PWA home and no
-// separate prosody activity reachable from the writing flow.
-assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
+// One native full-page editor; the prosody clock is reached from its compact
+// three-dot toolbar control rather than duplicated in the home menu.
+assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(activity, /ScrollView\(this\)/);
 assert.match(activity, /titleInput = EditText\(this\)/);
 assert.match(activity, /bodyInput = EditText\(this\)/);
@@ -65,7 +70,9 @@ assert.match(activity, /private fun hideAnalysisResult/);
 assert.match(activity, /private fun hasPersistableContent/);
 assert.match(activity, /if \(!hasPersistableContent\(\)\)/, "empty writing sessions are not saved as empty records");
 assert.match(activity, /private fun confirmDiscardAndExit/);
-assert.match(activity, /NativeWritingStore\.restore\(this, snapshot\)/, "explicit discard restores the encrypted session-start draft");
+assert.match(activity, /NativeWritingLibraryStore\.restoreWork\(this, workId, snapshot\)/, "explicit discard restores only the selected work without touching other cards");
+assert.match(activity, /NativeWritingLibraryStore\.loadWork\(this, workId\)/, "each writer session loads the selected independent work");
+assert.match(activity, /NativeWritingLibraryStore\.saveWork\(this, workId/ , "autosave updates only the selected independent work");
 assert.match(activity, /items\.chunked\(3\)/, "tool tiles render as real three-column grids");
 assert.match(activity, /شبكات أدوات أنوار/);
 assert.doesNotMatch(activity, /Spinner\(this\)|ArrayAdapter\(/);
@@ -84,7 +91,10 @@ assert.match(activity, /تصدير العمل إلى AnouarX/);
 assert.match(activity, /NativeEditorGlyphView/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
-assert.doesNotMatch(activity, /LegacyWebActivity|NativeProsodyClockActivity::class\.java|onOpenProsodyClock/);
+assert.doesNotMatch(activity, /LegacyWebActivity|onOpenProsodyClock/);
+assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/);
+assert.match(activity, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/,
+  "the three-dot editor action opens the native prosody clock directly");
 assert.match(activity, /learnButton = meter/);
 assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.match(activity, /private var analysisPinned = false/);
@@ -121,7 +131,7 @@ assert.match(activity, /SubscriptSpan/);
 assert.match(activity, /RelativeSizeSpan/);
 assert.match(activity, /showSpanColorPicker/);
 assert.match(activity, /"relative-size"/);
-assert.doesNotMatch(activity, /analyzeButton|startActivity\(Intent\(this, NativeProsodyClockActivity/);
+assert.doesNotMatch(activity, /analyzeButton/);
 
 // Context detection is local and conservative; prose/ideas/lists do not run
 // prosody while a manually selected poem can include one hemistich.
@@ -137,8 +147,9 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 // Encrypted draft stores work type, format spans and page settings and verifies
 // the exact content after authenticated read-back.
 assert.match(store, /native-writing-draft-v1/);
-assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
-assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(store, /NativeWritingEncryptedStore\.read/);
+assert.match(store, /NativeWritingEncryptedStore\.write/);
+assert.match(store, /NativeSecurityLedger\.assertHealthy\(context\)/);
 assert.match(store, /val verified = load\(context\)/);
 assert.match(store, /MAX_TEXT_CHARS = 50_000/);
 assert.match(store, /data class NativeWritingTable/);
@@ -161,6 +172,21 @@ assert.match(store, /MAX_FORMAT_SPANS = 5_000/);
 assert.match(store, /"foreground", "background", "relative-size"/);
 assert.match(store, /\.put\("value"/);
 assert.match(store, /value\?\.matches/);
+assert.match(store, /fun encodeDraftSnapshot\(/);
+assert.match(store, /NativeWritingLibraryStore\.latestDraftFromSnapshot/);
+
+assert.match(libraryStore, /anwar-native-writing-library/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.read/);
+assert.match(libraryStore, /NativeWritingEncryptedStore\.write/);
+assert.match(libraryStore, /NativeSecurityLedger\.assertHealthy\(context\)/);
+assert.match(libraryStore, /fun listWorks\(/);
+assert.match(libraryStore, /fun loadWork\(/);
+assert.match(libraryStore, /fun saveWork\(/);
+assert.match(libraryStore, /private fun readEntries\(/);
+assert.match(libraryStore, /NativeWritingStore\.parseSnapshot\(stored\)/, "the previous singleton draft is validated before migration");
+assert.match(libraryStore, /persistEntries\(context, migrated\)/, "the legacy draft is moved into the encrypted card collection");
+assert.match(libraryStore, /MAX_WORKS = 160/);
+assert.match(libraryStore, /MAX_LIBRARY_BYTES = 2 \* 1024 \* 1024/);
 
 // The canonical prosody engine runs in AndroidX's isolated JavaScript engine.
 // The UI and document contain no browser view, page, WebView client or DOM.
@@ -216,30 +242,89 @@ assert.match(activity, /private fun showNativeTextTool/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeHeaderAction/);
-assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
+assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
+assert.ok(home.includes('HomeGlyph.TASBIH'));
+assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
+assert.ok(home.includes("onClick = onOpenAudio"));
+assert.doesNotMatch(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"/);
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
-assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(main, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
-assert.ok(home.includes('label = "قفل المفكرة"'));
-assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace/);
+assert.match(main, /NativeInnerLockSession\.openGate/);
+assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
+const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
+assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
+assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/);
+assert.match(main, /nextWorkId = id/);
+assert.match(activity, /override fun onInnerLockTimeout\(\)/);
+assert.match(activity, /override fun onInnerLockBackground\(\)/);
+assert.match(activity, /completeForegroundInnerLock\(\)/);
+assert.match(activity, /scrubEditorForInnerLock\(\)/);
+assert.match(activity, /NativeInnerLockSession\.lockWritingSpace\(\)/);
+assert.match(activity, /privacyCurtain\.visibility = View\.VISIBLE/);
+const editorToolbar = activity.slice(
+  activity.indexOf("private fun buildTopToolbar()"),
+  activity.indexOf("private fun buildBottomDock()")
+);
+assert.match(editorToolbar, /iconButton\("back", "العودة"/,
+  "The editor must retain a separate back control."
+);
+assert.match(editorToolbar, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"[\s\S]*?lockWritingNow\(\)/,
+  "The remaining shield must save and lock the writing space."
+);
+assert.equal(
+  [...editorToolbar.matchAll(/iconButton\("shield"/g)].length,
+  1,
+  "The editor must show one shield only; back navigation is not a shield action."
+);
+assert.match(innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
+assert.match(innerSession, /previousHost\?\.onInnerLockBackground\(\)/);
+assert.match(innerGate, /BiometricPrompt/);
+assert.match(innerGate, /Authenticators\.DEVICE_CREDENTIAL/);
+assert.match(innerGate, /createConfirmDeviceCredentialIntent/);
+assert.match(innerGate, /completeAfterDeviceCredential/);
+assert.doesNotMatch(innerGate, /NativeInnerPatternStore|NativeInnerPatternView|NativeInnerLockStore|NativePatternLockView|EditText|PBKDF2|showPatternGate/,
+  "native editor access must not require a second app-owned pattern");
+assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
+assert.ok(home.includes('label = "قفل الكتابة"'));
+assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/);
-assert.ok(main.includes("onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }"));
+assert.ok(main.includes("onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }"));
 assert.match(main, /NativeHomeScreen/);
+assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
+assert.match(main, /NativeWritingActivity\.EXTRA_WORK_ID, id/);
+assert.match(home, /visibleWritingCards/);
+assert.match(home, /onOpenWritingWork\(card\.id\)/);
+assert.match(home, /writingCardsLoading/);
+assert.match(home, /writingStorageError/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
+assert.ok(main.includes("onOpenAnouarX = { openAnouarX() }"));
+const anouarXEntry = main.slice(
+  main.indexOf("private fun openAnouarX()"),
+  main.indexOf("private fun open(")
+);
+assert.match(anouarXEntry, /open\(NativeAnouarXActivity::class\.java\)/);
+assert.doesNotMatch(anouarXEntry, /getLaunchIntentForPackage|SIGNATURE_MATCH|com\.anwar\.anouarx/);
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
+assert.match(main, /private fun openWritingTools\(\)[\s\S]*?writingCards\.firstOrNull\(\)\?\.id/,
+  "the tools shortcut reopens the latest saved work rather than creating a blank duplicate");
 assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
 assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools"));
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
+assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));
+assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.ok(manifest.includes('android:name=".NativeLessonsQuickLaunchActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
@@ -247,4 +332,4 @@ assert.ok(parity.includes("80 أداة"));
 assert.ok(parity.includes("12 شبكة تصنيفية"));
 assert.ok(parity.includes("50 رسماً متجهياً"));
 
-console.log("PASS: primary native writing, automatic encrypted draft save/discard, pinned prosody, paragraph spans and 80 functional tools in native grids are wired.");
+console.log("PASS: primary native writing, independent encrypted work cards, verified legacy migration, autosave isolation, pinned prosody, paragraph spans and 80 functional tools are wired.");
