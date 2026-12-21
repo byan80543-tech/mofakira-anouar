@@ -73,8 +73,10 @@ assert.match(gradle, /keyAlias = "anwar-release"/);
 assert.match(gradle, /keyPassword = releasePassword/);
 
 assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
-assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD/,
-  'the default-branch release listener must require only one user-managed password secret');
+assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_KEY_PASSWORD/,
+  'the default-branch release listener must derive signing values from one user-managed password secret');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_STORE_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/);
+assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/);
 assert.match(releaseWorkflow, /anwar-release-keystore\.jks\.gpg/);
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -genkeypair/);
@@ -95,19 +97,19 @@ assert.match(releaseWorkflow, /keytool -list -keystore/);
 assert.match(releaseWorkflow, /cmp "\$KEYSTORE_PATH" "\$SIGNING_DIR\/verify\.jks"/);
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the existing or newly created signing key must be verified before building');
-assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- main/,
-  'the default-branch listener must only receive successful mainline Android build events');
-assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'main'/,
-  'only the canonical main branch may publish an official update');
-assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/main'/,
-  'manual release publishing must also target the canonical main branch');
+assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- main\s*\n\s*- stable\/native-golden/,
+  'the default-branch listener must receive verified Android builds from main and Golden');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'main'[\s\S]*\|\|[\s\S]*github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'the verified main or Golden branch may publish an official update');
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/main'[\s\S]*\|\|[\s\S]*github\.ref == 'refs\/heads\/stable\/native-golden'/,
+  'manual release publishing may target main or the Golden branch');
 assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
   'the default-branch listener must build the exact native Golden Android project');
 assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
   'the release workflow must not request modules that do not exist in the Golden source branch');
 assert.ok(
   releaseWorkflow.indexOf('Restore or create the persistent encrypted release key')
-    < releaseWorkflow.indexOf('Build the signed native mainline production APK')
+    < releaseWorkflow.indexOf('Build the signed Golden production APK')
     && releaseWorkflow.indexOf('Build the signed native mainline production APK')
       < releaseWorkflow.indexOf('Publish the update release'),
   'the fixed release key must be decoded before building and publishing the Golden APK'
