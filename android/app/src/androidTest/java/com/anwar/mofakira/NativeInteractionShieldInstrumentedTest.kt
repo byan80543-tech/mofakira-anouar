@@ -36,40 +36,67 @@ class NativeInteractionShieldInstrumentedTest {
                     setOnClickListener { clickCount.incrementAndGet() }
                 }
                 activity.setContentView(button)
-                // The Application callback normally installs this wrapper. Calling
-                // install again makes the instrumentation assertion self-contained.
                 NativeInteractionShield.install(activity)
-                button.post {
-                    val position = IntArray(2)
-                    button.getLocationOnScreen(position)
-                    coordinates.set(
-                        Pair(
-                            position[0] + button.width / 2f,
-                            position[1] + button.height / 2f
+
+                val captureCoordinates: () -> Unit = {
+                    if (activity.hasWindowFocus() && button.isLaidOut) {
+                        val position = IntArray(2)
+                        button.getLocationOnScreen(position)
+                        coordinates.set(
+                            Pair(
+                                position[0] + button.width / 2f,
+                                position[1] + button.height / 2f
+                            )
                         )
-                    )
-                    ready.countDown()
+                        ready.countDown()
+                    }
                 }
+
+                // Wait for both layout and actual window focus. Otherwise Android may
+                // consume the first injected gesture while transferring focus.
+                activity.window.decorView.viewTreeObserver
+                    .addOnWindowFocusChangeListener { hasFocus ->
+                        if (hasFocus) button.post { captureCoordinates() }
+                    }
+                button.post { captureCoordinates() }
             }
 
             assertTrue(
-                "The test button did not finish layout on the emulator.",
+                "The test button did not become laid out and window-focused on the emulator.",
                 ready.await(5, TimeUnit.SECONDS)
             )
             instrumentation.waitForIdleSync()
             val (x, y) = requireNotNull(coordinates.get())
 
-            repeat(10) {
+            val firstNineStartedAt = SystemClock.uptimeMillis()
+            repeat(9) { index ->
+                val expectedClicks = clickCount.get() + 1
                 sendTap(instrumentation, x, y)
-                SystemClock.sleep(45L)
+                assertTrue(
+                    "Normal tap ${index + 1} did not reach the focused test button.",
+                    awaitClickCount(clickCount, expectedClicks, 150L)
+                )
             }
             instrumentation.waitForIdleSync()
 
-            assertEquals(
-                "The first nine taps should work; the tenth must be cancelled before its click.",
-                9,
-                clickCount.get()
+            assertTrue(
+                "The first nine taps must remain inside the two-second detection window.",
+                SystemClock.uptimeMillis() - firstNineStartedAt < 2_000L
             )
+            assertEquals("All first nine taps should be delivered.", 9, clickCount.get())
+            assertTrue(
+                "The guard must not cool down before the tenth tap.",
+                !NativeInteractionShield.isCoolingDownForTest()
+            )
+
+            // The tenth tap begins the cooldown and must be cancelled before Button clicks.
+            sendTap(instrumentation, x, y)
+            instrumentation.waitForIdleSync()
+            assertTrue(
+                "The tenth rapid tap must activate the five-second cooldown.",
+                NativeInteractionShield.isCoolingDownForTest()
+            )
+            assertEquals("The tenth tap must not click the button.", 9, clickCount.get())
 
             sendTap(instrumentation, x, y)
             instrumentation.waitForIdleSync()
@@ -91,6 +118,19 @@ class NativeInteractionShieldInstrumentedTest {
             scenario.close()
             NativeInteractionShield.resetForFreshLaunch()
         }
+    }
+
+    private fun awaitClickCount(
+        clickCount: AtomicInteger,
+        expected: Int,
+        timeoutMillis: Long
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (clickCount.get() >= expected) return true
+            SystemClock.sleep(5L)
+        }
+        return clickCount.get() >= expected
     }
 
     private fun sendTap(
