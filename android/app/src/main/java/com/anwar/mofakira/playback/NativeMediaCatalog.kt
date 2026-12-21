@@ -4,6 +4,7 @@ import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.ByteArrayOutputStream
 
 data class QuranEdition(
     val reciterName: String,
@@ -27,7 +28,6 @@ data class LessonSeries(
     val id: String,
     val title: String,
     val count: Int,
-    val sourceUrl: String,
     val urlForIndex: (Int) -> String,
     val trackNames: List<String> = emptyList()
 ) {
@@ -73,49 +73,34 @@ object NativeMediaCatalog {
 
     val lessonSeries = listOf(
         LessonSeries("tawhid", "شرح كتاب التوحيد — السلسلة الكاملة", 55,
-            "https://islamhouse.com/ar/audios/2837173",
             { i -> "https://d1.islamhouse.com/data/ar/ih_sounds/chain_01/shar7-ketab-taw7eed-al-badr/ar-${(i + 1).toString().padStart(2, '0')}-shar7-ketab-taw7eed-al-badr.mp3" }),
         LessonSeries("wasitiyya", "شرح العقيدة الواسطية (عام 1432هـ)", 50,
-            "https://alfiqh.net/شرح-العقيدة-الواسطية-عام-1432هـ-عبدالرزاق-البدر/",
             { i -> "https://archive.org/download/Sharh_Wasitiya_1432H/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("dawa", "شرح الداء والدواء", 83,
-            "https://sabil-alrashad.com/AudioPlaylist/9",
             { i -> "https://sabil-alrashad.com/Home/DownloadAudioFile/${36 + i}" }),
         LessonSeries("usul", "شرح ثلاثة الأصول (1429هـ)", 17,
-            "https://al-badr.net/sub/196",
             { i -> "https://al-badr.net/download/esound/choroohat/tsalatsatul-ushul/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("usul2", "شرح الأصول الثلاثة وأدلتها (1434هـ)", 9,
-            "https://al-badr.net/sub/303",
             { i -> "https://al-badr.net/download/esound/choroohat/tsalatsatul-ushul-1434h/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("qawaid", "شرح القواعد الأربع", 3,
-            "https://al-badr.net/sub/59",
             { i -> "https://al-badr.net/download/esound/choroohat/kawaid-alarbaa/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("nawqid", "شرح نواقض الإسلام (1431هـ)", 11,
-            "https://al-badr.net/sub/215",
             { i -> "https://al-badr.net/download/esound/choroohat/nawaqidlul-islam/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("kashf", "شرح كشف الشبهات (1428–1429هـ)", 11,
-            "https://al-badr.net/sub/80",
             { i -> "https://al-badr.net/download/esound/choroohat/Kashf-Alshubuhat/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("masail", "شرح مسائل الجاهلية", 11,
-            "https://al-badr.net/sub/60",
             { i -> "https://al-badr.net/download/esound/choroohat/masail-aljahilia/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("usulIman", "شرح كتاب أصول الإيمان", 30,
-            "https://al-badr.net/sub/56",
             { i -> "https://al-badr.net/download/esound/choroohat/usul-aliman/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("usulAqaid", "شرح رسالة أصول العقائد الدينية", 14,
-            "https://al-badr.net/sub/58",
             { i -> "https://al-badr.net/download/esound/choroohat/usul-alakaid/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("kabair", "شرح كتاب الكبائر", 41,
-            "https://al-badr.net/sub/315",
             { i -> "https://al-badr.net/download/esound/choroohat/alkabair-li-abdil-wahhab/${(i + 1).toString().padStart(2, '0')}.mp3" }),
         LessonSeries("sharia", "شرح كتاب الشريعة للآجري", 140,
-            "https://www.ajurry.com/vb/forum/منابر-المتون-العلمية-وشروحها/منبر-المنهج-السلفي-وأصوله/شـروح-منهجية/43507-شرح-كتاب-الشريعة-للآجري-للشيخ-عبد-الرزاق-البدر",
             { i -> "https://archive.org/download/fawaid_051/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("maarij", "تعليق على معارج القبول", 280,
-            "https://al-badr.net/sub/362",
             { i -> "https://al-badr.net/download/esound/choroohat/ma3arijul-qobul/${(i + 1).toString().padStart(3, '0')}.mp3" }),
         LessonSeries("jawhara", "شرح الجوهرة الفريدة في تحقيق العقيدة", 6,
-            "https://al-badr.net/sub/84",
             { i -> "https://mail.al-badr.net/download/esound/choroohat/Manduma-Aljawhara/${(i + 1).toString().padStart(2, '0')}.mp3" },
             listOf("من البيت 1 إلى 57", "من البيت 58 إلى 91", "من البيت 92 إلى 135", "من البيت 136 إلى 196", "من البيت 197 إلى 248", "من البيت 249 إلى 296"))
     )
@@ -207,35 +192,93 @@ object NativeMediaCatalog {
     }
 
     private fun getJson(rawUrl: String): JSONObject {
+        val endpoint = Uri.parse(rawUrl)
+        require(
+            endpoint.scheme == "https" &&
+                endpoint.host == "www.mp3quran.net" &&
+                (endpoint.port == -1 || endpoint.port == 443) &&
+                endpoint.userInfo == null
+        ) { "Unapproved media catalog endpoint" }
+
         val connection = (URL(rawUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
             readTimeout = 10_000
             requestMethod = "GET"
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "MofakiraAnwarAndroid/0.2")
-            instanceFollowRedirects = true
+            // Catalog redirects are deliberately rejected. The endpoint must
+            // answer from the configured HTTPS origin.
+            instanceFollowRedirects = false
         }
         try {
             if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("Catalog HTTP ${connection.responseCode}")
+                throw IllegalStateException("Catalog HTTP response rejected")
             }
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            require(body.length <= 5_000_000) { "Audio catalog response is too large" }
-            return JSONObject(body)
+            val declaredLength = connection.contentLengthLong
+            require(declaredLength < 0L || declaredLength <= MAX_CATALOG_BYTES) {
+                "Audio catalog response is too large"
+            }
+
+            val output = ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_CATALOG_BYTES) { "Audio catalog response is too large" }
+                    output.write(buffer, 0, count)
+                }
+            }
+            return JSONObject(String(output.toByteArray(), Charsets.UTF_8))
         } finally {
             connection.disconnect()
         }
     }
 
+    /**
+     * Catalog-provided media URLs are accepted only from providers already
+     * deliberately used by the native audio catalog. Arbitrary HTTPS hosts
+     * from a remote JSON response are not considered trusted.
+     */
     private fun safeHttps(raw: String): String? {
         val candidate = raw.trim()
         if (candidate.length !in 9..2_000) return null
         return runCatching {
             val uri = Uri.parse(candidate)
-            if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null) null
-            else uri.toString()
+            val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching null
+            val hostAllowed =
+                host == "mp3quran.net" || host.endsWith(".mp3quran.net") ||
+                host == "way2quran.com" || host.endsWith(".way2quran.com") ||
+                host == "asmaki.ma" || host.endsWith(".asmaki.ma")
+            val portAllowed = uri.port == -1 || uri.port == 443 ||
+                (host == "asmaki.ma" && uri.port == 8000)
+            if (uri.scheme != "https" || !hostAllowed || !portAllowed ||
+                uri.userInfo != null || uri.encodedFragment != null
+            ) null else uri.toString()
         }.getOrNull()
     }
+
+    /** Validate any stream persisted or passed to the native Media3 player. */
+    fun isAllowedMediaUrl(raw: String): Boolean = runCatching {
+        val uri = Uri.parse(raw.trim())
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching false
+        val hostAllowed =
+            host == "mp3quran.net" || host.endsWith(".mp3quran.net") ||
+            host == "way2quran.com" || host.endsWith(".way2quran.com") ||
+            host == "asmaki.ma" || host.endsWith(".asmaki.ma") ||
+            host == "archive.org" || host.endsWith(".archive.org") ||
+            host == "sabil-alrashad.com" || host.endsWith(".sabil-alrashad.com") ||
+            host == "al-badr.net" || host.endsWith(".al-badr.net") ||
+            host == "d1.islamhouse.com"
+        val portAllowed = uri.port == -1 || uri.port == 443 ||
+            (host == "asmaki.ma" && uri.port == 8000)
+        uri.scheme == "https" && hostAllowed && portAllowed &&
+            uri.userInfo == null && uri.encodedFragment == null
+    }.getOrDefault(false)
+
+    private const val MAX_CATALOG_BYTES = 5_000_000L
 
     private fun safeText(raw: String?, fallback: String): String {
         val value = raw.orEmpty().trim().replace(Regex("\\s+"), " ")
