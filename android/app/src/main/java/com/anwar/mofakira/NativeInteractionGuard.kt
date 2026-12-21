@@ -7,8 +7,8 @@ import android.os.SystemClock
  * start expensive work, or mutate persistent state.
  *
  * It is intentionally applied at command boundaries rather than globally to
- * touch events. Text input, scrolling, accessibility actions, and the tasbih
- * counter remain usable at their natural speed.
+ * touch events. Text input, scrolling, accessibility actions and the timed
+ * Tasbih auto-counter are not rate-limited; manual counting has its own cap.
  */
 internal object NativeInteractionGuard {
 
