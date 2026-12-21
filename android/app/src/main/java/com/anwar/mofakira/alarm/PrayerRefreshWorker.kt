@@ -8,6 +8,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import android.util.Log
+import com.anwar.mofakira.NativeShadowLedger
+import com.anwar.mofakira.NativeShadowSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -21,12 +24,15 @@ class PrayerRefreshWorker(
         try {
             if (PrayerCalendarRepository.refreshAndSchedule(applicationContext)) Result.success()
             else Result.failure()
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            NativeShadowLedger.record(applicationContext, NativeShadowSignal.PRAYER_SCHEDULE_REJECTED)
+            Log.e(TAG, "Local prayer calendar refresh failed", error)
             Result.failure()
         }
     }
 
     companion object {
+        private const val TAG = "AnwarAdhan"
         private const val PERIODIC_WORK = "anwar-prayer-calendar-refresh"
         private const val IMMEDIATE_WORK = "anwar-prayer-calendar-refresh-now"
 

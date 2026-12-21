@@ -5,9 +5,13 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.widget.TextView
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 /**
  * Hosts the prosody instrument as a platform Android view hierarchy.
@@ -17,8 +21,15 @@ import android.widget.TextView
 class NativeProsodyClockActivity : Activity() {
 
     private lateinit var catalog: NativeProsodyClockCatalog
-    private lateinit var preferences: android.content.SharedPreferences
     private lateinit var clockUi: NativeProsodyClockUi
+    private val storageExecutor = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "AnwarProsodyClockStorage").apply { isDaemon = true }
+    }
+    private val storageLock = Any()
+    private var pendingSnapshot: NativeProsodyClockState? = null
+    private var pendingWrite: ScheduledFuture<*>? = null
+    private var lastPersistElapsedRealtime = 0L
+    @Volatile private var storageWriteDisabled = false
 
     private var currentIndex = 0
     private var motionStep = 0
@@ -46,8 +57,6 @@ class NativeProsodyClockActivity : Activity() {
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         pauseAutoAdvanceForTest = intent.getBooleanExtra(EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, false)
-        preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-
         try {
             catalog = NativeProsodyClockCatalog.load(this)
             restoreState()
@@ -75,11 +84,14 @@ class NativeProsodyClockActivity : Activity() {
     override fun onPause() {
         screenActive = false
         mainHandler.removeCallbacks(autoAdvance)
+        persist(force = true)
         super.onPause()
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        persist(force = true)
+        storageExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -97,17 +109,15 @@ class NativeProsodyClockActivity : Activity() {
 
     private fun restoreState() {
         val firstMeter = catalog.meters.first()
-        val savedKey = preferences.getString("meterKey", firstMeter.key) ?: firstMeter.key
-        val range = catalog.ranges[savedKey] ?: catalog.ranges.getValue(firstMeter.key)
-        val savedOffset = preferences.getInt("stepOffset", 0).coerceIn(0, range.end - range.start)
-        currentIndex = range.start + savedOffset
+        val saved = NativeProsodyClockStore.read(this, catalog) ?: return
+        val range = catalog.ranges[saved.meterKey] ?: catalog.ranges.getValue(firstMeter.key)
+        currentIndex = range.start + saved.stepOffset
 
-        // The saved letter position and the dial station must be restored as one state.
-        motionStep = preferences.getInt("motionStep", savedOffset)
-        completedCycles = preferences.getInt("completedCycles", 0).coerceAtLeast(0)
-        stepPauseMs = preferences.getInt("stepPauseMs", catalog.intervalMs.toInt())
-            .takeIf { it in VALID_PAUSES } ?: catalog.intervalMs.toInt()
-        autoJumpMeters = preferences.getBoolean("autoJumpMeters", true)
+        // The saved letter position and the dial station are restored as one verified state.
+        motionStep = saved.motionStep
+        completedCycles = saved.completedCycles
+        stepPauseMs = saved.stepPauseMs
+        autoJumpMeters = saved.autoJumpMeters
     }
 
     private fun buildUiState(): NativeProsodyClockUiState {
@@ -135,17 +145,51 @@ class NativeProsodyClockActivity : Activity() {
         clockUi.render(buildUiState(), animate)
     }
 
-    private fun persist() {
+    private fun persist(force: Boolean = false) {
+        if (storageWriteDisabled || !::catalog.isInitialized) return
         val tick = catalog.tick(currentIndex)
         val range = catalog.ranges.getValue(tick.meterKey)
-        preferences.edit()
-            .putString("meterKey", tick.meterKey)
-            .putInt("stepOffset", currentIndex - range.start)
-            .putInt("motionStep", motionStep)
-            .putInt("completedCycles", completedCycles)
-            .putInt("stepPauseMs", stepPauseMs)
-            .putBoolean("autoJumpMeters", autoJumpMeters)
-            .apply()
+        val snapshot = NativeProsodyClockState(
+            meterKey = tick.meterKey,
+            stepOffset = currentIndex - range.start,
+            motionStep = motionStep,
+            completedCycles = completedCycles,
+            stepPauseMs = stepPauseMs,
+            autoJumpMeters = autoJumpMeters
+        )
+
+        synchronized(storageLock) {
+            pendingSnapshot = snapshot
+            if (force) {
+                pendingWrite?.cancel(false)
+                pendingWrite = null
+            }
+            if (pendingWrite?.isDone == false) return
+
+            val now = SystemClock.elapsedRealtime()
+            val delayMs = if (force || lastPersistElapsedRealtime == 0L) {
+                0L
+            } else {
+                (PERSIST_INTERVAL_MS - (now - lastPersistElapsedRealtime)).coerceAtLeast(0L)
+            }
+            pendingWrite = storageExecutor.schedule({
+                val latest = synchronized(storageLock) {
+                    val value = pendingSnapshot
+                    pendingSnapshot = null
+                    pendingWrite = null
+                    if (value != null) lastPersistElapsedRealtime = SystemClock.elapsedRealtime()
+                    value
+                }
+                if (latest == null || storageWriteDisabled) return@schedule
+                runCatching {
+                    NativeProsodyClockStore.write(applicationContext, catalog, latest)
+                }.onFailure { error ->
+                    storageWriteDisabled = true
+                    NativeShadowLedger.record(applicationContext, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                    android.util.Log.e(TAG, "Unable to verify encrypted prosody clock state; further writes are paused", error)
+                }
+            }, delayMs, TimeUnit.MILLISECONDS)
+        }
     }
 
     private fun advanceStep() {
@@ -261,7 +305,8 @@ class NativeProsodyClockActivity : Activity() {
         const val EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST =
             "com.anwar.mofakira.extra.PAUSE_CLOCK_FOR_INSTRUMENTATION"
 
-        private const val PREFERENCES_NAME = "anwar_prosody_clock_preferences_v3"
+        private const val TAG = "AnwarProsodyClock"
+        private const val PERSIST_INTERVAL_MS = 5_000L
         private val VALID_PAUSES = setOf(1000, 1500, 2000, 3000)
     }
 }
