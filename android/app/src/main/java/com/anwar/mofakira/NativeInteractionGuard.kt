@@ -57,6 +57,18 @@ internal object NativeInteractionGuard {
         cooldownMs = 3_500L
     )
 
+    // Manual Tasbih taps remain responsive, while an automatic click loop
+    // cannot force unbounded encrypted writes. The user's timed auto-counter
+    // does not pass through this manual-input policy.
+    val MANUAL_COUNTER = Policy(
+        minimumActionIntervalMs = 120L,
+        actionWindowMs = 6_000L,
+        maximumActionCount = 30,
+        scopeWindowMs = 6_000L,
+        maximumScopeCount = 42,
+        cooldownMs = 1_000L
+    )
+
     private data class Bucket(
         var windowStartedAt: Long,
         var lastAcceptedAt: Long,
