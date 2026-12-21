@@ -24,9 +24,9 @@ assert.match(manifest, /android:name="\.NativeAnouarXActivity"/);
 assert.match(manifest, /android:permission="com\.anwar\.anouarx\.permission\.RECOVERY"/);
 assert.doesNotMatch(manifest, /android:name="\.LegacyWebActivity"/);
 
-assert.match(lock, /BiometricManager\\.Authenticators\\.DEVICE_CREDENTIAL/);
+assert.match(lock, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
 assert.match(lock, /completeAfterDeviceCredential/);
-assert.match(lock, /NativeSecurityLedger\\.assertHealthy/);
+assert.match(lock, /NativeSecurityLedger\.assertHealthy/);
 assert.doesNotMatch(lock, /NativeInnerPatternStore|NativeInnerPatternView|PBKDF2|showPatternGate|handlePattern|WRITING_PATTERN_CREATED|NATIVE_PATTERN_GATE/,
   "the golden writing gate must rely on the Android credential only");
 
