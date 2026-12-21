@@ -64,7 +64,6 @@ internal object AnwarNativeViewStyle {
         }
         background = selectableBackground
         minimumWidth = dp(context, 48)
-        minHeight = dp(context, 48)
         minimumHeight = dp(context, 48)
         setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 12))
         isFocusable = true
