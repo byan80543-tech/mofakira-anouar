@@ -125,8 +125,8 @@ assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
 assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
-assert.match(activity, /startPoetryDictation\(bodyInput\)/, "Arabic voice dictation is accessible inside the editor");
-assert.match(activity, /RecognizerIntent\.ACTION_RECOGNIZE_SPEECH/, "voice dictation uses the Android speech recognizer");
+assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
+  "the writing editor has no microphone, permission request or speech-recognition entry point");
 assert.match(activity, /TextToSpeech\.QUEUE_FLUSH/, "the editor can read text aloud");
 assert.match(activity, /"ruled" to "مخططة"/, "the original ruled page style remains available");
 assert.match(activity, /"poetry" to "الشعر العمودي"/, "the original vertical poetry page remains available");
