@@ -91,12 +91,12 @@ assert.match(releaseWorkflow, /keytool -list -keystore/);
 assert.match(releaseWorkflow, /cmp "\$KEYSTORE_PATH" "\$SIGNING_DIR\/verify\.jks"/);
 assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
   'the existing or newly created signing key must be verified before building');
-assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
-  'the default-branch listener must only receive successful Golden build events');
-assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
-  'only the native Golden branch may publish an official update');
-assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
-  'manual release publishing must also target the native Golden branch');
+assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- main/,
+  'the default-branch listener must only receive successful mainline Android build events');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'main'/,
+  'only the canonical main branch may publish an official update');
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/main'/,
+  'manual release publishing must also target the canonical main branch');
 assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
   'the default-branch listener must build the exact native Golden Android project');
 assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
