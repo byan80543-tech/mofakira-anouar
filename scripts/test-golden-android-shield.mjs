@@ -105,7 +105,7 @@ assert.match(networkPolicy, /readUtf8Bounded/);
 assert.match(fingerprint, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(gradle, /ANWAR_SOURCE_REVISION/);
 assert.match(gradle, /ANWAR_BUILD_RUN_ID/);
-assert.match(gradle, /versionCode = 25/);
+assert.match(gradle, /versionCode = 27/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 
 console.log("PASS: native golden shield contracts; no web/TWA source is modified by this test.");

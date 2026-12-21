@@ -8,7 +8,7 @@ on:
     types:
       - completed
     branches:
-      - stable/native-golden
+      - main
 
 permissions:
   actions: read
@@ -24,10 +24,10 @@ jobs:
       github.repository == 'byan80543-tech/mofakira-anouar' &&
       (
         (github.event_name == 'workflow_dispatch' &&
-         github.ref == 'refs/heads/stable/native-golden') ||
+         github.ref == 'refs/heads/main') ||
         (github.event_name == 'workflow_run' &&
          github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.head_branch == 'stable/native-golden' &&
+         github.event.workflow_run.head_branch == 'main' &&
          github.event.workflow_run.repository.full_name == github.repository &&
          github.event.workflow_run.head_repository.full_name == github.repository &&
          github.event.workflow_run.name == 'Build Anwar Android Companion' &&
@@ -216,10 +216,20 @@ jobs:
           chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
-      - name: Build the signed Golden Memo production APK
+      - name: Build the signed native mainline production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android assembleRelease
+
+      - name: Verify production APK signature and certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
 
       - name: Prepare APK and verified update metadata
         id: package
@@ -262,6 +272,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "source_commit=$SOURCE_COMMIT" >> "$GITHUB_OUTPUT"
 
       - name: Refuse to overwrite an existing Android version
         env:
@@ -288,6 +299,7 @@ jobs:
       - name: Publish the update release
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_COMMIT: ${{ steps.package.outputs.source_commit }}
         run: |
           gh release create "${{ steps.package.outputs.tag }}" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk" \
@@ -296,4 +308,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
             --notes "تحديث رسمي لمفكرة أنوار. رقم البناء ${{ steps.package.outputs.version_code }}." \
+            --target "$TARGET_COMMIT" \
             --latest
