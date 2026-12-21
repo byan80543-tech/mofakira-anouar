@@ -223,6 +223,14 @@ jobs:
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android assembleRelease
 
+      - name: Verify production APK signature and certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+
       - name: Prepare APK and verified update metadata
         id: package
         shell: bash
