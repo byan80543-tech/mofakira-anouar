@@ -100,7 +100,8 @@ class NativeMediaService : MediaSessionService() {
                     // Validate at the service boundary as well as in the UI.
                     // A trusted controller cannot use the MediaSession as a
                     // route to play an arbitrary HTTPS URL.
-                    val allApproved = mediaItems.all { item ->
+                    val allApproved = mediaItems.size <= MAX_RESTORED_ITEMS &&
+                        mediaItems.all { item ->
                         val uri = item.localConfiguration?.uri?.toString().orEmpty()
                         NativeMediaCatalog.isAllowedMediaUrl(uri)
                     }
