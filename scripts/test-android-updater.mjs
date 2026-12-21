@@ -10,6 +10,7 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
 const providerPaths = read('android/app/src/main/res/xml/update_file_paths.xml');
 const releaseWorkflow = read('.github/workflows/android-release.yml');
+const androidBuildWorkflow = read('.github/workflows/build-anwar-android.yml');
 
 assert.match(main, /AppUpdateManager\(this\)/,
   'the native home must keep the in-app updater active without a toolbar button');
@@ -74,6 +75,17 @@ assert.match(releaseWorkflow, /ANWAR_RELEASE_STORE_PASSWORD/);
 assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_ALIAS/);
 assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_PASSWORD/);
 assert.match(releaseWorkflow, /gh release create/);
+
+assert.match(androidBuildWorkflow, /push:\s*\n\s*branches:\s*\[main, stable\/native-golden\]/,
+  'the native golden branch must run the Android verification build after every update');
+assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
+  'only the golden branch may trigger signed Android update publishing');
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
+  'manual release publishing must be restricted to the golden branch');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'automatic release publishing must use the verified golden branch commit');
+assert.doesNotMatch(releaseWorkflow, /head_branch == 'main'/,
+  'the general main branch must never replace the golden Android update channel');
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);
 assert.match(releaseWorkflow, /sha256sum/,
   'every published update must include its APK digest');
