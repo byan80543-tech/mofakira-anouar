@@ -314,7 +314,7 @@ class NativeAnouarXActivity : Activity() {
             textSize = 14f
             setTextColor(AnwarAndroidPalette.OnSurface)
             setHintTextColor(AnwarAndroidPalette.Muted)
-            background = rounded(AnwarAndroidPalette.Surface, AnwarAndroidPalette.Outline, 12)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.Outline)
             setPadding(dp(12), dp(9), dp(12), dp(9))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
