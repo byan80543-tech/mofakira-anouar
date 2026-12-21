@@ -18,7 +18,8 @@ const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofak
 
 assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
 assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
+  "the native Android app no longer declares microphone permission, hardware use or a speech-recognition service query");
 
 assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
 assert.match(adaptiveIcon, /android:drawable="@drawable\/ic_launcher_artwork"/);
@@ -35,12 +36,8 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebActivity/);
 assert.ok(!fs.existsSync(legacyActivityPath));
 
-// Only the dedicated Tasbih voice-counting feature retains microphone access.
-// The writing editor must not request, expose or invoke voice dictation.
-assert.doesNotMatch(notebook, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/);
-assert.match(tasbih, /checkSelfPermission\(Manifest\.permission\.RECORD_AUDIO\)/);
-assert.match(tasbih, /requestPermissions\([\s\S]*RECORD_AUDIO/);
-assert.match(manifest, /android\.speech\.RecognitionService/);
+// The Android notebook and Tasbih are both microphone-free.
+assert.doesNotMatch(notebook + tasbih, /RecognizerIntent|SpeechRecognizer|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|إلقاء صوتي/);
 
 // Native adhan uses Android's exact-alarm special access for timed background delivery.
 // Notification permission is optional and must not gate actual MediaPlayer playback.
