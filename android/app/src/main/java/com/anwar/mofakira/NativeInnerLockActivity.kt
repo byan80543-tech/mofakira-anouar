@@ -24,6 +24,8 @@ import java.util.concurrent.Executors
 class NativeInnerLockActivity : FragmentActivity() {
     private var authenticated = false
     private var credentialFlowStarted = false
+    // Keep the prompt alive while Android's system credential UI owns focus.
+    private var credentialPrompt: androidx.biometric.BiometricPrompt? = null
     private var returnToExisting = false
     private var nextWorkId: String? = null
     private var patternConfigured = false
@@ -77,7 +79,7 @@ class NativeInnerLockActivity : FragmentActivity() {
 
     /** The device credential is required to authorize the auth-bound writing key. */
     private fun authenticateWithSystemPrompt() {
-        val prompt = androidx.biometric.BiometricPrompt(
+        credentialPrompt = androidx.biometric.BiometricPrompt(
             this,
             ContextCompat.getMainExecutor(this),
             object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
@@ -113,7 +115,10 @@ class NativeInnerLockActivity : FragmentActivity() {
             )
             .build()
 
-        runCatching { prompt.authenticate(promptInfo) }
+        runCatching {
+            credentialPrompt?.authenticate(promptInfo)
+                ?: error("تعذّر إنشاء تحقق قفل الجهاز.")
+        }
             .onFailure { error ->
                 showAuthenticationFailure(error.message ?: "تعذّر استدعاء شاشة قفل الجهاز.")
             }
@@ -350,6 +355,7 @@ class NativeInnerLockActivity : FragmentActivity() {
 
     override fun onDestroy() {
         if (!authenticated) NativeInnerLockSession.closeGateWithoutAuthentication()
+        credentialPrompt = null
         worker.shutdownNow()
         super.onDestroy()
     }
