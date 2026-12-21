@@ -50,7 +50,21 @@ assert.match(main, /FLAG_SECURE/);
 
 assert.match(writer, /class NativeWritingActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(writer, /FLAG_SECURE/);
-assert.match(writer, /iconButton\("shield", "قفل الكتابة"/);
+const topToolbar = writer.slice(
+  writer.indexOf("private fun buildTopToolbar()"),
+  writer.indexOf("private fun buildBottomDock()")
+);
+assert.match(topToolbar, /iconButton\("back", "العودة"/,
+  "The editor must retain a separate back-to-home control."
+);
+assert.match(topToolbar, /iconButton\("shield", "قفل الكتابة وإخفاء الصفحة"[\s\S]*?lockWritingNow\(\)/,
+  "The single shield must invoke the dedicated save-and-lock action."
+);
+assert.equal(
+  [...topToolbar.matchAll(/iconButton\("shield"/g)].length,
+  1,
+  "The editor toolbar must not contain a second shield that only exits."
+);
 assert.match(writer, /finishWritingSpace\(\)/);
 assert.match(writer, /privacyCurtain\.visibility = View\.VISIBLE/);
 assert.match(writer, /override fun onInnerLockTimeout\(\)/);
