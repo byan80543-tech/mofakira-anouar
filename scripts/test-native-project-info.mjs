@@ -20,7 +20,7 @@ const has = (source, value, label = value) =>
 
 has(main, "onOpenProjectInfo = { open(NativeProjectInfoActivity::class.java) }");
 has(home, "onOpenProjectInfo: () -> Unit");
-has(home, "HomeGlyph.PROJECT_INFO");
+has(home, "Icons.Filled.Info");
 has(home, 'label = "رسالة المشروع والدعم"');
 has(home, "onClick = onOpenProjectInfo");
 has(home, "Moroccan five-point star");
