@@ -521,7 +521,7 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(7), dp(8), dp(7), dp(8))
-            background = rounded(palette.background, 18, palette.border)
+            AnwarNativeViewStyle.applyCard(this, palette.background, palette.border, 16)
             visibility = View.VISIBLE
         }
         listPanel.addView(textView(
@@ -688,7 +688,7 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = rounded(palette.surface, 17, palette.border)
+            AnwarNativeViewStyle.applyCard(this, palette.surface, palette.border, 16)
         }
         managementPanel.addView(textView("أذكاري الخاصة", 12f, palette.text, true, bottom = 6))
         val customRow = LinearLayout(this).apply {
@@ -708,7 +708,7 @@ class NativeTasbihActivity : Activity() {
             filters = arrayOf(InputFilter.LengthFilter(MAX_CUSTOM_LENGTH))
             setSingleLine(true)
             setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = rounded(palette.background, 12, palette.border)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(palette.background)
         }
         customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(5)
@@ -843,14 +843,13 @@ class NativeTasbihActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(8), dp(8), dp(8), dp(8))
-                background = rounded(
+                AnwarNativeViewStyle.applyCard(
+                    this,
                     if (selected) blend(cardColor, palette.accentSoft, 0.42f) else cardColor,
-                    12,
                     if (selected) palette.accent else blend(cardColor, palette.border, 0.28f),
-                    if (selected) 2 else 1
+                    12,
+                    clickable = true
                 )
-                isClickable = true
-                isFocusable = true
                 setOnClickListener { chooseDhikr(key, item) }
             }
             val itemHeading = LinearLayout(this).apply {
