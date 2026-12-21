@@ -351,10 +351,10 @@ class NativeAdhkarActivity : Activity() {
                     if (selected) green else AnwarAndroidPalette.Surface
                 )
             chip.isSelected = selected
-            chip.minHeight = dp(42)
+            chip.minHeight = dp(48)
             periodButtons.addView(
                 chip,
-                LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
                 }
@@ -554,12 +554,12 @@ class NativeAdhkarActivity : Activity() {
             }
             actions.addView(button("تعديل", AnwarAndroidPalette.PrimaryContainer, green) {
                 showEditor(entry)
-            }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginEnd = dp(4)
             })
             actions.addView(button("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 confirmDelete(entry)
-            }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(4)
             })
             item.addView(actions, marginTop(9))
