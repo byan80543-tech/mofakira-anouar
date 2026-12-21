@@ -75,10 +75,10 @@ assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofak
 assert.match(sources.innerSession, /IDLE_LOCK_TIMEOUT_MS = 5L \* 60L \* 1000L/);
 assert.match(sources.innerSession, /lockForAppBackground\(\)/);
 assert.ok(sources.home.includes('label = "قفل الكتابة"'));
-assert.ok(sources.home.includes("HomeGlyph.SHIELD"));
+assert.ok(sources.home.includes("Icons.Filled.Lock"));
 assert.ok(sources.home.includes("writingSpaceLocked"));
 assert.ok(sources.home.includes("Color.White"));
-assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
+assert.ok(sources.home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
 assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
 assert.ok(sources.gate.includes("NativeInnerLockSession.lockForAppBackground()"));
