@@ -52,4 +52,40 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             assertFalse("Expected rejected audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
         }
     }
+
+
+    @Test
+    fun eachRedirectHopMustRemainInsideTheApprovedHttpsMediaBoundary() {
+        val source = URL("https://server8.mp3quran.net/afs/001.mp3")
+
+        val relative = NativeMediaRedirectPolicy.resolveRedirect(source, "../afs/002.mp3")
+        assertEquals("https://server8.mp3quran.net/afs/002.mp3", relative?.toString())
+
+        val approvedProvider = NativeMediaRedirectPolicy.resolveRedirect(
+            source,
+            "https://archive.org/download/recitation/002.mp3"
+        )
+        assertEquals("https://archive.org/download/recitation/002.mp3", approvedProvider?.toString())
+
+        val rejected = listOf(
+            "https://evil.example/audio.mp3",
+            "https://mp3quran.net.evil.example/audio.mp3",
+            "http://server8.mp3quran.net/afs/002.mp3",
+            "ftp://server8.mp3quran.net/afs/002.mp3",
+            "https://user@server8.mp3quran.net/afs/002.mp3",
+            "https://server8.mp3quran.net/afs/002.mp3#fragment",
+            "//evil.example/audio.mp3"
+        )
+        rejected.forEach { location ->
+            assertNull(
+                "Redirect target must be rejected: $location",
+                NativeMediaRedirectPolicy.resolveRedirect(source, location)
+            )
+        }
+
+        assertNull(
+            "A redirect without Location must be rejected",
+            NativeMediaRedirectPolicy.resolveRedirect(source, null)
+        )
+    }
 }
