@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-sdk tools:overrideLibrary="androidx.javascriptengine" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.anwar.anouarx.permission.RECOVERY" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -26,6 +27,15 @@
             android:exported="false">
 
         </activity>
+        <activity
+            android:name=".NativeProjectInfoActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".NativeInnerLockActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false" />
         <activity
             android:name=".NativeAppGateActivity"
             android:excludeFromRecents="true"
@@ -73,6 +83,11 @@
             android:name=".NativeWritingActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:exported="false" />
+        <activity
+            android:name=".AnouarXRecoveryActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="true"
+            android:permission="com.anwar.anouarx.permission.RECOVERY" />
         <activity
             android:name=".NativeAnouarXActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
