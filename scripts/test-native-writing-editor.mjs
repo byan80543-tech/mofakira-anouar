@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
-  libraryStore, innerSession, innerGate, appGate
+  libraryStore, innerSession, innerGate, appGate, notebook, application
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -28,7 +28,9 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt")
 ]);
 
 // One native full-page editor; the prosody clock is reached from its compact
@@ -262,15 +264,28 @@ assert.ok(!home.includes('HomeServiceItem("الخزنة الخاصة")'));
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(main, /class MainActivity : ComponentActivity\(\), NativeInnerLockHost/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
 assert.match(main, /NativeInnerLockSession\.lockWritingSpace/);
 assert.match(main, /NativeInnerLockSession\.openGate/);
 assert.match(main, /NativeInnerLockSession\.recordUserActivity\(this\)/);
-const homeLock = main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace"));
-assert.match(homeLock, /NativeInnerLockSession\.lockWritingSpace/);
-assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finish\(\)/);
+assert.match(main, /NativeInnerLockSession\.attachHost\(this\)/);
+assert.match(main, /NativeInnerLockSession\.lockWritingSpace\(\)[\s\S]*?maskWritingCards\(\)/);
+assert.match(main, /private fun lockApp\(\)[\s\S]*?NativeNotebookActivity::class\.java[\s\S]*?EXTRA_UNLOCK_TO_HOME/);
+assert.doesNotMatch(
+  main.slice(main.indexOf("private fun lockApp()"), main.indexOf("private fun unlockWritingSpace")),
+  /NativeInnerLockSession\.lockWritingSpace/,
+  "the existing app-wide lock remains separate from the editor/writing-space shield"
+);
+assert.match(main, /private fun unlockWritingSpace\(\)[\s\S]*?NativeInnerLockSession\.openGate/);
 assert.match(main, /nextWorkId = id/);
+assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
+assert.match(main, /AnouarXRecoveryClient\.scheduleBackup\(applicationContext\)/);
+assert.match(application, /registerActivityLifecycleCallbacks\(this\)/);
+assert.match(application, /NativeInnerLockSession\.lockForAppBackground\(\)/);
+assert.match(application, /onActivityStopped[\s\S]*?startedActivityCount == 0/);
+assert.match(application, /window\.addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/);
 assert.match(activity, /override fun onInnerLockTimeout\(\)/);
 assert.match(activity, /override fun onInnerLockBackground\(\)/);
 assert.match(activity, /completeForegroundInnerLock\(\)/);
@@ -301,12 +316,18 @@ assert.match(innerGate, /completeAfterDeviceCredential/);
 assert.doesNotMatch(innerGate, /NativeInnerPatternStore|NativeInnerPatternView|NativeInnerLockStore|NativePatternLockView|EditText|PBKDF2|showPatternGate/,
   "native editor access must not require a second app-owned pattern");
 assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
-assert.ok(home.includes('label = "قفل الكتابة"'));
-assert.ok(home.includes("HomeGlyph.SHIELD"));
+// Preserve the Golden app-wide lock in the wall; the editor shield and
+// masked work cards remain a separate inner writing-space boundary.
+assert.ok(home.includes('label = "قفل المفكرة"'));
+assert.ok(home.includes("HomeGlyph.LOCK"));
 assert.ok(home.includes("writingSpaceLocked"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/);
-assert.ok(main.includes("onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }"));
+assert.ok(main.includes("onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) }"));
+assert.ok(main.includes("onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) }"));
+assert.ok(main.includes("onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) }"));
+assert.ok(main.includes("onOpenTasbih = { open(NativeTasbihActivity::class.java) }"));
+assert.ok(main.includes("onOpenAdhkar = { open(NativeAdhkarActivity::class.java) }"));
 assert.match(main, /NativeHomeScreen/);
 assert.match(main, /NativeWritingLibraryStore\.listWorks\(applicationContext\)/);
 assert.match(main, /NativeWritingActivity\.EXTRA_WORK_ID, id/);
@@ -330,11 +351,17 @@ assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes('android:name=".NativeInnerLockActivity"'));
-assert.ok(manifest.includes('android:name=".AnwarMofakiraApplication"'));
+assert.ok(manifest.includes('android:name=".NativeSecurityApplication"'));
+assert.match(notebook, /NativeInnerLockSession\.completeAuthentication\(\)/);
+assert.match(notebook, /Authenticators\.DEVICE_CREDENTIAL/);
+assert.doesNotMatch(notebook, /Authenticators\.BIOMETRIC_STRONG/);
+assert.match(notebook, /if \(unlockToHome\)/);
+assert.match(notebook, /EXTRA_UNLOCK_TO_HOME/);
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
 assert.ok(manifest.includes('android:name=".NativeNotebookActivity"'));
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
-assert.ok(manifest.includes('android:name=".NativeLessonsQuickLaunchActivity"'));
+assert.ok(manifest.includes('android:name=".NativeAudioActivity"'));
+assert.ok(manifest.includes('android:name=".NativeRadioQuickLaunchActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
