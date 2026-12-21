@@ -43,7 +43,7 @@ public final class AnwarShadowLedger {
         WRITING_SAVE_VERIFIED(7),
         RECOVERY_EXPORT_VERIFIED(8),
         RECOVERY_RESTORE_VERIFIED(9),
-        WRITING_PATTERN_CREATED(10),
+        // Legacy event code retained so existing signed ledger records remain readable; no longer emitted.\n        WRITING_PATTERN_CREATED(10),
         ANOUARX_IMPORT_VERIFIED(11),
         PDF_REFERENCE_SAVED(12),
         NETWORK_EGRESS_REJECTED(13);
@@ -64,7 +64,7 @@ public final class AnwarShadowLedger {
         MEMO_VAULT(4),
         INPUT_SHIELD(5),
         NATIVE_WRITING(6),
-        NATIVE_PATTERN_GATE(7),
+        // Legacy component code retained for older ledger records; the app-owned pattern gate was retired.\n        NATIVE_PATTERN_GATE(7),
         NATIVE_PDF_LIBRARY(8),
         NATIVE_NETWORK_EGRESS(9);
 
