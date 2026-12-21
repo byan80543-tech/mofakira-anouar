@@ -444,12 +444,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(13), dp(11), dp(13), dp(11))
-                background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(13).toFloat()
-                    setStroke(dp(1), border)
-                }
-                elevation = dp(1).toFloat()
+                AnwarNativeViewStyle.applyCard(this, Color.WHITE, border, 16)
             }
             card.addView(text(book.title, 14f, navy, true))
             card.addView(text(
