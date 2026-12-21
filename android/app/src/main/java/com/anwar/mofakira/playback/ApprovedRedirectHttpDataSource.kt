@@ -30,8 +30,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
     private var transferIsStarted = false
 
     override fun open(dataSpec: DataSpec): Long {
+        close()
         transferInitializing(dataSpec)
-        closeConnection()
 
         if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET) {
             throw IOException("Only GET requests are supported by the approved media source")
@@ -60,8 +60,17 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                 activeConnection.setRequestProperty("Accept-Encoding", "identity")
                 activeConnection.setRequestProperty("User-Agent", USER_AGENT)
 
+                val originalHost = dataSpec.uri.host
+                val isCrossHostHop = !currentUrl.host.equals(originalHost, ignoreCase = true)
                 dataSpec.httpRequestHeaders.forEach { (name, value) ->
-                    activeConnection.setRequestProperty(name, value)
+                    val key = name.lowercase()
+                    val credentialHeader = key == "authorization" ||
+                        key == "cookie" || key == "proxy-authorization"
+                    val transportHeader = key == "host" || key == "range" ||
+                        key == "accept-encoding" || key == "connection"
+                    if (!transportHeader && !(isCrossHostHop && credentialHeader)) {
+                        activeConnection.setRequestProperty(name, value)
+                    }
                 }
                 if (dataSpec.position > 0L || dataSpec.length != C.LENGTH_UNSET) {
                     val end = if (dataSpec.length == C.LENGTH_UNSET) {
@@ -116,10 +125,15 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
 
                 val contentLength = activeConnection.getHeaderField("Content-Length")
                     ?.toLongOrNull()
+                val availableBytes = contentLength
+                    ?.minus(skipBytes)
+                    ?.coerceAtLeast(0L)
+                    ?: C.LENGTH_UNSET
                 bytesRemaining = when {
+                    dataSpec.length != C.LENGTH_UNSET && availableBytes != C.LENGTH_UNSET ->
+                        minOf(dataSpec.length, availableBytes)
                     dataSpec.length != C.LENGTH_UNSET -> dataSpec.length
-                    contentLength != null -> (contentLength - skipBytes).coerceAtLeast(0L)
-                    else -> C.LENGTH_UNSET
+                    else -> availableBytes
                 }
 
                 transferStarted(dataSpec)
@@ -173,8 +187,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
             responseHeaders = emptyMap()
             bytesRemaining = C.LENGTH_UNSET
             closeConnection()
-            if (transferStarted) {
-                transferStarted = false
+            if (transferIsStarted) {
+                transferIsStarted = false
                 transferEnded()
             }
         }
