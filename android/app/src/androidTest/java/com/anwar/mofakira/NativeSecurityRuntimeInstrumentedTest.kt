@@ -134,23 +134,36 @@ class NativeSecurityRuntimeInstrumentedTest {
                 credentialUiFound = credentialUiFound ||
                     pinEntry != null || keypadTwo != null || systemUi != null
 
-                // Prefer setting the focused Keyguard EditText through its
-                // exact system resource. Fall back to regular hardware key
-                // events for emulator images that expose no editable node.
+                // Prefer the real Keyguard EditText when the Android image exposes it.
+                // Some Android 15 PIN bouncers expose only clickable numeric keys;
+                // tap those actual SystemUI controls instead of sending hardware
+                // key events that may not be routed to the credential view.
                 if (pinEntry != null) {
                     pinEntry.click()
                     pinEntry.setText(TEST_DEVICE_PIN)
                     pinKeyEventsSent = true
-                } else {
-                    SystemClock.sleep(350)
+                } else if (keypadTwo != null) {
                     TEST_DEVICE_PIN.forEach { digit ->
-                        device.pressKeyCode(
-                            android.view.KeyEvent.KEYCODE_0 + digit.digitToInt()
+                        val key = device.wait(
+                            Until.findObject(By.res("com.android.systemui", "key$digit")),
+                            2_000
                         )
+                        requireNotNull(key) {
+                            "Android Keyguard did not expose keypad digit $digit."
+                        }.click()
+                        device.waitForIdle()
                     }
                     pinKeyEventsSent = true
+                } else {
+                    throw AssertionError(
+                        "Android Keyguard exposed neither an editable PIN field nor its numeric keypad."
+                    )
                 }
-                device.pressEnter()
+                val enterKey = device.wait(
+                    Until.findObject(By.res("com.android.systemui", "key_enter")),
+                    750
+                )
+                if (enterKey != null) enterKey.click() else device.pressEnter()
                 device.waitForIdle()
 
                 // Keyguard dismissal is not enough: wait for the app's own
@@ -853,7 +866,9 @@ class NativeSecurityRuntimeInstrumentedTest {
 
     @Test
     fun encryptedEnvelopeCannotBeMovedAcrossNamespaces() {
-        val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        // AnwarEncryptedStore uses its own encrypted-preferences file, not the
+        // separate auth-bound native-writing store.
+        val preferences = context.getSharedPreferences("anwar_encrypted_preferences_v1", Context.MODE_PRIVATE)
         val sourceNamespace = "instrumentation-source-" + UUID.randomUUID()
         val targetNamespace = "instrumentation-target-" + UUID.randomUUID()
 
