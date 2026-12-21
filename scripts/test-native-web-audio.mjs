@@ -74,10 +74,13 @@ assert.match(nativeAudio, /private fun renderIbtihalat\(/);
 assert.match(nativeArtwork, /TULIP_ASSET = "audio\/tulip-cutout\.svg"/,
   'the exact original tulip is retained as the native list artwork');
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'));
-assert.match(nativeRose, /R\.drawable\.anwar_rose_closed/);
-assert.match(nativeRose, /R\.drawable\.anwar_rose_open/);
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'));
+assert.match(nativeRose, /SVG\.getFromAsset\(context\.applicationContext\.assets, assetName\)/);
+assert.match(nativeRose, /renderToPicture\(96, 96\)/);
+assert.match(nativeRose, /Canvas\(bitmap\)\.drawPicture\(picture\)/);
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-closed.svg'));
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.png'), false);
+assert.ok(exists('android/app/src/main/assets/audio/royal-rose-open.svg'));
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.png'), false);
 
 assert.match(mediaService, /class NativeMediaService : MediaSessionService/);
 assert.match(mediaService, /persistPlaybackState\(\)/);
