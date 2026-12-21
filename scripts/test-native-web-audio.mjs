@@ -92,7 +92,7 @@ assert.equal(exists(legacyActivityPath), false,
   'the general legacy WebView activity source has been retired with the new native home');
 
 const audioAssetNames = fs.readdirSync(new URL('../android/app/src/main/assets/audio/', import.meta.url)).sort();
-assert.deepEqual(audioAssetNames, ['tulip-cutout.svg'],
-  'the audio assets folder retains only the tulip bitmap container consumed by native Android');
+assert.deepEqual(audioAssetNames, ['royal-rose-closed.svg', 'royal-rose-open.svg', 'tulip-cutout.svg'],
+  'the audio assets folder retains only the local SVG artwork consumed by native Android');
 
 console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and original tulip/rose artwork retained. The legacy full-screen WebView route is retired.');
