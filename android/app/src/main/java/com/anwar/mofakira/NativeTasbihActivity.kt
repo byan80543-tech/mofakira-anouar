@@ -1,10 +1,7 @@
 package com.anwar.mofakira
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -20,9 +17,6 @@ import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -39,7 +33,6 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
-import java.text.Normalizer
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -177,23 +170,17 @@ class NativeTasbihActivity : Activity() {
     private lateinit var customStatus: TextView
     private lateinit var restoreButton: TextView
     private lateinit var removeButton: TextView
-    private lateinit var voiceButton: TextView
-    private lateinit var voiceStatus: TextView
+    private lateinit var autoStartButton: TextView
+    private lateinit var autoStatus: TextView
+    private val autoSpeedButtons = linkedMapOf<String, TextView>()
 
     private var listExpanded = false
     private var themeExpanded = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var speechRecognizer: SpeechRecognizer? = null
-    private var voiceRequested = false
-    private var speechLanguageIndex = 0
-    private var restartCount = 0
-    private var countedSpeechMatches = 0
-    private var partialSpeechText = ""
-    private val finalSpeechSegments = mutableListOf<String>()
-    private var restartRunnable: Runnable? = null
-    private val speechLanguages = listOf("ar-MA", "ar-SA", "ar")
-    private val permissionRequestCode = 915
+    private var autoCountRunning = false
+    private var autoSpeedKey = "normal"
+    private var autoCountRunnable: Runnable? = null
 
     private val palette: ThemeSpec
         get() = themes.firstOrNull { it.key == themeKey } ?: themes.first()
@@ -214,29 +201,15 @@ class NativeTasbihActivity : Activity() {
     }
 
     override fun onPause() {
-        stopVoice("توقف العد الصوتي عند مغادرة شاشة السبحة.")
+        stopAutoCount("توقف العد التلقائي عند مغادرة شاشة السبحة.")
         super.onPause()
     }
 
     override fun onDestroy() {
-        stopVoice(null)
-        speechRecognizer?.destroy()
-        speechRecognizer = null
+        stopAutoCount(null)
+        autoCountRunnable?.let(mainHandler::removeCallbacks)
+        autoCountRunnable = null
         super.onDestroy()
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != permissionRequestCode) return
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            startVoice()
-        } else {
-            setVoiceStatus("لم يُسمح باستخدام الميكروفون. يمكنك متابعة العد اليدوي.", true)
-        }
     }
 
     private fun loadOfficialCatalog(): List<DhikrItem> {
@@ -291,6 +264,8 @@ class NativeTasbihActivity : Activity() {
             val raw = decryptState(envelope)
             val json = JSONObject(String(raw, StandardCharsets.UTF_8))
             count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
+            autoSpeedKey = json.optString("autoSpeed", "normal")
+                .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
             themeKey = json.optString("theme", "pink")
                 .let { saved -> if (saved == "emerald") "pink" else saved }
                 .takeIf { value -> themes.any { it.key == value } } ?: "pink"
@@ -341,6 +316,7 @@ class NativeTasbihActivity : Activity() {
                 .put("selectedTitle", selectedTitle)
                 .put("selectedText", selectedText)
                 .put("theme", themeKey)
+                .put("autoSpeed", autoSpeedKey)
             val custom = JSONArray()
             customDhikrs.take(MAX_CUSTOM_DHIKRS).forEach { custom.put(it) }
             val removed = JSONArray()
@@ -653,22 +629,37 @@ class NativeTasbihActivity : Activity() {
             topMargin = dp(6)
         })
 
-        voiceButton = actionButton(
-            if (voiceRequested) "■" else "🎙",
-            Color.rgb(48, 91, 74),
-            Color.WHITE,
-            17f
-        ) { toggleVoice() }.apply {
-            contentDescription = if (voiceRequested) "إيقاف العد الصوتي" else "ابدأ العد الصوتي"
+        counterColumn.addView(
+            textView("سرعة العد التلقائي", 10f, palette.muted, true, Gravity.CENTER, top = 8, bottom = 4)
+        )
+        val autoSpeedRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        counterColumn.addView(voiceButton, LinearLayout.LayoutParams(dp(52), dp(49)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = dp(7)
-        })
-        voiceStatus = textView("", 9f, palette.muted, false, Gravity.CENTER, top = 5).apply {
-            visibility = View.GONE
+        autoSpeedButtons.clear()
+        listOf("slow" to "بطيء", "normal" to "متوسط", "fast" to "سريع").forEach { (speedKey, label) ->
+            val speedButton = actionButton(label, palette.surface, palette.text, 10f) {
+                selectAutoSpeed(speedKey)
+            }
+            autoSpeedButtons[speedKey] = speedButton
+            autoSpeedRow.addView(
+                speedButton,
+                LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                    if (speedKey != "fast") marginEnd = dp(4)
+                }
+            )
         }
-        counterColumn.addView(voiceStatus)
+        counterColumn.addView(autoSpeedRow, marginTop(2))
+        autoStartButton = actionButton(
+            "▶  ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
+        ) { toggleAutoCount() }
+        counterColumn.addView(autoStartButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+        ).apply { topMargin = dp(7) })
+        autoStatus = textView("العد التلقائي متوقف.", 9f, palette.muted, false, Gravity.CENTER, top = 4)
+        counterColumn.addView(autoStatus)
+        updateAutoCounterUi()
         mainRow.addView(counterColumn, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -893,7 +884,7 @@ class NativeTasbihActivity : Activity() {
     }
 
     private fun chooseDhikr(key: String, item: DhikrItem) {
-        if (voiceRequested) stopVoice("توقف العد الصوتي لأن الذكر المختار تغيّر.")
+        stopAutoCount("توقف العد التلقائي لأن الذكر المختار تغيّر.")
         selectedKey = key
         selectedTitle = item.title
         selectedText = item.text
@@ -913,14 +904,15 @@ class NativeTasbihActivity : Activity() {
         }
     }
 
-    private fun addCount(amount: Int) {
+    private fun addCount(amount: Int, persist: Boolean = true) {
         count = (count.toLong() + amount.toLong()).coerceIn(0L, MAX_COUNT.toLong()).toInt()
-        saveEncryptedState()
+        if (persist) saveEncryptedState()
         updateCounter()
         updateSelectedPhrase()
     }
 
     private fun resetCount() {
+        stopAutoCount("تم إيقاف العد التلقائي قبل تصفير العداد.")
         count = 0
         saveEncryptedState()
         updateCounter()
@@ -983,7 +975,7 @@ class NativeTasbihActivity : Activity() {
     }
 
     private fun removeSelectedDhikr() {
-        if (voiceRequested) stopVoice("توقف العد الصوتي بسبب تعديل قائمة الأذكار.")
+        stopAutoCount("توقف العد التلقائي بسبب تعديل قائمة الأذكار.")
         when {
             selectedKey.startsWith("custom:") -> {
                 customDhikrs.remove(selectedText)
@@ -1005,7 +997,7 @@ class NativeTasbihActivity : Activity() {
 
     private fun restoreRemovedDhikrs() {
         if (removedDhikrs.isEmpty()) return
-        if (voiceRequested) stopVoice("توقف العد الصوتي بسبب استعادة قائمة الأذكار.")
+        stopAutoCount("توقف العد التلقائي بسبب استعادة قائمة الأذكار.")
         removedDhikrs.clear()
         if (visibleDhikrs().none { dhikrKey(it) == selectedKey }) {
             selectFirstVisibleDhikr()
@@ -1055,6 +1047,7 @@ class NativeTasbihActivity : Activity() {
 
     private fun chooseTheme(nextTheme: String) {
         if (themes.none { it.key == nextTheme }) return
+        stopAutoCount("تم إيقاف العد التلقائي عند تغيير المظهر.")
         themeKey = nextTheme
         themeExpanded = false
         saveEncryptedState()
@@ -1071,275 +1064,94 @@ class NativeTasbihActivity : Activity() {
         window.navigationBarColor = blend(palette.background, palette.text, 0.12f)
     }
 
-    private fun toggleVoice() {
-        if (voiceRequested) {
-            stopVoice("تم إيقاف العد الصوتي.")
-            return
-        }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), permissionRequestCode)
-            return
-        }
-        startVoice()
-    }
-
-    private fun startVoice() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            setVoiceStatus(
-                "العد الصوتي المحلي يحتاج Android 12 أو أحدث. يمكنك متابعة العد اليدوي.",
-                true
-            )
-            return
-        }
-        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            setVoiceStatus(
-                "التعرف الصوتي المحلي غير متاح على هذا الجهاز. لم نستخدم خدمة خارجية؛ يمكنك متابعة العد اليدوي.",
-                true
-            )
+    private fun toggleAutoCount() {
+        if (autoCountRunning) {
+            stopAutoCount("تم إيقاف العد التلقائي.")
             return
         }
         if (selectedText.isBlank()) {
-            setVoiceStatus("اختر ذكراً قبل بدء العد الصوتي.", true)
+            autoStatus.text = "اختر ذكراً قبل تشغيل العد التلقائي."
             return
         }
-        try {
-            if (speechRecognizer == null) {
-                speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-                speechRecognizer?.setRecognitionListener(recognitionListener)
-            }
-            voiceRequested = true
-            speechLanguageIndex = 0
-            restartCount = 0
-            countedSpeechMatches = 0
-            partialSpeechText = ""
-            finalSpeechSegments.clear()
-            setVoiceStatus("جارٍ تشغيل التعرف الصوتي المحلي على الجهاز.", false)
-            startListeningSession()
-        } catch (error: Exception) {
-            voiceRequested = false
-            setVoiceStatus(
-                "تعذر تهيئة التعرف الصوتي المحلي. لم يتم الرجوع إلى خدمة خارجية؛ يمكنك متابعة العد اليدوي.",
-                true
+        autoCountRunning = true
+        updateAutoCounterUi()
+        scheduleAutoCountTick()
+    }
+
+    private fun scheduleAutoCountTick() {
+        if (!autoCountRunning || isFinishing || isDestroyed) return
+        autoCountRunnable?.let(mainHandler::removeCallbacks)
+        val tick = Runnable {
+            autoCountRunnable = null
+            if (!autoCountRunning || isFinishing || isDestroyed) return@Runnable
+            val persistThisTick =
+                (count.toLong() + 1L) % AUTO_SAVE_EVERY_N.toLong() == 0L
+            addCount(1, persist = persistThisTick)
+            if (count >= MAX_COUNT) stopAutoCount("بلغ العداد الحد الأعلى.")
+            else scheduleAutoCountTick()
+        }
+        autoCountRunnable = tick
+        mainHandler.postDelayed(tick, autoIntervalMillis())
+    }
+
+    private fun stopAutoCount(message: String?) {
+        val wasRunning = autoCountRunning
+        autoCountRunning = false
+        autoCountRunnable?.let(mainHandler::removeCallbacks)
+        autoCountRunnable = null
+        if (wasRunning) saveEncryptedState()
+        updateAutoCounterUi()
+        if (message != null && ::autoStatus.isInitialized) autoStatus.text = message
+    }
+
+    private fun selectAutoSpeed(nextSpeed: String) {
+        if (nextSpeed !in AUTO_SPEED_KEYS || nextSpeed == autoSpeedKey) return
+        autoSpeedKey = nextSpeed
+        saveEncryptedState()
+        if (autoCountRunning) scheduleAutoCountTick()
+        updateAutoCounterUi()
+    }
+
+    private fun autoIntervalMillis(): Long = when (autoSpeedKey) {
+        "slow" -> 1_800L
+        "normal" -> 1_100L
+        "fast" -> 650L
+        else -> 1_100L
+    }
+
+    private fun autoIntervalLabel(): String = when (autoSpeedKey) {
+        "slow" -> "1.8 ثانية"
+        "normal" -> "1.1 ثانية"
+        "fast" -> "0.65 ثانية"
+        else -> "1.1 ثانية"
+    }
+
+    private fun updateAutoCounterUi() {
+        if (::autoStartButton.isInitialized) {
+            autoStartButton.text = if (autoCountRunning) "Ⅱ  إيقاف مؤقت" else "▶  ابدأ العد التلقائي"
+            autoStartButton.contentDescription =
+                if (autoCountRunning) "إيقاف العد التلقائي مؤقتاً" else "ابدأ العد التلقائي"
+            autoStartButton.setBackground(
+                rounded(if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74), 12, palette.border)
             )
+            autoStartButton.setTextColor(if (autoCountRunning) palette.text else Color.WHITE)
         }
-    }
-
-    private val recognitionListener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {
-            if (voiceRequested) setVoiceStatus("الميكروفون نشط؛ التعرف محلي على الجهاز.", false)
+        autoSpeedButtons.forEach { (key, button) ->
+            val selected = key == autoSpeedKey
+            button.setBackground(rounded(
+                if (selected) palette.accentSoft else palette.surface,
+                9,
+                if (selected) palette.accent else palette.border
+            ))
+            button.setTextColor(palette.text)
+            button.alpha = if (selected) 1f else 0.82f
+            button.isSelected = selected
         }
-
-        override fun onBeginningOfSpeech() {
-            restartCount = 0
-            if (voiceRequested) setVoiceStatus("جارٍ الاستماع.", false)
-        }
-
-        override fun onRmsChanged(rmsdB: Float) = Unit
-        override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() {
-            if (voiceRequested) setVoiceStatus("جارٍ مطابقة الذكر محلياً.", false)
-        }
-
-        override fun onError(error: Int) {
-            if (!voiceRequested) return
-            if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED &&
-                speechLanguageIndex < speechLanguages.lastIndex
-            ) {
-                speechLanguageIndex++
-                setVoiceStatus("لغة التعرف الأولى غير متاحة؛ نجرب إعداداً عربياً آخر.", false)
-                scheduleVoiceRestart(250, countRetry = false)
-                return
-            }
-            val recoverable = error == SpeechRecognizer.ERROR_NO_MATCH ||
-                error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
-                error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-            if (recoverable) {
-                val message = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH,
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "لم نلتقط الذكر بوضوح؛ سنعيد الاستماع محلياً."
-                    else -> "انتهت جلسة الاستماع المحلية؛ جارٍ استئنافها."
-                }
-                scheduleVoiceRestart(400, countRetry = true, message = message)
-            } else {
-                val message = when (error) {
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "لم يُسمح بالميكروفون. راجع أذونات التطبيق."
-                    SpeechRecognizer.ERROR_AUDIO -> "تعذر الوصول إلى الميكروفون."
-                    SpeechRecognizer.ERROR_NETWORK,
-                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-                    SpeechRecognizer.ERROR_SERVER,
-                    SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->
-                        "تعذر إكمال التعرف الصوتي المحلي. لن نستخدم خدمة خارجية؛ يمكنك متابعة العد اليدوي."
-                    else -> "تعذر استمرار التعرف الصوتي المحلي. أوقفه ثم حاول مرة أخرى."
-                }
-                stopVoice(message)
-            }
-        }
-
-        override fun onResults(results: Bundle?) {
-            if (!voiceRequested) return
-            processSpeechResults(results, finalResult = true)
-            scheduleVoiceRestart(350, countRetry = false)
-        }
-
-        override fun onPartialResults(partialResults: Bundle?) {
-            if (!voiceRequested) return
-            processSpeechResults(partialResults, finalResult = false)
-        }
-
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
-    }
-
-    private fun startListeningSession() {
-        if (!voiceRequested) return
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguages[speechLanguageIndex])
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguages[speechLanguageIndex])
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-        }
-        try {
-            speechRecognizer?.startListening(intent)
-        } catch (error: Exception) {
-            scheduleVoiceRestart(500, countRetry = true, message = "تعذر بدء جلسة الاستماع؛ سنحاول مرة أخرى.")
-        }
-    }
-
-    private fun processSpeechResults(bundle: Bundle?, finalResult: Boolean) {
-        val candidates = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-            ?.filter { it.isNotBlank() } ?: return
-        val candidate = bestSpeechCandidate(candidates, selectedText)
-        if (candidate.isBlank()) return
-        if (finalResult) {
-            finalSpeechSegments.add(candidate)
-            if (finalSpeechSegments.size > 20) {
-                finalSpeechSegments.removeAt(0)
-            }
-            partialSpeechText = ""
-        } else {
-            partialSpeechText = candidate
-        }
-        val completeText = (finalSpeechSegments + listOf(partialSpeechText))
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-        val totalMatches = countPhraseMatches(completeText, selectedText)
-        val newMatches = (totalMatches - countedSpeechMatches).coerceAtLeast(0)
-        if (newMatches > 0) {
-            countedSpeechMatches = totalMatches
-            addCount(newMatches)
-            setVoiceStatus(
-                "تم احتساب " + arabicNumber(newMatches) + " تسبيحة.",
-                false
-            )
-        } else if (finalResult) {
-            setVoiceStatus("لم يُحتسب تكرار جديد.", false)
-        }
-    }
-
-    private fun bestSpeechCandidate(candidates: List<String>, phrase: String): String {
-        val target = normalizeSpeech(phrase).split(" ").filter { it.isNotBlank() }
-        return candidates.maxByOrNull { candidate ->
-            val heard = normalizeSpeech(candidate).split(" ").filter { it.isNotBlank() }
-            val overlap = target.count { heard.contains(it) }
-            val matches = countPhraseMatches(candidate, phrase)
-            matches * 10000 + overlap * 100 - kotlin.math.abs(target.size - heard.size)
-        }.orEmpty()
-    }
-
-    private fun normalizeSpeech(value: String): String {
-        val withoutMarks = Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\uFE00-\\uFE0F]"), "")
-        return withoutMarks
-            .replace(Regex("[،؛؟٪٫٬۔,:;.!؟]+"), " ")
-            .replace(Regex("[أإآٱ]"), "ا")
-            .replace("ى", "ي")
-            .replace("ة", "ه")
-            .replace("ـ", "")
-            .replace(Regex("[^\\u0600-\\u06FFa-z0-9\\s]", RegexOption.IGNORE_CASE), " ")
-            .replace(WHITESPACE, " ")
-            .trim()
-    }
-
-    private fun countPhraseMatches(transcript: String, phrase: String): Int {
-        val heard = normalizeSpeech(transcript).split(" ").filter { it.isNotBlank() }
-        val target = normalizeSpeech(phrase).split(" ").filter { it.isNotBlank() }
-        if (target.isEmpty() || heard.size < target.size) return 0
-        var matches = 0
-        var index = 0
-        while (index <= heard.size - target.size) {
-            var same = true
-            for (offset in target.indices) {
-                if (heard[index + offset] != target[offset]) {
-                    same = false
-                    break
-                }
-            }
-            if (same) {
-                matches++
-                index += target.size
-            } else {
-                index++
-            }
-        }
-        return matches
-    }
-
-    private fun scheduleVoiceRestart(
-        delayMillis: Long,
-        countRetry: Boolean,
-        message: String = "جارٍ استئناف التعرف الصوتي."
-    ) {
-        if (!voiceRequested || restartRunnable != null) return
-        if (countRetry) {
-            restartCount++
-            if (restartCount >= MAX_VOICE_RETRIES) {
-                stopVoice("انقطع التعرف الصوتي عدة مرات. اضغط إعادة المحاولة لبدء جلسة جديدة.")
-                return
-            }
-        }
-        setVoiceStatus(message, false)
-        val runnable = Runnable {
-            restartRunnable = null
-            if (voiceRequested) startListeningSession()
-        }
-        restartRunnable = runnable
-        mainHandler.postDelayed(runnable, delayMillis)
-    }
-
-    private fun stopVoice(message: String?) {
-        val wasRequested = voiceRequested
-        voiceRequested = false
-        restartRunnable?.let { mainHandler.removeCallbacks(it) }
-        restartRunnable = null
-        try {
-            speechRecognizer?.cancel()
-        } catch (_: Exception) {
-        }
-        partialSpeechText = ""
-        finalSpeechSegments.clear()
-        countedSpeechMatches = 0
-        restartCount = 0
-        if (message != null && ::voiceStatus.isInitialized) {
-            setVoiceStatus(message, false)
-        } else if (wasRequested && ::voiceStatus.isInitialized) {
-            setVoiceStatus("تم إيقاف العد الصوتي.", false)
-        }
-    }
-
-    private fun setVoiceStatus(message: String, error: Boolean) {
-        if (::voiceStatus.isInitialized) {
-            voiceStatus.text = message
-            voiceStatus.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
-            voiceStatus.setTextColor(if (error) Color.rgb(158, 65, 57) else palette.muted)
-        }
-        if (::voiceButton.isInitialized) {
-            voiceButton.text = if (voiceRequested) "■" else "🎙"
-            voiceButton.contentDescription =
-                if (voiceRequested) "إيقاف العد الصوتي" else "ابدأ العد الصوتي"
-            voiceButton.isEnabled = true
-            voiceButton.alpha = 1f
+        if (::autoStatus.isInitialized) {
+            autoStatus.text = if (autoCountRunning) {
+                "العد التلقائي يعمل · تسبيحة كل ${autoIntervalLabel()}."
+            } else "العد التلقائي متوقف."
+            autoStatus.setTextColor(palette.muted)
         }
     }
 
@@ -1709,7 +1521,8 @@ class NativeTasbihActivity : Activity() {
         private const val MAX_CUSTOM_DHIKRS = 30
         private const val MAX_CUSTOM_LENGTH = 200
         private const val MAX_SELECTED_TEXT = 4000
-        private const val MAX_VOICE_RETRIES = 4
+        private const val AUTO_SAVE_EVERY_N = 5
+        private val AUTO_SPEED_KEYS = setOf("slow", "normal", "fast")
         private val WHITESPACE = Regex("\\s+")
     }
 }

@@ -80,8 +80,16 @@ assert.match(activity, /private lateinit var seekBar: SeekBar/);
 assert.match(activity, /private lateinit var volumeSeekBar: SeekBar/);
 assert.match(activity, /controller\?\.volume = safePercent \/ 100f/);
 assert.match(activity, /private fun updateVolumeUi\(\)/);
-assert.match(activity, /private fun openExternal\(url: String\)/,
-  'native audio keeps the approved source-opening action without a JavaScript bridge');
+assert.doesNotMatch(activity, /openExternal|Intent\.ACTION_VIEW|sourceUrl|فتح فهرس السلسلة الأصلي|فتح صفحة المجموعة الصوتية/,
+  "native audio does not expose source-page links that open outside the app");
+assert.match(activity, /NativeMediaCatalog\.isAllowedMediaUrl/);
+assert.match(catalog, /instanceFollowRedirects = false/);
+assert.match(catalog, /connection\.contentLength\.toLong\(\)/);
+assert.match(catalog, /total <= MAX_CATALOG_BYTES/);
+assert.match(catalog, /fun isAllowedMediaUrl/);
+assert.match(service, /onAddMediaItems/);
+assert.match(service, /Futures\.immediateFuture/);
+assert.match(service, /NativeMediaCatalog\.isAllowedMediaUrl/);
 assert.match(activity, /NativeAudioArtwork\.badge/);
 assert.match(activity, /NativeRosePlayButton\(/);
 

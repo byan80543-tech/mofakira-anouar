@@ -1,12 +1,9 @@
 package com.anwar.mofakira
 
-import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.graphics.Canvas
 import android.graphics.Color
@@ -167,7 +164,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var storageNotice: TextView
     private lateinit var importButton: TextView
     private lateinit var exportButton: TextView
-    private var pendingSpeechEditor: EditText? = null
     private var notebookOpened = false
     private var authenticated = false
     private var openWritingAfterAuth = false
@@ -328,7 +324,6 @@ class NativeNotebookActivity : FragmentActivity() {
             notes.clear()
             pendingExportJson = null
             pendingImportJson = null
-            pendingSpeechEditor = null
             setContentView(TextView(this).apply {
                 text = "مفكرة أنوار\nالمساحة الخاصة مقفلة. تحقق للمتابعة."
                 textSize = 16f
@@ -354,7 +349,6 @@ class NativeNotebookActivity : FragmentActivity() {
         notes.clear()
         pendingExportJson = null
         pendingImportJson = null
-        pendingSpeechEditor = null
         setContentView(TextView(this).apply {
             text = "مفكرة أنوار\nالمفكرة مقفلة. تحقق بالنمط أو رمز الجهاز للمتابعة."
             textSize = 16f
@@ -540,7 +534,6 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onDestroy() {
         sensitiveLock?.stop()
-        pendingSpeechEditor = null
         super.onDestroy()
     }
 
@@ -1934,7 +1927,6 @@ class NativeNotebookActivity : FragmentActivity() {
                     selectedPaper = "poetry"
                     bodyInput.background = paperBackground(selectedPaper, 12)
                 },
-                "إلقاء صوتي" to { startPoetryDictation(bodyInput) },
                 "قراءة النص" to { readEditorAloud() },
                 "نسخ النص" to {
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
@@ -1956,7 +1948,6 @@ class NativeNotebookActivity : FragmentActivity() {
             editorTts?.stop()
             editorTts?.shutdown()
             editorTts = null
-            if (pendingSpeechEditor === bodyInput) pendingSpeechEditor = null
             window.statusBarColor = navy
             window.navigationBarColor = navy
             window.decorView.systemUiVisibility = 0
@@ -2216,9 +2207,6 @@ class NativeNotebookActivity : FragmentActivity() {
             selectedPaper = "poetry"
             bodyInput.background = paperBackground(selectedPaper, 12)
         })
-        addDockAction(writingRow, editorDockGlyphButton("mic", "إلقاء صوتي") {
-            startPoetryDictation(bodyInput)
-        })
         addDockAction(writingRow, editorDockGlyphButton("read", "قراءة النص") {
             readEditorAloud()
         })
@@ -2337,65 +2325,6 @@ class NativeNotebookActivity : FragmentActivity() {
         val cursor = paragraphEnd.coerceAtMost(editable.length)
         editor.setSelection(cursor)
         editor.requestFocus()
-    }
-
-    private fun startPoetryDictation(editor: EditText) {
-        pendingSpeechEditor = editor
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.RECORD_AUDIO),
-                REQUEST_MICROPHONE
-            )
-            return
-        }
-        launchPoetryDictation()
-    }
-
-    private fun launchPoetryDictation() {
-        val editor = pendingSpeechEditor ?: return
-        if (isFinishing || isDestroyed) {
-            pendingSpeechEditor = null
-            return
-        }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-MA")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "ألق النص أو القصيدة بوضوح")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        }
-        try {
-            externalActivityPending = true
-            startActivityForResult(intent, REQUEST_SPEECH)
-        } catch (error: Exception) {
-            externalActivityPending = false
-            pendingSpeechEditor = null
-            Toast.makeText(this, "الإملاء الصوتي غير متاح على هذا الجهاز.", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQUEST_MICROPHONE) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        ) {
-            launchPoetryDictation()
-        } else {
-            pendingSpeechEditor = null
-            Toast.makeText(
-                this,
-                "لم يُسمح بالميكروفون. يمكنك متابعة الكتابة يدويًا.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
     }
 
     private fun Note.toHistoryVersion(): HistoryVersion = HistoryVersion(
@@ -3494,30 +3423,8 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             return
         }
-        if (requestCode == REQUEST_SPEECH || requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT || requestCode == REQUEST_BOOK_PDF_EXPORT) {
+        if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT || requestCode == REQUEST_BOOK_PDF_EXPORT) {
             externalActivityPending = false
-        }
-        if (requestCode == REQUEST_SPEECH) {
-            val editor = pendingSpeechEditor
-            pendingSpeechEditor = null
-            if (resultCode == RESULT_OK && editor != null && !isFinishing && !isDestroyed) {
-                val result = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                    ?.firstOrNull()
-                    ?.trim()
-                    .orEmpty()
-                if (result.isNotBlank()) {
-                    val editable = editor.text
-                    val start = Selection.getSelectionStart(editable).coerceIn(0, editable.length)
-                    val end = Selection.getSelectionEnd(editable).coerceIn(0, editable.length)
-                    val low = minOf(start, end)
-                    val high = maxOf(start, end)
-                    val prefix = if (low > 0 && editable[low - 1] != '\n' && editable[low - 1] != ' ') " " else ""
-                    editable.replace(low, high, prefix + result)
-                    editor.setSelection((low + prefix.length + result.length).coerceAtMost(editable.length))
-                    editor.requestFocus()
-                }
-            }
-            return
         }
         if (resultCode != RESULT_OK) {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
@@ -3725,8 +3632,6 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val BOOK_PDF_PAGE_HEIGHT = 842
         private const val BOOK_PDF_MARGIN = 46
         private const val BOOK_PDF_FOOTER_HEIGHT = 48
-        private const val REQUEST_MICROPHONE = 7401
-        private const val REQUEST_SPEECH = 7402
         private val ALLOWED_TYPES = setOf("poem", "text", "idea")
     }
 }
@@ -3841,18 +3746,6 @@ private class NativeNotebookToolbarGlyphView(
                     lineTo(18.5f, 11f); lineTo(13.5f, 11f); close()
                 }
                 line(6f, 11f, 4.5f, 17f); line(16f, 11f, 14.5f, 17f)
-            }
-            "mic" -> {
-                outline {
-                    moveTo(12f, 3f); cubicTo(8f, 3f, 8f, 6f, 8f, 8f)
-                    lineTo(8f, 12f); cubicTo(8f, 17f, 16f, 17f, 16f, 12f)
-                    lineTo(16f, 8f); cubicTo(16f, 6f, 16f, 3f, 12f, 3f); close()
-                }
-                outline {
-                    moveTo(4.5f, 11f); lineTo(4.5f, 13f)
-                    cubicTo(4.5f, 23f, 19.5f, 23f, 19.5f, 13f); lineTo(19.5f, 11f)
-                }
-                line(12f, 19f, 12f, 22f)
             }
             "read" -> {
                 outline {

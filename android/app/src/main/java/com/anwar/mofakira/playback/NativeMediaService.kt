@@ -17,6 +17,8 @@ import com.anwar.mofakira.NativeShadowSignal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 
 /**
  * Shared native playback engine for Quran recitations, live radio, lessons,
@@ -89,6 +91,24 @@ class NativeMediaService : MediaSessionService() {
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer)
             .setId("anwar-native-audio")
+            .setCallback(object : MediaSession.Callback {
+                override fun onAddMediaItems(
+                    mediaSession: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    mediaItems: MutableList<MediaItem>
+                ): ListenableFuture<MutableList<MediaItem>> {
+                    // Validate at the service boundary as well as in the UI.
+                    // A trusted controller cannot use the MediaSession as a
+                    // route to play an arbitrary HTTPS URL.
+                    val allApproved = mediaItems.all { item ->
+                        val uri = item.localConfiguration?.uri?.toString().orEmpty()
+                        NativeMediaCatalog.isAllowedMediaUrl(uri)
+                    }
+                    return Futures.immediateFuture(
+                        if (allApproved) mediaItems else mutableListOf()
+                    )
+                }
+            })
             .build()
     }
 
@@ -118,7 +138,7 @@ class NativeMediaService : MediaSessionService() {
         for (index in 0 until current.mediaItemCount) {
             val item = current.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            if (!uri.startsWith("https://", ignoreCase = true)) continue
+            if (!NativeMediaCatalog.isAllowedMediaUrl(uri)) continue
             val metadata = item.mediaMetadata
             items.put(
                 JSONObject()
@@ -187,7 +207,7 @@ class NativeMediaService : MediaSessionService() {
             val saved = savedItems.optJSONObject(index) ?: continue
             val uriText = saved.optString("uri")
             val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: continue
-            if (!uriText.startsWith("https://", ignoreCase = true) || uri.host.isNullOrBlank()) continue
+            if (!NativeMediaCatalog.isAllowedMediaUrl(uriText)) continue
 
             val metadata = MediaMetadata.Builder()
                 .setTitle(saved.optString("title").take(160))
