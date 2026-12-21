@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -23,10 +25,6 @@ class NativeInnerLockActivity : FragmentActivity() {
     private var credentialPrompt: androidx.biometric.BiometricPrompt? = null
     private var returnToExisting = false
     private var nextWorkId: String? = null
-    private lateinit var heading: TextView
-    private lateinit var instructions: TextView
-    private lateinit var status: TextView
-    private val worker = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
