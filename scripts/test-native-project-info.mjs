@@ -23,7 +23,7 @@ has(home, "onOpenProjectInfo: () -> Unit");
 has(home, "Icons.Filled.Info");
 has(home, 'HomeServiceItem("رسالة المشروع والدعم", Icons.Filled.Info)');
 has(home, "onOpenProjectInfo()");
-has(home, "Moroccan five-point star");
+has(icon, "Moroccan five-point star");
 has(manifest, 'android:name=".NativeProjectInfoActivity"');
 const activityStart = manifest.indexOf('android:name=".NativeProjectInfoActivity"');
 const activityEnd = manifest.indexOf("/>", activityStart);
