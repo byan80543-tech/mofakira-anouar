@@ -227,19 +227,13 @@ class ReligiousGateActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(12), dp(9), dp(12), dp(9))
-        background = rounded(intArrayOf(backgroundColor, backgroundColor), 11)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { onClick() }
 
     private fun text(
         value: String,
