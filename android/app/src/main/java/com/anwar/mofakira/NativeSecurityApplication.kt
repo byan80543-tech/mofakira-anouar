@@ -64,7 +64,7 @@ class NativeSecurityApplication : Application() {
     /**
      * Drops obscured gesture sequences before they reach any view listener.
      * Accessibility actions (ACTION_CLICK) are not touch events, so the
-     * NativeInteractionGuard protects those commands at their execution point.
+     * NativeInteractionGuard protects the sensitive commands wired to it at execution time.
      */
     private class PartialOcclusionWindowCallback(
         private val delegate: Window.Callback
