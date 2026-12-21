@@ -928,7 +928,7 @@ class NativeTasbihActivity : Activity() {
         if (now < manualDhikrPauseUntil) return false
 
         val previous = previousManualDhikrTapAt
-        if (previous > 0L && now - previous in 1L until manualDhikrFastIntervalMs) {
+        if (previous > 0L && now - previous in 0L until manualDhikrFastIntervalMs) {
             manualDhikrFastStreak += 1
         } else {
             manualDhikrFastStreak = 0
