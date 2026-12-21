@@ -97,7 +97,8 @@ assert.match(activity, /iconButton\("more", "فتح ساعة العقارب ال
 assert.match(activity, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/,
   "the three-dot editor action opens the native prosody clock directly");
 assert.match(activity, /learnButton = meter/);
-assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
+assert.match(activity, /label = "حلل قصيدتك"/);
+assert.match(activity, /\) \{ analyzeText\(\) \}/);
 assert.match(activity, /private var analysisPinned = false/);
 assert.match(activity, /if \(analysisPinned\) \{/,
   "the Learn Prosody button toggles an already displayed result off on the second tap");
