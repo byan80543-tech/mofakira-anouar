@@ -185,14 +185,18 @@ class ReligiousGateActivity : Activity() {
     private fun lessonMenuButton(
         title: String,
         onOpenMenu: (View) -> Unit
-    ): View = AnwarNativeViewStyle.iconButton(
-        this,
-        R.drawable.ic_more_vert,
-        "فتح قوائم $title",
-        navy
-    ) {
-        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-        onOpenMenu(this)
+    ): View {
+        lateinit var anchor: View
+        anchor = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_more_vert,
+            "فتح قوائم $title",
+            navy
+        ) {
+            anchor.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            onOpenMenu(anchor)
+        }
+        return anchor
     }
 
     private fun showLessonSeriesMenu(anchor: View) {
