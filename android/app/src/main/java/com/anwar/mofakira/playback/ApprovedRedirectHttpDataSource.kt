@@ -2,10 +2,10 @@ package com.anwar.mofakira.playback
 
 import android.net.Uri
 import androidx.media3.common.C
-import androidx.media3.common.DataSpec
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
@@ -27,7 +27,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
     private var openedUri: Uri? = null
     private var responseHeaders: Map<String, List<String>> = emptyMap()
     private var bytesRemaining: Long = C.LENGTH_UNSET
-    private var transferStarted = false
+    private var transferIsStarted = false
 
     override fun open(dataSpec: DataSpec): Long {
         transferInitializing(dataSpec)
@@ -123,7 +123,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                 }
 
                 transferStarted(dataSpec)
-                transferStarted = true
+                transferIsStarted = true
                 return bytesRemaining
             }
         } catch (error: IOException) {
