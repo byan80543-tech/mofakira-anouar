@@ -491,12 +491,9 @@ class NativeTasbihActivity : Activity() {
                     spec.text,
                     10f
                 ) { chooseTheme(spec.key) }
-                choice.background = rounded(
-                    spec.surface,
-                    11,
-                    if (spec.key == themeKey) spec.accent else spec.border,
-                    if (spec.key == themeKey) 2 else 1
-                )
+                (choice as? android.widget.Button)?.backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(spec.surface)
+                choice.isSelected = spec.key == themeKey
                 row.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
