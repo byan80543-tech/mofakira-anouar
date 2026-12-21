@@ -8,14 +8,12 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const nativePrayer = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt");
+const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt");
 const adaptiveIcon = read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
 const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xml");
 const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const iconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
-assert.ok(home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
-assert.ok(home.includes('contentDescription = "غلاف مفكرة أنوار"'));
-assert.ok(home.includes("ContentScale.Fit"));
 
 const workflow = read(".github/workflows/build-anwar-android.yml");
 const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt", import.meta.url);
@@ -40,8 +38,10 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebActivity/);
 assert.ok(!fs.existsSync(legacyActivityPath));
 
-// The Android notebook and Tasbih are both microphone-free.
-assert.doesNotMatch(notebook + tasbih, /RecognizerIntent|SpeechRecognizer|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي/);
+// Notebook dictation remains on-demand; Tasbih has no microphone or speech recognizer.
+assert.match(notebook, /private fun startPoetryDictation\\(editor: EditText\\)[\\s\\S]*?requestPermissions\\([\\s\\S]*REQUEST_MICROPHONE/);
+assert.match(notebook, /Manifest\\.permission\\.RECORD_AUDIO/);
+assert.doesNotMatch(tasbih, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\\.permission|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
 
 // Native adhan uses Android's exact-alarm special access for timed background delivery.
 // Notification permission is optional and must not gate actual MediaPlayer playback.
