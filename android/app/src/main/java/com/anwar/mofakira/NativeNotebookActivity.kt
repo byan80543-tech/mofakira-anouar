@@ -2430,6 +2430,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun loadNotes() {
+        NativeSecurityLedger.assertHealthy(this)
         recoverInterruptedKeyMigration()
         val primary = preferences.getString(PRIMARY_KEY, null)
         if (primary != null) {
@@ -2604,6 +2605,11 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun saveEncryptedState(): Boolean {
+        if (runCatching { NativeSecurityLedger.assertHealthy(this) }.isFailure) {
+            storageAvailable = false
+            storageMessage = "توقف الحفظ لأن سجل سلامة الحماية يحتاج إلى تحقق. لم نغيّر النسخة السابقة."
+            return false
+        }
         if (!storageAvailable) {
             storageMessage = "الحفظ متوقف حمايةً للسجل المشفر. لم نغيّر البيانات السابقة."
             return false
@@ -2641,6 +2647,10 @@ class NativeNotebookActivity : FragmentActivity() {
             if (!verified.contentEquals(plain)) {
                 throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
             }
+            NativeSecurityLedger.recordVerifiedSave(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Component.MEMO_VAULT
+            )
             true
         } catch (error: Exception) {
             if (primaryMayHaveChanged && oldPrimary != null) {
@@ -3366,10 +3376,20 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun handleImportFile(uri: android.net.Uri) {
         val raw = try {
+            NativeSecurityLedger.assertHealthy(this)
+            require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) {
+                "نقبل ملفات النسخ من منتقي مستندات Android فقط."
+            }
             contentResolver.openInputStream(uri)?.use { input ->
                 String(readLimited(input, MAX_PORTABLE_FILE_BYTES), StandardCharsets.UTF_8)
             } ?: throw IllegalStateException("تعذّرت قراءة ملف النسخة.")
         } catch (error: Exception) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.DOCUMENT_IMPORT_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.INPUT_SHIELD,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
             Toast.makeText(this, error.message ?: "تعذّرت قراءة الملف.", Toast.LENGTH_LONG).show()
             return
         }
@@ -3380,6 +3400,12 @@ class NativeNotebookActivity : FragmentActivity() {
                 val plaintext = decryptPortableBackup(password, envelope)
                 parsePortableNotes(plaintext)
             } catch (error: Exception) {
+                NativeSecurityLedger.recordIncident(
+                    this,
+                    com.anwar.anwarx.AnwarShadowLedger.Event.RECOVERY_RESTORE_REJECTED,
+                    com.anwar.anwarx.AnwarShadowLedger.Component.MEMO_VAULT,
+                    com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+                )
                 Toast.makeText(this, error.message ?: "كلمة المرور غير صحيحة أو النسخة تالفة.", Toast.LENGTH_LONG).show()
                 pendingImportJson = null
                 return@askPassphrase
