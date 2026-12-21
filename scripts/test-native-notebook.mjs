@@ -17,7 +17,7 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
-assert.match(activity, /NativeNotebookToolbarGlyphView/);
+assert.match(activity, /AnwarNativeViewStyle\.iconButton/);
 assert.match(activity, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
 assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
