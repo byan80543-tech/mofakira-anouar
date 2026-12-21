@@ -242,7 +242,8 @@ assert.match(activity, /private fun showNativeTextTool/);
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeHeaderAction/);
-assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
+assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'),
+  "the existing Golden prosody clock remains reachable from its established native services route");
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
 assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
 assert.ok(home.includes('HomeGlyph.TASBIH'));
