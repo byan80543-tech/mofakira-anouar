@@ -41,6 +41,38 @@ internal object NativeNetworkPolicy {
             uri.fragment == null
     }
 
+    private const val RELEASE_ASSET_API_PATH_PREFIX =
+        "/repos/byan80543-tech/mofakira-anouar/releases/assets/"
+
+    private val RELEASE_ASSET_CDN_HOSTS = setOf(
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com"
+    )
+
+    fun isAllowedReleaseMetadataAssetApiUrl(value: String): Boolean {
+        val uri = parseHttps(value) ?: return false
+        return uri.host.equals(UPDATE_HOST, ignoreCase = true) &&
+            uri.port in setOf(-1, 443) &&
+            Regex("^" + Regex.escape(RELEASE_ASSET_API_PATH_PREFIX) + "[0-9]+$")
+                .matches(uri.path.orEmpty()) &&
+            uri.query == null &&
+            uri.fragment == null &&
+            uri.userInfo == null
+    }
+
+    /**
+     * GitHub may redirect a validated release-asset API request to its
+     * dedicated release CDN. Keep this second hop on exact, reviewed hosts.
+     */
+    fun isAllowedReleaseMetadataRedirect(value: String): Boolean {
+        val uri = parseHttps(value) ?: return false
+        return uri.host.orEmpty().lowercase(Locale.ROOT) in RELEASE_ASSET_CDN_HOSTS &&
+            uri.port in setOf(-1, 443) &&
+            !uri.path.isNullOrBlank() &&
+            uri.userInfo == null &&
+            uri.fragment == null
+    }
+
     fun isAllowedReleaseAsset(value: String): Boolean {
         val uri = parseHttps(value) ?: return false
         return uri.host.equals(RELEASE_HOST, ignoreCase = true) &&
