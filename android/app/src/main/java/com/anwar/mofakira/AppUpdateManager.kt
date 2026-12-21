@@ -215,10 +215,7 @@ internal class AppUpdateManager(
         val release = getJson(LATEST_RELEASE_URL)
         val assets = release.optJSONArray("assets") ?: return null
         val metadataAsset = findAsset(assets, UPDATE_METADATA_ASSET) ?: return null
-        val metadataUrl = metadataAsset.optString("browser_download_url")
-        if (!isTrustedReleaseUrl(metadataUrl)) return null
-
-        val metadata = getJson(metadataUrl)
+        val metadata = getReleaseMetadata(metadataAsset)
         val targetPackage = metadata.optString("packageName")
         val versionName = metadata.optString("versionName")
         val versionCode = metadata.optLong("versionCode", -1L)
@@ -238,6 +235,72 @@ internal class AppUpdateManager(
 
         val notes = metadata.optString("releaseNotes").take(MAX_RELEASE_NOTES_LENGTH)
         return UpdateInfo(versionName, versionCode, apkUrl, apkAssetName, sha256, notes)
+    }
+
+    /**
+     * Read the manifest via GitHub's numeric release-asset API endpoint.
+     * GitHub may return the asset directly or redirect to its dedicated CDN;
+     * the second hop is checked against an exact host allowlist before use.
+     */
+    private fun getReleaseMetadata(asset: JSONObject): JSONObject {
+        val apiUrl = asset.optString("url")
+        require(NativeNetworkPolicy.isAllowedReleaseMetadataAssetApiUrl(apiUrl)) {
+            "رُفض عنوان بيانات التحديث لأنه خارج واجهة أصول GitHub المعتمدة."
+        }
+
+        val connection = URL(apiUrl).openConnection() as HttpURLConnection
+        connection.connectTimeout = NETWORK_TIMEOUT_MS
+        connection.readTimeout = NETWORK_TIMEOUT_MS
+        connection.requestMethod = "GET"
+        connection.setRequestProperty("Accept", "application/octet-stream")
+        connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        connection.instanceFollowRedirects = false
+        try {
+            val status = connection.responseCode
+            val body = when (status) {
+                in 200..299 -> connection.inputStream.use {
+                    NativeNetworkPolicy.readUtf8Bounded(it, MAX_JSON_LENGTH)
+                }
+                in 300..399 -> {
+                    val redirect = connection.getHeaderField("Location").orEmpty()
+                    require(NativeNetworkPolicy.isAllowedReleaseMetadataRedirect(redirect)) {
+                        "رُفض تحويل بيانات التحديث إلى وجهة غير معتمدة."
+                    }
+                    readReleaseMetadataRedirect(redirect)
+                }
+                else -> throw IllegalStateException("GitHub release asset returned HTTP $status")
+            }
+            return JSONObject(body).also {
+                require(it.has("packageName")) {
+                    "ملف بيانات التحديث لا يحتوي على هوية التطبيق."
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun readReleaseMetadataRedirect(address: String): String {
+        require(NativeNetworkPolicy.isAllowedReleaseMetadataRedirect(address))
+        val connection = URL(address).openConnection() as HttpURLConnection
+        connection.connectTimeout = NETWORK_TIMEOUT_MS
+        connection.readTimeout = NETWORK_TIMEOUT_MS
+        connection.requestMethod = "GET"
+        connection.setRequestProperty("Accept", "application/octet-stream")
+        connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
+        connection.instanceFollowRedirects = false
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                throw IllegalStateException("GitHub release CDN returned HTTP $status")
+            }
+            return connection.inputStream.use {
+                NativeNetworkPolicy.readUtf8Bounded(it, MAX_JSON_LENGTH)
+            }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun findAsset(assets: org.json.JSONArray, name: String): JSONObject? {
