@@ -578,19 +578,18 @@ class NativeTasbihActivity : Activity() {
             isFocusable = true
             contentDescription = "عداد السبحة: اضغط للزيادة"
             setOnClickListener {
+                if (!incrementManually()) return@setOnClickListener
                 animate().cancel()
                 scaleX = 0.97f
                 scaleY = 0.97f
                 animate().scaleX(1f).scaleY(1f).setDuration(140).start()
-                addCount(1)
             }
             setOnKeyListener { _, keyCode, event ->
                 if (event.action == android.view.KeyEvent.ACTION_UP &&
                     (keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
                         keyCode == android.view.KeyEvent.KEYCODE_SPACE)
                 ) {
-                    addCount(1)
-                    true
+                    incrementManually()
                 } else false
             }
         }
@@ -902,6 +901,18 @@ class NativeTasbihActivity : Activity() {
             counterCenter.contentDescription = "عداد السبحة: " + arabicNumber(count) +
                 ". الذكر المحدد: " + selectedTitle + ". اضغط للزيادة."
         }
+    }
+
+    private fun incrementManually(): Boolean {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "tasbih-manual-counter",
+                actionKey = "increment",
+                policy = NativeInteractionGuard.MANUAL_COUNTER
+            )
+        ) return false
+
+        addCount(1)
+        return true
     }
 
     private fun addCount(amount: Int, persist: Boolean = true) {
