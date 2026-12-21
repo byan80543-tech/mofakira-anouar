@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -59,6 +60,10 @@ private val HomeBorder = AnwarPalette.Border
 private val HomeSearch = AnwarPalette.SurfaceVariant
 private val HomeHint = AnwarPalette.Muted
 
+private fun formatWritingCardDate(timestamp: Long): String =
+    java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm", java.util.Locale("ar"))
+        .format(java.util.Date(timestamp))
+
 @Composable
 fun NativeHomeScreen(
     onOpenPrayer: () -> Unit,
@@ -74,6 +79,12 @@ fun NativeHomeScreen(
     onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
     onOpenWritingTools: () -> Unit,
+    writingCards: List<NativeWritingCard>,
+    writingStorageError: String?,
+    writingCardsLoading: Boolean,
+    writingSpaceLocked: Boolean,
+    onOpenWritingWork: (String) -> Unit,
+    onUnlockWritingSpace: () -> Unit,
     onLockApp: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -157,31 +168,155 @@ fun NativeHomeScreen(
                 Spacer(Modifier.height(9.dp))
 
 
+                val visibleWritingCards = writingCards.filter { card ->
+                    val query = searchQuery.trim()
+                    val queryMatches = query.isBlank() ||
+                        card.title.contains(query, ignoreCase = true) ||
+                        card.preview.contains(query, ignoreCase = true)
+                    val categoryMatches = when (selectedCategory) {
+                        "قصائد" -> card.kind == NativeWritingKind.POEM
+                        "نصوص" -> card.kind == NativeWritingKind.PROSE ||
+                            card.kind == NativeWritingKind.FREE || card.kind == NativeWritingKind.LIST
+                        "أفكار" -> card.kind == NativeWritingKind.IDEA
+                        "المثبتة" -> false
+                        else -> true
+                    }
+                    queryMatches && categoryMatches
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(bottom = 8.dp),
-                    contentAlignment = Alignment.TopCenter
+                        .padding(bottom = 8.dp)
                 ) {
-                    val emptyMessage = when {
-                        searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
-                        selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
-                        else -> "لا شيء هنا بعد"
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        when {
+                            writingSpaceLocked -> {
+                                val placeholders = writingCards.take(12)
+                                if (placeholders.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(78.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Color.White)
+                                            .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                            .clickable(onClick = onUnlockWritingSpace)
+                                    )
+                                } else {
+                                    placeholders.forEach { card ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(78.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(Color.White)
+                                                .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                                .clickable { onOpenWritingWork(card.id) }
+                                        )
+                                    }
+                                }
+                            }
+                            writingStorageError != null -> {
+                                Text(
+                                    text = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
+                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                                    color = mutedText,
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            writingCardsLoading && writingCards.isEmpty() -> {
+                                Text(
+                                    text = "جارٍ التحقق من الأعمال المحفوظة…",
+                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                                    color = mutedText,
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            visibleWritingCards.isEmpty() -> {
+                                val emptyMessage = when {
+                                    searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
+                                    selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
+                                    else -> "لا شيء هنا بعد"
+                                }
+                                Text(
+                                    text = emptyMessage,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+                                    color = mutedText,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            else -> visibleWritingCards.forEach { card ->
+                                val kindLabel = when (card.kind) {
+                                    NativeWritingKind.POEM -> "قصيدة"
+                                    NativeWritingKind.PROSE -> "نص"
+                                    NativeWritingKind.IDEA -> "فكرة"
+                                    NativeWritingKind.LIST -> "قائمة"
+                                    NativeWritingKind.FREE -> "كتابة"
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White)
+                                        .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                        .clickable { onOpenWritingWork(card.id) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                                        .semantics {
+                                            contentDescription = "فتح العمل ${card.title}"
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = card.title,
+                                            color = mainText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            text = kindLabel,
+                                            color = mutedText,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    Text(
+                                        text = card.preview,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                                        color = mainText,
+                                        fontSize = 13.sp,
+                                        maxLines = 3
+                                    )
+                                    Text(
+                                        text = formatWritingCardDate(card.updatedAt),
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        color = mutedText,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        modifier = Modifier.padding(top = 32.dp),
-                        text = emptyMessage,
-                        color = mutedText,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Normal,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
 
             Button(
                 onClick = onOpenNativeWriting,
+                enabled = writingStorageError == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
