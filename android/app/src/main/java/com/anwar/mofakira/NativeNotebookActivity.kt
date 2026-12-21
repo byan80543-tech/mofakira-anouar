@@ -497,22 +497,13 @@ class NativeNotebookActivity : FragmentActivity() {
         return shell
     }
 
-    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): FrameLayout =
-        FrameLayout(this).apply {
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
-                18,
-                Color.rgb(108, 143, 148)
-            )
-            contentDescription = label
-            isClickable = true
-            isFocusable = true
-            addView(
-                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, Color.WHITE),
-                FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER)
-            )
-            setOnClickListener { onClick() }
-        }
+    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): View =
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            Color.WHITE
+        ) { onClick() }
 
     private fun startSensitiveLock() {
         if (!authenticated || !notebookOpened) return
@@ -2054,16 +2045,20 @@ class NativeNotebookActivity : FragmentActivity() {
         fun editorDockGlyphButton(glyph: String, label: String, action: (View) -> Unit): View =
             FrameLayout(this).apply {
                 contentDescription = label
-                isClickable = true
-                isFocusable = true
-                background = rounded(
-                    intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                    10,
-                    AnwarAndroidPalette.Outline
+                AnwarNativeViewStyle.applyCard(
+                    this,
+                    AnwarAndroidPalette.SurfaceVariant,
+                    AnwarAndroidPalette.Outline,
+                    12,
+                    clickable = true
                 )
                 addView(
-                    NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, navy),
-                    FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+                    AnwarNativeViewStyle.iconView(
+                        this@NativeNotebookActivity,
+                        glyph,
+                        navy
+                    ),
+                    FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
                 )
                 setOnClickListener { action(this) }
             }
@@ -2074,21 +2069,19 @@ class NativeNotebookActivity : FragmentActivity() {
             textSize: Float,
             style: Int,
             action: (View) -> Unit
-        ): View = TextView(this).apply {
-            text = label
-            gravity = Gravity.CENTER
+        ): View = AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = AnwarAndroidPalette.SurfaceVariant,
+            textColor = ink,
+            textSizeSp = textSize,
+            horizontalPaddingDp = 6
+        ) {
+            Unit
+        }.apply {
             contentDescription = description
-            setTextColor(ink)
-            this.textSize = textSize
             typeface = Typeface.create("sans-serif", style)
             if (label == "U") paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-            isClickable = true
-            isFocusable = true
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                10,
-                AnwarAndroidPalette.Outline
-            )
             setOnClickListener { action(this) }
         }
 
@@ -2218,7 +2211,7 @@ class NativeNotebookActivity : FragmentActivity() {
             showInsertMenu(it)
         })
         dock.addView(formattingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val writingRow = LinearLayout(this).apply {
@@ -2245,7 +2238,7 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
         editorRoot.addView(dock, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
