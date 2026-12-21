@@ -970,16 +970,25 @@ class NativeAudioActivity : Activity() {
             statusText.text = "لا توجد ملفات صالحة للتشغيل."
             return
         }
-        if (items.any { item ->
-                !NativeMediaCatalog.isAllowedMediaUrl(
-                    item.localConfiguration?.uri?.toString().orEmpty()
-                )
-            }
-        ) {
-            statusText.text = "رُفضت قائمة تحتوي على مصدر صوتي غير معتمد."
+        val selected = items.getOrNull(index)
+        val approved = items.filter { item ->
+            val uri = item.localConfiguration?.uri
+            uri != null && NativeMediaCatalog.isAllowedMediaUrl(uri.toString())
+        }
+        if (approved.size != items.size) {
+            NativeSecurityLedger.recordIncident(
+                this,
+                com.anwar.anwarx.AnwarShadowLedger.Event.NETWORK_EGRESS_REJECTED,
+                com.anwar.anwarx.AnwarShadowLedger.Component.NATIVE_NETWORK_EGRESS,
+                com.anwar.anwarx.AnwarShadowLedger.Outcome.REJECTED
+            )
+        }
+        if (approved.isEmpty()) {
+            statusText.text = "حُجبت مصادر صوتية غير معتمدة؛ لم نبدأ اتصالًا بها."
             return
         }
-        c.setMediaItems(items, index, 0L)
+        val approvedIndex = approved.indexOfFirst { it.mediaId == selected?.mediaId }.coerceAtLeast(0)
+        c.setMediaItems(approved, approvedIndex, 0L)
         c.prepare()
         c.play()
         statusText.text = "جارٍ بدء «$description»…"
