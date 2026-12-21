@@ -8,7 +8,8 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   rootGradle, appGradle, main, theme, home, writing, manifest,
-  debugStrings, palette, gate, notebook
+  debugStrings, palette, gate, notebook, viewStyle, platformStyles,
+  audio, tasbih, adhkar, prayer, library, anouarX, prosody
 ] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
@@ -20,7 +21,16 @@ const [
   read("android/app/src/debug/res/values/strings.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeViewStyle.kt"),
+  read("android/app/src/main/res/values/styles.xml"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt")
 ]);
 
 const has = (source, value, label = value) => {
@@ -66,6 +76,31 @@ has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeWritingActivity::class.java)");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
 has(main, "setContent {");
+
+has(viewStyle, "internal object AnwarNativeViewStyle");
+has(viewStyle, "android.widget.Button");
+has(viewStyle, "android.widget.ImageButton");
+has(viewStyle, "fun button(");
+has(viewStyle, "fun iconButton(");
+has(viewStyle, "fun applyCard(");
+has(viewStyle, "RippleDrawable(");
+has(viewStyle, "contentDescription = label");
+has(platformStyles, "@style/AnwarNativeButton");
+has(platformStyles, "@style/AnwarNativeDialog");
+has(platformStyles, "android:alertDialogTheme");
+has(platformStyles, "android:minHeight">48dp");
+for (const [screenName, screen] of [
+  ["audio", audio], ["tasbih", tasbih], ["adhkar", adhkar],
+  ["prayer", prayer], ["library", library], ["AnouarX", anouarX],
+  ["prosody clock", prosody], ["notebook", notebook], ["writing editor", writing]
+]) {
+  has(screen, "AnwarNativeViewStyle.button", screenName + " uses the shared Android Button");
+}
+has(audio, "NativeRosePlayButton", "the audio app retains the original native rose play artwork");
+has(tasbih, "counterBackground()", "the Tasbih retains its mechanical counter dial");
+has(prosody, "NativeProsodyDialView", "the prosody clock retains its dedicated Android instrument dial");
+lacks(writing, /NativeEditorGlyphView/, "editor controls no longer use hand-drawn toolbar glyphs");
+lacks(notebook, /NativeNotebookToolbarGlyphView/, "notebook toolbar no longer uses hand-drawn glyphs");
 
 has(theme, "lightColorScheme");
 has(home, "LocalLayoutDirection provides LayoutDirection.Rtl");
