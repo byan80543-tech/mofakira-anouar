@@ -221,10 +221,10 @@ internal class NativeProsodyClockUi(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(3) })
         column.addView(buildControls(false), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(5) })
         column.addView(buildSettings(false), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(38)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(4) })
     }
 
@@ -253,19 +253,19 @@ internal class NativeProsodyClockUi(
         row.addView(scroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.96f))
 
         controls.addView(buildHeader(true), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(28)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ))
         controls.addView(meterButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(32)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
         controls.addView(buildReadingPanel(true), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(4) })
         controls.addView(buildControls(true), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(36)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(4) })
         controls.addView(buildSettings(true), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(30)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(4) })
     }
 
@@ -274,29 +274,33 @@ internal class NativeProsodyClockUi(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            setBackgroundColor(AnwarAndroidPalette.PrimaryDark)
         }
         val titles = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        titles.addView(makeText("ساعة العَروض", if (compact) 15f else 19f, INK, bold = true))
-        if (!compact) titles.addView(makeText("مفكرة أنوار", 10f, MUTED, bold = true))
+        titles.addView(makeText("ساعة العَروض", if (compact) 15f else 19f, Color.WHITE, bold = true))
+        if (!compact) titles.addView(makeText("مفكرة أنوار", 10f, AnwarAndroidPalette.SurfaceVariant, bold = true))
         header.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         cyclesLabel.textSize = if (compact) 8f else 9f
-        cyclesLabel.setPadding(dp(6), 0, dp(6), 0)
+        cyclesLabel.setTextColor(AnwarAndroidPalette.PrimaryDark)
+        cyclesLabel.setPadding(dp(7), dp(2), dp(7), dp(2))
         cyclesLabel.background = rounded(SURFACE, BORDER, 10f)
         header.addView(cyclesLabel, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             if (compact) dp(23) else dp(28)
         ).apply { marginEnd = dp(5) })
-        header.addView(makeAction("رجوع", SECONDARY, if (compact) 9f else 10f) {
-            actions.onBack()
-        }.apply {
-            minWidth = dp(if (compact) 42 else 58)
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            if (compact) dp(26) else dp(34)
-        ))
+        header.addView(
+            AnwarNativeViewStyle.iconButton(
+                context,
+                R.drawable.ic_arrow_back,
+                "العودة إلى أدوات العروض",
+                Color.WHITE
+            ) { actions.onBack() },
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
         return header
     }
 
@@ -309,7 +313,7 @@ internal class NativeProsodyClockUi(
                 dp(if (compact) 7 else 10),
                 dp(if (compact) 5 else 8)
             )
-            background = rounded(SURFACE, BORDER, 15f)
+            AnwarNativeViewStyle.applyCard(this, SURFACE, BORDER, 16)
         }
         val top = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
