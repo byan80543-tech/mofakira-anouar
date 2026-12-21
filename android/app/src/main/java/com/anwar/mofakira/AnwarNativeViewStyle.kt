@@ -69,6 +69,44 @@ internal object AnwarNativeViewStyle {
         setOnClickListener { onClick() }
     }
 
+    fun iconResourceFor(glyph: String): Int = when (glyph) {
+        "back" -> R.drawable.ic_arrow_back
+        "lock", "shield" -> R.drawable.ic_lock
+        "archive" -> R.drawable.ic_archive
+        "radio" -> R.drawable.ic_radio
+        "theme", "sun" -> R.drawable.ic_wb_sunny
+        "save" -> R.drawable.ic_save
+        "list" -> R.drawable.ic_format_list_bulleted
+        "plus" -> R.drawable.ic_add
+        "type", "file" -> R.drawable.ic_description
+        "quote" -> R.drawable.ic_format_quote
+        "mic" -> R.drawable.ic_mic
+        "read" -> R.drawable.ic_menu_book
+        "copy", "clipboard" -> R.drawable.ic_content_copy
+        "pen" -> R.drawable.ic_edit
+        "table" -> R.drawable.ic_table
+        "balance" -> R.drawable.ic_balance
+        "more" -> R.drawable.ic_more_vert
+        else -> R.drawable.ic_more_vert
+    }
+
+    fun iconView(
+        context: Context,
+        glyph: String,
+        tint: Int = AnwarAndroidPalette.PrimaryDark,
+        label: String? = null
+    ): android.widget.ImageView = android.widget.ImageView(context).apply {
+        setImageResource(iconResourceFor(glyph))
+        setColorFilter(tint)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        contentDescription = label
+        importantForAccessibility = if (label.isNullOrBlank()) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+    }
+
     fun cardBackground(
         context: Context,
         color: Int = AnwarAndroidPalette.Surface,
