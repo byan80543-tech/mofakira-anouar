@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 
 /**
@@ -40,6 +41,31 @@ internal object AnwarNativeViewStyle {
         backgroundTintList = ColorStateList.valueOf(backgroundColor)
         isClickable = true
         isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    fun iconButton(
+        context: Context,
+        iconResource: Int,
+        label: String,
+        tint: Int = AnwarAndroidPalette.PrimaryDark,
+        onClick: () -> Unit
+    ): ImageButton = ImageButton(context).apply {
+        setImageResource(iconResource)
+        imageTintList = ColorStateList.valueOf(tint)
+        contentDescription = label
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        val selectableBackground = context.obtainStyledAttributes(
+            intArrayOf(android.R.attr.selectableItemBackgroundBorderless)
+        ).use { it.getDrawable(0) }
+        background = selectableBackground
+        minWidth = dp(context, 48)
+        minimumWidth = dp(context, 48)
+        minHeight = dp(context, 48)
+        minimumHeight = dp(context, 48)
+        setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 12))
+        isFocusable = true
+        isClickable = true
         setOnClickListener { onClick() }
     }
 
