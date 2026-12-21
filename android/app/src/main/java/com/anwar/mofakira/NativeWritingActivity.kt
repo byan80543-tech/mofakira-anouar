@@ -865,6 +865,16 @@ class NativeWritingActivity : ComponentActivity() {
             return
         }
 
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "writer-analysis",
+                actionKey = "analyze-poem",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) {
+            setStatus("تم إبطاء تكرار التحليل لحماية المحرر.")
+            return
+        }
+
         analysisPinned = true
         analyzing = true
         learnButton.isEnabled = false
@@ -1595,6 +1605,13 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun showToolCenter() {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "writer-dialogs",
+                actionKey = "tool-center",
+                policy = NativeInteractionGuard.DIALOG_OPEN
+            )
+        ) return
+
         toolSelectionStart = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
         toolSelectionEnd = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtMost(bodyInput.length())
 
@@ -1991,6 +2008,13 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun promptForTable() {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "writer-dialogs",
+                actionKey = "insert-table",
+                policy = NativeInteractionGuard.DIALOG_OPEN
+            )
+        ) return
+
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -2255,6 +2279,13 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun showMoreMenu() {
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "writer-dialogs",
+                actionKey = "more-menu",
+                policy = NativeInteractionGuard.DIALOG_OPEN
+            )
+        ) return
+
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
             .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
@@ -2279,6 +2310,16 @@ class NativeWritingActivity : ComponentActivity() {
             Toast.makeText(this, "اكتب عملاً أو أدرج جدولاً قبل تصديره إلى AnouarX.", Toast.LENGTH_SHORT).show()
             return
         }
+        if (!NativeInteractionGuard.tryAcquire(
+                scopeKey = "writer-exports",
+                actionKey = "export-to-anouarx",
+                policy = NativeInteractionGuard.EXPENSIVE_ACTION
+            )
+        ) {
+            setStatus("تم إبطاء تكرار التصدير لحماية أعمالك.")
+            return
+        }
+
         val context = NativeWritingClassifier.resolve(bodyInput.text.toString(), workType)
         val title = currentTitle()
         val bodyText = bodyInput.text?.toString().orEmpty()
