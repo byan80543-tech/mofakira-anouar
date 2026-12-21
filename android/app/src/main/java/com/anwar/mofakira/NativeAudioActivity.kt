@@ -461,7 +461,7 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.Outline)
         }
         pickerContent.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
 
