@@ -721,23 +721,13 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun actionButton(label: String, backgroundColor: Int, textColor: Int, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 12f
-            setTextColor(textColor)
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(backgroundColor)
-                cornerRadius = dp(11).toFloat()
-                setStroke(dp(1), border)
-            }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
-        }
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            textSizeSp = 14f
+        ) { onClick() }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
