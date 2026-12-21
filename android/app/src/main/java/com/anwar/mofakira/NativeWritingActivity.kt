@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import android.app.AlertDialog
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import android.os.Bundle
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.text.Editable
 import android.text.Html
 import android.text.InputFilter
@@ -73,13 +75,37 @@ import androidx.core.text.HtmlCompat
 import com.anwar.anwarx.AnouarXLibraryStore
 import kotlin.math.min
 
+
+/** Marks explicitly copied private writing as sensitive to suppress OS clipboard previews. */
+internal object NativeClipboardPrivacy {
+    fun createClip(label: String, text: CharSequence): ClipData {
+        val clip = ClipData.newPlainText(label, text)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val sensitiveKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ClipDescription.EXTRA_IS_SENSITIVE
+            } else {
+                "android.content.extra.IS_SENSITIVE"
+            }
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(sensitiveKey, true)
+            }
+        }
+        return clip
+    }
+
+    fun copy(context: Context, label: String, text: CharSequence) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(createClip(label, text))
+    }
+}
+
 /**
  * Native full-page writing editor. The web editor's page-first arrangement,
  * inline title, formatting dock and optional insert tools are reproduced as
  * Android Views. The canonical prosody engine runs in AndroidX's isolated
  * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
-class NativeWritingActivity : ComponentActivity() {
+class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private val storageExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -91,6 +117,7 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var analysisHeading: TextView
     private lateinit var analysisDetails: TextView
     private lateinit var statusText: TextView
+    private lateinit var privacyCurtain: View
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
@@ -103,11 +130,21 @@ class NativeWritingActivity : ComponentActivity() {
     private var dirty = false
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
+    private var lockOnExit = false
     private var sensitiveLock: NativeSensitiveLock? = null
+    private var innerLockAfterSave = false
+    private var innerLockBackgroundPending = false
+    private var reloadAfterInnerUnlock = false
+    private var activityResumed = false
+    private var reauthenticationRequiredForStorage = false
+    private var retrySaveAfterStorageAuthentication = false
+    private var pendingExitAfterStorageAuthentication = false
+    private var storageReauthSaveInProgress = false
     private var revision = 0
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
+    private var workId: String = UUID.randomUUID().toString()
     private var fontSizeSp = 22
     private var fontFamily = "serif"
     private var paperStyle = "plain"
@@ -135,6 +172,9 @@ class NativeWritingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         openToolCenterAfterLoad = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
+        workId = intent.getStringExtra(EXTRA_WORK_ID)
+            ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
+            ?: UUID.randomUUID().toString()
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark
         window.navigationBarColor = AnwarAndroidPalette.Background
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -296,6 +336,30 @@ class NativeWritingActivity : ComponentActivity() {
         root.addView(editorShell, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
+        privacyCurtain = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(Color.WHITE)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+            addView(
+                NativeEditorGlyphView(this@NativeWritingActivity, "shield", AnwarAndroidPalette.Primary),
+                LinearLayout.LayoutParams(dp(54), dp(54))
+            )
+            addView(TextView(this@NativeWritingActivity).apply {
+                text = "مساحة الكتابة مقفلة"
+                setTextColor(navy)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(14), 0, 0)
+            })
+        }
+        root.addView(privacyCurtain, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
         setContentView(root)
 
@@ -307,7 +371,19 @@ class NativeWritingActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = requestExit()
         })
-        loadDraft()
+        if (NativeInnerLockSession.isUnlocked()) {
+            loadDraft()
+        } else {
+            reloadAfterInnerUnlock = true
+            showPrivacyCurtain()
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+        }
     }
 
     private fun buildTopToolbar(): View {
@@ -321,6 +397,11 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 42) {
+            lockWritingNow()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            leftMargin = dp(6)
+        })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
@@ -350,7 +431,11 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
         ))
+        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 38) {
+            startActivity(Intent(this, NativeProsodyClockActivity::class.java))
+        }, LinearLayout.LayoutParams(dp(38), dp(40)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+
         return toolbar
     }
 
@@ -425,11 +510,20 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun loadDraft() {
+        if (!NativeInnerLockSession.isUnlocked() || isFinishing || isDestroyed) {
+            reloadAfterInnerUnlock = true
+            return
+        }
+        loading = true
         setStatus("جارٍ استعادة آخر صفحة كتابة…")
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.load(this) }
+            val result = runCatching { NativeWritingLibraryStore.loadWork(this, workId) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (!NativeInnerLockSession.isUnlocked()) {
+                    reloadAfterInnerUnlock = true
+                    return@runOnUiThread
+                }
                 result.onSuccess { draft ->
                     fontSizeSp = draft.fontSizeSp
                     fontFamily = draft.fontFamily
@@ -449,6 +543,7 @@ class NativeWritingActivity : ComponentActivity() {
                     renderTables()
                     originalSessionDraft = draft
                     dirty = false
+                    reloadAfterInnerUnlock = false
                     storageAvailable = true
                     lastSaveError = null
                     setStatus(
@@ -468,6 +563,7 @@ class NativeWritingActivity : ComponentActivity() {
                 bodyInput.isEnabled = storageAvailable
                 titleInput.isEnabled = storageAvailable
                 updateProsodyAvailability()
+                if (storageAvailable) hidePrivacyCurtain()
                 if (draftIsBlank()) bodyInput.requestFocus()
                 hideStatusAfterDelay()
                 if (storageAvailable && openToolCenterAfterLoad) {
@@ -513,6 +609,21 @@ class NativeWritingActivity : ComponentActivity() {
                 statusText.visibility = View.GONE
             }
         }, 2500L)
+    }
+
+    private fun showPrivacyCurtain() {
+        if (::privacyCurtain.isInitialized && !isFinishing && !isDestroyed) {
+            privacyCurtain.visibility = View.VISIBLE
+            titleInput.clearFocus()
+            bodyInput.clearFocus()
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+    }
+
+    private fun hidePrivacyCurtain() {
+        if (::privacyCurtain.isInitialized && !isFinishing && !isDestroyed) {
+            privacyCurtain.visibility = View.GONE
+        }
     }
 
     private fun currentTitle(): String {
@@ -638,20 +749,42 @@ class NativeWritingActivity : ComponentActivity() {
             return
         }
         if (!storageAvailable) {
+            if (lockOnExit) {
+                lockOnExit = false
+                saveAfterCurrent = false
+                hidePrivacyCurtain()
+            }
             setStatus("الحفظ متوقف لأن المسودة السابقة لم تُقرأ بنجاح.")
             return
         }
         if (!hasPersistableContent()) {
             dirty = false
             setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
+            if (innerLockAfterSave) {
+                completeForegroundInnerLock()
+                return
+            }
+            if (innerLockBackgroundPending) {
+                scrubEditorForInnerLock()
+                innerLockBackgroundPending = false
+                return
+            }
             if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
                 if (safeEvacuationAfterSave) launchSafeEvacuation()
+                else if (lockOnExit) finishWritingSpace()
                 else finish()
             }
             return
         }
-        if (!dirty && !exitAfterSave) return
+        if (!dirty && !exitAfterSave) {
+            if (innerLockAfterSave) completeForegroundInnerLock()
+            else if (innerLockBackgroundPending) {
+                scrubEditorForInnerLock()
+                innerLockBackgroundPending = false
+            }
+            return
+        }
 
         saving = true
         val saveRevision = revision
@@ -667,7 +800,7 @@ class NativeWritingActivity : ComponentActivity() {
 
         storageExecutor.execute {
             val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType, tables)
+                NativeWritingLibraryStore.saveWork(this, workId, title, text, formats, size, family, paper, selectedWorkType, tables)
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -681,12 +814,26 @@ class NativeWritingActivity : ComponentActivity() {
                 result.onSuccess {
                     storageAvailable = true
                     lastSaveError = null
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
+                        hidePrivacyCurtain()
+                    }
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
+                        if (innerLockAfterSave) {
+                            completeForegroundInnerLock()
+                            return@onSuccess
+                        }
+                        if (innerLockBackgroundPending) {
+                            innerLockBackgroundPending = false
+                            scrubEditorForInnerLock()
+                            return@onSuccess
+                        }
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             if (safeEvacuationAfterSave) launchSafeEvacuation()
+                            else if (lockOnExit) finishWritingSpace()
                             else finish()
                         } else {
                             hideStatusAfterDelay()
@@ -697,6 +844,35 @@ class NativeWritingActivity : ComponentActivity() {
                         scheduleAutoSave()
                     }
                 }.onFailure { error ->
+                    if (NativeWritingEncryptedStore.isAuthenticationExpired(error)) {
+                        innerLockAfterSave = false
+                        innerLockBackgroundPending = false
+                        retrySaveAfterStorageAuthentication = true
+                        pendingExitAfterStorageAuthentication =
+                            exitAfterSave || saveAfterCurrent || lockOnExit
+                        if (pendingExitAfterStorageAuthentication) saveAfterCurrent = true
+                        storageReauthSaveInProgress = true
+                        lastSaveError = "انتهت مهلة مفتاح الكتابة. بقيت المسودة الحالية في الذاكرة المحمية حتى إعادة التحقق."
+                        setStatus("يلزم التحقق بقفل الهاتف لإكمال الحفظ.")
+                        requestStorageKeyAuthentication()
+                        return@onFailure
+                    }
+                    if (innerLockAfterSave) {
+                        innerLockAfterSave = false
+                        NativeInnerLockSession.cancelIdleLockRequest(this)
+                        hidePrivacyCurtain()
+                    }
+                    if (lockOnExit) {
+                        lockOnExit = false
+                        hidePrivacyCurtain()
+                    }
+                    if (storageReauthSaveInProgress) {
+                        storageReauthSaveInProgress = false
+                        hidePrivacyCurtain()
+                    }
+                    // On an I/O failure retain the in-memory draft; never clear
+                    // the only remaining copy merely to display the lock gate.
+                    innerLockBackgroundPending = false
                     lastSaveError = error.message ?: "تعذّر حفظ العمل."
                     safeEvacuationAfterSave = false
                     saveAfterCurrent = false
@@ -712,22 +888,62 @@ class NativeWritingActivity : ComponentActivity() {
         !bodyInput.text.isNullOrBlank() || writingTables.isNotEmpty()
 
     private fun requestExit() {
-        if (loading) return
+        if (loading || isFinishing || isDestroyed) return
+        lockOnExit = true
+        showPrivacyCurtain()
         mainHandler.removeCallbacks(autoSaveRunnable)
+        if (saving) {
+            saveAfterCurrent = true
+            return
+        }
+        saveAfterCurrent = true
+        if (!hasPersistableContent()) {
+            dirty = false
+            finishWritingSpace()
+            return
+        }
+        if (!dirty) {
+            finishWritingSpace()
+            return
+        }
+        saveDraft(exitAfterSave = true)
+    }
+
+    /** One-tap shield: persist first, then clear decrypted controls and lock the space. */
+    private fun lockWritingNow() {
+        if (loading || isFinishing || isDestroyed) return
+        if (!storageAvailable) {
+            Toast.makeText(this, "تعذّر التحقق من الحفظ؛ أبقينا النص الحالي دون حذفه.", Toast.LENGTH_LONG).show()
+            return
+        }
+        lockOnExit = true
+        showPrivacyCurtain()
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        sensitiveLock?.stop()
         if (saving) {
             saveAfterCurrent = true
             return
         }
         if (!hasPersistableContent()) {
             dirty = false
-            finish()
+            finishWritingSpace()
             return
         }
         if (!dirty) {
-            finish()
+            finishWritingSpace()
             return
         }
         saveDraft(exitAfterSave = true)
+    }
+
+    private fun finishWritingSpace() {
+        if (isFinishing || isDestroyed) return
+        lockOnExit = false
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        scrubEditorForInnerLock()
+        sensitiveLock?.stop()
+        NativeInnerLockSession.lockWritingSpace()
+        finish()
     }
 
     private fun confirmDiscardAndExit() {
@@ -741,6 +957,8 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun discardAndExit() {
+        lockOnExit = true
+        showPrivacyCurtain()
         mainHandler.removeCallbacks(autoSaveRunnable)
         saveAfterCurrent = false
         if (saving) {
@@ -757,7 +975,7 @@ class NativeWritingActivity : ComponentActivity() {
         setStatus("جارٍ استعادة المسودة الأصلية المشفّرة…")
         val snapshot = originalSessionDraft
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.restore(this, snapshot) }
+            val result = runCatching { NativeWritingLibraryStore.restoreWork(this, workId, snapshot) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 saving = false
@@ -765,8 +983,10 @@ class NativeWritingActivity : ComponentActivity() {
                     dirty = false
                     saveAfterCurrent = false
                     setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
-                    finish()
+                    finishWritingSpace()
                 }.onFailure { error ->
+                    lockOnExit = false
+                    hidePrivacyCurtain()
                     lastSaveError = error.message ?: "تعذّرت استعادة المسودة الأصلية."
                     setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
                     Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
@@ -1394,8 +1614,7 @@ class NativeWritingActivity : ComponentActivity() {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 val value = resultValue
                 if (!value.isNullOrBlank()) {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(tool.title, value))
+                    NativeClipboardPrivacy.copy(this, tool.title, value)
                     status.text = "نُسخت النتيجة."
                 }
             }
@@ -2509,8 +2728,7 @@ class NativeWritingActivity : ComponentActivity() {
             Toast.makeText(this, "لا يوجد نص لنسخه بعد.", Toast.LENGTH_SHORT).show()
             return
         }
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("مفكرة أنوار", text))
+        NativeClipboardPrivacy.copy(this, "مفكرة أنوار", text)
         Toast.makeText(this, "نُسخ النص.", Toast.LENGTH_SHORT).show()
     }
 
@@ -2617,6 +2835,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun launchSafeEvacuation() {
         if (isFinishing || isDestroyed) return
         safeEvacuationAfterSave = false
+        NativeInnerLockSession.lockWritingSpace()
         startActivity(
             Intent(this, NativeNotebookActivity::class.java)
                 .putExtra(NativeNotebookActivity.EXTRA_START_SAFE_EVACUATION, true)
@@ -2641,12 +2860,116 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
 
+    override fun onInnerLockTimeout() {
+        if (loading || !storageAvailable || isFinishing || isDestroyed) {
+            NativeInnerLockSession.cancelIdleLockRequest(this)
+            return
+        }
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        innerLockAfterSave = true
+        showPrivacyCurtain()
+        if (saving) return
+        if (dirty) saveDraft() else completeForegroundInnerLock()
+    }
+
+    override fun onInnerLockBackground() {
+        showPrivacyCurtain()
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        if (!::bodyInput.isInitialized || loading) {
+            reloadAfterInnerUnlock = true
+            return
+        }
+        if (saving) {
+            innerLockBackgroundPending = true
+            return
+        }
+        if (dirty && storageAvailable) {
+            innerLockBackgroundPending = true
+            saveDraft()
+            return
+        }
+        if (!dirty) scrubEditorForInnerLock()
+        // If the encrypted store rejected a dirty draft, retain it in memory
+        // behind FLAG_SECURE rather than discard the only unsaved copy.
+    }
+
+    private fun requestStorageKeyAuthentication() {
+        reauthenticationRequiredForStorage = true
+        showPrivacyCurtain()
+        if (activityResumed && !NativeInnerLockSession.isGateInProgress()) {
+            NativeInnerLockSession.openGate(
+                this,
+                returnToExisting = true,
+                finishHost = false
+            )
+        }
+    }
+
+    override fun onInnerLockAuthenticated() {
+        if (reauthenticationRequiredForStorage && !isFinishing && !isDestroyed) {
+            reauthenticationRequiredForStorage = false
+            if (retrySaveAfterStorageAuthentication) {
+                retrySaveAfterStorageAuthentication = false
+                val shouldExitAfterSave = pendingExitAfterStorageAuthentication
+                pendingExitAfterStorageAuthentication = false
+                innerLockAfterSave = false
+                innerLockBackgroundPending = false
+                if (shouldExitAfterSave) saveAfterCurrent = true
+                if (dirty && storageAvailable) {
+                    saveDraft(exitAfterSave = shouldExitAfterSave)
+                } else if (reloadAfterInnerUnlock) {
+                    loadDraft()
+                } else {
+                    storageReauthSaveInProgress = false
+                    hidePrivacyCurtain()
+                }
+                return
+            }
+            if (reloadAfterInnerUnlock) {
+                loadDraft()
+                return
+            }
+        }
+        if (reloadAfterInnerUnlock && !isFinishing && !isDestroyed) loadDraft()
+    }
+
     override fun onResume() {
         super.onResume()
+        activityResumed = true
+        if (reauthenticationRequiredForStorage) {
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+            return
+        }
+        if (!NativeInnerLockSession.isUnlocked()) {
+            if (!NativeInnerLockSession.isGateInProgress()) {
+                NativeInnerLockSession.openGate(
+                    this,
+                    returnToExisting = true,
+                    finishHost = false
+                )
+            }
+            return
+        }
+        NativeInnerLockSession.attachHost(this)
         updateSensitiveLock()
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (innerLockAfterSave && NativeInnerLockSession.isLockRequestPending()) {
+            innerLockAfterSave = false
+        }
+        NativeInnerLockSession.recordUserActivity(this)
+    }
+
     override fun onPause() {
+        activityResumed = false
         sensitiveLock?.stop()
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
@@ -2654,11 +2977,43 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun completeForegroundInnerLock() {
+        innerLockAfterSave = false
+        showPrivacyCurtain()
+        scrubEditorForInnerLock()
+        NativeInnerLockSession.openGate(
+            this,
+            returnToExisting = true,
+            finishHost = false
+        )
+    }
+
+    /** Clear decrypted editor controls only after the encrypted draft is verified. */
+    private fun scrubEditorForInnerLock() {
+        if (!::bodyInput.isInitialized || isFinishing || isDestroyed) return
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        loading = true
+        titleInput.text?.clear()
+        bodyInput.text?.clear()
+        writingTables.clear()
+        selectedTableId = null
+        renderTables()
+        analysisDetails.text = ""
+        analysisPanel.visibility = View.GONE
+        analysisPinned = false
+        dirty = false
+        loading = false
+        reloadAfterInnerUnlock = true
+        statusText.visibility = View.GONE
+    }
+
     companion object {
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
+        const val EXTRA_WORK_ID = "com.anwar.mofakira.extra.WRITING_WORK_ID"
     }
 
     override fun onDestroy() {
+        NativeInnerLockSession.detachHost(this)
         sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
@@ -2691,7 +3046,7 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
-        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus")
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "shield")
         val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
             ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
         if (!canonicalPaths.isNullOrEmpty()) {
@@ -2746,6 +3101,13 @@ private class NativeEditorGlyphView(
                 canvas.drawCircle(4f, 6f, 0.9f, paint)
                 canvas.drawCircle(4f, 12f, 0.9f, paint)
                 canvas.drawCircle(4f, 18f, 0.9f, paint)
+            }
+            "shield" -> {
+                path.moveTo(12f, 2.5f); path.lineTo(20f, 5.5f)
+                path.lineTo(19f, 12.2f); path.quadTo(18f, 18f, 12f, 21.5f)
+                path.quadTo(6f, 18f, 5f, 12.2f); path.lineTo(4f, 5.5f)
+                path.close()
+                path.moveTo(8.3f, 11.8f); path.lineTo(11f, 14.5f); path.lineTo(16f, 9.2f)
             }
             "plus" -> {
                 path.moveTo(12f, 4f); path.lineTo(12f, 20f)
