@@ -29,7 +29,7 @@ assert.match(gate, /onActivityResult/);
 assert.match(gate, /resultCode == RESULT_OK/);
 assert.match(gate, /NativeInnerLockSession\.completeAuthentication\(\)/);
 assert.match(gate, /completeAfterDeviceCredential\(\)/);
-assert.match(gate, /NativeSecurityLedger\\.assertHealthy\\(this\\)/);
+assert.match(gate, /NativeSecurityLedger\.assertHealthy\(this\)/);
 assert.doesNotMatch(gate, /NativeInnerPatternStore|NativeInnerPatternView|NativePatternLockView|NativeInnerLockStore|EditText|PBKDF2|showPatternGate|handlePattern/,
   "the app must not collect or verify an additional app-owned pattern or passphrase");
 
