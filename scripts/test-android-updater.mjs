@@ -80,6 +80,8 @@ assert.match(releaseWorkflow, /Restore or create the persistent encrypted releas
 assert.match(releaseWorkflow, /keytool -genkeypair/);
 assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
+assert.match(releaseWorkflow, /apksigner" verify --verbose --print-certs/,
+  "the production APK must pass Android signature verification before publication");
 assert.match(releaseWorkflow, /source_commit=\$SOURCE_COMMIT/);
 assert.match(releaseWorkflow, /ANWAR_SOURCE_REVISION:/);
 assert.match(releaseWorkflow, /ANWAR_BUILD_RUN_ID:/);
