@@ -95,7 +95,8 @@ assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
 assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"/);
-assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
+assert.match(portal, /AnwarNativeViewStyle\.iconButton\([\s\S]*?R\.drawable\.ic_close[\s\S]*?\) \{ finish\(\) \}/,
+  'the service wall uses a native close icon button and returns to the notebook');
 
 assert.match(manifest, /android:name="\.ReligiousGateActivity"/);
 assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"/);
