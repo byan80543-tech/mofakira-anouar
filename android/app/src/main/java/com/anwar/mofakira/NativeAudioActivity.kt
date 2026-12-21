@@ -187,7 +187,7 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(68), dp(42)))
+            LinearLayout.LayoutParams(dp(68), dp(48)))
         val title = text("المكتبة الصوتية", 20f, navy, true)
         header.addView(title, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
@@ -209,7 +209,7 @@ class NativeAudioActivity : Activity() {
             MODE_IBTIHALAT to "الابتهالات"
         ).forEach { (key, label) ->
             val button = actionButton(label, Color.WHITE, navy) { switchMode(key) }
-            tabs.addView(button, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+            tabs.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(3)
                 marginEnd = dp(3)
             })
@@ -296,7 +296,7 @@ class NativeAudioActivity : Activity() {
         }
         controls.addView(actionButton("السابق", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToPreviousMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
         playPauseButton = NativeRosePlayButton(
             context = this,
             itemLabel = "المشغل الرئيسي",
@@ -308,12 +308,12 @@ class NativeAudioActivity : Activity() {
         })
         controls.addView(actionButton("التالي", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToNextMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         controls.addView(actionButton("إيقاف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
             controller?.stop()
             controller?.clearMediaItems()
             syncPlayerUi()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         panel.addView(controls)
         return panel
     }
@@ -393,11 +393,11 @@ class NativeAudioActivity : Activity() {
         quranSingleButton = actionButton("سورة واحدة", Color.WHITE, navy) {
             setQuranPlaybackMode(QURAN_PLAY_MODE_SINGLE)
         }
-        playbackModeRow.addView(quranContinuousButton, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+        playbackModeRow.addView(quranContinuousButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
-        playbackModeRow.addView(quranSingleButton, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+        playbackModeRow.addView(quranSingleButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
