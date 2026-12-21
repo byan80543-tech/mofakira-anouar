@@ -447,50 +447,44 @@ internal class NativeProsodyClockUi(
     }
 
     private fun makePill(value: String, size: Float): TextView =
-        makeText(value, size, INK, bold = true).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(2), dp(8), dp(2))
-            background = RippleDrawable(
-                ColorStateList.valueOf(Color.argb(36, 24, 55, 47)),
-                rounded(SURFACE, BORDER, 13f),
-                null
-            )
-            isClickable = true
-            isFocusable = true
-        }
+        AnwarNativeViewStyle.button(
+            context = context,
+            label = value,
+            backgroundColor = SURFACE,
+            textColor = INK,
+            textSizeSp = size,
+            horizontalPaddingDp = 8
+        ) { Unit }
 
     private fun makeAction(
         value: String,
         fill: Int,
         size: Float,
         action: () -> Unit
-    ): TextView = TextView(context).apply {
-        text = value
-        textSize = size
-        setTextColor(if (fill == PRIMARY || fill == ACCENT) Color.WHITE else INK)
-        gravity = Gravity.CENTER
-        maxLines = 1
-        ellipsize = TextUtils.TruncateAt.END
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        setPadding(dp(7), dp(2), dp(7), dp(2))
-        background = RippleDrawable(
-            ColorStateList.valueOf(Color.argb(36, 24, 55, 47)),
-            rounded(fill, if (fill == PRIMARY) PRIMARY else BORDER, 13f),
-            null
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            animate().cancel()
-            scaleX = 0.97f
-            scaleY = 0.97f
-            animate().scaleX(1f).scaleY(1f)
+    ): TextView {
+        val button = AnwarNativeViewStyle.button(
+            context = context,
+            label = value,
+            backgroundColor = fill,
+            textColor = if (fill == PRIMARY || fill == ACCENT) Color.WHITE else INK,
+            textSizeSp = size,
+            horizontalPaddingDp = 8
+        ) { Unit }
+        button.maxLines = 1
+        button.ellipsize = TextUtils.TruncateAt.END
+        button.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        button.setOnClickListener {
+            button.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            button.animate().cancel()
+            button.scaleX = 0.97f
+            button.scaleY = 0.97f
+            button.animate().scaleX(1f).scaleY(1f)
                 .setDuration(135)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
             action()
         }
+        return button
     }
 
     private fun rounded(fill: Int, stroke: Int, radius: Float): GradientDrawable =
