@@ -226,12 +226,10 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            // Let Android choose an enrolled strong biometric or the device
-            // credential (pattern, PIN, or password). Some OEM builds report
-            // canAuthenticate() inconsistently, so it must not block the system
-            // prompt when a secure screen lock is already configured.
+            // Use the same Android device credential as the encrypted writing
+            // key. This avoids a biometric-only success followed by a second
+            // credential prompt when the user opens a protected writing card.
+            val authenticators = androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
             val prompt = androidx.biometric.BiometricPrompt(
                 this,
                 androidx.core.content.ContextCompat.getMainExecutor(this),
@@ -250,7 +248,7 @@ class NativeNotebookActivity : FragmentActivity() {
             )
             val promptInfo = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
                 .setTitle("فتح مفكرة أنوار")
-                .setSubtitle("تحقق ببصمة الإصبع أو استخدم نمط/رمز قفل الجهاز")
+                .setSubtitle("تحقق بنمط أو رمز قفل هذا الهاتف")
                 .setAllowedAuthenticators(authenticators)
                 .build()
             prompt.authenticate(promptInfo)
@@ -275,6 +273,9 @@ class NativeNotebookActivity : FragmentActivity() {
         if (notebookOpened || isFinishing || isDestroyed) return
         notebookOpened = true
         authenticated = true
+        // One verified Android device credential authorizes the protected
+        // writing session too; the app does not ask for the same pattern twice.
+        NativeInnerLockSession.completeAuthentication()
         if (unlockToHome) {
             startActivity(
                 Intent(this, MainActivity::class.java).apply {
