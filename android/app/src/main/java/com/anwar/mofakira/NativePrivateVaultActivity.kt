@@ -417,20 +417,13 @@ class NativePrivateVaultActivity : Activity() {
     }
 
     private fun actionButton(label: String, action: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = GradientDrawable().apply {
-                setColor(AnwarAndroidPalette.PrimaryDark)
-                cornerRadius = dp(10).toFloat()
-            }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
-        }
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = AnwarAndroidPalette.PrimaryContainer,
+            textColor = AnwarAndroidPalette.PrimaryDark,
+            textSizeSp = 14f
+        ) { action() }
 
     private fun roundedCard() = GradientDrawable().apply {
         setColor(Color.WHITE)
