@@ -55,9 +55,14 @@ internal object AnwarNativeViewStyle {
         imageTintList = ColorStateList.valueOf(tint)
         contentDescription = label
         scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-        val selectableBackground = context.obtainStyledAttributes(
+        val selectableAttributes = context.obtainStyledAttributes(
             intArrayOf(android.R.attr.selectableItemBackgroundBorderless)
-        ).use { it.getDrawable(0) }
+        )
+        val selectableBackground = try {
+            selectableAttributes.getDrawable(0)
+        } finally {
+            selectableAttributes.recycle()
+        }
         background = selectableBackground
         minWidth = dp(context, 48)
         minimumWidth = dp(context, 48)
