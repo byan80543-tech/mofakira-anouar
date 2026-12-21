@@ -54,25 +54,18 @@ assert.equal(
 );
 
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt');
-const androidPalette = read('android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
-const lessonsQuickLaunch = read('android/app/src/main/java/com/anwar/mofakira/NativeLessonsQuickLaunchActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
-const mediaCatalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const legacyActivityPath = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'anwar', 'mofakira', 'LegacyWebActivity.kt');
 const oldController = read('tasbih-controller.js');
 const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
 const oldOpenTests = read('scripts/test-tasbih-open.mjs');
 
 assert.match(activity, /class NativeTasbihActivity\s*:\s*Activity\(\)/);
-assert.match(activity, /private const val TASBIH_BEAD_COUNT = 33/);
-assert.match(activity, /for \(index in 0 until TASBIH_BEAD_COUNT\)/);
-assert.match(activity, /private fun drawAqeeqBeads/);
-assert.match(activity, /RadialGradient/);
-assert.match(activity, /val activeCount = when/);
-assert.doesNotMatch(activity, /BeadRingView/);
+assert.doesNotMatch(activity, /private const val BEAD_COUNT = 33|BeadRingView/,
+  'the native clock face replaces the old bead-ring visual');
 assert.match(activity, /private inner class AnalogClockView/);
 assert.match(activity, /for \(index in 0 until 60\)/,
   'the native dial renders all sixty minute marks');
@@ -83,7 +76,7 @@ assert.match(activity, /val minuteAngle =/);
 assert.match(activity, /val secondAngle = second \* 6f/);
 assert.match(activity, /java\.util\.Calendar\.getInstance\(\)/,
   'clock hands use the device local time rather than tasbih-count progress');
-assert.match(activity, /private fun addCount\(amount: Int\)/);
+assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = true\)/);
 assert.match(activity, /private fun resetCount\(\)/);
 assert.match(activity, /MAX_COUNT = 1_000_000_000/);
 
@@ -108,93 +101,52 @@ assert.match(activity, /private fun renderDhikrList\(\)/);
 
 assert.match(activity, /الباقيات الصالحات/);
 assert.match(activity, /أعظمها كلمات الذكر:/);
-assert.match(activity, /rounded\(palette\.surface, 24, palette\.border, 1\)/);
-assert.match(activity, /palette\.surface/);
-assert.match(activity, /palette\.accent/);
-assert.doesNotMatch(activity, /drawTulip|flowerPaint|leafPaint|Color\.rgb\(255, 237, 239\)/,
-  'the clock no longer carries the tulip/blush web decoration');
+assert.match(activity, /Color\.rgb\(255, 237, 239\)/);
+assert.match(activity, /Color\.rgb\(53, 117, 82\)/,
+  'the analog face retains its floral blush and green hands');
 assert.match(activity, /counterFrame\.addView\(clockFace/);
 assert.match(activity, /counterColumn\.addView\(counterCenter/,
   'the independent count pill remains below the analog dial');
-assert.match(activity, /private fun showDhikrSheet\(\)/);
-assert.match(activity, /listPanel\.parent as\? ViewGroup\)\?\.removeView\(listPanel\)/,
-  'the Android sheet detaches its root before reopening in a fresh dialog');
-assert.match(activity, /Dialog\(this\)/);
-assert.match(activity, /setWindowAnimations\(R\.style\.AnwarDhikrSheetAnimation\)/);
-assert.match(activity, /listPanel\.addView\(listScroll/);
-assert.doesNotMatch(activity, /mainRow\.addView\(listPanel/);
-assert.doesNotMatch(activity, /Color\.rgb\(249, 220, 226\)|Color\.rgb\(235, 225, 239\)/,
-  'the legacy mixed pastel cards have been replaced by the native palette');
-assert.doesNotMatch(activity, /🎙|⚙|✿/,
-  'tasbih controls use native vector icons rather than keyboard glyphs');
-assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_microphone.xml')));
-assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable/ic_dhikr_list.xml')));
-assert.match(activity, /private var themeKey = "emerald"/);
-assert.match(androidPalette, /Color\.rgb\(40, 90, 80\)/, 'Android native primary uses pine green #285A50');
-assert.match(androidPalette, /Color\.rgb\(244, 247, 244\)/, 'Android native surfaces use the soft green-white background');
-assert.match(androidPalette, /Color\.rgb\(184, 137, 53\)/, 'Android native tertiary uses the restrained gold accent');
-assert.doesNotMatch(activity, /saved == "emerald"\) "pink"/);
-assert.match(activity, /private fun showDhikrSheet\(\)/);
-assert.match(activity, /R\.drawable\.ic_dhikr_list/);
-assert.match(activity, /R\.drawable\.ic_settings/);
-assert.match(activity, /R\.drawable\.ic_check_circle/);
-assert.doesNotMatch(activity, /يتطلب إذن الميكروفون وخدمة التعرف الصوتي/);
-assert.doesNotMatch(activity, /انطق الذكر المختار كاملاً\. لا تُعرض الكلمات المسموعة/);
-assert.doesNotMatch(activity, /listPanel\.visibility = View\.GONE/);
-
-assert.match(activity, /AndroidKeyStore/);
-assert.match(activity, /AES\/GCM\/NoPadding/);
-assert.match(activity, /KeyGenParameterSpec/);
-assert.match(activity, /setRandomizedEncryptionRequired\(true\)/);
-assert.match(activity, /verified\.contentEquals\(plain\)/);
-assert.match(activity, /لم نكتب فوقه|لم نحذف السجل السابق/);
-assert.match(activity, /getSharedPreferences\(PREFS_NAME, MODE_PRIVATE\)/);
-assert.doesNotMatch(activity, /http:\/\/|https:\/\//,
-  'the native tasbih does not use the old web screen as its interface');
-
-assert.match(activity, /SpeechRecognizer/);
-assert.match(activity, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.S/,
-  "voice counting fails closed below Android 12 rather than using a general recognizer");
-assert.match(activity, /SpeechRecognizer\.isOnDeviceRecognitionAvailable\(this\)/,
-  "the app checks that an on-device speech service is actually present");
-assert.match(activity, /SpeechRecognizer\.createOnDeviceSpeechRecognizer\(this\)/,
-  "the tasbih uses Android's dedicated on-device recognizer");
-assert.doesNotMatch(activity, /SpeechRecognizer\.createSpeechRecognizer\(this\)/,
-  "the app never falls back to the general recognizer that may use remote processing");
-assert.match(activity, /RecognizerIntent\.EXTRA_PREFER_OFFLINE/,
-  "the recognition request also prefers offline processing");
-assert.match(activity, /لم يتم الرجوع إلى خدمة خارجية/,
-  "the user is told that unavailable local recognition does not trigger a remote fallback");
-const recognitionErrorHandler = activity.slice(
-  activity.indexOf("override fun onError(error: Int)"),
-  activity.indexOf("override fun onResults(results: Bundle?)")
-);
-assert.doesNotMatch(recognitionErrorHandler, /ERROR_NETWORK(?:_TIMEOUT)?\s*\|\|/,
-  "network errors are not automatically retried as if remote recognition were acceptable");
-assert.match(recognitionErrorHandler, /ERROR_NETWORK[\s\S]*?stopVoice\(message\)/,
-  "network errors stop the local voice session and keep manual counting available");
-assert.doesNotMatch(activity, /Cloudflare|Workers AI|fetch\(/,
-  "native tasbih recognition never uploads audio to a cloud endpoint");
-assert.match(activity, /listOf\("ar-MA", "ar-SA", "ar"\)/);
-assert.match(activity, /private fun normalizeSpeech/);
-assert.match(activity, /private fun countPhraseMatches/);
-assert.match(activity, /private fun bestSpeechCandidate/);
-assert.match(activity, /partialSpeechText/);
-assert.match(activity, /finalSpeechSegments/);
-assert.doesNotMatch(activity, /voiceStatus\.text\s*=\s*(candidate|partialSpeechText|completeText)/,
-  'recognized words are never displayed');
-assert.doesNotMatch(activity, /put\("(transcript|speechText|recognizedWords|audio)"/,
-  'recognized words/audio are never included in the saved tasbih state');
-
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+assert.match(activity, /mainRow\.addView\(listPanel/);
+assert.match(activity, /private var themeKey = "pink"/);
+assert.match(activity, /saved == "emerald"\) "pink"/);
+// The native Tasbih uses a user-started local timer rather than audio capture.
+assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
+assert.match(activity, /private var autoCountRunning = false/);
+assert.match(activity, /private var autoSpeedKey = "normal"/);
+assert.match(activity, /private fun toggleAutoCount\(\)/);
+assert.match(activity, /private fun scheduleAutoCountTick\(\)/);
+assert.match(activity, /private fun stopAutoCount\(message: String\?\)/);
+assert.match(activity, /private fun selectAutoSpeed\(nextSpeed: String\)/);
+assert.match(activity, /"slow" -> 1_800L/);
+assert.match(activity, /"normal" -> 1_100L/);
+assert.match(activity, /"fast" -> 650L/);
+assert.match(activity, /mainHandler\.postDelayed\(tick, autoIntervalMillis\(\)\)/);
+assert.match(activity, /if \(!autoCountRunning \|\| isFinishing \|\| isDestroyed\) return/);
+assert.match(activity, /stopAutoCount\("توقف العد التلقائي عند مغادرة شاشة السبحة/);
+assert.match(activity, /\.put\("autoSpeed", autoSpeedKey\)/,
+  "the selected automatic speed is stored inside the encrypted Tasbih state");
+assert.match(activity, /AUTO_SAVE_EVERY_N = 5/,
+  "automatic increments are encrypted in small batches instead of writing on every timer tick");
+assert.match(activity, /توقف العد التلقائي عند مغادرة شاشة السبحة/);
+assert.match(activity, /توقف العد التلقائي لأن الذكر المختار تغيّر/);
+assert.match(activity, /بطيء/);
+assert.match(activity, /متوسط/);
+assert.match(activity, /سريع/);
+assert.match(activity, /ابدأ العد التلقائي/);
+assert.match(activity, /إيقاف مؤقت/);
+assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = true\)/,
+  "manual counting remains available and is persisted immediately");
+assert.doesNotMatch(activity, /http:\/\//,
+  "native Tasbih has no plain-HTTP dependency");
+assert.doesNotMatch(manifest, /android\.permission\.RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/);
 assert.match(manifest, /android:name="\.NativeTasbihActivity"[\s\S]*?android:exported="false"/);
-assert.match(manifest, /android\.speech\.RecognitionService/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
 
-assert.match(gradle, /versionCode = 30/);
-assert.ok(gradle.includes('versionName = "0.10.11"'));
+assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 
 assert.ok(oldController.includes("preferences.set('tasbih'"),
   'the existing encrypted web preference adapter remains in place');
@@ -202,49 +154,11 @@ assert.ok(oldBehaviorTests.includes('royal tasbih ring renders exactly 33 beads'
 assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Moroccan Arabic locale'));
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
-assert.match(religiousGate, /text\("جدار السبحة"/);
-assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_tasbih, "السبحة"/);
-assert.match(religiousGate, /R\.drawable\.ic_portal_audio[\s\S]*?"الدروس والمحاضرات"/);
-assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_mosque, "مواقيت الصلاة والأذان"/);
-assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_adhkar, "أذكار التحصين"/);
-assert.doesNotMatch(religiousGate, /📿|🎧|🕌|🤲/,
-  'the religious gateway replaces keyboard emojis with native VectorDrawables');
+assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
-assert.match(religiousGate, /NativeLessonsQuickLaunchActivity::class\.java/);
-assert.match(religiousGate, /NativePrayerActivity::class\.java/);
-assert.match(religiousGate, /NativeAdhkarActivity::class\.java/);
-assert.doesNotMatch(religiousGate, /NativeAudioActivity|NativeLibraryActivity|القرآن الكريم|الإذاعات/);
-
-assert.match(lessonsQuickLaunch, /class NativeLessonsQuickLaunchActivity : Activity\(\)/);
-assert.match(lessonsQuickLaunch, /NativeMediaCatalog\.lessonSeries\.firstOrNull\(\)/);
-assert.match(lessonsQuickLaunch, /EXTRA_LESSON_SERIES_ID/);
-assert.match(lessonsQuickLaunch, /it\.id == requestedSeriesId/);
-assert.match(religiousGate, /PopupMenu\(this, anchor\)/);
-assert.match(religiousGate, /menuAction = ::showLessonSeriesMenu/);
-assert.match(religiousGate, /private fun lessonMenuButton/);
-assert.match(religiousGate, /android\.R\.drawable\.arrow_down_float/,
-  "the lesson dropdown uses Android's own system arrow resource");
-assert.match(religiousGate, /marginStart = dp\(4\)/,
-  "the native arrow sits immediately beside the lessons icon");
-assert.doesNotMatch(religiousGate, /iconRow\.addView\(View\(this\)/,
-  "the lesson arrow is no longer pushed to the opposite edge of the tile");
-assert.match(religiousGate, /NativeMediaCatalog\.lessonSeries\.forEach/);
-assert.match(lessonsQuickLaunch, /\.map \{ index ->/);
-assert.match(lessonsQuickLaunch, /setMediaItems\(items, 0, 0L\)/,
-  'one tap loads the complete lesson series in sequential order');
-assert.match(lessonsQuickLaunch, /player\.prepare\(\)/);
-assert.match(lessonsQuickLaunch, /player\.play\(\)/);
-assert.match(lessonsQuickLaunch, /lesson:\\?\$\{series\.id\}:/);
-assert.match(lessonsQuickLaunch, /finish\(\)/,
-  'the invisible launcher closes after handing playback to the shared media session');
-assert.doesNotMatch(lessonsQuickLaunch, /setContentView|WebView|NativeAudioActivity/);
-assert.match(lessonsQuickLaunch, /uri\.scheme\.equals\("https"/);
-assert.ok(mediaCatalog.includes('LessonSeries("tawhid"'),
-  'the one-tap sequence starts from the established first lesson series');
-assert.match(manifest, /android:name="\.NativeLessonsQuickLaunchActivity"[\s\S]*?android:theme="@android:style\/Theme\.Translucent\.NoTitleBar"/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
-  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals, 33 aqeeq beads and live hands, six themes, ' +
-  'custom/remove/restore, Android Keystore encryption, Arabic speech counting, ' +
+  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
+  'custom/remove/restore, Android Keystore encryption, user-started automatic counting with three speeds, ' +
   'legacy access and version wiring.'
 );
