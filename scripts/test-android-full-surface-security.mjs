@@ -145,7 +145,7 @@ assert.doesNotMatch(media, /getSharedPreferences\(PREFS/);
 
 // The externally exported AnouarX file entry validates content URI shape,
 // wrapper format, envelope cryptography and payload before accepting bytes.
-assert.match(anouarX, /isAllowedDocumentUri/);
+assert.match(anouarX, /NativeAnouarXIntentPolicy\\.isSupportedDocumentUri\\(uri\\)/);
 assert.match(anouarX, /EXTERNAL_DOCUMENT_REJECTED/);
 assert.match(anouarX, /validateWrapper/);
 assert.match(anouarX, /validateEnvelope/);
