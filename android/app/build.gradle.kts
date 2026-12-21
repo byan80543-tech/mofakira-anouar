@@ -118,7 +118,7 @@ android.sourceSets.getByName("main").assets.srcDir(nativeProsodyBundle)
 val localAdhanAssets = layout.buildDirectory.dir("generated/local-adhan-assets")
 val stageLocalAdhanAudio = tasks.register<Sync>("stageLocalAdhanAudio") {
     from(anwarSourceRoot.resolve("assets/adhan/beautiful-adhan.ogg"))
-    into(localAdhanAssets.map { it.dir("adhan") })
+    into(localAdhanAssets.map { it.dir("www/assets/adhan") })
 }
 android.sourceSets.getByName("main").assets.srcDir(localAdhanAssets)
 
