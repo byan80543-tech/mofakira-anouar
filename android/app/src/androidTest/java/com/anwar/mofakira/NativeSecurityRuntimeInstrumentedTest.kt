@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.security.keystore.KeyInfo
 import android.view.MotionEvent
+import android.view.InputDevice
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
@@ -146,14 +147,30 @@ class NativeSecurityRuntimeInstrumentedTest {
                 while (!NativeInnerLockSession.isUnlocked() &&
                     SystemClock.elapsedRealtime() < deadline
                 ) {
+                    val target = AtomicReference<FloatArray?>()
                     scenario.onActivity { activity ->
                         val view = activity.window.decorView.findViewWithTag<NativeInnerPatternView>(
                             NativeInnerLockActivity.PATTERN_VIEW_TAG
                         )
-                        if (!submittedPattern && view != null && view.width > 0 && view.height > 0) {
-                            dispatchTestPattern(view)
-                            submittedPattern = true
+                        if (!submittedPattern && view != null && view.isShown &&
+                            view.isEnabled && view.width > 0 && view.height > 0
+                        ) {
+                            val location = IntArray(2)
+                            view.getLocationOnScreen(location)
+                            target.set(
+                                floatArrayOf(
+                                    location[0].toFloat(),
+                                    location[1].toFloat(),
+                                    view.width.toFloat(),
+                                    view.height.toFloat()
+                                )
+                            )
                         }
+                    }
+                    val bounds = target.get()
+                    if (!submittedPattern && bounds != null) {
+                        dispatchTestPattern(instrumentation, bounds)
+                        submittedPattern = true
                     }
                     SystemClock.sleep(120)
                 }
@@ -187,15 +204,27 @@ class NativeSecurityRuntimeInstrumentedTest {
         )
     }
 
-    private fun dispatchTestPattern(view: NativeInnerPatternView) {
-        val side = minOf(view.width, view.height).toFloat()
-        val left = (view.width - side) / 2f
-        val top = (view.height - side) / 2f
+    /**
+     * Inject a real touchscreen gesture through Android's input channel.
+     * Calling View.dispatchTouchEvent() directly bypasses InputDispatcher and
+     * does not reproduce the device's actual touch path.
+     */
+    private fun dispatchTestPattern(
+        instrumentation: android.app.Instrumentation,
+        bounds: FloatArray
+    ) {
+        val viewLeft = bounds[0]
+        val viewTop = bounds[1]
+        val width = bounds[2]
+        val height = bounds[3]
+        val side = minOf(width, height)
+        val left = (width - side) / 2f
+        val top = (height - side) / 2f
         val margin = side * 0.19f
         val step = (side - 2f * margin) / 2f
         val points = TEST_PATTERN.map { index ->
-            (left + margin + (index % 3) * step) to
-                (top + margin + (index / 3) * step)
+            (viewLeft + left + margin + (index % 3) * step) to
+                (viewTop + top + margin + (index / 3) * step)
         }
         val downTime = SystemClock.uptimeMillis()
         points.forEachIndexed { index, point ->
@@ -206,17 +235,20 @@ class NativeSecurityRuntimeInstrumentedTest {
             }
             val event = MotionEvent.obtain(
                 downTime,
-                downTime + index * 45L,
+                SystemClock.uptimeMillis(),
                 action,
                 point.first,
                 point.second,
                 0
-            )
+            ).apply {
+                source = InputDevice.SOURCE_TOUCHSCREEN
+            }
             try {
-                view.dispatchTouchEvent(event)
+                instrumentation.sendPointerSync(event)
             } finally {
                 event.recycle()
             }
+            SystemClock.sleep(55)
         }
     }
 
