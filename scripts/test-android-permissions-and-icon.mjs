@@ -19,8 +19,8 @@ const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofak
 
 assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
 assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
-  "microphone permission remains only for explicit notebook dictation requested by the user");
+assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
+  "Golden Android contains no microphone permission, hardware declaration or speech-recognition query");
 
 assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
 assert.match(adaptiveIcon, /android:drawable="@drawable\/ic_launcher_artwork"/);
@@ -38,8 +38,8 @@ assert.doesNotMatch(main + home + nativePrayer + notebook + tasbih, /LegacyWebAc
 assert.ok(!fs.existsSync(legacyActivityPath));
 
 // Notebook dictation remains on-demand; Tasbih has no microphone or speech recognizer.
-assert.ok(notebook.includes("private fun startPoetryDictation(editor: EditText)"));
-assert.ok(notebook.includes("Manifest.permission.RECORD_AUDIO"));
+assert.doesNotMatch(notebook + tasbih, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|التسبيح بالصوت/,
+  "the notebook and Tasbih remain microphone-free; counting stays manual or user-started");
 for (const forbidden of [
   "SpeechRecognizer", "RecognizerIntent", "RecognitionListener", "RECORD_AUDIO",
   "Manifest.permission", "permissionRequestCode", "voiceRequested", "voiceButton",
