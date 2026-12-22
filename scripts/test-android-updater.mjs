@@ -95,11 +95,11 @@ assert.match(releaseWorkflow, /gh release create/);
 
 assert.match(androidBuildWorkflow, /push:\s*\n\s*branches:\s*\[main, stable\/native-golden\]/,
   'the native golden branch must run the Android verification build after every update');
-assert.match(releaseWorkflow, /workflow_dispatch:[\\s\\S]*?inputs:[\\s\\S]*?publish:/,
+assert.match(releaseWorkflow, /workflow_dispatch:[\s\S]*?inputs:[\s\S]*?publish:/,
   'signed release publishing must be an explicit manual workflow action');
-assert.match(releaseWorkflow, /github\\.ref == 'refs\\/heads\\/stable\\/native-golden'/,
+assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
   'manual release publishing must be restricted to the golden branch');
-assert.match(releaseWorkflow, /github\\.event\\.inputs\\.publish == 'true'/,
+assert.match(releaseWorkflow, /github\.event\.inputs\.publish == 'true'/,
   'a separate explicit publish choice must be required');
 assert.doesNotMatch(releaseWorkflow, /workflow_run:/,
   'merging or building a debug preview must not silently publish a signed production APK');
