@@ -357,13 +357,13 @@ private fun ExperienceAuditCard(
                 lineHeight = 17.sp
             )
             Spacer(Modifier.height(9.dp))
-            Text("أفعال التنقل الموثقة في المصدر: ${report.knownActionCount}", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("مناطق التفاعل المفهرسة في كتالوج Android: ${report.knownActionCount}", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             report.actionsBySurface.forEach { (activityName, count) ->
                 val name = NativeExperienceAuditor.surfaces.firstOrNull { it.activityName == activityName }?.title ?: activityName
-                Text("• " + name + ": " + count + " فعلًا", color = muted, fontSize = 10.sp)
+                Text("• " + name + ": " + count + " منطقة مفهرسة", color = muted, fontSize = 10.sp)
             }
             Spacer(Modifier.height(9.dp))
-            Text("النوافذ الأعلى استخدامًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("هذا جرد مرجعي لأنشطة Android ومناطق التفاعل المتوقعة؛ لا يدّعي فحص كل عقدة Compose أو إثبات استجابة كل زر دون اختبار واجهة مباشر.", color = muted, fontSize = 10.sp, lineHeight = 16.sp)\n            Spacer(Modifier.height(9.dp))\n            Text("النوافذ الأعلى استخدامًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (report.mostUsedSurfaces.isEmpty()) {
                 Text("لم تتوفر بعد بيانات زيارات كافية؛ يمكنك بدء فحص شامل دون انتظارها.", color = muted, fontSize = 11.sp)
             } else {
