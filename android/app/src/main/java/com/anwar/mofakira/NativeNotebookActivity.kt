@@ -2040,7 +2040,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     AnwarAndroidPalette.Outline
                 )
                 foreground = android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, AnwarAndroidPalette.Primary)),
+                    android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, 27, 57, 49)),
                     null,
                     rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
                 )
@@ -2073,7 +2073,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 AnwarAndroidPalette.Outline
             )
             foreground = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, AnwarAndroidPalette.Primary)),
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, 27, 57, 49)),
                 null,
                 rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
             )
