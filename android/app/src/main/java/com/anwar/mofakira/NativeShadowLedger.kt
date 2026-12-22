@@ -40,7 +40,8 @@ internal enum class NativeShadowSignal(
     EXTERNAL_DOCUMENT_REJECTED("external-document-rejected", "document", "warning"),
     PRAYER_SETTINGS_REJECTED("prayer-settings-rejected", "adhan", "critical"),
     PRAYER_SCHEDULE_REJECTED("prayer-schedule-rejected", "adhan", "warning"),
-    PRAYER_PLAYBACK_REJECTED("prayer-playback-rejected", "adhan", "critical")
+    PRAYER_PLAYBACK_REJECTED("prayer-playback-rejected", "adhan", "critical"),
+    EVOLUTION_USAGE_STORAGE_REJECTED("evolution-usage-storage-rejected", "self-evolution", "warning")
 }
 
 internal enum class NativeShadowLedgerStatus {
