@@ -72,7 +72,7 @@ class NativeLibraryActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(68), dp(44)))
+            LinearLayout.LayoutParams(dp(76), dp(48)))
         header.addView(text("مكتبة أنوار", 20f, navy, true),
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
@@ -324,7 +324,7 @@ class NativeLibraryActivity : Activity() {
             }
             actions.addView(actionButton("فتح الكتاب", gold, navy) {
                 openBook(book)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
             actions.addView(actionButton("إزالة من المكتبة", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 removeBook(book)
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(3) })
@@ -369,7 +369,12 @@ class NativeLibraryActivity : Activity() {
             cornerRadius = dp(11).toFloat()
             setStroke(dp(1), border)
         }
-        minHeight = dp(44)
+        minHeight = dp(48)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
+            null,
+            GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(11).toFloat() }
+        )
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
