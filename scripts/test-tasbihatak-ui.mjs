@@ -68,9 +68,9 @@ assert.match(screen, /TasbihClock\(/);
 assert.match(screen, /for \(index in 0 until 33\)/, 'the analog clock retains its 33-bead ring');
 assert.match(gradle, /versionCode = 4/);
 assert.match(gradle, /versionName = "1\.5"/);
-assert.match(buildWorkflow, /versionCode='3' versionName='1\.4'/);
+assert.match(buildWorkflow, /versionCode='4' versionName='1\.5'/);
 assert.ok((buildWorkflow.match(/tasbihatak-v1\.5-api34-debug/g) || []).length >= 2,
-  'APK upload and emulator download both use the v1.4 artifact name');
+  'APK upload and emulator download both use the v1.5 artifact name');
 
 for (const [file, bytes, sha] of [
   ['al-ikhlas.mp3', '622806', 'db0fe8de509822f65de92d9af52a3a97aac46bda'],
