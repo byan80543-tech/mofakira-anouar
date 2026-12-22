@@ -23,7 +23,7 @@ assert.match(settings, /include\(":anouarx-standalone"\)/);
 
 // Memo remains the original native application and keeps its established ID.
 assert.match(memo, /applicationId = "com\.anwar\.mofakira"/);
-assert.match(memo, /versionCode = 31/);
+assert.match(memo, /versionCode = 41/);
 assert.match(memo, /versionName = "0\.10\.12"/);
 assert.match(memo, /applicationIdSuffix = "\.preview\.nativecompose\.v4"/);
 assert.match(memo, /bundleNativeProsodyEngine/);
@@ -52,7 +52,7 @@ assert.match(anouarxHtml, /connect-src 'none'/);
 // Tasbihatak is a separate app with its own package and release cadence.
 assert.match(tasbih, /applicationId = "com\.anouar\.tasbihatak"/);
 assert.match(tasbih, /versionCode = 3/);
-assert.match(tasbih, /versionName = "1\.4"/);
+assert.match(tasbih, /versionName = "1\.5"/);
 assert.doesNotMatch(tasbih, /applicationId = "com\.anwar\.mofakira"/);
 
 // Official release carries both signed APKs with separate package metadata.
@@ -61,7 +61,11 @@ assert.match(release, /mofakira-anwar-update\.json/);
 assert.match(release, /anouarx-standalone-release\.apk/);
 assert.match(release, /anouarx-standalone-update\.json/);
 assert.match(release, /packageName:\s*'com\.anwar\.anouarx'/);
+assert.match(release, /tasbihatak-release\.apk/);
+assert.match(release, /tasbihatak-update\.json/);
+assert.match(release, /packageName:\s*'com\.anouar\.tasbihatak'/);
 assert.match(release, /test "\$MEMO_CERT" = "\$ANOUARX_CERT"/);
+assert.match(release, /test "\$MEMO_CERT" = "\$TASBIH_CERT"/);
 
 // All independent Android build pipelines observe updates made on the Golden branch.
 assert.match(nativeBuild, /branches:\s*\[main, stable\/native-golden/);
