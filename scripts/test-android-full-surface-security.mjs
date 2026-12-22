@@ -55,7 +55,7 @@ for (const callback of [
   "onPlayPause", "onReset", "onToggleAutoJump", "onSelectPause",
   "showGuide", "showMeters"
 ]) {
-  assert.ok(clockActionSource.includes(callback) || read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt").then(source => source.includes(callback)), "clock action contract is missing " + callback);
+  assert.ok(clockActionSource.includes(callback) || clockActivity.includes(callback), "clock action contract is missing " + callback);
 }
 
 const [
