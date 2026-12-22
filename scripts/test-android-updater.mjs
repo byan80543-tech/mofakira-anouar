@@ -87,7 +87,9 @@ assert.match(releaseWorkflow, /Restore or create the persistent encrypted releas
 assert.match(releaseWorkflow, /keytool -genkeypair/);
 assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
-assert.match(releaseWorkflow, /apksigner" verify --verbose --print-certs/,
+assert.match(releaseWorkflow, /APKSIGNER="\$ANDROID_HOME\/build-tools\/36\.0\.0\/apksigner"/,
+  "the release workflow must resolve the Android SDK's apksigner binary");
+assert.match(releaseWorkflow, /"\$APKSIGNER" verify --verbose --print-certs/,
   "the production APK must pass Android signature verification before publication");
 assert.match(releaseWorkflow, /source_commit=\$SOURCE_COMMIT/);
 assert.match(releaseWorkflow, /ANWAR_SOURCE_REVISION:/);

@@ -137,11 +137,37 @@ class NativeSecurityRuntimeInstrumentedTest {
                     pinKeyEventsSent = true
                 }
 
-                val enterKey = device.wait(
-                    Until.findObject(By.res("com.android.systemui", "key_enter")),
-                    750
+                // Preserve the live SystemUI credential tree before submission.
+                // Android 15 changed several keypad resource IDs; this makes the
+                // actual confirmation control visible in the CI report.
+                runCatching {
+                    val promptDump = java.io.File(context.cacheDir, "anwar-credential-prompt.xml")
+                    device.dumpWindowHierarchy(promptDump)
+                    android.util.Log.i(
+                        "AnwarCredentialTest",
+                        "Credential prompt hierarchy before confirmation: ${promptDump.readText()}"
+                    )
+                }
+
+                val submitSelectors = listOf(
+                    By.res("com.android.systemui", "key_enter"),
+                    By.res("com.android.systemui", "key_ok"),
+                    By.res("com.android.systemui", "button_ok"),
+                    By.desc("Enter"),
+                    By.desc("OK"),
+                    By.text("OK"),
+                    By.text("Enter")
                 )
-                if (enterKey != null) enterKey.click() else device.pressEnter()
+                val submitButton = submitSelectors.firstNotNullOfOrNull { selector ->
+                    device.wait(Until.findObject(selector), 250)
+                }
+                if (submitButton != null) {
+                    submitButton.click()
+                } else {
+                    // The shell input path sends a genuine Enter key to Keyguard's
+                    // focused credential surface; it does not bypass authentication.
+                    device.executeShellCommand("input keyevent 66")
+                }
                 device.waitForIdle()
 
                 // The app now opens immediately after the single OS credential check.

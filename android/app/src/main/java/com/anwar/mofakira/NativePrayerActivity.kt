@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
@@ -194,7 +195,7 @@ class NativePrayerActivity : Activity() {
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
 
-        root.addView(text("إعدادات الصلاة وجدولة الأذان من داخل تطبيق أندرويد.", 12f, muted, top = 5, bottom = 14))
+        root.addView(text("تفعيل الأذان خارج التطبيق وإدارته يتم من هذه الشاشة، ويبقى الصوت المسجل محليًا.", 12f, muted, top = 5, bottom = 14))
         root.addView(nextPrayerCard())
         root.addView(sectionHeading("مواقيت اليوم"))
         todayRows = LinearLayout(this).apply {
@@ -521,13 +522,48 @@ class NativePrayerActivity : Activity() {
     }
 
     private fun requestRequiredAccess() {
-        if (hasExactAlarmAccess()) {
-            statusText.text = "إذن المنبّهات الدقيقة مفعّل. يجري جدولة الأذان محليًا."
-            PrayerAlarmScheduler.scheduleNext(this)
-            PrayerRefreshWorker.ensurePeriodic(this)
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationAccess()
             return
         }
         requestExactAlarmAccess()
+    }
+
+    private fun requestNotificationAccess() {
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestExactAlarmAccess()
+            return
+        }
+        statusText.text = "يسأل Android عن إذن إظهار إشعار الأذان وخدمة التشغيل. لا يحتاج الأذان إلى الميكروفون أو الموقع."
+        requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            REQUEST_POST_NOTIFICATIONS
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_POST_NOTIFICATIONS) return
+
+        val granted = grantResults.firstOrNull() ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        requestExactAlarmAccess()
+        if (!granted) {
+            statusText.text =
+                "لم يُمنح إذن عرض الإشعارات. يبقى صوت الأذان محليًا، وقد يحد Android من ظهور إشعار الخدمة."
+        }
     }
 
     /**
@@ -595,24 +631,14 @@ class NativePrayerActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ) = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        minimumHeight = dp(48)
-        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
-        foreground = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
-            null,
-            rounded(Color.WHITE, 13)
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    ) = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 13f,
+        horizontalPaddingDp = 10
+    ) { action() }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
@@ -633,5 +659,6 @@ class NativePrayerActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
+        private const val REQUEST_POST_NOTIFICATIONS = 8301
     }
 }

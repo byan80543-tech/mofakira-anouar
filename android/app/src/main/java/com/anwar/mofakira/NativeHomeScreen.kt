@@ -13,15 +13,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -52,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -201,26 +206,28 @@ internal fun NativeHomeScreen(
                             writingSpaceLocked -> {
                                 val placeholders = writingCards.take(12)
                                 if (placeholders.isEmpty()) {
-                                    Box(
+                                    Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(78.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(Color.White)
-                                            .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
-                                            .clickable(onClick = onUnlockWritingSpace)
-                                    )
+                                            .clickable(onClick = onUnlockWritingSpace),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                                        border = BorderStroke(1.dp, controlBorder),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                    ) {}
                                 } else {
                                     placeholders.forEach { card ->
-                                        Box(
+                                        Card(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(78.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(Color.White)
-                                                .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
-                                                .clickable { onOpenWritingWork(card.id) }
-                                        )
+                                                .clickable { onOpenWritingWork(card.id) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                                            border = BorderStroke(1.dp, controlBorder),
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                        ) {}
                                     }
                                 }
                             }
@@ -265,21 +272,23 @@ internal fun NativeHomeScreen(
                                     NativeWritingKind.LIST -> "قائمة"
                                     NativeWritingKind.FREE -> "كتابة"
                                 }
-                                Column(
+                                Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White)
-                                        .border(
-                                            BorderStroke(1.dp, controlBorder),
-                                            RoundedCornerShape(14.dp)
-                                        )
                                         .clickable { onOpenWritingWork(card.id) }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp)
                                         .semantics {
                                             contentDescription = "فتح العمل ${card.title}"
-                                        }
+                                        },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, controlBorder),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                                 ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                    ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically
@@ -324,6 +333,7 @@ internal fun NativeHomeScreen(
                                         color = mutedText,
                                         fontSize = 10.sp
                                     )
+                                    }
                                 }
                             }
                         }
@@ -430,7 +440,10 @@ private fun NativeMemoTopBar(
                             onDismissServices()
                             onOpenArchive()
                         }
-                        HomeServiceItem("جدار السبحة والخدمات الدينية", Icons.Filled.Spa) {
+                        HomeServiceItem(
+                            label = "جدار السبحة والخدمات الدينية",
+                            icon = Icons.Filled.Spa
+                        ) {
                             onDismissServices()
                             onOpenReligiousGate()
                         }
@@ -486,47 +499,38 @@ private fun HomeSearchField(
     hintColor: Color,
     accent: Color
 ) {
-    Row(
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(background)
-            .border(1.dp, border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "البحث في المفكرة" },
-            singleLine = true,
-            textStyle = TextStyle(
-                color = textColor,
-                fontSize = 16.sp,
-                textAlign = TextAlign.End,
-                textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
-            ),
-            cursorBrush = SolidColor(accent),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "ابحث...",
-                            color = hintColor,
-                            fontSize = 16.sp
-                        )
-                    }
-                    innerTextField()
-                }
-            }
+            .height(54.dp)
+            .semantics { contentDescription = "البحث في المفكرة" },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        textStyle = TextStyle(
+            color = textColor,
+            fontSize = 16.sp,
+            textAlign = TextAlign.End,
+            textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+        ),
+        placeholder = {
+            Text(
+                text = "ابحث...",
+                color = hintColor,
+                fontSize = 16.sp
+            )
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = textColor,
+            unfocusedTextColor = textColor,
+            focusedContainerColor = background,
+            unfocusedContainerColor = background,
+            focusedBorderColor = accent,
+            unfocusedBorderColor = border,
+            cursorColor = accent
         )
-    }
+    )
 }
 
 @Composable
@@ -538,23 +542,33 @@ private fun HomeCategoryChip(
     textColor: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                color = if (selected) Color.White else textColor,
+                fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                maxLines = 1
+            )
+        },
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = CircleShape,
-        color = if (selected) accent else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) accent else border)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-            color = if (selected) Color.White else textColor,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = accent,
+            selectedLabelColor = Color.White,
+            containerColor = Color.Transparent,
+            labelColor = textColor
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = border,
+            selectedBorderColor = accent
         )
-    }
+    )
 }
 
 @Composable

@@ -1282,26 +1282,14 @@ class NativeTasbihActivity : Activity() {
         textColor: Int,
         size: Float,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = size
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(8), dp(7), dp(8), dp(7))
-        minimumHeight = dp(48)
-        background = rounded(backgroundColor, 12, palette.border)
-        foreground = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(38, 42, 79, 66)),
-            null,
-            rounded(Color.WHITE, 12)
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = size,
+        horizontalPaddingDp = 8
+    ) { onClick() }
 
     /**
      * The royal counter keeps the deep emerald face and double antique-gold

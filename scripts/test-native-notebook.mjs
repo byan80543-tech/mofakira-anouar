@@ -135,8 +135,10 @@ assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
 assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
-assert.match(activity, /startPoetryDictation\(bodyInput\)/, "Arabic voice dictation is accessible inside the editor");
-assert.match(activity, /RecognizerIntent\.ACTION_RECOGNIZE_SPEECH/, "voice dictation uses the Android speech recognizer");
+assert.match(activity, /val bodyInput = EditText\(this\)/, "the native writing editor remains a standard Android text field");
+assert.match(activity, /InputType\.TYPE_TEXT_FLAG_MULTI_LINE/, "the editor supports multiline system-keyboard input and dictation");
+assert.doesNotMatch(activity, /RecognizerIntent|SpeechRecognizer|RecognitionListener|RECORD_AUDIO|Manifest\.permission/,
+  "voice dictation remains owned by the Android keyboard; the app does not request microphone access or record audio");
 assert.match(activity, /TextToSpeech\.QUEUE_FLUSH/, "the editor can read text aloud");
 assert.match(activity, /"ruled" to "مخططة"/, "the original ruled page style remains available");
 assert.match(activity, /"poetry" to "الشعر العمودي"/, "the original vertical poetry page remains available");
@@ -191,8 +193,10 @@ assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,
   'font settings are grouped behind the Aa dock action');
-assert.match(editorScreen, /editorDockGlyphButton\("mic"/,
-  'voice dictation is available through a native vector icon');
+assert.match(editorScreen, /InputType\.TYPE_TEXT_FLAG_MULTI_LINE/,
+  'the Android keyboard can provide multiline text entry and user-initiated dictation');
+assert.doesNotMatch(editorScreen, /editorDockGlyphButton\("mic"|RecognizerIntent|SpeechRecognizer|RECORD_AUDIO/,
+  'the app does not add a microphone control or record audio; dictation remains with the system keyboard');
 assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
   'secondary options open as focused menus rather than crowded rows');
 assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
