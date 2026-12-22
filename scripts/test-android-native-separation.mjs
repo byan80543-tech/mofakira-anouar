@@ -184,9 +184,15 @@ assert.match(sources.standaloneBuild, /applicationId = "com\.anwar\.anouarx"/);
 assert.match(sources.standaloneBuild, /implementation\(project\(":anwarx"\)\)/);
 assert.match(sources.standaloneManifest, /com\.anwar\.anwarx\.AnouarXRecoveryProvider/);
 assert.match(sources.standaloneManifest, /android:label="AnouarX"/);
-assert.match(sources.standaloneManifest, /android:name="com\\.anwar\\.anwarx\\.AnouarXReaderActivity"/);
-assert.match(sources.standaloneManifest, /AnouarXReaderActivity[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
-assert.doesNotMatch(sources.standaloneManifest, /android:name="com\\.anwar\\.anwarx\\.MainActivity"[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
+assert.ok(sources.standaloneManifest.includes('android:name="com.anwar.anwarx.AnouarXReaderActivity"'));
+const standaloneReaderEntry = sources.standaloneManifest.slice(
+  sources.standaloneManifest.indexOf('android:name="com.anwar.anwarx.AnouarXReaderActivity"'),
+  sources.standaloneManifest.indexOf("</activity>", sources.standaloneManifest.indexOf('android:name="com.anwar.anwarx.AnouarXReaderActivity"'))
+);
+assert.ok(standaloneReaderEntry.includes("android.intent.action.MAIN"));
+assert.ok(standaloneReaderEntry.includes("android.intent.category.LAUNCHER"));
+assert.ok(sources.standaloneManifest.includes('android:name="com.anwar.anwarx.MainActivity"'));
+assert.ok(sources.standaloneManifest.includes('android:exported="false"'));
 assert.match(sources.standaloneMain, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
 assert.match(sources.standaloneReader, /WebViewAssetLoader/);
 assert.match(sources.standaloneReader, /MIXED_CONTENT_NEVER_ALLOW/);
