@@ -207,7 +207,7 @@ class SelfEvolutionEngineTest {
             assertTrue(proposal.acceptanceChecks.isNotEmpty())
             val report = SelfEvolutionEngine.runCycle(proposal = proposal)
             assertTrue(report.sandbox.passed)
-            assertEquals(expected, report.plan?.let { proposal.workstream })
+            assertEquals(expected, report.plan?.workstream)
         }
     }
 
