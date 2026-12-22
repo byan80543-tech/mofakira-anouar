@@ -22,6 +22,7 @@ class AnwarMofakiraApplication : Application(), Application.ActivityLifecycleCal
     }
 
     override fun onActivityStarted(activity: Activity) {
+        applyActivityPrivacyBoundary(activity)
         startedActivityCount += 1
         mainHandler.removeCallbacks(backgroundLockCheck)
     }
@@ -34,17 +35,21 @@ class AnwarMofakiraApplication : Application(), Application.ActivityLifecycleCal
     }
 
     override fun onActivityResumed(activity: Activity) {
+        applyActivityPrivacyBoundary(activity)
         when (activity) {
             is NativeInnerLockHost -> NativeInnerLockSession.attachHost(activity)
             else -> NativeInnerLockSession.pauseIdleTimer()
         }
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {
-        // Enforce the privacy boundary consistently for every native screen.
+    private fun applyActivityPrivacyBoundary(activity: Activity) {
+        // Apply after the Activity has entered its started/resumed lifecycle so the
+        // attached window and its final decor root both receive the native privacy guard.
         activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         activity.window.decorView.filterTouchesWhenObscured = true
     }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) = Unit
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: android.os.Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit
