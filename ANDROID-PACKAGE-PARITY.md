@@ -8,7 +8,7 @@
 |---|---|---:|---|
 | مفكرة أنوار الذهبية | `com.anwar.mofakira` | `0.10.12` — build `31` | التطبيق الأصلي Native Android، الكتابة المشفرة، الخدمات المحلية، السبحة والأذكار والقرآن والأذان والعروض. |
 | AnouarX المستقل | `com.anwar.anouarx` | `1.2.0` — build `4` | محرر/عارض وثائق AnouarX المحلي وملفات `.anouarx` وامتداد التوافق القديم؛ بوابة قفل Android قبل عرض الوثائق. |
-| تسبيحتك المستقلة | `com.anouar.tasbihatak` | `1.4` — build `3` | تطبيق تسبيح مستقل بواجهته ودورة إصداره الخاصة؛ لا يُخلط بسبحة مفكرة أنوار المدمجة. |
+| تسبيحتك المستقلة | `com.anouar.tasbihatak` | `1.5` — build `4` | تطبيق تسبيح مستقل بواجهته ودورة إصداره الخاصة؛ لا يُخلط بسبحة مفكرة أنوار المدمجة. |
 
 ## قواعد المزامنة
 
@@ -25,7 +25,7 @@
 - `.github/workflows/build-anwar-android.yml`: يبني الذهبية وAnouarX، يشغّل اختبارات Node/Gradle، ويشغّل اختبارات Android على المحاكي.
 - `.github/workflows/build-anwarx-android.yml`: يعيد التحقق من توافق AnouarX المستقل وشهادة التوقيع.
 - `.github/workflows/android-tasbih-build.yml`: يبني تسبيحتك ويختبر إقلاعه على محاكي Android.
-- `.github/workflows/android-release.yml`: ينشر APK الذهبية وAPK AnouarX مع بيانات منفصلة لكل معرّف وتجزئة SHA-256، ويشترط تطابق شهادة التوقيع.
+- `.github/workflows/android-release.yml`: ينشر APK الذهبية وAPK AnouarX وAPK تسبيحتك مع بيانات منفصلة لكل معرّف وتجزئة SHA-256، ويشترط تطابق شهادة التوقيع.
 
 ## حالة هذه المراجعة
 
