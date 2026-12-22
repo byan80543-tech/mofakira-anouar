@@ -14,7 +14,7 @@ on:
       - "scripts/test-android-native-separation.mjs"
       - ".github/workflows/build-anwarx-android.yml"
   push:
-    branches: [main]
+    branches: [main, stable/native-golden]
     paths:
       - "android/anwarx/**"
       - "android/anouarx-standalone/**"
