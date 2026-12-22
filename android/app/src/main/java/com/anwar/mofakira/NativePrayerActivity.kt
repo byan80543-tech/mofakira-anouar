@@ -188,7 +188,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(42)))
+        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(78), dp(48)))
         val headerTitle = text("مواقيت الصلاة والأذان", 20f, navy, true)
         headerTitle.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
@@ -602,7 +602,13 @@ class NativePrayerActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(10), dp(9), dp(10), dp(9))
+        minimumHeight = dp(48)
         background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
+            null,
+            rounded(Color.WHITE, 13)
+        )
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
