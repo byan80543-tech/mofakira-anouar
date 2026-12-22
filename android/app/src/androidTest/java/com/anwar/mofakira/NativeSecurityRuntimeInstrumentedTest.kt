@@ -10,6 +10,7 @@ import android.security.keystore.KeyInfo
 import android.content.Intent
 import android.util.Base64
 import android.view.ViewGroup
+import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -120,9 +121,20 @@ class NativeSecurityRuntimeInstrumentedTest {
                     }
                     pinKeyEventsSent = true
                 } else {
-                    throw AssertionError(
-                        "Android Keyguard exposed neither an editable PIN field nor its numeric keypad."
-                    )
+                    // Android 15 may render the native credential prompt without
+                    // exposing the legacy lockPassword/keyN accessibility resource IDs.
+                    // The SystemUI prompt is still active, so send the enrolled test PIN
+                    // through device key events rather than treating a missing view ID
+                    // as an authentication failure.
+                    requireNotNull(systemUi) {
+                        "Android did not display the native system credential prompt."
+                    }
+                    TEST_DEVICE_PIN.forEach { digit ->
+                        val keyCode = KeyEvent.KEYCODE_0 + digit.digitToInt()
+                        device.pressKeyCode(keyCode)
+                        device.waitForIdle()
+                    }
+                    pinKeyEventsSent = true
                 }
 
                 val enterKey = device.wait(
