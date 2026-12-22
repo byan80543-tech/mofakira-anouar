@@ -66,11 +66,17 @@ assert.match(release, /tasbihatak-update\.json/);
 assert.match(release, /packageName:\s*'com\.anouar\.tasbihatak'/);
 assert.match(release, /test "\$MEMO_CERT" = "\$ANOUARX_CERT"/);
 assert.match(release, /test "\$MEMO_CERT" = "\$TASBIH_CERT"/);
+assert.match(release, /node scripts\/test-package-parity\.mjs/);
+assert.match(release, /node scripts\/test-anwarx-android\.mjs/);
+assert.match(release, /node scripts\/test-anouarx-local-recovery\.mjs/);
+assert.match(release, /node scripts\/test-tasbihatak-ui\.mjs/);
+assert.match(release, /gradle -p android assembleRelease :anouarx-standalone:assembleRelease/);
+assert.match(release, /gradle -p ANDROID-TASBIH --no-daemon --stacktrace assembleRelease/);
 
-// All independent Android build pipelines observe updates made on the Golden branch.
-assert.match(nativeBuild, /branches:\s*\[main, stable\/native-golden/);
-assert.match(anouarxBuild, /branches:\s*\[main, stable\/native-golden\]/);
-assert.match(tasbihBuild, /branches:\s*\[main, stable\/native-golden\]/);
+// All independent Android build pipelines observe main, Golden and recovery-source updates.
+assert.match(nativeBuild, /branches:\s*\[main, stable\/native-golden, recovery\/golden-source-sync-2026-12-21\]/);
+assert.match(anouarxBuild, /branches:\s*\[main, stable\/native-golden, recovery\/golden-source-sync-2026-12-21\]/);
+assert.match(tasbihBuild, /branches:\s*\[main, stable\/native-golden, recovery\/golden-source-sync-2026-12-21\]/);
 assert.ok(tasbihBuild.includes('"android/**"'));
 assert.ok(tasbihBuild.includes('"prosody/**"'));
 assert.ok(tasbihBuild.includes('"scripts/test-package-parity.mjs"'));
