@@ -154,6 +154,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate all three Android packages and release parity
+        run: node scripts/test-package-parity.mjs
+
+      - name: Validate AnouarX portable documents and recovery compatibility
+        run: |
+          node scripts/test-anwarx-android.mjs
+          node scripts/test-anouarx-local-recovery.mjs
+
+      - name: Validate standalone Tasbihatak UI and local-only actions
+        run: node scripts/test-tasbihatak-ui.mjs
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -252,10 +263,10 @@ jobs:
           ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: |
-          gradle -p android assembleRelease
+          gradle -p android assembleRelease :anouarx-standalone:assembleRelease
           gradle -p ANDROID-TASBIH --no-daemon --stacktrace assembleRelease
 
-      - name: Verify both production APK signatures and shared certificate
+      - name: Verify all three production APK signatures and shared certificate
         shell: bash
         run: |
           set -euo pipefail
