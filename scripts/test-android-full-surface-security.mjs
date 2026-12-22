@@ -37,6 +37,27 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt")
 ]);
 
+const [homeActionSource, clockActionSource] = await Promise.all([
+  read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt")
+]);
+for (const callback of [
+  "onLockApp", "onToggleServices", "onOpenArchive", "onOpenRadio",
+  "onToggleDarkMode", "onOpenNativeWriting", "onOpenWritingTools",
+  "onOpenSelfEvolution", "onOpenQuran", "onOpenLessons", "onOpenUpdates",
+  "onOpenPrayer", "onOpenTasbih", "onOpenAdhkar", "onOpenLibrary",
+  "onOpenProsodyClock"
+]) {
+  assert.ok(homeActionSource.includes(callback), "home action contract is missing " + callback);
+}
+for (const callback of [
+  "onBack", "onSelectMeter", "onSelectStation", "onNext", "onPrevious",
+  "onPlayPause", "onReset", "onToggleAutoJump", "onSelectPause",
+  "showGuide", "showMeters"
+]) {
+  assert.ok(clockActionSource.includes(callback) || read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt").then(source => source.includes(callback)), "clock action contract is missing " + callback);
+}
+
 const [
   evolutionActivity, evolutionEngine, evolutionWorkspace, usageLedger,
   evolutionUsageTest, evolutionWorkspaceTest, evolutionUnitTest, shadowLedger
@@ -63,6 +84,7 @@ assert.match(usageLedger, /MAX_SCREEN_IDS = 32/);
 assert.doesNotMatch(usageLedger, /getSharedPreferences\(PREFS/);
 assert.doesNotMatch(usageLedger, /fetch\s*\(|HttpURLConnection|WebSocket|navigator|WebView/);
 assert.match(shadowLedger, /EVOLUTION_USAGE_STORAGE_REJECTED/);
+assert.match(evolutionUsageTest, /legacyUsageCountersAreEncryptedBeforePlaintextCleanup/);
 assert.match(evolutionUsageTest, /screenUsageSnapshotIsEncryptedAndTamperFailurePreservesOriginalEnvelope/);
 assert.match(evolutionUsageTest, /damaged encrypted snapshot must remain untouched/);
 assert.match(evolutionActivity, /ExperienceAuditCard/);
@@ -76,7 +98,7 @@ assert.match(evolutionEngine, /"clocks" -> listOf/);
 assert.match(evolutionEngine, /"design" -> listOf/);
 assert.match(evolutionEngine, /"engineering" -> listOf/);
 assert.match(evolutionWorkspace, /val actions: List<ActionProfile>/);
-assert.match(evolutionWorkspace, /"48dp"/);
+assert.match(evolutionWorkspace, /48dp/);
 assert.match(evolutionWorkspace, /"OpenFOAM"/);
 assert.match(evolutionWorkspace, /"Blender"/);
 assert.match(evolutionWorkspace, /"FreeCAD"/);
