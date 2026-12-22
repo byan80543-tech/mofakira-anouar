@@ -293,6 +293,9 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
         try {
+            // Re-check the metadata-only integrity journal after the device
+            // credential succeeds and before any encrypted notebook data is read.
+            NativeSecurityLedger.assertHealthy(this)
             loadNotes()
         } catch (error: Exception) {
             storageAvailable = false
