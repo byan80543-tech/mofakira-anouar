@@ -160,6 +160,34 @@ internal object SelfEvolutionEngine {
         )
     )
 
+    /** Turns a user-entered idea into a testable proposal without a manual approval gate. */
+    fun proposalFromText(rawTitle: String): Candidate {
+        val title = rawTitle.trim().take(160).ifBlank { "فرصة تحسين جديدة" }
+        return Candidate(
+            id = "user-proposal-" + title.hashCode().toUInt().toString(16),
+            title = title,
+            purpose = "تجربة المقترح الذي أدخله المستخدم، قياس أثره على المفكرة، ثم تعديله أو تركه بحسب النتائج.",
+            impact = 5,
+            novelty = 4,
+            evidence = 0,
+            risk = 5,
+            scope = 5,
+            steps = listOf(
+                "حلل المقترح واربطه بالشاشات أو الوظائف التي يتأثر بها.",
+                "أنشئ تنفيذًا أوليًا محدودًا داخل مساحة تجريبية قابلة للرجوع.",
+                "افحص التوافق مع الوظائف الحالية وسلوك Android الأصلي.",
+                "ابنِ نسخة Debug وشغّل الاختبارات ثم قارن النتيجة بخط الأساس.",
+                "احتفظ بالتحسين إن نجح، أو عدّل القرار وأعد التجربة، أو اتركه إن لم يضف فائدة."
+            ),
+            acceptanceChecks = listOf(
+                "يبقى المقترح الأصلي وهدفه محفوظين.",
+                "تُختبر النتيجة دون الكتابة إلى فرع الإنتاج.",
+                "لا تتراجع وظيفة قائمة ولا تتغير هوية الحزمة أو التوقيع.",
+                "يسجل القرار النهائي وسبب الإبقاء أو التعديل أو التراجع."
+            )
+        )
+    }
+
     fun validateSandboxPlan(plan: Plan?): SandboxResult = PlanGateSandbox.validate(plan)
 
     /** Test entry point for proposals and deliberately unsafe action requests. */
