@@ -18,6 +18,61 @@ class NativeEvolutionUsageEncryptionInstrumentedTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun legacyUsageCountersAreEncryptedBeforePlaintextCleanup() {
+        val encryptedPrefs = context.getSharedPreferences(
+            "anwar_encrypted_preferences_v1",
+            Context.MODE_PRIVATE
+        )
+        val legacyPrefs = context.getSharedPreferences("native_screen_usage_local", Context.MODE_PRIVATE)
+        val previousEnvelope = encryptedPrefs.getString(NativeScreenUsageLedger.NAMESPACE, null)
+        val previousLegacy = legacyPrefs.all.toMap()
+
+        try {
+            assertTrue(encryptedPrefs.edit().remove(NativeScreenUsageLedger.NAMESPACE).commit())
+            assertTrue(
+                legacyPrefs.edit().clear()
+                    .putInt("screen.MainActivity.visits", 8)
+                    .putLong("screen.MainActivity.foreground_ms", 42_000L)
+                    .commit()
+            )
+
+            val snapshot = NativeScreenUsageLedger.snapshotDetailed(context)
+            assertTrue(snapshot.encryptedStorageAvailable)
+            val home = snapshot.signals.firstOrNull { it.activityName == "MainActivity" }
+            assertNotNull("The legacy Activity counter must survive encrypted migration.", home)
+            assertEquals(8, home?.visits)
+            assertEquals(42_000L, home?.foregroundMillis)
+            assertTrue(
+                "Legacy plaintext counters are removed only after verified encryption.",
+                legacyPrefs.all.isEmpty()
+            )
+
+            val envelope = requireNotNull(encryptedPrefs.getString(NativeScreenUsageLedger.NAMESPACE, null))
+            assertFalse(envelope.contains("MainActivity"))
+            val decrypted = requireNotNull(AnwarEncryptedStore.read(context, NativeScreenUsageLedger.NAMESPACE))
+            assertTrue(decrypted.contains("MainActivity"))
+        } finally {
+            val restore = encryptedPrefs.edit()
+            if (previousEnvelope == null) restore.remove(NativeScreenUsageLedger.NAMESPACE)
+            else restore.putString(NativeScreenUsageLedger.NAMESPACE, previousEnvelope)
+            assertTrue(restore.commit())
+
+            val legacyRestore = legacyPrefs.edit().clear()
+            previousLegacy.forEach { (key, value) ->
+                when (value) {
+                    is String -> legacyRestore.putString(key, value)
+                    is Boolean -> legacyRestore.putBoolean(key, value)
+                    is Int -> legacyRestore.putInt(key, value)
+                    is Long -> legacyRestore.putLong(key, value)
+                    is Float -> legacyRestore.putFloat(key, value)
+                    is Set<*> -> legacyRestore.putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+            assertTrue(legacyRestore.commit())
+        }
+    }
+
+    @Test
     fun screenUsageSnapshotIsEncryptedAndTamperFailurePreservesOriginalEnvelope() {
         val encryptedPrefs = context.getSharedPreferences(
             "anwar_encrypted_preferences_v1",
