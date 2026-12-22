@@ -227,13 +227,22 @@ jobs:
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android assembleRelease
 
-      - name: Verify production APK signature and certificate
+      - name: Verify both production APK signatures and shared certificate
         shell: bash
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          MEMO_APK="android/app/build/outputs/apk/release/app-release.apk"
+          ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/release/anouarx-standalone-release.apk"
+          test -s "$MEMO_APK"
+          test -s "$ANOUARX_APK"
+          "$APKSIGNER" verify --verbose --print-certs "$MEMO_APK"
+          "$APKSIGNER" verify --verbose --print-certs "$ANOUARX_APK"
+          MEMO_CERT="$("$APKSIGNER" verify --print-certs "$MEMO_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          ANOUARX_CERT="$("$APKSIGNER" verify --print-certs "$ANOUARX_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          test -n "$MEMO_CERT"
+          test -n "$ANOUARX_CERT"
+          test "$MEMO_CERT" = "$ANOUARX_CERT"
 
       - name: Prepare APK and verified update metadata
         id: package
@@ -244,22 +253,30 @@ jobs:
           set -euo pipefail
           VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
           VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/app/build.gradle.kts)"
-          if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" ]]; then
-            echo "Could not read Android versionCode/versionName." >&2
+          ANOUARX_VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/anouarx-standalone/build.gradle.kts)"
+          ANOUARX_VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/anouarx-standalone/build.gradle.kts)"
+          if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" || -z "$ANOUARX_VERSION_CODE" || -z "$ANOUARX_VERSION_NAME" ]]; then
+            echo "Could not read both Android package versions." >&2
             exit 1
           fi
           APK="android/app/build/outputs/apk/release/app-release.apk"
+          ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/release/anouarx-standalone-release.apk"
           test -s "$APK"
+          test -s "$ANOUARX_APK"
           mkdir -p "$RUNNER_TEMP/anwar-release"
           cp "$APK" "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk"
+          cp "$ANOUARX_APK" "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk"
           cp "$RUNNER_TEMP/anwar-signing/anwar-release-keystore.jks.gpg" "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg"
           APK_NAME="mofakira-anwar-release.apk"
           SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$APK_NAME" | awk '{print $1}')"
+          ANOUARX_APK_NAME="anouarx-standalone-release.apk"
+          ANOUARX_SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$ANOUARX_APK_NAME" | awk '{print $1}')"
           TAG="android-v${VERSION_NAME}-b${VERSION_CODE}"
-          export VERSION_CODE VERSION_NAME APK_NAME SHA256 TAG
+          export VERSION_CODE VERSION_NAME APK_NAME SHA256 ANOUARX_VERSION_CODE ANOUARX_VERSION_NAME ANOUARX_APK_NAME ANOUARX_SHA256 TAG
           node - <<'NODE'
           const fs = require('node:fs');
-          const meta = {
+          const out = process.env.RUNNER_TEMP + '/anwar-release/';
+          const memo = {
             packageName: 'com.anwar.mofakira',
             versionName: process.env.VERSION_NAME,
             versionCode: Number(process.env.VERSION_CODE),
@@ -268,10 +285,17 @@ jobs:
             sourceCommit: process.env.SOURCE_COMMIT,
             releaseNotes: 'تحديث مفكرة أنوار ' + process.env.VERSION_NAME + ' — تحسينات وإصلاحات معتمدة.'
           };
-          fs.writeFileSync(
-            process.env.RUNNER_TEMP + '/anwar-release/mofakira-anwar-update.json',
-            JSON.stringify(meta, null, 2) + '\n'
-          );
+          const anouarx = {
+            packageName: 'com.anwar.anouarx',
+            versionName: process.env.ANOUARX_VERSION_NAME,
+            versionCode: Number(process.env.ANOUARX_VERSION_CODE),
+            apkAssetName: process.env.ANOUARX_APK_NAME,
+            sha256: process.env.ANOUARX_SHA256,
+            sourceCommit: process.env.SOURCE_COMMIT,
+            releaseNotes: 'تحديث تطبيق AnouarX المستقل ' + process.env.ANOUARX_VERSION_NAME + ' — قارئ الوثائق المحلي.'
+          };
+          fs.writeFileSync(out + 'mofakira-anwar-update.json', JSON.stringify(memo, null, 2) + '\n');
+          fs.writeFileSync(out + 'anouarx-standalone-update.json', JSON.stringify(anouarx, null, 2) + '\n');
           NODE
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -308,9 +332,11 @@ jobs:
           gh release create "${{ steps.package.outputs.tag }}" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-update.json" \
+            "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk" \
+            "$RUNNER_TEMP/anwar-release/anouarx-standalone-update.json" \
             "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg" \
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
-            --notes "تحديث رسمي لمفكرة أنوار. رقم البناء ${{ steps.package.outputs.version_code }}." \
+            --notes "تحديث رسمي لمفكرة أنوار ${{ steps.package.outputs.version_name }} (البناء ${{ steps.package.outputs.version_code }})، مع حزمة AnouarX المستقلة الموقعة بالمفتاح نفسه." \
             --target "$TARGET_COMMIT" \
             --latest
