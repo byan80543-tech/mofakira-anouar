@@ -27,7 +27,7 @@ internal object SelfEvolutionEngine {
         val destructiveWithoutRecovery: Boolean = false
     )
 
-    data class ScreenUsageSignal(val screenId: String, val visits: Int, val foregroundMillis: Long)
+    data class ScreenUsageSignal(\n        val screenId: String,\n        val visits: Int,\n        val foregroundMillis: Long,\n        val activityName: String = screenId\n    )
 
     data class AgentNote(
         val agentName: String,
