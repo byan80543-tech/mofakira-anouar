@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
@@ -521,13 +522,48 @@ class NativePrayerActivity : Activity() {
     }
 
     private fun requestRequiredAccess() {
-        if (hasExactAlarmAccess()) {
-            statusText.text = "إذن المنبّهات الدقيقة مفعّل. يجري جدولة الأذان محليًا."
-            PrayerAlarmScheduler.scheduleNext(this)
-            PrayerRefreshWorker.ensurePeriodic(this)
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationAccess()
             return
         }
         requestExactAlarmAccess()
+    }
+
+    private fun requestNotificationAccess() {
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestExactAlarmAccess()
+            return
+        }
+        statusText.text = "يسأل Android عن إذن إظهار إشعار الأذان وخدمة التشغيل. لا يحتاج الأذان إلى الميكروفون أو الموقع."
+        requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            REQUEST_POST_NOTIFICATIONS
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_POST_NOTIFICATIONS) return
+
+        val granted = grantResults.firstOrNull() ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        requestExactAlarmAccess()
+        if (!granted) {
+            statusText.text =
+                "لم يُمنح إذن عرض الإشعارات. يبقى صوت الأذان محليًا، وقد يحد Android من ظهور إشعار الخدمة."
+        }
     }
 
     /**
@@ -623,5 +659,6 @@ class NativePrayerActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
+        private const val REQUEST_POST_NOTIFICATIONS = 8301
     }
 }
