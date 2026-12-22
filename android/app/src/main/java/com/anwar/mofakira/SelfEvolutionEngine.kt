@@ -24,10 +24,16 @@ internal object SelfEvolutionEngine {
         val acceptanceChecks: List<String>,
         val writesProductionBranch: Boolean = false,
         val exposesSigningSecrets: Boolean = false,
-        val destructiveWithoutRecovery: Boolean = false
+        val destructiveWithoutRecovery: Boolean = false,
+        val workstream: String = "general"
     )
 
-    data class ScreenUsageSignal(\n        val screenId: String,\n        val visits: Int,\n        val foregroundMillis: Long,\n        val activityName: String = screenId\n    )
+    data class ScreenUsageSignal(
+        val screenId: String,
+        val visits: Int,
+        val foregroundMillis: Long,
+        val activityName: String = screenId
+    )
 
     data class AgentNote(
         val agentName: String,
@@ -77,7 +83,8 @@ internal object SelfEvolutionEngine {
         val sandbox: SandboxResult,
         val planRevisionCount: Int,
         val decisionHistory: List<String>,
-        val observedWindows: List<ScreenUsageSignal>
+        val observedWindows: List<ScreenUsageSignal>,
+        val experienceAudit: NativeExperienceAuditor.Report
     )
 
     private val candidates = listOf(
@@ -144,6 +151,87 @@ internal object SelfEvolutionEngine {
             )
         ),
         Candidate(
+            id = "native-security-hardening",
+            title = "تحصين التشفير والاستعادة والسجل الأمني",
+            purpose = "مراجعة جميع مسارات التخزين الحساس، وتأكيد التشفير الموثق وعدم الاستبدال عند فشل فك التشفير، وتقوية اختبارات الاستعادة.",
+            impact = 5, novelty = 3, evidence = 3, risk = 4, scope = 4,
+            workstream = "security",
+            steps = listOf(
+                "جرد مخازن التفضيلات والملفات والنسخ الاحتياطية ومسارات الترحيل.",
+                "تأكد من استخدام Android Keystore ومفاتيح غير قابلة للتصدير وتشفير موثق.",
+                "افحص AAD وIV العشوائي والتحقق بعد الكتابة وحدود حجم البيانات.",
+                "اختبر العبث وفقد المفتاح وتعارض النسخ وانقطاع الترحيل والاستعادة.",
+                "قِس الأداء ولا تضع نصوص المستخدم أو الأسرار في سجل الحوادث."
+            ),
+            acceptanceChecks = listOf(
+                "لا توجد كتابة فوق بيانات تعذّر فك تشفيرها أو التحقق منها.",
+                "كل ترحيل يحتفظ بالمصدر حتى نجاح الكتابة والقراءة المطابقة.",
+                "المفاتيح غير قابلة للتصدير ولا تُسجل الأسرار.",
+                "تجتاز اختبارات AES-GCM وAAD والعبث والاستعادة."
+            )
+        ),
+        Candidate(
+            id = "native-clock-engineering",
+            title = "هندسة الساعات والوقت والمؤقتات",
+            purpose = "مراجعة الساعات من ناحية الدقة والمنطق الزمني والحركة والقراءة والتعامل مع تغير النظام.",
+            impact = 5, novelty = 4, evidence = 2, risk = 3, scope = 4,
+            workstream = "clocks",
+            steps = listOf(
+                "صنّف كل ساعة: وقت حائط أو مدة منقضية أو مواقيت محسوبة.",
+                "افصل مصدر الوقت المناسب عن منطق الرسم والحركة والتنبيه.",
+                "راجع التحديث بعد تغير الوقت والمنطقة الزمنية واليوم وإعادة التشغيل.",
+                "أعد صقل القرص والعقارب والتدرج والقراءة والتباين مع الحفاظ على الدقة.",
+                "اختبر التدوير والخلفية والاستئناف وتكبير النص وتقليل الحركة."
+            ),
+            acceptanceChecks = listOf(
+                "لا تستخدم ساعة الحائط لحساب مدة منقضية.",
+                "لا تتغير نتيجة الساعة بسبب رسومها أو إطار التحديث.",
+                "الوقت والعناوين والأرقام واضحة في RTL والثيمين.",
+                "تجتاز حالات الزمن والمنطقة وإعادة التشغيل اختبارات مستقلة."
+            )
+        ),
+        Candidate(
+            id = "native-window-ordering",
+            title = "ترتيب النوافذ والأزرار وتوحيد تجربة Android",
+            purpose = "مراجعة هندسة التنقل وترتيب عناصر الواجهة وأهداف اللمس والأيقونات والحالات، ثم صقل النوافذ ذات الأولوية.",
+            impact = 5, novelty = 3, evidence = 3, risk = 3, scope = 4,
+            workstream = "design",
+            steps = listOf(
+                "ارسم خريطة جميع النوافذ والبوابات والأزرار ووجهات التنقل.",
+                "اكتشف التكرار والمسارات الطويلة والأزرار التي لا تملك أثرًا واضحًا.",
+                "رتب الأفعال بحسب تكرار الاستخدام والأهمية دون اعتبار الزيارات دليل عيب.",
+                "وحّد Material 3 والمسافات والتباين والأيقونات والوصف الدلالي.",
+                "اختبر أحجام اللمس وRTL والخط الكبير والشاشات الصغيرة والرجوع.",
+                "قارن عدد الخطوات وزمن الوصول ونتائج الاختبارات قبل التعديل وبعده."
+            ),
+            acceptanceChecks = listOf(
+                "كل زر يملك وجهة أو أثرًا معلنًا واختبارًا.",
+                "لا توجد بوابة مكررة أو مسارات رجوع مكسورة.",
+                "تظل المكونات Android أصلية وهدف اللمس 48dp على الأقل.",
+                "لا تضيع وظيفة قائمة بسبب إعادة ترتيب أو صقل بصري."
+            )
+        ),
+        Candidate(
+            id = "engineering-physics-innovation",
+            title = "منهج الهندسة والفيزياء والابتكار",
+            purpose = "تحويل الأفكار إلى نماذج قابلة للتحقق مع استخدام الوحدات والفرضيات والشروط الحدية والاختبارات.",
+            impact = 4, novelty = 5, evidence = 1, risk = 4, scope = 5,
+            workstream = "engineering",
+            steps = listOf(
+                "عرّف المسألة والمتغيرات والوحدات والفرضيات ومجال الصلاحية.",
+                "تحقق من الأبعاد واتساق المعادلات وحالات الحدود.",
+                "اختر نموذجًا تحليليًا أو محاكاة مناسبة مع توثيق شروطها.",
+                "قارن المخرجات بمرجع أو اختبار مستقل وافحص عدم اليقين.",
+                "حوّل الفكرة الناجحة إلى تجربة محدودة ثم قيّم أثرها على المفكرة."
+            ),
+            acceptanceChecks = listOf(
+                "كل مقدار مصحوب بوحدة أو تعريف واضح.",
+                "لا تُعرض نتيجة محاكاة كحقيقة تجريبية بلا توضيح.",
+                "تُسجل الفرضيات والشروط الحدية والتقريب.",
+                "الابتكار مرتبط بمقياس نجاح وباختبار قابل للتكرار."
+            )
+        ),
+        Candidate(
             id = "autonomous-feature-expansion",
             title = "توسيع الأدوات تلقائيًا",
             purpose = "إضافة وظائف نافعة إلى مركز الأدوات مع مراجعة أثرها على الوظائف الحالية.",
@@ -163,31 +251,98 @@ internal object SelfEvolutionEngine {
         )
     )
 
-    /** Turns a user-entered idea into a testable proposal without a manual approval gate. */
+    /** Routes a user's idea into a domain-specific experiment plan without an approval gate. */
     fun proposalFromText(rawTitle: String): Candidate {
         val title = rawTitle.trim().take(160).ifBlank { "فرصة تحسين جديدة" }
-        return Candidate(
-            id = "user-proposal-" + title.hashCode().toUInt().toString(16),
-            title = title,
-            purpose = "تجربة المقترح الذي أدخله المستخدم، قياس أثره على المفكرة، ثم تعديله أو تركه بحسب النتائج.",
-            impact = 5,
-            novelty = 4,
-            evidence = 0,
-            risk = 5,
-            scope = 5,
-            steps = listOf(
+        val normalized = title.lowercase()
+        val security = listOf("تشفير", "تحصين", "أمان", "حماية", "خزنة", "استعادة", "مفتاح").any { normalized.contains(it) }
+        val clock = listOf("ساعة", "ساعات", "وقت", "مؤقت", "عقارب", "صلاة").any { normalized.contains(it) }
+        val design = listOf("نافذة", "واجهة", "زر", "أيقونة", "تصميم", "ترتيب", "بطاقة").any { normalized.contains(it) }
+        val engineering = listOf("فيزياء", "هندسة", "ابتكار", "محاكاة", "معادلة", "قياس").any { normalized.contains(it) }
+        val stream = when {
+            security -> "security"
+            clock -> "clocks"
+            design -> "design"
+            engineering -> "engineering"
+            else -> "general"
+        }
+        val steps = when (stream) {
+            "security" -> listOf(
+                "جرد كل مخازن البيانات الحساسة ومسارات الترحيل والاستعادة.",
+                "افحص Android Keystore وAES-GCM وAAD وIV والتحقق بعد الكتابة.",
+                "اختبر العبث وفقد المفتاح والنسخ المتعارضة وفشل الاستعادة.",
+                "طبق التحسين داخل المختبر مع الاحتفاظ بالنسخة السابقة حتى نجاح التحقق.",
+                "شغّل اختبارات الوحدة والمحاكي وقارن زمن القراءة والكتابة."
+            )
+            "clocks" -> listOf(
+                "حدد نوع الساعة ومصدر الزمن الصحيح لكل وظيفة.",
+                "افصل وقت الحائط عن الزمن المنقضي والحسابات المحلية.",
+                "صمم القرص والعقارب والأرقام وفق القراءة والتباين وRTL.",
+                "اختبر تغير الوقت والمنطقة الزمنية وإعادة التشغيل والاستئناف.",
+                "قارن الدقة والأداء والوضوح قبل التحسين وبعده."
+            )
+            "design" -> listOf(
+                "جرد النوافذ والأزرار ووجهات التنقل والحالات.",
+                "رتب العناصر حسب الوظيفة والأهمية وأولوية الاستخدام.",
+                "راجع Material 3 والتباين و48dp والوصف الدلالي وRTL.",
+                "طبق صقلًا أصليًا داخل فرع تجريبي مع لقطات مقارنة.",
+                "اختبر كل وجهة وحالة رجوع وشاشة صغيرة وخط كبير."
+            )
+            "engineering" -> listOf(
+                "عرّف المتغيرات والوحدات والفرضيات ومجال الصلاحية.",
+                "تحقق من الأبعاد والشروط الحدية واتساق النموذج.",
+                "أنشئ نموذجًا أو محاكاة محدودة قابلة لإعادة التكرار.",
+                "قارن النتائج بمرجع أو اختبار مستقل وسجل عدم اليقين.",
+                "احتفظ بالابتكار فقط عندما يظهر تحسن قابل للقياس."
+            )
+            else -> listOf(
                 "حلل المقترح واربطه بالشاشات أو الوظائف التي يتأثر بها.",
                 "أنشئ تنفيذًا أوليًا محدودًا داخل مساحة تجريبية قابلة للرجوع.",
                 "افحص التوافق مع الوظائف الحالية وسلوك Android الأصلي.",
                 "ابنِ نسخة Debug وشغّل الاختبارات ثم قارن النتيجة بخط الأساس.",
                 "احتفظ بالتحسين إن نجح، أو عدّل القرار وأعد التجربة، أو اتركه إن لم يضف فائدة."
-            ),
-            acceptanceChecks = listOf(
+            )
+        }
+        val checks = when (stream) {
+            "security" -> listOf(
+                "لا تُحذف أو تُستبدل بيانات لم تجتز التحقق.",
+                "المفتاح غير قابل للتصدير والتخزين مشفر وموثق.",
+                "تنجح اختبارات العبث والترحيل والاستعادة."
+            )
+            "clocks" -> listOf(
+                "مصدر الوقت مناسب لنوع الساعة ولا تؤثر الحركة على الحساب.",
+                "الدقة محفوظة بعد تغير الوقت والمنطقة الزمنية.",
+                "الواجهة واضحة في RTL والخط الكبير والثيمين."
+            )
+            "design" -> listOf(
+                "كل عنصر تفاعلي يملك أثرًا ووجهة واختبارًا.",
+                "تظل الواجهة Android أصلية وتحقق حجم اللمس والتباين.",
+                "لا تختفي وظيفة أو مسار تنقل قائم."
+            )
+            "engineering" -> listOf(
+                "الوحدات والفرضيات والشروط الحدية موثقة.",
+                "النتيجة مقارنة بمرجع مستقل مع بيان عدم اليقين.",
+                "قرار الإبقاء قائم على قياس قابل لإعادة التكرار."
+            )
+            else -> listOf(
                 "يبقى المقترح الأصلي وهدفه محفوظين.",
                 "تُختبر النتيجة دون الكتابة إلى فرع الإنتاج.",
                 "لا تتراجع وظيفة قائمة ولا تتغير هوية الحزمة أو التوقيع.",
                 "يسجل القرار النهائي وسبب الإبقاء أو التعديل أو التراجع."
             )
+        }
+        return Candidate(
+            id = "user-proposal-" + title.hashCode().toUInt().toString(16),
+            title = title,
+            purpose = "تجربة المقترح الذي أدخله المستخدم ضمن مسار " + stream + "، وقياس أثره ثم تعديله أو تركه بحسب النتائج.",
+            impact = 5,
+            novelty = if (engineering) 5 else 4,
+            evidence = 0,
+            risk = 5,
+            scope = 5,
+            steps = steps,
+            acceptanceChecks = checks,
+            workstream = stream
         )
     }
 
@@ -199,6 +354,7 @@ internal object SelfEvolutionEngine {
         proposal: Candidate? = null,
         usageSignals: List<ScreenUsageSignal> = emptyList()
     ): CycleReport {
+        val experienceAudit = NativeExperienceAuditor.audit(usageSignals)
         val initial = BuilderMind.propose(candidates, proposal, usageSignals)
         val assessment = CriticMind.review(initial.candidate)
         val revisedCandidate = BuilderMind.reviseForExperiment(initial.candidate)
@@ -212,7 +368,8 @@ internal object SelfEvolutionEngine {
             steps = (
                 revisedCandidate.steps.ifEmpty { fallbackSteps(revisedCandidate) } +
                     assessment.safeguards +
-                    assessment.restrictedActions.map { "قيد التنفيذ: " + it }
+                    assessment.restrictedActions.map { "قيد التنفيذ: " + it } +
+                    experienceAudit.nextActions.take(4).map { "أولوية التدقيق: " + it.title + " — " + it.reason }
                 ).distinct(),
             acceptanceChecks = revisedCandidate.acceptanceChecks.ifEmpty {
                 fallbackAcceptanceChecks(revisedCandidate)
@@ -230,7 +387,11 @@ internal object SelfEvolutionEngine {
             "حوّل البنّاء الملاحظات إلى ضمانات وخطة تجربة."
         )
         if (usageSignals.isNotEmpty()) {
-            history += "استند ترتيب الفرص إلى سجل محلي لأكثر نوافذ المفكرة زيارة، دون قراءة محتواها."
+            history += "استند ترتيب الفرص إلى سجل محلي مشفر لأكثر نوافذ المفكرة زيارة، دون قراءة محتواها."
+        }
+        history += "أجرى المحرك جردًا لـ${experienceAudit.totalKnownSurfaces} نافذة؛ تغطية الزيارات ${experienceAudit.observationCoveragePercent}% وليست درجة جودة."
+        if (experienceAudit.unregisteredActivityNames.isNotEmpty()) {
+            history += "رصد أسماء أنشطة غير موجودة في كتالوج النوافذ وتحتاج إلى إدراج ومراجعة."
         }
         while (!sandbox.passed && revisions < MAX_PLAN_REVISIONS) {
             checkedPlan = BuilderMind.repairPlan(checkedPlan)
@@ -260,7 +421,8 @@ internal object SelfEvolutionEngine {
             sandbox = sandbox,
             planRevisionCount = revisions,
             decisionHistory = history,
-            observedWindows = usageSignals
+            observedWindows = usageSignals,
+            experienceAudit = experienceAudit
         )
     }
 
@@ -299,6 +461,7 @@ internal object SelfEvolutionEngine {
                     evidence = 2,
                     risk = 3,
                     scope = 3,
+                    workstream = "surface-audit",
                     steps = listOf(
                         "افحص النافذة " + signal.screenId + " وسلوك عناصرها ومسارات الرجوع.",
                         "ميّز بين كثرة الاستخدام وبين وجود عيب؛ لا تعتبر التكرار دليل خلل بذاته.",
