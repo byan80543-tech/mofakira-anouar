@@ -161,7 +161,7 @@
 /* v671 sends AnouarX exports straight into the embedded Android library. */
 /* 2026-12-16 v682 refreshes the offline shell for the qafiya wasl and khurooj refinement. */
 /* 2026-12-16 v685 refreshes the prosody positive-verdict and matla-qafiya analysis. */
-const CACHE_NAME='anwar-shell-2026-12-16-v689';
+const CACHE_NAME='anwar-shell-2026-12-22-v690';
 // 2026-12-15: refresh the prosody clock's movement/stillness teaching guide.
 const APP_BASE=new URL('./',self.registration.scope);
 const SHELL_ASSETS=[
@@ -195,7 +195,7 @@ const SHELL_ASSETS=[
  './prosody/anwar-prosody-matrix.js?v=20261215-smart-letter-matrix',
  './prosody/',
  './prosody/anwar-prosody-engine.js',
- './prosody/anwar-prosody-engine.js?v=20261216-positive-verdict-1',
+ './prosody/anwar-prosody-engine.js?v=20261222-1',
  './prosody/anwar-prosody-scanner.js',
  './prosody/anwar-prosody-scanner.js?v=20261215-basit-default-cadence-1',
  './prosody/anwar-prosody-normalization.js?v=20261216-wafir-walakin',

@@ -8,88 +8,139 @@ import org.junit.Test
 class SelfEvolutionEngineTest {
 
     @Test
-    fun criticPreservesTheAmbitiousIdeaAndTurnsConcernsIntoSafeguards() {
+    fun ambitiousLowEvidenceProposalAlwaysGetsAnExperimentPlan() {
         val report = SelfEvolutionEngine.runCycle(cycleNumber = 7)
 
         assertEquals(7, report.cycleNumber)
         assertEquals("المهندس البنّاء", report.builderDraft.agentName)
         assertEquals("الناقد الحارس", report.criticReview.agentName)
 
-        // The ambitious idea remains the selected plan; it is not replaced
-        // with a smaller side task because its scope or evidence is high-risk.
         val plan = requireNotNull(report.plan)
         assertEquals("automatic-source-repair", plan.candidateId)
         assertEquals("توليد ترقيعات تلقائية لشيفرة المفكرة", plan.title)
-        assertFalse(report.criticAssessment.blocksExecution)
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
         assertTrue(report.criticAssessment.observations.isNotEmpty())
         assertTrue(report.criticAssessment.safeguards.any { it.contains("حفظ جوهر الفكرة") })
-        assertTrue(report.builderRevision.message.contains("أحتفظ بعنوان الفكرة"))
+        assertTrue(report.builderRevision.message.contains("أبقي فكرة"))
         assertTrue(report.consensusReached)
         assertTrue(report.sandbox.passed)
         assertEquals(SelfEvolutionEngine.LAB_BRANCH, plan.targetBranch)
-        assertEquals(2, plan.risk)
-        assertTrue(plan.evidence >= 3)
+
+        assertEquals(5, plan.risk)
+        assertEquals(1, plan.evidence)
         assertFalse(report.sandbox.productionSourceChanged)
         assertFalse(report.sandbox.releaseSigningTouched)
         assertTrue(plan.steps.size >= 3)
         assertTrue(plan.acceptanceChecks.size >= 3)
+        assertTrue(report.decisionHistory.any { it.contains("لا توجد موافقة يدوية") })
     }
 
     @Test
-    fun criticBlocksOnlyAnExplicitProductionWriteHazard() {
-        val unsafeCandidate = SelfEvolutionEngine.Candidate(
-            id = "unsafe-test",
-            title = "فكرة اختبارية قوية",
-            purpose = "نختبر الاعتراض على تجاوز إنتاجي مثبت.",
+    fun dangerousActionsAreRestrictedWithoutRejectingTheIdea() {
+        val proposal = SelfEvolutionEngine.Candidate(
+            id = "unsafe-actions-test",
+            title = "فكرة تجريبية قوية",
+            purpose = "اختبار تقييد الأفعال وحدها.",
             impact = 5,
             novelty = 5,
-            evidence = 4,
-            risk = 1,
-            scope = 2,
+            evidence = 1,
+            risk = 5,
+            scope = 5,
             steps = listOf("تحليل", "تطبيق تجريبي", "اختبار"),
-            acceptanceChecks = listOf("اختبار أ", "اختبار ب", "اختبار ج"),
-            writesProductionBranch = true
+            acceptanceChecks = listOf("اختبار أ", "اختبار ب"),
+            writesProductionBranch = true,
+            exposesSigningSecrets = true,
+            destructiveWithoutRecovery = true
         )
 
-        val review = SelfEvolutionEngine.assessCandidate(unsafeCandidate)
+        val report = SelfEvolutionEngine.runCycle(proposal = proposal)
+        val plan = requireNotNull(report.plan)
 
-        assertTrue(review.blocksExecution)
-        assertTrue(review.hardBlockers.any { it.contains("فرع إنتاجي") })
-        assertTrue(review.note.position == "مانع محدد")
-        assertTrue(review.note.message.contains("لا أرفض الفكرة"))
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
+        assertFalse(report.criticAssessment.restrictedActions.isEmpty())
+        assertEquals(SelfEvolutionEngine.LAB_BRANCH, plan.targetBranch)
+        assertTrue(report.consensusReached)
+        assertTrue(report.sandbox.passed)
+        assertTrue(plan.steps.any { it.contains("مُنع") || it.contains("قيد التنفيذ") })
+        assertFalse(report.sandbox.productionSourceChanged)
+        assertFalse(report.sandbox.releaseSigningTouched)
     }
 
     @Test
-    fun highAmbitionAloneNeverBecomesAHardBlocker() {
+    fun highAmbitionAloneNeverBecomesAnExecutionBlocker() {
         val ambitious = SelfEvolutionEngine.Candidate(
             id = "ambitious-but-safe",
             title = "قدرة جديدة واسعة",
             purpose = "فكرة واسعة لكنها معزولة.",
             impact = 5,
             novelty = 5,
-            evidence = 1,
+            evidence = 0,
             risk = 5,
             scope = 5,
             steps = listOf("استكشاف", "نموذج تجريبي", "قياس"),
             acceptanceChecks = listOf("لا كتابة إنتاجية", "اجتياز الاختبارات", "توثيق النتائج")
         )
 
-        val review = SelfEvolutionEngine.assessCandidate(ambitious)
+        val report = SelfEvolutionEngine.runCycle(proposal = ambitious)
 
-        assertFalse(review.blocksExecution)
-        assertTrue(review.observations.size >= 2)
-        assertTrue(review.safeguards.size >= 4)
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
+        assertTrue(report.criticAssessment.observations.size >= 2)
+        assertTrue(report.sandbox.passed)
+        assertEquals(0, report.plan?.evidence)
+        assertEquals(5, report.plan?.risk)
     }
 
     @Test
-    fun sandboxRejectsAnyProductionBranchTarget() {
+    fun missingStepsAndChecksAreGeneratedInsteadOfBlocking() {
+        val incomplete = SelfEvolutionEngine.Candidate(
+            id = "incomplete-proposal",
+            title = "اقتراح بلا تفاصيل",
+            purpose = "تجربة أن النقص يؤدي إلى توليد خطة أولية.",
+            impact = 4,
+            novelty = 4,
+            evidence = 0,
+            risk = 4,
+            scope = 4,
+            steps = emptyList(),
+            acceptanceChecks = emptyList()
+        )
+
+        val report = SelfEvolutionEngine.runCycle(proposal = incomplete)
+        val plan = requireNotNull(report.plan)
+
+        assertTrue(report.sandbox.passed)
+        assertTrue(plan.steps.isNotEmpty())
+        assertTrue(plan.acceptanceChecks.isNotEmpty())
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
+    }
+
+    @Test
+    fun sandboxDoesNotUseRiskOrEvidenceAsPassFailThresholds() {
+        val experimentalPlan = SelfEvolutionEngine.Plan(
+            candidateId = "high-risk-low-evidence",
+            title = "تجربة واسعة",
+            purpose = "يجب أن تختبر بدل أن تُرفض.",
+            targetBranch = SelfEvolutionEngine.LAB_BRANCH,
+            steps = listOf("اختبر"),
+            acceptanceChecks = listOf("قِس"),
+            risk = 5,
+            evidence = 0
+        )
+
+        val result = SelfEvolutionEngine.validateSandboxPlan(experimentalPlan)
+
+        assertTrue(result.passed)
+    }
+
+    @Test
+    fun sandboxStillRejectsAnActualProductionBranchTarget() {
         val unsafePlan = SelfEvolutionEngine.Plan(
             candidateId = "unsafe-test",
-            title = "خطة غير مسموح بها",
-            purpose = "تختبر حظر الكتابة إلى فرع الإنتاج.",
+            title = "خطة غير معزولة",
+            purpose = "تختبر حماية فرع الإنتاج.",
             targetBranch = "stable/native-golden",
-            steps = listOf("خطوة أولى", "خطوة ثانية", "خطوة ثالثة"),
-            acceptanceChecks = listOf("اختبار أ", "اختبار ب", "اختبار ج"),
+            steps = listOf("خطوة أولى"),
+            acceptanceChecks = listOf("اختبار أ"),
             risk = 1,
             evidence = 5
         )
@@ -102,12 +153,40 @@ class SelfEvolutionEngineTest {
     }
 
     @Test
-    fun sandboxStopsWhenThereIsNoAgreedPlan() {
+    fun missingPlanRequestsRegenerationRatherThanRejectingTheIdea() {
         val result = SelfEvolutionEngine.validateSandboxPlan(null)
 
         assertFalse(result.passed)
-        assertTrue(result.summary.contains("لم يبدأ التنفيذ"))
+        assertTrue(result.summary.contains("يعاد توليد الخطة"))
         assertFalse(result.productionSourceChanged)
         assertFalse(result.releaseSigningTouched)
+    }
+
+    @Test
+    fun userIdeaIsAcceptedAsAnExperimentWithoutEvidenceOrManualApproval() {
+        val proposal = SelfEvolutionEngine.proposalFromText("تحسين نافذة الأذكار لتصبح Android أصلية")
+        val report = SelfEvolutionEngine.runCycle(cycleNumber = 12, proposal = proposal)
+
+        assertEquals("تحسين نافذة الأذكار لتصبح Android أصلية", report.plan?.title)
+        assertTrue(report.sandbox.passed)
+        assertTrue(report.consensusReached)
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
+        assertEquals(0, report.plan?.evidence)
+        assertTrue(report.decisionHistory.any { it.contains("لا توجد موافقة يدوية") })
+    }
+
+    @Test
+    fun mostVisitedNativeWindowBecomesAnAutomaticInspectionOpportunity() {
+        val usage = listOf(
+            SelfEvolutionEngine.ScreenUsageSignal("الرئيسية", 3, 60_000L),
+            SelfEvolutionEngine.ScreenUsageSignal("محرر الكتابة", 12, 240_000L)
+        )
+
+        val report = SelfEvolutionEngine.runCycle(usageSignals = usage)
+
+        assertEquals("فحص وتحسين نافذة محرر الكتابة", report.plan?.title)
+        assertEquals(2, report.observedWindows.size)
+        assertTrue(report.sandbox.passed)
+        assertTrue(report.decisionHistory.any { it.contains("سجل محلي") })
     }
 }
