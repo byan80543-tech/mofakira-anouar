@@ -216,6 +216,32 @@ jobs:
           chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
+      - name: Stage verified local assets for standalone Tasbihatak
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ANDROID-TASBIH/app/src/main/assets/quran ANDROID-TASBIH/app/src/main/assets/adhan
+          cp assets/adhan/beautiful-adhan.ogg ANDROID-TASBIH/app/src/main/assets/adhan/beautiful-adhan.ogg
+          test "$(wc -c < ANDROID-TASBIH/app/src/main/assets/adhan/beautiful-adhan.ogg | tr -d ' ')" = "1229032"
+          echo "a1fa4fd942401922c5c3301816384aae86956522  ANDROID-TASBIH/app/src/main/assets/adhan/beautiful-adhan.ogg" | sha1sum --check
+          fetch_cc0() {
+            local url="$1" destination="$2" bytes="$3" sha="$4"
+            curl --fail --location --retry 3 --retry-delay 2 --user-agent "Tasbihatak-Android/1.5" "$url" --output "$destination"
+            test "$(wc -c < "$destination" | tr -d ' ')" = "$bytes"
+            echo "$sha  $destination" | sha1sum --check
+          }
+          fetch_cc0 \
+            "https://upload.wikimedia.org/wikipedia/commons/7/7d/Chapter_112%2C_Al-Ikhlas_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3" \
+            ANDROID-TASBIH/app/src/main/assets/quran/al-ikhlas.mp3 \
+            622806 db0fe8de509822f65de92d9af52a3a97aac46bda
+          fetch_cc0 \
+            "https://upload.wikimedia.org/wikipedia/commons/6/6d/Chapter_105%2C_Surah_Al-Fil_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3" \
+            ANDROID-TASBIH/app/src/main/assets/quran/al-fil.mp3 \
+            1440492 2f4026c9f53d1f557f71f508fa5f2c8ee8074f2d
+          fetch_cc0 \
+            "https://upload.wikimedia.org/wikipedia/commons/6/64/Chapter_100%2C_Surah_Al-Adiyat_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3" \
+            ANDROID-TASBIH/app/src/main/assets/quran/al-adiyat.mp3 \
+            2384645 58c93ac44cfcc4380198747def181b63204be019
       - name: Build the signed Golden production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
@@ -225,7 +251,9 @@ jobs:
           ANWAR_RELEASE_KEY_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
           ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
-        run: gradle -p android assembleRelease
+        run: |
+          gradle -p android assembleRelease
+          gradle -p ANDROID-TASBIH --no-daemon --stacktrace assembleRelease
 
       - name: Verify both production APK signatures and shared certificate
         shell: bash
@@ -242,7 +270,15 @@ jobs:
           ANOUARX_CERT="$("$APKSIGNER" verify --print-certs "$ANOUARX_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
           test -n "$MEMO_CERT"
           test -n "$ANOUARX_CERT"
+          TASBIH_APK="ANDROID-TASBIH/app/build/outputs/apk/release/app-release.apk"
+          test -s "$TASBIH_APK"
+          "$APKSIGNER" verify --verbose --print-certs "$TASBIH_APK"
+          TASBIH_CERT="$("$APKSIGNER" verify --print-certs "$TASBIH_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          test -n "$MEMO_CERT"
+          test -n "$ANOUARX_CERT"
+          test -n "$TASBIH_CERT"
           test "$MEMO_CERT" = "$ANOUARX_CERT"
+          test "$MEMO_CERT" = "$TASBIH_CERT"
 
       - name: Prepare APK and verified update metadata
         id: package
@@ -255,24 +291,31 @@ jobs:
           VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/app/build.gradle.kts)"
           ANOUARX_VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/anouarx-standalone/build.gradle.kts)"
           ANOUARX_VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/anouarx-standalone/build.gradle.kts)"
-          if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" || -z "$ANOUARX_VERSION_CODE" || -z "$ANOUARX_VERSION_NAME" ]]; then
-            echo "Could not read both Android package versions." >&2
+          TASBIH_VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' ANDROID-TASBIH/app/build.gradle.kts)"
+          TASBIH_VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' ANDROID-TASBIH/app/build.gradle.kts)"
+          if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" || -z "$ANOUARX_VERSION_CODE" || -z "$ANOUARX_VERSION_NAME" || -z "$TASBIH_VERSION_CODE" || -z "$TASBIH_VERSION_NAME" ]]; then
+            echo "Could not read all three Android package versions." >&2
             exit 1
           fi
           APK="android/app/build/outputs/apk/release/app-release.apk"
           ANOUARX_APK="android/anouarx-standalone/build/outputs/apk/release/anouarx-standalone-release.apk"
+          TASBIH_APK="ANDROID-TASBIH/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           test -s "$ANOUARX_APK"
+          test -s "$TASBIH_APK"
           mkdir -p "$RUNNER_TEMP/anwar-release"
           cp "$APK" "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk"
           cp "$ANOUARX_APK" "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk"
+          cp "$TASBIH_APK" "$RUNNER_TEMP/anwar-release/tasbihatak-release.apk"
           cp "$RUNNER_TEMP/anwar-signing/anwar-release-keystore.jks.gpg" "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg"
           APK_NAME="mofakira-anwar-release.apk"
           SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$APK_NAME" | awk '{print $1}')"
           ANOUARX_APK_NAME="anouarx-standalone-release.apk"
           ANOUARX_SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$ANOUARX_APK_NAME" | awk '{print $1}')"
+          TASBIH_APK_NAME="tasbihatak-release.apk"
+          TASBIH_SHA256="$(sha256sum "$RUNNER_TEMP/anwar-release/$TASBIH_APK_NAME" | awk '{print $1}')"
           TAG="android-v${VERSION_NAME}-b${VERSION_CODE}"
-          export VERSION_CODE VERSION_NAME APK_NAME SHA256 ANOUARX_VERSION_CODE ANOUARX_VERSION_NAME ANOUARX_APK_NAME ANOUARX_SHA256 TAG
+          export VERSION_CODE VERSION_NAME APK_NAME SHA256 ANOUARX_VERSION_CODE ANOUARX_VERSION_NAME ANOUARX_APK_NAME ANOUARX_SHA256 TASBIH_VERSION_CODE TASBIH_VERSION_NAME TASBIH_APK_NAME TASBIH_SHA256 TAG
           node - <<'NODE'
           const fs = require('node:fs');
           const out = process.env.RUNNER_TEMP + '/anwar-release/';
@@ -294,8 +337,18 @@ jobs:
             sourceCommit: process.env.SOURCE_COMMIT,
             releaseNotes: 'تحديث تطبيق AnouarX المستقل ' + process.env.ANOUARX_VERSION_NAME + ' — قارئ الوثائق المحلي.'
           };
+          const tasbih = {
+            packageName: 'com.anouar.tasbihatak',
+            versionName: process.env.TASBIH_VERSION_NAME,
+            versionCode: Number(process.env.TASBIH_VERSION_CODE),
+            apkAssetName: process.env.TASBIH_APK_NAME,
+            sha256: process.env.TASBIH_SHA256,
+            sourceCommit: process.env.SOURCE_COMMIT,
+            releaseNotes: 'تحديث تطبيق تسبيحتك المستقل ' + process.env.TASBIH_VERSION_NAME + ' — عداد محلي وأذكار وصوتيات مضمنة.'
+          };
           fs.writeFileSync(out + 'mofakira-anwar-update.json', JSON.stringify(memo, null, 2) + '\n');
           fs.writeFileSync(out + 'anouarx-standalone-update.json', JSON.stringify(anouarx, null, 2) + '\n');
+          fs.writeFileSync(out + 'tasbihatak-update.json', JSON.stringify(tasbih, null, 2) + '\n');
           NODE
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -334,9 +387,11 @@ jobs:
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-update.json" \
             "$RUNNER_TEMP/anwar-release/anouarx-standalone-release.apk" \
             "$RUNNER_TEMP/anwar-release/anouarx-standalone-update.json" \
+            "$RUNNER_TEMP/anwar-release/tasbihatak-release.apk" \
+            "$RUNNER_TEMP/anwar-release/tasbihatak-update.json" \
             "$RUNNER_TEMP/anwar-release/anwar-release-keystore.jks.gpg" \
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
-            --notes "تحديث رسمي لمفكرة أنوار ${{ steps.package.outputs.version_name }} (البناء ${{ steps.package.outputs.version_code }})، مع حزمة AnouarX المستقلة الموقعة بالمفتاح نفسه." \
+            --notes "تحديث رسمي لمفكرة أنوار ${{ steps.package.outputs.version_name }} (البناء ${{ steps.package.outputs.version_code }})، مع حزمتَي AnouarX وتسبيحتك المستقلتين." \
             --target "$TARGET_COMMIT" \
             --latest
