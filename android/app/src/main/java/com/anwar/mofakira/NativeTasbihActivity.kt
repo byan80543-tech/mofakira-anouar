@@ -45,7 +45,7 @@ import javax.crypto.spec.GCMParameterSpec
  * The public adhkar catalog is generated from the existing official-adhkar.js
  * source during the Android workflow. Personal settings are encrypted with a
  * non-exportable Android Keystore key before they are written to preferences.
- * The old WebView vault remains untouched and is still reachable separately.
+ * The local counter and official remembrance catalog remain independent of other app archives.
  */
 class NativeTasbihActivity : Activity() {
 
@@ -453,7 +453,7 @@ class NativeTasbihActivity : Activity() {
                 setStroke(dp(1), palette.border)
             }
         }
-        header.addView(actionButton("‹", palette.surface, palette.text, 23f) {
+        header.addView(actionButton("رجوع", palette.surface, palette.text, 12f) {
             finish()
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(textView(
@@ -650,7 +650,7 @@ class NativeTasbihActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
-        counterColumn.addView(actionButton("↻  تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        counterColumn.addView(actionButton("تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
             resetCount()
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
             topMargin = dp(6)
@@ -679,7 +679,7 @@ class NativeTasbihActivity : Activity() {
         }
         counterColumn.addView(autoSpeedRow, marginTop(2))
         autoStartButton = actionButton(
-            "▶  ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
+            "ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
         ) { toggleAutoCount() }
         counterColumn.addView(autoStartButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
@@ -1222,7 +1222,7 @@ class NativeTasbihActivity : Activity() {
 
     private fun updateAutoCounterUi() {
         if (::autoStartButton.isInitialized) {
-            autoStartButton.text = if (autoCountRunning) "Ⅱ  إيقاف مؤقت" else "▶  ابدأ العد التلقائي"
+            autoStartButton.text = if (autoCountRunning) "إيقاف مؤقت" else "ابدأ العد التلقائي"
             autoStartButton.contentDescription =
                 if (autoCountRunning) "إيقاف العد التلقائي مؤقتاً" else "ابدأ العد التلقائي"
             autoStartButton.setBackground(
