@@ -131,6 +131,8 @@ internal object SelfEvolutionEngine {
         )
     )
 
+    fun validateSandboxPlan(plan: Plan?): SandboxResult = PlanGateSandbox.validate(plan)
+
     fun runCycle(cycleNumber: Int = 1): CycleReport {
         val initial = BuilderMind.propose(candidates)
         val review = CriticMind.review(initial, candidates)
