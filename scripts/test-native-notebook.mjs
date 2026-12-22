@@ -193,8 +193,10 @@ assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,
   'font settings are grouped behind the Aa dock action');
-assert.match(editorScreen, /editorDockGlyphButton\("mic"/,
-  'voice dictation is available through a native vector icon');
+assert.match(editorScreen, /InputType\.TYPE_TEXT_FLAG_MULTI_LINE/,
+  'the Android keyboard can provide multiline text entry and user-initiated dictation');
+assert.doesNotMatch(editorScreen, /editorDockGlyphButton\("mic"|RecognizerIntent|SpeechRecognizer|RECORD_AUDIO/,
+  'the app does not add a microphone control or record audio; dictation remains with the system keyboard');
 assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
   'secondary options open as focused menus rather than crowded rows');
 assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
