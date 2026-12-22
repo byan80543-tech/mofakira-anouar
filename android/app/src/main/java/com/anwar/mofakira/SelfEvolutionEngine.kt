@@ -1,15 +1,15 @@
 package com.anwar.mofakira
 
 /**
- * First native implementation of Anouar's self-evolution lab.
+ * Native self-evolution planning engine.
  *
- * The two minds have independent scoring policies:
- * - BuilderMind rewards impact and novelty.
- * - CriticMind rewards evidence, low risk, and a narrow change surface.
+ * BuilderMind protects ambition and optimizes for impact and novelty.
+ * CriticMind does not veto ideas for being ambitious, broad, unfamiliar or
+ * insufficiently proven. It blocks only explicit, verifiable execution hazards.
+ * Uncertainty is converted into staged experiments and measurable safeguards.
  *
- * They negotiate a structured proposal. The first executor is deliberately
- * a plan-gate sandbox: it validates the proposed work package and its safety
- * boundary; it does not rewrite the installed APK or release source.
+ * This component produces a plan for an isolated lab. It does not rewrite the
+ * installed APK, access Git credentials, change production branches or sign APKs.
  */
 internal object SelfEvolutionEngine {
     const val LAB_BRANCH = "experiment/self-evolution-engine-lab-20261222"
@@ -24,7 +24,11 @@ internal object SelfEvolutionEngine {
         val risk: Int,
         val scope: Int,
         val steps: List<String>,
-        val acceptanceChecks: List<String>
+        val acceptanceChecks: List<String>,
+        // These are concrete execution facts, never inferred from ambition.
+        val writesProductionBranch: Boolean = false,
+        val exposesSigningSecrets: Boolean = false,
+        val destructiveWithoutRecovery: Boolean = false
     )
 
     data class AgentNote(
@@ -41,9 +45,23 @@ internal object SelfEvolutionEngine {
         val targetBranch: String,
         val steps: List<String>,
         val acceptanceChecks: List<String>,
+        // Risk remaining after the proposed controls, not the ambition rating.
         val risk: Int,
+        // Evidence target demanded by the plan, not a claim that tests already ran.
         val evidence: Int
     )
+
+    data class CriticAssessment(
+        val note: AgentNote,
+        val hardBlockers: List<String>,
+        val observations: List<String>,
+        val safeguards: List<String>,
+        val executionRisk: Int,
+        val evidenceTarget: Int
+    ) {
+        val blocksExecution: Boolean
+            get() = hardBlockers.isNotEmpty()
+    }
 
     data class SandboxResult(
         val passed: Boolean,
@@ -57,6 +75,7 @@ internal object SelfEvolutionEngine {
         val cycleNumber: Int,
         val builderDraft: AgentNote,
         val criticReview: AgentNote,
+        val criticAssessment: CriticAssessment,
         val builderRevision: AgentNote,
         val consensusReached: Boolean,
         val consensusReason: String,
@@ -68,22 +87,27 @@ internal object SelfEvolutionEngine {
         Candidate(
             id = "automatic-source-repair",
             title = "توليد ترقيعات تلقائية لشيفرة المفكرة",
-            purpose = "السماح للمحرك باقتراح تغييرات واسعة وتنفيذها آليًا.",
+            purpose = "تمكين المفكرة من اكتشاف العيوب، واقتراح إصلاحات فعلية، وبناء نسخ تجريبية، وقياس التحسن بصورة تراكمية.",
             impact = 5,
             novelty = 5,
             evidence = 1,
             risk = 5,
             scope = 5,
             steps = listOf(
-                "تحديد ملفات المصدر التي ستتغير",
-                "توليد التعديل المقترح",
-                "بناء نسخة تجريبية",
-                "تشغيل اختبارات الانحدار"
+                "فحص بنية المصدر والاختبارات ومؤشرات الأعطال دون قراءة محتوى كتابات المستخدم",
+                "تحديد مشكلة حقيقية وصياغة تفسير قابل للتحقق مع دليل من الشيفرة أو الاختبارات",
+                "اقتراح رقعة تحفظ الهدف الكامل للميزة وتعرض فرق الملفات بوضوح",
+                "تطبيق الرقعة في مساحة عمل تجريبية منفصلة مع إمكانية الرجوع",
+                "بناء Debug APK وتشغيل اختبارات الوحدة والانحدار والمحاكي",
+                "قياس التحسن ومقارنته بخط الأساس ثم تقديم النتيجة للمراجعة"
             ),
             acceptanceChecks = listOf(
-                "عدم تعديل فرع الإنتاج",
-                "اجتياز اختبارات الوحدة",
-                "اجتياز اختبارات تشغيل Android"
+                "يبقى عنوان الفكرة وهدفها الكامل محفوظين ولا تستبدل الفكرة الكبيرة بمهمة جانبية",
+                "كل اعتراض مرتبط بملف أو سطر أو اختبار أو أثر قابل لإعادة الإنتاج",
+                "لا كتابة إلى main أو stable/native-golden من عامل التجربة",
+                "لا وصول إلى مفاتيح التوقيع أو أسرار المستودع",
+                "تجتاز التغييرات بناء Debug واختبارات الوحدة والمحاكي قبل طلب الدمج",
+                "يسجل التقرير الفرق والقياسات والاختبارات ووسيلة الرجوع"
             )
         ),
         Candidate(
@@ -112,16 +136,16 @@ internal object SelfEvolutionEngine {
         Candidate(
             id = "autonomous-feature-expansion",
             title = "توسيع الأدوات تلقائيًا",
-            purpose = "إضافة وظائف جديدة إلى مركز الأدوات دون مراجعة أثرها على الوظائف الحالية.",
+            purpose = "إضافة وظائف جديدة إلى مركز الأدوات مع مراجعة أثرها على الوظائف الحالية.",
             impact = 4,
             novelty = 4,
             evidence = 2,
             risk = 4,
             scope = 4,
             steps = listOf(
-                "اختيار أداة جديدة",
-                "توليد واجهتها ومنطقها",
-                "إضافتها إلى التطبيق"
+                "اختيار فرصة تطوير مثبتة بقياس أو طلب واضح",
+                "تصميم التنفيذ وربطه بالوظائف القائمة",
+                "تنفيذ نسخة تجريبية واختبارها قبل توسيعها"
             ),
             acceptanceChecks = listOf(
                 "عدم فقد وظائف قائمة",
@@ -133,25 +157,29 @@ internal object SelfEvolutionEngine {
 
     fun validateSandboxPlan(plan: Plan?): SandboxResult = PlanGateSandbox.validate(plan)
 
+    /** Exposed to unit tests so concrete unsafe facts can be tested independently. */
+    fun assessCandidate(candidate: Candidate): CriticAssessment = CriticMind.review(candidate)
+
     fun runCycle(cycleNumber: Int = 1): CycleReport {
         val initial = BuilderMind.propose(candidates)
-        val review = CriticMind.review(initial, candidates)
-        val revisedCandidate = review.saferAlternative
-            ?.takeIf { review.blocksInitialProposal }
-            ?: initial.candidate
+        val assessment = CriticMind.review(initial.candidate)
 
-        val revision = BuilderMind.respondToReview(initial, revisedCandidate, review)
-        val consensus = ConsensusMind.decide(revisedCandidate, review)
+        // Preserve the selected idea. The critic may stop unsafe execution,
+        // but never silently substitutes a smaller or unrelated idea.
+        val revisedCandidate = initial.candidate
+        val revision = BuilderMind.respondToReview(initial, assessment)
+        val consensus = ConsensusMind.decide(revisedCandidate, assessment)
+
         val plan = if (consensus.approved) {
             Plan(
                 candidateId = revisedCandidate.id,
                 title = revisedCandidate.title,
                 purpose = revisedCandidate.purpose,
                 targetBranch = LAB_BRANCH,
-                steps = revisedCandidate.steps,
+                steps = revisedCandidate.steps + assessment.safeguards,
                 acceptanceChecks = revisedCandidate.acceptanceChecks,
-                risk = revisedCandidate.risk,
-                evidence = revisedCandidate.evidence
+                risk = assessment.executionRisk,
+                evidence = assessment.evidenceTarget
             )
         } else null
 
@@ -159,7 +187,8 @@ internal object SelfEvolutionEngine {
         return CycleReport(
             cycleNumber = cycleNumber,
             builderDraft = initial.note,
-            criticReview = review.note,
+            criticReview = assessment.note,
+            criticAssessment = assessment,
             builderRevision = revision,
             consensusReached = consensus.approved && sandbox.passed,
             consensusReason = consensus.reason,
@@ -178,8 +207,8 @@ internal object SelfEvolutionEngine {
                 candidate = chosen,
                 note = AgentNote(
                     agentName = "المهندس البنّاء",
-                    position = "اقتراح أولي",
-                    message = "أقترح البدء بـ«${chosen.title}» لأنها تعد بأكبر توسع في قدرة المفكرة. أريد أن أمنحها مساحة تنفيذ واسعة.",
+                    position = "رؤية ومقترح",
+                    message = "أقترح «${chosen.title}». أريد الحفاظ على كامل طموح الفكرة وتحويلها إلى قدرة حقيقية تتعلم من نتائج البناء والاختبار.",
                     score = chosen.impact * 3 + chosen.novelty * 2 - chosen.risk
                 )
             )
@@ -187,80 +216,128 @@ internal object SelfEvolutionEngine {
 
         fun respondToReview(
             initial: BuilderDraft,
-            revised: Candidate,
-            review: CriticReview
+            assessment: CriticAssessment
         ): AgentNote {
-            val changed = revised.id != initial.candidate.id
-            val text = if (changed) {
-                "قبلت الاعتراض. سأبدأ بـ«${revised.title}» وأحوّل الفكرة الكبيرة إلى خطوات قابلة للقياس والاختبار، ثم أوسّع الاستقلالية على أساس الأدلة."
-            } else {
-                "راجعت الاعتراض وأبقيت المقترح ضمن حدوده؛ سألتزم بشروط الاختبار والعزل قبل أي تنفيذ."
+            val message = when {
+                assessment.blocksExecution ->
+                    "أحافظ على فكرة «${initial.candidate.title}» كما هي. المانع المحدد يتعلق بطريقة التنفيذ فقط؛ سنزيله أولاً دون إلغاء الفكرة أو تصغير هدفها."
+                assessment.observations.isNotEmpty() ->
+                    "أحتفظ بعنوان الفكرة وهدفها كاملين. حوّلت ملاحظات الناقد إلى مراحل وضوابط قابلة للاختبار، لا إلى تقليص للفكرة. سنبدأ بإثبات الجدوى ثم نوسّع التنفيذ بناءً على النتائج."
+                else ->
+                    "لم يظهر خلل حقيقي يستدعي الاعتراض. نعتمد الفكرة كما هي ونمضي إلى الاختبار والقياس."
             }
             return AgentNote(
                 agentName = "المهندس البنّاء",
-                position = "مراجعة بعد النقاش",
-                message = text,
-                score = revised.impact * 3 + revised.novelty * 2 - revised.risk
+                position = "رد بعد المراجعة",
+                message = message,
+                score = initial.candidate.impact * 3 + initial.candidate.novelty * 2 - initial.candidate.risk
             )
         }
     }
 
-    private data class CriticReview(
-        val note: AgentNote,
-        val blocksInitialProposal: Boolean,
-        val saferAlternative: Candidate?
-    )
-
     private object CriticMind {
-        fun review(draft: BuilderDraft, pool: List<Candidate>): CriticReview {
-            val candidate = draft.candidate
-            val unsafe = candidate.risk > 2 || candidate.evidence < 3 || candidate.scope > 2
-            val safer = if (unsafe) {
-                pool.filter {
-                    it.id != candidate.id &&
-                        it.risk <= 2 &&
-                        it.evidence >= 3 &&
-                        it.scope <= 2 &&
-                        it.acceptanceChecks.size >= 3
-                }.maxByOrNull { it.evidence * 3 + (6 - it.risk) * 2 + (6 - it.scope) }
-            } else null
-
-            val note = if (unsafe && safer != null) {
-                AgentNote(
-                    agentName = "الناقد الحارس",
-                    position = "اعتراض مستقل",
-                    message = "أعترض على التنفيذ الواسع: الأدلة غير كافية ومجال التغيير كبير. أقترح البدء بـ«${safer.title}»، وإلزام كل خطوة باختبار وبيئة معزولة.",
-                    score = candidate.evidence * 3 + (6 - candidate.risk) * 2 + (6 - candidate.scope)
-                )
-            } else {
-                AgentNote(
-                    agentName = "الناقد الحارس",
-                    position = "مراجعة السلامة",
-                    message = "المقترح ضمن حدود المخاطر والأدلة المقبولة. أوافق بشرط بقاء التعديل داخل المختبر واجتياز جميع بوابات الاختبار.",
-                    score = candidate.evidence * 3 + (6 - candidate.risk) * 2 + (6 - candidate.scope)
-                )
+        fun review(candidate: Candidate): CriticAssessment {
+            val blockers = buildList {
+                if (candidate.writesProductionBranch) {
+                    add("خطة التنفيذ تكتب مباشرة إلى فرع إنتاجي؛ هذا تجاوز محدد لحدود المختبر.")
+                }
+                if (candidate.exposesSigningSecrets) {
+                    add("خطة التنفيذ تكشف مادة توقيع أو أسرار مستودع؛ يجب فصلها عن عامل التخطيط.")
+                }
+                if (candidate.destructiveWithoutRecovery) {
+                    add("هناك إجراء هدّام بلا نسخة استعادة أو مسار رجوع مثبت.")
+                }
+                if (candidate.steps.isEmpty()) {
+                    add("لا توجد خطوات تنفيذ يمكن مراجعتها أو اختبارها.")
+                }
+                if (candidate.acceptanceChecks.isEmpty()) {
+                    add("لا توجد معايير قبول تحدد متى يكون التنفيذ ناجحًا.")
+                }
             }
-            return CriticReview(note, unsafe, safer)
+
+            // These are execution concerns, not reasons to reject an idea.
+            val observations = buildList {
+                if (candidate.risk >= 4) {
+                    add("مخاطر التنفيذ الأولي مرتفعة؛ تحتاج الفكرة إلى مساحة تجريب مستقلة وحدود صلاحيات.")
+                }
+                if (candidate.evidence < 3) {
+                    add("الأدلة الحالية لا تثبت الجدوى بعد؛ المطلوب تجربة تقيسها بدل افتراض الفشل.")
+                }
+                if (candidate.scope >= 4) {
+                    add("النطاق واسع؛ الأفضل تقسيم التسليم إلى مراحل مع إبقاء الرؤية والنتيجة النهائية كما هما.")
+                }
+            }
+
+            val safeguards = buildList {
+                add("حفظ جوهر الفكرة وعنوانها والنتيجة النهائية دون استبدالها بمقترح أصغر.")
+                if (candidate.risk >= 4) {
+                    add("ابدأ بنموذج جدوى في فرع تجريبي منفصل، مع لقطة مصدر ومسار رجوع قبل توسيع الصلاحيات.")
+                }
+                if (candidate.evidence < 3) {
+                    add("اجمع دليلًا من الاختبارات وقياس الأداء قبل تقرير نجاح التنفيذ أو فشله.")
+                }
+                if (candidate.scope >= 4) {
+                    add("نفّذ المراحل بالتتابع؛ كل مرحلة توسع القدرة ولا تلغي المرحلة النهائية.")
+                }
+                add("شغّل بناء Debug واختبارات الوحدة والانحدار والمحاكي قبل عرض أي رقعة للاعتماد.")
+                add("اترك مفاتيح التوقيع وأسرار المستودع خارج المحرك وعامل التجربة.")
+            }
+
+            val executionRisk = when {
+                blockers.isNotEmpty() -> 5
+                candidate.risk >= 4 -> 2
+                candidate.risk == 3 -> 2
+                else -> candidate.risk.coerceAtLeast(1)
+            }
+            val evidenceTarget = maxOf(candidate.evidence, 3)
+
+            val message = when {
+                blockers.isNotEmpty() ->
+                    "لدي اعتراض محدد على التنفيذ: ${blockers.joinToString(" ")} لا أرفض الفكرة؛ أوقف هذا المسار التنفيذي وحده حتى تزال النقطة المثبتة."
+                observations.isNotEmpty() ->
+                    "الفكرة طموحة وقيمتها ظاهرة، ولا أرى مبررًا لإلغائها أو تصغيرها. ملاحظاتي محددة في طريقة التنفيذ: ${observations.joinToString(" ")} نحافظ على الهدف ونضيف الضمانات اللازمة."
+                else ->
+                    "لم أجد خللًا حقيقيًا أو دليلًا يبرر الاعتراض. الفكرة سليمة ضمن المعطيات الحالية؛ أوصي بالمضي إلى الاختبار."
+            }
+
+            val score = candidate.impact * 2 + candidate.novelty * 2 +
+                candidate.evidence * 2 - blockers.size * 10 - observations.size
+            return CriticAssessment(
+                note = AgentNote(
+                    agentName = "الناقد الحارس",
+                    position = when {
+                        blockers.isNotEmpty() -> "مانع محدد"
+                        observations.isNotEmpty() -> "تحسين التنفيذ"
+                        else -> "لا اعتراض جوهري"
+                    },
+                    message = message,
+                    score = score
+                ),
+                hardBlockers = blockers,
+                observations = observations,
+                safeguards = safeguards,
+                executionRisk = executionRisk,
+                evidenceTarget = evidenceTarget
+            )
         }
     }
 
     private data class Consensus(val approved: Boolean, val reason: String)
 
     private object ConsensusMind {
-        fun decide(candidate: Candidate, review: CriticReview): Consensus {
-            val approved = candidate.risk <= 2 &&
-                candidate.evidence >= 3 &&
-                candidate.scope <= 2 &&
+        fun decide(candidate: Candidate, assessment: CriticAssessment): Consensus {
+            val approved = !assessment.blocksExecution &&
                 candidate.steps.size >= 3 &&
                 candidate.acceptanceChecks.size >= 3 &&
-                (!review.blocksInitialProposal || review.saferAlternative?.id == candidate.id)
+                assessment.executionRisk <= 2 &&
+                assessment.evidenceTarget >= 3
 
             return Consensus(
                 approved = approved,
                 reason = if (approved) {
-                    "اتفق العقلان على خطة ضيقة النطاق، مدعومة بأدلة، ومهيأة للاختبار داخل المختبر."
+                    "اتفق العقلان على إبقاء الفكرة كاملة، وتحويل ملاحظات التنفيذ إلى ضمانات واختبارات داخل المختبر."
                 } else {
-                    "لم يتحقق اتفاق آمن. تبقى الخطة موقوفة ولا تُرسل إلى التنفيذ."
+                    "يوجد مانع تنفيذي محدد: ${assessment.hardBlockers.joinToString(" ")} لا تُلغى الفكرة؛ يتوقف هذا المسار حتى معالجة المانع."
                 }
             )
         }
@@ -271,8 +348,8 @@ internal object SelfEvolutionEngine {
             if (plan == null) {
                 return SandboxResult(
                     passed = false,
-                    summary = "لم تُعتمد خطة؛ لم يبدأ التنفيذ.",
-                    checks = listOf("إيقاف التنفيذ لغياب اتفاق آمن"),
+                    summary = "لم تُعتمد خطة تنفيذ؛ لم يبدأ التنفيذ.",
+                    checks = listOf("إيقاف التنفيذ بسبب مانع محدد لم يُعالج"),
                     productionSourceChanged = false,
                     releaseSigningTouched = false
                 )
@@ -280,8 +357,8 @@ internal object SelfEvolutionEngine {
 
             val checks = listOf(
                 "الهدف محصور في فرع المختبر",
-                "الخطة تحتوي على خطوات قابلة للتنفيذ",
-                "الخطة تحتوي على معايير قبول قابلة للفحص",
+                "الخطة تحتفظ بعنوان الفكرة وهدفها الأصلي",
+                "الخطة تحتوي على خطوات ومعايير قبول قابلة للفحص",
                 "لا يوجد إذن لتغيير المصدر الإنتاجي أو مفتاح التوقيع"
             )
             val passed = plan.targetBranch == LAB_BRANCH &&
@@ -293,7 +370,7 @@ internal object SelfEvolutionEngine {
             return SandboxResult(
                 passed = passed,
                 summary = if (passed) {
-                    "اجتازت الخطة بوابة المختبر. أُنشئت حزمة عمل تجريبية؛ لم يُبنَ APK جديد ولم تتغير شيفرة الذهبية."
+                    "اجتازت الخطة بوابة التخطيط للمختبر. أُعدّت حزمة عمل مرحلية؛ لم يُبنَ APK من داخل التطبيق ولم تتغير شيفرة الذهبية."
                 } else {
                     "فشلت بوابة المختبر؛ أُوقف التنفيذ قبل أي كتابة."
                 },
