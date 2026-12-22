@@ -22,7 +22,7 @@ internal object NativeScreenUsageLedger {
     fun onActivityResumed(activity: Activity) {
         val simpleName = activity.javaClass.simpleName
         if (!activity.javaClass.name.startsWith("com.anwar.mofakira.")) return
-        if (simpleName.endsWith("GateActivity") || simpleName == "NativeRadioQuickLaunchActivity") return
+        if (simpleName.endsWith("GateActivity") || simpleName == "NativeRadioQuickLaunchActivity" || simpleName == "NativeSelfEvolutionActivity") return
 
         flushActive()
         appContext = activity.applicationContext
