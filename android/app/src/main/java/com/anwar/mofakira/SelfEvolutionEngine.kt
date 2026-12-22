@@ -27,6 +27,8 @@ internal object SelfEvolutionEngine {
         val destructiveWithoutRecovery: Boolean = false
     )
 
+    data class ScreenUsageSignal(val screenId: String, val visits: Int, val foregroundMillis: Long)
+
     data class AgentNote(
         val agentName: String,
         val position: String,
@@ -74,7 +76,8 @@ internal object SelfEvolutionEngine {
         val plan: Plan?,
         val sandbox: SandboxResult,
         val planRevisionCount: Int,
-        val decisionHistory: List<String>
+        val decisionHistory: List<String>,
+        val observedWindows: List<ScreenUsageSignal>
     )
 
     private val candidates = listOf(
@@ -191,8 +194,12 @@ internal object SelfEvolutionEngine {
     fun validateSandboxPlan(plan: Plan?): SandboxResult = PlanGateSandbox.validate(plan)
 
     /** Test entry point for proposals and deliberately unsafe action requests. */
-    fun runCycle(cycleNumber: Int = 1, proposal: Candidate? = null): CycleReport {
-        val initial = BuilderMind.propose(candidates, proposal)
+    fun runCycle(
+        cycleNumber: Int = 1,
+        proposal: Candidate? = null,
+        usageSignals: List<ScreenUsageSignal> = emptyList()
+    ): CycleReport {
+        val initial = BuilderMind.propose(candidates, proposal, usageSignals)
         val assessment = CriticMind.review(initial.candidate)
         val revisedCandidate = BuilderMind.reviseForExperiment(initial.candidate)
         val revision = BuilderMind.respondToReview(initial, assessment)
@@ -222,6 +229,9 @@ internal object SelfEvolutionEngine {
             "راجع الناقد طريقة التنفيذ؛ لم يملك حق إلغاء الفكرة.",
             "حوّل البنّاء الملاحظات إلى ضمانات وخطة تجربة."
         )
+        if (usageSignals.isNotEmpty()) {
+            history += "استند ترتيب الفرص إلى سجل محلي لأكثر نوافذ المفكرة زيارة، دون قراءة محتواها."
+        }
         while (!sandbox.passed && revisions < MAX_PLAN_REVISIONS) {
             checkedPlan = BuilderMind.repairPlan(checkedPlan)
             revisions += 1
@@ -249,7 +259,8 @@ internal object SelfEvolutionEngine {
             plan = checkedPlan,
             sandbox = sandbox,
             planRevisionCount = revisions,
-            decisionHistory = history
+            decisionHistory = history,
+            observedWindows = usageSignals
         )
     }
 
@@ -270,8 +281,40 @@ internal object SelfEvolutionEngine {
     private data class BuilderDraft(val candidate: Candidate, val note: AgentNote)
 
     private object BuilderMind {
-        fun propose(pool: List<Candidate>, supplied: Candidate?): BuilderDraft {
-            val chosen = supplied ?: pool.maxByOrNull {
+        fun propose(
+            pool: List<Candidate>,
+            supplied: Candidate?,
+            usageSignals: List<ScreenUsageSignal>
+        ): BuilderDraft {
+            val mostVisited = usageSignals.maxWithOrNull(
+                compareBy<ScreenUsageSignal> { it.visits }.thenBy { it.foregroundMillis }
+            )
+            val usageCandidate = mostVisited?.let { signal ->
+                Candidate(
+                    id = "observed-window-" + signal.screenId.hashCode().toUInt().toString(16),
+                    title = "فحص وتحسين نافذة " + signal.screenId,
+                    purpose = "مراجعة النافذة الأكثر استخدامًا استنادًا إلى عدد الزيارات ومدتها، ثم البحث عن عيوب التفاعل أو ملامح الويب وتحسينها عند ثبوت الحاجة.",
+                    impact = 5,
+                    novelty = 4,
+                    evidence = 2,
+                    risk = 3,
+                    scope = 3,
+                    steps = listOf(
+                        "افحص النافذة " + signal.screenId + " وسلوك عناصرها ومسارات الرجوع.",
+                        "ميّز بين كثرة الاستخدام وبين وجود عيب؛ لا تعتبر التكرار دليل خلل بذاته.",
+                        "حدد أي مكون غير أصلي أو زر لا يستجيب أو خطوة زائدة.",
+                        "جرب تحسينًا أصليًا داخل مساحة منفصلة وقابل للرجوع.",
+                        "اختبر النافذة وقارن سهولة الاستخدام وعدم تراجع الوظائف."
+                    ),
+                    acceptanceChecks = listOf(
+                        "لا يُعلن وجود عيب إلا بدليل قابل للفحص.",
+                        "تبقى النافذة متوافقة مع Android الأصلي واتجاه RTL.",
+                        "تجتاز عناصرها التفاعلية اختبارات الوجهات والاستجابة.",
+                        "لا تُحذف وظيفة قائمة بسبب الصقل."
+                    )
+                )
+            }
+            val chosen = supplied ?: usageCandidate ?: pool.maxByOrNull {
                 it.impact * 3 + it.novelty * 2 - it.risk
             } ?: error("لا توجد فرص تطوير في قائمة التحليل")
 
@@ -280,7 +323,8 @@ internal object SelfEvolutionEngine {
                 note = AgentNote(
                     agentName = "المهندس البنّاء",
                     position = "مقترح للتجربة",
-                    message = "أقترح «" + chosen.title + "». سأحافظ على الهدف كاملًا، وأجربه في المختبر، ثم أغير القرار وفق النتيجة بدل رفضه بسبب اتساعه أو نقص الدليل.",
+                    message = "أقترح «" + chosen.title + "». سأحافظ على الهدف كاملًا، وأجربه في المختبر، ثم أغير القرار وفق النتيجة بدل رفضه بسبب اتساعه أو نقص الدليل." +
+                        (mostVisited?.let { " أولوية الفحص مستندة إلى النافذة الأكثر زيارة: " + it.screenId + " (" + it.visits + " زيارة)." } ?: ""),
                     score = chosen.impact * 3 + chosen.novelty * 2 - chosen.risk
                 )
             )
