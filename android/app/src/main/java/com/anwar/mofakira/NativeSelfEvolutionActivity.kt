@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,6 +77,7 @@ private fun SelfEvolutionScreen(
     var cycleNumber by remember { mutableStateOf(0) }
     var report by remember { mutableStateOf<SelfEvolutionEngine.CycleReport?>(null) }
     var proposalText by remember { mutableStateOf("") }
+    val appContext = LocalContext.current.applicationContext
 
     val background = Color(AnwarAndroidPalette.Background)
     val ink = Color(AnwarAndroidPalette.OnSurface)
@@ -200,7 +202,8 @@ private fun SelfEvolutionScreen(
                 cycleNumber += 1
                 val proposal = proposalText.trim().takeIf { it.isNotEmpty() }
                     ?.let { SelfEvolutionEngine.proposalFromText(it) }
-                report = SelfEvolutionEngine.runCycle(cycleNumber, proposal)
+                val usageSignals = NativeScreenUsageLedger.snapshot(appContext)
+                report = SelfEvolutionEngine.runCycle(cycleNumber, proposal, usageSignals)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -447,6 +450,20 @@ private fun CycleResultCard(
             Text("كيف نحمي الفكرة دون تصغيرها؟", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             assessment.safeguards.forEach { safeguard ->
                 Text("✓ $safeguard", color = muted, fontSize = 11.sp, lineHeight = 18.sp)
+            }
+
+            if (report.observedWindows.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text("النوافذ التي لاحظها محليًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                report.observedWindows.forEach { window ->
+                    Text(
+                        "• " + window.screenId + " — " + window.visits + " زيارة، " +
+                            (window.foregroundMillis / 1000L) + " ثانية في الواجهة",
+                        color = muted,
+                        fontSize = 11.sp,
+                        lineHeight = 17.sp
+                    )
+                }
             }
 
             val plan = report.plan
