@@ -680,6 +680,19 @@ private fun CycleResultCard(
                 Text("خطة العمل التي اتفقا عليها", color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(plan.title, color = Color(AnwarAndroidPalette.Primary), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "مسار التخصص: " + when (plan.workstream) {
+                        "security" -> "الأمن والتشفير"
+                        "clocks" -> "الساعات والهندسة الزمنية"
+                        "design" -> "التصميم وتجربة Android"
+                        "engineering" -> "الهندسة والفيزياء والابتكار"
+                        "surface-audit" -> "جرد النوافذ والأفعال"
+                        else -> "تطوير عام"
+                    },
+                    color = Color(AnwarAndroidPalette.Secondary),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text(plan.purpose, color = muted, fontSize = 12.sp, lineHeight = 19.sp)
 
                 Spacer(Modifier.height(9.dp))
