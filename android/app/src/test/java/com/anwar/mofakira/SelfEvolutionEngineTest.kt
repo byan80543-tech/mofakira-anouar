@@ -161,4 +161,17 @@ class SelfEvolutionEngineTest {
         assertFalse(result.productionSourceChanged)
         assertFalse(result.releaseSigningTouched)
     }
+
+    @Test
+    fun userIdeaIsAcceptedAsAnExperimentWithoutEvidenceOrManualApproval() {
+        val proposal = SelfEvolutionEngine.proposalFromText("تحسين نافذة الأذكار لتصبح Android أصلية")
+        val report = SelfEvolutionEngine.runCycle(cycleNumber = 12, proposal = proposal)
+
+        assertEquals("تحسين نافذة الأذكار لتصبح Android أصلية", report.plan?.title)
+        assertTrue(report.sandbox.passed)
+        assertTrue(report.consensusReached)
+        assertTrue(report.criticAssessment.hardBlockers.isEmpty())
+        assertEquals(0, report.plan?.evidence)
+        assertTrue(report.decisionHistory.any { it.contains("لا توجد موافقة يدوية") })
+    }
 }
