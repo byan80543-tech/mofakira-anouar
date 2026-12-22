@@ -67,5 +67,8 @@ assert.match(release, /test "\$MEMO_CERT" = "\$ANOUARX_CERT"/);
 assert.match(nativeBuild, /branches:\s*\[main, stable\/native-golden/);
 assert.match(anouarxBuild, /branches:\s*\[main, stable\/native-golden\]/);
 assert.match(tasbihBuild, /branches:\s*\[main, stable\/native-golden\]/);
+assert.match(tasbihBuild, /"android\\/\\*\\*"/);
+assert.match(tasbihBuild, /"prosody\\/\\*\\*"/);
+assert.match(tasbihBuild, /"scripts\\/test-package-parity\\.mjs"/);
 
 console.log("PASS: Memo, standalone AnouarX, Tasbihatak and signed release assets have distinct identities, aligned triggers and explicit parity gates.");
