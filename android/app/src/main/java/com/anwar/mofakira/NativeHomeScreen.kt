@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -60,21 +60,27 @@ private val HomeBorder = AnwarPalette.Border
 private val HomeSearch = AnwarPalette.SurfaceVariant
 private val HomeHint = AnwarPalette.Muted
 
+private fun formatWritingCardDate(timestamp: Long): String =
+    java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm", java.util.Locale("ar"))
+        .format(java.util.Date(timestamp))
+
 @Composable
-fun NativeHomeScreen(
-    onOpenPrayer: () -> Unit,
+internal fun NativeHomeScreen(
     onOpenAudio: () -> Unit,
-    onOpenRadio: () -> Unit,
-    onOpenLessons: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
-    onOpenTasbih: () -> Unit,
-    onOpenAdhkar: () -> Unit,
+    onOpenReligiousGate: () -> Unit,
     onOpenAnouarX: () -> Unit,
+    onOpenProjectInfo: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
-    onOpenWritingTools: () -> Unit,
+    writingCards: List<NativeWritingCard>,
+    writingStorageError: String?,
+    writingCardsLoading: Boolean,
+    writingSpaceLocked: Boolean,
+    onOpenWritingWork: (String) -> Unit,
+    onUnlockWritingSpace: () -> Unit,
+    onMoveWorkToPrivateVault: (String) -> Unit,
     onLockApp: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -98,18 +104,13 @@ fun NativeHomeScreen(
             NativeMemoTopBar(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
-                onOpenRadio = onOpenRadio,
+                onOpenAudio = onOpenAudio,
                 onOpenArchive = onOpenAnouarX,
-                onOpenQuran = onOpenAudio,
-                onOpenLessons = onOpenLessons,
-                onOpenWritingTools = onOpenWritingTools,
+                onOpenProjectInfo = onOpenProjectInfo,
                 onOpenUpdates = onOpenUpdates,
                 showUpdateOption = showUpdateOption,
-                onOpenPrayer = onOpenPrayer,
-                onOpenTasbih = onOpenTasbih,
-                onOpenAdhkar = onOpenAdhkar,
+                onOpenReligiousGate = onOpenReligiousGate,
                 onOpenLibrary = onOpenPdfLibrary,
-                onOpenProsodyClock = onOpenProsodyClock,
                 servicesExpanded = servicesExpanded,
                 onToggleServices = { servicesExpanded = !servicesExpanded },
                 onDismissServices = { servicesExpanded = false },
@@ -158,35 +159,175 @@ fun NativeHomeScreen(
                 Spacer(Modifier.height(9.dp))
 
 
+                val visibleWritingCards = writingCards.filter { card ->
+                    val query = searchQuery.trim()
+                    val queryMatches = query.isBlank() ||
+                        card.title.contains(query, ignoreCase = true) ||
+                        card.preview.contains(query, ignoreCase = true)
+                    val categoryMatches = when (selectedCategory) {
+                        "قصائد" -> card.kind == NativeWritingKind.POEM
+                        "نصوص" -> card.kind == NativeWritingKind.PROSE ||
+                            card.kind == NativeWritingKind.FREE || card.kind == NativeWritingKind.LIST
+                        "أفكار" -> card.kind == NativeWritingKind.IDEA
+                        "المثبتة" -> false
+                        else -> true
+                    }
+                    queryMatches && categoryMatches
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(bottom = 8.dp),
-                    contentAlignment = Alignment.TopCenter
+                        .padding(bottom = 8.dp)
                 ) {
-                    val emptyMessage = when {
-                        searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
-                        selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
-                        else -> "لا شيء هنا بعد"
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        when {
+                            writingSpaceLocked -> {
+                                val placeholders = writingCards.take(12)
+                                if (placeholders.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(78.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Color.White)
+                                            .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                            .clickable(onClick = onUnlockWritingSpace)
+                                    )
+                                } else {
+                                    placeholders.forEach { card ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(78.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(Color.White)
+                                                .border(BorderStroke(1.dp, controlBorder), RoundedCornerShape(14.dp))
+                                                .clickable { onOpenWritingWork(card.id) }
+                                        )
+                                    }
+                                }
+                            }
+                            writingStorageError != null -> {
+                                Text(
+                                    text = "توقف عرض الأعمال حمايةً للنسخة المحفوظة. أعد فتح المفكرة بعد التحقق من التخزين.",
+                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                                    color = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else mutedText,
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            writingCardsLoading && writingCards.isEmpty() -> {
+                                Text(
+                                    text = "جارٍ التحقق من الأعمال المحفوظة…",
+                                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                                    color = mutedText,
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            visibleWritingCards.isEmpty() -> {
+                                val emptyMessage = when {
+                                    searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
+                                    selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
+                                    else -> "لا شيء هنا بعد"
+                                }
+                                Text(
+                                    text = emptyMessage,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+                                    color = mutedText,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            else -> visibleWritingCards.forEach { card ->
+                                val kindLabel = when (card.kind) {
+                                    NativeWritingKind.POEM -> "قصيدة"
+                                    NativeWritingKind.PROSE -> "نص"
+                                    NativeWritingKind.IDEA -> "فكرة"
+                                    NativeWritingKind.LIST -> "قائمة"
+                                    NativeWritingKind.FREE -> "كتابة"
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White)
+                                        .border(
+                                            BorderStroke(1.dp, controlBorder),
+                                            RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable { onOpenWritingWork(card.id) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                                        .semantics {
+                                            contentDescription = "فتح العمل ${card.title}"
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = card.title,
+                                            color = mainText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            text = kindLabel,
+                                            color = mutedText,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            text = "إخفاء",
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable { onMoveWorkToPrivateVault(card.id) }
+                                                .semantics {
+                                                    contentDescription = "نقل ${card.title} إلى الخزنة الخاصة"
+                                                }
+                                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                            color = HomeGold,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                    Text(
+                                        text = card.preview,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                                        color = mainText,
+                                        fontSize = 13.sp,
+                                        maxLines = 3
+                                    )
+                                    Text(
+                                        text = formatWritingCardDate(card.updatedAt),
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        color = mutedText,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        modifier = Modifier.padding(top = 32.dp),
-                        text = emptyMessage,
-                        color = mutedText,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Normal,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
 
             Button(
                 onClick = onOpenNativeWriting,
+                enabled = writingStorageError == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(48.dp),
+                    .height(42.dp),
                 shape = RoundedCornerShape(13.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
@@ -213,18 +354,13 @@ fun NativeHomeScreen(
 private fun NativeMemoTopBar(
     darkMode: Boolean,
     onToggleDarkMode: () -> Unit,
-    onOpenRadio: () -> Unit,
     onOpenArchive: () -> Unit,
-    onOpenQuran: () -> Unit,
-    onOpenLessons: () -> Unit,
-    onOpenWritingTools: () -> Unit,
+    onOpenProjectInfo: () -> Unit,
+    onOpenAudio: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
-    onOpenPrayer: () -> Unit,
-    onOpenTasbih: () -> Unit,
-    onOpenAdhkar: () -> Unit,
+    onOpenReligiousGate: () -> Unit,
     onOpenLibrary: () -> Unit,
-    onOpenProsodyClock: () -> Unit,
     servicesExpanded: Boolean,
     onToggleServices: () -> Unit,
     onDismissServices: () -> Unit,
@@ -246,15 +382,26 @@ private fun NativeMemoTopBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HomeHeaderAction(
-                    glyph = HomeGlyph.LOCK,
-                    label = "قفل المفكرة",
+                    glyph = HomeGlyph.SHIELD,
+                    label = "قفل الكتابة",
                     onClick = onLockApp,
                     iconTint = HomeGold
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.PROJECT_INFO,
+                    label = "رسالة المشروع والدعم",
+                    onClick = onOpenProjectInfo,
+                    iconTint = HomeGold
+                )
+                HomeHeaderAction(
+                    glyph = HomeGlyph.TASBIH,
+                    label = "جدار السبحة والخدمات الدينية",
+                    onClick = onOpenReligiousGate
                 )
                 Box {
                     HomeHeaderAction(
                         glyph = HomeGlyph.TOOLS,
-                        label = "الخدمات والأدوات",
+                        label = "المكتبة والتحديثات",
                         onClick = onToggleServices
                     )
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -262,18 +409,10 @@ private fun NativeMemoTopBar(
                             expanded = servicesExpanded,
                             onDismissRequest = onDismissServices
                         ) {
-                            HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
-                            HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
-                            HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
-                            HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
+                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
                             if (showUpdateOption) {
                                 HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
                             }
-                            HomeServiceItem("مواقيت الصلاة والأذان") { onDismissServices(); onOpenPrayer() }
-                            HomeServiceItem("السبحة") { onDismissServices(); onOpenTasbih() }
-                            HomeServiceItem("أذكار التحصين") { onDismissServices(); onOpenAdhkar() }
-                            HomeServiceItem("مكتبة أنوار الأصلية") { onDismissServices(); onOpenLibrary() }
-                            HomeServiceItem("ساعة العقارب العروضية") { onDismissServices(); onOpenProsodyClock() }
                         }
                     }
                 }
@@ -284,8 +423,8 @@ private fun NativeMemoTopBar(
                 )
                 HomeHeaderAction(
                     glyph = HomeGlyph.RADIO,
-                    label = "تشغيل الإذاعة مباشرة",
-                    onClick = onOpenRadio
+                    label = "القرآن الكريم والإذاعات",
+                    onClick = onOpenAudio
                 )
                 HomeHeaderAction(
                     glyph = if (darkMode) HomeGlyph.MOON else HomeGlyph.SUN,
@@ -298,7 +437,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, SHIELD, TOOLS, TASBIH, PROJECT_INFO
 }
 
 @Composable
@@ -311,7 +450,7 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 48.dp, height = 48.dp)
+            .size(width = 32.dp, height = 32.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -441,6 +580,19 @@ private fun HomeGlyphIcon(
                     drawDot(12f, 14.5f, 1f, true)
                     drawSegment(12f, 15.5f, 12f, 17.5f)
                 }
+                HomeGlyph.SHIELD -> {
+                    outline {
+                        moveTo(12f, 2.5f)
+                        lineTo(20f, 5.5f)
+                        lineTo(19f, 12.2f)
+                        cubicTo(18.5f, 16.1f, 15.7f, 19.3f, 12f, 21.5f)
+                        cubicTo(8.3f, 19.3f, 5.5f, 16.1f, 5f, 12.2f)
+                        lineTo(4f, 5.5f)
+                        close()
+                    }
+                    drawSegment(8.3f, 11.8f, 11f, 14.5f)
+                    drawSegment(11f, 14.5f, 16f, 9.2f)
+                }
                 HomeGlyph.TOOLS -> {
                     drawSegment(3.5f, 6f, 20.5f, 6f)
                     drawSegment(3.5f, 12f, 20.5f, 12f)
@@ -448,6 +600,65 @@ private fun HomeGlyphIcon(
                     drawDot(8f, 6f, 2f, true)
                     drawDot(15.5f, 12f, 2f, true)
                     drawDot(10.5f, 18f, 2f, true)
+                }
+                HomeGlyph.TASBIH -> {
+                    // A recognizable native prayer-bead strand: individual
+                    // beads, a larger separator bead and a short tassel.
+                    val beads = listOf(
+                        point(7.0f, 4.7f), point(10.0f, 3.2f), point(13.4f, 3.2f),
+                        point(16.8f, 4.7f), point(19.0f, 7.7f), point(20.0f, 11.2f),
+                        point(19.0f, 14.6f), point(16.8f, 17.3f), point(13.7f, 18.5f),
+                        point(10.3f, 18.5f), point(7.2f, 17.3f), point(5.0f, 14.5f),
+                        point(4.0f, 11.2f), point(5.0f, 7.7f)
+                    )
+                    beads.forEachIndexed { index, bead ->
+                        drawCircle(tint.copy(alpha = if (index % 2 == 0) 0.95f else 0.72f),
+                            1.08f, bead, style = androidx.compose.ui.graphics.drawscope.Fill)
+                        drawCircle(tint, 1.08f, bead, style = Stroke(width = 0.7f))
+                    }
+                    drawDot(12f, 19.2f, 1.65f, true)
+                    drawSegment(12f, 20.5f, 12f, 22.1f)
+                    drawSegment(11.1f, 20.6f, 10.1f, 21.8f)
+                    drawSegment(12.9f, 20.6f, 13.9f, 21.8f)
+                }
+                HomeGlyph.PROJECT_INFO -> {
+                    // Open book topped by the Moroccan five-point star.
+                    val green = Color(0xFF006233)
+                    val gold = Color(0xFFD5AF61)
+                    drawPath(
+                        Path().apply {
+                            moveTo(12f, 2.2f)
+                            lineTo(13.4f, 6.0f)
+                            lineTo(17.5f, 6.0f)
+                            lineTo(14.2f, 8.4f)
+                            lineTo(15.5f, 12.2f)
+                            lineTo(12f, 9.9f)
+                            lineTo(8.5f, 12.2f)
+                            lineTo(9.8f, 8.4f)
+                            lineTo(6.5f, 6.0f)
+                            lineTo(10.6f, 6.0f)
+                            close()
+                        },
+                        green,
+                        style = Stroke(width = 1.5f)
+                    )
+                    drawPath(
+                        Path().apply {
+                            moveTo(12f, 21.7f)
+                            cubicTo(9.2f, 19.5f, 6.1f, 18.8f, 3.1f, 19.3f)
+                            lineTo(3.1f, 13.6f)
+                            cubicTo(6.5f, 12.8f, 9.5f, 13.7f, 12f, 15.5f)
+                            cubicTo(14.5f, 13.7f, 17.5f, 12.8f, 20.9f, 13.6f)
+                            lineTo(20.9f, 19.3f)
+                            cubicTo(17.9f, 18.8f, 14.8f, 19.5f, 12f, 21.7f)
+                            close()
+                        },
+                        gold,
+                        style = Stroke(width = 1.65f)
+                    )
+                    drawLine(gold, point(12f, 15.5f), point(12f, 21.4f), strokeWidth = 1.4f)
+                    drawLine(gold, point(5.5f, 15.3f), point(9.3f, 16.4f), strokeWidth = 1.15f)
+                    drawLine(gold, point(18.5f, 15.3f), point(14.7f, 16.4f), strokeWidth = 1.15f)
                 }
             }
         }
@@ -467,7 +678,7 @@ private fun HomeSearchField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(34.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
             .border(1.dp, border, RoundedCornerShape(11.dp))
@@ -518,7 +729,6 @@ private fun HomeCategoryChip(
 ) {
     Surface(
         modifier = Modifier
-            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
