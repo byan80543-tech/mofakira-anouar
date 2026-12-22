@@ -91,6 +91,7 @@ internal object NativeScreenUsageLedger {
             }.sortedWith(compareByDescending<SelfEvolutionEngine.ScreenUsageSignal> { it.visits }
                 .thenByDescending { it.foregroundMillis })
                 .take(12)
+                .toList()
             Snapshot(signals = signals, encryptedStorageAvailable = true)
         } catch (_: Exception) {
             NativeShadowLedger.record(app, NativeShadowSignal.EVOLUTION_USAGE_STORAGE_REJECTED)
