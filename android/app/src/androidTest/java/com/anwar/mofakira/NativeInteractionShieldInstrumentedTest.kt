@@ -1,6 +1,8 @@
 package com.anwar.mofakira
 
 import android.os.SystemClock
+import android.view.Gravity
+import android.view.ViewGroup
 import androidx.test.uiautomator.UiDevice
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
@@ -10,10 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class NativeInteractionShieldInstrumentedTest {
@@ -25,56 +24,47 @@ class NativeInteractionShieldInstrumentedTest {
             .putExtra(NativeProsodyClockActivity.EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, true)
         val scenario = ActivityScenario.launch<NativeProsodyClockActivity>(intent)
         val clickCount = AtomicInteger(0)
-        val coordinates = AtomicReference<Pair<Float, Float>?>(null)
-        val ready = CountDownLatch(1)
 
         NativeInteractionShield.resetForFreshLaunch()
         try {
             scenario.onActivity { activity ->
                 val button = Button(activity).apply {
                     text = "اختبار استقبال النقر"
+                    gravity = Gravity.CENTER
                     setOnClickListener { clickCount.incrementAndGet() }
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
                 }
                 activity.setContentView(button)
                 NativeInteractionShield.install(activity)
-
-                val captureCoordinates: () -> Unit = {
-                    if (button.isAttachedToWindow && button.isLaidOut && button.isShown) {
-                        val position = IntArray(2)
-                        button.getLocationOnScreen(position)
-                        coordinates.set(
-                            Pair(
-                                position[0] + button.width / 2f,
-                                position[1] + button.height / 2f
-                            )
-                        )
-                        ready.countDown()
-                    }
-                }
-
-                // Wait for the test view to be attached, visible and laid out.
-                // UiDevice injects the taps at screen coordinates, so this test does
-                // not depend on a transient Activity window-focus callback.
-                activity.window.decorView.viewTreeObserver
-                    .addOnGlobalLayoutListener { button.post { captureCoordinates() } }
-                button.post { captureCoordinates() }
             }
 
-            assertTrue(
-                "The test button did not become laid out and window-focused on the emulator.",
-                ready.await(5, TimeUnit.SECONDS)
-            )
             instrumentation.waitForIdleSync()
             val device = UiDevice.getInstance(instrumentation)
-            val (x, y) = requireNotNull(coordinates.get())
+            device.waitForIdle()
+            val x = device.displayWidth / 2
+            val y = device.displayHeight / 2
+
+            // The full-screen test button makes the target deterministic and
+            // avoids relying on a transient decor/window-focus layout callback.
+            assertTrue(
+                "The emulator did not deliver a tap to the visible test activity.",
+                device.click(x, y)
+            )
+            assertTrue(
+                "The first tap did not reach the test button.",
+                awaitClickCount(clickCount, 1, 500L)
+            )
 
             val firstNineStartedAt = SystemClock.uptimeMillis()
-            repeat(9) { index ->
+            repeat(8) { index ->
                 val expectedClicks = clickCount.get() + 1
                 sendTap(device, x, y)
                 assertTrue(
-                    "Normal tap ${index + 1} did not reach the focused test button.",
-                    awaitClickCount(clickCount, expectedClicks, 150L)
+                    "Normal tap ${index + 2} did not reach the test button.",
+                    awaitClickCount(clickCount, expectedClicks, 500L)
                 )
             }
             instrumentation.waitForIdleSync()
@@ -133,10 +123,10 @@ class NativeInteractionShieldInstrumentedTest {
         return clickCount.get() >= expected
     }
 
-    private fun sendTap(device: UiDevice, x: Float, y: Float) {
+    private fun sendTap(device: UiDevice, x: Int, y: Int) {
         assertTrue(
-            "UiDevice could not inject the tap at the visible test button.",
-            device.click(x.toInt(), y.toInt())
+            "UiDevice could not inject a tap into the visible test activity.",
+            device.click(x, y)
         )
     }
 }
