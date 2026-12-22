@@ -8,7 +8,7 @@ on:
       - "scripts/test-tasbihatak-ui.mjs"
       - ".github/workflows/android-tasbih-build.yml"
   push:
-    branches: [main]
+    branches: [main, stable/native-golden]
     paths:
       - "ANDROID-TASBIH/**"
       - "scripts/test-tasbihatak-ui.mjs"
