@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
+                    onOpenSelfEvolution = { open(NativeSelfEvolutionActivity::class.java) },
                     onLockApp = { lockApp() }
                 )
             }

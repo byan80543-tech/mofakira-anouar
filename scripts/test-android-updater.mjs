@@ -79,8 +79,8 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 30/);
-assert.ok(gradle.includes('versionName = "0.10.11"'));
+assert.match(gradle, /versionCode = 31/);
+assert.ok(gradle.includes('versionName = "0.10.12"'));
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
 
@@ -95,12 +95,14 @@ assert.match(releaseWorkflow, /gh release create/);
 
 assert.match(androidBuildWorkflow, /push:\s*\n\s*branches:\s*\[main, stable\/native-golden\]/,
   'the native golden branch must run the Android verification build after every update');
-assert.match(releaseWorkflow, /workflow_run:[\s\S]*?branches:\s*\n\s*- stable\/native-golden/,
-  'only the golden branch may trigger signed Android update publishing');
+assert.match(releaseWorkflow, /workflow_dispatch:[\s\S]*?inputs:[\s\S]*?publish:/,
+  'signed release publishing must be an explicit manual workflow action');
 assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
   'manual release publishing must be restricted to the golden branch');
-assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
-  'automatic release publishing must use the verified golden branch commit');
+assert.match(releaseWorkflow, /github\.event\.inputs\.publish == 'true'/,
+  'a separate explicit publish choice must be required');
+assert.doesNotMatch(releaseWorkflow, /workflow_run:/,
+  'merging or building a debug preview must not silently publish a signed production APK');
 assert.doesNotMatch(releaseWorkflow, /head_branch == 'main'/,
   'the general main branch must never replace the golden Android update channel');
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);

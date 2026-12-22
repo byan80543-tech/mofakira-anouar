@@ -1,0 +1,482 @@
+package com.anwar.mofakira
+
+import android.os.Bundle
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class NativeSelfEvolutionActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
+        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+
+        setContent {
+            AnwarNativeTheme {
+                SelfEvolutionScreen(
+                    appVersion = BuildConfig.VERSION_NAME,
+                    onBack = { finish() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelfEvolutionScreen(
+    appVersion: String,
+    onBack: () -> Unit
+) {
+    var cycleNumber by remember { mutableStateOf(0) }
+    var report by remember { mutableStateOf<SelfEvolutionEngine.CycleReport?>(null) }
+
+    val background = Color(AnwarAndroidPalette.Background)
+    val ink = Color(AnwarAndroidPalette.OnSurface)
+    val muted = Color(AnwarAndroidPalette.Muted)
+    val primary = Color(AnwarAndroidPalette.Primary)
+    val secondary = Color(AnwarAndroidPalette.Secondary)
+    val outline = Color(AnwarAndroidPalette.Outline)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "محرك البناء الذاتي",
+                    color = ink,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "مختبر حي داخل مفكرة أنوار",
+                    color = muted,
+                    fontSize = 12.sp
+                )
+            }
+            OutlinedButton(onClick = onBack) {
+                Text("رجوع")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(AnwarAndroidPalette.PrimaryDark))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                BreathingCore()
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "نواة المفكرة",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (report == null) "العقلان مستعدان لبدء دورة التفكير" else "اكتملت دورة التحليل والتفاوض",
+                    color = Color(0xFFD7E7EA),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusPill("محلي", Color(0xFFDAE9ED), Color(0xFF23434F))
+                    StatusPill("معزول", Color(0xFFE6EFE9), Color(0xFF315B49))
+                    StatusPill("الإصدار $appVersion", Color(0xFFE9EAF3), Color(0xFF39445D))
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = "العقلان المستقلان",
+            color = ink,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Start
+        )
+        Spacer(Modifier.height(8.dp))
+
+        val builderNote = report?.builderDraft
+        val criticNote = report?.criticReview
+        AgentCard(
+            name = "المهندس البنّاء",
+            role = "يبحث عن أكبر أثر وفرصة ابتكار",
+            color = primary,
+            note = builderNote,
+            emptyMessage = "ينتظر فحص فرص التطوير وترتيبها."
+        )
+        Spacer(Modifier.height(9.dp))
+        AgentCard(
+            name = "الناقد الحارس",
+            role = "يبحث عن المخاطر والأدلة ونطاق التغيير",
+            color = secondary,
+            note = criticNote,
+            emptyMessage = "ينتظر مراجعة المقترحات والاعتراض عند الحاجة."
+        )
+
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                cycleNumber += 1
+                report = SelfEvolutionEngine.runCycle(cycleNumber)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = primary,
+                contentColor = Color.White
+            )
+        ) {
+            Text(
+                text = if (report == null) "ابدأ دورة البناء الذاتي" else "ابدأ دورة جديدة",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (report != null) {
+            Spacer(Modifier.height(16.dp))
+            CycleResultCard(report = report!!, outline = outline, ink = ink, muted = muted)
+        } else {
+            Spacer(Modifier.height(12.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "كيف تتنفس النواة؟",
+                        color = ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        text = "يرتب العقل الأول فرص التطوير، ويفحصها العقل الثاني بصورة مستقلة. عند الاختلاف يتفاوضان، ثم لا تمر الخطة إلى المختبر إلا بعد اتفاق واضح ومعايير قبول.",
+                        color = muted,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = "مرحلة المختبر الأولى: محركان محليان، تفاوض منظم، وخطة قابلة للفحص. لا تُعدّل هذه المعاينة شيفرة الإصدار أو توقيعه.",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            color = muted,
+            fontSize = 11.sp,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun BreathingCore() {
+    val transition = rememberInfiniteTransition(label = "anouar-self-evolution")
+    val breath by transition.animateFloat(
+        initialValue = 0.93f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "core-breath"
+    )
+
+    Box(
+        modifier = Modifier.size(112.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = breath
+                    scaleY = breath
+                }
+        ) {
+            val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            drawCircle(
+                color = Color(0xFF9FC6CB).copy(alpha = 0.45f),
+                radius = size.minDimension * 0.47f,
+                center = center,
+                style = Stroke(width = 2.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFDAE9ED).copy(alpha = 0.85f),
+                radius = size.minDimension * 0.34f,
+                center = center,
+                style = Stroke(width = 2.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFF6C9AA1),
+                radius = size.minDimension * 0.23f,
+                center = center
+            )
+            drawCircle(
+                color = Color.White,
+                radius = size.minDimension * 0.105f,
+                center = center
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(label: String, background: Color, foreground: Color) {
+    Surface(
+        color = background,
+        contentColor = foreground,
+        shape = CircleShape
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun AgentCard(
+    name: String,
+    role: String,
+    color: Color,
+    note: SelfEvolutionEngine.AgentNote?,
+    emptyMessage: String
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(AnwarAndroidPalette.Outline))
+    ) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(11.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(name, color = Color(AnwarAndroidPalette.OnSurface), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(role, color = Color(AnwarAndroidPalette.Muted), fontSize = 11.sp)
+                }
+                Text(
+                    text = note?.position ?: "جاهز",
+                    color = color,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(9.dp))
+            Text(
+                text = note?.message ?: emptyMessage,
+                color = Color(AnwarAndroidPalette.OnSurface),
+                fontSize = 13.sp,
+                lineHeight = 20.sp
+            )
+            if (note != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "مؤشر القرار: ${note.score}",
+                    color = color,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CycleResultCard(
+    report: SelfEvolutionEngine.CycleReport,
+    outline: Color,
+    ink: Color,
+    muted: Color
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("نتيجة الدورة ${report.cycleNumber}", color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                StatusPill(
+                    label = if (report.consensusReached) "اتفاق آمن" else "موقوف",
+                    background = if (report.consensusReached) Color(0xFFE6F1E9) else Color(0xFFF8E7E8),
+                    foreground = if (report.consensusReached) Color(0xFF315B49) else Color(0xFF9A3C45)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(report.consensusReason, color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+
+            Spacer(Modifier.height(13.dp))
+            Text("ردّ المهندس بعد المراجعة", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(report.builderRevision.message, color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+
+            val assessment = report.criticAssessment
+            Spacer(Modifier.height(12.dp))
+            Text("مراجعة الناقد: ما الخطأ الحقيقي؟", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            if (assessment.hardBlockers.isEmpty()) {
+                Text(
+                    text = "لا يوجد مانع جوهري مثبت. لم يرفض الناقد الفكرة؛ ملاحظاته التالية تتعلق بطريقة التنفيذ فقط.",
+                    color = Color(0xFF315B49),
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp
+                )
+            } else {
+                assessment.hardBlockers.forEach { blocker ->
+                    Text("• $blocker", color = Color(0xFF9A3C45), fontSize = 12.sp, lineHeight = 19.sp)
+                }
+            }
+            assessment.observations.forEach { observation ->
+                Text("• $observation", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+            }
+
+            Spacer(Modifier.height(9.dp))
+            Text("كيف نحمي الفكرة دون تصغيرها؟", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            assessment.safeguards.forEach { safeguard ->
+                Text("✓ $safeguard", color = muted, fontSize = 11.sp, lineHeight = 18.sp)
+            }
+
+            val plan = report.plan
+            if (plan != null) {
+                Spacer(Modifier.height(13.dp))
+                Text("خطة العمل التي اتفقا عليها", color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text(plan.title, color = Color(AnwarAndroidPalette.Primary), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(plan.purpose, color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+
+                Spacer(Modifier.height(9.dp))
+                Text("خطوات الخطة", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                plan.steps.forEachIndexed { index, step ->
+                    Text("${index + 1}. $step", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+                }
+
+                Spacer(Modifier.height(9.dp))
+                Text("معايير القبول", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                plan.acceptanceChecks.forEach { check ->
+                    Text("• $check", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+                }
+            }
+
+            Spacer(Modifier.height(13.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = if (report.sandbox.passed) Color(0xFFEAF2EE) else Color(0xFFF8E7E8),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = if (report.sandbox.passed) "بوابة المختبر: اجتازت" else "بوابة المختبر: أوقفت التنفيذ",
+                        color = if (report.sandbox.passed) Color(0xFF315B49) else Color(0xFF9A3C45),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(report.sandbox.summary, color = ink, fontSize = 12.sp, lineHeight = 19.sp)
+                    report.sandbox.checks.forEach { check ->
+                        Text("✓ $check", color = muted, fontSize = 11.sp, lineHeight = 18.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "حماية الذهبية: المصدر الإنتاجي ${if (report.sandbox.productionSourceChanged) "تغيّر" else "لم يتغير"}، ومفتاح التوقيع ${if (report.sandbox.releaseSigningTouched) "تم لمسه" else "لم يُلمس"}.",
+                color = muted,
+                fontSize = 10.sp,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
