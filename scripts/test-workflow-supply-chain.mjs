@@ -88,17 +88,14 @@ assert.match(quality, /playwright@1\.65\.1/, 'browser security tests must use th
 assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test dependency must be removed');
 
 const androidRelease = read('android-release.yml');
-assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion/,
-  'signed Android release must wait for the native Android build and runtime validation');
-assert.match(androidRelease, /workflow_run\.conclusion == 'success'/,
-  'signed Android release must reject failed Android validation');
-assert.match(androidRelease, /workflow_run\.head_branch == 'stable\/native-golden'/,
-  'signed Android release must be restricted to the native Golden branch');
-assert.match(androidRelease, /workflow_run\.repository\.full_name == github\.repository/);
-assert.match(androidRelease, /workflow_run\.head_repository\.full_name == github\.repository/);
-assert.match(androidRelease, /workflow_run\.path == '\.github\/workflows\/build-anwar-android\.yml'/);
-assert.match(androidRelease, /workflow_run\.workflow_id == 425136865/,
-  'signed Android release must trust only the native Android workflow');
+assert.match(androidRelease, /workflow_dispatch:[\\s\\S]*?publish:/,
+  'signed Android release must require a deliberate manual workflow dispatch');
+assert.match(androidRelease, /github\\.event\\.inputs\\.publish == 'true'/,
+  'the explicit publish choice must be true before signing or publishing');
+assert.match(androidRelease, /github\\.ref == 'refs\\/heads\\/stable\\/native-golden'/,
+  'signed Android release must remain restricted to the native Golden branch');
+assert.doesNotMatch(androidRelease, /workflow_run:/,
+  'a successful debug build or merge must not silently trigger production signing');
 assert.doesNotMatch(androidRelease, /Cloudflare|Pages|deploy-cloudflare-pages/,
   'the signed native Android release must be independent of website deployment');
 assert.doesNotMatch(androidRelease, /^  push:/m,
@@ -109,8 +106,8 @@ assert.doesNotMatch(androidRelease, /scripts\/test-\*\.mjs/,
   'test-only edits must not trigger a duplicate signed APK release');
 assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
-assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
-  'Android release must build the exact commit whose native CI succeeded');
+assert.match(androidRelease, /ref: \\$\\{\\{ github\\.sha \\}\\}/,
+  'manual Android release must build the exact selected Golden source commit');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
   'Android release must avoid duplicate releases when no Android inputs changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
