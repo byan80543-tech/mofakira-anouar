@@ -178,7 +178,18 @@ internal class AppUpdateManager(
         checkInProgress = true
         preferences.edit().putLong(KEY_LAST_CHECK, now).apply()
         thread(name = "AnwarAppUpdateCheck") {
-            val result = runCatching { findLatestUpdate() }.getOrNull()
+            val outcome = runCatching { findLatestUpdate() }
+            val result = outcome.getOrNull()
+            val failureMessage = outcome.exceptionOrNull()?.let { error ->
+                when (error) {
+                    is java.io.IOException ->
+                        "تعذّر الاتصال بخدمة تحديث مفكرة أنوار. تحقق من الإنترنت وحاول مجدداً."
+                    is SecurityException ->
+                        "رُفضت بيانات التحديث لأنها لم تجتز سياسة التحقق الأمني."
+                    else ->
+                        "تعذّرت قراءة بيانات التحديث المنشورة. بقيت بياناتك وتطبيقك كما هما؛ حاول مجدداً."
+                }
+            }
             mainHandler.post {
                 checkInProgress = false
                 if (destroyed || activity.isFinishing || activity.isDestroyed) return@post
@@ -200,9 +211,14 @@ internal class AppUpdateManager(
                     when {
                         prepared != null -> showPreparedUpdateDialog()
                         result != null -> showAvailableUpdateDialog(result)
+                        outcome.isSuccess -> Toast.makeText(
+                            activity,
+                            "مفكرتك محدّثة بالفعل؛ لا يوجد إصدار أحدث متاح حالياً.",
+                            Toast.LENGTH_LONG
+                        ).show()
                         else -> Toast.makeText(
                             activity,
-                            "تعذّر العثور على تحديث الآن؛ تحقق من الاتصال وحاول مجدداً.",
+                            failureMessage ?: "تعذّر التحقق من التحديث. حاول مجدداً لاحقاً.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -213,8 +229,10 @@ internal class AppUpdateManager(
 
     private fun findLatestUpdate(): UpdateInfo? {
         val release = getJson(LATEST_RELEASE_URL)
-        val assets = release.optJSONArray("assets") ?: return null
-        val metadataAsset = findAsset(assets, UPDATE_METADATA_ASSET) ?: return null
+        val assets = release.optJSONArray("assets")
+            ?: throw IllegalStateException("The latest release has no asset list")
+        val metadataAsset = findAsset(assets, UPDATE_METADATA_ASSET)
+            ?: throw IllegalStateException("The published Memo update manifest is missing")
         val metadata = getReleaseMetadata(metadataAsset)
         val targetPackage = metadata.optString("packageName")
         val versionName = metadata.optString("versionName")
@@ -222,16 +240,21 @@ internal class AppUpdateManager(
         val apkAssetName = metadata.optString("apkAssetName")
         val sha256 = metadata.optString("sha256").lowercase()
 
-        if (targetPackage != PRODUCTION_PACKAGE ||
-            versionName.isBlank() ||
-            versionCode <= currentInstalledVersionCode() ||
-            apkAssetName.isBlank() ||
-            !sha256.matches(Regex("^[a-f0-9]{64}$"))
-        ) return null
+        if (targetPackage != PRODUCTION_PACKAGE) {
+            throw SecurityException("The update manifest belongs to another Android package")
+        }
+        if (versionName.isBlank() || apkAssetName.isBlank() ||
+            !sha256.matches(Regex("^[a-f0-9]{64}$")) || versionCode <= 0L
+        ) throw IllegalStateException("The published Memo update manifest is invalid")
 
-        val apkAsset = findAsset(assets, apkAssetName) ?: return null
+        if (versionCode <= currentInstalledVersionCode()) return null
+
+        val apkAsset = findAsset(assets, apkAssetName)
+            ?: throw IllegalStateException("The APK asset named by the update manifest is missing")
         val apkUrl = apkAsset.optString("browser_download_url")
-        if (!isTrustedReleaseUrl(apkUrl)) return null
+        if (!isTrustedReleaseUrl(apkUrl)) {
+            throw SecurityException("The APK URL is outside the approved repository release path")
+        }
 
         val notes = metadata.optString("releaseNotes").take(MAX_RELEASE_NOTES_LENGTH)
         return UpdateInfo(versionName, versionCode, apkUrl, apkAssetName, sha256, notes)
@@ -321,6 +344,9 @@ internal class AppUpdateManager(
         connection.requestMethod = "GET"
         connection.setRequestProperty("Accept", "application/vnd.github+json")
         connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        connection.setRequestProperty("Cache-Control", "no-cache")
+        connection.setRequestProperty("Pragma", "no-cache")
         // Do not silently follow a redirect to an unreviewed host.
         connection.instanceFollowRedirects = false
         try {
