@@ -1,25 +1,16 @@
 package com.anouar.mofakira.tasbih
 
-import android.Manifest
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
 import android.media.MediaPlayer
 import android.graphics.Typeface
 import android.os.Build
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.widget.Toast
 import java.io.File
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -51,9 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Pause
@@ -79,7 +68,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -329,8 +317,6 @@ fun TasbihScreen(onBack: () -> Unit) {
     var showCustomDialog by remember { mutableStateOf(false) }
     var showNoteEditor by remember { mutableStateOf(false) }
     var customInput by remember { mutableStateOf("") }
-    var voiceListening by remember { mutableStateOf(false) }
-    var voiceMessage by remember { mutableStateOf("") }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var audioTitle by remember { mutableStateOf("") }
     var audioMode by remember { mutableStateOf("") }
@@ -374,169 +360,8 @@ fun TasbihScreen(onBack: () -> Unit) {
         persist()
     }
 
-    val latestDhikr = rememberUpdatedState(dhikr)
-    val latestAddCount = rememberUpdatedState<(Int) -> Unit> { amount ->
-        val next = (count.toLong() + amount.toLong()).coerceIn(0L, TASBIH_MAX_COUNT.toLong()).toInt()
-        if (next > count && sessionStartedAt == 0L) sessionStartedAt = System.currentTimeMillis()
-        count = next
-        val runningElapsed = if (sessionStartedAt > 0L) {
-            elapsedMs + (System.currentTimeMillis() - sessionStartedAt).coerceAtLeast(0L)
-        } else elapsedMs
-        store.save(TasbihSnapshot(count, dhikr, theme, runningElapsed, customDhikrs, removedOfficialDhikrs))
-    }
-
-    // Android's configured speech provider is asked for Arabic first,
-    // then common Arabic locale variants are attempted if the provider rejects one.
-    val voiceServiceAvailable = runCatching {
-        SpeechRecognizer.isRecognitionAvailable(context)
-    }.getOrDefault(false)
-    var recognizer by remember(context) { mutableStateOf<SpeechRecognizer?>(null) }
-    var speechLanguage by remember { mutableStateOf("ar") }
-    val latestVoiceListening = rememberUpdatedState(voiceListening)
-    val latestSpeechLanguage = rememberUpdatedState(speechLanguage)
-
-    fun speechIntent(language: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
-        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-    }
-
-    fun voiceNotice(message: String) {
-        voiceMessage = message
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-    }
-
-    fun beginArabicRecognition(service: SpeechRecognizer, language: String) {
-        speechLanguage = language
-        voiceListening = true
-        runCatching { service.startListening(speechIntent(language)) }
-            .onFailure {
-                voiceListening = false
-                voiceNotice("تعذر تشغيل التعرف العربي. تحقق من خدمة الصوت في إعدادات أندرويد.")
-            }
-    }
-
-    fun resumeArabicRecognition(service: SpeechRecognizer, waitMs: Long = 450L) {
-        scope.launch {
-            delay(waitMs)
-            if (latestVoiceListening.value) {
-                runCatching {
-                    service.startListening(speechIntent(latestSpeechLanguage.value))
-                }.onFailure {
-                    voiceListening = false
-                    voiceNotice("توقفت جلسة العد الصوتي؛ اضغط الميكروفون للمحاولة مجدداً.")
-                }
-            }
-        }
-    }
-
-    val startVoice: () -> Unit = {
-        val service = runCatching {
-            if (!voiceServiceAvailable) null
-            else recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
-                recognizer = it
-            }
-        }.getOrNull()
-
-        if (service == null) {
-            voiceListening = false
-            voiceNotice("لا توجد خدمة تعرف صوتي مفعّلة على الجهاز.")
-        } else {
-            voiceListening = true
-            service.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) = Unit
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
-                override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() = Unit
-
-                override fun onError(error: Int) {
-                    if (!latestVoiceListening.value) return
-                    when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> resumeArabicRecognition(service)
-
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> resumeArabicRecognition(service, 900L)
-
-                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
-                            val fallback = when (latestSpeechLanguage.value) {
-                                "ar" -> "ar-SA"
-                                "ar-SA" -> "ar-MA"
-                                "ar-MA" -> "ar-EG"
-                                else -> null
-                            }
-                            if (fallback != null) {
-                                scope.launch {
-                                    delay(300L)
-                                    if (latestVoiceListening.value) beginArabicRecognition(service, fallback)
-                                }
-                            } else {
-                                voiceListening = false
-                                voiceNotice("خدمة الصوت لا توفر نموذجاً عربياً متاحاً. اختر العربية في إعدادات تحويل الكلام إلى نص.")
-                            }
-                        }
-
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
-                        SpeechRecognizer.ERROR_AUDIO -> {
-                            voiceListening = false
-                            voiceNotice("تعذر الوصول إلى الميكروفون. تحقق من إذن التطبيق.")
-                        }
-
-                        SpeechRecognizer.ERROR_SERVER,
-                        SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
-                        SpeechRecognizer.ERROR_CLIENT,
-                        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> {
-                            voiceListening = false
-                            voiceNotice("تعذرت خدمة التعرف الصوتي من أندرويد. أعد المحاولة.")
-                        }
-
-                        else -> {
-                            voiceListening = false
-                            voiceNotice("تعذر استمرار العد الصوتي.")
-                        }
-                    }
-                }
-
-                override fun onResults(results: Bundle?) {
-                    val candidates = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        .orEmpty()
-                    val best = candidates.maxByOrNull {
-                        countPhraseMatches(it, latestDhikr.value)
-                    }.orEmpty()
-                    val matches = countPhraseMatches(best, latestDhikr.value)
-                    if (matches > 0) latestAddCount.value(matches)
-                    if (latestVoiceListening.value) resumeArabicRecognition(service, 350L)
-                }
-
-                override fun onPartialResults(partialResults: Bundle?) = Unit
-                override fun onEvent(eventType: Int, params: Bundle?) = Unit
-            })
-            beginArabicRecognition(service, "ar")
-        }
-    }
-
-    val stopVoice: () -> Unit = {
-        voiceListening = false
-        runCatching { recognizer?.cancel() }
-    }
-
     BackHandler {
-        when {
-            showNoteEditor -> showNoteEditor = false
-            voiceListening -> stopVoice()
-            else -> onBack()
-        }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) startVoice()
-        else voiceNotice("لم يُمنح إذن الميكروفون.")
+        if (showNoteEditor) showNoteEditor = false else onBack()
     }
 
     fun stopAudio() {
@@ -613,7 +438,6 @@ fun TasbihScreen(onBack: () -> Unit) {
             stopAudio()
             return
         }
-        if (voiceListening) stopVoice()
         val firstTrack = localQuranTracks.first()
         playLocalAudio(firstTrack.assetPath, firstTrack.title, "quran", 0)
     }
@@ -623,7 +447,6 @@ fun TasbihScreen(onBack: () -> Unit) {
             stopAudio()
             return
         }
-        if (voiceListening) stopVoice()
         val firstTrack = localQuranTracks.first()
         playLocalAudio(firstTrack.assetPath, firstTrack.title, "radio", 0)
     }
@@ -633,7 +456,6 @@ fun TasbihScreen(onBack: () -> Unit) {
             stopAudio()
             return
         }
-        if (voiceListening) stopVoice()
         playLocalAudio(LOCAL_ADHAN_ASSET, "الأذان", "adhan")
     }
 
@@ -657,10 +479,6 @@ fun TasbihScreen(onBack: () -> Unit) {
 
     DisposableEffect(context) {
         onDispose {
-            voiceListening = false
-            runCatching { recognizer?.cancel() }
-            runCatching { recognizer?.destroy() }
-            recognizer = null
             val currentPlayer = audioPlayer
             audioPlayer = null
             runCatching { currentPlayer?.release() }
@@ -817,7 +635,6 @@ fun TasbihScreen(onBack: () -> Unit) {
                                                 }
                                             },
                                             onClick = {
-                                                stopVoice()
                                                 dhikr = item.text
                                                 count = 0
                                                 elapsedMs = 0L
@@ -831,7 +648,6 @@ fun TasbihScreen(onBack: () -> Unit) {
                                         DropdownMenuItem(
                                             text = { Text(item, color = palette.green) },
                                             onClick = {
-                                                stopVoice()
                                                 dhikr = item
                                                 count = 0
                                                 elapsedMs = 0L
@@ -969,23 +785,10 @@ fun TasbihScreen(onBack: () -> Unit) {
 
                     TasbihBottomNavigationBar(
                         palette = palette,
-                        voiceListening = voiceListening,
                         onQuran = { toggleQuranPlayback() },
                         onRadio = { toggleRadioPlayback() },
-                        onNotebook = {
-                            if (voiceListening) stopVoice()
-                            showNoteEditor = true
-                        },
-                        onAdhan = { toggleAdhanPlayback() },
-                        onVoice = {
-                            if (voiceListening) {
-                                stopVoice()
-                            } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                startVoice()
-                            } else {
-                                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
-                        }
+                        onNotebook = { showNoteEditor = true },
+                        onAdhan = { toggleAdhanPlayback() }
                     )
                 }
             }
@@ -1094,14 +897,12 @@ fun TasbihScreen(onBack: () -> Unit) {
 @Composable
 private fun TasbihBottomNavigationBar(
     palette: TasbihPalette,
-    voiceListening: Boolean,
     onQuran: () -> Unit,
     onRadio: () -> Unit,
     onNotebook: () -> Unit,
-    onVoice: () -> Unit,
     onAdhan: () -> Unit
 ) {
-    // RTL visual order: Quran | Radio | + | Voice | Adhan.
+    // RTL visual order: Quran | Radio | + | Adhan.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1120,14 +921,6 @@ private fun TasbihBottomNavigationBar(
             label = "الأذان",
             onClick = onAdhan,
             modifier = Modifier.weight(1f)
-        )
-        TasbihFooterDivider(palette.gold)
-        TasbihFooterAction(
-            icon = if (voiceListening) Icons.Default.MicOff else Icons.Default.Mic,
-            label = if (voiceListening) "إيقاف الصوت" else "التسبيح بالصوت",
-            onClick = onVoice,
-            modifier = Modifier.weight(1f),
-            emphasized = voiceListening
         )
         TasbihFooterDivider(palette.gold)
         Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -1457,41 +1250,4 @@ private fun TasbihClock(count: Int, timeMillis: Long, modifier: Modifier = Modif
             center = center
         )
     }
-}
-
-private fun normalizeTasbihSpeech(value: String): String {
-    return value.lowercase()
-        .replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\uFE00-\\uFE0F]"), "")
-        .replace(Regex("[أإآٱ]"), "ا")
-        .replace("ى", "ي")
-        .replace("ة", "ه")
-        .replace("ـ", "")
-        .replace(Regex("[^\\u0600-\\u06FFa-z0-9\\s]"), " ")
-        .replace(Regex("\\s+"), " ")
-        .trim()
-}
-
-private fun countPhraseMatches(transcript: String, phrase: String): Int {
-    val heard = normalizeTasbihSpeech(transcript).split(" ").filter(String::isNotBlank)
-    val target = normalizeTasbihSpeech(phrase).split(" ").filter(String::isNotBlank)
-    if (target.isEmpty() || heard.size < target.size) return 0
-
-    var matches = 0
-    var index = 0
-    while (index <= heard.size - target.size) {
-        var same = true
-        for (offset in target.indices) {
-            if (heard[index + offset] != target[offset]) {
-                same = false
-                break
-            }
-        }
-        if (same) {
-            matches++
-            index += target.size
-        } else {
-            index++
-        }
-    }
-    return matches
 }
