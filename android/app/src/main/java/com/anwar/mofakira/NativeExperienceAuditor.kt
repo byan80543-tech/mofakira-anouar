@@ -31,7 +31,6 @@ internal object NativeExperienceAuditor {
     /** User-facing native Activities declared by AndroidManifest.xml. */
     val surfaces = listOf(
         SurfaceProfile("MainActivity", "الرئيسية", 5, 8),
-        SurfaceProfile("ReligiousGateActivity", "بوابة الخدمات الدينية", 3, 4),
         SurfaceProfile("NativeAudioActivity", "الصوتيات والقرآن", 4, 6),
         SurfaceProfile("NativePrayerActivity", "مواقيت الصلاة والأذان", 4, 6),
         SurfaceProfile("NativeTasbihActivity", "السبحة", 5, 5),
