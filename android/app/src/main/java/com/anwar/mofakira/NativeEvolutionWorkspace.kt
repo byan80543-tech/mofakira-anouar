@@ -76,6 +76,14 @@ internal object NativeEvolutionKnowledgeBase {
 }
 
 internal object NativeExperienceAuditor {
+    data class ActionProfile(
+        val activityName: String,
+        val label: String,
+        val callback: String,
+        val destination: String,
+        val conditional: Boolean = false
+    )
+
     data class SurfaceProfile(
         val activityName: String,
         val title: String,
@@ -107,6 +115,8 @@ internal object NativeExperienceAuditor {
         val mostUsedSurfaces: List<ObservedSurface>,
         val securitySensitiveSurfaces: List<String>,
         val timeSensitiveSurfaces: List<String>,
+        val knownActionCount: Int,
+        val actionsBySurface: Map<String, Int>,
         val nextActions: List<AuditAction>,
         val verificationRules: List<NativeEvolutionKnowledgeBase.Principle>
     )
@@ -127,6 +137,41 @@ internal object NativeExperienceAuditor {
     )
 
     private val known = surfaces.associateBy { it.activityName }
+
+    /**
+     * Curated source-backed routes, not a runtime claim that every control has
+     * been dynamically inspected. The UI and tests keep this list in sync with
+     * NativeHomeScreen and NativeProsodyClockScreen action contracts.
+     */
+    val actions: List<ActionProfile> = listOf(
+        ActionProfile("MainActivity", "قفل المفكرة", "onLockApp", "بوابة القفل"),
+        ActionProfile("MainActivity", "الخدمات والأدوات", "onToggleServices", "قائمة الخدمات"),
+        ActionProfile("MainActivity", "مكتبة AnouarX", "onOpenArchive", "NativeAnouarXActivity"),
+        ActionProfile("MainActivity", "تشغيل الإذاعة", "onOpenRadio", "NativeAudioActivity / radio"),
+        ActionProfile("MainActivity", "الوضع الليلي والنهاري", "onToggleDarkMode", "حالة المظهر"),
+        ActionProfile("MainActivity", "عمل جديد", "onOpenNativeWriting", "NativeWritingActivity"),
+        ActionProfile("MainActivity", "مركز أدوات أنوار", "onOpenWritingTools", "مركز الأدوات"),
+        ActionProfile("MainActivity", "محرك البناء الذاتي", "onOpenSelfEvolution", "NativeSelfEvolutionActivity"),
+        ActionProfile("MainActivity", "القرآن الكريم", "onOpenQuran", "NativeAudioActivity"),
+        ActionProfile("MainActivity", "الدروس والمحاضرات", "onOpenLessons", "بوابة الدروس"),
+        ActionProfile("MainActivity", "تحديث مفكرة أنوار", "onOpenUpdates", "مدير التحديث", conditional = true),
+        ActionProfile("MainActivity", "مواقيت الصلاة والأذان", "onOpenPrayer", "NativePrayerActivity"),
+        ActionProfile("MainActivity", "السبحة", "onOpenTasbih", "NativeTasbihActivity"),
+        ActionProfile("MainActivity", "الأذكار", "onOpenAdhkar", "NativeAdhkarActivity"),
+        ActionProfile("MainActivity", "مكتبة أنوار الأصلية", "onOpenLibrary", "NativePdfLibraryActivity"),
+        ActionProfile("MainActivity", "ساعة العقارب العروضية", "onOpenProsodyClock", "NativeProsodyClockActivity"),
+        ActionProfile("NativeProsodyClockActivity", "رجوع", "onBack", "MainActivity"),
+        ActionProfile("NativeProsodyClockActivity", "اختيار البحر", "onSelectMeter", "تفعيلات البحر"),
+        ActionProfile("NativeProsodyClockActivity", "اختيار محطة", "onSelectStation", "محطة القرص"),
+        ActionProfile("NativeProsodyClockActivity", "الخطوة التالية", "onNext", "المحطة التالية"),
+        ActionProfile("NativeProsodyClockActivity", "الخطوة السابقة", "onPrevious", "المحطة السابقة"),
+        ActionProfile("NativeProsodyClockActivity", "تشغيل وإيقاف", "onPlayPause", "حركة الساعة"),
+        ActionProfile("NativeProsodyClockActivity", "إعادة الضبط", "onReset", "بداية البحر"),
+        ActionProfile("NativeProsodyClockActivity", "التنقل التلقائي", "onToggleAutoJump", "حالة الانتقال"),
+        ActionProfile("NativeProsodyClockActivity", "سرعة الحركة", "onSelectPause", "فاصل التوقيت"),
+        ActionProfile("NativeProsodyClockActivity", "دليل الساعة", "showGuide", "شرح الرموز والوحدات"),
+        ActionProfile("NativeProsodyClockActivity", "قائمة البحور", "showMeters", "كتالوج البحور")
+    )
 
     fun audit(signals: List<SelfEvolutionEngine.ScreenUsageSignal>): Report {
         val safeSignals = signals
@@ -156,8 +201,19 @@ internal object NativeExperienceAuditor {
         val top = observed.take(5)
         val securitySurfaces = surfaces.filter { it.securitySensitive }.map { it.title }
         val timeSurfaces = surfaces.filter { it.timeSensitive }.map { it.title }
+        val actionsBySurface = actions.groupingBy { it.activityName }.eachCount()
 
-        val actions = buildList {
+        val nextActions = buildList {
+            add(
+                AuditAction(
+                    "مطابقة كتالوج الأفعال ومسارات التنقل",
+                    "يوجد " + actions.size + " فعلًا موثقًا من مصادر Android، منها " +
+                        (actionsBySurface["NativeProsodyClockActivity"] ?: 0) +
+                        " أفعال للساعة. المطابقة ثابتة المصدر وليست فحصًا حيًا لكل زر.",
+                    "التفاعل",
+                    5
+                )
+            )
             add(AuditAction("تدقيق وجهات الأزرار ومسارات الرجوع", "راجع الفعل الفعلي لكل زر، والحالات المعطلة، والرجوع، ومنع التكرار.", "التفاعل", 5))
             add(AuditAction("صقل التخطيط والأيقونات", "تحقق من أهداف لمس 48dp والوصف الدلالي وRTL والتباين والتكبير، ثم استبدل أي مظهر ويب بمكون Android أصلي.", "التصميم", 5))
             add(AuditAction("مراجعة التخزين المشفر والاستعادة", "تحقق من AES-GCM وKeystore وAAD وقراءة ما بعد الكتابة، ومنع الكتابة فوق بيانات تعذر فكها.", "الأمن", 5))
@@ -188,7 +244,9 @@ internal object NativeExperienceAuditor {
             mostUsedSurfaces = top,
             securitySensitiveSurfaces = securitySurfaces,
             timeSensitiveSurfaces = timeSurfaces,
-            nextActions = actions,
+            knownActionCount = actions.size,
+            actionsBySurface = actionsBySurface,
+            nextActions = nextActions,
             verificationRules = NativeEvolutionKnowledgeBase.principles
         )
     }
