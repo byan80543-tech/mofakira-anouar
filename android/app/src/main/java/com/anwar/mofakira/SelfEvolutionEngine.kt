@@ -50,7 +50,8 @@ internal object SelfEvolutionEngine {
         val steps: List<String>,
         val acceptanceChecks: List<String>,
         val risk: Int,
-        val evidence: Int
+        val evidence: Int,
+        val workstream: String = "general"
     )
 
     data class CriticAssessment(
@@ -375,7 +376,8 @@ internal object SelfEvolutionEngine {
                 fallbackAcceptanceChecks(revisedCandidate)
             },
             risk = assessment.executionRisk,
-            evidence = assessment.evidenceTarget
+            evidence = assessment.evidenceTarget,
+            workstream = revisedCandidate.workstream
         )
 
         var checkedPlan = plan
