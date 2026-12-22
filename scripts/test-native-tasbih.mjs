@@ -139,8 +139,8 @@ assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = tr
   "manual counting remains available and is persisted immediately");
 assert.doesNotMatch(activity, /http:\/\//,
   "native Tasbih has no plain-HTTP dependency");
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/,
-  'the shared permission remains only for on-demand notebook dictation; Tasbih has no microphone path');
+assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
+  'the Golden APK does not request or advertise microphone access for Tasbih or notebook dictation');
 assert.doesNotMatch(activity, /RECORD_AUDIO|SpeechRecognizer|RecognizerIntent|Manifest\.permission/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
