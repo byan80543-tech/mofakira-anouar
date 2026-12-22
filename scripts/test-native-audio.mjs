@@ -126,6 +126,13 @@ assert.match(service, /restorePlaybackState\(exoPlayer\)/);
 assert.match(service, /KEY_POSITION/);
 assert.match(service, /PERSIST_INTERVAL_MS = 15_000L/);
 assert.match(service, /Deliberately do not call prepare\(\) or play\(\)/);
+assert.match(service, /AnwarEncryptedStore\.readPreferencesJson/);
+assert.match(service, /AnwarEncryptedStore\.write/);
+assert.match(service, /STORAGE_NAMESPACE = "native-media-session-v1"/);
+assert.match(service, /setCallback\(object : MediaSession\.Callback/);
+assert.match(service, /normalizeQueueSnapshot/);
+assert.match(service, /NativeShadowSignal\.VAULT_INTEGRITY_REJECTED/);
+assert.doesNotMatch(service, /getSharedPreferences\(PREFS/);
 assert.match(service, /setHandleAudioBecomingNoisy\(true\)/);
 assert.match(manifest, /android:name="\.playback\.NativeMediaService"[\s\S]*?android:foregroundServiceType="mediaPlayback"/);
 
