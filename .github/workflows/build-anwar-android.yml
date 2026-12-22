@@ -88,7 +88,7 @@ jobs:
         run: node scripts/test-native-adhkar.mjs
       - name: Generate the complete native adhkar catalog from its canonical source
         run: node scripts/generate-native-adhkar-catalog.mjs
-      - name: Validate native tasbih behavior, encryption and voice counting
+      - name: Validate native Tasbih, encryption and microphone-free manual/automatic counting
         run: node scripts/test-native-tasbih.mjs
       - name: Validate native notebook editor, encryption and recovery
         run: node scripts/test-native-notebook.mjs
