@@ -174,4 +174,19 @@ class SelfEvolutionEngineTest {
         assertEquals(0, report.plan?.evidence)
         assertTrue(report.decisionHistory.any { it.contains("لا توجد موافقة يدوية") })
     }
+
+    @Test
+    fun mostVisitedNativeWindowBecomesAnAutomaticInspectionOpportunity() {
+        val usage = listOf(
+            SelfEvolutionEngine.ScreenUsageSignal("الرئيسية", 3, 60_000L),
+            SelfEvolutionEngine.ScreenUsageSignal("محرر الكتابة", 12, 240_000L)
+        )
+
+        val report = SelfEvolutionEngine.runCycle(usageSignals = usage)
+
+        assertEquals("فحص وتحسين نافذة محرر الكتابة", report.plan?.title)
+        assertEquals(2, report.observedWindows.size)
+        assertTrue(report.sandbox.passed)
+        assertTrue(report.decisionHistory.any { it.contains("سجل محلي") })
+    }
 }
