@@ -69,4 +69,18 @@ class NativeEvolutionWorkspaceTest {
         assertTrue(rules.any { it.title.contains("تشفير") })
         assertTrue(rules.any { it.title.contains("لا تكتب فوق") })
     }
+
+    @Test
+    fun sourceBackedActionCatalogIncludesHomeRoutesAndClockControls() {
+        val report = NativeExperienceAuditor.audit(emptyList())
+
+        assertEquals(NativeExperienceAuditor.actions.size, report.knownActionCount)
+        assertTrue((report.actionsBySurface["MainActivity"] ?: 0) >= 15)
+        assertTrue((report.actionsBySurface["NativeProsodyClockActivity"] ?: 0) >= 10)
+        assertTrue(NativeExperienceAuditor.actions.any { it.callback == "onLockApp" })
+        assertTrue(NativeExperienceAuditor.actions.any { it.callback == "onOpenSelfEvolution" })
+        assertTrue(NativeExperienceAuditor.actions.any { it.callback == "onSelectStation" })
+        assertTrue(NativeExperienceAuditor.actions.any { it.callback == "onPlayPause" })
+        assertTrue(NativeExperienceAuditor.actions.any { it.conditional })
+    }
 }
