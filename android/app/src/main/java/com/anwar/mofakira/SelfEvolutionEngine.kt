@@ -138,7 +138,7 @@ internal object SelfEvolutionEngine {
         val review = CriticMind.review(initial, candidates)
         val revisedCandidate = review.saferAlternative
             ?.takeIf { review.blocksInitialProposal }
-            ?: initial
+            ?: initial.candidate
 
         val revision = BuilderMind.respondToReview(initial, revisedCandidate, review)
         val consensus = ConsensusMind.decide(revisedCandidate, review)
