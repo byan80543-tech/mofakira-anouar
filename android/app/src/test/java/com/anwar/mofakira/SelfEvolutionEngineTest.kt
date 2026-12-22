@@ -178,8 +178,8 @@ class SelfEvolutionEngineTest {
     @Test
     fun mostVisitedNativeWindowBecomesAnAutomaticInspectionOpportunity() {
         val usage = listOf(
-            SelfEvolutionEngine.ScreenUsageSignal("الرئيسية", 3, 60_000L),
-            SelfEvolutionEngine.ScreenUsageSignal("محرر الكتابة", 12, 240_000L)
+            SelfEvolutionEngine.ScreenUsageSignal("الرئيسية", 3, 60_000L, "MainActivity"),
+            SelfEvolutionEngine.ScreenUsageSignal("محرر الكتابة", 12, 240_000L, "NativeWritingActivity")
         )
 
         val report = SelfEvolutionEngine.runCycle(usageSignals = usage)
