@@ -183,7 +183,10 @@ assert.match(sources.standaloneBuild, /id\("com\.android\.application"\)/);
 assert.match(sources.standaloneBuild, /applicationId = "com\.anwar\.anouarx"/);
 assert.match(sources.standaloneBuild, /implementation\(project\(":anwarx"\)\)/);
 assert.match(sources.standaloneManifest, /com\.anwar\.anwarx\.AnouarXRecoveryProvider/);
-assert.match(sources.standaloneManifest, /android.intent.category.LAUNCHER/);
+assert.match(sources.standaloneManifest, /android:label="AnouarX"/);
+assert.match(sources.standaloneManifest, /android:name="com\\.anwar\\.anwarx\\.AnouarXReaderActivity"/);
+assert.match(sources.standaloneManifest, /AnouarXReaderActivity[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
+assert.doesNotMatch(sources.standaloneManifest, /android:name="com\\.anwar\\.anwarx\\.MainActivity"[\\s\\S]*?android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
 assert.match(sources.standaloneMain, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
 assert.match(sources.standaloneReader, /WebViewAssetLoader/);
 assert.match(sources.standaloneReader, /MIXED_CONTENT_NEVER_ALLOW/);
@@ -210,4 +213,4 @@ for (const file of collectSourceFiles(resolve(root, "android/anwarx/src/main/jav
     "The AnouarX storage module must remain browser-free: " + relative(root, file).split(sep).join("/"));
 }
 
-console.log("PASS: Android UI is native, AnouarX is a native reader, and the shared prosody engine runs headlessly without shipping website pages or WebView.");
+console.log("PASS: Memo remains a native Android UI, standalone AnouarX uses isolated local document assets, and the shared prosody engine runs headlessly without shipping website pages into Memo.");
