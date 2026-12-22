@@ -2,8 +2,9 @@ package com.anwar.mofakira
 
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
-import androidx.test.uiautomator.UiDevice
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,11 +25,13 @@ class NativeInteractionShieldInstrumentedTest {
             .putExtra(NativeProsodyClockActivity.EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, true)
         val scenario = ActivityScenario.launch<NativeProsodyClockActivity>(intent)
         val clickCount = AtomicInteger(0)
+        val buttonId = View.generateViewId()
 
         NativeInteractionShield.resetForFreshLaunch()
         try {
             scenario.onActivity { activity ->
                 val button = Button(activity).apply {
+                    id = buttonId
                     text = "اختبار استقبال النقر"
                     gravity = Gravity.CENTER
                     setOnClickListener { clickCount.incrementAndGet() }
@@ -40,28 +43,21 @@ class NativeInteractionShieldInstrumentedTest {
                 activity.setContentView(button)
                 NativeInteractionShield.install(activity)
             }
-
             instrumentation.waitForIdleSync()
-            val device = UiDevice.getInstance(instrumentation)
-            device.waitForIdle()
-            val x = device.displayWidth / 2
-            val y = device.displayHeight / 2
 
-            // A full-screen native test button gives the emulator a deterministic
-            // target and avoids a flaky decor/window-focus layout callback.
+            // Dispatch DOWN/UP through the Activity's real window callback.
+            // This exercises the production guard and framework Button without
+            // relying on emulator screen coordinates or transient focus callbacks.
+            sendTap(scenario, buttonId)
             assertTrue(
-                "The emulator did not deliver a tap to the visible test activity.",
-                device.click(x, y)
-            )
-            assertTrue(
-                "The first tap did not reach the test button.",
+                "The first native tap did not reach the test button.",
                 awaitClickCount(clickCount, 1, 500L)
             )
 
             val firstNineStartedAt = SystemClock.uptimeMillis()
             repeat(8) { index ->
                 val expectedClicks = clickCount.get() + 1
-                sendTap(device, x, y)
+                sendTap(scenario, buttonId)
                 assertTrue(
                     "Normal tap ${index + 2} did not reach the test button.",
                     awaitClickCount(clickCount, expectedClicks, 500L)
@@ -79,7 +75,7 @@ class NativeInteractionShieldInstrumentedTest {
                 !NativeInteractionShield.isCoolingDownForTest()
             )
 
-            sendTap(device, x, y)
+            sendTap(scenario, buttonId)
             instrumentation.waitForIdleSync()
             assertTrue(
                 "The tenth rapid tap must activate the five-second cooldown.",
@@ -87,7 +83,7 @@ class NativeInteractionShieldInstrumentedTest {
             )
             assertEquals("The tenth tap must not click the button.", 9, clickCount.get())
 
-            sendTap(device, x, y)
+            sendTap(scenario, buttonId)
             instrumentation.waitForIdleSync()
             assertEquals(
                 "Taps received during cooldown must not reach the button.",
@@ -108,6 +104,53 @@ class NativeInteractionShieldInstrumentedTest {
         }
     }
 
+    private fun sendTap(
+        scenario: ActivityScenario<NativeProsodyClockActivity>,
+        buttonId: Int
+    ) {
+        scenario.onActivity { activity ->
+            val button = requireNotNull(activity.findViewById<Button>(buttonId))
+            assertTrue("The native test button must be laid out before tap injection.", button.isLaidOut)
+            val x = button.width / 2f
+            val y = button.height / 2f
+            val downTime = SystemClock.uptimeMillis()
+            val down = MotionEvent.obtain(
+                downTime,
+                downTime,
+                MotionEvent.ACTION_DOWN,
+                x,
+                y,
+                0
+            )
+            try {
+                assertTrue(
+                    "The native Window.Callback did not accept ACTION_DOWN.",
+                    activity.dispatchTouchEvent(down)
+                )
+                SystemClock.sleep(12L)
+                val upTime = SystemClock.uptimeMillis()
+                val up = MotionEvent.obtain(
+                    downTime,
+                    upTime,
+                    MotionEvent.ACTION_UP,
+                    x,
+                    y,
+                    0
+                )
+                try {
+                    assertTrue(
+                        "The native Window.Callback did not accept ACTION_UP.",
+                        activity.dispatchTouchEvent(up)
+                    )
+                } finally {
+                    up.recycle()
+                }
+            } finally {
+                down.recycle()
+            }
+        }
+    }
+
     private fun awaitClickCount(
         clickCount: AtomicInteger,
         expected: Int,
@@ -119,12 +162,5 @@ class NativeInteractionShieldInstrumentedTest {
             SystemClock.sleep(5L)
         }
         return clickCount.get() >= expected
-    }
-
-    private fun sendTap(device: UiDevice, x: Int, y: Int) {
-        assertTrue(
-            "UiDevice could not inject a tap into the visible test activity.",
-            device.click(x, y)
-        )
     }
 }
