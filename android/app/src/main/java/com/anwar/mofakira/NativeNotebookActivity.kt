@@ -1528,7 +1528,7 @@ class NativeNotebookActivity : FragmentActivity() {
             "poem" to "قصائد",
             "text" to "نصوص",
             "idea" to "أفكار",
-            "pinned" to "⭐ المثبتة"
+            "pinned" to "المثبتة"
         )
         filters.forEach { (key, label) ->
             val selected = activeFilter == key
