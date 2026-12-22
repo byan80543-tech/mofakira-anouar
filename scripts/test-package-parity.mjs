@@ -70,8 +70,9 @@ assert.match(release, /node scripts\/test-package-parity\.mjs/);
 assert.match(release, /node scripts\/test-anwarx-android\.mjs/);
 assert.match(release, /node scripts\/test-anouarx-local-recovery\.mjs/);
 assert.match(release, /node scripts\/test-tasbihatak-ui\.mjs/);
-assert.match(release, /gradle -p android assembleRelease :anouarx-standalone:assembleRelease/);
-assert.match(release, /gradle -p ANDROID-TASBIH --no-daemon --stacktrace assembleRelease/);
+assert.match(release, /run: gradle -p android assembleRelease/);
+assert.match(release, /run: gradle -p android :anouarx-standalone:assembleRelease/);
+assert.match(release, /run: gradle -p ANDROID-TASBIH --no-daemon --stacktrace assembleRelease/);
 
 // All independent Android build pipelines observe main, Golden and recovery-source updates.
 assert.match(nativeBuild, /branches:\s*\[main, stable\/native-golden, recovery\/golden-source-sync-2026-12-21\]/);
