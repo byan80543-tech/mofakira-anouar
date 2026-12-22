@@ -189,4 +189,33 @@ class SelfEvolutionEngineTest {
         assertTrue(report.sandbox.passed)
         assertTrue(report.decisionHistory.any { it.contains("سجل محلي") })
     }
+
+    @Test
+    fun userIdeasAreRoutedToSecurityClockDesignAndEngineeringWorkstreams() {
+        val cases = listOf(
+            "قوّي تشفير الخزنة" to "security",
+            "حسّن تصميم ساعة العقارب" to "clocks",
+            "رتّب النوافذ والأزرار" to "design",
+            "ابتكر محاكاة فيزيائية" to "engineering"
+        )
+
+        cases.forEach { (idea, expected) ->
+            val proposal = SelfEvolutionEngine.proposalFromText(idea)
+            assertEquals(expected, proposal.workstream)
+            assertEquals(idea, proposal.title)
+            assertTrue(proposal.steps.isNotEmpty())
+            assertTrue(proposal.acceptanceChecks.isNotEmpty())
+            val report = SelfEvolutionEngine.runCycle(proposal = proposal)
+            assertTrue(report.sandbox.passed)
+            assertEquals(expected, report.plan?.let { proposal.workstream })
+        }
+    }
+
+    @Test
+    fun auditReportIsIncludedInEveryExperimentCycle() {
+        val report = SelfEvolutionEngine.runCycle()
+        assertEquals(NativeExperienceAuditor.surfaces.size, report.experienceAudit.totalKnownSurfaces)
+        assertEquals(NativeExperienceAuditor.actions.size, report.experienceAudit.knownActionCount)
+        assertTrue(report.experienceAudit.nextActions.isNotEmpty())
+    }
 }
