@@ -66,3 +66,5 @@ jobs:
         run: node scripts/test-native-writing-editor.mjs
       - name: Verify native project identity, bilingual support and Android-only evidence
         run: node scripts/test-native-project-info.mjs
+      - name: Verify parity across every Android package and release asset
+        run: node scripts/test-package-parity.mjs
