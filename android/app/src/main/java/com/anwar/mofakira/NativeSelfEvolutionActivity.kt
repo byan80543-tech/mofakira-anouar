@@ -1,5 +1,7 @@
 package com.anwar.mofakira
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -35,9 +37,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +54,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NativeSelfEvolutionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,7 +84,20 @@ private fun SelfEvolutionScreen(
     var cycleNumber by remember { mutableStateOf(0) }
     var report by remember { mutableStateOf<SelfEvolutionEngine.CycleReport?>(null) }
     var proposalText by remember { mutableStateOf("") }
-    val appContext = LocalContext.current.applicationContext
+    var isRunning by remember { mutableStateOf(false) }
+    var usageSnapshot by remember { mutableStateOf<NativeScreenUsageLedger.Snapshot?>(null) }
+    var auditReport by remember { mutableStateOf(NativeExperienceAuditor.audit(emptyList())) }
+    val context = LocalContext.current
+    val appContext = context.applicationContext
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val snapshot = withContext(Dispatchers.IO) {
+            NativeScreenUsageLedger.snapshotDetailed(appContext)
+        }
+        usageSnapshot = snapshot
+        auditReport = NativeExperienceAuditor.audit(snapshot.signals)
+    }
 
     val background = Color(AnwarAndroidPalette.Background)
     val ink = Color(AnwarAndroidPalette.OnSurface)
@@ -153,6 +173,12 @@ private fun SelfEvolutionScreen(
             }
         }
 
+        Spacer(Modifier.height(14.dp))
+        ExperienceAuditCard(
+            report = auditReport,
+            encryptedStorageAvailable = usageSnapshot?.encryptedStorageAvailable
+        )
+
         Spacer(Modifier.height(16.dp))
 
         Text(
@@ -200,11 +226,26 @@ private fun SelfEvolutionScreen(
         Button(
             onClick = {
                 cycleNumber += 1
+                val currentCycle = cycleNumber
                 val proposal = proposalText.trim().takeIf { it.isNotEmpty() }
                     ?.let { SelfEvolutionEngine.proposalFromText(it) }
-                val usageSignals = NativeScreenUsageLedger.snapshot(appContext)
-                report = SelfEvolutionEngine.runCycle(cycleNumber, proposal, usageSignals)
+                isRunning = true
+                scope.launch {
+                    try {
+                        val snapshot = withContext(Dispatchers.IO) {
+                            NativeScreenUsageLedger.snapshotDetailed(appContext)
+                        }
+                        usageSnapshot = snapshot
+                        auditReport = NativeExperienceAuditor.audit(snapshot.signals)
+                        report = withContext(Dispatchers.Default) {
+                            SelfEvolutionEngine.runCycle(currentCycle, proposal, snapshot.signals)
+                        }
+                    } finally {
+                        isRunning = false
+                    }
+                }
             },
+            enabled = !isRunning,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -215,7 +256,11 @@ private fun SelfEvolutionScreen(
             )
         ) {
             Text(
-                text = if (proposalText.isBlank()) { if (report == null) "ابدأ دورة البناء الذاتي" else "ابدأ دورة جديدة" } else "جرّب الفكرة تلقائيًا",
+                text = when {
+                    isRunning -> "يحلل النوافذ ويجرب الخطة…"
+                    proposalText.isBlank() -> if (report == null) "ابدأ دورة البناء الذاتي" else "ابدأ دورة جديدة"
+                    else -> "جرّب الفكرة تلقائيًا"
+                },
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -251,8 +296,14 @@ private fun SelfEvolutionScreen(
         }
 
         Spacer(Modifier.height(14.dp))
+        KnowledgeShelfCard(
+            context = context,
+            expandedByDefault = false
+        )
+
+        Spacer(Modifier.height(14.dp))
         Text(
-            text = "هذه النواة تدير القرار وخطة التجربة محليًا. تعديل ملفات المصدر وبناء APK فعليًا يحتاج إلى عامل بناء منفصل؛ لا نزعم أن APK المثبت يحرر شيفرته بنفسه.",
+            text = "المختبر يرتب الأولويات ويفحص قواعد التصميم والأمان والوقت محليًا. مرجعيات البرامج هنا منهج تعلم وروابط رسمية وليست برامج سطح مكتب مثبتة داخل APK. توليد رقع Kotlin وبناء APK من داخل الهاتف يحتاج عامل تنفيذ منفصلًا متوافقًا مع الجهاز.",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
@@ -262,6 +313,157 @@ private fun SelfEvolutionScreen(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun ExperienceAuditCard(
+    report: NativeExperienceAuditor.Report,
+    encryptedStorageAvailable: Boolean?
+) {
+    val ink = Color(AnwarAndroidPalette.OnSurface)
+    val muted = Color(AnwarAndroidPalette.Muted)
+    val outline = Color(AnwarAndroidPalette.Outline)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+    ) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            Text("جرد النوافذ وجودة التجربة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "كتالوج من ${report.totalKnownSurfaces} نافذة، سُجل نشاط ${report.observedSurfaceCount} منها.",
+                color = muted,
+                fontSize = 12.sp
+            )
+            Text(
+                "تغطية تسجيل الزيارات ${report.observationCoveragePercent}% — هذا مؤشر تغطية لا درجة جودة ولا دليلًا على وجود عيب.",
+                color = Color(0xFF315B49),
+                fontSize = 11.sp,
+                lineHeight = 17.sp
+            )
+            Spacer(Modifier.height(7.dp))
+            Text(
+                text = when (encryptedStorageAvailable) {
+                    true -> "سجل الزيارات: محفوظ بتشفير AES-GCM عبر Android Keystore."
+                    false -> "سجل الزيارات غير متاح حاليًا؛ أوقفنا القراءة بدل الرجوع إلى نسخة نصية."
+                    null -> "يجري التحقق من التخزين المشفر…"
+                },
+                color = if (encryptedStorageAvailable == false) Color(0xFF9A3C45) else muted,
+                fontSize = 11.sp,
+                lineHeight = 17.sp
+            )
+            Spacer(Modifier.height(9.dp))
+            Text("النوافذ الأعلى استخدامًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            if (report.mostUsedSurfaces.isEmpty()) {
+                Text("لم تتوفر بعد بيانات زيارات كافية؛ يمكنك بدء فحص شامل دون انتظارها.", color = muted, fontSize = 11.sp)
+            } else {
+                report.mostUsedSurfaces.forEachIndexed { index, item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${index + 1}. ${item.profile.title}",
+                            color = ink,
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("${item.visits} زيارة", color = muted, fontSize = 11.sp)
+                    }
+                }
+            }
+            if (report.unregisteredActivityNames.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("أنشطة تحتاج إلى إدراج", color = Color(0xFF9A6535), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                report.unregisteredActivityNames.forEach {
+                    Text("• $it", color = muted, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.height(9.dp))
+            Text("أولويات التدقيق المقترحة", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            report.nextActions.take(5).forEach { action ->
+                Spacer(Modifier.height(4.dp))
+                Text("• ${action.title}", color = Color(AnwarAndroidPalette.Primary), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(action.reason, color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KnowledgeShelfCard(
+    context: android.content.Context,
+    expandedByDefault: Boolean
+) {
+    var expanded by remember { mutableStateOf(expandedByDefault) }
+    val refs = if (expanded) NativeEvolutionKnowledgeBase.software
+        else NativeEvolutionKnowledgeBase.software.take(4)
+    val ink = Color(AnwarAndroidPalette.OnSurface)
+    val muted = Color(AnwarAndroidPalette.Muted)
+    val outline = Color(AnwarAndroidPalette.Outline)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+    ) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            Text("مكتبة المعرفة التصميمية والهندسية", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "مراجع رسمية يتعلم منها المحرك مبادئ التصميم والنمذجة والهندسة والفيزياء؛ ليست حزمًا تنفيذية مضمنة داخل التطبيق.",
+                color = muted,
+                fontSize = 11.sp,
+                lineHeight = 17.sp
+            )
+            refs.forEach { ref ->
+                Spacer(Modifier.height(10.dp))
+                Text(ref.name, color = Color(AnwarAndroidPalette.Primary), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(ref.field, color = ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(ref.lesson, color = muted, fontSize = 11.sp, lineHeight = 17.sp)
+                Text("تطبيقه في المفكرة: ${ref.transferToAnouar}", color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val uri = Uri.parse(ref.officialUrl)
+                            require(uri.scheme == "https" && !uri.host.isNullOrBlank())
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        }
+                    },
+                    modifier = Modifier.height(40.dp)
+                ) {
+                    Text("فتح المرجع الرسمي", fontSize = 11.sp)
+                }
+            }
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth().height(44.dp)
+            ) {
+                Text(if (expanded) "عرض مراجع أقل" else "عرض جميع المراجع (${NativeEvolutionKnowledgeBase.software.size})")
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("مسارات التعلم", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            NativeEvolutionKnowledgeBase.learningPaths.forEach { path ->
+                Spacer(Modifier.height(6.dp))
+                Text(path.title, color = Color(AnwarAndroidPalette.Primary), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(path.sequence.joinToString(" ← "), color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+                Text(path.outcome, color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("معايير مراجعة أساسية", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            NativeEvolutionKnowledgeBase.principles
+                .filter { it.area == "Security" || it.area == "Clocks" }
+                .take(6)
+                .forEach { principle ->
+                    Text("• ${principle.title}: ${principle.rule}", color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+                }
+        }
     }
 }
 
