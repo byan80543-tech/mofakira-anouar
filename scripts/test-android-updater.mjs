@@ -69,8 +69,8 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 30/);
-assert.ok(gradle.includes('versionName = "0.10.11"'));
+assert.match(gradle, /versionCode = 31/);
+assert.ok(gradle.includes('versionName = "0.10.12"'));
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
 assert.match(gradle, /storePassword = releasePassword/);
@@ -116,8 +116,17 @@ assert.doesNotMatch(releaseWorkflow, /github\.ref == 'refs\/heads\/main'/,
   'manual release publishing must not target main');
 assert.match(releaseWorkflow, /run: gradle -p android assembleRelease/,
   'the default-branch listener must build the exact native Golden Android project');
-assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
-  'the release workflow must not request modules that do not exist in the Golden source branch');
+assert.match(releaseWorkflow, /android\/anouarx-standalone\/build\/outputs\/apk\/release\/anouarx-standalone-release\.apk/,
+  'the official package must include the separate AnouarX document application');
+assert.match(releaseWorkflow, /anouarx-standalone-update\.json/,
+  'AnouarX must have independent package/version/hash metadata beside Memo updates');
+assert.match(releaseWorkflow, /packageName:\s*'com\.anwar\.anouarx'/,
+  'the AnouarX release metadata must retain its independent application ID');
+assert.match(releaseWorkflow, /ANOUARX_CERT/);
+assert.match(releaseWorkflow, /test "\$MEMO_CERT" = "\$ANOUARX_CERT"/,
+  'the Memo and AnouarX production APKs must share the existing trusted signing identity');
+assert.match(releaseWorkflow, /ANOUARX_VERSION_CODE/);
+assert.match(releaseWorkflow, /ANOUARX_VERSION_NAME/);
 assert.ok(
   releaseWorkflow.indexOf('Restore or create the persistent encrypted release key')
     < releaseWorkflow.indexOf('Build the signed Golden production APK')
