@@ -37,7 +37,57 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt")
 ]);
 
-// One application-level policy covers every native Activity, not a short list
+const [
+  evolutionActivity, evolutionEngine, evolutionWorkspace, usageLedger,
+  evolutionUsageTest, evolutionWorkspaceTest, evolutionUnitTest, shadowLedger
+] = await Promise.all([
+  read("android/app/src/main/java/com/anwar/mofakira/NativeSelfEvolutionActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/SelfEvolutionEngine.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeEvolutionWorkspace.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeScreenUsageLedger.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeEvolutionUsageEncryptionInstrumentedTest.kt"),
+  read("android/app/src/test/java/com/anwar/mofakira/NativeEvolutionWorkspaceTest.kt"),
+  read("android/app/src/test/java/com/anwar/mofakira/SelfEvolutionEngineTest.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeShadowLedger.kt")
+]);
+
+// The autonomous lab records no document content, encrypts its Activity usage
+// counters in the shared AES-GCM store, and refuses plaintext fallback.
+assert.match(app, /NativeScreenUsageLedger\.onActivityResumed/);
+assert.match(app, /NativeScreenUsageLedger\.onActivityPaused/);
+assert.match(usageLedger, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
+assert.match(usageLedger, /AnwarEncryptedStore\.write\(context, NAMESPACE, serialized\)/);
+assert.match(usageLedger, /AnwarEncryptedStore\.read\(context, NAMESPACE\) != serialized/);
+assert.match(usageLedger, /EVOLUTION_USAGE_STORAGE_REJECTED/);
+assert.match(usageLedger, /MAX_SCREEN_IDS = 32/);
+assert.doesNotMatch(usageLedger, /getSharedPreferences\(PREFS/);
+assert.doesNotMatch(usageLedger, /fetch\s*\(|HttpURLConnection|WebSocket|navigator|WebView/);
+assert.match(shadowLedger, /EVOLUTION_USAGE_STORAGE_REJECTED/);
+assert.match(evolutionUsageTest, /screenUsageSnapshotIsEncryptedAndTamperFailurePreservesOriginalEnvelope/);
+assert.match(evolutionUsageTest, /tampered encrypted snapshot must remain untouched/);
+assert.match(evolutionActivity, /ExperienceAuditCard/);
+assert.match(evolutionActivity, /KnowledgeShelfCard/);
+assert.match(evolutionActivity, /Dispatchers\.IO/);
+assert.match(evolutionActivity, /NativeEvolutionKnowledgeBase\.software/);
+assert.match(evolutionEngine, /NativeExperienceAuditor\.audit\(usageSignals\)/);
+assert.match(evolutionEngine, /workstream = revisedCandidate\.workstream/);
+assert.match(evolutionEngine, /"security" -> listOf/);
+assert.match(evolutionEngine, /"clocks" -> listOf/);
+assert.match(evolutionEngine, /"design" -> listOf/);
+assert.match(evolutionEngine, /"engineering" -> listOf/);
+assert.match(evolutionWorkspace, /val actions: List<ActionProfile>/);
+assert.match(evolutionWorkspace, /"48dp"/);
+assert.match(evolutionWorkspace, /"OpenFOAM"/);
+assert.match(evolutionWorkspace, /"Blender"/);
+assert.match(evolutionWorkspace, /"FreeCAD"/);
+assert.match(evolutionWorkspace, /"Penpot"/);
+assert.match(evolutionWorkspace, /"KiCad"/);
+assert.match(evolutionWorkspace, /"OpenModelica"/);
+assert.match(evolutionWorkspace, /"فيزياء"/);
+assert.match(evolutionWorkspaceTest, /sourceBackedActionCatalogIncludesHomeRoutesAndClockControls/);
+assert.match(evolutionUnitTest, /userIdeasAreRoutedToSecurityClockDesignAndEngineeringWorkstreams/);
+
+ // One application-level policy covers every native Activity, not a short list
 // of manually secured screens.
 assert.match(manifest, /android:name="\.NativeSecurityApplication"/);
 assert.match(manifest, /android\.permission\.HIDE_OVERLAY_WINDOWS/);
