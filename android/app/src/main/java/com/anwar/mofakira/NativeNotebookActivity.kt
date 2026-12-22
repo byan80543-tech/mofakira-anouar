@@ -1644,9 +1644,24 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val typeLabel = text(typeIcon(note.type) + "  " + typeName(note.type), 10f, muted)
+        val typeIcon = when (note.type) {
+            "poem" -> R.drawable.ic_note_poem
+            "idea" -> R.drawable.ic_note_idea
+            else -> R.drawable.ic_note_text
+        }
+        top.addView(
+            AnwarNativeViewStyle.iconView(this, when (note.type) {
+                "poem" -> "quote"
+                "idea" -> "note"
+                else -> "file"
+            }, AnwarAndroidPalette.Primary, "نوع العمل: ${typeName(note.type)}").apply {
+                setImageResource(typeIcon)
+            },
+            LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(6) }
+        )
+        val typeLabel = text(typeName(note.type), 10f, muted)
         top.addView(typeLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(text(if (note.pinned) "⭐ مثبتة" else "", 10f, gold, true))
+        top.addView(text(if (note.pinned) "مثبتة" else "", 10f, gold, true))
         card.addView(top)
 
         card.addView(text(
@@ -3532,12 +3547,6 @@ class NativeNotebookActivity : FragmentActivity() {
         "poem" -> "قصيدة"
         "idea" -> "فكرة"
         else -> "نص"
-    }
-
-    private fun typeIcon(type: String): String = when (type) {
-        "poem" -> "🪶"
-        "idea" -> "💡"
-        else -> "📜"
     }
 
     private fun formatDate(timestamp: Long): String =
