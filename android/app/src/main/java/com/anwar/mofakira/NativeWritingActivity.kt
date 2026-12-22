@@ -320,7 +320,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
         toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
@@ -348,7 +348,7 @@ class NativeWritingActivity : ComponentActivity() {
         })
         learnButton = meter
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
         ))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         return toolbar
@@ -368,7 +368,7 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
         fun addAction(row: LinearLayout, view: View, weight: Float = 1f) {
-            row.addView(view, LinearLayout.LayoutParams(0, dp(40), weight).apply {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(48), weight).apply {
                 leftMargin = dp(2)
                 rightMargin = dp(2)
             })
@@ -388,7 +388,7 @@ class NativeWritingActivity : ComponentActivity() {
         })
         addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
         dock.addView(formatting, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val documentTools = actionRow()
@@ -399,7 +399,7 @@ class NativeWritingActivity : ComponentActivity() {
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
         dock.addView(documentTools, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
         return dock
     }
