@@ -40,7 +40,11 @@ class AnwarMofakiraApplication : Application(), Application.ActivityLifecycleCal
         }
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) = Unit
+    override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {
+        // Enforce the privacy boundary consistently for every native screen.
+        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        activity.window.decorView.filterTouchesWhenObscured = true
+    }
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: android.os.Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit
