@@ -403,6 +403,32 @@ private fun CycleResultCard(
             Spacer(Modifier.height(4.dp))
             Text(report.builderRevision.message, color = muted, fontSize = 12.sp, lineHeight = 19.sp)
 
+            val assessment = report.criticAssessment
+            Spacer(Modifier.height(12.dp))
+            Text("مراجعة الناقد: ما الخطأ الحقيقي؟", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            if (assessment.hardBlockers.isEmpty()) {
+                Text(
+                    text = "لا يوجد مانع جوهري مثبت. لم يرفض الناقد الفكرة؛ ملاحظاته التالية تتعلق بطريقة التنفيذ فقط.",
+                    color = Color(0xFF315B49),
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp
+                )
+            } else {
+                assessment.hardBlockers.forEach { blocker ->
+                    Text("• $blocker", color = Color(0xFF9A3C45), fontSize = 12.sp, lineHeight = 19.sp)
+                }
+            }
+            assessment.observations.forEach { observation ->
+                Text("• $observation", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+            }
+
+            Spacer(Modifier.height(9.dp))
+            Text("كيف نحمي الفكرة دون تصغيرها؟", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            assessment.safeguards.forEach { safeguard ->
+                Text("✓ $safeguard", color = muted, fontSize = 11.sp, lineHeight = 18.sp)
+            }
+
             val plan = report.plan
             if (plan != null) {
                 Spacer(Modifier.height(13.dp))
