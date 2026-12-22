@@ -112,7 +112,7 @@ class NativeAdhkarActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         header.addView(button("رجوع", Color.WHITE, green) { finish() },
-            LinearLayout.LayoutParams(dp(76), dp(42)))
+            LinearLayout.LayoutParams(dp(78), dp(48)))
         header.addView(text("أذكار التحصين", 21f, navy, true),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(header)
@@ -300,7 +300,7 @@ class NativeAdhkarActivity : Activity() {
             }
             periodButtons.addView(
                 chip,
-                LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     marginStart = dp(2)
                     marginEnd = dp(2)
                 }
@@ -484,7 +484,7 @@ class NativeAdhkarActivity : Activity() {
             }
             actions.addView(button("تعديل", AnwarAndroidPalette.PrimaryContainer, green) {
                 showEditor(entry)
-            }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginEnd = dp(4)
             })
             actions.addView(button("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
@@ -602,7 +602,13 @@ class NativeAdhkarActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(10), dp(9), dp(10), dp(9))
+        minimumHeight = dp(48)
         background = rounded(backgroundColor, 12, if (backgroundColor == Color.WHITE) border else null)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(38, 42, 79, 66)),
+            null,
+            rounded(Color.WHITE, 12)
+        )
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }

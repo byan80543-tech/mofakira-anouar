@@ -376,7 +376,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
             lockNotebookAndAuthenticate()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -398,7 +398,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         toolbar.addView(toolbarIconButton("archive", "إدارة الأعمال والنسخ") {
             showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         shell.addView(toolbar)
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
@@ -498,6 +498,11 @@ class NativeNotebookActivity : FragmentActivity() {
                 intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
                 18,
                 Color.rgb(108, 143, 148)
+            )
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(44, 255, 255, 255)),
+                null,
+                rounded(intArrayOf(Color.WHITE, Color.WHITE), 18)
             )
             contentDescription = label
             isClickable = true
@@ -2034,6 +2039,11 @@ class NativeNotebookActivity : FragmentActivity() {
                     10,
                     AnwarAndroidPalette.Outline
                 )
+                foreground = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, 27, 57, 49)),
+                    null,
+                    rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
+                )
                 addView(
                     NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, navy),
                     FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
@@ -2062,11 +2072,16 @@ class NativeNotebookActivity : FragmentActivity() {
                 10,
                 AnwarAndroidPalette.Outline
             )
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, 27, 57, 49)),
+                null,
+                rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
+            )
             setOnClickListener { action(this) }
         }
 
         fun addDockAction(row: LinearLayout, view: View) {
-            row.addView(view, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(2)
                 marginEnd = dp(2)
             })
@@ -2099,7 +2114,7 @@ class NativeNotebookActivity : FragmentActivity() {
             isFocusable = true
             setOnClickListener { saveEditor() }
         }
-        header.addView(saveAction, LinearLayout.LayoutParams(dp(66), dp(40)))
+        header.addView(saveAction, LinearLayout.LayoutParams(dp(72), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2113,7 +2128,7 @@ class NativeNotebookActivity : FragmentActivity() {
             NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Primary),
             LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
         )
-        header.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
+        header.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
         val backAction = FrameLayout(this).apply {
             contentDescription = "العودة إلى المفكرة دون حفظ"
             isClickable = true
@@ -2128,7 +2143,7 @@ class NativeNotebookActivity : FragmentActivity() {
             )
             setOnClickListener { closeEditor() }
         }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(42), dp(40)))
+        header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
@@ -2191,7 +2206,7 @@ class NativeNotebookActivity : FragmentActivity() {
             showInsertMenu(it)
         })
         dock.addView(formattingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val writingRow = LinearLayout(this).apply {
@@ -2218,7 +2233,7 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
         editorRoot.addView(dock, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

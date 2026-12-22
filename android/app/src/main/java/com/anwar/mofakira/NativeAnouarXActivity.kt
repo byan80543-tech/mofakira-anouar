@@ -227,10 +227,10 @@ class NativeAnouarXActivity : Activity() {
             setBackgroundColor(AnwarAndroidPalette.PrimaryDark)
         }
         header.addView(text("AnouarX", 21f, Color.WHITE, true),
-            LinearLayout.LayoutParams(0, dp(44), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         header.addView(headerAction("فتح ملف") { launchPicker(REQUEST_OPEN_ONCE) })
         header.addView(headerAction("استيراد") { launchPicker(REQUEST_IMPORT) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(6) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(6) })
         root.addView(header)
 
         val intro = LinearLayout(this).apply {
@@ -607,7 +607,7 @@ class NativeAnouarXActivity : Activity() {
         }
         toolbar.addView(headerAction("رجوع") { showLibrary() })
         toolbar.addView(text("قراءة الوثيقة", 15f, Color.WHITE, true),
-            LinearLayout.LayoutParams(0, dp(42), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(headerAction("−") { changeFont(-1f) })
         toolbar.addView(headerAction("+") { changeFont(1f) })
         toolbar.addView(headerAction("بحث") { searchInDocument() })
@@ -1031,8 +1031,14 @@ class NativeAnouarXActivity : Activity() {
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             minWidth = dp(48)
+            minimumHeight = dp(48)
             setPadding(dp(7), 0, dp(7), 0)
             background = rounded(AnwarAndroidPalette.Primary, null, 9)
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(44, 255, 255, 255)),
+                null,
+                rounded(Color.WHITE, null, 9)
+            )
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
@@ -1046,7 +1052,13 @@ class NativeAnouarXActivity : Activity() {
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setPadding(dp(3), dp(8), dp(3), dp(8))
+            minimumHeight = dp(48)
             background = rounded(backgroundColor, null, 8)
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(38, 255, 255, 255)),
+                null,
+                rounded(Color.WHITE, null, 8)
+            )
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
@@ -1072,7 +1084,7 @@ class NativeAnouarXActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
 
-    private fun weight() = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+    private fun weight() = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
         marginStart = dp(2)
         marginEnd = dp(2)
     }

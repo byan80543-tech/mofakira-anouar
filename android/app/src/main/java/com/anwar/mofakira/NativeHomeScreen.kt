@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -43,8 +43,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -118,25 +116,6 @@ fun NativeHomeScreen(
                 onLockApp = onLockApp
             )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(88.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF06152B)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher_artwork),
-                    contentDescription = "غلاف مفكرة أنوار",
-                    modifier = Modifier.size(80.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -207,7 +186,7 @@ fun NativeHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(42.dp),
+                    .height(48.dp),
                 shape = RoundedCornerShape(13.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
@@ -332,7 +311,7 @@ private fun HomeHeaderAction(
 ) {
     Surface(
         modifier = modifier
-            .size(width = 32.dp, height = 32.dp)
+            .size(width = 48.dp, height = 48.dp)
             .semantics { contentDescription = label }
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -488,7 +467,7 @@ private fun HomeSearchField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
             .border(1.dp, border, RoundedCornerShape(11.dp))
@@ -539,6 +518,7 @@ private fun HomeCategoryChip(
 ) {
     Surface(
         modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,

@@ -13,9 +13,22 @@ const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xm
 const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const iconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
-assert.ok(home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
-assert.ok(home.includes('contentDescription = "غلاف مفكرة أنوار"'));
-assert.ok(home.includes("ContentScale.Fit"));
+// The approved artwork remains the launcher icon, not a duplicate hero inside the home.
+assert.ok(!home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
+assert.ok(!home.includes("غلاف مفكرة أنوار"));
+assert.ok(home.includes(".size(width = 48.dp, height = 48.dp)"),
+  "home header icons expose Android-sized 48dp touch targets");
+assert.ok(home.includes(".height(48.dp)"),
+  "home search and primary action use 48dp touch height");
+assert.ok(home.includes(".heightIn(min = 48.dp)"),
+  "home category chips expose 48dp touch height");
+assert.ok(home.includes("HomeGlyphIcon(glyph, iconTint"),
+  "home icons remain path-drawn native Android glyphs");
+assert.ok(tasbih.includes("SettingsGlyphView"));
+assert.ok(tasbih.includes("setOnClickListener {\n                themeExpanded = !themeExpanded"));
+assert.ok(tasbih.includes('contentDescription = if (themeExpanded) "إغلاق ألوان السبحة"'));
+assert.ok(!tasbih.includes("⚙"), "Tasbih settings uses a native drawn gear, not an emoji glyph");
+assert.ok(tasbih.includes("minimumHeight = dp(48)"), "Tasbih action buttons have a 48dp minimum target");
 
 const workflow = read(".github/workflows/build-anwar-android.yml");
 const legacyActivityPath = new URL("../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt", import.meta.url);
