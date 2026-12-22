@@ -16,6 +16,11 @@ on:
     branches: [main, stable/native-golden]
     paths:
       - "ANDROID-TASBIH/**"
+      - "android/**"
+      - "prosody/**"
+      - "official-adhkar.js"
+      - "vault-crypto.js"
+      - "scripts/test-package-parity.mjs"
       - "scripts/test-tasbihatak-ui.mjs"
       - ".github/workflows/android-tasbih-build.yml"
 
