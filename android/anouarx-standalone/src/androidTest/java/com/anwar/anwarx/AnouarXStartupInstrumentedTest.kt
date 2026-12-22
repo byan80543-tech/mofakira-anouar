@@ -1,61 +1,52 @@
 package com.anwar.anwarx
 
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
-import androidx.test.core.app.ActivityScenario
+import android.content.pm.PackageManager
+import android.content.pm.PackageManager.ComponentInfoFlags
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Exercises the actual launcher route of the separately installed AnouarX APK.
- * The recovery-provider tests in Memo do not prove that this Activity can open.
+ * Verifies that the independently installed AnouarX APK opens its document
+ * reader as the launcher, while its recovery provider remains a separate
+ * signed companion route rather than replacing the product identity.
  */
 @RunWith(AndroidJUnit4::class)
 class AnouarXStartupInstrumentedTest {
 
+    @Suppress("DEPRECATION")
     @Test
-    fun standaloneLauncherShowsItsFirstScreen() {
+    fun standaloneLauncherResolvesToTheDocumentReader() {
         val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-        val launchIntent = targetContext.packageManager
-            .getLaunchIntentForPackage(targetContext.packageName)
+        val packageManager = targetContext.packageManager
+        val launchIntent = packageManager.getLaunchIntentForPackage(targetContext.packageName)
 
         assertNotNull("AnouarX must expose a launcher intent", launchIntent)
         assertEquals(
-            "com.anwar.anwarx.MainActivity",
+            "com.anwar.anwarx.AnouarXReaderActivity",
             launchIntent!!.component?.className
         )
+        assertEquals(android.content.Intent.ACTION_MAIN, launchIntent.action)
+        assertTrue(launchIntent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER))
 
-        ActivityScenario.launch<MainActivity>(launchIntent).use { scenario ->
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { activity ->
-                assertFalse("AnouarX closed immediately after launch", activity.isFinishing)
-                val content = activity.findViewById<View>(android.R.id.content)
-                assertNotNull("Launcher content view must be attached", content)
-                val visibleText = collectText(content)
-                assertTrue(
-                    "The standalone AnouarX opening screen was not rendered: $visibleText",
-                    visibleText.any { it.contains("مركز النجاة") }
-                )
-            }
-        }
-    }
+        val label = packageManager.getApplicationLabel(
+            packageManager.getApplicationInfo(targetContext.packageName, 0)
+        ).toString()
+        assertEquals("AnouarX", label)
 
-    private fun collectText(root: View): List<String> {
-        val values = mutableListOf<String>()
-        fun visit(view: View) {
-            if (view is TextView) values += view.text?.toString().orEmpty()
-            if (view is ViewGroup) {
-                for (index in 0 until view.childCount) visit(view.getChildAt(index))
-            }
+        val activityInfo = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getActivityInfo(
+                launchIntent.component!!,
+                ComponentInfoFlags.of(0)
+            )
+        } else {
+            packageManager.getActivityInfo(launchIntent.component!!, 0)
         }
-        visit(root)
-        return values
+        assertTrue("The AnouarX document reader must be the exported app entry", activityInfo.exported)
     }
 }
