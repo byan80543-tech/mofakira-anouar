@@ -744,7 +744,7 @@ class NativeTasbihActivity : Activity() {
             marginEnd = dp(4)
             topMargin = dp(7)
         })
-        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             topMargin = dp(7)
         })
@@ -1305,7 +1305,7 @@ class NativeTasbihActivity : Activity() {
 
     /**
      * The royal counter keeps the deep emerald face and double antique-gold
-     * rim from the approved web design, while each selectable theme supplies
+     * rim of the native Anwar palette, while each selectable theme supplies
      * its own accent. Insets create a second fine inner rim without an image
      * dependency, so the Android view remains crisp at every screen density.
      */
@@ -1452,7 +1452,7 @@ class NativeTasbihActivity : Activity() {
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
 
-            // Rounded blush ground and small tulip ornaments echo the approved web face.
+            // Native blush ground and small tulip ornaments frame the Android clock.
             backgroundPaint.shader = RadialGradient(
                 w * 0.48f, h * 0.44f, maxOf(w, h) * 0.82f,
                 intArrayOf(Color.rgb(255, 250, 244), Color.rgb(248, 221, 225), Color.rgb(238, 204, 211)),
