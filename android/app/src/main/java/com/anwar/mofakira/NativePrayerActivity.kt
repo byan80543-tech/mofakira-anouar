@@ -195,7 +195,7 @@ class NativePrayerActivity : Activity() {
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
 
-        root.addView(text("إعدادات الصلاة وجدولة الأذان من داخل تطبيق أندرويد.", 12f, muted, top = 5, bottom = 14))
+        root.addView(text("تفعيل الأذان خارج التطبيق وإدارته يتم من هذه الشاشة، ويبقى الصوت المسجل محليًا.", 12f, muted, top = 5, bottom = 14))
         root.addView(nextPrayerCard())
         root.addView(sectionHeading("مواقيت اليوم"))
         todayRows = LinearLayout(this).apply {
