@@ -39,6 +39,7 @@ assert.doesNotMatch(ledger, /\.put\(["'](?:title|text|password|path|timestamp|de
 assert.match(ledger, /VAULT_INTEGRITY_REJECTED/);
 assert.match(ledger, /IMPORT_FORMAT_REJECTED/);
 assert.match(ledger, /RESTORE_VERIFICATION_REJECTED/);
+assert.match(ledger, /EVOLUTION_USAGE_STORAGE_REJECTED/);
 assert.match(ledger, /CAPACITY_REACHED/);
 assert.match(ledger, /cannot prove freshness after an attacker/i);
 
