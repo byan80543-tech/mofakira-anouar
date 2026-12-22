@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 /**
  * Offline reference shelf and deterministic review map for the native evolution lab.
+ * This catalog is the single source for both the learning shelf and experience audit.
  *
  * The software names below are study references, not bundled executables. Their
  * documentation is opened only after an explicit tap; the lab never downloads
