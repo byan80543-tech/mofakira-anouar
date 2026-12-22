@@ -10,8 +10,25 @@ android {
         applicationId = "com.anouar.tasbihatak"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.4"
+        versionCode = 4
+        versionName = "1.5"
+    }
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("ANWAR_RELEASE_KEYSTORE_PATH")
+            val releasePassword = System.getenv("ANWAR_RELEASE_PASSWORD")
+            if (!keystorePath.isNullOrBlank() && !releasePassword.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = releasePassword
+                keyAlias = "anwar-release"
+                keyPassword = releasePassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
