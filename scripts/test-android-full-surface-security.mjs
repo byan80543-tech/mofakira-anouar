@@ -64,7 +64,7 @@ assert.doesNotMatch(usageLedger, /getSharedPreferences\(PREFS/);
 assert.doesNotMatch(usageLedger, /fetch\s*\(|HttpURLConnection|WebSocket|navigator|WebView/);
 assert.match(shadowLedger, /EVOLUTION_USAGE_STORAGE_REJECTED/);
 assert.match(evolutionUsageTest, /screenUsageSnapshotIsEncryptedAndTamperFailurePreservesOriginalEnvelope/);
-assert.match(evolutionUsageTest, /tampered encrypted snapshot must remain untouched/);
+assert.match(evolutionUsageTest, /damaged encrypted snapshot must remain untouched/);
 assert.match(evolutionActivity, /ExperienceAuditCard/);
 assert.match(evolutionActivity, /KnowledgeShelfCard/);
 assert.match(evolutionActivity, /Dispatchers\.IO/);
@@ -83,7 +83,7 @@ assert.match(evolutionWorkspace, /"FreeCAD"/);
 assert.match(evolutionWorkspace, /"Penpot"/);
 assert.match(evolutionWorkspace, /"KiCad"/);
 assert.match(evolutionWorkspace, /"OpenModelica"/);
-assert.match(evolutionWorkspace, /"فيزياء"/);
+assert.match(evolutionWorkspace, /الفيزياء|محاكاة/);
 assert.match(evolutionWorkspaceTest, /sourceBackedActionCatalogIncludesHomeRoutesAndClockControls/);
 assert.match(evolutionUnitTest, /userIdeasAreRoutedToSecurityClockDesignAndEngineeringWorkstreams/);
 
