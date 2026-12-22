@@ -499,6 +499,11 @@ class NativeNotebookActivity : FragmentActivity() {
                 18,
                 Color.rgb(108, 143, 148)
             )
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(44, 255, 255, 255)),
+                null,
+                rounded(intArrayOf(Color.WHITE, Color.WHITE), 18)
+            )
             contentDescription = label
             isClickable = true
             isFocusable = true
@@ -2034,6 +2039,11 @@ class NativeNotebookActivity : FragmentActivity() {
                     10,
                     AnwarAndroidPalette.Outline
                 )
+                foreground = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, AnwarAndroidPalette.Primary)),
+                    null,
+                    rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
+                )
                 addView(
                     NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, navy),
                     FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
@@ -2061,6 +2071,11 @@ class NativeNotebookActivity : FragmentActivity() {
                 intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
                 10,
                 AnwarAndroidPalette.Outline
+            )
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.argb(36, AnwarAndroidPalette.Primary)),
+                null,
+                rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
             )
             setOnClickListener { action(this) }
         }
