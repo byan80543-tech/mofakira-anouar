@@ -31,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +75,7 @@ private fun SelfEvolutionScreen(
 ) {
     var cycleNumber by remember { mutableStateOf(0) }
     var report by remember { mutableStateOf<SelfEvolutionEngine.CycleReport?>(null) }
+    var proposalText by remember { mutableStateOf("") }
 
     val background = Color(AnwarAndroidPalette.Background)
     val ink = Color(AnwarAndroidPalette.OnSurface)
@@ -103,7 +105,7 @@ private fun SelfEvolutionScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "مختبر حي داخل مفكرة أنوار",
+                    text = "مختبر التجربة والتطوير داخل مفكرة أنوار",
                     color = muted,
                     fontSize = 12.sp
                 )
@@ -135,7 +137,7 @@ private fun SelfEvolutionScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (report == null) "العقلان مستعدان لبدء دورة التفكير" else "اكتملت دورة التحليل والتفاوض",
+                    text = if (report == null) "العقلان مستعدان للتخطيط والتجربة دون موافقة يدوية" else "اكتملت دورة التحليل والتفاوض",
                     color = Color(0xFFD7E7EA),
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
@@ -180,10 +182,25 @@ private fun SelfEvolutionScreen(
         )
 
         Spacer(Modifier.height(14.dp))
+        OutlinedTextField(
+            value = proposalText,
+            onValueChange = { proposalText = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("فكرة أو تحسين تريد تجربته") },
+            placeholder = { Text("مثال: حسّن شكل نافذة المكتبة واجعلها Android أصلية") },
+            minLines = 2,
+            maxLines = 4,
+            shape = RoundedCornerShape(16.dp)
+        )
+
+        Spacer(Modifier.height(8.dp))
+
         Button(
             onClick = {
                 cycleNumber += 1
-                report = SelfEvolutionEngine.runCycle(cycleNumber)
+                val proposal = proposalText.trim().takeIf { it.isNotEmpty() }
+                    ?.let { SelfEvolutionEngine.proposalFromText(it) }
+                report = SelfEvolutionEngine.runCycle(cycleNumber, proposal)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,7 +212,7 @@ private fun SelfEvolutionScreen(
             )
         ) {
             Text(
-                text = if (report == null) "ابدأ دورة البناء الذاتي" else "ابدأ دورة جديدة",
+                text = if (proposalText.isBlank()) { if (report == null) "ابدأ دورة البناء الذاتي" else "ابدأ دورة جديدة" } else "جرّب الفكرة تلقائيًا",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -221,7 +238,7 @@ private fun SelfEvolutionScreen(
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        text = "يرتب العقل الأول فرص التطوير، ويفحصها العقل الثاني بصورة مستقلة. عند الاختلاف يتفاوضان، ثم لا تمر الخطة إلى المختبر إلا بعد اتفاق واضح ومعايير قبول.",
+                        text = "يعمل العقلان دون موافقة يدوية. يختبر البنّاء المقترح، ويقيّد الناقد الإجراء الخطر وحده، ثم يعيد البنّاء تشكيل الخطة ويجربها ويغير قراره وفق النتيجة.",
                         color = muted,
                         fontSize = 13.sp,
                         lineHeight = 20.sp
@@ -232,7 +249,7 @@ private fun SelfEvolutionScreen(
 
         Spacer(Modifier.height(14.dp))
         Text(
-            text = "مرحلة المختبر الأولى: محركان محليان، تفاوض منظم، وخطة قابلة للفحص. لا تُعدّل هذه المعاينة شيفرة الإصدار أو توقيعه.",
+            text = "هذه النواة تدير القرار وخطة التجربة محليًا. تعديل ملفات المصدر وبناء APK فعليًا يحتاج إلى عامل بناء منفصل؛ لا نزعم أن APK المثبت يحرر شيفرته بنفسه.",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
@@ -390,7 +407,7 @@ private fun CycleResultCard(
             ) {
                 Text("نتيجة الدورة ${report.cycleNumber}", color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 StatusPill(
-                    label = if (report.consensusReached) "اتفاق آمن" else "موقوف",
+                    label = if (report.consensusReached) "خطة تجريب جاهزة" else "إعادة ضبط تلقائية",
                     background = if (report.consensusReached) Color(0xFFE6F1E9) else Color(0xFFF8E7E8),
                     foreground = if (report.consensusReached) Color(0xFF315B49) else Color(0xFF9A3C45)
                 )
@@ -409,7 +426,7 @@ private fun CycleResultCard(
             Spacer(Modifier.height(4.dp))
             if (assessment.hardBlockers.isEmpty()) {
                 Text(
-                    text = "لا يوجد مانع جوهري مثبت. لم يرفض الناقد الفكرة؛ ملاحظاته التالية تتعلق بطريقة التنفيذ فقط.",
+                    text = "لا يملك الناقد صلاحية إلغاء الفكرة. يقيّد الفعل الخطر وحده ويحوّل الملاحظات إلى خطوات اختبار.",
                     color = Color(0xFF315B49),
                     fontSize = 12.sp,
                     lineHeight = 19.sp
@@ -418,6 +435,9 @@ private fun CycleResultCard(
                 assessment.hardBlockers.forEach { blocker ->
                     Text("• $blocker", color = Color(0xFF9A3C45), fontSize = 12.sp, lineHeight = 19.sp)
                 }
+            }
+            assessment.restrictedActions.forEach { action ->
+                Text("إجراء مقيّد فقط: $action", color = Color(0xFF9A6535), fontSize = 12.sp, lineHeight = 19.sp)
             }
             assessment.observations.forEach { observation ->
                 Text("• $observation", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
@@ -458,7 +478,7 @@ private fun CycleResultCard(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = if (report.sandbox.passed) "بوابة المختبر: اجتازت" else "بوابة المختبر: أوقفت التنفيذ",
+                        text = if (report.sandbox.passed) "ضوابط المختبر: اجتازت الخطة" else "المختبر: يعاد ضبط الخطة",
                         color = if (report.sandbox.passed) Color(0xFF315B49) else Color(0xFF9A3C45),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
@@ -469,6 +489,15 @@ private fun CycleResultCard(
                         Text("✓ $check", color = muted, fontSize = 11.sp, lineHeight = 18.sp)
                     }
                 }
+            }
+            if (report.planRevisionCount > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text("تصحيحات الخطة التلقائية: ${report.planRevisionCount}", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("سجل قرارات الدورة", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            report.decisionHistory.forEach { decision ->
+                Text("• $decision", color = muted, fontSize = 11.sp, lineHeight = 17.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(
