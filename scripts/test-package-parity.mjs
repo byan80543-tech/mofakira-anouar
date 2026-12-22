@@ -23,7 +23,7 @@ assert.match(settings, /include\(":anouarx-standalone"\)/);
 
 // Memo remains the original native application and keeps its established ID.
 assert.match(memo, /applicationId = "com\.anwar\.mofakira"/);
-assert.match(memo, /versionCode = 41/);
+assert.match(memo, /versionCode = 31/);
 assert.match(memo, /versionName = "0\.10\.12"/);
 assert.match(memo, /applicationIdSuffix = "\.preview\.nativecompose\.v4"/);
 assert.match(memo, /bundleNativeProsodyEngine/);
@@ -51,7 +51,7 @@ assert.match(anouarxHtml, /connect-src 'none'/);
 
 // Tasbihatak is a separate app with its own package and release cadence.
 assert.match(tasbih, /applicationId = "com\.anouar\.tasbihatak"/);
-assert.match(tasbih, /versionCode = 3/);
+assert.match(tasbih, /versionCode = 4/);
 assert.match(tasbih, /versionName = "1\.5"/);
 assert.doesNotMatch(tasbih, /applicationId = "com\.anwar\.mofakira"/);
 
