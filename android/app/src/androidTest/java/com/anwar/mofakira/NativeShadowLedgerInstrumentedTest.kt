@@ -39,6 +39,10 @@ class NativeShadowLedgerInstrumentedTest {
                 NativeShadowLedgerStatus.RECORDED,
                 ledger.record(NativeShadowSignal.IMPORT_FORMAT_REJECTED)
             )
+            assertEquals(
+                NativeShadowLedgerStatus.RECORDED,
+                ledger.record(NativeShadowSignal.EVOLUTION_USAGE_STORAGE_REJECTED)
+            )
             assertEquals(NativeShadowLedgerStatus.HEALTHY, ledger.verifyOrInitialize())
 
             val snapshot = requireNotNull(
@@ -47,12 +51,13 @@ class NativeShadowLedgerInstrumentedTest {
             )
             assertTrue(snapshot.contains("vault-integrity-rejected"))
             assertTrue(snapshot.contains("import-format-rejected"))
+            assertTrue(snapshot.contains("evolution-usage-storage-rejected"))
             assertFalse(snapshot.contains("قصيدة-خاصة-Canary"))
             assertFalse(snapshot.contains("عنوان-خاص-Canary"))
             assertFalse(snapshot.contains("password"))
             assertFalse(snapshot.contains("timestamp"))
             assertEquals(
-                2L,
+                3L,
                 context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
                     .getLong(NativeShadowLedgerStore.KEY_SEQUENCE, -1L)
             )
