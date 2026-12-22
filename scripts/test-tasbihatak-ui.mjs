@@ -9,10 +9,10 @@ const gradle = read('ANDROID-TASBIH/app/build.gradle.kts');
 const buildWorkflow = read('.github/workflows/android-tasbih-build.yml');
 
 assert.match(screen, /TasbihBottomNavigationBar\(/);
-for (const label of ['القرآن', 'إذاعة', 'التسبيح بالصوت', 'الأذان']) {
+for (const label of ['القرآن', 'إذاعة', 'الأذان']) {
   assert.ok(screen.includes(label), 'footer includes ' + label);
 }
-for (const icon of ['Icons.Default.MenuBook', 'Icons.Default.Radio', 'Icons.Default.Add', 'Icons.Default.Mic', 'Icons.Default.VolumeUp']) {
+for (const icon of ['Icons.Default.MenuBook', 'Icons.Default.Radio', 'Icons.Default.Add', 'Icons.Default.VolumeUp']) {
   assert.ok(screen.includes(icon), 'footer includes ' + icon);
 }
 assert.equal((screen.match(/Icons\.Default\.Radio/g) || []).length, 1,
@@ -54,25 +54,22 @@ assert.match(screen, /audioTitle\.isNotBlank\(\)/,
 assert.match(screen, /DisposableEffect\(context\)[\s\S]*?currentPlayer\?\.release\(\)/,
   'the local player is released with the screen lifecycle');
 
-assert.match(screen, /SpeechRecognizer\.createSpeechRecognizer\(context\)/,
-  'Arabic speech uses the configured Android speech provider');
-assert.match(screen, /beginArabicRecognition\(service, "ar"\)/,
-  'recognition starts with the generic Arabic language tag');
-for (const locale of ['ar-SA', 'ar-MA', 'ar-EG']) {
-  assert.ok(screen.includes('"' + locale + '"'), 'Arabic fallback locale exists: ' + locale);
-}
-assert.match(screen, /EXTRA_PREFER_OFFLINE, false/);
-assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+assert.doesNotMatch(screen, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|PackageManager|permissionLauncher|voiceListening|voiceMessage|onVoice|Icons\.Default\.Mic|MicOff|التسبيح بالصوت/,
+  'Tasbihatak has no microphone, voice recognition or microphone permission path');
+assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.speech\.RecognitionService/,
+  'the standalone APK does not declare microphone permission or speech-recognition discovery');
+assert.match(screen, /addCount\(/, 'manual local counting remains available');
+
 assert.doesNotMatch(manifest, /android\.permission\.INTERNET/,
   'standalone Tasbihatak does not receive a general internet permission');
 
 assert.match(screen, /Text\("السبحة"/);
 assert.match(screen, /TasbihClock\(/);
 assert.match(screen, /for \(index in 0 until 33\)/, 'the analog clock retains its 33-bead ring');
-assert.match(gradle, /versionCode = 3/);
-assert.match(gradle, /versionName = "1\.4"/);
+assert.match(gradle, /versionCode = 4/);
+assert.match(gradle, /versionName = "1\.5"/);
 assert.match(buildWorkflow, /versionCode='3' versionName='1\.4'/);
-assert.ok((buildWorkflow.match(/tasbihatak-v1\.4-api34-debug/g) || []).length >= 2,
+assert.ok((buildWorkflow.match(/tasbihatak-v1\.5-api34-debug/g) || []).length >= 2,
   'APK upload and emulator download both use the v1.4 artifact name');
 
 for (const [file, bytes, sha] of [
@@ -87,4 +84,4 @@ assert.ok(buildWorkflow.includes('assets/adhan/beautiful-adhan.ogg'));
 assert.ok(buildWorkflow.includes('a1fa4fd942401922c5c3301816384aae86956522'),
   'the verified CC0 adhan is copied into the standalone APK');
 
-console.log('PASS Tasbihatak 1.4: five internal actions, plus-only notebook, direct Quran playback, local Quran radio and adhan, Arabic speech fallback and audio integrity.');
+console.log('PASS Tasbihatak 1.5: microphone-free local counter, plus-only notebook, direct Quran playback, local Quran radio and adhan, and verified audio assets.');
