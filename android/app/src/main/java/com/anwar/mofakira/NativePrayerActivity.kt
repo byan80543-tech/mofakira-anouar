@@ -595,24 +595,14 @@ class NativePrayerActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ) = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        minimumHeight = dp(48)
-        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
-        foreground = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
-            null,
-            rounded(Color.WHITE, 13)
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    ) = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 13f,
+        horizontalPaddingDp = 10
+    ) { action() }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
