@@ -363,7 +363,9 @@ private fun ExperienceAuditCard(
                 Text("• " + name + ": " + count + " منطقة مفهرسة", color = muted, fontSize = 10.sp)
             }
             Spacer(Modifier.height(9.dp))
-            Text("هذا جرد مرجعي لأنشطة Android ومناطق التفاعل المتوقعة؛ لا يدّعي فحص كل عقدة Compose أو إثبات استجابة كل زر دون اختبار واجهة مباشر.", color = muted, fontSize = 10.sp, lineHeight = 16.sp)\n            Spacer(Modifier.height(9.dp))\n            Text("النوافذ الأعلى استخدامًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("هذا جرد مرجعي لأنشطة Android ومناطق التفاعل المتوقعة؛ لا يدّعي فحص كل عقدة Compose أو إثبات استجابة كل زر دون اختبار واجهة مباشر.", color = muted, fontSize = 10.sp, lineHeight = 16.sp)
+            Spacer(Modifier.height(9.dp))
+            Text("النوافذ الأعلى استخدامًا", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (report.mostUsedSurfaces.isEmpty()) {
                 Text("لم تتوفر بعد بيانات زيارات كافية؛ يمكنك بدء فحص شامل دون انتظارها.", color = muted, fontSize = 11.sp)
             } else {
