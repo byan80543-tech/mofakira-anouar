@@ -13,7 +13,7 @@ on:
       - "scripts/test-tasbihatak-ui.mjs"
       - ".github/workflows/android-tasbih-build.yml"
   push:
-    branches: [main, stable/native-golden]
+    branches: [main, stable/native-golden, recovery/golden-source-sync-2026-12-21]
     paths:
       - "ANDROID-TASBIH/**"
       - "android/**"
