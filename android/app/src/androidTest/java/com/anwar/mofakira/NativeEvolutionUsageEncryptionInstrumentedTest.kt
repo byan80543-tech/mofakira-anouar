@@ -31,14 +31,14 @@ class NativeEvolutionUsageEncryptionInstrumentedTest {
             assertTrue(encryptedPrefs.edit().remove(NativeScreenUsageLedger.NAMESPACE).commit())
             assertTrue(
                 legacyPrefs.edit().clear()
-                    .putInt("screen.MainActivity.visits", 8)
-                    .putLong("screen.MainActivity.foreground_ms", 42_000L)
+                    .putInt("screen.NativeEvolutionMigrationProbe.visits", 8)
+                    .putLong("screen.NativeEvolutionMigrationProbe.foreground_ms", 42_000L)
                     .commit()
             )
 
             val snapshot = NativeScreenUsageLedger.snapshotDetailed(context)
             assertTrue(snapshot.encryptedStorageAvailable)
-            val home = snapshot.signals.firstOrNull { it.activityName == "MainActivity" }
+            val home = snapshot.signals.firstOrNull { it.activityName == "NativeEvolutionMigrationProbe" }
             assertNotNull("The legacy Activity counter must survive encrypted migration.", home)
             assertEquals(8, home?.visits)
             assertEquals(42_000L, home?.foregroundMillis)
