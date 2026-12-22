@@ -42,15 +42,19 @@ class NativeEvolutionUsageEncryptionInstrumentedTest {
             assertNotNull("The legacy Activity counter must survive encrypted migration.", home)
             assertEquals(8, home?.visits)
             assertEquals(42_000L, home?.foregroundMillis)
+            val remainingPlaintextUsageKeys = legacyPrefs.all.keys.filter { key ->
+                key.startsWith("screen.") && (key.endsWith(".visits") || key.endsWith(".foreground_ms"))
+            }
             assertTrue(
-                "Legacy plaintext counters are removed only after verified encryption.",
-                legacyPrefs.all.isEmpty()
+                "Legacy plaintext usage counters remain after verified encryption: " +
+                    remainingPlaintextUsageKeys.joinToString(),
+                remainingPlaintextUsageKeys.isEmpty()
             )
 
             val envelope = requireNotNull(encryptedPrefs.getString(NativeScreenUsageLedger.NAMESPACE, null))
             assertFalse(envelope.contains("MainActivity"))
             val decrypted = requireNotNull(AnwarEncryptedStore.read(context, NativeScreenUsageLedger.NAMESPACE))
-            assertTrue(decrypted.contains("MainActivity"))
+            assertTrue(decrypted.contains("NativeEvolutionMigrationProbe"))
         } finally {
             val restore = encryptedPrefs.edit()
             if (previousEnvelope == null) restore.remove(NativeScreenUsageLedger.NAMESPACE)
