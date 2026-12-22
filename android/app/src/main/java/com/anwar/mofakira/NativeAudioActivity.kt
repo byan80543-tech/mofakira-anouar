@@ -185,7 +185,7 @@ class NativeAudioActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(68), dp(42)))
+            LinearLayout.LayoutParams(dp(76), dp(48)))
         val title = text("المكتبة الصوتية", 20f, navy, true)
         header.addView(title, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
@@ -207,7 +207,7 @@ class NativeAudioActivity : Activity() {
             MODE_IBTIHALAT to "الابتهالات"
         ).forEach { (key, label) ->
             val button = actionButton(label, Color.WHITE, navy) { switchMode(key) }
-            tabs.addView(button, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+            tabs.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(3)
                 marginEnd = dp(3)
             })
@@ -260,14 +260,14 @@ class NativeAudioActivity : Activity() {
                 }
             })
         }
-        panel.addView(seekBar, LinearLayout.LayoutParams(-1, dp(34)))
+        panel.addView(seekBar, LinearLayout.LayoutParams(-1, dp(48)))
         val volumeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
         }
         volumeRow.addView(text("الصوت", 10f, muted, true),
-            LinearLayout.LayoutParams(dp(42), dp(34)))
+            LinearLayout.LayoutParams(dp(48), dp(48)))
         volumeSeekBar = SeekBar(this).apply {
             max = 100
             progress = 100
@@ -287,9 +287,9 @@ class NativeAudioActivity : Activity() {
                 }
             })
         }
-        volumeRow.addView(volumeSeekBar, LinearLayout.LayoutParams(0, dp(34), 1f))
+        volumeRow.addView(volumeSeekBar, LinearLayout.LayoutParams(0, dp(48), 1f))
         volumePercentText = text("100٪", 10f, muted, true)
-        volumeRow.addView(volumePercentText, LinearLayout.LayoutParams(dp(44), dp(34)))
+        volumeRow.addView(volumePercentText, LinearLayout.LayoutParams(dp(48), dp(48)))
         panel.addView(volumeRow)
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -298,7 +298,7 @@ class NativeAudioActivity : Activity() {
         }
         controls.addView(actionButton("السابق", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToPreviousMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
         playPauseButton = NativeRosePlayButton(
             context = this,
             itemLabel = "المشغل الرئيسي",
@@ -310,12 +310,12 @@ class NativeAudioActivity : Activity() {
         })
         controls.addView(actionButton("التالي", AnwarAndroidPalette.SurfaceVariant, navy) {
             controller?.seekToNextMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         controls.addView(actionButton("إيقاف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
             controller?.stop()
             controller?.clearMediaItems()
             syncPlayerUi()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         panel.addView(controls)
         return panel
     }
@@ -394,11 +394,11 @@ class NativeAudioActivity : Activity() {
         quranSingleButton = actionButton("سورة واحدة", Color.WHITE, navy) {
             setQuranPlaybackMode(QURAN_PLAY_MODE_SINGLE)
         }
-        playbackModeRow.addView(quranContinuousButton, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+        playbackModeRow.addView(quranContinuousButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
-        playbackModeRow.addView(quranSingleButton, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
+        playbackModeRow.addView(quranSingleButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
@@ -757,7 +757,7 @@ class NativeAudioActivity : Activity() {
             devotionalRoseButtons += track.id to roseButton
             card.addView(
                 roseButton,
-                LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(10) }
+                LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(10) }
             )
             contentArea.addView(card, marginTop(dp(7)))
         }
@@ -1313,7 +1313,13 @@ class NativeAudioActivity : Activity() {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(dp(8), dp(8), dp(8), dp(8))
+        minimumHeight = dp(48)
         background = rounded(backgroundColor, 11, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
+            null,
+            rounded(Color.WHITE, 11)
+        )
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
