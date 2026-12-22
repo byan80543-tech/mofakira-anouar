@@ -440,7 +440,10 @@ private fun NativeMemoTopBar(
                             onDismissServices()
                             onOpenArchive()
                         }
-                        HomeServiceItem("جدار السبحة والخدمات الدينية", Icons.Filled.Spa) {
+                        HomeServiceItem(
+                            label = "جدار السبحة والخدمات الدينية",
+                            icon = Icons.Filled.Spa
+                        ) {
                             onDismissServices()
                             onOpenReligiousGate()
                         }
