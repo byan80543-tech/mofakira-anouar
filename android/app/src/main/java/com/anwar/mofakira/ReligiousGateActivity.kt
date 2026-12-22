@@ -67,17 +67,12 @@ class ReligiousGateActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(text("جدار السبحة", 20f, navy, true), LinearLayout.LayoutParams(0, dp(48), 1f))
-        val home = TextView(this).apply {
-            text = "×"
-            textSize = 26f
-            setTextColor(navy)
-            gravity = Gravity.CENTER
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 14, gold)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "إغلاق الخدمات والعودة إلى المفكرة"
-            setOnClickListener { finish() }
-        }
+        val home = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_close,
+            "إغلاق الخدمات والعودة إلى المفكرة",
+            navy
+        ) { finish() }
         header.addView(home, LinearLayout.LayoutParams(dp(46), dp(46)))
         content.addView(header)
 
@@ -135,8 +130,13 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(10))
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 17, AnwarAndroidPalette.Outline)
-            elevation = dp(1).toFloat()
+            AnwarNativeViewStyle.applyCard(
+                this,
+                Color.WHITE,
+                AnwarAndroidPalette.Outline,
+                16,
+                clickable = true
+            )
             isClickable = true
             isFocusable = true
             contentDescription = item.title
@@ -185,23 +185,18 @@ class ReligiousGateActivity : Activity() {
     private fun lessonMenuButton(
         title: String,
         onOpenMenu: (View) -> Unit
-    ): View = ImageView(this).apply {
-        setImageResource(android.R.drawable.arrow_down_float)
-        setColorFilter(navy)
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(7), dp(7), dp(7), dp(7))
-        contentDescription = "فتح قوائم $title"
-        background = ripple(
-            intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.Surface),
-            12,
-            AnwarAndroidPalette.Outline
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener {
-            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-            onOpenMenu(this)
+    ): View {
+        lateinit var anchor: View
+        anchor = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_more_vert,
+            "فتح قوائم $title",
+            navy
+        ) {
+            anchor.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            onOpenMenu(anchor)
         }
+        return anchor
     }
 
     private fun showLessonSeriesMenu(anchor: View) {
@@ -227,19 +222,13 @@ class ReligiousGateActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(12), dp(9), dp(12), dp(9))
-        background = rounded(intArrayOf(backgroundColor, backgroundColor), 11)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { onClick() }
 
     private fun text(
         value: String,

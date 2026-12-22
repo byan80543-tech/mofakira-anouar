@@ -381,21 +381,21 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
             lockNotebookAndAuthenticate()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(7), dp(2), dp(7), dp(2))
-            background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
         }
         brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "أعمالي", 15f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
-        brand.addView(NativeNotebookToolbarGlyphView(this, "archive", AnwarAndroidPalette.Tertiary),
-            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
+        brand.addView(
+            AnwarNativeViewStyle.iconView(this, "archive", Color.WHITE),
+            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
+        )
         toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
             marginStart = dp(5)
             marginEnd = dp(5)
@@ -403,7 +403,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         toolbar.addView(toolbarIconButton("archive", "إدارة الأعمال والنسخ") {
             showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         shell.addView(toolbar)
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
@@ -497,22 +497,13 @@ class NativeNotebookActivity : FragmentActivity() {
         return shell
     }
 
-    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): FrameLayout =
-        FrameLayout(this).apply {
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
-                18,
-                Color.rgb(108, 143, 148)
-            )
-            contentDescription = label
-            isClickable = true
-            isFocusable = true
-            addView(
-                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, Color.WHITE),
-                FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER)
-            )
-            setOnClickListener { onClick() }
-        }
+    private fun toolbarIconButton(glyph: String, label: String, onClick: () -> Unit): View =
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            Color.WHITE
+        ) { onClick() }
 
     private fun startSensitiveLock() {
         if (!authenticated || !notebookOpened) return
@@ -1559,11 +1550,11 @@ class NativeNotebookActivity : FragmentActivity() {
             chip.textSize = 11f
             chip.maxLines = 1
             chip.setPadding(dp(2), dp(5), dp(2), dp(5))
-            chip.background = rounded(
-                intArrayOf(if (selected) AnwarAndroidPalette.Primary else Color.WHITE, if (selected) AnwarAndroidPalette.Primary else Color.WHITE),
-                22,
-                if (selected) AnwarAndroidPalette.Primary else border
-            )
+            (chip as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) AnwarAndroidPalette.Primary else Color.WHITE
+                )
+            chip.isSelected = selected
             filterContainer.addView(chip, LinearLayout.LayoutParams(
                 0,
                 dp(38),
@@ -2054,16 +2045,20 @@ class NativeNotebookActivity : FragmentActivity() {
         fun editorDockGlyphButton(glyph: String, label: String, action: (View) -> Unit): View =
             FrameLayout(this).apply {
                 contentDescription = label
-                isClickable = true
-                isFocusable = true
-                background = rounded(
-                    intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                    10,
-                    AnwarAndroidPalette.Outline
+                AnwarNativeViewStyle.applyCard(
+                    this,
+                    AnwarAndroidPalette.SurfaceVariant,
+                    AnwarAndroidPalette.Outline,
+                    12,
+                    clickable = true
                 )
                 addView(
-                    NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, navy),
-                    FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+                    AnwarNativeViewStyle.iconView(
+                        this@NativeNotebookActivity,
+                        glyph,
+                        navy
+                    ),
+                    FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
                 )
                 setOnClickListener { action(this) }
             }
@@ -2074,21 +2069,19 @@ class NativeNotebookActivity : FragmentActivity() {
             textSize: Float,
             style: Int,
             action: (View) -> Unit
-        ): View = TextView(this).apply {
-            text = label
-            gravity = Gravity.CENTER
+        ): View = AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = AnwarAndroidPalette.SurfaceVariant,
+            textColor = ink,
+            textSizeSp = textSize,
+            horizontalPaddingDp = 6
+        ) {
+            Unit
+        }.apply {
             contentDescription = description
-            setTextColor(ink)
-            this.textSize = textSize
             typeface = Typeface.create("sans-serif", style)
             if (label == "U") paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-            isClickable = true
-            isFocusable = true
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                10,
-                AnwarAndroidPalette.Outline
-            )
             setOnClickListener { action(this) }
         }
 
@@ -2112,21 +2105,14 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(9), dp(5), dp(9), dp(5))
             setBackgroundColor(Color.WHITE)
         }
-        val saveAction = TextView(this).apply {
-            text = "حفظ"
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
-                10
-            )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { saveEditor() }
-        }
-        header.addView(saveAction, LinearLayout.LayoutParams(dp(66), dp(40)))
+        val saveAction = AnwarNativeViewStyle.button(
+            context = this,
+            label = "حفظ",
+            backgroundColor = AnwarAndroidPalette.Primary,
+            textColor = Color.WHITE,
+            textSizeSp = 14f
+        ) { saveEditor() }
+        header.addView(saveAction, LinearLayout.LayoutParams(dp(72), dp(48)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2137,25 +2123,17 @@ class NativeNotebookActivity : FragmentActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
         ))
         brand.addView(
-            NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Primary),
+            AnwarNativeViewStyle.iconView(this, "pen", AnwarAndroidPalette.Primary),
             LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
         )
         header.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
-        val backAction = FrameLayout(this).apply {
-            contentDescription = "العودة إلى المفكرة دون حفظ"
-            isClickable = true
-            isFocusable = true
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                10
-            )
-            addView(
-                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
-                FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
-            )
-            setOnClickListener { closeEditor() }
-        }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(42), dp(40)))
+        val backAction = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_arrow_back,
+            "العودة إلى المفكرة دون حفظ",
+            navy
+        ) { closeEditor() }
+        header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
@@ -2218,7 +2196,7 @@ class NativeNotebookActivity : FragmentActivity() {
             showInsertMenu(it)
         })
         dock.addView(formattingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val writingRow = LinearLayout(this).apply {
@@ -2245,7 +2223,7 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
         editorRoot.addView(dock, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3672,19 +3650,13 @@ class NativeNotebookActivity : FragmentActivity() {
         backgroundColor: Int,
         textColor: Int,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(12), dp(9), dp(12), dp(9))
-        background = rounded(intArrayOf(backgroundColor, backgroundColor), 11)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { onClick() }
 
     private fun rounded(colors: IntArray, radius: Int, stroke: Int? = null) =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
@@ -3769,151 +3741,3 @@ class NativeNotebookActivity : FragmentActivity() {
 
 
 /** Small path-drawn Android icons for the notebook toolbar (no emoji glyphs). */
-private class NativeNotebookToolbarGlyphView(
-    context: android.content.Context,
-    private val glyph: String,
-    private val tint: Int
-) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = tint
-        style = Paint.Style.STROKE
-        strokeWidth = 1.8f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val unit = minOf(width, height).toFloat() * 0.82f / 24f
-        if (unit <= 0f) return
-        canvas.save()
-        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
-        canvas.scale(unit, unit)
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-            canvas.drawLine(x1, y1, x2, y2, paint)
-        fun circle(x: Float, y: Float, radius: Float) =
-            canvas.drawCircle(x, y, radius, paint)
-        fun outline(block: Path.() -> Unit) =
-            canvas.drawPath(Path().apply(block), paint)
-        when (glyph) {
-            "lock" -> {
-                outline {
-                    moveTo(5f, 10f); lineTo(19f, 10f); lineTo(19f, 21f)
-                    lineTo(5f, 21f); close()
-                    moveTo(8f, 10f); lineTo(8f, 7f)
-                    cubicTo(8f, 1.5f, 16f, 1.5f, 16f, 7f); lineTo(16f, 10f)
-                }
-                circle(12f, 14.5f, 1f); line(12f, 15.5f, 12f, 18f)
-            }
-            "archive" -> {
-                outline {
-                    moveTo(3f, 5f); lineTo(21f, 5f); lineTo(21f, 9f)
-                    lineTo(3f, 9f); close()
-                    moveTo(5f, 9.5f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 9.5f)
-                }
-                line(9f, 13f, 15f, 13f); line(9f, 16.5f, 15f, 16.5f)
-            }
-            "radio" -> {
-                outline {
-                    moveTo(5f, 8.5f); lineTo(19f, 8.5f)
-                    cubicTo(20.4f, 8.5f, 21.5f, 9.6f, 21.5f, 11f)
-                    lineTo(21.5f, 18.5f)
-                    cubicTo(21.5f, 19.9f, 20.4f, 21f, 19f, 21f)
-                    lineTo(5f, 21f)
-                    cubicTo(3.6f, 21f, 2.5f, 19.9f, 2.5f, 18.5f)
-                    lineTo(2.5f, 11f)
-                    cubicTo(2.5f, 9.6f, 3.6f, 8.5f, 5f, 8.5f); close()
-                    moveTo(5f, 5.5f); lineTo(18f, 2.5f)
-                }
-                line(5f, 12f, 10f, 12f); circle(16.5f, 15.2f, 3f)
-            }
-            "theme" -> {
-                circle(12f, 12f, 4.1f)
-                line(12f, 1.7f, 12f, 4f); line(12f, 20f, 12f, 22.3f)
-                line(1.7f, 12f, 4f, 12f); line(20f, 12f, 22.3f, 12f)
-                line(4.6f, 4.6f, 6.3f, 6.3f); line(17.7f, 17.7f, 19.4f, 19.4f)
-                line(17.7f, 6.3f, 19.4f, 4.6f); line(4.6f, 19.4f, 6.3f, 17.7f)
-            }
-            "tools" -> outline {
-                moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close()
-                moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close()
-                moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close()
-                moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close()
-            }
-            "back" -> {
-                line(15.5f, 4f, 8f, 12f); line(8f, 12f, 15.5f, 20f)
-                line(8.5f, 12f, 21f, 12f)
-            }
-            "save" -> {
-                outline {
-                    moveTo(4f, 3f); lineTo(17f, 3f); lineTo(21f, 7f); lineTo(21f, 21f)
-                    lineTo(3f, 21f); lineTo(3f, 4f); close()
-                    moveTo(7f, 3.5f); lineTo(7f, 9f); lineTo(16f, 9f); lineTo(16f, 3.5f)
-                }
-                outline {
-                    moveTo(7f, 21f); lineTo(7f, 14f); lineTo(17f, 14f); lineTo(17f, 21f)
-                }
-            }
-            "list" -> {
-                line(8f, 6f, 21f, 6f); line(8f, 12f, 21f, 12f); line(8f, 18f, 21f, 18f)
-                circle(4f, 6f, 0.8f); circle(4f, 12f, 0.8f); circle(4f, 18f, 0.8f)
-            }
-            "plus" -> {
-                line(12f, 4f, 12f, 20f); line(4f, 12f, 20f, 12f)
-            }
-            "type" -> {
-                outline {
-                    moveTo(5f, 3f); lineTo(16f, 3f); lineTo(21f, 8f); lineTo(21f, 21f)
-                    lineTo(5f, 21f); close()
-                    moveTo(16f, 3f); lineTo(16f, 8f); lineTo(21f, 8f)
-                }
-                line(8f, 13f, 18f, 13f); line(8f, 17f, 16f, 17f)
-            }
-            "quote" -> {
-                outline {
-                    moveTo(4f, 6f); cubicTo(4f, 3.5f, 8.5f, 3.5f, 8.5f, 6f)
-                    lineTo(8.5f, 11f); lineTo(3.5f, 11f); close()
-                    moveTo(14f, 6f); cubicTo(14f, 3.5f, 18.5f, 3.5f, 18.5f, 6f)
-                    lineTo(18.5f, 11f); lineTo(13.5f, 11f); close()
-                }
-                line(6f, 11f, 4.5f, 17f); line(16f, 11f, 14.5f, 17f)
-            }
-            "mic" -> {
-                outline {
-                    moveTo(12f, 3f); cubicTo(8f, 3f, 8f, 6f, 8f, 8f)
-                    lineTo(8f, 12f); cubicTo(8f, 17f, 16f, 17f, 16f, 12f)
-                    lineTo(16f, 8f); cubicTo(16f, 6f, 16f, 3f, 12f, 3f); close()
-                }
-                outline {
-                    moveTo(4.5f, 11f); lineTo(4.5f, 13f)
-                    cubicTo(4.5f, 23f, 19.5f, 23f, 19.5f, 13f); lineTo(19.5f, 11f)
-                }
-                line(12f, 19f, 12f, 22f)
-            }
-            "read" -> {
-                outline {
-                    moveTo(3f, 5f); cubicTo(7f, 3f, 10f, 4f, 12f, 7f)
-                    lineTo(12f, 21f); cubicTo(9f, 18f, 6f, 17f, 3f, 18f); close()
-                    moveTo(21f, 5f); cubicTo(17f, 3f, 14f, 4f, 12f, 7f)
-                    lineTo(12f, 21f); cubicTo(15f, 18f, 18f, 17f, 21f, 18f); close()
-                }
-            }
-            "copy" -> {
-                canvas.drawRoundRect(7f, 3f, 20f, 18f, 2f, 2f, paint)
-                outline {
-                    moveTo(4f, 7f); lineTo(4f, 21f); lineTo(17f, 21f)
-                }
-            }
-            "pen" -> {
-                outline {
-                    moveTo(4f, 17.5f); lineTo(16.8f, 4.7f)
-                    cubicTo(17.7f, 3.8f, 19.2f, 3.8f, 20.1f, 4.7f)
-                    cubicTo(21f, 5.6f, 21f, 7.1f, 20.1f, 8f)
-                    lineTo(7.3f, 20.8f); lineTo(3f, 22f); close()
-                }
-                line(14.8f, 6.7f, 18.2f, 10.1f)
-            }
-        }
-        canvas.restore()
-    }
-}

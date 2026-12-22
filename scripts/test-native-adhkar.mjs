@@ -26,7 +26,7 @@ assert.match(activity, /private fun loadOfficialCatalog\(\)/);
 assert.match(activity, /private fun renderOfficialEntries\(\)/);
 assert.match(activity, /فهرس محلي/,
   "the official remembrance catalog is presented in the native Android card layout");
-assert.match(activity, /rounded\(backgroundColor, 18, stroke\)/);
+assert.match(activity, /AnwarNativeViewStyle\.applyCard\(this, backgroundColor, stroke \?: border, 16\)/);
 assert.match(activity, /AnwarAndroidPalette\.PrimaryContainer/);
 assert.match(activity, /entryHeader/);
 assert.match(activity, /التكرار الوارد:/);

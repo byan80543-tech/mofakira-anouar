@@ -17,7 +17,7 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
-assert.match(activity, /NativeNotebookToolbarGlyphView/);
+assert.match(activity, /AnwarNativeViewStyle\.iconButton/);
 assert.match(activity, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
 assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
@@ -25,8 +25,8 @@ assert.match(nativeHome, /HomeHeaderAction/);
 assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
 assert.ok(nativeHome.includes("onClick = onOpenAudio"));
 assert.doesNotMatch(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"/);
-assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
-assert.match(nativeHome, /HomeGlyph\.TASBIH/);
+assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية",/);
+assert.match(nativeHome, /Icons\.Filled\.Spa/);
 assert.match(nativeHome, /label = "جدار السبحة والخدمات الدينية"/);
 assert.match(nativeHome, /HomeSearchField/);
 assert.match(nativeHome, /HomeCategoryChip/);
@@ -53,9 +53,9 @@ assert.doesNotMatch(homeLock, /NativeNotebookActivity|EXTRA_UNLOCK_TO_HOME|finis
   "the writing shield locks only the writing space, independent from device authentication");
 assert.ok(home.includes("private fun unlockWritingSpace"));
 assert.ok(nativeHome.includes('label = "قفل الكتابة"'));
-assert.ok(nativeHome.includes("HomeGlyph.SHIELD"));
+assert.ok(nativeHome.includes("Icons.Filled.Lock"));
 assert.ok(nativeHome.includes("writingSpaceLocked"));
-assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
+assert.ok(nativeHome.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(nativeHome, /🔒|🔐|🔓/);
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|label = "المفكرة"/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
@@ -182,8 +182,11 @@ assert.match(editorScreen, /setContentView\(editorRoot\)/,
   'the protected notebook editor replaces the activity content with a real full-screen native page');
 assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.OnBackPressedCallback/,
   'Android system back returns from the full-screen editor');
-assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
-  'the page header has a direct save action');
+assert.match(editorScreen, /AnwarNativeViewStyle\.button/,
+  'the page header uses a native Android save button');
+assert.match(editorScreen, /label = "حفظ"/);
+assert.match(editorScreen, /\) \{ saveEditor\(\) \}/,
+  'the native save button calls the direct save action');
 assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,

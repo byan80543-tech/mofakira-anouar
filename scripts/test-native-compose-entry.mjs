@@ -8,7 +8,8 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   rootGradle, appGradle, main, theme, home, writing, manifest,
-  debugStrings, palette, gate, notebook
+  debugStrings, palette, gate, notebook, viewStyle, platformStyles,
+  audio, tasbih, adhkar, prayer, library, anouarX, prosody
 ] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
@@ -20,7 +21,16 @@ const [
   read("android/app/src/debug/res/values/strings.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeViewStyle.kt"),
+  read("android/app/src/main/res/values/styles.xml"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeLibraryActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt")
 ]);
 
 const has = (source, value, label = value) => {
@@ -35,6 +45,7 @@ has(appGradle, "compose = true");
 has(appGradle, "buildConfig = true");
 has(appGradle, "compose-bom:2026.06.01");
 has(appGradle, "activity-compose:1.13.0");
+has(appGradle, "material-icons-extended");
 has(appGradle, 'applicationIdSuffix = ".preview.nativecompose.v4"');
 
 has(main, "class MainActivity : ComponentActivity(), NativeInnerLockHost");
@@ -66,37 +77,67 @@ has(main, "Intent(this, NativeWritingActivity::class.java)");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
 has(main, "setContent {");
 
+has(viewStyle, "internal object AnwarNativeViewStyle");
+has(viewStyle, "android.widget.Button");
+has(viewStyle, "android.widget.ImageButton");
+has(viewStyle, "fun button(");
+has(viewStyle, "fun iconButton(");
+has(viewStyle, "fun applyCard(");
+has(viewStyle, "RippleDrawable(");
+has(viewStyle, "contentDescription = label");
+has(platformStyles, "@style/AnwarNativeButton");
+has(platformStyles, "@style/AnwarNativeDialog");
+has(platformStyles, "android:alertDialogTheme");
+has(platformStyles, 'android:minHeight">48dp');
+for (const [screenName, screen] of [
+  ["audio", audio], ["tasbih", tasbih], ["adhkar", adhkar],
+  ["prayer", prayer], ["library", library], ["AnouarX", anouarX],
+  ["prosody clock", prosody], ["notebook", notebook], ["writing editor", writing]
+]) {
+  has(screen, "AnwarNativeViewStyle.button", screenName + " uses the shared Android Button");
+}
+has(audio, "NativeRosePlayButton", "the audio app retains the original native rose play artwork");
+has(tasbih, "counterBackground()", "the Tasbih retains its mechanical counter dial");
+has(prosody, "NativeProsodyDialView", "the prosody clock retains its dedicated Android instrument dial");
+lacks(writing, /NativeEditorGlyphView/, "editor controls no longer use hand-drawn toolbar glyphs");
+lacks(notebook, /NativeNotebookToolbarGlyphView/, "notebook toolbar no longer uses hand-drawn glyphs");
+
 has(theme, "lightColorScheme");
 has(home, "LocalLayoutDirection provides LayoutDirection.Rtl");
 has(home, "onOpenNativeWriting");
-has(home, "+ عمل جديد");
+has(home, "عمل جديد");
 has(home, "NativeMemoTopBar");
 has(home, "HomeSearchField");
+has(home, "OutlinedTextField");
+has(home, "FilterChip");
+has(home, "CardDefaults");
+lacks(home, /HomeGlyph|Canvas\(/, "home icons are Material vectors rather than hand-drawn web-style glyphs");
+lacks(home, /ic_launcher_artwork|غلاف مفكرة أنوار/, "the decorative shield artwork is not consuming space on the home screen");
 has(home, "HomeCategoryChip");
-has(home, "HomeGlyphIcon");
-has(home, "private enum class HomeGlyph");
-has(home, "HomeGlyph.TOOLS");
-lacks(home, /text = "مفكرة أنوار"/, "the app name is not duplicated in the home action bar");
+has(home, "IconButton");
+has(home, "CenterAlignedTopAppBar");
+has(home, "Icons.Filled.MoreVert");
+has(home, 'text = "مفكرة أنوار"', "the app name remains the centered native app-bar title");
 lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard emoji");
 has(home, 'label = "قفل الكتابة"');
-has(home, "HomeGlyph.SHIELD");
+has(home, "Icons.Filled.Lock");
 has(home, "writingSpaceLocked");
 has(home, "onUnlockWritingSpace");
-has(home, "Arrangement.SpaceEvenly");
+has(home, "TopAppBarDefaults.centerAlignedTopAppBarColors");
 has(home, "مكتبة AnouarX");
 has(home, "HomeHeaderAction");
 lacks(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"|HomeServiceItem\("ساعة العقارب العروضية"\)/,
   "the home service dropdown no longer duplicates editor or religious destinations");
-has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
+has(home, 'HomeServiceItem("مكتبة أنوار الأصلية",');
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.ok(home.includes("onClick = onOpenAudio"));
 has(home, 'label = "جدار السبحة والخدمات الدينية"');
-has(home, "HomeGlyph.TASBIH");
+has(home, "Icons.Filled.Spa");
 lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
   "the restored home must not expose a second notebook button or the replacement mini-home");
 lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
-has(home, "HomeGlyph.RADIO");
-has(home, "HomeGlyph.ARCHIVE");
+has(home, "Icons.Filled.Radio");
+has(home, "Icons.Filled.FolderOpen");
 has(home, "onOpenArchive = onOpenAnouarX");
 
 has(gate, "class NativeAppGateActivity");
@@ -134,11 +175,11 @@ assert.ok(mainManifestStart >= 0 && mainManifestEnd > mainManifestStart, "the in
 lacks(manifest.slice(mainManifestStart, mainManifestEnd), /android.intent.category.LAUNCHER/, "MainActivity is not a launcher");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
-has(writing, 'text = "حلل قصيدتك"');
-has(writing, "setOnClickListener { analyzeText() }");
+has(writing, 'label = "حلل قصيدتك"');
+has(writing, ") { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
-has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 38)');
+has(writing, 'iconButton("more", "فتح ساعة العقارب العروضية", 48)');
 has(writing, "startActivity(Intent(this, NativeProsodyClockActivity::class.java))");
 lacks(writing, /openLegacyArchive|الأعمال السابقة/);
 

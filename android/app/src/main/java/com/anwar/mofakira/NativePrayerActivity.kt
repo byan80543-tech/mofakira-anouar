@@ -187,7 +187,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(42)))
+        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(48)))
         val headerTitle = text("مواقيت الصلاة والأذان", 20f, navy, true)
         headerTitle.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
@@ -199,7 +199,7 @@ class NativePrayerActivity : Activity() {
         todayRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
+            AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
             setPadding(dp(13), dp(5), dp(13), dp(5))
         }
         root.addView(todayRows)
@@ -221,7 +221,7 @@ class NativePrayerActivity : Activity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.SurfaceVariant)
         }
         locationCard.addView(cityInput, matchWrap(dp(48)))
         root.addView(locationCard)
@@ -303,10 +303,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(17), dp(16), dp(16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(navy, blue)
-            ).apply { cornerRadius = dp(18).toFloat() }
+            AnwarNativeViewStyle.applyCard(this, navy, navy, 16)
         }
         box.addView(text("الصلاة القادمة", 12f, AnwarAndroidPalette.DarkPrimary, true, bottom = 5).apply { gravity = Gravity.CENTER })
         nextPrayerName = text("بانتظار المواقيت", 21f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
@@ -597,7 +594,7 @@ class NativePrayerActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
+        AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
     }
 
     private fun sectionHeading(value: String) = text(value, 15f, green, true, top = 19, bottom = 8)
@@ -627,18 +624,13 @@ class NativePrayerActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ) = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { action() }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {

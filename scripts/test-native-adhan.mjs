@@ -37,7 +37,7 @@ assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\
   "the main home opens the isolated religious wall");
 assert.doesNotMatch(home, /HomeServiceItem\("مواقيت الصلاة والأذان"\)/,
   "prayer is no longer a duplicate top-level home menu item");
-assert.match(home, /HomeGlyph\.TASBIH/);
+assert.match(home, /Icons\.Filled\.Spa/);
 assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_mosque, "مواقيت الصلاة والأذان"/);
 assert.doesNotMatch(religiousGate, /📿|🎧|🕌|🤲/,
   "the religious service wall uses Android vector assets rather than keyboard emoji");

@@ -51,7 +51,7 @@ assert.equal(
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   "the religious wall no longer duplicates Quran, radio or lesson destinations");
 assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?icon = Icons\.Filled\.Radio,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
 assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"),
   "the home radio icon uses the one-tap Quran radio launcher");
 assert.match(main, /private fun startRadioQuickLaunch\(\) \{[\s\S]*?Intent\(this, NativeRadioQuickLaunchActivity::class\.java\)/);
@@ -74,8 +74,10 @@ assert.match(activity, /private fun renderRadio\(/);
 assert.match(activity, /private fun renderLessons\(/);
 assert.match(activity, /lessonList\.adapter = object : ArrayAdapter<String>/,
   "lesson lists use native Android row layouts rather than the tulip artwork");
-assert.match(activity, /android\.R\.drawable\.ic_media_play/,
-  "each lesson row uses the Android system play glyph");
+assert.match(activity, /R\.drawable\.ic_play_arrow/,
+  "each lesson row uses the packaged native Android play vector");
+assert.match(activity, /AnwarNativeViewStyle\.iconButton/,
+  "lesson playback uses an accessible Android ImageButton");
 assert.doesNotMatch(activity, /style = TulipRowStyle\.LESSON/);
 assert.doesNotMatch(nativeHome, /audioExpanded|خيارات القرآن الكريم|HomeServiceItem\("القرآن الكريم"\)/,
   "the single radio icon has no secondary arrow or popup menu");
@@ -139,7 +141,7 @@ for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','
 
 assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
   "the saved-works screen does not duplicate the main radio gateway");
-assert.match(nativeHome, /HomeGlyph\.RADIO/);
+assert.match(nativeHome, /Icons\.Filled\.Radio/);
 assert.match(nativeHome, /القرآن الكريم والإذاعات/);
 assert.doesNotMatch(main, /onOpenAudio = \{ openAudio\(NativeAudioActivity\.MODE_QURAN\) \}/,
   'the home radio icon must not open the Quran reciter and surah selection screen');

@@ -111,11 +111,15 @@ class NativeAdhkarActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(button("‹", AnwarAndroidPalette.Surface, navy) { finish() }.apply {
-            textSize = 24f
-            contentDescription = "رجوع إلى جدار السبحة"
-            background = rounded(AnwarAndroidPalette.Surface, 21, border)
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(
+            AnwarNativeViewStyle.iconButton(
+                this,
+                R.drawable.ic_arrow_back,
+                "رجوع إلى جدار السبحة",
+                navy
+            ) { finish() },
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
         val headerTitle = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -342,16 +346,15 @@ class NativeAdhkarActivity : Activity() {
                 textSize = 10f
                 setPadding(dp(7), dp(9), dp(7), dp(9))
             }
-            chip.background = rounded(
-                if (selected) green else AnwarAndroidPalette.Surface,
-                22,
-                if (selected) green else border
-            )
-            chip.elevation = if (selected) dp(1).toFloat() else 0f
-            chip.minHeight = dp(42)
+            (chip as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) green else AnwarAndroidPalette.Surface
+                )
+            chip.isSelected = selected
+            chip.minHeight = dp(48)
             periodButtons.addView(
                 chip,
-                LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
                 }
@@ -551,12 +554,12 @@ class NativeAdhkarActivity : Activity() {
             }
             actions.addView(button("تعديل", AnwarAndroidPalette.PrimaryContainer, green) {
                 showEditor(entry)
-            }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginEnd = dp(4)
             })
             actions.addView(button("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 confirmDelete(entry)
-            }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(4)
             })
             item.addView(actions, marginTop(9))
@@ -635,8 +638,7 @@ class NativeAdhkarActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(backgroundColor, 18, stroke)
-        elevation = dp(1).toFloat()
+        AnwarNativeViewStyle.applyCard(this, backgroundColor, stroke ?: border, 16)
     }
 
     private fun text(
@@ -662,18 +664,13 @@ class NativeAdhkarActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ) = TextView(this).apply {
-        text = label
-        textSize = 12f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        background = rounded(backgroundColor, 16, if (backgroundColor == Color.WHITE) border else null)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = 14f
+    ) { action() }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {

@@ -149,7 +149,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(68), dp(44)))
+            LinearLayout.LayoutParams(dp(68), dp(48)))
         header.addView(text("مكتبة أنوار", 20f, navy, true),
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
@@ -444,12 +444,7 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(13), dp(11), dp(13), dp(11))
-                background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(13).toFloat()
-                    setStroke(dp(1), border)
-                }
-                elevation = dp(1).toFloat()
+                AnwarNativeViewStyle.applyCard(this, Color.WHITE, border, 16)
             }
             card.addView(text(book.title, 14f, navy, true))
             card.addView(text(
@@ -462,10 +457,10 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
             }
             actions.addView(actionButton("فتح الكتاب", gold, navy) {
                 openBook(book)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
             actions.addView(actionButton("إزالة من المكتبة", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
                 removeBook(book)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
             card.addView(actions)
             list.addView(card, marginTop(dp(8)))
         }
@@ -494,24 +489,14 @@ class NativeLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun actionButton(label: String, backgroundColor: Int, textColor: Int,
-                             onClick: () -> Unit): TextView = TextView(this).apply {
-        text = label
-        textSize = 12f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = GradientDrawable().apply {
-            setColor(backgroundColor)
-            cornerRadius = dp(11).toFloat()
-            setStroke(dp(1), border)
-        }
-        minHeight = dp(44)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+                             onClick: () -> Unit): TextView =
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            textSizeSp = 14f
+        ) { onClick() }
 
     private fun matchWrap(height: Int = LinearLayout.LayoutParams.WRAP_CONTENT) =
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height)

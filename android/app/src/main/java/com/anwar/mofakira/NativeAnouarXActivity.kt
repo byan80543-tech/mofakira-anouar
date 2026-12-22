@@ -296,9 +296,9 @@ class NativeAnouarXActivity : Activity() {
             startActivity(Intent(this, AnouarXRecoveryActivity::class.java))
         })
         header.addView(headerAction("فتح ملف") { launchPicker(REQUEST_OPEN_ONCE) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(5) })
         header.addView(headerAction("استيراد") { launchPicker(REQUEST_IMPORT) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(5) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(5) })
         root.addView(header)
 
         val intro = LinearLayout(this).apply {
@@ -314,7 +314,7 @@ class NativeAnouarXActivity : Activity() {
             textSize = 14f
             setTextColor(AnwarAndroidPalette.OnSurface)
             setHintTextColor(AnwarAndroidPalette.Muted)
-            background = rounded(AnwarAndroidPalette.Surface, AnwarAndroidPalette.Outline, 12)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.Outline)
             setPadding(dp(12), dp(9), dp(12), dp(9))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -1218,41 +1218,36 @@ class NativeAnouarXActivity : Activity() {
             if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
 
-    private fun headerAction(value: String, action: () -> Unit) =
-        TextView(this).apply {
-            text = value
-            textSize = 11f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            minWidth = dp(48)
-            setPadding(dp(7), 0, dp(7), 0)
-            background = rounded(AnwarAndroidPalette.Primary, null, 9)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
-        }
+    private fun headerAction(value: String, action: () -> Unit): TextView =
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = value,
+            backgroundColor = AnwarAndroidPalette.PrimaryDark,
+            textColor = Color.WHITE,
+            textSizeSp = 13f,
+            horizontalPaddingDp = 10
+        ) { action() }
 
-    private fun action(value: String, backgroundColor: Int, action: () -> Unit) =
-        TextView(this).apply {
-            text = value
-            textSize = 10f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            setPadding(dp(3), dp(8), dp(3), dp(8))
-            background = rounded(backgroundColor, null, 8)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
-        }
+    private fun action(value: String, backgroundColor: Int, action: () -> Unit): TextView =
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = value,
+            backgroundColor = backgroundColor,
+            textColor = Color.WHITE,
+            textSizeSp = 13f,
+            horizontalPaddingDp = 8
+        ) { action() }
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(13), dp(12), dp(13), dp(12))
-        background = rounded(AnwarAndroidPalette.Surface, AnwarAndroidPalette.Outline, 13)
-        elevation = dp(1).toFloat()
+        AnwarNativeViewStyle.applyCard(
+            this,
+            AnwarAndroidPalette.Surface,
+            AnwarAndroidPalette.Outline,
+            16
+        )
     }
 
     private fun rounded(fill: Int, stroke: Int?, radius: Int) =
@@ -1267,7 +1262,7 @@ class NativeAnouarXActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
 
-    private fun weight() = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+    private fun weight() = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
         marginStart = dp(2)
         marginEnd = dp(2)
     }

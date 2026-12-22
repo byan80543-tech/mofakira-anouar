@@ -345,7 +345,12 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             isFocusable = true
             visibility = View.GONE
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, "shield", AnwarAndroidPalette.Primary),
+                AnwarNativeViewStyle.iconView(
+                    this@NativeWritingActivity,
+                    "shield",
+                    AnwarAndroidPalette.Primary,
+                    "مساحة الكتابة مقفلة"
+                ),
                 LinearLayout.LayoutParams(dp(54), dp(54))
             )
             addView(TextView(this@NativeWritingActivity).apply {
@@ -394,44 +399,36 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setBackgroundColor(Color.WHITE)
         }
-        toolbar.addView(iconButton("back", "العودة", 42) {
+        toolbar.addView(iconButton("back", "العودة", 48) {
             requestExit()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 42) {
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        toolbar.addView(iconButton("shield", "قفل الكتابة وإخفاء الصفحة", 48) {
             lockWritingNow()
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             leftMargin = dp(6)
         })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
-        val meter = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(10), 0, dp(10), 0)
-            background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 13)
+        val meter = AnwarNativeViewStyle.button(
+            context = this,
+            label = "حلل قصيدتك",
+            backgroundColor = AnwarAndroidPalette.PrimaryContainer,
+            textColor = AnwarAndroidPalette.PrimaryDark,
+            textSizeSp = 14f,
+            horizontalPaddingDp = 12
+        ) { analyzeText() }.apply {
             contentDescription = "حلل قصيدتك لكشف بحر البيت أو القصيدة"
-            isClickable = true
-            isFocusable = true
-            foreground = ripple(AnwarAndroidPalette.Primary, 13)
-            setOnClickListener { analyzeText() }
+            setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_balance, 0, 0, 0)
+            compoundDrawablePadding = dp(6)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(
+                AnwarAndroidPalette.PrimaryDark
+            )
         }
-        meter.addView(
-            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.PrimaryDark),
-            LinearLayout.LayoutParams(dp(22), dp(22))
-        )
-        meter.addView(TextView(this).apply {
-            text = "حلل قصيدتك"
-            setTextColor(AnwarAndroidPalette.PrimaryDark)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(dp(6), 0, 0, 0)
-        })
         learnButton = meter
         toolbar.addView(learnButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
         ))
-        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 38) {
+        toolbar.addView(iconButton("more", "فتح ساعة العقارب العروضية", 48) {
             startActivity(Intent(this, NativeProsodyClockActivity::class.java))
         }, LinearLayout.LayoutParams(dp(38), dp(40)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -473,7 +470,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         })
         addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
         dock.addView(formatting, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
 
         val documentTools = actionRow()
@@ -1941,7 +1938,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             isFocusable = true
             contentDescription = "$title. $description"
             addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
+                AnwarNativeViewStyle.iconView(this@NativeWritingActivity, icon, AnwarAndroidPalette.Primary),
                 LinearLayout.LayoutParams(dp(27), dp(27))
             )
             addView(TextView(this@NativeWritingActivity).apply {
@@ -2733,32 +2730,23 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     }
 
     private fun iconButton(glyph: String, label: String, sizeDp: Int, action: () -> Unit): View =
-        FrameLayout(this).apply {
-            contentDescription = label
-            isClickable = true
-            isFocusable = true
-            background = ripple(AnwarAndroidPalette.SurfaceVariant, 11)
-            addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
-                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
-            )
-            setOnClickListener { action() }
-            minimumWidth = dp(sizeDp)
-            minimumHeight = dp(sizeDp)
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            AnwarAndroidPalette.Primary
+        ) { action() }.apply {
+            minimumWidth = dp(sizeDp.coerceAtLeast(48))
+            minimumHeight = dp(sizeDp.coerceAtLeast(48))
         }
 
     private fun dockGlyphButton(glyph: String, label: String, action: () -> Unit): View =
-        FrameLayout(this).apply {
-            isClickable = true
-            isFocusable = true
-            contentDescription = label
-            background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
-            addView(
-                NativeEditorGlyphView(this@NativeWritingActivity, glyph, AnwarAndroidPalette.Primary),
-                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
-            )
-            setOnClickListener { action() }
-        }
+        AnwarNativeViewStyle.iconButton(
+            this,
+            AnwarNativeViewStyle.iconResourceFor(glyph),
+            label,
+            AnwarAndroidPalette.Primary
+        ) { action() }
 
     private fun dockTextButton(
         label: String,
@@ -2766,16 +2754,19 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         textSize: Float,
         style: Int,
         action: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        gravity = Gravity.CENTER
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = AnwarAndroidPalette.SurfaceVariant,
+        textColor = AnwarAndroidPalette.OnSurface,
+        textSizeSp = textSize,
+        horizontalPaddingDp = 6
+    ) {
+        Unit
+    }.apply {
         contentDescription = description
-        setTextColor(AnwarAndroidPalette.OnSurface)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
         typeface = Typeface.create("sans-serif", style)
-        isClickable = true
-        isFocusable = true
-        background = ripple(AnwarAndroidPalette.SurfaceVariant, 10)
+        if (label == "U") paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
         setOnClickListener { action() }
     }
 
@@ -3023,98 +3014,3 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
 }
 
 /** Path-drawn Android glyphs; these are vector-like native icons, not emoji. */
-private class NativeEditorGlyphView(
-    context: Context,
-    private val glyph: String,
-    private val tint: Int
-) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = tint
-        style = Paint.Style.STROKE
-        strokeWidth = 1.8f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val unit = min(width, height).toFloat() * 0.76f / 24f
-        if (unit <= 0f) return
-        canvas.save()
-        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
-        canvas.scale(unit, unit)
-        paint.color = tint
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.8f
-        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "shield")
-        val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
-            ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
-        if (!canonicalPaths.isNullOrEmpty()) {
-            canonicalPaths.forEach { pathData ->
-                runCatching { PathParser.createPathFromPathData(pathData) }
-                    .getOrNull()
-                    ?.let { canvas.drawPath(it, paint) }
-            }
-            canvas.restore()
-            return
-        }
-        val path = Path()
-        when (glyph) {
-            "back" -> {
-                path.moveTo(15.5f, 4.5f); path.lineTo(8f, 12f); path.lineTo(15.5f, 19.5f)
-                path.moveTo(8.5f, 12f); path.lineTo(21f, 12f)
-            }
-            "save" -> {
-                canvas.drawRoundRect(RectF(3.5f, 3f, 20.5f, 21f), 2f, 2f, paint)
-                path.moveTo(7f, 3.5f); path.lineTo(7f, 9.5f); path.lineTo(17f, 9.5f); path.lineTo(17f, 3.5f)
-                path.moveTo(7.5f, 21f); path.lineTo(7.5f, 14f); path.lineTo(16.5f, 14f); path.lineTo(16.5f, 21f)
-            }
-            "balance" -> {
-                path.moveTo(12f, 3f); path.lineTo(12f, 20f)
-                path.moveTo(4f, 7f); path.lineTo(20f, 7f)
-                path.moveTo(12f, 5f); path.lineTo(5f, 7f); path.lineTo(2.8f, 13f)
-                path.moveTo(5f, 7f); path.lineTo(7.2f, 13f)
-                path.moveTo(2.5f, 13f); path.quadTo(5f, 16f, 7.5f, 13f)
-                path.moveTo(12f, 5f); path.lineTo(19f, 7f); path.lineTo(16.8f, 13f)
-                path.moveTo(19f, 7f); path.lineTo(21.2f, 13f)
-                path.moveTo(16.5f, 13f); path.quadTo(19f, 16f, 21.5f, 13f)
-                path.moveTo(8.5f, 21f); path.lineTo(15.5f, 21f)
-            }
-            "export" -> {
-                canvas.drawRoundRect(RectF(3f, 14f, 21f, 21f), 2f, 2f, paint)
-                path.moveTo(12f, 3f); path.lineTo(12f, 15f)
-                path.moveTo(7.5f, 10f); path.lineTo(12f, 15f); path.lineTo(16.5f, 10f)
-            }
-            "analyze" -> {
-                canvas.drawCircle(10f, 10f, 6f, paint)
-                path.moveTo(14.5f, 14.5f); path.lineTo(21f, 21f)
-            }
-            "more" -> {
-                canvas.drawCircle(5f, 12f, 1f, paint)
-                canvas.drawCircle(12f, 12f, 1f, paint)
-                canvas.drawCircle(19f, 12f, 1f, paint)
-            }
-            "list" -> {
-                path.moveTo(8f, 6f); path.lineTo(21f, 6f)
-                path.moveTo(8f, 12f); path.lineTo(21f, 12f)
-                path.moveTo(8f, 18f); path.lineTo(21f, 18f)
-                canvas.drawCircle(4f, 6f, 0.9f, paint)
-                canvas.drawCircle(4f, 12f, 0.9f, paint)
-                canvas.drawCircle(4f, 18f, 0.9f, paint)
-            }
-            "shield" -> {
-                path.moveTo(12f, 2.5f); path.lineTo(20f, 5.5f)
-                path.lineTo(19f, 12.2f); path.quadTo(18f, 18f, 12f, 21.5f)
-                path.quadTo(6f, 18f, 5f, 12.2f); path.lineTo(4f, 5.5f)
-                path.close()
-                path.moveTo(8.3f, 11.8f); path.lineTo(11f, 14.5f); path.lineTo(16f, 9.2f)
-            }
-            "plus" -> {
-                path.moveTo(12f, 4f); path.lineTo(12f, 20f)
-                path.moveTo(4f, 12f); path.lineTo(20f, 12f)
-            }
-        }
-        canvas.drawPath(path, paint)
-        canvas.restore()
-    }
-}

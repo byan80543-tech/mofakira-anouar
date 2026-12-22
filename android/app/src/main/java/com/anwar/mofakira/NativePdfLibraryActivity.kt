@@ -193,7 +193,7 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
-            LinearLayout.LayoutParams(dp(66), dp(42)))
+            LinearLayout.LayoutParams(dp(66), dp(48)))
         header.addView(text("قارئ الكتب PDF", 19f, navy, true),
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
@@ -209,14 +209,14 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         }
         actions.addView(actionButton("اختيار كتاب PDF", gold, navy) {
             openDocumentPicker()
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
         openLastButton = actionButton("آخر كتاب", Color.WHITE, navy) {
             openLastDocument()
         }
-        actions.addView(openLastButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+        actions.addView(openLastButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
@@ -293,11 +293,11 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
         nextButton = actionButton("الصفحة التالية", Color.WHITE, navy) {
             changePage(1)
         }
-        pageControls.addView(previousButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+        pageControls.addView(previousButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
-        pageControls.addView(nextButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+        pageControls.addView(nextButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             marginEnd = dp(4)
         })
@@ -721,23 +721,13 @@ class NativePdfLibraryActivity : Activity(), NativeInnerLockHost {
     }
 
     private fun actionButton(label: String, backgroundColor: Int, textColor: Int, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 12f
-            setTextColor(textColor)
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(backgroundColor)
-                cornerRadius = dp(11).toFloat()
-                setStroke(dp(1), border)
-            }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
-        }
+        AnwarNativeViewStyle.button(
+            context = this,
+            label = label,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            textSizeSp = 14f
+        ) { onClick() }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

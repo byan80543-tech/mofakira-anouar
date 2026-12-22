@@ -20,10 +20,10 @@ const has = (source, value, label = value) =>
 
 has(main, "onOpenProjectInfo = { open(NativeProjectInfoActivity::class.java) }");
 has(home, "onOpenProjectInfo: () -> Unit");
-has(home, "HomeGlyph.PROJECT_INFO");
-has(home, 'label = "رسالة المشروع والدعم"');
-has(home, "onClick = onOpenProjectInfo");
-has(home, "Moroccan five-point star");
+has(home, "Icons.Filled.Info");
+has(home, 'HomeServiceItem("رسالة المشروع والدعم", Icons.Filled.Info)');
+has(home, "onOpenProjectInfo()");
+has(icon, "Moroccan five-point star");
 has(manifest, 'android:name=".NativeProjectInfoActivity"');
 const activityStart = manifest.indexOf('android:name=".NativeProjectInfoActivity"');
 const activityEnd = manifest.indexOf("/>", activityStart);

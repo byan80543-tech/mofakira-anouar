@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore,
-  libraryStore, innerSession, innerGate, appGate
+  libraryStore, innerSession, innerGate, appGate, viewStyle
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -28,7 +28,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingLibraryStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockSession.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeInnerLockActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeViewStyle.kt")
 ]);
 
 // One native full-page editor; the prosody clock is reached from its compact
@@ -64,7 +65,7 @@ assert.match(activity, /columns = table\.columns \+ 1/);
 assert.match(activity, /writingTables\.removeAt\(tableIndex\)/);
 assert.match(activity, /if \(hasFocus\) selectedTableId = table\.id/);
 assert.doesNotMatch(activity, /saveButton|حفظ العمل الآن|حفظ الآن/);
-assert.match(activity, /text = "حلل قصيدتك"/, "the top toolbar identifies the prosody action without repeating the memo brand");
+assert.match(activity, /label = "حلل قصيدتك"/, "the native Android analysis button has its accessible action label");
 assert.match(activity, /إخفاء التحليل/, "the result panel exposes a dedicated user-controlled dismiss action");
 assert.match(activity, /private fun hideAnalysisResult/);
 assert.match(activity, /private fun hasPersistableContent/);
@@ -88,15 +89,17 @@ assert.match(activity, /private fun applyParagraphAlignment/);
 assert.match(activity, /private fun applyParagraphSpan/);
 assert.match(activity, /private fun restoreOriginalDraftAndExit/);
 assert.match(activity, /تصدير العمل إلى AnouarX/);
-assert.match(activity, /NativeEditorGlyphView/);
-assert.match(activity, /PathParser\.createPathFromPathData/);
+assert.match(activity, /AnwarNativeViewStyle\.iconButton/);
+assert.match(activity, /AnwarNativeViewStyle\.iconResourceFor/);
+assert.doesNotMatch(activity, /NativeEditorGlyphView/);
 assert.doesNotMatch(activity, /NativeWritingScreen|OutlinedTextField|androidx\.compose/);
 assert.doesNotMatch(activity, /LegacyWebActivity|onOpenProsodyClock/);
-assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/);
+assert.match(activity, /iconButton\("more", "فتح ساعة العقارب العروضية", 48\)/);
 assert.match(activity, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/,
   "the three-dot editor action opens the native prosody clock directly");
 assert.match(activity, /learnButton = meter/);
-assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
+assert.match(activity, /label = "حلل قصيدتك"/);
+assert.match(activity, /\) \{ analyzeText\(\) \}/);
 assert.match(activity, /private var analysisPinned = false/);
 assert.match(activity, /if \(analysisPinned\) \{/,
   "the Learn Prosody button toggles an already displayed result off on the second tap");
@@ -233,7 +236,11 @@ assert.equal((catalog.match(/NativeWritingToolCategory\("/g) || []).length, 12);
 assert.equal((catalog.match(/ to listOf\(/g) || []).length, 50);
 assert.match(catalog, /"calendar-check" to listOf/);
 assert.match(catalog, /"audio" to listOf/);
-assert.match(activity, /PathParser\.createPathFromPathData/);
+assert.match(activity, /AnwarNativeViewStyle\.iconResourceFor/);
+assert.match(viewStyle, /"balance" -> R\.drawable\.ic_balance/);
+assert.match(viewStyle, /"table" -> R\.drawable\.ic_table/);
+assert.match(viewStyle, /"mic" -> R\.drawable\.ic_mic/);
+assert.doesNotMatch(activity, /NativeEditorGlyphView/);
 assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
@@ -243,9 +250,9 @@ assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeHeaderAction/);
 assert.ok(!home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
-assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية",'));
 assert.ok(home.includes('label = "جدار السبحة والخدمات الدينية"'));
-assert.ok(home.includes('HomeGlyph.TASBIH'));
+assert.ok(home.includes('Icons.Filled.Spa'));
 assert.ok(home.includes('label = "القرآن الكريم والإذاعات"'));
 assert.ok(home.includes("onClick = onOpenAudio"));
 assert.doesNotMatch(home, /HomeServiceItem\("مركز أدوات أنوار"|HomeServiceItem\("الخزنة الخاصة"|HomeServiceItem\("الدروس والمحاضرات"|HomeServiceItem\("مواقيت الصلاة والأذان"|HomeServiceItem\("السبحة"|HomeServiceItem\("أذكار التحصين"/);
@@ -292,9 +299,9 @@ assert.doesNotMatch(innerGate, /NativeInnerPatternStore|NativeInnerPatternView|N
   "native editor access must not require a second app-owned pattern");
 assert.match(appGate, /NativeInnerLockSession\.lockForAppBackground\(\)/);
 assert.ok(home.includes('label = "قفل الكتابة"'));
-assert.ok(home.includes("HomeGlyph.SHIELD"));
+assert.ok(home.includes("Icons.Filled.Lock"));
 assert.ok(home.includes("writingSpaceLocked"));
-assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.ok(home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/);
 assert.ok(main.includes("onOpenReligiousGate = { open(ReligiousGateActivity::class.java) }"));
 assert.match(main, /NativeHomeScreen/);

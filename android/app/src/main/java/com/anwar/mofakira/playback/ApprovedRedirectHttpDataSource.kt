@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import com.anwar.mofakira.NativeNetworkPolicy
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
@@ -36,7 +37,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
         if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET || dataSpec.httpBody != null) {
             throw IOException("Only body-free GET requests are supported by the approved media source")
         }
-        if (!NativeMediaCatalog.isAllowedMediaUrl(dataSpec.uri.toString())) {
+        if (!NativeNetworkPolicy.isAllowedAudioMedia(dataSpec.uri.toString())) {
             throw IOException("Media URL is outside the approved HTTPS provider list")
         }
 
@@ -260,7 +261,7 @@ internal object NativeMediaRedirectPolicy {
             if (nextUri.scheme != "https" ||
                 nextUri.userInfo != null ||
                 nextUri.encodedFragment != null ||
-                !NativeMediaCatalog.isAllowedMediaUrl(next.toString())
+                !NativeNetworkPolicy.isAllowedAudioMedia(next.toString())
             ) {
                 null
             } else {

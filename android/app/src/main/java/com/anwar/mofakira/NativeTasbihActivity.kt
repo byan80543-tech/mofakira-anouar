@@ -174,7 +174,7 @@ class NativeTasbihActivity : Activity() {
     private lateinit var listPanel: LinearLayout
     private lateinit var listContainer: LinearLayout
     private lateinit var themePanel: LinearLayout
-    private lateinit var themeToggle: TextView
+    private lateinit var themeToggle: android.widget.ImageButton
     private lateinit var customInput: EditText
     private lateinit var customStatus: TextView
     private lateinit var restoreButton: TextView
@@ -435,8 +435,7 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(9), dp(9), dp(9), dp(12))
-            background = rounded(palette.surface, 24, palette.border, 2)
-            elevation = dp(2).toFloat()
+            setBackgroundColor(palette.background)
         }
         rootContent.addView(outer)
 
@@ -444,18 +443,19 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(8), dp(9), dp(8), dp(9))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(42, 79, 66), Color.rgb(27, 57, 49))
-            ).apply {
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), palette.border)
-            }
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setBackgroundColor(AnwarAndroidPalette.PrimaryDark)
+            elevation = dp(2).toFloat()
         }
-        header.addView(actionButton("‹", palette.surface, palette.text, 23f) {
-            finish()
-        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(
+            AnwarNativeViewStyle.iconButton(
+                this,
+                R.drawable.ic_arrow_back,
+                "رجوع",
+                Color.WHITE
+            ) { finish() },
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
         header.addView(textView(
             "الباقيات الصالحات",
             18f,
@@ -463,20 +463,27 @@ class NativeTasbihActivity : Activity() {
             true,
             Gravity.CENTER
         ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        themeToggle = actionButton("⚙", Color.rgb(235, 215, 211), Color.rgb(42, 79, 66), 18f) {
+        themeToggle = AnwarNativeViewStyle.iconButton(
+            this,
+            R.drawable.ic_settings,
+            "خيارات مظهر السبحة",
+            Color.WHITE
+        ) {
             themeExpanded = !themeExpanded
             themePanel.visibility = if (themeExpanded) View.VISIBLE else View.GONE
-            themeToggle.text = if (themeExpanded) "×" else "⚙"
+            themeToggle.setImageResource(
+                if (themeExpanded) R.drawable.ic_close else R.drawable.ic_settings
+            )
         }
-        header.addView(themeToggle, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(themeToggle, LinearLayout.LayoutParams(dp(48), dp(48)))
         outer.addView(header)
 
         themePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(10), dp(9), dp(10), dp(9))
-            background = rounded(palette.background, 15, palette.border)
             visibility = if (themeExpanded) View.VISIBLE else View.GONE
+            AnwarNativeViewStyle.applyCard(this, palette.background, palette.border, 16)
         }
         themePanel.addView(textView("ألوان السبحة", 13f, palette.text, true))
         themes.chunked(3).forEach { rowThemes ->
@@ -491,13 +498,10 @@ class NativeTasbihActivity : Activity() {
                     spec.text,
                     10f
                 ) { chooseTheme(spec.key) }
-                choice.background = rounded(
-                    spec.surface,
-                    11,
-                    if (spec.key == themeKey) spec.accent else spec.border,
-                    if (spec.key == themeKey) 2 else 1
-                )
-                row.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                (choice as? android.widget.Button)?.backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(spec.surface)
+                choice.isSelected = spec.key == themeKey
+                row.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
                     topMargin = dp(4)
@@ -517,7 +521,7 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(7), dp(8), dp(7), dp(8))
-            background = rounded(palette.background, 18, palette.border)
+            AnwarNativeViewStyle.applyCard(this, palette.background, palette.border, 16)
             visibility = View.VISIBLE
         }
         listPanel.addView(textView(
@@ -629,15 +633,15 @@ class NativeTasbihActivity : Activity() {
         }
         countActions.addView(actionButton("+", palette.surface, Color.rgb(42, 79, 66), 21f) {
             addCount(1)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
         countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
             addCount(-1)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
         counterColumn.addView(actionButton("↻  تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
             resetCount()
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)).apply {
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
             topMargin = dp(6)
         })
 
@@ -657,7 +661,7 @@ class NativeTasbihActivity : Activity() {
             autoSpeedButtons[speedKey] = speedButton
             autoSpeedRow.addView(
                 speedButton,
-                LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     if (speedKey != "fast") marginEnd = dp(4)
                 }
             )
@@ -667,7 +671,7 @@ class NativeTasbihActivity : Activity() {
             "▶  ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
         ) { toggleAutoCount() }
         counterColumn.addView(autoStartButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(7) })
         autoStatus = textView("العد التلقائي متوقف.", 9f, palette.muted, false, Gravity.CENTER, top = 4)
         counterColumn.addView(autoStatus)
@@ -684,7 +688,7 @@ class NativeTasbihActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = rounded(palette.surface, 17, palette.border)
+            AnwarNativeViewStyle.applyCard(this, palette.surface, palette.border, 16)
         }
         managementPanel.addView(textView("أذكاري الخاصة", 12f, palette.text, true, bottom = 6))
         val customRow = LinearLayout(this).apply {
@@ -704,14 +708,14 @@ class NativeTasbihActivity : Activity() {
             filters = arrayOf(InputFilter.LengthFilter(MAX_CUSTOM_LENGTH))
             setSingleLine(true)
             setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = rounded(palette.background, 12, palette.border)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(palette.background)
         }
-        customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+        customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(5)
         })
         customRow.addView(actionButton("إضافة", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
             addCustomDhikr()
-        }, LinearLayout.LayoutParams(dp(68), dp(42)))
+        }, LinearLayout.LayoutParams(dp(72), dp(48)))
         managementPanel.addView(customRow)
         customStatus = textView("", 9f, palette.muted, false, top = 5)
         managementPanel.addView(customStatus)
@@ -725,11 +729,11 @@ class NativeTasbihActivity : Activity() {
         restoreButton = actionButton("استعادة المحذوف", palette.accentSoft, palette.text, 10f) {
             restoreRemovedDhikrs()
         }
-        managementActions.addView(removeButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        managementActions.addView(removeButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(4)
             topMargin = dp(7)
         })
-        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        managementActions.addView(restoreButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginStart = dp(4)
             topMargin = dp(7)
         })
@@ -839,14 +843,13 @@ class NativeTasbihActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(8), dp(8), dp(8), dp(8))
-                background = rounded(
+                AnwarNativeViewStyle.applyCard(
+                    this,
                     if (selected) blend(cardColor, palette.accentSoft, 0.42f) else cardColor,
-                    12,
                     if (selected) palette.accent else blend(cardColor, palette.border, 0.28f),
-                    if (selected) 2 else 1
+                    12,
+                    clickable = true
                 )
-                isClickable = true
-                isFocusable = true
                 setOnClickListener { chooseDhikr(key, item) }
             }
             val itemHeading = LinearLayout(this).apply {
@@ -1210,18 +1213,19 @@ class NativeTasbihActivity : Activity() {
             autoStartButton.text = if (autoCountRunning) "Ⅱ  إيقاف مؤقت" else "▶  ابدأ العد التلقائي"
             autoStartButton.contentDescription =
                 if (autoCountRunning) "إيقاف العد التلقائي مؤقتاً" else "ابدأ العد التلقائي"
-            autoStartButton.setBackground(
-                rounded(if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74), 12, palette.border)
-            )
+            (autoStartButton as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74)
+                )
+            autoStartButton.isSelected = autoCountRunning
             autoStartButton.setTextColor(if (autoCountRunning) palette.text else Color.WHITE)
         }
         autoSpeedButtons.forEach { (key, button) ->
             val selected = key == autoSpeedKey
-            button.setBackground(rounded(
-                if (selected) palette.accentSoft else palette.surface,
-                9,
-                if (selected) palette.accent else palette.border
-            ))
+            (button as? android.widget.Button)?.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    if (selected) palette.accentSoft else palette.surface
+                )
             button.setTextColor(palette.text)
             button.alpha = if (selected) 1f else 0.82f
             button.isSelected = selected
@@ -1267,22 +1271,17 @@ class NativeTasbihActivity : Activity() {
         textColor: Int,
         size: Float,
         onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        textSize = size
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(8), dp(7), dp(8), dp(7))
-        background = rounded(backgroundColor, 12, palette.border)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
+    ): TextView = AnwarNativeViewStyle.button(
+        context = this,
+        label = label,
+        backgroundColor = backgroundColor,
+        textColor = textColor,
+        textSizeSp = size,
+        horizontalPaddingDp = 10
+    ) { onClick() }
 
     /**
+     * The royal counter
      * The royal counter keeps the deep emerald face and double antique-gold
      * rim from the approved web design, while each selectable theme supplies
      * its own accent. Insets create a second fine inner rim without an image

@@ -98,5 +98,7 @@ assert.doesNotMatch(anouarxManifest, /android\.permission\.INTERNET/);
 assert.match(standaloneActivity, /AnouarXRecoveryStore\(this\)\.listSnapshots\(\)/);
 assert.match(standaloneActivity, /openMemoRestore\(id\)/);
 assert.match(libraryActivity, /headerAction\("النجاة"/);
+assert.match(libraryActivity, /AnwarNativeViewStyle\.button/);
+assert.match(libraryActivity, /AnwarNativeViewStyle\.applyCard/);
 
 console.log("AnouarX local recovery bridge checks passed.");

@@ -27,7 +27,7 @@ assert.doesNotMatch(gate, /NativeAudioWebActivity/,
 assert.doesNotMatch(gate, /NativeAudioActivity|NativeAudioWebActivity|القرآن الكريم|الإذاعات/,
   'the Tasbih wall does not duplicate Quran, radio or audio lesson destinations');
 assert.ok(nativeHome.includes('label = "القرآن الكريم والإذاعات"'));
-assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?glyph = HomeGlyph\.RADIO,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
+assert.match(nativeHome, /HomeHeaderAction\([\s\S]*?icon = Icons\.Filled\.Radio,[\s\S]*?label = "القرآن الكريم والإذاعات",[\s\S]*?onClick = onOpenAudio[\s\S]*?\)/);
 assert.ok(main.includes("onOpenAudio = { startRadioQuickLaunch() }"),
   "one tap on the home radio icon launches radio playback directly");
 assert.ok(main.includes("Intent(this, NativeRadioQuickLaunchActivity::class.java)"));

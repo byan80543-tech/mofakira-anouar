@@ -1,7 +1,7 @@
 package com.anwar.mofakira
 
 import android.os.SystemClock
-import android.view.MotionEvent
+import androidx.test.uiautomator.UiDevice
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,7 +39,7 @@ class NativeInteractionShieldInstrumentedTest {
                 NativeInteractionShield.install(activity)
 
                 val captureCoordinates: () -> Unit = {
-                    if (activity.hasWindowFocus() && button.isLaidOut) {
+                    if (button.isAttachedToWindow && button.isLaidOut && button.isShown) {
                         val position = IntArray(2)
                         button.getLocationOnScreen(position)
                         coordinates.set(
@@ -52,12 +52,11 @@ class NativeInteractionShieldInstrumentedTest {
                     }
                 }
 
-                // Wait for both layout and actual window focus. Otherwise Android may
-                // consume the first injected gesture while transferring focus.
+                // Wait for the test view to be attached, visible and laid out.
+                // UiDevice injects the taps at screen coordinates, so this test does
+                // not depend on a transient Activity window-focus callback.
                 activity.window.decorView.viewTreeObserver
-                    .addOnWindowFocusChangeListener { hasFocus ->
-                        if (hasFocus) button.post { captureCoordinates() }
-                    }
+                    .addOnGlobalLayoutListener { button.post { captureCoordinates() } }
                 button.post { captureCoordinates() }
             }
 
@@ -66,12 +65,13 @@ class NativeInteractionShieldInstrumentedTest {
                 ready.await(5, TimeUnit.SECONDS)
             )
             instrumentation.waitForIdleSync()
+            val device = UiDevice.getInstance(instrumentation)
             val (x, y) = requireNotNull(coordinates.get())
 
             val firstNineStartedAt = SystemClock.uptimeMillis()
             repeat(9) { index ->
                 val expectedClicks = clickCount.get() + 1
-                sendTap(instrumentation, x, y)
+                sendTap(device, x, y)
                 assertTrue(
                     "Normal tap ${index + 1} did not reach the focused test button.",
                     awaitClickCount(clickCount, expectedClicks, 150L)
@@ -90,7 +90,7 @@ class NativeInteractionShieldInstrumentedTest {
             )
 
             // The tenth tap begins the cooldown and must be cancelled before Button clicks.
-            sendTap(instrumentation, x, y)
+            sendTap(device, x, y)
             instrumentation.waitForIdleSync()
             assertTrue(
                 "The tenth rapid tap must activate the five-second cooldown.",
@@ -98,7 +98,7 @@ class NativeInteractionShieldInstrumentedTest {
             )
             assertEquals("The tenth tap must not click the button.", 9, clickCount.get())
 
-            sendTap(instrumentation, x, y)
+            sendTap(device, x, y)
             instrumentation.waitForIdleSync()
             assertEquals(
                 "Taps received during cooldown must not reach the button.",
@@ -133,39 +133,10 @@ class NativeInteractionShieldInstrumentedTest {
         return clickCount.get() >= expected
     }
 
-    private fun sendTap(
-        instrumentation: android.app.Instrumentation,
-        x: Float,
-        y: Float
-    ) {
-        val downTime = SystemClock.uptimeMillis()
-        val down = MotionEvent.obtain(
-            downTime,
-            downTime,
-            MotionEvent.ACTION_DOWN,
-            x,
-            y,
-            0
+    private fun sendTap(device: UiDevice, x: Float, y: Float) {
+        assertTrue(
+            "UiDevice could not inject the tap at the visible test button.",
+            device.click(x.toInt(), y.toInt())
         )
-        try {
-            instrumentation.sendPointerSync(down)
-        } finally {
-            down.recycle()
-        }
-
-        SystemClock.sleep(20L)
-        val up = MotionEvent.obtain(
-            downTime,
-            SystemClock.uptimeMillis(),
-            MotionEvent.ACTION_UP,
-            x,
-            y,
-            0
-        )
-        try {
-            instrumentation.sendPointerSync(up)
-        } finally {
-            up.recycle()
-        }
     }
 }

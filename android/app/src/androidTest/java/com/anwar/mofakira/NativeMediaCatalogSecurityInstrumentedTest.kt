@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaRedirectPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +31,7 @@ class NativeMediaCatalogSecurityInstrumentedTest {
         )
 
         approved.forEach { url ->
-            assertTrue("Expected approved audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
+            assertTrue("Expected approved audio URL: $url", NativeNetworkPolicy.isAllowedAudioMedia(url))
         }
     }
 
@@ -49,7 +48,7 @@ class NativeMediaCatalogSecurityInstrumentedTest {
         )
 
         rejected.forEach { url ->
-            assertFalse("Expected rejected audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
+            assertFalse("Expected rejected audio URL: $url", NativeNetworkPolicy.isAllowedAudioMedia(url))
         }
     }
 

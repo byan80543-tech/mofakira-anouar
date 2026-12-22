@@ -155,7 +155,7 @@ assert.ok(oldBehaviorTests.includes('royal tasbih ring renders exactly 33 beads'
 assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Moroccan Arabic locale'));
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
-assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
+assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_portal_tasbih, "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +

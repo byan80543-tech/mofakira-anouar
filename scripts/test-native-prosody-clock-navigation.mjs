@@ -7,21 +7,26 @@ async function source(path) {
 }
 
 test("ساعة Android مبنية كأداة Views أصلية ذات قرص تفاعلي واحد", async () => {
-  const [activity, screen, catalog, gradle, motion, motionTests] = await Promise.all([
+  const [activity, screen, catalog, gradle, motion, motionTests, store] = await Promise.all([
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockScreen.kt"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockCatalog.kt"),
     source("../android/app/build.gradle.kts"),
     source("../android/app/src/main/java/com/anwar/mofakira/NativeClockMotion.kt"),
-    source("../android/app/src/test/java/com/anwar/mofakira/NativeClockMotionTest.kt")
+    source("../android/app/src/test/java/com/anwar/mofakira/NativeClockMotionTest.kt"),
+    source("../android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockStore.kt")
   ]);
 
   assert.match(activity, /class NativeProsodyClockActivity : Activity\(\)/u);
   assert.match(activity, /setContentView\(clockUi\)/u);
   assert.match(activity, /Handler\(Looper\.getMainLooper\(\)\)/u);
   assert.match(activity, /scheduleAutoAdvance/u);
-  assert.match(activity, /putInt\("motionStep", motionStep\)/u);
-  assert.match(activity, /getInt\("motionStep", savedOffset\)/u);
+  assert.match(activity, /NativeProsodyClockStore\.write\(applicationContext, catalog, latest\)/u);
+  assert.match(activity, /motionStep = saved\.motionStep/u);
+  assert.match(activity, /NativeProsodyClockStore\.read\(this, catalog\)/u);
+  assert.match(store, /\.put\("motionStep", state\.motionStep\)/u);
+  assert.match(store, /AnwarEncryptedStore\.write\(context, namespace, plaintext\)/u);
+  assert.match(store, /AnwarEncryptedStore\.read\(context, namespace\)/u);
   assert.doesNotMatch(activity, /setContent\s*\{|WebView|NativeProsodyClockScreen\(/u);
 
   assert.match(screen, /class NativeProsodyClockUi\s*\(/u);
@@ -43,6 +48,8 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /ACTION_CANCEL/u);
   assert.match(screen, /performHapticFeedback/u);
   assert.match(screen, /RippleDrawable/u);
+  assert.match(screen, /AnwarNativeViewStyle\.button/u, "clock actions are real Android buttons");
+  assert.match(screen, /private fun makeAction/u);
   assert.match(screen, /GradientDrawable/u);
   assert.match(screen, /tokens|renderFootTokens/u);
   assert.match(screen, /تلقائي|تثبيت البحر/u);
@@ -95,7 +102,7 @@ test("الساعة العروضية أداة Android أصلية مستقلة و�
   assert.match(main, /NativeHomeScreen/u);
   assert.match(main, /onOpenReligiousGate = \{ open\(ReligiousGateActivity::class\.java\) \}/u);
   assert.doesNotMatch(home, /HomeServiceItem\("ساعة العقارب العروضية"\)|onOpenProsodyClock/u);
-  assert.match(writing, /iconButton\("more", "فتح ساعة العقارب العروضية", 38\)/u);
+  assert.match(writing, /iconButton\("more", "فتح ساعة العقارب العروضية", 48\)/u);
   assert.match(writing, /startActivity\(Intent\(this, NativeProsodyClockActivity::class\.java\)\)/u);
   assert.match(manifest, /android:name="\.NativeProsodyClockActivity"[\s\S]*?android:exported="false"/u);
 });
