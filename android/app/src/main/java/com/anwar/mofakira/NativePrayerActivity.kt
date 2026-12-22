@@ -1,9 +1,7 @@
 package com.anwar.mofakira
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
-import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -26,7 +24,6 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.anwar.mofakira.alarm.PrayerAlarmScheduler
 import com.anwar.mofakira.alarm.PrayerCalendarRepository
@@ -119,7 +116,7 @@ class NativePrayerActivity : Activity() {
     )
 
     private val voices = listOf(
-        NativePrayerVoice("calm", "أذان هادئ · ملف محلي CC0")
+        NativePrayerVoice("calm", "أذان مسجّل كامل · 2:34 · صوت محلي")
     )
 
     private val countdownTicker = object : Runnable {
@@ -150,17 +147,21 @@ class NativePrayerActivity : Activity() {
         if (waitingForExactAlarmSettings) {
             waitingForExactAlarmSettings = false
             if (hasExactAlarmAccess()) {
-                Toast.makeText(this, "تم تفعيل المنبهات والتذكيرات. يجري تحديث جدول الأذان.", Toast.LENGTH_LONG).show()
                 PrayerAlarmScheduler.scheduleNext(this)
                 PrayerRefreshWorker.ensurePeriodic(this)
                 PrayerRefreshWorker.enqueueNow(this)
+                statusText.text = "اكتمل تفعيل الأذان الخلفي. جرى تحديث الجدول المحلي."
             } else {
-                Toast.makeText(this, "لم يُفعّل إذن المنبهات الدقيقة؛ قد يتأخر التنبيه في وضع السكون.", Toast.LENGTH_LONG).show()
+                statusText.text = "لم يُمنح إذن المنبّهات الدقيقة؛ بقي الأذان محفوظًا ولم يُجدول بعد."
             }
         }
         if (PrayerSettings.read(this).enabled) {
-            PrayerAlarmScheduler.scheduleNext(this)
-            PrayerRefreshWorker.ensurePeriodic(this)
+            if (hasExactAlarmAccess()) {
+                PrayerAlarmScheduler.scheduleNext(this)
+                PrayerRefreshWorker.ensurePeriodic(this)
+            } else {
+                statusText.text = "الأذان محفوظ، لكن تشغيله الدقيق في الخلفية ينتظر إذن «المنبهات والتذكيرات» من Android."
+            }
         }
     }
 
@@ -187,7 +188,7 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(75), dp(48)))
+        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(78), dp(48)))
         val headerTitle = text("مواقيت الصلاة والأذان", 20f, navy, true)
         headerTitle.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
@@ -199,7 +200,7 @@ class NativePrayerActivity : Activity() {
         todayRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
+            background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
             setPadding(dp(13), dp(5), dp(13), dp(5))
         }
         root.addView(todayRows)
@@ -221,7 +222,7 @@ class NativePrayerActivity : Activity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setPadding(dp(12), dp(7), dp(12), dp(7))
-            backgroundTintList = android.content.res.ColorStateList.valueOf(AnwarAndroidPalette.SurfaceVariant)
+            background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
         }
         locationCard.addView(cityInput, matchWrap(dp(48)))
         root.addView(locationCard)
@@ -255,7 +256,7 @@ class NativePrayerActivity : Activity() {
         }
         adhanCard.addView(adhanSwitch, matchWrap(dp(55)))
         adhanCard.addView(text(
-            "يحتاج أندرويد إلى إذن الإشعارات، وإذن المنبهات والتذكيرات لجدولة الصلاة بدقة. يمكن أن يتأثر التشغيل بقيود البطارية أو الإيقاف الإجباري.",
+            "يحتاج التشغيل التلقائي الدقيق إلى إذن «المنبهات والتذكيرات» من Android. الصوت محفوظ داخل التطبيق ويعمل محليًا بلا اتصال أو تحديد موقع.",
             11f,
             muted,
             top = 5
@@ -278,7 +279,7 @@ class NativePrayerActivity : Activity() {
             }
         }
         root.addView(testAudio, marginTop(dp(9)))
-        val permission = makeButton("إعداد أذونات الأذان الخلفي", navy, Color.WHITE) {
+        val permission = makeButton("تفعيل الأذان الخلفي", navy, Color.WHITE) {
             if (!adhanSwitch.isChecked) {
                 // The switch listener saves the setting and starts the permission flow.
                 adhanSwitch.isChecked = true
@@ -303,7 +304,10 @@ class NativePrayerActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(17), dp(16), dp(16))
-            AnwarNativeViewStyle.applyCard(this, navy, navy, 16)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(navy, blue)
+            ).apply { cornerRadius = dp(18).toFloat() }
         }
         box.addView(text("الصلاة القادمة", 12f, AnwarAndroidPalette.DarkPrimary, true, bottom = 5).apply { gravity = Gravity.CENTER })
         nextPrayerName = text("بانتظار المواقيت", 21f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
@@ -510,11 +514,6 @@ class NativePrayerActivity : Activity() {
         return count >= 5
     }
 
-    private fun hasNotificationAccess(): Boolean =
-        Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-
     private fun hasExactAlarmAccess(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
@@ -522,71 +521,43 @@ class NativePrayerActivity : Activity() {
     }
 
     private fun requestRequiredAccess() {
-        if (hasNotificationAccess() && hasExactAlarmAccess()) {
-            statusText.text = "الأذونات مفعّلة. سيُجدول الأذان التالي على مستوى النظام."
+        if (hasExactAlarmAccess()) {
+            statusText.text = "إذن المنبّهات الدقيقة مفعّل. يجري جدولة الأذان محليًا."
             PrayerAlarmScheduler.scheduleNext(this)
+            PrayerRefreshWorker.ensurePeriodic(this)
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle("تفعيل الأذان خارج التطبيق")
-            .setMessage(
-                "يحتاج أنوار إلى إذن الإشعارات، وإذن «المنبهات والتذكيرات» لجدولة الأذان بدقة بعد إغلاق الواجهة. " +
-                    "اضغط متابعة لمنح الأذونات من نظام Android."
-            )
-            .setPositiveButton("متابعة") { _, _ -> requestNotificationAccess() }
-            .setNegativeButton("لاحقًا") { _, _ ->
-                statusText.text = "حُفظ الاختيار، لكن الأذان الدقيق يحتاج إلى الأذونات."
-            }
-            .show()
+        requestExactAlarmAccess()
     }
 
-    private fun requestNotificationAccess() {
-        if (Build.VERSION.SDK_INT >= 33 && !hasNotificationAccess()) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        } else {
-            requestExactAlarmAccess()
-        }
-    }
-
+    /**
+     * Android owns this special access. Open its exact-alarm page directly;
+     * media playback does not require a separate notification permission gate.
+     */
     private fun requestExactAlarmAccess() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || hasExactAlarmAccess()) {
             PrayerAlarmScheduler.scheduleNext(this)
+            PrayerRefreshWorker.ensurePeriodic(this)
             PrayerRefreshWorker.enqueueNow(this)
-            statusText.text = "الأذونات متاحة. تم تحديث طلب جدولة الأذان."
+            statusText.text = "الأذان الخلفي جاهز. حُدّث جدول الصلاة المحلي."
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle("السماح بالمنبهات والتذكيرات")
-            .setMessage("افتح إعدادات Android وفعّل «المنبهات والتذكيرات» لتطبيق مفكرة أنوار.")
-            .setPositiveButton("فتح الإعدادات") { _, _ ->
-                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    .setData(Uri.parse("package:$packageName"))
-                waitingForExactAlarmSettings = true
-                try {
-                    startActivity(intent)
-                } catch (_: Exception) {
-                    waitingForExactAlarmSettings = false
-                    statusText.text = "تعذّر فتح صفحة الإذن. افتح إعدادات التطبيق ثم المنبهات والتذكيرات."
-                }
-            }
-            .setNegativeButton("لاحقًا") { _, _ ->
-                statusText.text = "يمكنك منح الإذن لاحقًا من إعدادات التطبيق."
-            }
-            .show()
-    }
 
-    @Deprecated("Retained for Android API compatibility")
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_NOTIFICATIONS) {
-            if (!hasNotificationAccess()) {
-                Toast.makeText(this, "لم يُمنح إذن الإشعارات. يمكنك تفعيله لاحقًا من إعدادات التطبيق.", Toast.LENGTH_LONG).show()
+        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+            .setData(Uri.parse("package:$packageName"))
+        waitingForExactAlarmSettings = true
+        statusText.text = "يفتح Android صفحة إذن المنبّهات الدقيقة. فعّل الإذن مرة واحدة ثم عُد إلى المفكرة."
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            waitingForExactAlarmSettings = false
+            statusText.text = "تعذّر فتح صفحة الإذن تلقائيًا. افتح إعدادات التطبيق ثم فعّل «المنبّهات والتذكيرات»."
+            runCatching {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:$packageName"))
+                )
             }
-            requestExactAlarmAccess()
         }
     }
 
@@ -594,7 +565,7 @@ class NativePrayerActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        AnwarNativeViewStyle.applyCard(this, Color.WHITE, AnwarAndroidPalette.Outline, 16)
+        background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
     }
 
     private fun sectionHeading(value: String) = text(value, 15f, green, true, top = 19, bottom = 8)
@@ -624,13 +595,24 @@ class NativePrayerActivity : Activity() {
         backgroundColor: Int,
         textColor: Int,
         action: () -> Unit
-    ): TextView = AnwarNativeViewStyle.button(
-        context = this,
-        label = label,
-        backgroundColor = backgroundColor,
-        textColor = textColor,
-        textSizeSp = 14f
-    ) { action() }
+    ) = TextView(this).apply {
+        text = label
+        textSize = 13f
+        setTextColor(textColor)
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        setPadding(dp(10), dp(9), dp(10), dp(9))
+        minimumHeight = dp(48)
+        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
+            null,
+            rounded(Color.WHITE, 13)
+        )
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { action() }
+    }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
@@ -651,6 +633,5 @@ class NativePrayerActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
-        private const val REQUEST_NOTIFICATIONS = 722
     }
 }
