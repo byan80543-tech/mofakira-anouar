@@ -164,6 +164,11 @@ assert.match(activity, /private var originalSessionDraft = NativeWritingDraft/);
 assert.match(activity, /iconButton\("lock", "قفل مساحة الكتابة"/,
   "the native writing toolbar must provide an immediate shield control");
 assert.match(activity, /private fun requestWritingLock\(\)/);
+assert.match(activity, /private var requireDeviceReauthOnResume = false/);
+assert.match(activity, /override fun onStop\(\)[\s\S]*?requireDeviceReauthOnResume = true/,
+  "leaving the foreground marks the advanced editor for device re-authentication");
+assert.match(activity, /if \(requireDeviceReauthOnResume\)[\s\S]*?launchWritingDeviceGate\(\)/,
+  "returning to the advanced editor requires the Android device credential again");
 assert.match(activity, /if \(!storageAvailable\)[\s\S]*?أبقينا مساحة الكتابة مفتوحة/,
   "the editor must not lock away unverified unsaved content");
 assert.match(activity, /if \(saving\)[\s\S]*?lockWritingAfterSave = true/,
