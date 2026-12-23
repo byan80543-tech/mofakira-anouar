@@ -306,50 +306,64 @@ internal class AppUpdateManager(
 
     private fun getJson(
         address: String,
-        accept: String = "application/vnd.github+json"
+        accept: String = NativeUpdateRedirectPolicy.GITHUB_JSON_ACCEPT
     ): JSONObject {
-        val connection = URL(address).openConnection() as HttpURLConnection
-        connection.connectTimeout = NETWORK_TIMEOUT_MS
-        connection.readTimeout = NETWORK_TIMEOUT_MS
-        connection.requestMethod = "GET"
-        connection.setRequestProperty("Accept", accept)
-        connection.setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
-        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-        connection.setRequestProperty("Cache-Control", "no-cache")
-        connection.setRequestProperty("Pragma", "no-cache")
-        connection.instanceFollowRedirects = true
+        require(NativeUpdateRedirectPolicy.isAllowedInitialRequest(address, accept)) {
+            "حُجب اتصال تحديث خارج وجهة GitHub المعتمدة."
+        }
+
+        var connection = openUpdateConnection(address, accept)
         try {
-            val status = connection.responseCode
+            var status = connection.responseCode
+            if (status in 300..399) {
+                val redirect = NativeUpdateRedirectPolicy.resolveAssetRedirect(
+                    address,
+                    connection.getHeaderField("Location")
+                ) ?: throw IllegalStateException(
+                    "حُجب تحويل تحديث إلى مضيف أو مسار غير معتمد."
+                )
+                connection.disconnect()
+                connection = openUpdateConnection(redirect, accept)
+                status = connection.responseCode
+                if (status in 300..399) {
+                    throw IllegalStateException(
+                        "أوقفنا سلسلة تحويلات تحديث تتجاوز الحد الآمن."
+                    )
+                }
+            }
+
             if (status !in 200..299) {
                 throw UpdateNetworkException("Update server returned HTTP $status")
             }
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (body.length > MAX_JSON_LENGTH) throw IllegalStateException("Update metadata is too large")
+
+            val body = connection.inputStream.use {
+                NativeUpdateRedirectPolicy.readUtf8Bounded(it, MAX_JSON_LENGTH)
+            }
             return JSONObject(body)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun isTrustedReleaseUrl(value: String): Boolean {
-        return runCatching {
-            val uri = Uri.parse(value)
-            uri.scheme == "https" &&
-                uri.host == "github.com" &&
-                uri.path.orEmpty().startsWith(RELEASE_DOWNLOAD_PATH)
-        }.getOrDefault(false)
-    }
+    private fun openUpdateConnection(address: String, accept: String): HttpURLConnection =
+        (URL(address).openConnection() as HttpURLConnection).apply {
+            connectTimeout = NETWORK_TIMEOUT_MS
+            readTimeout = NETWORK_TIMEOUT_MS
+            requestMethod = "GET"
+            setRequestProperty("Accept", accept)
+            setRequestProperty("User-Agent", "Mofakirat-Anwar-Android-Updater")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("Pragma", "no-cache")
+            // Redirects are resolved and checked manually, one hop only.
+            instanceFollowRedirects = false
+        }
 
-    private fun isTrustedReleaseAssetApiUrl(value: String): Boolean {
-        return runCatching {
-            val uri = Uri.parse(value)
-            uri.scheme == "https" &&
-                uri.host == "api.github.com" &&
-                uri.path.orEmpty().matches(
-                    Regex("^/repos/byan80543-tech/mofakira-anouar/releases/assets/[0-9]+$")
-                )
-        }.getOrDefault(false)
-    }
+    private fun isTrustedReleaseUrl(value: String): Boolean =
+        NativeUpdateRedirectPolicy.isAllowedBrowserReleaseAsset(value)
+
+    private fun isTrustedReleaseAssetApiUrl(value: String): Boolean =
+        NativeUpdateRedirectPolicy.isAllowedReleaseAssetApiUrl(value)
 
     private fun downloadUpdate(update: UpdateInfo) {
         if (preparedApkFile() != null) {
