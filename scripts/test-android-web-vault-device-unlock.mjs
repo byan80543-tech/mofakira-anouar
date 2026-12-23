@@ -46,7 +46,7 @@ assert.ok(!home.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(home, /🔒|🔐|🔓/,
   "the one-tap lock uses the native drawn icon, not a keyboard emoji");
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
+assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
