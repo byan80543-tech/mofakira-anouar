@@ -167,10 +167,15 @@ internal object NativeInteractionShield {
                 return true
             }
             if (obscuredGesture) {
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (action == MotionEvent.ACTION_DOWN) {
+                    // A new gesture starts a fresh decision after the rejected stream.
                     obscuredGesture = false
+                } else {
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        obscuredGesture = false
+                    }
+                    return true
                 }
-                return true
             }
 
             val now = event.eventTime
