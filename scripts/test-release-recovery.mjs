@@ -18,8 +18,12 @@ assert.match(android, /workflow_dispatch:[\s\S]*?publish:/);
 assert.match(android, /github\.event_name == 'workflow_dispatch'/);
 assert.match(android, /github\.event\.inputs\.publish == 'true'/);
 assert.match(android, /github\.ref == 'refs\/heads\/stable\/native-golden'/);
-assert.doesNotMatch(android, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
-  'the verified debug build event must not trigger the signing/publish stage');
+assert.match(android, /workflow_run:[\s\S]*?Build Anwar Android Companion/,
+  'a successful Golden Android validation build must trigger the official signing workflow');
+assert.match(android, /github\.event\.workflow_run\.conclusion == 'success'/);
+assert.match(android, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/);
+assert.match(android, /github\.event\.workflow_run\.workflow_id == 425136865/,
+  'only the canonical Android build workflow may start publishing');
 assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/);
 assert.match(android, /MessageDigest|sha256sum/);
 assert.match(android, /versionCode/);
