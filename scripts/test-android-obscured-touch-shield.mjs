@@ -11,6 +11,12 @@ assert.match(shield, /FLAG_WINDOW_IS_OBSCURED/);
 assert.match(shield, /FLAG_WINDOW_IS_PARTIALLY_OBSCURED/);
 assert.match(shield, /if \(gesture != null\) cancelDeliveredGesture\(event\)/);
 assert.match(shield, /if \(obscuredGesture\)[\s\S]*?return true/);
+assert.match(shield, /window\.callback = GuardedWindowCallback\(activity, current, tapFloodEnabled\)/,
+  "every native window, including the launcher gate and Tasbih, must use obscured-touch checks");
+assert.match(shield, /activity !is NativeTasbihActivity && activity !is NativeAppGateActivity/,
+  "only rapid-tap throttling is bypassed for the dedicated gate and Tasbih screens");
+assert.match(shield, /if \(!tapFloodEnabled\) return original\.dispatchTouchEvent\(event\)/);
+assert.doesNotMatch(shield, /activity is NativeTasbihActivity \|\|\s*activity is NativeAppGateActivity\) return/);
 assert.match(application, /filterTouchesWhenObscured = true/);
 assert.match(application, /setHideOverlayWindows\(true\)/);
 assert.match(tests, /fullyObscuredTouchesAreRejectedOnAllSupportedAndroidVersions/);
