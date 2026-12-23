@@ -85,6 +85,8 @@ assert.match(activity, /fun analyzeCurrentWork\(\)/);
 assert.match(activity, /editorProsodyRuntime = NativeProsodyRuntime\(this\)/);
 assert.match(activity, /fun openNotebookToolCenter\(\)/);
 assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
+assert.match(activity, /EXTRA_NOTEBOOK_REQUIRE_REAUTH/);
+assert.match(activity, /reauthenticateAfterReturn/);
 assert.match(activity, /REQUEST_WRITING_TOOL_CENTER/);
 const manualLock = activity.slice(
   activity.indexOf('private fun lockNotebookAndAuthenticate()'),
