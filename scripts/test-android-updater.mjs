@@ -95,8 +95,8 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 30/);
-assert.ok(gradle.includes('versionName = "0.10.11"'));
+assert.match(gradle, /versionCode = 32/);
+assert.ok(gradle.includes('versionName = "0.10.13"'));
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
 
