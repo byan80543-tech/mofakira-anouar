@@ -90,18 +90,36 @@ class NativeSecurityRuntimeInstrumentedTest {
                     device.waitForIdle()
                 }
 
-                val pinEntry = device.wait(
-                    Until.findObject(By.res("com.android.systemui", "lockPassword")),
-                    5_000
+                // Android 15 may expose the credential editor under different
+                // SystemUI resource IDs, and some emulator images route it through
+                // Settings. Probe the known editable fields before using input events.
+                val pinEntryCandidates = listOf(
+                    By.res("com.android.systemui", "lockPassword"),
+                    By.res("com.android.systemui", "pinEntry"),
+                    By.res("com.android.systemui", "passwordEntry"),
+                    By.res("com.android.settings", "password_entry"),
+                    By.res("com.android.settings", "pinEntry"),
+                    By.clazz("android.widget.EditText")
                 )
-                val keypadTwo = device.wait(
-                    Until.findObject(By.res("com.android.systemui", "key2")),
+                val pinEntry = pinEntryCandidates.firstNotNullOfOrNull { selector ->
+                    device.wait(Until.findObject(selector), 750)
+                }
+                val keypadTwoCandidates = listOf(
+                    By.res("com.android.systemui", "key2"),
+                    By.res("com.android.settings", "key2")
+                )
+                val keypadTwo = keypadTwoCandidates.firstNotNullOfOrNull { selector ->
+                    device.wait(Until.findObject(selector), 500)
+                }
+                val settingsUi = device.wait(
+                    Until.findObject(By.pkg("com.android.settings")),
                     500
                 )
                 pinEntryFound = pinEntryFound || pinEntry != null
                 keypadFound = keypadFound || keypadTwo != null
                 credentialUiFound = credentialUiFound ||
-                    pinEntry != null || keypadTwo != null || systemUi != null
+                    pinEntry != null || keypadTwo != null ||
+                    systemUi != null || settingsUi != null
 
                 if (pinEntry != null) {
                     pinEntry.click()
@@ -111,7 +129,10 @@ class NativeSecurityRuntimeInstrumentedTest {
                     TEST_DEVICE_PIN.forEach { digit ->
                         val key = device.wait(
                             Until.findObject(By.res("com.android.systemui", "key$digit")),
-                            2_000
+                            1_000
+                        ) ?: device.wait(
+                            Until.findObject(By.res("com.android.settings", "key$digit")),
+                            1_000
                         )
                         requireNotNull(key) {
                             "Android Keyguard did not expose keypad digit $digit."
@@ -119,9 +140,23 @@ class NativeSecurityRuntimeInstrumentedTest {
                         device.waitForIdle()
                     }
                     pinKeyEventsSent = true
+                } else if (credentialUiFound) {
+                    // UiAutomator can see the credential surface while the
+                    // OEM/system image withholds its child nodes. Send the PIN
+                    // to the focused OS credential field without touching app UI.
+                    device.executeShellCommand("input text $TEST_DEVICE_PIN")
+                    device.waitForIdle()
+                    pinKeyEventsSent = true
                 } else {
+                    val dump = runCatching {
+                        val file = File(context.cacheDir, "anwar-keyguard-diagnostics.xml")
+                        device.dumpWindowHierarchy(file)
+                        file.readText().take(6000)
+                    }.getOrDefault("unavailable")
                     throw AssertionError(
-                        "Android Keyguard exposed neither an editable PIN field nor its numeric keypad."
+                        "Android Keyguard credential UI was not exposed to UiAutomator. " +
+                            "systemUi=${systemUi != null}, settingsUi=${settingsUi != null}, " +
+                            "window=$dump"
                     )
                 }
 

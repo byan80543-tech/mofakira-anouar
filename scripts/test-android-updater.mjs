@@ -100,13 +100,19 @@ assert.ok(releaseWorkflow.includes('test -s "$KEYSTORE_PATH"'),
 assert.match(releaseWorkflow, /workflow_dispatch:[\s\S]*?inputs:[\s\S]*?publish:/,
   'the default-branch listener must expose an explicit manual production publish action');
 assert.match(releaseWorkflow, /github\.event_name == 'workflow_dispatch'/,
-  'production publishing must not be activated by a workflow_run event');
+  'manual production publishing remains an explicit guarded path');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.conclusion == 'success'/,
+  'automatic production publishing requires a successful verified build');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'automatic production publishing is limited to the Golden branch');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.workflow_id == 425136865/,
+  'automatic production publishing is limited to the canonical Android validation workflow');
 assert.match(releaseWorkflow, /github\.event\.inputs\.publish == 'true'/,
   'the user must explicitly select publish=true');
 assert.match(releaseWorkflow, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
   'manual release publishing must target the Golden branch');
-assert.doesNotMatch(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
-  'a successful debug build must not automatically publish a signed release');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.repository\.full_name == github\.repository/);
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
 assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
   'the release workflow must not request modules that do not exist in the Golden source branch');
 assert.ok(
