@@ -340,7 +340,7 @@ class NativeWritingActivity : ComponentActivity() {
             setOnClickListener { analyzeText() }
         }
         meter.addView(
-            NativeEditorGlyphView(this, "scale", AnwarAndroidPalette.PrimaryDark),
+            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.PrimaryDark),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
