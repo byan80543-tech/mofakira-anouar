@@ -340,7 +340,7 @@ class NativeWritingActivity : ComponentActivity() {
             setOnClickListener { analyzeText() }
         }
         meter.addView(
-            NativeEditorGlyphView(this, "analyze", AnwarAndroidPalette.PrimaryDark),
+            NativeEditorGlyphView(this, "scale", AnwarAndroidPalette.PrimaryDark),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
@@ -919,7 +919,7 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = false
         learnButton.alpha = 0.55f
         analysisPanel.visibility = View.VISIBLE
-        learnButton.contentDescription = "حلل قصيدتك — اضغط لإخفاء التحليل"
+        learnButton.contentDescription = "يجري تحليل القصيدة؛ ستبقى النتيجة ظاهرة حتى تختار إخفاء التحليل"
         analysisHeading.text = "يجري تحليل القصيدة…"
         analysisDetails.text = "يُفحص الوزن والقافية محلياً. ستبقى داخل صفحة الكتابة."
         setStatus("يجري تحليل القصيدة بمحرك ميزان أنوار…")
