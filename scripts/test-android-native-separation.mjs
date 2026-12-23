@@ -31,7 +31,8 @@ const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [k
 assert.match(sources.main, /NativeHomeScreen/);
 assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
 assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(sources.main.includes("Intent(this, NativeWritingActivity::class.java)"));
+assert.ok(sources.main.includes("Intent(this, NativeNotebookActivity::class.java)"));
+assert.ok(sources.main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
 assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
