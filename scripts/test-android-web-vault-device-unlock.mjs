@@ -28,7 +28,12 @@ assert.ok(manifest.includes("android.intent.category.LAUNCHER"));
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1);
 assert.match(gate, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME/);
 assert.match(gate, /startActivity/);
-assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/);
+const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+assert.match(writingEntry, /Intent\\(this, NativeNotebookActivity::class\\.java\\)/,
+  "the writing destination must be the encrypted notebook behind the device gate");
+assert.match(writingEntry, /NativeNotebookActivity\\.EXTRA_OPEN_WRITING_AFTER_AUTH/,
+  "the advanced editor must be opened only after device authentication");
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
 assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
