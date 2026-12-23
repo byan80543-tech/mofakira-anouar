@@ -19,6 +19,21 @@ import java.net.URL
 class NativeMediaCatalogSecurityInstrumentedTest {
 
     @Test
+    fun bundledOfflineCatalogsRemainAvailableWithoutNetworkAccess() {
+        val reciters = NativeMediaCatalog.offlineReciters()
+        assertTrue("Offline Quran reader catalogue must not be empty", reciters.isNotEmpty())
+        assertTrue("Offline Quran reader catalogue must cover all surahs",
+            reciters.all { it.availableSurahs == (1..114).toList() })
+        assertTrue("Offline reader endpoints must remain HTTPS",
+            reciters.all { it.serverUrl.startsWith("https://") })
+
+        val stations = NativeMediaCatalog.offlineStations()
+        assertTrue("Offline radio catalogue must retain a visible station", stations.isNotEmpty())
+        assertTrue("Offline station URL must remain inside the approved HTTPS boundary",
+            stations.all { NativeMediaCatalog.isAllowedMediaUrl(it.url) })
+    }
+
+    @Test
     fun approvedNativeAudioProvidersRemainPlayable() {
         val approved = listOf(
             "https://server8.mp3quran.net/afs/001.mp3",

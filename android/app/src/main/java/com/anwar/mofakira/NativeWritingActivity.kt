@@ -332,15 +332,15 @@ class NativeWritingActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(10), 0, dp(10), 0)
-            background = outlinedBackground(AnwarAndroidPalette.PrimaryContainer, line, 13)
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 13)
             contentDescription = "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             isClickable = true
             isFocusable = true
-            foreground = ripple(AnwarAndroidPalette.Primary, 13)
+            minimumWidth = dp(48)
             setOnClickListener { analyzeText() }
         }
         meter.addView(
-            NativeEditorGlyphView(this, "balance", AnwarAndroidPalette.PrimaryDark),
+            NativeEditorGlyphView(this, "analyze", AnwarAndroidPalette.PrimaryDark),
             LinearLayout.LayoutParams(dp(22), dp(22))
         )
         meter.addView(TextView(this).apply {
@@ -845,7 +845,7 @@ class NativeWritingActivity : ComponentActivity() {
         learnButton.isEnabled = enabled
         learnButton.alpha = if (enabled) 1f else 0.42f
         learnButton.contentDescription = when {
-            analysisPinned -> "حلل قصيدتك — اضغط لإخفاء التحليل"
+            analysisPinned -> "حلل قصيدتك — النتيجة ثابتة؛ استخدم زر إخفاء التحليل لإزالتها"
             enabled -> "حلل قصيدتك لكشف بحر البيت أو القصيدة"
             else -> context.explanation + " زر ميزان الشعر يتفعّل عند كتابة قصيدة."
         }
@@ -889,20 +889,17 @@ class NativeWritingActivity : ComponentActivity() {
                 }
             }
         }
+        // Keep the heading and first analysis line in view. Scrolling to the
+        // panel bottom can push the start of a long result above the viewport.
         editorScroll.post {
-            if (!isFinishing && !isDestroyed) {
-                val bottom = analysisPanel.bottom + dp(18)
-                editorScroll.smoothScrollTo(0, (bottom - editorScroll.height).coerceAtLeast(0))
+            if (!isFinishing && !isDestroyed && analysisPanel.visibility == View.VISIBLE) {
+                editorScroll.smoothScrollTo(0, (analysisPanel.top - dp(8)).coerceAtLeast(0))
             }
         }
     }
 
     private fun analyzeText() {
         if (analyzing) return
-        if (analysisPinned) {
-            hideAnalysisResult()
-            return
-        }
         if (loading) return
         val text = bodyInput.text?.toString().orEmpty()
         if (text.isBlank()) {

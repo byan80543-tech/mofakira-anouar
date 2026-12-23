@@ -8,6 +8,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -86,6 +88,10 @@ class NativeAudioActivity : Activity() {
     private var reciters: List<QuranEdition> = emptyList()
     private var visibleReciters: List<QuranEdition> = emptyList()
     private var stations: List<LiveStation> = emptyList()
+    private var recitersCatalogRemoteLoaded = false
+    private var stationsCatalogRemoteLoaded = false
+    private var recitersCatalogAttempted = false
+    private var stationsCatalogAttempted = false
     private var selectedEdition: QuranEdition? = null
     private var selectedSurah = 1
     private var selectedStation: LiveStation? = null
@@ -145,6 +151,20 @@ class NativeAudioActivity : Activity() {
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
         syncPlayerUi()
+        // Retry the active remote catalogue only after Android reports a
+        // validated internet route; offline fallback must never recurse.
+        if (hasValidatedInternet()) {
+            when (mode) {
+                MODE_QURAN -> if (!recitersCatalogRemoteLoaded && recitersCatalogAttempted) {
+                    recitersCatalogAttempted = false
+                    loadCatalogForMode(MODE_QURAN)
+                }
+                MODE_RADIO -> if (!stationsCatalogRemoteLoaded && stationsCatalogAttempted) {
+                    stationsCatalogAttempted = false
+                    loadCatalogForMode(MODE_RADIO)
+                }
+            }
+        }
     }
 
     override fun onPause() {
@@ -765,12 +785,22 @@ class NativeAudioActivity : Activity() {
 
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
-            MODE_QURAN -> if (reciters.isEmpty()) {
+            MODE_QURAN -> if (!recitersCatalogRemoteLoaded && !recitersCatalogAttempted) {
+                recitersCatalogAttempted = true
+                if (!hasValidatedInternet()) {
+                    reciters = NativeMediaCatalog.offlineReciters()
+                    if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
+                        renderMode()
+                        statusText.text = "هذه قائمة القراء المحفوظة داخل التطبيق. تشغيل التلاوات يحتاج إلى اتصال بالإنترنت."
+                    }
+                    return
+                }
                 statusText.text = "جارٍ تحميل موسوعة القراء والروايات…"
                 Thread({
                     val loaded = NativeMediaCatalog.loadReciters()
                     runOnUiThread {
                         reciters = loaded
+                        recitersCatalogRemoteLoaded = true
                         if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
                             renderMode()
                             statusText.text = if (loaded.isNotEmpty()) {
@@ -782,12 +812,23 @@ class NativeAudioActivity : Activity() {
                     }
                 }, "Anwar-Native-Quran-Catalog").start()
             }
-            MODE_RADIO -> if (stations.isEmpty()) {
+            MODE_RADIO -> if (!stationsCatalogRemoteLoaded && !stationsCatalogAttempted) {
+                stationsCatalogAttempted = true
+                if (!hasValidatedInternet()) {
+                    stations = NativeMediaCatalog.offlineStations()
+                    selectedStation = stations.firstOrNull()
+                    if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
+                        renderMode()
+                        statusText.text = "محطة البث محفوظة في القائمة؛ تشغيل البث الحي يحتاج إلى اتصال بالإنترنت. بقية أدوات المفكرة تعمل محلياً."
+                    }
+                    return
+                }
                 statusText.text = "جارٍ تحميل محطات البث المباشر…"
                 Thread({
                     val loaded = NativeMediaCatalog.loadStations()
                     runOnUiThread {
                         stations = loaded
+                        stationsCatalogRemoteLoaded = true
                         if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
                             selectedStation = stations.firstOrNull()
                             renderMode()
@@ -1065,7 +1106,25 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun notConnected() {
-        statusText.text = "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
+        statusText.text = if (hasValidatedInternet()) {
+            "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
+        } else {
+            "لا يوجد اتصال بالإنترنت حالياً. أدوات المفكرة المحلية تبقى متاحة دون اتصال."
+        }
+    }
+
+    /**
+     * Remote audio catalogs are optional. Detect a validated internet route
+     * before starting background HTTP work so offline use stays quiet and
+     * local notebook features are never presented as unavailable.
+     */
+    private fun hasValidatedInternet(): Boolean {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     private fun normalizeMode(value: String?): String =

@@ -122,6 +122,12 @@ object NativeMediaCatalog {
         )
     )
 
+    /** Local, curated reader catalogue available without an internet connection. */
+    fun offlineReciters(): List<QuranEdition> = curatedEditions
+
+    /** A saved station entry for offline UI continuity; playback itself remains live/network-based. */
+    fun offlineStations(): List<LiveStation> = listOf(quickRadioStation())
+
     fun loadReciters(): List<QuranEdition> {
         val dynamic = runCatching {
             val root = getJson("https://www.mp3quran.net/api/v3/reciters?language=ar")
