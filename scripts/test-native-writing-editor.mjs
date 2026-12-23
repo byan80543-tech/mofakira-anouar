@@ -96,7 +96,7 @@ assert.doesNotMatch(activity, /if \(analysisPinned\) \{\s*hideAnalysisResult\(\)
 
 assert.match(activity, /analysisPanel\.top - dp\(8\)/,
   "the result scrolls to its heading so the first analysis line remains visible");
-assert.match(activity, /NativeEditorGlyphView\(this, "scale", AnwarAndroidPalette\.PrimaryDark\)/,
+assert.match(activity, /NativeEditorGlyphView\\(this, "balance", AnwarAndroidPalette\\.PrimaryDark\\)/,
   "the analysis action uses the native prosody-scale glyph rather than a web-search magnifier");
 assert.match(activity, /background = ripple\(AnwarAndroidPalette\.PrimaryContainer, 13\)/,
   "the analysis action uses a filled Android tonal control with native ripple");
