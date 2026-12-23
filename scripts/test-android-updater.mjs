@@ -6,6 +6,8 @@ const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt'
 const home = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const icon = read('android/app/src/main/res/drawable/ic_update_native.xml');
 const updater = read('android/app/src/main/java/com/anwar/mofakira/AppUpdateManager.kt');
+const networkPolicy = read('android/app/src/main/java/com/anwar/mofakira/NativeUpdateRedirectPolicy.kt');
+const networkTests = read('android/app/src/test/java/com/anwar/mofakira/NativeUpdateRedirectPolicyTest.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
 const providerPaths = read('android/app/src/main/res/xml/update_file_paths.xml');
@@ -45,6 +47,20 @@ assert.match(updater, /pendingDialogRequest/,
   'a user request made during an update check must be presented when the check completes');
 assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أنوار»/,
   'download completion must direct the user to the services menu for installation');
+assert.match(updater, /NativeUpdateRedirectPolicy\.isAllowedInitialRequest\(address, accept\)/,
+  'metadata and binary release requests must pass an exact source allowlist');
+assert.match(updater, /instanceFollowRedirects = false/,
+  'the updater must never delegate redirects to HttpURLConnection');
+assert.match(updater, /resolveAssetRedirect/,
+  'the updater must validate the destination of each release-asset redirect');
+assert.match(updater, /if \(status in 300\.\.399\)[\s\S]*?resolveAssetRedirect/,
+  'only one explicitly validated release-asset redirect may be followed');
+assert.match(networkPolicy, /release-assets\.githubusercontent\.com/);
+assert.match(networkPolicy, /ASSET_CDN_PREFIX/);
+assert.match(networkPolicy, /readUtf8Bounded/);
+assert.match(networkTests, /onlyOneRedirectToTheGitHubReleaseAssetCdnIsAccepted/);
+assert.match(networkTests, /binaryRequestsAreLimitedToThisRepositoryReleaseAssets/);
+
 assert.match(updater, /isTrustedReleaseUrl/,
   'only official HTTPS release assets from this repository may be installed');
 assert.match(updater, /getReleaseMetadata\(metadataAsset\)/,
