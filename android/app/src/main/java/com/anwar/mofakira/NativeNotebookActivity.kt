@@ -174,6 +174,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var restoreAnouarXDocumentId: String? = null
     private var sensitiveLock: NativeSensitiveLock? = null
     private var externalActivityPending = false
+    private var saveActiveEditorOnPause: (() -> Unit)? = null
     private var authenticationRequiredOnResume = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -534,6 +535,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onPause() {
         sensitiveLock?.stop()
+        saveActiveEditorOnPause?.invoke()
         super.onPause()
     }
 
@@ -1949,6 +1951,7 @@ class NativeNotebookActivity : FragmentActivity() {
         var editorBackCallback: androidx.activity.OnBackPressedCallback? = null
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
+            saveActiveEditorOnPause = null
             editorBackCallback?.remove()
             editorBackCallback = null
             editorTts?.stop()
@@ -2030,6 +2033,7 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
         }
 
+        saveActiveEditorOnPause = { saveEditor() }
         saveOrCloseEditor = {
             if (bodyInput.text.isNullOrBlank()) closeEditor() else saveEditor()
         }
