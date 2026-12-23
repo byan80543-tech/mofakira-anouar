@@ -179,8 +179,10 @@ assert.match(editorScreen, /setContentView\(editorRoot\)/,
   'the protected notebook editor replaces the activity content with a real full-screen native page');
 assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.OnBackPressedCallback/,
   'Android system back returns from the full-screen editor');
-assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
-  'the page header has a direct save action');
+assert.match(editorScreen, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"\)/,
+  'the page header replaces the save button with the encrypted lock shield');
+assert.match(editorScreen, /else if \(saveEditor\(\)\) \{\s*lockNotebookAndAuthenticate\(\)/,
+  'the shield locks only after the encrypted card save succeeds');
 assert.match(editorScreen, /saveOrCloseEditor = \{/,
   'leaving a non-empty writing page saves it as its own notebook card');
 assert.match(activity, /saveActiveEditorOnPause = \{ saveEditor\(\) \}/,
