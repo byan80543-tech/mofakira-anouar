@@ -1983,8 +1983,22 @@ class NativeNotebookActivity : FragmentActivity() {
                     }
                     bodyInput.setSelection(bodyInput.text?.length ?: 0)
                     bodyInput.requestFocus()
+                    val reauthenticateAfterReturn = data.getBooleanExtra(
+                        NativeWritingActivity.EXTRA_NOTEBOOK_REQUIRE_REAUTH,
+                        false
+                    )
+                    saveActiveEditorOnPause = { saveEditor() }
+                    if (reauthenticateAfterReturn) {
+                        if (bodyInput.text.isNullOrBlank()) {
+                            closeEditor()
+                            lockNotebookAndAuthenticate()
+                        } else if (saveEditor()) {
+                            lockNotebookAndAuthenticate()
+                        }
+                    }
+                } else {
+                    saveActiveEditorOnPause = { saveEditor() }
                 }
-                saveActiveEditorOnPause = { saveEditor() }
             }
             val launch = Intent(this, NativeWritingActivity::class.java)
                 .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
