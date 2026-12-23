@@ -1497,7 +1497,7 @@ class NativeWritingActivity : ComponentActivity() {
             ).findAll(source).map { it.value }.distinct().joinToString("\n")
             "slug" -> source.trim().lowercase(Locale.ROOT)
                 .replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-')
-            "reverse-text" -> source.reversed()
+            "reverse-text" -> NativeWritingTextTransforms.reverseCharacters(source)
             "json-format", "json-minify" -> {
                 val parsed = JSONTokener(source).nextValue()
                 val indent = if (id == "json-format") 2 else 0
