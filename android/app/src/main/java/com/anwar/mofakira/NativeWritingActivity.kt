@@ -103,6 +103,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var dirty = false
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
+    private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0
     private var saveAfterCurrent = false
@@ -320,6 +321,9 @@ class NativeWritingActivity : ComponentActivity() {
         }
         toolbar.addView(iconButton("back", "العودة", 42) {
             requestExit()
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        toolbar.addView(iconButton("lock", "قفل مساحة الكتابة", 42) {
+            requestWritingLock()
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
@@ -644,7 +648,10 @@ class NativeWritingActivity : ComponentActivity() {
         if (!hasPersistableContent()) {
             dirty = false
             setStatus("الصفحة فارغة؛ لم يُنشأ عمل جديد.")
-            if (exitAfterSave || saveAfterCurrent) {
+            if (lockWritingAfterSave) {
+                lockWritingAfterSave = false
+                launchWritingDeviceGate()
+            } else if (exitAfterSave || saveAfterCurrent) {
                 saveAfterCurrent = false
                 if (safeEvacuationAfterSave) launchSafeEvacuation()
                 else finish()
@@ -684,6 +691,13 @@ class NativeWritingActivity : ComponentActivity() {
                     if (revision == saveRevision) {
                         dirty = false
                         setStatus("حُفظ العمل وتحققنا من قراءته.")
+                        if (lockWritingAfterSave) {
+                            lockWritingAfterSave = false
+                            saveAfterCurrent = false
+                            safeEvacuationAfterSave = false
+                            launchWritingDeviceGate()
+                            return@runOnUiThread
+                        }
                         if (exitAfterSave || saveAfterCurrent) {
                             saveAfterCurrent = false
                             if (safeEvacuationAfterSave) launchSafeEvacuation()
@@ -698,6 +712,7 @@ class NativeWritingActivity : ComponentActivity() {
                     }
                 }.onFailure { error ->
                     lastSaveError = error.message ?: "تعذّر حفظ العمل."
+                    lockWritingAfterSave = false
                     safeEvacuationAfterSave = false
                     saveAfterCurrent = false
                     setStatus("توقف الحفظ حمايةً للنسخة السابقة.")
@@ -706,6 +721,43 @@ class NativeWritingActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Persist and verify pending edits before invoking Android's own lock gate.
+     * Failed saves keep the editor visible and do not discard the user's text.
+     */
+    private fun requestWritingLock() {
+        if (loading || isFinishing || isDestroyed) return
+        if (!storageAvailable) {
+            Toast.makeText(
+                this,
+                "تعذّر التحقق من المسودة؛ أبقينا مساحة الكتابة مفتوحة حتى لا نفقد محتواها.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        if (saving) {
+            lockWritingAfterSave = true
+            saveAfterCurrent = true
+            return
+        }
+        if (!hasPersistableContent() || !dirty) {
+            launchWritingDeviceGate()
+            return
+        }
+        lockWritingAfterSave = true
+        saveDraft()
+    }
+
+    private fun launchWritingDeviceGate() {
+        if (isFinishing || isDestroyed) return
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openToolCenterAfterLoad)
+        )
+        finish()
     }
 
     private fun hasPersistableContent(): Boolean =

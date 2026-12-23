@@ -1,12 +1,26 @@
 package com.anwar.mofakira
 
 import android.app.Activity
+import android.os.Build
 import android.os.SystemClock
 import android.widget.Toast
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.Window
 import java.util.ArrayDeque
+
+/**
+ * Rejects touches delivered while another application window obscures any part
+ * of the native surface. Android 10 (Q) added the partial-obscuration flag.
+ */
+internal object NativeObscuredTouchPolicy {
+    fun isObscured(flags: Int, sdkInt: Int): Boolean {
+        val fullyObscured = flags and MotionEvent.FLAG_WINDOW_IS_OBSCURED != 0
+        val partiallyObscured = sdkInt >= Build.VERSION_CODES.Q &&
+            flags and MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED != 0
+        return fullyObscured || partiallyObscured
+    }
+}
 
 /**
  * Process-local policy for abnormal bursts of short, single-pointer taps.
@@ -103,15 +117,14 @@ internal object NativeInteractionShield {
     @Volatile private var exitStarted = false
 
     fun install(activity: Activity) {
-        if (
-            activity is NativeTasbihActivity ||
-            activity is NativeAppGateActivity
-        ) return
-
         val window = activity.window
         val current = window.callback ?: return
         if (current is GuardedWindowCallback) return
-        window.callback = GuardedWindowCallback(activity, current)
+        // Every native window rejects obscured touches. The launcher gate and
+        // Tasbih keep their own rapid-input behavior without the tap-flood rule.
+        val tapFloodEnabled =
+            activity !is NativeTasbihActivity && activity !is NativeAppGateActivity
+        window.callback = GuardedWindowCallback(activity, current, tapFloodEnabled)
     }
 
     /** Called only when the launcher gate starts a fresh authenticated session. */
@@ -135,15 +148,40 @@ internal object NativeInteractionShield {
 
     private class GuardedWindowCallback(
         private val activity: Activity,
-        private val original: Window.Callback
+        private val original: Window.Callback,
+        private val tapFloodEnabled: Boolean
     ) : Window.Callback by original {
         private var gesture: Gesture? = null
+        private var obscuredGesture = false
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            val action = event.actionMasked
+
+            // Reject fully and partially obscured gestures before they can
+            // reach controls. If a gesture was already delivered, cancel it.
+            if (NativeObscuredTouchPolicy.isObscured(event.flags, Build.VERSION.SDK_INT)) {
+                if (gesture != null) cancelDeliveredGesture(event)
+                gesture = null
+                obscuredGesture = action != MotionEvent.ACTION_UP &&
+                    action != MotionEvent.ACTION_CANCEL
+                return true
+            }
+            if (obscuredGesture) {
+                if (action == MotionEvent.ACTION_DOWN) {
+                    // A new gesture starts a fresh decision after the rejected stream.
+                    obscuredGesture = false
+                } else {
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        obscuredGesture = false
+                    }
+                    return true
+                }
+            }
+
             val now = event.eventTime
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    val blocked = policy.isCoolingDown(now)
+                    val blocked = tapFloodEnabled && policy.isCoolingDown(now)
                     gesture = Gesture(
                         downTime = event.downTime,
                         downX = event.x,
@@ -188,6 +226,7 @@ internal object NativeInteractionShield {
                         now - current.downTime in 0L..MAX_TAP_DURATION_MS
 
                     if (isShortTap) {
+                        if (!tapFloodEnabled) return original.dispatchTouchEvent(event)
                         when (policy.onTap(now)) {
                             TapFloodPolicy.Decision.ALLOW ->
                                 return original.dispatchTouchEvent(event)
