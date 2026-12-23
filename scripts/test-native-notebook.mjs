@@ -18,8 +18,12 @@ const releaseStrings = read('android/app/src/main/res/values/strings.xml');
 assert.match(manifest, /android:name="\.NativeNotebookActivity"[\s\S]*?android:exported="false"/,
   'the native notebook is registered as an internal Android activity');
 assert.match(activity, /NativeNotebookToolbarGlyphView/);
-assert.match(activity, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/);
-assert.doesNotMatch(activity, /toolbarIconButton\("tools"|toolbarIconButton\("radio"|toolbarIconButton\("theme"/);
+assert.doesNotMatch(activity, /toolbarIconButton\("archive", "إدارة الأعمال والنسخ"/,
+  "archive management is contextual rather than a duplicate top bar");
+assert.doesNotMatch(activity, /filterContainer|searchInput|filterContainer\.addView|private fun renderFilters/,
+  "the saved-work list is card-first without search and category controls");
+assert.match(activity, /setOnLongClickListener[\s\S]*?showArchiveMenu\(\)/,
+  "archive and backup options remain available by long-press");
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
 assert.match(nativeHome, /HomeHeaderAction/);
 assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
@@ -60,10 +64,10 @@ assert.match(activity, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
-assert.match(activity, /if \(!storageAvailable \|\| archiveOnly\) actions\.visibility = View\.GONE/);
-assert.match(activity, /if \(archiveOnly\) "الأعمال السابقة" else "أعمالي"/);
-assert.match(activity, /brand\.addView\(text\("تحرير العمل"/,
-  "editing an existing saved work is labeled as an editor, not a second app home");
+assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
+  "pin, history and delete remain available in a contextual card menu");
+assert.doesNotMatch(activity, /actionButton\("فتح وتحرير"|actionButton\("حذف"|actionButton\(if \(note\.pinned\)/,
+  "saved cards do not show redundant action buttons");
 assert.match(activity, /FLAG_SECURE/,
   'private notebook content is hidden from screenshots and recent-app previews');
 assert.match(activity, /BIOMETRIC_STRONG[\s\S]*?DEVICE_CREDENTIAL/,
@@ -74,9 +78,14 @@ assert.match(activity, /createConfirmDeviceCredentialIntent/,
   'older Android versions use the system device-credential confirmation screen');
 assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
-assert.ok(activity.includes('toolbarIconButton("lock", "قفل المفكرة وطلب النمط")') &&
-  activity.includes('lockNotebookAndAuthenticate()'),
-  'the notebook shield explicitly locks the session and starts device re-authentication');
+assert.match(activity, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"/);
+assert.match(activity, /editorHeaderAction\("balance", "حلل قصيدتك"/);
+assert.match(activity, /editorHeaderAction\("tools", "مركز الأدوات"/);
+assert.match(activity, /private fun analyzeCurrentWork\(\)/);
+assert.match(activity, /editorProsodyRuntime = NativeProsodyRuntime\(this\)/);
+assert.match(activity, /private fun openNotebookToolCenter\(\)/);
+assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
+assert.match(activity, /REQUEST_WRITING_TOOL_CENTER/);
 const manualLock = activity.slice(
   activity.indexOf('private fun lockNotebookAndAuthenticate()'),
   activity.indexOf('private fun buildScreen()', activity.indexOf('private fun lockNotebookAndAuthenticate()'))
@@ -97,8 +106,6 @@ for (const feature of [
   'private fun togglePin',
   'private fun confirmDelete',
   'private fun renderNotes',
-  'addTextChangedListener',
-  'searchInput',
   'private const val PAGE_SIZE = 50',
   'filtered.take(renderLimit)',
   'renderNotes(keepPage = true)',
@@ -125,14 +132,18 @@ assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
 assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
+assert.match(activity, /val rightLabel = "الصدر: "/);
+assert.match(activity, /val leftLabel = "\\t\\tالعجز: "/);
+assert.match(activity, /ForegroundColorSpan\(AnwarAndroidPalette\.PrimaryDark\)/);
+assert.match(activity, /BackgroundColorSpan\(AnwarAndroidPalette\.SurfaceVariant\)/);
+assert.match(activity, /editor\.setSelection\(rightPromptStart/);
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
 assert.match(activity, /TextToSpeech\.QUEUE_FLUSH/, "the editor can read text aloud");
 assert.match(activity, /"ruled" to "مخططة"/, "the original ruled page style remains available");
 assert.match(activity, /"poetry" to "الشعر العمودي"/, "the original vertical poetry page remains available");
 assert.match(activity, /"framed" to "مؤطرة"/, "the original framed page style remains available");
-assert.match(activity, /weightSum = 5f/, "all five filters share one visible row");
-assert.match(activity, /LinearLayout.LayoutParams\(\s*0,\s*dp\(38\),\s*1f\s*\)/, "filter chips share the available width");
+assert.doesNotMatch(activity, /weightSum = 5f|filterContainer|searchInput/);
 assert.match(activity, /Gravity.TOP or Gravity.CENTER_HORIZONTAL/, "the empty-state message stays near the top of the writing area");
 assert.match(activity, /applySavedAppearance\(screen\)/, "the chosen notebook appearance is restored at startup");
 assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook uses the shared Android palette");
@@ -263,7 +274,7 @@ assert.match(readme, /NativeNotebookActivity/);
 assert.match(readme, /لا يجري استيراد أعمال خزنة الويب/);
 
 console.log(
-  'Native notebook checks passed: poem/text/idea CRUD, search and filters, pinning, ' +
+  'Native notebook checks passed: poem/text/idea CRUD, card-first layout and contextual actions, ' +
   'bounded plain-text records, persistent font/size/color/paper formatting, 15-version history, ' +
   'encrypted portable backup/import with legacy PWA decryption, Android Keystore AES-GCM and ' +
   'verified backup/restore.'
