@@ -88,6 +88,8 @@ class NativeAudioActivity : Activity() {
     private var reciters: List<QuranEdition> = emptyList()
     private var visibleReciters: List<QuranEdition> = emptyList()
     private var stations: List<LiveStation> = emptyList()
+    private var recitersCatalogRemoteLoaded = false
+    private var stationsCatalogRemoteLoaded = false
     private var selectedEdition: QuranEdition? = null
     private var selectedSurah = 1
     private var selectedStation: LiveStation? = null
@@ -767,7 +769,7 @@ class NativeAudioActivity : Activity() {
 
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
-            MODE_QURAN -> if (reciters.isEmpty()) {
+            MODE_QURAN -> if (!recitersCatalogRemoteLoaded) {
                 if (!hasValidatedInternet()) {
                     reciters = NativeMediaCatalog.offlineReciters()
                     if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
@@ -781,6 +783,7 @@ class NativeAudioActivity : Activity() {
                     val loaded = NativeMediaCatalog.loadReciters()
                     runOnUiThread {
                         reciters = loaded
+                        recitersCatalogRemoteLoaded = true
                         if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
                             renderMode()
                             statusText.text = if (loaded.isNotEmpty()) {
@@ -792,7 +795,7 @@ class NativeAudioActivity : Activity() {
                     }
                 }, "Anwar-Native-Quran-Catalog").start()
             }
-            MODE_RADIO -> if (stations.isEmpty()) {
+            MODE_RADIO -> if (!stationsCatalogRemoteLoaded) {
                 if (!hasValidatedInternet()) {
                     stations = NativeMediaCatalog.offlineStations()
                     selectedStation = stations.firstOrNull()
@@ -807,6 +810,7 @@ class NativeAudioActivity : Activity() {
                     val loaded = NativeMediaCatalog.loadStations()
                     runOnUiThread {
                         stations = loaded
+                        stationsCatalogRemoteLoaded = true
                         if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
                             selectedStation = stations.firstOrNull()
                             renderMode()
