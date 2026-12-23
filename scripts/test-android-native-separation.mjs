@@ -34,7 +34,7 @@ assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(open
 assert.ok(sources.main.includes("Intent(this, NativeNotebookActivity::class.java)"));
 assert.ok(sources.main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
 assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
-assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook/);
 assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(sources.main, /private fun lockApp\(\)/);
 assert.match(sources.main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
