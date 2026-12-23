@@ -33,8 +33,10 @@ assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"),
-  'the single native writer opens directly after the app gate has authenticated');
+assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"),
+  'the main writing destination is the encrypted multi-card notebook behind device authentication');
+assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"),
+  'the advanced native editor is only launched after the device gate succeeds');
 assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);

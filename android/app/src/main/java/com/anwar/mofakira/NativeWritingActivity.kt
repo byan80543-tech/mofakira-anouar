@@ -103,6 +103,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var dirty = false
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
+    private var requireDeviceReauthOnResume = false
     private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0
@@ -1496,7 +1497,7 @@ class NativeWritingActivity : ComponentActivity() {
             ).findAll(source).map { it.value }.distinct().joinToString("\n")
             "slug" -> source.trim().lowercase(Locale.ROOT)
                 .replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-')
-            "reverse-text" -> source.reversed()
+            "reverse-text" -> NativeWritingTextTransforms.reverseCharacters(source)
             "json-format", "json-minify" -> {
                 val parsed = JSONTokener(source).nextValue()
                 val indent = if (id == "json-format") 2 else 0
@@ -1513,28 +1514,18 @@ class NativeWritingActivity : ComponentActivity() {
             "html-escape" -> source.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;")
             "html-unescape" -> Html.fromHtml(source).toString()
-            "csv-to-json" -> {
-                val rows = source.lines().filter { it.isNotBlank() }.map { it.split(',').map(String::trim) }
-                require(rows.size >= 2) { "أدخل صف عناوين وصف بيانات واحداً على الأقل." }
-                val keys = rows.first()
-                JSONArray().apply {
-                    rows.drop(1).forEach { row ->
-                        put(JSONObject().apply {
-                            keys.forEachIndexed { index, key -> put(key, row.getOrNull(index).orEmpty()) }
-                        })
-                    }
-                }.toString(2)
-            }
+            "csv-to-json" -> NativeWritingCsv.csvToJson(source)
             "json-to-csv" -> {
                 val array = JSONTokener(source).nextValue() as? JSONArray
                     ?: throw IllegalArgumentException("يجب إدخال مصفوفة كائنات JSON.")
                 val objects = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
                 val keys = objects.flatMap { it.keys().asSequence().toList() }.distinct()
-                (listOf(keys.joinToString(",")) + objects.map { obj ->
-                    keys.joinToString(",") { key ->
-                        "\"" + obj.optString(key).replace("\"", "\"\"") + "\""
-                    }
-                }).joinToString("\n")
+                require(keys.isNotEmpty()) { "لا توجد حقول قابلة للتصدير في مصفوفة JSON." }
+                NativeWritingCsv.encodeRows(
+                    listOf(keys) + objects.map { obj -> keys.map { key ->
+                        if (obj.isNull(key)) "" else obj.optString(key)
+                    } }
+                )
             }
             "poem-number-lines" -> {
                 var verseNumber = 0
@@ -2692,6 +2683,21 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (requireDeviceReauthOnResume) {
+            requireDeviceReauthOnResume = false
+            if (saving) {
+                lockWritingAfterSave = true
+                saveAfterCurrent = true
+                return
+            }
+            if (dirty && ::bodyInput.isInitialized && hasPersistableContent()) {
+                lockWritingAfterSave = true
+                saveDraft()
+                return
+            }
+            launchWritingDeviceGate()
+            return
+        }
         updateSensitiveLock()
     }
 
@@ -2700,6 +2706,13 @@ class NativeWritingActivity : ComponentActivity() {
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
             saveDraft()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isFinishing && !isChangingConfigurations && !isDestroyed) {
+            requireDeviceReauthOnResume = true
         }
     }
 

@@ -41,8 +41,8 @@ has(main, "class MainActivity : ComponentActivity()");
 has(main, "AnwarNativeTheme");
 has(main, "NativeHomeScreen");
 lacks(main, /LegacyWebActivity|onOpenFullExperience/);
-lacks(main, /openSavedWorks|EXTRA_OPEN_WRITING_AFTER_AUTH/,
-  "MainActivity must not open a second notebook or list screen");
+lacks(main, /openSavedWorks/,
+  "MainActivity must not expose a legacy saved-works route");
 has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
 has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
@@ -50,8 +50,12 @@ has(main, "finish()");
 has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
-has(main, "Intent(this, NativeWritingActivity::class.java)");
-has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools");
+has(main, "Intent(this, NativeNotebookActivity::class.java)");
+has(main, "NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true");
+has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true");
+const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+has(writingEntry, "Intent(this, NativeNotebookActivity::class.java)", "writing opens through the encrypted notebook gate");
+has(writingEntry, "if (openTools)", "the advanced tool center is an authenticated route");
 has(main, "setContent {");
 
 has(theme, "lightColorScheme");

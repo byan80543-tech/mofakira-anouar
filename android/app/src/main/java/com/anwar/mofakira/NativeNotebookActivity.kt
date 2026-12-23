@@ -174,6 +174,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var restoreAnouarXDocumentId: String? = null
     private var sensitiveLock: NativeSensitiveLock? = null
     private var externalActivityPending = false
+    private var saveActiveEditorOnPause: (() -> Unit)? = null
     private var authenticationRequiredOnResume = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -534,6 +535,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onPause() {
         sensitiveLock?.stop()
+        saveActiveEditorOnPause?.invoke()
         super.onPause()
     }
 
@@ -1760,6 +1762,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         var editorTts: TextToSpeech? = null
+        var saveOrCloseEditor: (() -> Unit)? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
             val value = bodyInput.text
@@ -1948,6 +1951,7 @@ class NativeNotebookActivity : FragmentActivity() {
         var editorBackCallback: androidx.activity.OnBackPressedCallback? = null
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
+            saveActiveEditorOnPause = null
             editorBackCallback?.remove()
             editorBackCallback = null
             editorTts?.stop()
@@ -2027,6 +2031,11 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             closeEditor()
             Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+        }
+
+        saveActiveEditorOnPause = { saveEditor() }
+        saveOrCloseEditor = {
+            if (bodyInput.text.isNullOrBlank()) closeEditor() else saveEditor()
         }
 
         fun editorDockGlyphButton(glyph: String, label: String, action: (View) -> Unit): View =
@@ -2130,7 +2139,7 @@ class NativeNotebookActivity : FragmentActivity() {
         )
         header.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
         val backAction = FrameLayout(this).apply {
-            contentDescription = "العودة إلى المفكرة دون حفظ"
+            contentDescription = "حفظ العمل والعودة إلى البطاقات"
             isClickable = true
             isFocusable = true
             background = rounded(
@@ -2141,7 +2150,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
                 FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
             )
-            setOnClickListener { closeEditor() }
+            setOnClickListener { saveOrCloseEditor?.invoke() ?: closeEditor() }
         }
         header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
@@ -2246,7 +2255,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         editorBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                closeEditor()
+                saveOrCloseEditor?.invoke() ?: closeEditor()
             }
         }
         onBackPressedDispatcher.addCallback(this, editorBackCallback!!)

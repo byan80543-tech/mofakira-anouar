@@ -87,7 +87,7 @@ internal object NativeWritingToolCatalog {
         NativeWritingTool("csv-to-json", "تحويل CSV إلى JSON", "developer", "table", "حوّل صفوف CSV إلى مصفوفة كائنات JSON.", "text", null, null, null),
         NativeWritingTool("json-to-csv", "تحويل JSON إلى CSV", "developer", "table", "حوّل مصفوفة الكائنات إلى CSV.", "text", null, null, null),
         NativeWritingTool("uuid", "مولّد معرّفات UUID", "developer", "fingerprint", "أنشئ معرّفًا عشوائيًا محليًا.", "custom", null, null, null),
-        NativeWritingTool("sha256", "بصمة SHA-256", "privacy", "hash", "احسب بصمة النص محليًا في المتصفح.", "custom", null, null, null),
+        NativeWritingTool("sha256", "بصمة SHA-256", "privacy", "hash", "احسب بصمة النص محليًا على هذا الجهاز.", "custom", null, null, null),
         NativeWritingTool("password", "مولّد كلمات مرور", "privacy", "lock", "أنشئ كلمة مرور عشوائية بمصدر عشوائية آمن من الجهاز.", "custom", null, null, null),
         NativeWritingTool("poem-number-lines", "ترقيم الأبيات", "design", "numbered", "رقّم الأسطر الشعرية بالأرقام العربية مع إبقاء فواصل المقاطع.", "text", null, null, null),
         NativeWritingTool("poem-rhyme-ends", "مقارنة أواخر الأبيات", "design", "quote", "اعرض الكلمة الأخيرة من كل بيت لمراجعة التشابه؛ لا تصدر حكماً آلياً على الروي.", "text", null, null, null),

@@ -170,6 +170,14 @@ assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.On
   'Android system back returns from the full-screen editor');
 assert.match(editorScreen, /setOnClickListener \{ saveEditor\(\) \}/,
   'the page header has a direct save action');
+assert.match(editorScreen, /saveOrCloseEditor = \{/,
+  'leaving a non-empty writing page saves it as its own notebook card');
+assert.match(activity, /saveActiveEditorOnPause = \{ saveEditor\(\) \}/,
+  'the current work is prepared for verified saving before the app leaves the foreground');
+assert.match(activity, /override fun onPause\(\)[\s\S]*?saveActiveEditorOnPause\?\.invoke\(\)/,
+  'leaving the foreground saves the active card before the notebook relocks');
+assert.match(editorScreen, /saveOrCloseEditor\?\.invoke\(\) \?: closeEditor\(\)/,
+  'the header back action and Android back save the current work before returning to cards');
 assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,

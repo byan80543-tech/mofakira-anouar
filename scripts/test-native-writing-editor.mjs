@@ -164,6 +164,11 @@ assert.match(activity, /private var originalSessionDraft = NativeWritingDraft/);
 assert.match(activity, /iconButton\("lock", "قفل مساحة الكتابة"/,
   "the native writing toolbar must provide an immediate shield control");
 assert.match(activity, /private fun requestWritingLock\(\)/);
+assert.match(activity, /private var requireDeviceReauthOnResume = false/);
+assert.match(activity, /override fun onStop\(\)[\s\S]*?requireDeviceReauthOnResume = true/,
+  "leaving the foreground marks the advanced editor for device re-authentication");
+assert.match(activity, /if \(requireDeviceReauthOnResume\)[\s\S]*?launchWritingDeviceGate\(\)/,
+  "returning to the advanced editor requires the Android device credential again");
 assert.match(activity, /if \(!storageAvailable\)[\s\S]*?أبقينا مساحة الكتابة مفتوحة/,
   "the editor must not lock away unverified unsaved content");
 assert.match(activity, /if \(saving\)[\s\S]*?lockWritingAfterSave = true/,
@@ -246,7 +251,7 @@ assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
 assert.match(home, /onOpenArchive = onOpenAnouarX/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|onOpenNotebook|الأعمال السابقة/);
-assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook|EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks|onOpenNotebook/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
 assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
@@ -260,8 +265,9 @@ assert.match(main, /NativeHomeScreen/);
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
-assert.ok(main.includes("Intent(this, NativeWritingActivity::class.java)"));
-assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools"));
+assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
+assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
+assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true"));
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
