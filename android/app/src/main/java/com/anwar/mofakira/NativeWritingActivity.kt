@@ -103,6 +103,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var dirty = false
     private var storageAvailable = true
     private var safeEvacuationAfterSave = false
+    private var requireDeviceReauthOnResume = false
     private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0
@@ -2682,6 +2683,21 @@ class NativeWritingActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (requireDeviceReauthOnResume) {
+            requireDeviceReauthOnResume = false
+            if (saving) {
+                lockWritingAfterSave = true
+                saveAfterCurrent = true
+                return
+            }
+            if (dirty && ::bodyInput.isInitialized && hasPersistableContent()) {
+                lockWritingAfterSave = true
+                saveDraft()
+                return
+            }
+            launchWritingDeviceGate()
+            return
+        }
         updateSensitiveLock()
     }
 
@@ -2690,6 +2706,13 @@ class NativeWritingActivity : ComponentActivity() {
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
             saveDraft()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isFinishing && !isChangingConfigurations && !isDestroyed) {
+            requireDeviceReauthOnResume = true
         }
     }
 
