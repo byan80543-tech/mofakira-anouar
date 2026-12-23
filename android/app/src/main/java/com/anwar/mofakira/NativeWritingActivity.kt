@@ -870,7 +870,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun isNotebookHandoff(): Boolean =
         intent.getBooleanExtra(EXTRA_NOTEBOOK_HANDOFF, false)
 
-    private fun finishNotebookHandoff() {
+    private fun finishNotebookHandoff(requireDeviceReauth: Boolean = false) {
         if (!isNotebookHandoff() || isFinishing || isDestroyed || loading) return
         val result = Intent()
             .putExtra(EXTRA_NOTEBOOK_RESULT_TITLE, currentTitle())
@@ -879,6 +879,7 @@ class NativeWritingActivity : ComponentActivity() {
                 EXTRA_NOTEBOOK_RESULT_HTML,
                 Html.toHtml(bodyInput.text, Html.TO_HTML_PARAGRAPH_LINES_INDIVIDUAL)
             )
+            .putExtra(EXTRA_NOTEBOOK_REQUIRE_REAUTH, requireDeviceReauth)
         setResult(RESULT_OK, result)
         finish()
     }
@@ -2767,7 +2768,12 @@ class NativeWritingActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isFinishing && !isChangingConfigurations && !isDestroyed) {
-            requireDeviceReauthOnResume = true
+            if (isNotebookHandoff()) {
+                // Return the active card before the parent asks Android to lock it.
+                finishNotebookHandoff(requireDeviceReauth = true)
+            } else {
+                requireDeviceReauthOnResume = true
+            }
         }
     }
 
@@ -2781,6 +2787,7 @@ class NativeWritingActivity : ComponentActivity() {
         const val EXTRA_NOTEBOOK_RESULT_TITLE = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_TITLE"
         const val EXTRA_NOTEBOOK_RESULT_TEXT = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_TEXT"
         const val EXTRA_NOTEBOOK_RESULT_HTML = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_HTML"
+        const val EXTRA_NOTEBOOK_REQUIRE_REAUTH = "com.anwar.mofakira.extra.NOTEBOOK_REQUIRE_REAUTH"
     }
 
     override fun onDestroy() {
