@@ -1760,6 +1760,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         var editorTts: TextToSpeech? = null
+        var saveOrCloseEditor: (() -> Unit)? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
             val value = bodyInput.text
@@ -2029,6 +2030,10 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
         }
 
+        saveOrCloseEditor = {
+            if (bodyInput.text.isNullOrBlank()) closeEditor() else saveEditor()
+        }
+
         fun editorDockGlyphButton(glyph: String, label: String, action: (View) -> Unit): View =
             FrameLayout(this).apply {
                 contentDescription = label
@@ -2130,7 +2135,7 @@ class NativeNotebookActivity : FragmentActivity() {
         )
         header.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
         val backAction = FrameLayout(this).apply {
-            contentDescription = "العودة إلى المفكرة دون حفظ"
+            contentDescription = "حفظ العمل والعودة إلى البطاقات"
             isClickable = true
             isFocusable = true
             background = rounded(
@@ -2141,7 +2146,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
                 FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
             )
-            setOnClickListener { closeEditor() }
+            setOnClickListener { saveOrCloseEditor?.invoke() ?: closeEditor() }
         }
         header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
@@ -2246,7 +2251,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         editorBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                closeEditor()
+                saveOrCloseEditor?.invoke() ?: closeEditor()
             }
         }
         onBackPressedDispatcher.addCallback(this, editorBackCallback!!)
