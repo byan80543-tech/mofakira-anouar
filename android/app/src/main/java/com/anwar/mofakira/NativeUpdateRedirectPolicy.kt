@@ -27,6 +27,12 @@ internal object NativeUpdateRedirectPolicy {
         "^/repos/byan80543-tech/mofakira-anouar/releases/assets/[0-9]+$"
     private const val ASSET_CDN_PREFIX = "/github-production-release-asset/"
 
+    fun isAllowedBrowserReleaseAsset(address: String): Boolean =
+        parseHttps(address)?.let(::isBrowserReleaseAsset) == true
+
+    fun isAllowedReleaseAssetApiUrl(address: String): Boolean =
+        parseHttps(address)?.let(::isReleaseAssetApi) == true
+
     fun isAllowedInitialRequest(address: String, accept: String): Boolean {
         val uri = parseHttps(address) ?: return false
         return when (accept) {
@@ -109,7 +115,7 @@ internal object NativeUpdateRedirectPolicy {
         return runCatching {
             URI(value).takeIf { uri ->
                 uri.isAbsolute &&
-                    uri.isHierarchical &&
+                    !uri.isOpaque &&
                     uri.scheme.equals("https", ignoreCase = true) &&
                     !uri.host.isNullOrBlank() &&
                     uri.port in setOf(-1, 443) &&
