@@ -432,7 +432,20 @@ class NativeWritingActivity : ComponentActivity() {
     private fun loadDraft() {
         setStatus("جارٍ استعادة آخر صفحة كتابة…")
         storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.load(this) }
+            val result = runCatching {
+                if (isNotebookHandoff()) {
+                    NativeWritingDraft(
+                        intent.getStringExtra(EXTRA_NOTEBOOK_TITLE) ?: "عمل جديد",
+                        intent.getStringExtra(EXTRA_NOTEBOOK_TEXT).orEmpty(),
+                        0L,
+                        workType = intent.getStringExtra(EXTRA_NOTEBOOK_TYPE)
+                            ?.takeIf { it in NativeWritingClassifier.WORK_TYPES }
+                            ?: "auto"
+                    )
+                } else {
+                    NativeWritingStore.load(this)
+                }
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { draft ->
@@ -447,7 +460,14 @@ class NativeWritingActivity : ComponentActivity() {
                     val showTitle = draft.title != bodyFirstLine &&
                         !(draft.text.isBlank() && draft.title == "عمل جديد")
                     titleInput.setText(if (showTitle) draft.title else "")
-                    bodyInput.setText(draft.text)
+                    val handoffHtml = if (isNotebookHandoff()) {
+                        intent.getStringExtra(EXTRA_NOTEBOOK_HTML).orEmpty()
+                    } else ""
+                    if (handoffHtml.isNotBlank()) {
+                        bodyInput.setText(HtmlCompat.fromHtml(handoffHtml, HtmlCompat.FROM_HTML_MODE_LEGACY))
+                    } else {
+                        bodyInput.setText(draft.text)
+                    }
                     restoreFormats(draft.formats)
                     writingTables.clear()
                     writingTables.addAll(draft.tables)
@@ -457,7 +477,9 @@ class NativeWritingActivity : ComponentActivity() {
                     storageAvailable = true
                     lastSaveError = null
                     setStatus(
-                        if (draft.updatedAt > 0L && draft.text.isNotBlank())
+                        if (isNotebookHandoff())
+                            "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
+                        else if (draft.updatedAt > 0L && draft.text.isNotBlank())
                             "استُعيدت آخر كتابة محفوظة."
                         else
                             "صفحة بيضاء جاهزة للكتابة."
@@ -498,7 +520,7 @@ class NativeWritingActivity : ComponentActivity() {
         dirty = true
         lastSaveError = null
         setStatus("تغييرات غير محفوظة")
-        scheduleAutoSave()
+        if (!isNotebookHandoff()) scheduleAutoSave()
     }
 
     private fun scheduleAutoSave() {
@@ -637,6 +659,10 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun saveDraft(exitAfterSave: Boolean = false) {
+        if (isNotebookHandoff()) {
+            if (exitAfterSave || saveAfterCurrent) finishNotebookHandoff()
+            return
+        }
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (loading || saving) {
             if (exitAfterSave) saveAfterCurrent = true
@@ -730,6 +756,10 @@ class NativeWritingActivity : ComponentActivity() {
      */
     private fun requestWritingLock() {
         if (loading || isFinishing || isDestroyed) return
+        if (isNotebookHandoff()) {
+            finishNotebookHandoff()
+            return
+        }
         if (!storageAvailable) {
             Toast.makeText(
                 this,
@@ -766,6 +796,10 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun requestExit() {
         if (loading) return
+        if (isNotebookHandoff()) {
+            finishNotebookHandoff()
+            return
+        }
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (saving) {
             saveAfterCurrent = true
@@ -794,6 +828,11 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun discardAndExit() {
+        if (isNotebookHandoff()) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
         mainHandler.removeCallbacks(autoSaveRunnable)
         saveAfterCurrent = false
         if (saving) {
@@ -826,6 +865,23 @@ class NativeWritingActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun isNotebookHandoff(): Boolean =
+        intent.getBooleanExtra(EXTRA_NOTEBOOK_HANDOFF, false)
+
+    private fun finishNotebookHandoff(requireDeviceReauth: Boolean = false) {
+        if (!isNotebookHandoff() || isFinishing || isDestroyed || loading) return
+        val result = Intent()
+            .putExtra(EXTRA_NOTEBOOK_RESULT_TITLE, currentTitle())
+            .putExtra(EXTRA_NOTEBOOK_RESULT_TEXT, bodyInput.text?.toString().orEmpty())
+            .putExtra(
+                EXTRA_NOTEBOOK_RESULT_HTML,
+                Html.toHtml(bodyInput.text, Html.TO_HTML_PARAGRAPH_LINES_INDIVIDUAL)
+            )
+            .putExtra(EXTRA_NOTEBOOK_REQUIRE_REAUTH, requireDeviceReauth)
+        setResult(RESULT_OK, result)
+        finish()
     }
 
     private fun hideAnalysisResult() {
@@ -2712,12 +2768,26 @@ class NativeWritingActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isFinishing && !isChangingConfigurations && !isDestroyed) {
-            requireDeviceReauthOnResume = true
+            if (isNotebookHandoff()) {
+                // Return the active card before the parent asks Android to lock it.
+                finishNotebookHandoff(requireDeviceReauth = true)
+            } else {
+                requireDeviceReauthOnResume = true
+            }
         }
     }
 
     companion object {
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
+        const val EXTRA_NOTEBOOK_HANDOFF = "com.anwar.mofakira.extra.NOTEBOOK_HANDOFF"
+        const val EXTRA_NOTEBOOK_TITLE = "com.anwar.mofakira.extra.NOTEBOOK_TITLE"
+        const val EXTRA_NOTEBOOK_TEXT = "com.anwar.mofakira.extra.NOTEBOOK_TEXT"
+        const val EXTRA_NOTEBOOK_HTML = "com.anwar.mofakira.extra.NOTEBOOK_HTML"
+        const val EXTRA_NOTEBOOK_TYPE = "com.anwar.mofakira.extra.NOTEBOOK_TYPE"
+        const val EXTRA_NOTEBOOK_RESULT_TITLE = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_TITLE"
+        const val EXTRA_NOTEBOOK_RESULT_TEXT = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_TEXT"
+        const val EXTRA_NOTEBOOK_RESULT_HTML = "com.anwar.mofakira.extra.NOTEBOOK_RESULT_HTML"
+        const val EXTRA_NOTEBOOK_REQUIRE_REAUTH = "com.anwar.mofakira.extra.NOTEBOOK_REQUIRE_REAUTH"
     }
 
     override fun onDestroy() {

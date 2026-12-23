@@ -146,7 +146,6 @@ class NativeNotebookActivity : FragmentActivity() {
     )
 
     private val notes = mutableListOf<Note>()
-    private var activeFilter = "all"
     private var storageAvailable = true
     private var storageMessage = ""
     private var renderLimit = PAGE_SIZE
@@ -156,9 +155,6 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
-    private lateinit var filterContainer: LinearLayout
-    private lateinit var searchInput: EditText
-    private lateinit var countLabel: TextView
     private lateinit var addButton: TextView
     private lateinit var moreButton: TextView
     private lateinit var storageNotice: TextView
@@ -176,6 +172,8 @@ class NativeNotebookActivity : FragmentActivity() {
     private var externalActivityPending = false
     private var saveActiveEditorOnPause: (() -> Unit)? = null
     private var authenticationRequiredOnResume = false
+    private var editorProsodyRuntime: NativeProsodyRuntime? = null
+    private var pendingNotebookToolReturn: ((Int, Intent?) -> Unit)? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
@@ -303,7 +301,6 @@ class NativeNotebookActivity : FragmentActivity() {
         val screen = buildScreen()
         setContentView(screen)
         applySavedAppearance(screen)
-        renderFilters()
         renderNotes()
         startSensitiveLock()
         val restoreId = restoreAnouarXDocumentId
@@ -368,39 +365,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setBackgroundColor(AnwarAndroidPalette.Background)
         }
 
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(7), dp(6), dp(7), dp(6))
-            background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Primary), 0)
-        }
-        toolbar.addView(toolbarIconButton("lock", "قفل المفكرة وطلب النمط") {
-            lockNotebookAndAuthenticate()
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
-
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(7), dp(2), dp(7), dp(2))
-            background = rounded(intArrayOf(Color.rgb(55, 91, 101), Color.rgb(55, 91, 101)), 14, Color.rgb(88, 121, 127))
-        }
-        brand.addView(text(if (archiveOnly) "الأعمال السابقة" else "أعمالي", 15f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
-        brand.addView(NativeNotebookToolbarGlyphView(this, "archive", AnwarAndroidPalette.Tertiary),
-            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) })
-        toolbar.addView(brand, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
-            marginStart = dp(5)
-            marginEnd = dp(5)
-        })
-
-        toolbar.addView(toolbarIconButton("archive", "إدارة الأعمال والنسخ") {
-            showArchiveMenu()
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        shell.addView(toolbar)
+        // The saved-work screen is intentionally card-first.
         val scroll = ScrollView(this).apply {
             setBackgroundColor(AnwarAndroidPalette.Background)
             isFillViewport = true
@@ -409,48 +374,15 @@ class NativeNotebookActivity : FragmentActivity() {
         rootContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(13), dp(6), dp(13), dp(18))
+            setPadding(dp(14), dp(12), dp(14), dp(18))
         }
         scroll.addView(rootContent)
-
-        countLabel = text("", 1f, muted)
-        countLabel.visibility = View.GONE
-        rootContent.addView(countLabel)
 
         storageNotice = text("", 11f, AnwarAndroidPalette.Error, true)
         storageNotice.setPadding(dp(12), dp(10), dp(12), dp(10))
         storageNotice.background = rounded(intArrayOf(AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.ErrorContainer), 11, AnwarAndroidPalette.Error)
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
-
-        searchInput = EditText(this).apply {
-            hint = "ابحث…"
-            textSize = 16f
-            setSingleLine(true)
-            setTextColor(ink)
-            setHintTextColor(muted)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 11, AnwarAndroidPalette.Outline)
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    renderNotes()
-                }
-                override fun afterTextChanged(s: android.text.Editable?) = Unit
-            })
-        }
-        rootContent.addView(searchInput, marginBottom(9))
-
-        filterContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            weightSum = 5f
-        }
-        rootContent.addView(filterContainer, marginBottom(8))
 
         // These actions are opened from «أرشيف أنوار», not shown as extra buttons
         // in the compact writing screen.
@@ -480,6 +412,11 @@ class NativeNotebookActivity : FragmentActivity() {
             textSize = 18f
             setPadding(dp(12), dp(14), dp(12), dp(14))
             background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 9)
+            contentDescription = "إنشاء عمل جديد؛ اضغط مطولاً لإدارة الأرشيف والنسخ"
+            setOnLongClickListener {
+                showArchiveMenu()
+                true
+            }
         }
         if (archiveOnly) addButton.visibility = View.GONE
         shell.addView(addButton, LinearLayout.LayoutParams(
@@ -541,6 +478,8 @@ class NativeNotebookActivity : FragmentActivity() {
 
     override fun onDestroy() {
         sensitiveLock?.stop()
+        editorProsodyRuntime?.destroy()
+        editorProsodyRuntime = null
         super.onDestroy()
     }
 
@@ -1524,63 +1463,13 @@ class NativeNotebookActivity : FragmentActivity() {
         return streak
     }
 
-    private fun renderFilters() {
-        filterContainer.removeAllViews()
-        val filters = listOf(
-            "all" to "الكل",
-            "poem" to "قصائد",
-            "text" to "نصوص",
-            "idea" to "أفكار",
-            "pinned" to "⭐ المثبتة"
-        )
-        filters.forEach { (key, label) ->
-            val selected = activeFilter == key
-            val chip = actionButton(
-                label,
-                if (selected) AnwarAndroidPalette.Primary else Color.WHITE,
-                if (selected) Color.WHITE else ink
-            ) {
-                activeFilter = key
-                renderFilters()
-                renderNotes()
-            }
-            chip.textSize = 11f
-            chip.maxLines = 1
-            chip.setPadding(dp(2), dp(5), dp(2), dp(5))
-            chip.background = rounded(
-                intArrayOf(if (selected) AnwarAndroidPalette.Primary else Color.WHITE, if (selected) AnwarAndroidPalette.Primary else Color.WHITE),
-                22,
-                if (selected) AnwarAndroidPalette.Primary else border
-            )
-            filterContainer.addView(chip, LinearLayout.LayoutParams(
-                0,
-                dp(38),
-                1f
-            ).apply {
-                marginEnd = dp(2)
-                marginStart = dp(2)
-            })
-        }
-    }
-
     private fun renderNotes(keepPage: Boolean = false) {
         if (!::noteContainer.isInitialized) return
         if (!keepPage) renderLimit = PAGE_SIZE
         noteContainer.removeAllViews()
-        val query = if (::searchInput.isInitialized) searchInput.text.toString().trim().lowercase(Locale.ROOT) else ""
-        val filtered = notes
-            .filter { note ->
-                val typeMatches = activeFilter == "all" ||
-                    (activeFilter == "pinned" && note.pinned) ||
-                    note.type == activeFilter
-                val queryMatches = query.isBlank() ||
-                    note.title.lowercase(Locale.ROOT).contains(query) ||
-                    note.text.lowercase(Locale.ROOT).contains(query)
-                typeMatches && queryMatches
-            }
-            .sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt })
-
-        countLabel.text = "الأعمال المحفوظة على هذا الجهاز: " + notes.size
+        val filtered = notes.sortedWith(
+            compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
+        )
 
         if (!storageAvailable) {
             storageNotice.text = storageMessage
@@ -1664,35 +1553,24 @@ class NativeNotebookActivity : FragmentActivity() {
         card.addView(previewText)
         card.addView(text(formatDate(note.updatedAt), 10f, muted, top = 8))
 
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        card.setOnLongClickListener {
+            if (archiveOnly) return@setOnLongClickListener false
+            val menu = PopupMenu(this@NativeNotebookActivity, card)
+            menu.menu.add(if (note.pinned) "إلغاء التثبيت" else "تثبيت").setOnMenuItemClickListener {
+                togglePin(note)
+                true
+            }
+            menu.menu.add("سجل الإصدارات · " + note.history.size).setOnMenuItemClickListener {
+                showHistory(note)
+                true
+            }
+            menu.menu.add("حذف").setOnMenuItemClickListener {
+                confirmDelete(note)
+                true
+            }
+            menu.show()
+            true
         }
-        actions.addView(actionButton("فتح وتحرير", AnwarAndroidPalette.PrimaryContainer, green) {
-            showEditor(note)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(3) })
-        actions.addView(actionButton(if (note.pinned) "إلغاء التثبيت" else "تثبيت", AnwarAndroidPalette.SurfaceVariant, navy) {
-            togglePin(note)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
-        })
-        actions.addView(actionButton("حذف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
-            confirmDelete(note)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3) })
-        if (!storageAvailable || archiveOnly) actions.visibility = View.GONE
-        card.addView(actions, marginTop(10))
-        val historyButton = actionButton(
-            "سجل الإصدارات · " + note.history.size,
-            AnwarAndroidPalette.Background,
-            navy
-        ) { showHistory(note) }.apply {
-            textSize = 11f
-            alpha = if (note.history.isEmpty()) 0.72f else 1f
-            isEnabled = storageAvailable
-        }
-        card.addView(historyButton, marginTop(7))
         return card
     }
 
@@ -1952,6 +1830,8 @@ class NativeNotebookActivity : FragmentActivity() {
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
             saveActiveEditorOnPause = null
+            editorProsodyRuntime?.destroy()
+            editorProsodyRuntime = null
             editorBackCallback?.remove()
             editorBackCallback = null
             editorTts?.stop()
@@ -1962,26 +1842,25 @@ class NativeNotebookActivity : FragmentActivity() {
             window.decorView.systemUiVisibility = 0
             setContentView(notebookContent)
             applySavedAppearance(notebookContent)
-            renderFilters()
             renderNotes()
         }
 
-        fun saveEditor() {
+        fun saveEditor(): Boolean {
             val title = titleInput.text.toString().trim()
             val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
             if (body.isBlank()) {
                 bodyInput.error = "اكتب المحتوى أولًا"
                 bodyInput.requestFocus()
-                return
+                return false
             }
             if (body.length > MAX_CONTENT_LENGTH) {
                 bodyInput.error = "تجاوز المحتوى الحد المسموح"
-                return
+                return false
             }
             val richHtml = richHtmlFromEditor(bodyInput.text)
             if (richHtml.length > MAX_RICH_HTML_LENGTH) {
                 Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
-                return
+                return false
             }
 
             val previous = notes.toList()
@@ -2018,7 +1897,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val index = notes.indexOfFirst { it.id == existing.id }
                 if (index < 0) {
                     Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
-                    return
+                    return false
                 }
                 notes[index] = updated
             }
@@ -2027,10 +1906,115 @@ class NativeNotebookActivity : FragmentActivity() {
                 notes.clear()
                 notes.addAll(previous)
                 Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                return
+                return false
             }
             closeEditor()
             Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+            return true
+        }
+
+        editorProsodyRuntime?.destroy()
+        editorProsodyRuntime = NativeProsodyRuntime(this).also { it.attach() }
+
+        fun analyzeCurrentWork() {
+            val source = bodyInput.text?.toString().orEmpty().trim()
+            val context = NativeWritingClassifier.resolve(source, selectedType)
+            if (!context.canAnalyzeProsody) {
+                Toast.makeText(this, context.explanation, Toast.LENGTH_LONG).show()
+                return
+            }
+            if (source.isBlank()) {
+                Toast.makeText(this, "اكتب بيتاً أو قصيدة قبل التحليل.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val progress = AlertDialog.Builder(this)
+                .setTitle("ميزان أنوار")
+                .setMessage("يجري فحص الوزن والقافية محلياً…")
+                .setCancelable(false)
+                .create()
+            progress.show()
+            val runtime = editorProsodyRuntime
+            if (runtime == null) {
+                progress.dismiss()
+                Toast.makeText(this, "تعذّر تشغيل محرك العروض.", Toast.LENGTH_LONG).show()
+                return
+            }
+            runtime.analyze(source) { result ->
+                if (isFinishing || isDestroyed) return@analyze
+                progress.dismiss()
+                val message = if (!result.success) {
+                    result.error ?: "تعذّر إكمال التحليل."
+                } else {
+                    buildString {
+                        append("البحر: ").append(result.meterName.ifBlank { "غير محسوم" })
+                        append("\n").append(result.meterMessage)
+                        append("\n\nالروي: ").append(result.rawiLetter ?: "غير محسوم")
+                        append("\n").append(result.qafiyaMessage)
+                        if (result.verseCount > 0 && !result.isSingleHemistich) {
+                            append("\n\nالأبيات المتوافقة: ")
+                                .append(result.compatibleVerses).append(" من ").append(result.verseCount)
+                        }
+                    }
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(if (result.isSingleHemistich) "قراءة الشطر" else "نتيجة ميزان الشعر")
+                    .setMessage(message)
+                    .setPositiveButton("إغلاق", null)
+                    .show()
+            }
+        }
+
+        fun openNotebookToolCenter() {
+            if (isFinishing || isDestroyed) return
+            externalActivityPending = true
+            saveActiveEditorOnPause = null
+            pendingNotebookToolReturn = { resultCode, data ->
+                externalActivityPending = false
+                if (resultCode == RESULT_OK && data != null) {
+                    data.getStringExtra(NativeWritingActivity.EXTRA_NOTEBOOK_RESULT_TITLE)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { titleInput.setText(it) }
+                    val returnedHtml = data.getStringExtra(NativeWritingActivity.EXTRA_NOTEBOOK_RESULT_HTML)
+                    val returnedText = data.getStringExtra(NativeWritingActivity.EXTRA_NOTEBOOK_RESULT_TEXT)
+                    if (!returnedHtml.isNullOrBlank()) {
+                        bodyInput.setText(richHtmlToText(normalizeRichHtml(returnedHtml)))
+                    } else if (returnedText != null) {
+                        bodyInput.setText(returnedText)
+                    }
+                    bodyInput.setSelection(bodyInput.text?.length ?: 0)
+                    bodyInput.requestFocus()
+                    val reauthenticateAfterReturn = data.getBooleanExtra(
+                        NativeWritingActivity.EXTRA_NOTEBOOK_REQUIRE_REAUTH,
+                        false
+                    )
+                    saveActiveEditorOnPause = { saveEditor() }
+                    if (reauthenticateAfterReturn) {
+                        if (bodyInput.text.isNullOrBlank()) {
+                            closeEditor()
+                            lockNotebookAndAuthenticate()
+                        } else if (saveEditor()) {
+                            lockNotebookAndAuthenticate()
+                        }
+                    }
+                } else {
+                    saveActiveEditorOnPause = { saveEditor() }
+                }
+            }
+            val launch = Intent(this, NativeWritingActivity::class.java)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+                .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_HANDOFF, true)
+                .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_TITLE, titleInput.text?.toString().orEmpty())
+                .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_TEXT, bodyInput.text?.toString().orEmpty())
+                .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_HTML, richHtmlFromEditor(bodyInput.text))
+                .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_TYPE, selectedType)
+            try {
+                startActivityForResult(launch, REQUEST_WRITING_TOOL_CENTER)
+            } catch (error: Exception) {
+                externalActivityPending = false
+                pendingNotebookToolReturn = null
+                saveActiveEditorOnPause = { saveEditor() }
+                Toast.makeText(this, error.message ?: "تعذّر فتح مركز الأدوات.", Toast.LENGTH_LONG).show()
+            }
         }
 
         saveActiveEditorOnPause = { saveEditor() }
@@ -2109,35 +2093,61 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(9), dp(5), dp(9), dp(5))
             setBackgroundColor(Color.WHITE)
         }
-        val saveAction = TextView(this).apply {
-            text = "حفظ"
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary),
-                10
-            )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { saveEditor() }
+        val shieldAction = toolbarIconButton("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة") {
+            if (bodyInput.text.isNullOrBlank()) {
+                closeEditor()
+                lockNotebookAndAuthenticate()
+            } else if (saveEditor()) {
+                lockNotebookAndAuthenticate()
+            }
         }
-        header.addView(saveAction, LinearLayout.LayoutParams(dp(72), dp(48)))
+        header.addView(shieldAction, LinearLayout.LayoutParams(dp(46), dp(46)))
 
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-        }
-        brand.addView(text("تحرير العمل", 15f, navy, true), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
-        ))
-        brand.addView(
-            NativeNotebookToolbarGlyphView(this, "pen", AnwarAndroidPalette.Primary),
-            LinearLayout.LayoutParams(dp(20), dp(22)).apply { marginStart = dp(5) }
-        )
-        header.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
+        fun editorHeaderAction(glyph: String, label: String, action: () -> Unit): View =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(7), 0, dp(7), 0)
+                background = rounded(
+                    intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer),
+                    10,
+                    AnwarAndroidPalette.Outline
+                )
+                foreground = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(Color.argb(32, 27, 57, 49)),
+                    null,
+                    rounded(intArrayOf(Color.WHITE, Color.WHITE), 10)
+                )
+                isClickable = true
+                isFocusable = true
+                addView(TextView(this@NativeNotebookActivity).apply {
+                    text = label
+                    setTextColor(AnwarAndroidPalette.PrimaryDark)
+                    textSize = 11.5f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                })
+                addView(
+                    NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, AnwarAndroidPalette.PrimaryDark),
+                    LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(4) }
+                )
+                setOnClickListener { action() }
+            }
+
+        header.addView(editorHeaderAction("balance", "حلل قصيدتك") {
+            analyzeCurrentWork()
+        }, LinearLayout.LayoutParams(dp(106), dp(44)).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
+        })
+        header.addView(editorHeaderAction("tools", "مركز الأدوات") {
+            openNotebookToolCenter()
+        }, LinearLayout.LayoutParams(dp(94), dp(44)).apply {
+            marginStart = dp(3)
+            marginEnd = dp(3)
+        })
         val backAction = FrameLayout(this).apply {
             contentDescription = "حفظ العمل والعودة إلى البطاقات"
             isClickable = true
@@ -2152,7 +2162,7 @@ class NativeNotebookActivity : FragmentActivity() {
             )
             setOnClickListener { saveOrCloseEditor?.invoke() ?: closeEditor() }
         }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(backAction, LinearLayout.LayoutParams(dp(46), dp(46)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
@@ -2328,26 +2338,46 @@ class NativeNotebookActivity : FragmentActivity() {
         val end = Selection.getSelectionEnd(editable).coerceAtLeast(start)
         val insertAt = maxOf(start, end).coerceIn(0, editable.length)
         val prefix = if (insertAt > 0 && editable[insertAt - 1] != '\n') "\n" else ""
-        val verse = prefix + "الشطر الأول\t\tالشطر الثاني\n"
-        editable.insert(insertAt, verse)
+        val rightLabel = "الصدر: "
+        val rightPrompt = "اكتب الشطر الأول"
+        val leftLabel = "\t\tالعجز: "
+        val leftPrompt = "اكتب الشطر الثاني"
+        val verseLine = rightLabel + rightPrompt + leftLabel + leftPrompt + "\n"
+        editable.insert(insertAt, prefix + verseLine)
         val lineStart = insertAt + prefix.length
-        val paragraphEnd = (lineStart + verse.length - prefix.length).coerceAtMost(editable.length)
-        if (paragraphEnd > lineStart) {
-            editable.setSpan(
-                AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
-                lineStart,
-                paragraphEnd,
-                Spanned.SPAN_PARAGRAPH
-            )
-            editable.setSpan(
-                TabStopSpan.Standard(dp(166)),
-                lineStart,
-                paragraphEnd,
-                Spanned.SPAN_PARAGRAPH
-            )
+        val rightPromptStart = lineStart + rightLabel.length
+        val leftLabelStart = rightPromptStart + rightPrompt.length
+        val leftPromptStart = leftLabelStart + leftLabel.length
+        val paragraphEnd = (lineStart + verseLine.length).coerceAtMost(editable.length)
+        editable.setSpan(
+            AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
+            lineStart,
+            paragraphEnd,
+            Spanned.SPAN_PARAGRAPH
+        )
+        editable.setSpan(
+            TabStopSpan.Standard(dp(166)),
+            lineStart,
+            paragraphEnd,
+            Spanned.SPAN_PARAGRAPH
+        )
+        val labels = listOf(
+            lineStart to (lineStart + rightLabel.length),
+            (leftLabelStart + 2) to (leftLabelStart + 2 + "العجز:".length)
+        )
+        labels.forEach { (start, end) ->
+            editable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(ForegroundColorSpan(AnwarAndroidPalette.PrimaryDark), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        val cursor = paragraphEnd.coerceAtMost(editable.length)
-        editor.setSelection(cursor)
+        listOf(
+            rightPromptStart to (rightPromptStart + rightPrompt.length),
+            leftPromptStart to (leftPromptStart + leftPrompt.length)
+        ).forEach { (start, end) ->
+            editable.setSpan(ForegroundColorSpan(AnwarAndroidPalette.Muted), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(BackgroundColorSpan(AnwarAndroidPalette.SurfaceVariant), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        editor.setSelection(rightPromptStart, (rightPromptStart + rightPrompt.length).coerceAtMost(editable.length))
         editor.requestFocus()
     }
 
@@ -3436,6 +3466,12 @@ class NativeNotebookActivity : FragmentActivity() {
     @Deprecated("Uses the Android document picker for broad device compatibility.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_WRITING_TOOL_CENTER) {
+            externalActivityPending = false
+            pendingNotebookToolReturn?.invoke(resultCode, data)
+            pendingNotebookToolReturn = null
+            return
+        }
         if (requestCode == REQUEST_DEVICE_UNLOCK) {
             externalActivityPending = false
             if (resultCode == RESULT_OK) {
@@ -3610,6 +3646,7 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
+        private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
@@ -3697,6 +3734,27 @@ private class NativeNotebookToolbarGlyphView(
                     cubicTo(8f, 1.5f, 16f, 1.5f, 16f, 7f); lineTo(16f, 10f)
                 }
                 circle(12f, 14.5f, 1f); line(12f, 15.5f, 12f, 18f)
+            }
+            "shield-lock" -> {
+                outline {
+                    moveTo(12f, 2f); lineTo(20f, 5f); lineTo(19f, 14f)
+                    cubicTo(18f, 18f, 15f, 21f, 12f, 22f)
+                    cubicTo(9f, 21f, 6f, 18f, 5f, 14f); lineTo(4f, 5f); close()
+                }
+                outline {
+                    moveTo(9f, 11f); lineTo(15f, 11f); lineTo(15f, 17f)
+                    lineTo(9f, 17f); close()
+                    moveTo(10f, 11f); lineTo(10f, 9f)
+                    cubicTo(10f, 6f, 14f, 6f, 14f, 9f); lineTo(14f, 11f)
+                }
+                circle(12f, 13.5f, 0.65f)
+            }
+            "balance" -> {
+                line(12f, 3f, 12f, 21f); line(6f, 21f, 18f, 21f)
+                line(5f, 7f, 19f, 7f); line(7f, 7f, 4f, 15f); line(7f, 7f, 10f, 15f)
+                line(17f, 7f, 14f, 15f); line(17f, 7f, 20f, 15f)
+                outline { moveTo(2.5f, 15f); cubicTo(3.5f, 18f, 10.5f, 18f, 11.5f, 15f) }
+                outline { moveTo(12.5f, 15f); cubicTo(13.5f, 18f, 20.5f, 18f, 21.5f, 15f) }
             }
             "archive" -> {
                 outline {
