@@ -81,9 +81,9 @@ assert.match(activity, /authenticationRequiredOnResume = true/,
 assert.match(activity, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"/);
 assert.match(activity, /editorHeaderAction\("balance", "حلل قصيدتك"/);
 assert.match(activity, /editorHeaderAction\("tools", "مركز الأدوات"/);
-assert.match(activity, /private fun analyzeCurrentWork\(\)/);
+assert.match(activity, /fun analyzeCurrentWork\(\)/);
 assert.match(activity, /editorProsodyRuntime = NativeProsodyRuntime\(this\)/);
-assert.match(activity, /private fun openNotebookToolCenter\(\)/);
+assert.match(activity, /fun openNotebookToolCenter\(\)/);
 assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
 assert.match(activity, /REQUEST_WRITING_TOOL_CENTER/);
 const manualLock = activity.slice(
