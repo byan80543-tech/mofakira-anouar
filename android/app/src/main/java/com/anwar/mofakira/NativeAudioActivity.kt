@@ -769,7 +769,11 @@ class NativeAudioActivity : Activity() {
         when (requestedMode) {
             MODE_QURAN -> if (reciters.isEmpty()) {
                 if (!hasValidatedInternet()) {
-                    statusText.text = "لا يوجد اتصال بالإنترنت. تبقى الكتابة والسبحة والأذكار والمواقيت المحلية متاحة؛ يلزم الاتصال لتحميل فهرس القراء."
+                    reciters = NativeMediaCatalog.offlineReciters()
+                    if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
+                        renderMode()
+                        statusText.text = "هذه قائمة القراء المحفوظة داخل التطبيق. تشغيل التلاوات يحتاج إلى اتصال بالإنترنت."
+                    }
                     return
                 }
                 statusText.text = "جارٍ تحميل موسوعة القراء والروايات…"
@@ -790,7 +794,12 @@ class NativeAudioActivity : Activity() {
             }
             MODE_RADIO -> if (stations.isEmpty()) {
                 if (!hasValidatedInternet()) {
-                    statusText.text = "البث المباشر يحتاج إلى الإنترنت. لا يؤثر ذلك في بقية أدوات المفكرة التي تعمل محلياً."
+                    stations = NativeMediaCatalog.offlineStations()
+                    selectedStation = stations.firstOrNull()
+                    if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
+                        renderMode()
+                        statusText.text = "محطة البث محفوظة في القائمة؛ تشغيل البث الحي يحتاج إلى اتصال بالإنترنت. بقية أدوات المفكرة تعمل محلياً."
+                    }
                     return
                 }
                 statusText.text = "جارٍ تحميل محطات البث المباشر…"
