@@ -90,6 +90,8 @@ class NativeAudioActivity : Activity() {
     private var stations: List<LiveStation> = emptyList()
     private var recitersCatalogRemoteLoaded = false
     private var stationsCatalogRemoteLoaded = false
+    private var recitersCatalogAttempted = false
+    private var stationsCatalogAttempted = false
     private var selectedEdition: QuranEdition? = null
     private var selectedSurah = 1
     private var selectedStation: LiveStation? = null
@@ -149,6 +151,20 @@ class NativeAudioActivity : Activity() {
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
         syncPlayerUi()
+        // Retry the active remote catalogue only after Android reports a
+        // validated internet route; offline fallback must never recurse.
+        if (hasValidatedInternet()) {
+            when (mode) {
+                MODE_QURAN -> if (!recitersCatalogRemoteLoaded && recitersCatalogAttempted) {
+                    recitersCatalogAttempted = false
+                    loadCatalogForMode(MODE_QURAN)
+                }
+                MODE_RADIO -> if (!stationsCatalogRemoteLoaded && stationsCatalogAttempted) {
+                    stationsCatalogAttempted = false
+                    loadCatalogForMode(MODE_RADIO)
+                }
+            }
+        }
     }
 
     override fun onPause() {
@@ -769,7 +785,8 @@ class NativeAudioActivity : Activity() {
 
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
-            MODE_QURAN -> if (!recitersCatalogRemoteLoaded) {
+            MODE_QURAN -> if (!recitersCatalogRemoteLoaded && !recitersCatalogAttempted) {
+                recitersCatalogAttempted = true
                 if (!hasValidatedInternet()) {
                     reciters = NativeMediaCatalog.offlineReciters()
                     if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
@@ -795,7 +812,8 @@ class NativeAudioActivity : Activity() {
                     }
                 }, "Anwar-Native-Quran-Catalog").start()
             }
-            MODE_RADIO -> if (!stationsCatalogRemoteLoaded) {
+            MODE_RADIO -> if (!stationsCatalogRemoteLoaded && !stationsCatalogAttempted) {
+                stationsCatalogAttempted = true
                 if (!hasValidatedInternet()) {
                     stations = NativeMediaCatalog.offlineStations()
                     selectedStation = stations.firstOrNull()
