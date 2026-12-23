@@ -199,8 +199,12 @@ assert.doesNotMatch(editorScreen, /editorDockGlyphButton\("mic"|إلقاء صو�
   'the writing editor exposes no microphone or speech-recognition action');
 assert.match(editorScreen, /PopupMenu\(this, anchor\)/,
   'secondary options open as focused menus rather than crowded rows');
-assert.doesNotMatch(editorScreen, /AlertDialog\.Builder\(this\)|toolsScroll|dialog\.show\(\)|dialog\.window/,
-  'the writing page is not a floating dialog or a crowded scroll-card');
+assert.doesNotMatch(editorScreen, /toolsScroll|dialog\.window/,
+  'the writing page remains a full-screen native editor rather than a dialog shell');
+assert.match(editorScreen, /setTitle\("ميزان أنوار"\)[\s\S]*?setCancelable\(false\)/,
+  'prosody analysis uses a deliberate native progress state');
+assert.match(editorScreen, /setTitle\(if \(result\.isSingleHemistich\)/,
+  'analysis results are presented in a dismissible native result dialog');
 assert.match(activity, /private fun textColorFor/);
 assert.match(activity, /private fun exportPortableBackup/);
 assert.match(activity, /private fun selectBackupFile/);
