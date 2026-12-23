@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, notebook
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -23,7 +23,8 @@ const [
   read("android/app/build.gradle.kts"),
   read(".github/workflows/build-anwar-android.yml"),
   read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
-  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
@@ -149,6 +150,21 @@ assert.match(store, /updatedAtOverride: Long\? = null/);
 assert.match(encryptedStore, /fun remove\(context: Context, namespace: String\)/);
 assert.match(encryptedStore, /prefs\.edit\(\)\.remove\(namespace\)\.commit\(\)/);
 assert.match(activity, /private var originalSessionDraft = NativeWritingDraft/);
+assert.match(activity, /iconButton\("lock", "قفل مساحة الكتابة"/,
+  "the native writing toolbar must provide an immediate shield control");
+assert.match(activity, /private fun requestWritingLock\(\)/);
+assert.match(activity, /if \(!storageAvailable\)[\s\S]*?أبقينا مساحة الكتابة مفتوحة/,
+  "the editor must not lock away unverified unsaved content");
+assert.match(activity, /if \(saving\)[\s\S]*?lockWritingAfterSave = true/,
+  "a pending save must complete before the lock is presented");
+assert.match(activity, /if \(lockWritingAfterSave\)[\s\S]*?launchWritingDeviceGate\(\)/,
+  "the lock action must wait for successful encrypted save verification");
+assert.match(activity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH, true/);
+assert.match(notebook, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(notebook, /BiometricPrompt\(/);
+assert.match(notebook, /openAfterDeviceAuthentication\(\)/);
+assert.match(notebook, /if \(openWritingAfterAuth\)[\s\S]*?NativeWritingActivity::class\.java/,
+  "the device credential gate must reopen the same native writing surface");
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/,
   "the new writing screen does not expose a second notebook");
 assert.match(main, /openPrimaryWriting\(openTools = true\)/);
