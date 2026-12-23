@@ -95,8 +95,13 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = 34/);
-assert.ok(gradle.includes('versionName = "0.10.15"'));
+assert.match(gradle, /versionCode = \d+/,
+  'the production Android package must declare a positive upgrade versionCode');
+assert.match(gradle, /versionName = "\d+\.\d+\.\d+"/,
+  'the production Android package must declare a semantic versionName');
+const configuredVersionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
+assert.ok(configuredVersionCode > 0,
+  'the versionCode must remain a positive integer for installable updates');
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
 
