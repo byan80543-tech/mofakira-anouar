@@ -46,7 +46,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
     override fun onResume() {
         super.onResume()
         updateManager?.onResume()
@@ -81,10 +80,20 @@ class MainActivity : ComponentActivity() {
         openPrimaryWriting(openTools = true)
     }
 
+    /**
+     * All writing entry points pass through the Android device-credential gate.
+     * The normal writing destination is the encrypted multi-document notebook,
+     * whose saved works are rendered as independent cards. The advanced native
+     * editor remains available from the tools shortcut, but is never launched
+     * directly from the unprotected home.
+     */
     private fun openPrimaryWriting(openTools: Boolean) {
-        startActivity(
-            Intent(this, NativeWritingActivity::class.java)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, openTools)
-        )
+        val destination = Intent(this, NativeNotebookActivity::class.java)
+        if (openTools) {
+            destination
+                .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+        }
+        startActivity(destination)
     }
 }
