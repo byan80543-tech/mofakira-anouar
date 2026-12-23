@@ -8,6 +8,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -766,6 +768,10 @@ class NativeAudioActivity : Activity() {
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
             MODE_QURAN -> if (reciters.isEmpty()) {
+                if (!hasValidatedInternet()) {
+                    statusText.text = "لا يوجد اتصال بالإنترنت. تبقى الكتابة والسبحة والأذكار والمواقيت المحلية متاحة؛ يلزم الاتصال لتحميل فهرس القراء."
+                    return
+                }
                 statusText.text = "جارٍ تحميل موسوعة القراء والروايات…"
                 Thread({
                     val loaded = NativeMediaCatalog.loadReciters()
@@ -783,6 +789,10 @@ class NativeAudioActivity : Activity() {
                 }, "Anwar-Native-Quran-Catalog").start()
             }
             MODE_RADIO -> if (stations.isEmpty()) {
+                if (!hasValidatedInternet()) {
+                    statusText.text = "البث المباشر يحتاج إلى الإنترنت. لا يؤثر ذلك في بقية أدوات المفكرة التي تعمل محلياً."
+                    return
+                }
                 statusText.text = "جارٍ تحميل محطات البث المباشر…"
                 Thread({
                     val loaded = NativeMediaCatalog.loadStations()
@@ -1065,7 +1075,25 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun notConnected() {
-        statusText.text = "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
+        statusText.text = if (hasValidatedInternet()) {
+            "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
+        } else {
+            "لا يوجد اتصال بالإنترنت حالياً. أدوات المفكرة المحلية تبقى متاحة دون اتصال."
+        }
+    }
+
+    /**
+     * Remote audio catalogs are optional. Detect a validated internet route
+     * before starting background HTTP work so offline use stays quiet and
+     * local notebook features are never presented as unavailable.
+     */
+    private fun hasValidatedInternet(): Boolean {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     private fun normalizeMode(value: String?): String =
