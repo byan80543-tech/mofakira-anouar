@@ -6,7 +6,7 @@ import org.junit.Test
 class NativeWritingTextTransformsTest {
     @Test
     fun reverseKeepsArabicCombiningMarksWithTheirLetters() {
-        assertEquals("بَتَك", NativeWritingTextTransforms.reverseCharacters("كَتَبَ"))
+        assertEquals("بَتَكَ", NativeWritingTextTransforms.reverseCharacters("كَتَبَ"))
     }
 
     @Test
