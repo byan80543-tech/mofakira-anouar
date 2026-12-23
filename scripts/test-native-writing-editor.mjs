@@ -89,8 +89,17 @@ assert.doesNotMatch(activity, /LegacyWebActivity|NativeProsodyClockActivity::cla
 assert.match(activity, /learnButton = meter/);
 assert.match(activity, /setOnClickListener \{ analyzeText\(\) \}/);
 assert.match(activity, /private var analysisPinned = false/);
-assert.match(activity, /if \(analysisPinned\) \{/,
-  "the Learn Prosody button toggles an already displayed result off on the second tap");
+assert.match(activity, /setOnClickListener \{ hideAnalysisResult\(\) \}/,
+  "only the dedicated dismiss control hides the pinned analysis");
+assert.doesNotMatch(activity, /if \(analysisPinned\) \{\s*hideAnalysisResult\(\)/,
+  "tapping the analysis action must never dismiss the displayed result");
+
+assert.match(activity, /analysisPanel\.top - dp\(8\)/,
+  "the result scrolls to its heading so the first analysis line remains visible");
+assert.match(activity, /NativeEditorGlyphView\(this, "analyze", AnwarAndroidPalette\.PrimaryDark\)/,
+  "the analysis action uses a familiar native search-analysis glyph");
+assert.match(activity, /background = ripple\(AnwarAndroidPalette\.PrimaryContainer, 13\)/,
+  "the analysis action uses a filled Android tonal control with native ripple");
 assert.match(activity, /analysisPinned = true/,
   "analysis remains pinned after the asynchronous result returns");
 assert.doesNotMatch(activity, /if \(!context\.canAnalyzeProsody && ::analysisPanel\.isInitialized\)/,
