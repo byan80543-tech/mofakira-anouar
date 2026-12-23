@@ -96,10 +96,12 @@ assert.doesNotMatch(activity, /if \(analysisPinned\) \{\s*hideAnalysisResult\(\)
 
 assert.match(activity, /analysisPanel\.top - dp\(8\)/,
   "the result scrolls to its heading so the first analysis line remains visible");
-assert.match(activity, /NativeEditorGlyphView\(this, "analyze", AnwarAndroidPalette\.PrimaryDark\)/,
-  "the analysis action uses a familiar native search-analysis glyph");
+assert.match(activity, /NativeEditorGlyphView\(this, "scale", AnwarAndroidPalette\.PrimaryDark\)/,
+  "the analysis action uses the native prosody-scale glyph rather than a web-search magnifier");
 assert.match(activity, /background = ripple\(AnwarAndroidPalette\.PrimaryContainer, 13\)/,
   "the analysis action uses a filled Android tonal control with native ripple");
+assert.match(activity, /يجري تحليل القصيدة؛ ستبقى النتيجة ظاهرة حتى تختار إخفاء التحليل/,
+  "the analysis action does not imply that tapping it dismisses the pinned result");
 assert.match(activity, /analysisPinned = true/,
   "analysis remains pinned after the asynchronous result returns");
 assert.doesNotMatch(activity, /if \(!context\.canAnalyzeProsody && ::analysisPanel\.isInitialized\)/,
