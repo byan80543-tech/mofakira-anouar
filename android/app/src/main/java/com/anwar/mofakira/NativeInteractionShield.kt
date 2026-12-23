@@ -1,12 +1,26 @@
 package com.anwar.mofakira
 
 import android.app.Activity
+import android.os.Build
 import android.os.SystemClock
 import android.widget.Toast
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.Window
 import java.util.ArrayDeque
+
+/**
+ * Rejects touches delivered while another application window obscures any part
+ * of the native surface. Android 10 (Q) added the partial-obscuration flag.
+ */
+internal object NativeObscuredTouchPolicy {
+    fun isObscured(flags: Int, sdkInt: Int): Boolean {
+        val fullyObscured = flags and MotionEvent.FLAG_WINDOW_IS_OBSCURED != 0
+        val partiallyObscured = sdkInt >= Build.VERSION_CODES.Q &&
+            flags and MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED != 0
+        return fullyObscured || partiallyObscured
+    }
+}
 
 /**
  * Process-local policy for abnormal bursts of short, single-pointer taps.
@@ -138,8 +152,27 @@ internal object NativeInteractionShield {
         private val original: Window.Callback
     ) : Window.Callback by original {
         private var gesture: Gesture? = null
+        private var obscuredGesture = false
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            val action = event.actionMasked
+
+            // Reject fully and partially obscured gestures before they can
+            // reach controls. If a gesture was already delivered, cancel it.
+            if (NativeObscuredTouchPolicy.isObscured(event.flags, Build.VERSION.SDK_INT)) {
+                if (gesture != null) cancelDeliveredGesture(event)
+                gesture = null
+                obscuredGesture = action != MotionEvent.ACTION_UP &&
+                    action != MotionEvent.ACTION_CANCEL
+                return true
+            }
+            if (obscuredGesture) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    obscuredGesture = false
+                }
+                return true
+            }
+
             val now = event.eventTime
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
