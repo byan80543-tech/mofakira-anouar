@@ -481,6 +481,7 @@ class NativeNotebookActivity : FragmentActivity() {
         editorProsodyRuntime?.destroy()
         editorProsodyRuntime = null
         super.onDestroy()
+    }
 
     private fun showArchiveMenu() {
         val choices = arrayOf(
