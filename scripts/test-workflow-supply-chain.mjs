@@ -90,8 +90,16 @@ assert.doesNotMatch(quality, /playwright@1\.56\.1/, 'obsolete browser test depen
 const androidRelease = read('android-release.yml');
 assert.match(androidRelease, /workflow_dispatch:[\s\S]*?publish:/,
   'signed Android release must be manually dispatched with explicit approval');
+assert.match(androidRelease, /workflow_run:[\s\S]*?Build Anwar Android Companion/,
+  'the verified Golden Android build must trigger the signed release workflow');
+assert.match(androidRelease, /github\.event\.workflow_run\.conclusion == 'success'/,
+  'only successful Android validation builds may publish');
+assert.match(androidRelease, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
+  'automatic publication must be restricted to the Golden branch');
+assert.match(androidRelease, /github\.event\.workflow_run\.workflow_id == 425136865/,
+  'automatic publication must be restricted to the canonical Android build workflow');
 assert.match(androidRelease, /github\.event_name == 'workflow_dispatch'/,
-  'workflow_run from a successful Debug build must not execute production publishing');
+  'manual publication remains available only through the guarded dispatch path');
 assert.match(androidRelease, /github\.event\.inputs\.publish == 'true'/,
   'manual release requires the deliberate publish=true choice');
 assert.match(androidRelease, /github\.ref == 'refs\/heads\/stable\/native-golden'/,
@@ -106,8 +114,8 @@ assert.doesNotMatch(androidRelease, /scripts\/test-\*\.mjs/,
   'test-only edits must not trigger a duplicate signed APK release');
 assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect-release-changes)/,
   'signed Android release must depend on exact source-change detection');
-assert.match(androidRelease, /ref: \$\{\{ github\.sha \}\}/,
-  'manual publication must build the exact commit selected from Golden');
+assert.match(androidRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' && github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/,
+  'automatic publication must build the exact Android-verified source commit');
 assert.match(androidRelease, /--target "\$TARGET_COMMIT"/,
   'the published release tag must be attached to the exact verified source commit');
 assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
