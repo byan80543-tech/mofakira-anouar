@@ -1513,28 +1513,18 @@ class NativeWritingActivity : ComponentActivity() {
             "html-escape" -> source.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;")
             "html-unescape" -> Html.fromHtml(source).toString()
-            "csv-to-json" -> {
-                val rows = source.lines().filter { it.isNotBlank() }.map { it.split(',').map(String::trim) }
-                require(rows.size >= 2) { "أدخل صف عناوين وصف بيانات واحداً على الأقل." }
-                val keys = rows.first()
-                JSONArray().apply {
-                    rows.drop(1).forEach { row ->
-                        put(JSONObject().apply {
-                            keys.forEachIndexed { index, key -> put(key, row.getOrNull(index).orEmpty()) }
-                        })
-                    }
-                }.toString(2)
-            }
+            "csv-to-json" -> NativeWritingCsv.csvToJson(source)
             "json-to-csv" -> {
                 val array = JSONTokener(source).nextValue() as? JSONArray
                     ?: throw IllegalArgumentException("يجب إدخال مصفوفة كائنات JSON.")
                 val objects = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
                 val keys = objects.flatMap { it.keys().asSequence().toList() }.distinct()
-                (listOf(keys.joinToString(",")) + objects.map { obj ->
-                    keys.joinToString(",") { key ->
-                        "\"" + obj.optString(key).replace("\"", "\"\"") + "\""
-                    }
-                }).joinToString("\n")
+                require(keys.isNotEmpty()) { "لا توجد حقول قابلة للتصدير في مصفوفة JSON." }
+                NativeWritingCsv.encodeRows(
+                    listOf(keys) + objects.map { obj -> keys.map { key ->
+                        if (obj.isNull(key)) "" else obj.optString(key)
+                    } }
+                )
             }
             "poem-number-lines" -> {
                 var verseNumber = 0
