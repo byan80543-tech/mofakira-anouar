@@ -36,8 +36,15 @@ assert.match(keyboard, /isOutsideTouchable = true/);
 assert.match(keyboard, /key\("تم"\)/);
 assert.doesNotMatch(keyboard, /labels\.asReversed\(\)/);
 assert.match(keyboard, /layoutDirection = View\.LAYOUT_DIRECTION_LTR/);
-assert.match(keyboard, /keyRow\(AnwarKeyboardLayout\.arabicDiacritics, emphasized = true\)/);
+assert.match(keyboard, /arabicDiacritics\.chunked\(5\)/);
+assert.match(keyboard, /weighted\(1f, if \(emphasized\) 54 else 40\)/);
+assert.match(keyboard, /textSize = if \(emphasized\) 24f/);
+assert.match(keyboard, /selectionBounds\(field, editable\.length\)/);
+assert.match(keyboard, /minOf\(first, second\) to maxOf\(first, second\)/);
 assert.match(keyboard, /Color\.rgb\(17, 24, 39\)/);
+assert.match(keyboard, /"ض ص ث ق ف غ ع ه خ ح ج د"\.split\(" "\)/);
+assert.match(keyboard, /"ش س ي ب ل ا ت ن م ك ط"\.split\(" "\)/);
+assert.match(keyboard, /"ئ ء ؤ ر لا ى ة و ز ظ"\.split\(" "\)/);
 assert.match(keyboard, /TYPE_CLASS_NUMBER/);
 assert.match(keyboard, /TYPE_TEXT_VARIATION_URI/);
 for (const mark of ["َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ"]) {
