@@ -80,6 +80,7 @@ import kotlin.math.min
  * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
 class NativeWritingActivity : ComponentActivity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val storageExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -213,6 +214,7 @@ class NativeWritingActivity : ComponentActivity() {
         page.addView(bodyInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
+        inAppKeyboard.attach(titleInput, bodyInput)
 
         tableContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1433,6 +1435,7 @@ class NativeWritingActivity : ComponentActivity() {
             setPadding(dp(10), dp(9), dp(10), dp(9))
             background = outlinedBackground(Color.WHITE, line, 9)
         }
+        inAppKeyboard.attach(input)
         val output = TextView(this).apply {
             text = "تظهر المعاينة هنا دون تغيير النص الأصلي."
             minHeight = dp(90)
@@ -1713,6 +1716,7 @@ class NativeWritingActivity : ComponentActivity() {
             setPadding(dp(11), dp(9), dp(11), dp(9))
             background = outlinedBackground(Color.WHITE, line, 10)
         }
+        inAppKeyboard.attach(search)
         shell.addView(search, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(45)
         ))
@@ -2068,6 +2072,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
         val find = EditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
         val replace = EditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
+        inAppKeyboard.attach(find, replace)
         fields.addView(find)
         fields.addView(replace)
         AlertDialog.Builder(this)
@@ -2794,6 +2799,7 @@ class NativeWritingActivity : ComponentActivity() {
         sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
+        inAppKeyboard.dispose()
         storageExecutor.shutdown()
         super.onDestroy()
     }
