@@ -121,6 +121,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
+    private lateinit var inAppKeyboard: AnwarInAppKeyboard
 
     private var loading = true
     private var saving = false
@@ -170,6 +171,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inAppKeyboard = AnwarInAppKeyboard(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         openToolCenterAfterLoad = intent.getBooleanExtra(EXTRA_OPEN_TOOL_CENTER, false)
         workId = intent.getStringExtra(EXTRA_WORK_ID)
@@ -251,6 +253,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         page.addView(bodyInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
+        inAppKeyboard.attach(titleInput, bodyInput)
 
         tableContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1547,6 +1550,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
             setPadding(dp(10), dp(9), dp(10), dp(9))
             background = outlinedBackground(Color.WHITE, line, 9)
         }
+        inAppKeyboard.attach(input)
         val output = TextView(this).apply {
             text = "تظهر المعاينة هنا دون تغيير النص الأصلي."
             minHeight = dp(90)
@@ -1839,6 +1843,7 @@ class NativeWritingActivity : ComponentActivity(), NativeInnerLockHost {
         shell.addView(search, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(45)
         ))
+        inAppKeyboard.attach(search)
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
