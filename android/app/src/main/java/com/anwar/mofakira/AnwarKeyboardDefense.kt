@@ -51,11 +51,24 @@ internal object AnwarKeyboardDefense {
         return actual == EXPECTED_LAYOUT_SHA256
     }
 
+    fun isTrustedKeyboardEnvironment(context: Context): Boolean {
+        var current: Context? = context
+        val visited = HashSet<Context>()
+        while (current != null && visited.add(current)) {
+            if (current is Activity) {
+                if (current.isFinishing || current.isDestroyed) return false
+                if (!hasTrustedPackageSigner(current)) return false
+                if (current.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0) return false
+                if (!current.window.decorView.filterTouchesWhenObscured) return false
+                return isLayoutIntact()
+            }
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return false
+    }
+
     fun isTrustedField(activity: Activity, field: android.widget.EditText): Boolean {
-        if (activity.isFinishing || activity.isDestroyed) return false
-        if (!hasTrustedPackageSigner(activity)) return false
-        if (activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0) return false
-        if (!activity.window.decorView.filterTouchesWhenObscured) return false
+        if (!isTrustedKeyboardEnvironment(activity)) return false
         if (field !is AnwarLockedEditText) return false
         if (!field.isAttachedToWindow || !field.hasFocus()) return false
         if (!field.isEnabled || !field.isFocusable || field.showSoftInputOnFocus) return false
