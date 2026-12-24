@@ -102,21 +102,28 @@ class AnwarKeyboardDefenseInstrumentedTest {
         }
     }
 
-    private fun motionEvent(flags: Int): MotionEvent =
-        MotionEvent.obtain(
+    @Suppress("DEPRECATION")
+    private fun motionEvent(flags: Int): MotionEvent {
+        val coordinates = MotionEvent.PointerCoords().apply {
+            x = 1f
+            y = 1f
+            pressure = 1f
+            size = 1f
+        }
+        return MotionEvent.obtain(
             1L,
             2L,
             MotionEvent.ACTION_DOWN,
-            1f,
-            1f,
-            0,
+            1,
+            intArrayOf(0),
+            arrayOf(coordinates),
             0,
             1f,
             1f,
             0,
             0,
             InputDevice.SOURCE_TOUCHSCREEN,
-            0,
             flags
         )
+    }
 }
