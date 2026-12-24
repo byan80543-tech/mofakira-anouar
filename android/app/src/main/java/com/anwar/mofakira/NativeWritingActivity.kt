@@ -2107,6 +2107,7 @@ class NativeWritingActivity : ComponentActivity() {
             setText("3")
             inputType = InputType.TYPE_CLASS_NUMBER
         }
+        inAppKeyboard.attach(rows, columns)
         fields.addView(rows)
         fields.addView(columns)
         AlertDialog.Builder(this).setTitle("جدول قابل للتحرير").setView(fields)
@@ -2256,6 +2257,7 @@ class NativeWritingActivity : ComponentActivity() {
             inputType = InputType.TYPE_TEXT_VARIATION_URI
             setText("https://")
         }
+        inAppKeyboard.attach(input)
         AlertDialog.Builder(this).setTitle("إدراج رابط آمن").setView(input)
             .setPositiveButton("إدراج") { _, _ ->
                 val value = input.text.toString().trim()
@@ -2284,6 +2286,7 @@ class NativeWritingActivity : ComponentActivity() {
             setSingleLine(false)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
+        inAppKeyboard.attach(input)
         AlertDialog.Builder(this).setTitle(tool.title).setView(input)
             .setPositiveButton("حساب") { _, _ ->
                 val values = Regex("-?\\d+(?:\\.\\d+)?").findAll(input.text.toString())
@@ -2331,6 +2334,7 @@ class NativeWritingActivity : ComponentActivity() {
             hint = "YYYY-MM-DD, YYYY-MM-DD"
             setSingleLine(true)
         }
+        inAppKeyboard.attach(input)
         AlertDialog.Builder(this).setTitle(tool.title)
             .setMessage("أدخل التاريخين بصيغة سنة-شهر-يوم.")
             .setView(input)
