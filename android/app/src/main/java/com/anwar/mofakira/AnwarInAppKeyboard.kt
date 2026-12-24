@@ -22,6 +22,16 @@ import android.widget.TextView
  * fields. It writes directly to the focused EditText and never registers as
  * an Android IME, observes unrelated input, or sends text outside the app.
  */
+internal fun normalizedAnwarSelectionBounds(
+    selectionStart: Int,
+    selectionEnd: Int,
+    textLength: Int
+): Pair<Int, Int> {
+    val first = selectionStart.coerceIn(0, textLength)
+    val second = selectionEnd.coerceIn(0, textLength)
+    return minOf(first, second) to maxOf(first, second)
+}
+
 internal object AnwarKeyboardLayout {
     val arabicDiacritics = listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
     val arabicRows = listOf(
@@ -272,11 +282,8 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         setOnClickListener { action() }
     }
 
-    private fun selectionBounds(field: EditText, length: Int): Pair<Int, Int> {
-        val first = field.selectionStart.coerceIn(0, length)
-        val second = field.selectionEnd.coerceIn(0, length)
-        return minOf(first, second) to maxOf(first, second)
-    }
+    private fun selectionBounds(field: EditText, length: Int): Pair<Int, Int> =
+        normalizedAnwarSelectionBounds(field.selectionStart, field.selectionEnd, length)
 
     private fun insert(field: EditText, value: String) {
         val editable = field.text ?: return
