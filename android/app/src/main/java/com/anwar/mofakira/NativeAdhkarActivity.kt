@@ -359,10 +359,35 @@ class NativeAdhkarActivity : Activity() {
             setPadding(dp(13), dp(12), dp(13), dp(12))
             background = rounded(Color.WHITE, 12, border)
         }
-        inAppKeyboard.attach(editor)
+        inAppKeyboard.attachManually(editor)
         val frame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(19), dp(8), dp(19), dp(4))
+            val editorTools = LinearLayout(this@NativeAdhkarActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            val keyboardAction = LinearLayout(this@NativeAdhkarActivity).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "فتح لوحة المفاتيح"
+                isClickable = true
+                isFocusable = true
+                background = rounded(Color.WHITE, 10, border)
+                addView(
+                    AnwarKeyboardGlyphView(this@NativeAdhkarActivity, navy),
+                    LinearLayout.LayoutParams(dp(22), dp(22))
+                )
+                setOnClickListener { inAppKeyboard.showFor(editor) }
+            }
+            editorTools.addView(keyboardAction, LinearLayout.LayoutParams(dp(42), dp(42)))
+            editorTools.addView(
+                View(this@NativeAdhkarActivity),
+                LinearLayout.LayoutParams(0, dp(42), 1f)
+            )
+            addView(editorTools, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+            ))
             addView(editor, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -382,6 +407,7 @@ class NativeAdhkarActivity : Activity() {
             .setNegativeButton("إلغاء", null)
             .create()
 
+        dialog.setOnDismissListener { inAppKeyboard.dismiss() }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = editor.text.toString()
