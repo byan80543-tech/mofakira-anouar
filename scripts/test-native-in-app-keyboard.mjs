@@ -68,7 +68,9 @@ assert.match(adhkar, /inAppKeyboard\.dispose\(\)/);
 
 assert.match(home, /BasicTextField\(/);
 assert.match(home, /readOnly = true/);
-assert.match(home, /onFocusChanged \{ if \(it\.isFocused\) keyboardVisible = true \}/);
+assert.doesNotMatch(home, /onFocusChanged \{ if \(it\.isFocused\) keyboardVisible = true \}/);
+assert.match(home, /size\(36\.dp\)/);
+assert.match(home, /DropdownMenu\(\s*expanded = keyboardVisible/);
 assert.match(home, /TextFieldValue\(value, TextRange\(value\.length\)\)/);
 assert.match(home, /HomeKeyboardKey\(/);
 assert.match(home, /AnwarKeyboardLayout\.arabicRows/);
@@ -95,5 +97,7 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
+assert.match(gradle, /versionCode = 38/);
+assert.match(gradle, /versionName = "0\.10\.19"/);
 
 console.log("PASS: Golden Android shared keyboard is local-only and integrated with writing, notebook, table cells, tools, adhkar and home search. Signing identity and release configuration remain present.");
