@@ -119,6 +119,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val totalWorkCount: Int
     )
 
+    private lateinit var inAppKeyboard: AnwarInAppKeyboard
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val green = AnwarAndroidPalette.Secondary
     private val gold = AnwarAndroidPalette.Tertiary
@@ -180,6 +181,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var authenticationRequiredOnResume = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inAppKeyboard = AnwarInAppKeyboard(this)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
         openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
@@ -448,6 +450,7 @@ class NativeNotebookActivity : FragmentActivity() {
             })
         }
         rootContent.addView(searchInput, marginBottom(9))
+        inAppKeyboard.attach(searchInput)
 
         filterContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1782,6 +1785,7 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "مساحة الكتابة الحرة"
         }
 
+        inAppKeyboard.attach(titleInput, bodyInput)
         var editorTts: TextToSpeech? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
