@@ -13,6 +13,23 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
 
+internal object AnwarKeyboardLayout {
+    val arabicDiacritics = listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
+    val arabicRows = listOf(
+        "ض ص ث ق ف غ ع ه خ ح ج د".split(" "),
+        "ش س ي ب ل ا ت ن م ك ط".split(" "),
+        "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
+    )
+    val englishRows = listOf(
+        "q w e r t y u i o p".split(" "),
+        "a s d f g h j k l".split(" "),
+        "z x c v b n m".split(" ")
+    )
+    val arabicNumberRow = "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠".split(" ")
+    val latinNumberRow = "1 2 3 4 5 6 7 8 9 0".split(" ")
+    val punctuationRow = "، ؛ ؟ ! . : - ( )".split(" ")
+}
+
 /**
  * One local-only keyboard shared by the native editor, archive search and
  * personal-adhkar editor. It writes directly to the focused EditText and
@@ -86,20 +103,16 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         root.addView(top, rowParams())
 
         if (!numeric) {
-            root.addView(keyRow(listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ"), 0.48f), rowParams())
+            root.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics, 0.48f), rowParams())
             if (language == Language.ARABIC) {
-                root.addView(keyRow("ض ص ث ق ف غ ع ه خ ح ج د".split(" "), 1f), rowParams())
-                root.addView(keyRow("ش س ي ب ل ا ت ن م ك ط".split(" "), 1f), rowParams())
-                root.addView(keyRow("ئ ء ؤ ر لا ى ة و ز ظ".split(" "), 1f), rowParams())
+                AnwarKeyboardLayout.arabicRows.forEach { root.addView(keyRow(it, 1f), rowParams()) }
             } else {
-                root.addView(keyRow("q w e r t y u i o p".split(" "), 1f), rowParams())
-                root.addView(keyRow("a s d f g h j k l".split(" "), 1f), rowParams())
-                root.addView(keyRow("z x c v b n m".split(" "), 1f), rowParams())
+                AnwarKeyboardLayout.englishRows.forEach { root.addView(keyRow(it, 1f), rowParams()) }
             }
         } else {
-            root.addView(keyRow("١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠".split(" "), 1f), rowParams())
-            root.addView(keyRow("1 2 3 4 5 6 7 8 9 0".split(" "), 1f), rowParams())
-            root.addView(keyRow("، ؛ ؟ ! . : - ( )".split(" "), 1f), rowParams())
+            root.addView(keyRow(AnwarKeyboardLayout.arabicNumberRow, 1f), rowParams())
+            root.addView(keyRow(AnwarKeyboardLayout.latinNumberRow, 1f), rowParams())
+            root.addView(keyRow(AnwarKeyboardLayout.punctuationRow, 1f), rowParams())
         }
 
         val bottom = LinearLayout(activity).apply {
