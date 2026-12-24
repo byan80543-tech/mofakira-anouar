@@ -3,6 +3,8 @@ package com.anwar.mofakira
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -24,7 +26,10 @@ import java.util.concurrent.atomic.AtomicLong
 internal object AnwarKeyboardDefense {
     private const val EXPECTED_LAYOUT_SHA256 =
         "9c0649b0747761b9393d62e4fe5d64650bf4018314466d3582828a4e689ee038"
+    private const val EXPECTED_RELEASE_CERTIFICATE_SHA256 =
+        "3bf770e6d5d366b2cbacbb23d2378825fbe1f93610305aa884b61d7da19b9cb4"
 
+    @Volatile private var cachedSignerVerification: Boolean? = null
     private val rejectedEvents = AtomicLong(0L)
     @Volatile private var lastNoticeAt = 0L
 
@@ -48,6 +53,7 @@ internal object AnwarKeyboardDefense {
 
     fun isTrustedField(activity: Activity, field: android.widget.EditText): Boolean {
         if (activity.isFinishing || activity.isDestroyed) return false
+        if (!hasTrustedPackageSigner(activity)) return false
         if (activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0) return false
         if (!activity.window.decorView.filterTouchesWhenObscured) return false
         if (field !is AnwarLockedEditText) return false
@@ -63,6 +69,39 @@ internal object AnwarKeyboardDefense {
             context = (context as? ContextWrapper)?.baseContext
         }
         return false
+    }
+
+    /**
+     * Production builds must be signed by the long-lived Golden release key.
+     * Debug previews bypass this production-only pin so emulator tests remain
+     * installable with Android's debug certificate.
+     */
+    private fun hasTrustedPackageSigner(activity: Activity): Boolean {
+        if (BuildConfig.DEBUG) return true
+        cachedSignerVerification?.let { return it }
+        val verified = runCatching {
+            if (activity.packageName != "com.anwar.mofakira") return@runCatching false
+            @Suppress("DEPRECATION")
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
+            @Suppress("DEPRECATION")
+            val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, flags)
+            val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.signingInfo?.apkContentsSigners
+            } else {
+                packageInfo.signatures
+            }
+            signatures?.any { signature ->
+                sha256(signature.toByteArray()) == EXPECTED_RELEASE_CERTIFICATE_SHA256
+            } == true
+        }.getOrDefault(false)
+        synchronized(this) {
+            if (cachedSignerVerification == null) cachedSignerVerification = verified
+        }
+        return cachedSignerVerification == true
     }
 
     /** Creates a per-render seal. Null means the panel is malformed and must not open. */
@@ -177,8 +216,11 @@ internal object AnwarKeyboardDefense {
     }
 
     private fun sha256(value: String): String =
+        sha256(value.toByteArray(Charsets.UTF_8))
+
+    private fun sha256(value: ByteArray): String =
         MessageDigest.getInstance("SHA-256")
-            .digest(value.toByteArray(Charsets.UTF_8))
+            .digest(value)
             .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 }
 
