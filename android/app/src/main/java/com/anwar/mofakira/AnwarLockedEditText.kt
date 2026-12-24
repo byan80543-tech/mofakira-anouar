@@ -2,10 +2,12 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.content.Context
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.DragEvent
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -56,6 +58,16 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
         return super.onDragEvent(event)
     }
 
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+        if (action == AccessibilityNodeInfo.ACTION_SET_TEXT ||
+            action == AccessibilityNodeInfo.ACTION_PASTE
+        ) {
+            AnwarKeyboardBlockNotice.show(context)
+            return true
+        }
+        return super.performAccessibilityAction(action, arguments)
+    }
+
     private fun isExternalTextEntry(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_MULTIPLE) return true
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
@@ -66,8 +78,10 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
             event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         ) return true
         // Do not allow a physical keyboard to paste or cut around the local keyboard.
-        return event.isCtrlPressed &&
-            (event.keyCode == KeyEvent.KEYCODE_V || event.keyCode == KeyEvent.KEYCODE_X)
+        return (event.isCtrlPressed &&
+            (event.keyCode == KeyEvent.KEYCODE_V || event.keyCode == KeyEvent.KEYCODE_X)) ||
+            (event.isShiftPressed && event.keyCode == KeyEvent.KEYCODE_INSERT) ||
+            event.keyCode == KeyEvent.KEYCODE_PASTE
     }
 }
 
