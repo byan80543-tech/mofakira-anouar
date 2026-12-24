@@ -614,12 +614,11 @@ private fun HomeSearchField(
                     englishKeyboard -> AnwarKeyboardLayout.englishRows
                     else -> AnwarKeyboardLayout.arabicRows
                 }
-                CompositionLocalProvider(
-                    LocalLayoutDirection provides if (englishKeyboard && !numericKeyboard) LayoutDirection.Ltr else LayoutDirection.Rtl
-                ) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     rows.forEach { row ->
+                        val visibleOrder = if (!englishKeyboard && !numericKeyboard) row.asReversed() else row
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            row.forEach { key ->
+                            visibleOrder.forEach { key ->
                                 HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
                             }
                         }
@@ -633,6 +632,10 @@ private fun HomeSearchField(
                     HomeKeyboardKey("؟", Modifier.weight(0.55f)) { insertKey("؟") }
                     HomeKeyboardKey("مسافة", Modifier.weight(1.7f)) { insertKey(" ") }
                     HomeKeyboardKey("⌫", Modifier.weight(0.7f)) { deleteKey() }
+                    HomeKeyboardKey("تم", Modifier.weight(0.7f)) {
+                        keyboardVisible = false
+                        focusManager.clearFocus()
+                    }
                 }
             }
         }
