@@ -12,8 +12,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
-import android.view.inputmethod.InputMethodManager
-import android.content.Context
 
 /**
  * One local-only keyboard shared by the native editor, archive search and
@@ -54,7 +52,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         popup = PopupWindow(
             content,
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(258),
+            dp(280),
             false
         ).apply {
             isOutsideTouchable = false
