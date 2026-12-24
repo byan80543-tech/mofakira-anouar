@@ -48,6 +48,8 @@ internal object AnwarKeyboardDefense {
 
     fun isTrustedField(activity: Activity, field: android.widget.EditText): Boolean {
         if (activity.isFinishing || activity.isDestroyed) return false
+        if (activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0) return false
+        if (!activity.window.decorView.filterTouchesWhenObscured) return false
         if (field !is AnwarLockedEditText) return false
         if (!field.isAttachedToWindow || !field.hasFocus()) return false
         if (!field.isEnabled || !field.isFocusable || field.showSoftInputOnFocus) return false
@@ -67,13 +69,7 @@ internal object AnwarKeyboardDefense {
     fun sealPanel(panel: View): String? {
         val keys = collectKeys(panel)
         if (keys.size < 20) return null
-        if (keys.any {
-                !it.isClickable ||
-                    !it.filterTouchesWhenObscured ||
-                    it.text.isNullOrBlank() ||
-                    it.isLongClickable.not()
-            }
-        ) return null
+        if (keys.any { !hasDefensiveKeyProperties(it) || it.text.isNullOrBlank() }) return null
         return sha256(describeTree(panel))
     }
 
@@ -91,8 +87,9 @@ internal object AnwarKeyboardDefense {
         val seal = expectedSeal ?: return false
         if (!root.isAttachedToWindow) return false
         if (!isDescendantOf(key, root)) return false
-        if (key !is AnwarKeyboardKeyView || !key.isClickable) return false
-        if (!key.filterTouchesWhenObscured) return false
+        val keys = collectKeys(root)
+        if (keys.size < 20 || keys.any { !hasDefensiveKeyProperties(it) }) return false
+        if (!hasDefensiveKeyProperties(key)) return false
         return seal == sha256(describeTree(root))
     }
 
@@ -114,6 +111,14 @@ internal object AnwarKeyboardDefense {
             Toast.LENGTH_LONG
         ).show()
     }
+
+    private fun hasDefensiveKeyProperties(key: AnwarKeyboardKeyView): Boolean =
+        key.isClickable &&
+            key.isLongClickable &&
+            key.filterTouchesWhenObscured &&
+            !key.isSaveEnabled &&
+            !key.isTextSelectable &&
+            key.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_YES
 
     private fun collectKeys(view: View): List<AnwarKeyboardKeyView> {
         val result = ArrayList<AnwarKeyboardKeyView>()
@@ -141,6 +146,14 @@ internal object AnwarKeyboardDefense {
             append(node.javaClass.name)
             append('#')
             if (node is TextView) append(node.text?.toString().orEmpty())
+            if (node is AnwarKeyboardKeyView) {
+                append(':').append(node.isClickable)
+                    .append(':').append(node.isLongClickable)
+                    .append(':').append(node.filterTouchesWhenObscured)
+                    .append(':').append(node.isSaveEnabled)
+                    .append(':').append(node.isTextSelectable)
+                    .append(':').append(node.importantForAccessibility)
+            }
             if (node is ViewGroup) {
                 append('[').append(node.childCount).append(':')
                 for (index in 0 until node.childCount) appendNode(node.getChildAt(index))
