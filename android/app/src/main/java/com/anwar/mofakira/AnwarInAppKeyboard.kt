@@ -43,13 +43,24 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private val attached = mutableSetOf<EditText>()
 
     fun attach(vararg fields: EditText) {
-        fields.forEach { field ->
-            if (!attached.add(field)) return@forEach
-            field.showSoftInputOnFocus = false
-            field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
-                if (focused) show(view as EditText)
-                else if (activeField === view) dismiss()
-            }
+        fields.forEach { attach(it) }
+    }
+
+    fun attach(field: EditText, onFocusChanged: (Boolean) -> Unit) {
+        attachField(field, onFocusChanged)
+    }
+
+    private fun attach(field: EditText) {
+        attachField(field, null)
+    }
+
+    private fun attachField(field: EditText, onFocusChanged: ((Boolean) -> Unit)?) {
+        if (!attached.add(field)) return
+        field.showSoftInputOnFocus = false
+        field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
+            onFocusChanged?.invoke(focused)
+            if (focused) show(view as EditText)
+            else if (activeField === view) dismiss()
         }
     }
 
