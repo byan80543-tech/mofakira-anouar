@@ -197,9 +197,8 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             else -> AnwarKeyboardLayout.arabicRows
         }
         rows.forEach { labels ->
-            // Arabic labels are stored in their logical right-to-left order.
-            // Render the row in a fixed LTR container with reversed labels so
-            // the visible key positions match the familiar Android Arabic layout.
+            // Labels use the same visible left-to-right order as the standard
+            // Android Arabic keyboard rows shown in current Gboard layouts.
             panel.addView(keyRow(labels) { insert(field, it) }, rowParams())
         }
 
