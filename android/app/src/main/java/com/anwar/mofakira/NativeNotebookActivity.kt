@@ -82,6 +82,7 @@ import android.security.keystore.StrongBoxUnavailableException
  * encrypted backup-before-replace write sequence.
  */
 class NativeNotebookActivity : FragmentActivity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private data class HistoryVersion(
         val title: String,
         val type: String,
@@ -480,6 +481,7 @@ class NativeNotebookActivity : FragmentActivity() {
         sensitiveLock?.stop()
         editorProsodyRuntime?.destroy()
         editorProsodyRuntime = null
+        inAppKeyboard.dispose()
         super.onDestroy()
     }
 
@@ -1638,6 +1640,7 @@ class NativeNotebookActivity : FragmentActivity() {
             background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
             contentDescription = "مساحة الكتابة الحرة"
         }
+        inAppKeyboard.attach(titleInput, bodyInput)
 
         var editorTts: TextToSpeech? = null
         var saveOrCloseEditor: (() -> Unit)? = null

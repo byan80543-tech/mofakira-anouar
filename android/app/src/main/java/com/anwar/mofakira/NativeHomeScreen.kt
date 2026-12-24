@@ -30,6 +30,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,9 +46,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -464,47 +472,191 @@ private fun HomeSearchField(
     hintColor: Color,
     accent: Color
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(background)
-            .border(1.dp, border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+    val focusManager = LocalFocusManager.current
+    val clipboardManager = LocalClipboardManager.current
+    var keyboardVisible by rememberSaveable { mutableStateOf(false) }
+    var englishKeyboard by rememberSaveable { mutableStateOf(false) }
+    var numericKeyboard by rememberSaveable { mutableStateOf(false) }
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+
+    LaunchedEffect(value) {
+        if (fieldValue.text != value) {
+            fieldValue = TextFieldValue(value, TextRange(value.length))
+        }
+    }
+
+    fun insertKey(key: String) {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        val updated = text.replaceRange(start, end, key)
+        fieldValue = TextFieldValue(updated, TextRange(start + key.length))
+        onValueChange(updated)
+    }
+
+    fun copySelection() {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        val copied = if (start == end) text else text.substring(start, end)
+        if (copied.isNotEmpty()) clipboardManager.setText(AnnotatedString(copied))
+    }
+
+    fun pasteClipboard() {
+        clipboardManager.getText()?.text?.takeIf { it.isNotEmpty() }?.let(::insertKey)
+    }
+
+    fun deleteKey() {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        if (start != end) {
+            val updated = text.removeRange(start, end)
+            fieldValue = TextFieldValue(updated, TextRange(start))
+            onValueChange(updated)
+        } else if (start > 0) {
+            val previous = Character.offsetByCodePoints(text, start, -1)
+            val updated = text.removeRange(previous, start)
+            fieldValue = TextFieldValue(updated, TextRange(previous))
+            onValueChange(updated)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = "البحث في المفكرة" },
-            singleLine = true,
-            textStyle = TextStyle(
-                color = textColor,
-                fontSize = 16.sp,
-                textAlign = TextAlign.End,
-                textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
-            ),
-            cursorBrush = SolidColor(accent),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "ابحث...",
-                            color = hintColor,
-                            fontSize = 16.sp
-                        )
+                .height(48.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(background)
+                .border(1.dp, border, RoundedCornerShape(11.dp))
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = {
+                    fieldValue = it
+                    onValueChange(it.text)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) keyboardVisible = true }
+                    .semantics { contentDescription = "البحث في المفكرة" },
+                readOnly = true,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = textColor,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.End,
+                    textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+                ),
+                cursorBrush = SolidColor(accent),
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        if (fieldValue.text.isEmpty()) {
+                            Text(
+                                text = "ابحث...",
+                                color = hintColor,
+                                fontSize = 16.sp
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
+                }
+            )
+        }
+
+        if (keyboardVisible) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEFF2F6))
+                    .padding(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HomeKeyboardKey(
+                        if (numericKeyboard) "أبجدية" else if (englishKeyboard) "العربية" else "English",
+                        Modifier.weight(1f)
+                    ) {
+                        if (numericKeyboard) numericKeyboard = false
+                        else englishKeyboard = !englishKeyboard
+                    }
+                    HomeKeyboardKey(if (numericKeyboard) "ABC" else "١٢٣", Modifier.weight(0.65f)) {
+                        numericKeyboard = !numericKeyboard
+                    }
+                    HomeKeyboardKey("إخفاء", Modifier.weight(0.7f)) {
+                        keyboardVisible = false
+                        focusManager.clearFocus()
+                    }
+                }
+
+                if (!numericKeyboard && !englishKeyboard) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
+                            HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
+                        }
+                    }
+                }
+
+                val rows = when {
+                    numericKeyboard -> listOf(
+                        AnwarKeyboardLayout.arabicNumberRow,
+                        AnwarKeyboardLayout.latinNumberRow,
+                        AnwarKeyboardLayout.punctuationRow
+                    )
+                    englishKeyboard -> AnwarKeyboardLayout.englishRows
+                    else -> AnwarKeyboardLayout.arabicRows
+                }
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (englishKeyboard && !numericKeyboard) LayoutDirection.Ltr else LayoutDirection.Rtl
+                ) {
+                    rows.forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            row.forEach { key ->
+                                HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
+                            }
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HomeKeyboardKey("نسخ", Modifier.weight(0.8f)) { copySelection() }
+                    HomeKeyboardKey("لصق", Modifier.weight(0.8f)) { pasteClipboard() }
+                    HomeKeyboardKey("،", Modifier.weight(0.55f)) { insertKey("،") }
+                    HomeKeyboardKey("؟", Modifier.weight(0.55f)) { insertKey("؟") }
+                    HomeKeyboardKey("مسافة", Modifier.weight(1.7f)) { insertKey(" ") }
+                    HomeKeyboardKey("⌫", Modifier.weight(0.7f)) { deleteKey() }
                 }
             }
-        )
+        }
     }
+}
+
+@Composable
+private fun HomeKeyboardKey(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Text(
+        text = label,
+        modifier = modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(Color.White)
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp, horizontal = 2.dp),
+        color = Color(0xFF1E2A37),
+        fontSize = if (label.length > 2) 11.sp else 15.sp,
+        textAlign = TextAlign.Center,
+        maxLines = 1
+    )
 }
 
 @Composable
