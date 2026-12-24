@@ -109,7 +109,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             })
             elevation = dp(12).toFloat()
         }
-        popup?.dismiss()
+        val previousWindow = popup
+        popup = null
+        previousWindow?.setOnDismissListener(null)
+        previousWindow?.dismiss()
         popup = window
         window.setOnDismissListener {
             if (popup === window) {
