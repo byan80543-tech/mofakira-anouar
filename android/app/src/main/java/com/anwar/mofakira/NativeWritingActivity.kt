@@ -169,7 +169,7 @@ class NativeWritingActivity : ComponentActivity() {
             minimumHeight = (resources.displayMetrics.heightPixels - dp(190)).coerceAtLeast(dp(420))
         }
 
-        titleInput = EditText(this).apply {
+        titleInput = AnwarLockedEditText(this).apply {
             hint = "عنوان العمل"
             setTextColor(ink)
             setHintTextColor(AnwarAndroidPalette.Muted)
@@ -190,7 +190,7 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
-        bodyInput = EditText(this).apply {
+        bodyInput = AnwarLockedEditText(this).apply {
             hint = "ابدأ الكتابة هنا… استخدم زر «بيت» لإدراج مساحة بيت شعري"
             setTextColor(ink)
             setHintTextColor(AnwarAndroidPalette.Muted)
@@ -1425,7 +1425,7 @@ class NativeWritingActivity : ComponentActivity() {
         val start = toolSelectionStart.coerceIn(0, editable.length)
         val end = toolSelectionEnd.coerceIn(start, editable.length)
         val initial = if (end > start) editable.subSequence(start, end).toString() else editable.toString()
-        val input = EditText(this).apply {
+        val input = AnwarLockedEditText(this).apply {
             setText(initial)
             minLines = 5
             maxLines = 9
@@ -1705,7 +1705,7 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(12), dp(7), dp(12), dp(7))
         }
-        val search = EditText(this).apply {
+        val search = AnwarLockedEditText(this).apply {
             hint = "ابحث عن أداة أو وظيفة…"
             setSingleLine(true)
             textSize = 14f
@@ -2073,8 +2073,8 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(5), dp(14), dp(5))
         }
-        val find = EditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
-        val replace = EditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
+        val find = AnwarLockedEditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
+        val replace = AnwarLockedEditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
         inAppKeyboard.attach(find, replace)
         fields.addView(find)
         fields.addView(replace)
@@ -2100,12 +2100,12 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(5), dp(14), dp(5))
         }
-        val rows = EditText(this).apply {
+        val rows = AnwarLockedEditText(this).apply {
             hint = "عدد الصفوف"
             setText("3")
             inputType = InputType.TYPE_CLASS_NUMBER
         }
-        val columns = EditText(this).apply {
+        val columns = AnwarLockedEditText(this).apply {
             hint = "عدد الأعمدة"
             setText("3")
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -2189,7 +2189,7 @@ class NativeWritingActivity : ComponentActivity() {
                 }
                 repeat(table.columns) { columnIndex ->
                     val cellIndex = rowIndex * table.columns + columnIndex
-                    val cell = EditText(this).apply {
+                    val cell = AnwarLockedEditText(this).apply {
                         setText(table.cells.getOrElse(cellIndex) { "" })
                         hint = if (rowIndex == 0) "عنوان" else ""
                         setTextColor(ink)
@@ -2254,7 +2254,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun promptForLink() {
-        val input = EditText(this).apply {
+        val input = AnwarLockedEditText(this).apply {
             hint = "https://"
             setSingleLine(true)
             inputType = InputType.TYPE_TEXT_VARIATION_URI
@@ -2284,7 +2284,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun showNumericTool(tool: NativeWritingTool) {
-        val input = EditText(this).apply {
+        val input = AnwarLockedEditText(this).apply {
             hint = "أدخل الأرقام مفصولة بفواصل"
             setSingleLine(false)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -2333,7 +2333,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun showDateTool(tool: NativeWritingTool) {
-        val input = EditText(this).apply {
+        val input = AnwarLockedEditText(this).apply {
             hint = "YYYY-MM-DD, YYYY-MM-DD"
             setSingleLine(true)
         }
@@ -2444,13 +2444,14 @@ class NativeWritingActivity : ComponentActivity() {
             return
         }
 
-        val password = EditText(this).apply {
+        val password = AnwarLockedEditText(this).apply {
             hint = "عبارة مرور ملف AnouarX (12 محرفاً على الأقل)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             setTextColor(ink)
             setHintTextColor(muted)
         }
+        inAppKeyboard.attach(password)
         val message = TextView(this).apply {
             this.text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
             setTextColor(muted)
