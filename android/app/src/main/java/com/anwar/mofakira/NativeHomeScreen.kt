@@ -736,7 +736,7 @@ private fun HomeSearchField(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { keyboardVisible = it.isFocused }
+                    .onFocusChanged { if (it.isFocused) keyboardVisible = true }
                     .semantics { contentDescription = "البحث في المفكرة" },
                 singleLine = true,
                 textStyle = TextStyle(
