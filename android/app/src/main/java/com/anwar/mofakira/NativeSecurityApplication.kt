@@ -36,6 +36,7 @@ class NativeSecurityApplication : Application() {
     }
 
     private fun protect(activity: Activity) {
+        AnwarKeyboardInputShield.install(activity)
         val window = activity.window
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
