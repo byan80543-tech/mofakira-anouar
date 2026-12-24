@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.DragEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -37,6 +38,22 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onTextContextMenuItem(id: Int): Boolean {
+        if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) {
+            AnwarKeyboardBlockNotice.show(context)
+            return true
+        }
+        return super.onTextContextMenuItem(id)
+    }
+
+    override fun onDragEvent(event: DragEvent): Boolean {
+        if (event.action == DragEvent.ACTION_DROP) {
+            AnwarKeyboardBlockNotice.show(context)
+            return true
+        }
+        return super.onDragEvent(event)
     }
 
     private fun isExternalTextEntry(event: KeyEvent): Boolean {
