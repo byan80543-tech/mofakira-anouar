@@ -2104,10 +2104,10 @@ class NativeNotebookActivity : FragmentActivity() {
                 lockNotebookAndAuthenticate()
             }
         }
-        header.addView(shieldAction, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(shieldAction, LinearLayout.LayoutParams(dp(40), dp(40)))
         header.addView(toolbarIconButton("keyboard", "فتح لوحة المفاتيح") {
             if (!inAppKeyboard.showForActiveField()) inAppKeyboard.showFor(bodyInput)
-        }, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+        }, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
             marginStart = dp(1)
             marginEnd = dp(1)
         })
@@ -2117,7 +2117,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(dp(7), 0, dp(7), 0)
+                setPadding(dp(4), 0, dp(4), 0)
                 background = rounded(
                     intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer),
                     10,
@@ -2133,29 +2133,29 @@ class NativeNotebookActivity : FragmentActivity() {
                 addView(TextView(this@NativeNotebookActivity).apply {
                     text = label
                     setTextColor(AnwarAndroidPalette.PrimaryDark)
-                    textSize = 11.5f
+                    textSize = 10.5f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     gravity = Gravity.CENTER
                     maxLines = 1
                 })
                 addView(
                     NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, glyph, AnwarAndroidPalette.PrimaryDark),
-                    LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(4) }
+                    LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(3) }
                 )
                 setOnClickListener { action() }
             }
 
         header.addView(editorHeaderAction("balance", "حلل قصيدتك") {
             analyzeCurrentWork()
-        }, LinearLayout.LayoutParams(dp(106), dp(44)).apply {
-            marginStart = dp(4)
-            marginEnd = dp(4)
+        }, LinearLayout.LayoutParams(dp(90), dp(44)).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
         })
         header.addView(editorHeaderAction("tools", "مركز الأدوات") {
             openNotebookToolCenter()
-        }, LinearLayout.LayoutParams(dp(94), dp(44)).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
+        }, LinearLayout.LayoutParams(dp(84), dp(44)).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
         })
         val backAction = FrameLayout(this).apply {
             contentDescription = "حفظ العمل والعودة إلى البطاقات"
@@ -2171,7 +2171,7 @@ class NativeNotebookActivity : FragmentActivity() {
             )
             setOnClickListener { saveOrCloseEditor?.invoke() ?: closeEditor() }
         }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(backAction, LinearLayout.LayoutParams(dp(40), dp(40)))
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
