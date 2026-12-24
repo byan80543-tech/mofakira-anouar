@@ -67,6 +67,8 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private fun show(field: EditText) {
         if (activity.isFinishing || activity.isDestroyed) return
         activeField = field
+        numeric = (field.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
+        english = (field.inputType and InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI
         val content = buildKeyboard(field)
         val window = PopupWindow(
             content,
