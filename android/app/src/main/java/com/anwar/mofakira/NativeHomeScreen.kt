@@ -1,6 +1,5 @@
 package com.anwar.mofakira
 
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -671,115 +669,6 @@ private fun HomeGlyphIcon(
     }
 }
 
-@Composable
-private fun HomeSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    background: Color,
-    border: Color,
-    textColor: Color,
-    hintColor: Color,
-    accent: Color
-) {
-    val activity = LocalContext.current as? Activity
-    val keyboard = remember(activity) { activity?.let { AnwarInAppKeyboard(it) } }
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(background)
-            .border(1.dp, border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AndroidView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "البحث في المفكرة" },
-            factory = { context ->
-                EditText(context).apply {
-                    hint = "ابحث..."
-                    setSingleLine(true)
-                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    textDirection = View.TEXT_DIRECTION_RTL
-                    textSize = 16f
-                    setTextColor(textColor.toArgb())
-                    setHintTextColor(hintColor.toArgb())
-                    background = null
-                    setPadding(0, 0, 0, 0)
-                    addTextChangedListener(object : TextWatcher {
-                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                            latestOnValueChange(s?.toString().orEmpty())
-                        }
-                        override fun afterTextChanged(s: Editable?) = Unit
-                    })
-                    keyboard?.attach(this)
-                }
-            },
-            update = { field ->
-                if (field.text?.toString() != value) {
-                    val cursor = field.selectionStart.coerceAtLeast(0)
-                    field.setText(value)
-                    field.setSelection(cursor.coerceIn(0, value.length))
-                }
-                field.setTextColor(textColor.toArgb())
-                field.setHintTextColor(hintColor.toArgb())
-            }
-        )
-    }
-}
-
-@Composable
-private fun HomeCategoryChip(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    border: Color,
-    textColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = if (selected) accent else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) accent else border)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-            color = if (selected) Color.White else textColor,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun HomeServiceItem(
-    label: String,
-    onClick: () -> Unit
-) {
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 14.sp
-            )
-        },
-        onClick = onClick
-    )
-}
-
 
 @Composable
 private fun HomeSearchField(
@@ -862,11 +751,7 @@ private fun HomeSearchField(
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         if (fieldValue.text.isEmpty()) {
-                            Text(
-                                text = "ابحث...",
-                                color = hintColor,
-                                fontSize = 16.sp
-                            )
+                            Text(text = "ابحث...", color = hintColor, fontSize = 16.sp)
                         }
                         innerTextField()
                     }
@@ -885,18 +770,16 @@ private fun HomeSearchField(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HomeKeyboardKey(
-                        label = if (englishKeyboard) "English" else "العربية",
-                        modifier = Modifier.weight(1f),
-                        onClick = { englishKeyboard = !englishKeyboard }
-                    )
-                    HomeKeyboardKey(if (numericKeyboard) "أبجدية" else "١٢٣", Modifier.weight(0.7f), onClick = { numericKeyboard = !numericKeyboard })
-                    HomeKeyboardKey("إخفاء", Modifier.weight(0.7f), onClick = { keyboardVisible = false })
+                    HomeKeyboardKey(if (numericKeyboard) "أبجدية" else if (englishKeyboard) "English" else "العربية", Modifier.weight(1f)) {
+                        if (numericKeyboard) numericKeyboard = false else englishKeyboard = !englishKeyboard
+                    }
+                    HomeKeyboardKey(if (numericKeyboard) "ABC" else "١٢٣", Modifier.weight(0.6f)) { numericKeyboard = !numericKeyboard }
+                    HomeKeyboardKey("إخفاء", Modifier.weight(0.7f)) { keyboardVisible = false }
                 }
                 if (!numericKeyboard) {
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
-                            HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                            HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
                         }
                     }
                 }
@@ -913,16 +796,16 @@ private fun HomeSearchField(
                     rows.forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             row.forEach { key ->
-                                HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                                HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
                             }
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HomeKeyboardKey("،", Modifier.weight(0.65f), onClick = { insertKey("،") })
-                    HomeKeyboardKey("؟", Modifier.weight(0.65f), onClick = { insertKey("؟") })
-                    HomeKeyboardKey("مسافة", Modifier.weight(2.4f), onClick = { insertKey(" ") })
-                    HomeKeyboardKey("⌫", Modifier.weight(0.8f), onClick = { deleteKey() })
+                    HomeKeyboardKey("،", Modifier.weight(0.65f)) { insertKey("،") }
+                    HomeKeyboardKey("؟", Modifier.weight(0.65f)) { insertKey("؟") }
+                    HomeKeyboardKey("مسافة", Modifier.weight(2.4f)) { insertKey(" ") }
+                    HomeKeyboardKey("⌫", Modifier.weight(0.8f)) { deleteKey() }
                 }
             }
         }
