@@ -185,7 +185,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         panel.addView(controls, rowParams())
 
         if (!numeric && !english) {
-            panel.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics, emphasized = true) { insert(field, it) }, rowParams())
+            AnwarKeyboardLayout.arabicDiacritics.chunked(5).forEach { marks ->
+                panel.addView(keyRow(marks, emphasized = true) { insert(field, it) }, rowParams())
+            }
         }
         val rows = when {
             numeric -> listOf(
@@ -236,7 +238,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         labels.forEach { label ->
             row.addView(
                 key(label, emphasized) { onKey(label) },
-                weighted(1f, if (emphasized) 46 else 40)
+                weighted(1f, if (emphasized) 54 else 40)
             )
         }
         return row
@@ -249,7 +251,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     ): TextView = TextView(activity).apply {
         text = label
         gravity = Gravity.CENTER
-        textSize = if (emphasized) 22f else if (label.length > 2) 11f else 16f
+        textSize = if (emphasized) 24f else if (label.length > 2) 11f else 16f
         typeface = android.graphics.Typeface.create(
             "sans-serif",
             if (emphasized) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
@@ -270,10 +272,15 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         setOnClickListener { action() }
     }
 
+    private fun selectionBounds(field: EditText, length: Int): Pair<Int, Int> {
+        val first = field.selectionStart.coerceIn(0, length)
+        val second = field.selectionEnd.coerceIn(0, length)
+        return minOf(first, second) to maxOf(first, second)
+    }
+
     private fun insert(field: EditText, value: String) {
         val editable = field.text ?: return
-        val start = field.selectionStart.coerceIn(0, editable.length)
-        val end = field.selectionEnd.coerceIn(start, editable.length)
+        val (start, end) = selectionBounds(field, editable.length)
         editable.replace(start, end, value)
         val cursor = (start + value.length).coerceIn(0, editable.length)
         field.setSelection(cursor)
@@ -282,8 +289,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     private fun delete(field: EditText) {
         val editable = field.text ?: return
-        val start = field.selectionStart.coerceIn(0, editable.length)
-        val end = field.selectionEnd.coerceIn(start, editable.length)
+        val (start, end) = selectionBounds(field, editable.length)
         if (start != end) {
             editable.delete(start, end)
             field.setSelection(start.coerceAtMost(editable.length))
