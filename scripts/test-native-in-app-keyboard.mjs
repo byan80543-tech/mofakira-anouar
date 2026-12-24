@@ -24,20 +24,20 @@ const [
 // Local keyboard behavior and Arabic layout.
 assert.match(keyboard, /class AnwarInAppKeyboard/);
 assert.match(keyboard, /showSoftInputOnFocus = false/);
-assert.match(keyboard, /PopupWindow\\.INPUT_METHOD_NOT_NEEDED/);
-assert.match(keyboard, /fun attach\\(vararg fields: EditText\\)/);
-assert.match(keyboard, /fun attachManually\\(vararg fields: EditText\\)/);
-assert.match(keyboard, /fun showFor\\(field: EditText\\)/);
-assert.match(keyboard, /fun showForActiveField\\(\\): Boolean/);
-assert.match(keyboard, /Character\\.offsetByCodePoints/);
-assert.match(keyboard, /editable\\.replace\\(start, end, value\\)/);
-assert.match(keyboard, /editable\\.delete\\(previous, start\\)/);
+assert.match(keyboard, /PopupWindow\.INPUT_METHOD_NOT_NEEDED/);
+assert.match(keyboard, /fun attach\(vararg fields: EditText\)/);
+assert.match(keyboard, /fun attachManually\(vararg fields: EditText\)/);
+assert.match(keyboard, /fun showFor\(field: EditText\)/);
+assert.match(keyboard, /fun showForActiveField\(\): Boolean/);
+assert.match(keyboard, /Character\.offsetByCodePoints/);
+assert.match(keyboard, /editable\.replace\(start, end, value\)/);
+assert.match(keyboard, /editable\.delete\(previous, start\)/);
 assert.match(keyboard, /isOutsideTouchable = true/);
-assert.match(keyboard, /key\\("تم"\\)/);
-assert.doesNotMatch(keyboard, /labels\\.asReversed\\(\\)/);
-assert.match(keyboard, /layoutDirection = View\\.LAYOUT_DIRECTION_LTR/);
-assert.match(keyboard, /keyRow\\(AnwarKeyboardLayout\\.arabicDiacritics, emphasized = true\\)/);
-assert.match(keyboard, /Color\\.rgb\\(17, 24, 39\\)/);
+assert.match(keyboard, /key\("تم"\)/);
+assert.doesNotMatch(keyboard, /labels\.asReversed\(\)/);
+assert.match(keyboard, /layoutDirection = View\.LAYOUT_DIRECTION_LTR/);
+assert.match(keyboard, /keyRow\(AnwarKeyboardLayout\.arabicDiacritics, emphasized = true\)/);
+assert.match(keyboard, /Color\.rgb\(17, 24, 39\)/);
 assert.match(keyboard, /TYPE_CLASS_NUMBER/);
 assert.match(keyboard, /TYPE_TEXT_VARIATION_URI/);
 for (const mark of ["َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ"]) {
@@ -49,69 +49,71 @@ for (const character of ["ض", "ش", "ئ", "ة", "،", "؟", "⌫", "↵"]) {
 assert.match(keyboard, /arabicNumberRow/);
 assert.match(keyboard, /latinNumberRow/);
 assert.match(keyboard, /punctuationRow/);
-assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\\/\\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
+assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
 
 // Hard boundary: an app field exposes no IME InputConnection and rejects
-// printable hardware keys, deletion, enter, paste and cut.
-assert.match(lockedField, /class AnwarLockedEditText\\(context: Context\\) : EditText\\(context\\)/);
+// hardware typing, paste and drag-and-drop text injection.
+assert.match(lockedField, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
 assert.match(lockedField, /showSoftInputOnFocus = false/);
-assert.match(lockedField, /onCheckIsTextEditor\\(\\): Boolean = false/);
-assert.match(lockedField, /onCreateInputConnection\\(outAttrs: EditorInfo\\): InputConnection\\? = null/);
-assert.match(lockedField, /event\\.isPrintingKey\\(\\)/);
+assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = false/);
+assert.match(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
+assert.match(lockedField, /event\.isPrintingKey\(\)/);
 assert.match(lockedField, /KEYCODE_FORWARD_DEL/);
 assert.match(lockedField, /KEYCODE_NUMPAD_ENTER/);
 assert.match(lockedField, /KEYCODE_V/);
 assert.match(lockedField, /KEYCODE_X/);
+assert.match(lockedField, /android\.R\.id\.paste/);
+assert.match(lockedField, /ACTION_DROP/);
 assert.match(lockedField, /SOFT_INPUT_STATE_ALWAYS_HIDDEN/);
 assert.match(lockedField, /hideSoftInputFromWindow/);
 assert.match(lockedField, /focused !is AnwarLockedEditText/);
-assert.match(lockedField, /focused\\.clearFocus\\(\\)/);
-assert.match(securityApp, /AnwarKeyboardInputShield\\.install\\(activity\\)/);
+assert.match(lockedField, /focused\.clearFocus\(\)/);
+assert.match(securityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 
 // Every EditText created by these native screens must use the locked subclass.
 const nativeScreens = [writer, notebook, adhkar, audio, prayer, tasbih, anouarx];
 for (const [index, source] of nativeScreens.entries()) {
-  assert.match(source, /AnwarLockedEditText\\(this\\)/, "screen " + index + " has no locked input field");
+  assert.match(source, /AnwarLockedEditText\(this\)/, "screen " + index + " has no locked input field");
   const withoutLocked = source.replaceAll("AnwarLockedEditText(this)", "");
-  assert.doesNotMatch(withoutLocked, /EditText\\(this\\)/, "screen " + index + " contains an unprotected EditText");
+  assert.doesNotMatch(withoutLocked, /EditText\(this\)/, "screen " + index + " contains an unprotected EditText");
 }
 
 // Writer and notebook keep their local keyboard; passphrases are protected too.
-assert.match(writer, /inAppKeyboard\\.attachManually\\(titleInput, bodyInput\\)/);
-assert.match(writer, /dockGlyphButton\\("keyboard", "فتح لوحة المفاتيح"\\)/);
-assert.match(writer, /inAppKeyboard\\.attach\\(find, replace\\)/);
-assert.match(writer, /inAppKeyboard\\.attach\\(rows, columns\\)/);
-assert.match(writer, /inAppKeyboard\\.attach\\(cell\\) \\{ hasFocus ->/);
-assert.match(writer, /inAppKeyboard\\.attach\\(password\\)/);
-assert.match(notebook, /inAppKeyboard\\.attachManually\\(titleInput, bodyInput\\)/);
-assert.match(notebook, /toolbarIconButton\\("keyboard", "فتح لوحة المفاتيح"\\)/);
-assert.match(notebook, /inAppKeyboard\\.attach\\(passwordInput\\)/);
-assert.match(notebook, /confirmInput\\?\\.let \\{ inAppKeyboard\\.attach\\(it\\) \\}/);
-assert.match(adhkar, /inAppKeyboard\\.attachManually\\(editor\\)/);
-assert.match(adhkar, /inAppKeyboard\\.showFor\\(editor\\)/);
-assert.match(audio, /inAppKeyboard\\.attach\\(search\\)/);
-assert.match(prayer, /inAppKeyboard\\.attach\\(cityInput\\)/);
-assert.match(tasbih, /inAppKeyboard\\.attach\\(customInput\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(search\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(titleInput\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(password\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(input\\)/);
+assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(writer, /dockGlyphButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(writer, /inAppKeyboard\.attach\(find, replace\)/);
+assert.match(writer, /inAppKeyboard\.attach\(rows, columns\)/);
+assert.match(writer, /inAppKeyboard\.attach\(cell\) \{ hasFocus ->/);
+assert.match(writer, /inAppKeyboard\.attach\(password\)/);
+assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(notebook, /toolbarIconButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(notebook, /inAppKeyboard\.attach\(passwordInput\)/);
+assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attach\(it\) \}/);
+assert.match(adhkar, /inAppKeyboard\.attachManually\(editor\)/);
+assert.match(adhkar, /inAppKeyboard\.showFor\(editor\)/);
+assert.match(audio, /inAppKeyboard\.attach\(search\)/);
+assert.match(prayer, /inAppKeyboard\.attach\(cityInput\)/);
+assert.match(tasbih, /inAppKeyboard\.attach\(customInput\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(search\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(titleInput\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(password\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(input\)/);
 
 // Search on the launcher remains read-only to the OS and uses the local panel.
-assert.match(home, /BasicTextField\\(/);
+assert.match(home, /BasicTextField\(/);
 assert.match(home, /readOnly = true/);
-assert.match(home, /AnwarKeyboardLayout\\.arabicRows/);
-assert.match(home, /AnwarKeyboardLayout\\.englishRows/);
-assert.match(home, /DropdownMenu\\(/);
+assert.match(home, /AnwarKeyboardLayout\.arabicRows/);
+assert.match(home, /AnwarKeyboardLayout\.englishRows/);
+assert.match(home, /DropdownMenu\(/);
 assert.match(home, /فتح أو إخفاء لوحة مفاتيح البحث/);
-assert.match(home, /LocalClipboardManager\\.current/);
+assert.match(home, /LocalClipboardManager\.current/);
 assert.doesNotMatch(home, /AndroidView|InputMethodService/);
 
-assert.doesNotMatch(manifest, /android\\.view\\.inputmethod\\.InputMethodService/);
-assert.match(gradle, /applicationId = "com\\.anwar\\.mofakira"/);
-assert.match(gradle, /create\\("release"\\)/);
-assert.match(gradle, /signingConfig = signingConfigs\\.getByName\\("release"\\)/);
+assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
+assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
+assert.match(gradle, /create\("release"\)/);
+assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
 assert.match(gradle, /versionCode = 39/);
-assert.match(gradle, /versionName = "0\\.10\\.20"/);
+assert.match(gradle, /versionName = "0\.10\.20"/);
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
