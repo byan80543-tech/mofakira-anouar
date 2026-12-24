@@ -1,12 +1,5 @@
 package com.anwar.mofakira
 
-import android.app.Activity
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
-import android.view.Gravity
-import android.view.View
-import android.widget.EditText
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -41,7 +34,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,14 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -65,6 +54,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TextRange
+import androidx.compose.runtime.LaunchedEffect
 
 private val HomeNavy = AnwarPalette.Primary
 private val HomeBlue = AnwarPalette.Primary
@@ -740,6 +733,209 @@ private fun HomeSearchField(
             }
         )
     }
+}
+
+@Composable
+private fun HomeCategoryChip(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    border: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (selected) accent else Color.Transparent,
+        border = BorderStroke(1.dp, if (selected) accent else border)
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+            color = if (selected) Color.White else textColor,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun HomeServiceItem(
+    label: String,
+    onClick: () -> Unit
+) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 14.sp
+            )
+        },
+        onClick = onClick
+    )
+}
+
+
+@Composable
+private fun HomeSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    background: Color,
+    border: Color,
+    textColor: Color,
+    hintColor: Color,
+    accent: Color
+) {
+    var keyboardVisible by remember { mutableStateOf(false) }
+    var englishKeyboard by rememberSaveable { mutableStateOf(false) }
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+
+    LaunchedEffect(value) {
+        if (fieldValue.text != value) {
+            fieldValue = TextFieldValue(value, TextRange(value.length))
+        }
+    }
+
+    fun insertKey(key: String) {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        val updated = text.replaceRange(start, end, key)
+        fieldValue = TextFieldValue(updated, TextRange(start + key.length))
+        onValueChange(updated)
+    }
+
+    fun deleteKey() {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        if (start != end) {
+            val updated = text.removeRange(start, end)
+            fieldValue = TextFieldValue(updated, TextRange(start))
+            onValueChange(updated)
+        } else if (start > 0) {
+            val previous = Character.offsetByCodePoints(text, start, -1)
+            val updated = text.removeRange(previous, start)
+            fieldValue = TextFieldValue(updated, TextRange(previous))
+            onValueChange(updated)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(background)
+                .border(1.dp, border, RoundedCornerShape(11.dp))
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = {
+                    fieldValue = it
+                    onValueChange(it.text)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { keyboardVisible = it.isFocused }
+                    .semantics { contentDescription = "البحث في المفكرة" },
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = textColor,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.End,
+                    textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+                ),
+                cursorBrush = SolidColor(accent),
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        if (fieldValue.text.isEmpty()) {
+                            Text(
+                                text = "ابحث...",
+                                color = hintColor,
+                                fontSize = 16.sp
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+        }
+
+        if (keyboardVisible) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEFF2F6))
+                    .padding(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HomeKeyboardKey(
+                        label = if (englishKeyboard) "English" else "العربية",
+                        modifier = Modifier.weight(1f),
+                        onClick = { englishKeyboard = !englishKeyboard }
+                    )
+                    HomeKeyboardKey("١٢٣", Modifier.weight(0.6f), onClick = { insertKey("١٢٣") })
+                    HomeKeyboardKey("إخفاء", Modifier.weight(0.7f), onClick = { keyboardVisible = false })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
+                        HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                    }
+                }
+                val rows = if (englishKeyboard) AnwarKeyboardLayout.englishRows else AnwarKeyboardLayout.arabicRows
+                CompositionLocalProvider(LocalLayoutDirection provides if (englishKeyboard) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+                    rows.forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            row.forEach { key ->
+                                HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HomeKeyboardKey("،", Modifier.weight(0.65f), onClick = { insertKey("،") })
+                    HomeKeyboardKey("؟", Modifier.weight(0.65f), onClick = { insertKey("؟") })
+                    HomeKeyboardKey("مسافة", Modifier.weight(2.4f), onClick = { insertKey(" ") })
+                    HomeKeyboardKey("⌫", Modifier.weight(0.8f), onClick = { deleteKey() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeKeyboardKey(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Text(
+        text = label,
+        modifier = modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(Color.White)
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp, horizontal = 2.dp),
+        color = Color(0xFF1E2A37),
+        fontSize = if (label.length > 2) 11.sp else 15.sp,
+        textAlign = TextAlign.Center,
+        maxLines = 1
+    )
 }
 
 @Composable
