@@ -65,9 +65,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     }
 
     fun dismiss() {
-        popup?.dismiss()
+        val window = popup
         popup = null
         activeField = null
+        window?.dismiss()
     }
 
     fun dispose() {
@@ -97,7 +98,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         ).apply {
             isTouchable = true
             isFocusable = false
-            isOutsideTouchable = false
+            // Let taps on editor tools outside the keyboard close it instead of
+            // leaving the bottom panel covering the workspace.
+            isOutsideTouchable = true
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             setBackgroundDrawable(GradientDrawable().apply {
@@ -106,8 +109,19 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             })
             elevation = dp(12).toFloat()
         }
-        popup?.dismiss()
+        val previousWindow = popup
+        popup = null
+        previousWindow?.setOnDismissListener(null)
+        previousWindow?.dismiss()
         popup = window
+        window.setOnDismissListener {
+            if (popup === window) {
+                popup = null
+                val previousField = activeField
+                activeField = null
+                previousField?.clearFocus()
+            }
+        }
         window.showAtLocation(activity.window.decorView, Gravity.BOTTOM, 0, 0)
     }
 
@@ -142,7 +156,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         panel.addView(controls, rowParams())
 
         if (!numeric && !english) {
-            panel.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics) { insert(field, it) }, rowParams())
+            panel.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics, rtlOrder = true) { insert(field, it) }, rowParams())
         }
         val rows = when {
             numeric -> listOf(
@@ -154,37 +168,48 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             else -> AnwarKeyboardLayout.arabicRows
         }
         rows.forEach { labels ->
-            panel.addView(keyRow(labels) { insert(field, it) }, rowParams())
+            // Arabic labels are stored in their logical right-to-left order.
+            // Render the row in a fixed LTR container with reversed labels so
+            // the visible key positions match the familiar Android Arabic layout.
+            panel.addView(keyRow(labels, rtlOrder = !english && !numeric) { insert(field, it) }, rowParams())
         }
 
         val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        actions.addView(key("،") { insert(field, "،") }, weighted(0.55f))
-        actions.addView(key("؟") { insert(field, "؟") }, weighted(0.55f))
-        actions.addView(key("مسافة") { insert(field, " ") }, weighted(1.7f))
-        actions.addView(key("⌫") { delete(field) }, weighted(0.7f))
         val multiline = field.maxLines > 1 ||
             (field.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        actions.addView(key(if (multiline) "↵" else "تم") {
-            if (multiline) insert(field, "\n") else {
-                popup?.dismiss()
-                popup = null
-                activeField = null
-                field.clearFocus()
-            }
-        }, weighted(0.65f))
+        actions.addView(key("،") { insert(field, "،") }, weighted(0.48f))
+        actions.addView(key("؟") { insert(field, "؟") }, weighted(0.48f))
+        actions.addView(key("مسافة") { insert(field, " ") }, weighted(1.45f))
+        actions.addView(key("⌫") { delete(field) }, weighted(0.62f))
+        if (multiline) {
+            actions.addView(key("↵") { insert(field, "\n") }, weighted(0.58f))
+        }
+        actions.addView(key("تم") {
+            dismiss()
+            field.clearFocus()
+        }, weighted(0.72f))
         panel.addView(actions, rowParams())
         return panel
     }
 
-    private fun keyRow(labels: List<String>, onKey: (String) -> Unit): View {
+    private fun keyRow(
+        labels: List<String>,
+        rtlOrder: Boolean,
+        onKey: (String) -> Unit
+    ): View {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = if (english) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+            // Keep physical child placement deterministic on every Android
+            // locale; Arabic rows are reversed below, English rows are not.
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        labels.forEach { label -> row.addView(key(label) { onKey(label) }, weighted(1f)) }
+        val visibleOrder = if (rtlOrder) labels.asReversed() else labels
+        visibleOrder.forEach { label ->
+            row.addView(key(label) { onKey(label) }, weighted(1f))
+        }
         return row
     }
 
