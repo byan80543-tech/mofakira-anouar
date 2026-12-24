@@ -42,7 +42,7 @@ assert.match(defense, /isLayoutIntact\(\)/);
 assert.match(defense, /isTrustedField\(/);
 assert.match(defense, /FLAG_SECURE/);
 assert.match(defense, /filterTouchesWhenObscured/);
-assert.match(defense, /FLAG_WINDOW_IS_PARTIALLY_OBSCURED/);
+assert.match(defense, /NativeObscuredTouchPolicy\.isObscured/);
 assert.match(defense, /verifyKeyAction\(/);
 assert.match(defense, /verifyPanelIntegrity\(/);
 assert.match(defense, /hasDefensiveKeyProperties\(/);
