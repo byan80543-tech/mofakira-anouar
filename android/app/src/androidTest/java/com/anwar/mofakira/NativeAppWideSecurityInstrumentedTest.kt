@@ -35,6 +35,7 @@ class NativeAppWideSecurityInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
 
     @Test
     fun lockedTextFieldRejectsSystemImeHardwareKeysPasteAndAccessibilityTextInjection() {
@@ -70,6 +71,5 @@ class NativeAppWideSecurityInstrumentedTest {
         } finally {
             scenario.close()
         }
-    }
     }
 }
