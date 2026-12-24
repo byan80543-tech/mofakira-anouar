@@ -23,6 +23,7 @@ assert.match(keyboard, /editable\.delete\(previous, start\)/);
 assert.match(keyboard, /refresh\(field\)/);
 assert.match(keyboard, /isOutsideTouchable = true/);
 assert.match(keyboard, /setOnDismissListener/);
+assert.match(keyboard, /previousWindow\?\.setOnDismissListener\(null\)/);
 assert.match(keyboard, /key\("تم"\)/);
 assert.match(keyboard, /labels\.asReversed\(\)/);
 assert.match(keyboard, /layoutDirection = View\.LAYOUT_DIRECTION_LTR/);
