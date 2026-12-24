@@ -190,10 +190,10 @@ internal class AnwarKeyboardKeyView(context: Context) : TextView(context) {
     init {
         filterTouchesWhenObscured = true
         isSaveEnabled = false
-        isFocusable = true
+        setTextIsSelectable(false)
+        isFocusable = false
         isClickable = true
         isLongClickable = true
-        setTextIsSelectable(false)
         setOnLongClickListener { true }
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
