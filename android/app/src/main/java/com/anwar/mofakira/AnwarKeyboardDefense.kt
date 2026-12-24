@@ -1,0 +1,195 @@
+package com.anwar.mofakira
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import android.widget.Toast
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Runtime defence for the in-app keyboard.
+ *
+ * It verifies the compiled key map, seals each rendered key-panel tree, checks
+ * that every key action still belongs to the trusted panel and focused protected
+ * field, and rejects touches delivered through obscured windows. It records
+ * counters only; it never records key presses, text, cursor positions or content.
+ */
+internal object AnwarKeyboardDefense {
+    private const val EXPECTED_LAYOUT_SHA256 =
+        "9c0649b0747761b9393d62e4fe5d64650bf4018314466d3582828a4e689ee038"
+
+    private val rejectedEvents = AtomicLong(0L)
+    @Volatile private var lastNoticeAt = 0L
+
+    fun isLayoutIntact(): Boolean {
+        val parts = buildList {
+            add("anwar-keyboard-layout-v1")
+            add("diacritics:" + AnwarKeyboardLayout.arabicDiacritics.joinToString(" "))
+            AnwarKeyboardLayout.arabicRows.forEachIndexed { index, row ->
+                add("arabic:$index:" + row.joinToString(" "))
+            }
+            AnwarKeyboardLayout.englishRows.forEachIndexed { index, row ->
+                add("english:$index:" + row.joinToString(" "))
+            }
+            add("arabic-numbers:" + AnwarKeyboardLayout.arabicNumberRow.joinToString(" "))
+            add("latin-numbers:" + AnwarKeyboardLayout.latinNumberRow.joinToString(" "))
+            add("punctuation:" + AnwarKeyboardLayout.punctuationRow.joinToString(" "))
+        }
+        val actual = sha256(parts.joinToString("\u001f"))
+        return actual == EXPECTED_LAYOUT_SHA256
+    }
+
+    fun isTrustedField(activity: Activity, field: android.widget.EditText): Boolean {
+        if (activity.isFinishing || activity.isDestroyed) return false
+        if (field !is AnwarLockedEditText) return false
+        if (!field.isAttachedToWindow || !field.hasFocus()) return false
+        if (!field.isEnabled || !field.isFocusable || field.showSoftInputOnFocus) return false
+        if (field.onCheckIsTextEditor()) return false
+        if (field.onCreateInputConnection(android.view.inputmethod.EditorInfo()) != null) return false
+
+        var context: Context? = field.context
+        val visited = HashSet<Context>()
+        while (context != null && visited.add(context)) {
+            if (context === activity) return true
+            context = (context as? ContextWrapper)?.baseContext
+        }
+        return false
+    }
+
+    /** Creates a per-render seal. Null means the panel is malformed and must not open. */
+    fun sealPanel(panel: View): String? {
+        val keys = collectKeys(panel)
+        if (keys.size < 20) return null
+        if (keys.any {
+                !it.isClickable ||
+                    !it.filterTouchesWhenObscured ||
+                    it.text.isNullOrBlank() ||
+                    it.isLongClickable.not()
+            }
+        ) return null
+        return sha256(describeTree(panel))
+    }
+
+    fun verifyKeyAction(
+        activity: Activity,
+        field: android.widget.EditText,
+        activeField: android.widget.EditText?,
+        panel: View?,
+        expectedSeal: String?,
+        key: AnwarKeyboardKeyView
+    ): Boolean {
+        if (activeField !== field || !isLayoutIntact()) return false
+        if (!isTrustedField(activity, field)) return false
+        val root = panel ?: return false
+        val seal = expectedSeal ?: return false
+        if (!root.isAttachedToWindow) return false
+        if (!isDescendantOf(key, root)) return false
+        if (key !is AnwarKeyboardKeyView || !key.isClickable) return false
+        if (!key.filterTouchesWhenObscured) return false
+        return seal == sha256(describeTree(root))
+    }
+
+    fun rejectedEventCount(): Long = rejectedEvents.get()
+
+    internal fun noteObscuredTouch() {
+        rejectedEvents.incrementAndGet()
+    }
+
+    fun reportIntegrityFailure(activity: Activity) {
+        rejectedEvents.incrementAndGet()
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastNoticeAt < 3_000L) return
+        lastNoticeAt = now
+        if (activity.isFinishing || activity.isDestroyed) return
+        Toast.makeText(
+            activity.applicationContext,
+            "أوقفت لوحة أنوار الإدخال مؤقتًا بعد رصد تغير غير موثوق.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun collectKeys(view: View): List<AnwarKeyboardKeyView> {
+        val result = ArrayList<AnwarKeyboardKeyView>()
+        fun visit(node: View) {
+            if (node is AnwarKeyboardKeyView) result += node
+            if (node is ViewGroup) {
+                for (index in 0 until node.childCount) visit(node.getChildAt(index))
+            }
+        }
+        visit(view)
+        return result
+    }
+
+    private fun isDescendantOf(view: View, ancestor: View): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current === ancestor) return true
+            current = current.parent as? View
+        }
+        return false
+    }
+
+    private fun describeTree(view: View): String = buildString {
+        fun appendNode(node: View) {
+            append(node.javaClass.name)
+            append('#')
+            if (node is TextView) append(node.text?.toString().orEmpty())
+            if (node is ViewGroup) {
+                append('[').append(node.childCount).append(':')
+                for (index in 0 until node.childCount) appendNode(node.getChildAt(index))
+                append(']')
+            } else {
+                append(';')
+            }
+        }
+        appendNode(view)
+    }
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+}
+
+/**
+ * A keyboard key rejects full and partial overlay-obscured touches itself.
+ * Accessibility click remains available, while attempts to rewrite key labels
+ * through accessibility text actions are denied.
+ */
+internal class AnwarKeyboardKeyView(context: Context) : TextView(context) {
+    init {
+        filterTouchesWhenObscured = true
+        isSaveEnabled = false
+        isFocusable = true
+        isClickable = true
+        isLongClickable = true
+        setTextIsSelectable(false)
+        setOnLongClickListener { true }
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    override fun onFilterTouchEventForSecurity(event: MotionEvent): Boolean {
+        if (NativeObscuredTouchPolicy.isObscured(event.flags, android.os.Build.VERSION.SDK_INT)) {
+            AnwarKeyboardDefense.noteObscuredTouch()
+            return false
+        }
+        return super.onFilterTouchEventForSecurity(event)
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        if (action == AccessibilityNodeInfo.ACTION_SET_TEXT ||
+            action == AccessibilityNodeInfo.ACTION_PASTE
+        ) {
+            AnwarKeyboardDefense.noteObscuredTouch()
+            return true
+        }
+        return super.performAccessibilityAction(action, arguments)
+    }
+}
