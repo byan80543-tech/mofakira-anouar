@@ -1,7 +1,11 @@
 package com.anwar.mofakira
 
 import android.app.Activity
+import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
@@ -46,6 +50,11 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         fields.forEach { attach(it) }
     }
 
+    /** Attach fields without opening the panel automatically when they gain focus. */
+    fun attachManually(vararg fields: EditText) {
+        fields.forEach { attachField(it, null, showOnFocus = false) }
+    }
+
     fun attach(field: EditText, onFocusChanged: (Boolean) -> Unit) {
         attachField(field, onFocusChanged)
     }
@@ -54,21 +63,47 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         attachField(field, null)
     }
 
-    private fun attachField(field: EditText, onFocusChanged: ((Boolean) -> Unit)?) {
+    private fun attachField(
+        field: EditText,
+        onFocusChanged: ((Boolean) -> Unit)?,
+        showOnFocus: Boolean = true
+    ) {
         if (!attached.add(field)) return
         field.showSoftInputOnFocus = false
         field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
             onFocusChanged?.invoke(focused)
-            if (focused) show(view as EditText)
-            else if (activeField === view) dismiss()
+            if (focused) {
+                activeField = view as EditText
+                if (showOnFocus) show(view)
+            }
         }
     }
 
-    fun dismiss() {
+    /** Open the local panel for a selected field, preserving its cursor/selection. */
+    fun showFor(field: EditText) {
+        if (field !in attached) attachField(field, null, showOnFocus = false)
+        activeField = field
+        if (!field.hasFocus()) field.requestFocus()
+        if (popup?.isShowing != true) show(field)
+    }
+
+    fun showForActiveField(): Boolean {
+        val field = activeField ?: attached.firstOrNull { it.hasFocus() } ?: return false
+        showFor(field)
+        return true
+    }
+
+    /** Hide only the panel; retain the editing target and cursor for reopening. */
+    fun hide() {
         val window = popup
         popup = null
-        activeField = null
+        window?.setOnDismissListener(null)
         window?.dismiss()
+    }
+
+    fun dismiss() {
+        hide()
+        activeField = null
     }
 
     fun dispose() {
@@ -115,12 +150,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         previousWindow?.dismiss()
         popup = window
         window.setOnDismissListener {
-            if (popup === window) {
-                popup = null
-                val previousField = activeField
-                activeField = null
-                previousField?.clearFocus()
-            }
+            // A tap in the empty workspace hides the keyboard without clearing
+            // focus, so the toolbar icon can reopen it at the same cursor.
+            if (popup === window) popup = null
         }
         window.showAtLocation(activity.window.decorView, Gravity.BOTTOM, 0, 0)
     }
@@ -148,15 +180,12 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             refresh(field)
         }, weighted(0.72f))
         controls.addView(key("إخفاء") {
-            popup?.dismiss()
-            popup = null
-            activeField = null
-            field.clearFocus()
+            hide()
         }, weighted(0.72f))
         panel.addView(controls, rowParams())
 
         if (!numeric && !english) {
-            panel.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics, rtlOrder = true) { insert(field, it) }, rowParams())
+            panel.addView(keyRow(AnwarKeyboardLayout.arabicDiacritics, emphasized = true) { insert(field, it) }, rowParams())
         }
         val rows = when {
             numeric -> listOf(
@@ -168,10 +197,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             else -> AnwarKeyboardLayout.arabicRows
         }
         rows.forEach { labels ->
-            // Arabic labels are stored in their logical right-to-left order.
-            // Render the row in a fixed LTR container with reversed labels so
-            // the visible key positions match the familiar Android Arabic layout.
-            panel.addView(keyRow(labels, rtlOrder = !english && !numeric) { insert(field, it) }, rowParams())
+            // Labels use the same visible left-to-right order as the standard
+            // Android Arabic keyboard rows shown in current Gboard layouts.
+            panel.addView(keyRow(labels) { insert(field, it) }, rowParams())
         }
 
         val actions = LinearLayout(activity).apply {
@@ -188,8 +216,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             actions.addView(key("↵") { insert(field, "\n") }, weighted(0.58f))
         }
         actions.addView(key("تم") {
-            dismiss()
-            field.clearFocus()
+            hide()
         }, weighted(0.72f))
         panel.addView(actions, rowParams())
         return panel
@@ -197,35 +224,48 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     private fun keyRow(
         labels: List<String>,
-        rtlOrder: Boolean,
+        emphasized: Boolean = false,
         onKey: (String) -> Unit
     ): View {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            // Keep physical child placement deterministic on every Android
-            // locale; Arabic rows are reversed below, English rows are not.
+            // The Arabic letter strings are authored in their familiar physical
+            // left-to-right display order; do not reverse the row in this LTR view.
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        val visibleOrder = if (rtlOrder) labels.asReversed() else labels
-        visibleOrder.forEach { label ->
-            row.addView(key(label) { onKey(label) }, weighted(1f))
+        labels.forEach { label ->
+            row.addView(
+                key(label, emphasized) { onKey(label) },
+                weighted(1f, if (emphasized) 46 else 40)
+            )
         }
         return row
     }
 
-    private fun key(label: String, action: () -> Unit): TextView = TextView(activity).apply {
+    private fun key(
+        label: String,
+        emphasized: Boolean = false,
+        action: () -> Unit
+    ): TextView = TextView(activity).apply {
         text = label
         gravity = Gravity.CENTER
-        textSize = if (label.length > 2) 11f else 16f
-        setTextColor(Color.rgb(29, 42, 56))
+        textSize = if (emphasized) 22f else if (label.length > 2) 11f else 16f
+        typeface = android.graphics.Typeface.create(
+            "sans-serif",
+            if (emphasized) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+        )
+        setTextColor(if (emphasized) Color.rgb(17, 24, 39) else Color.rgb(29, 42, 56))
         isClickable = true
         isFocusable = false
-        minHeight = dp(40)
+        minHeight = dp(if (emphasized) 46 else 40)
         setPadding(dp(2), dp(3), dp(2), dp(3))
         background = GradientDrawable().apply {
-            setColor(Color.WHITE)
+            setColor(if (emphasized) Color.rgb(211, 221, 234) else Color.WHITE)
             cornerRadius = dp(7).toFloat()
-            setStroke(dp(1), Color.rgb(218, 224, 231))
+            setStroke(
+                dp(if (emphasized) 2 else 1),
+                if (emphasized) Color.rgb(103, 119, 140) else Color.rgb(218, 224, 231)
+            )
         }
         setOnClickListener { action() }
     }
@@ -255,10 +295,11 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         field.setSelection(previous.coerceAtMost(editable.length))
     }
 
-    private fun weighted(weight: Float) = LinearLayout.LayoutParams(0, dp(40), weight).apply {
-        marginStart = dp(2)
-        marginEnd = dp(2)
-    }
+    private fun weighted(weight: Float, heightDp: Int = 40) =
+        LinearLayout.LayoutParams(0, dp(heightDp), weight).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
+        }
 
     private fun rowParams() = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -270,4 +311,36 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     private fun dp(value: Int): Int =
         (value * activity.resources.displayMetrics.density + 0.5f).toInt()
+}
+
+
+/** Compact native keyboard glyph used by the editor and adhkar toolbars. */
+internal class AnwarKeyboardGlyphView(
+    context: Context,
+    private val tint: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = minOf(width, height).toFloat() * 0.82f / 24f
+        if (unit <= 0f) return
+        canvas.save()
+        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
+        canvas.scale(unit, unit)
+        canvas.drawRoundRect(RectF(2.5f, 5f, 21.5f, 19f), 2.3f, 2.3f, paint)
+        for (y in listOf(9f, 12.5f)) {
+            for (x in listOf(6f, 10f, 14f, 18f)) {
+                canvas.drawCircle(x, y, 0.65f, paint)
+            }
+        }
+        canvas.drawLine(8f, 16.5f, 16f, 16.5f, paint)
+        canvas.restore()
+    }
 }

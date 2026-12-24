@@ -214,7 +214,7 @@ class NativeWritingActivity : ComponentActivity() {
         page.addView(bodyInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
-        inAppKeyboard.attach(titleInput, bodyInput)
+        inAppKeyboard.attachManually(titleInput, bodyInput)
 
         tableContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -405,6 +405,9 @@ class NativeWritingActivity : ComponentActivity() {
             exportCurrentWorkToAnouarX()
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
+        addAction(documentTools, dockGlyphButton("keyboard", "فتح لوحة المفاتيح") {
+            if (!inAppKeyboard.showForActiveField()) inAppKeyboard.showFor(bodyInput)
+        })
         dock.addView(documentTools, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
@@ -2833,7 +2836,7 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
-        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus")
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "keyboard")
         val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
             ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
         if (!canonicalPaths.isNullOrEmpty()) {
@@ -2892,6 +2895,15 @@ private class NativeEditorGlyphView(
             "plus" -> {
                 path.moveTo(12f, 4f); path.lineTo(12f, 20f)
                 path.moveTo(4f, 12f); path.lineTo(20f, 12f)
+            }
+            "keyboard" -> {
+                canvas.drawRoundRect(RectF(2.5f, 5f, 21.5f, 19f), 2.3f, 2.3f, paint)
+                for (y in listOf(9f, 12.5f)) {
+                    for (x in listOf(6f, 10f, 14f, 18f)) {
+                        canvas.drawCircle(x, y, 0.65f, paint)
+                    }
+                }
+                path.moveTo(8f, 16.5f); path.lineTo(16f, 16.5f)
             }
         }
         canvas.drawPath(path, paint)

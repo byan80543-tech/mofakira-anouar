@@ -48,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -523,6 +522,7 @@ private fun HomeSearchField(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -540,8 +540,7 @@ private fun HomeSearchField(
                     onValueChange(it.text)
                 },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { if (it.isFocused) keyboardVisible = true }
+                    .weight(1f)
                     .semantics { contentDescription = "البحث في المفكرة" },
                 readOnly = true,
                 singleLine = true,
@@ -568,13 +567,53 @@ private fun HomeSearchField(
                     }
                 }
             )
+            Box(
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(background)
+                    .clickable {
+                        keyboardVisible = !keyboardVisible
+                        if (!keyboardVisible) focusManager.clearFocus()
+                    }
+                    .semantics { contentDescription = "فتح أو إخفاء لوحة مفاتيح البحث" },
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(22.dp)) {
+                    val stroke = Stroke(width = 1.6.dp.toPx())
+                    drawRoundRect(
+                        color = accent,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()),
+                        style = stroke
+                    )
+                    for (y in listOf(0.34f, 0.55f)) {
+                        for (x in listOf(0.23f, 0.41f, 0.59f, 0.77f)) {
+                            drawCircle(
+                                color = accent,
+                                radius = 1.dp.toPx(),
+                                center = Offset(x * size.width, y * size.height)
+                            )
+                        }
+                    }
+                    drawLine(
+                        color = accent,
+                        start = Offset(size.width * 0.36f, size.height * 0.76f),
+                        end = Offset(size.width * 0.64f, size.height * 0.76f),
+                        strokeWidth = 1.8.dp.toPx()
+                    )
+                }
+            }
         }
 
-        if (keyboardVisible) {
+        DropdownMenu(
+            expanded = keyboardVisible,
+            onDismissRequest = { keyboardVisible = false },
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFEFF2F6))
                     .padding(5.dp),
@@ -600,7 +639,7 @@ private fun HomeSearchField(
                 if (!numericKeyboard && !englishKeyboard) {
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
-                            HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
+                            HomeKeyboardKey(key, Modifier.weight(1f), emphasized = true) { insertKey(key) }
                         }
                     }
                 }
@@ -616,9 +655,10 @@ private fun HomeSearchField(
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     rows.forEach { row ->
-                        val visibleOrder = if (!englishKeyboard && !numericKeyboard) row.asReversed() else row
+                        // Arabic rows are authored in their visible Android
+                        // keyboard order, so keep the exact sequence in this LTR row.
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            visibleOrder.forEach { key ->
+                            row.forEach { key ->
                                 HomeKeyboardKey(key, Modifier.weight(1f)) { insertKey(key) }
                             }
                         }
@@ -639,6 +679,7 @@ private fun HomeSearchField(
                 }
             }
         }
+        }
     }
 }
 
@@ -646,17 +687,25 @@ private fun HomeSearchField(
 private fun HomeKeyboardKey(
     label: String,
     modifier: Modifier = Modifier,
+    emphasized: Boolean = false,
     onClick: () -> Unit
 ) {
     Text(
         text = label,
         modifier = modifier
+            .height(if (emphasized) 46.dp else 40.dp)
             .clip(RoundedCornerShape(7.dp))
-            .background(Color.White)
+            .background(if (emphasized) Color(0xFFD3DDEA) else Color.White)
+            .border(
+                1.dp,
+                if (emphasized) Color(0xFF67778C) else Color(0xFFD8E0E8),
+                RoundedCornerShape(7.dp)
+            )
             .clickable(onClick = onClick)
             .padding(vertical = 7.dp, horizontal = 2.dp),
-        color = Color(0xFF1E2A37),
-        fontSize = if (label.length > 2) 11.sp else 15.sp,
+        color = if (emphasized) Color(0xFF111827) else Color(0xFF1E2A37),
+        fontSize = if (emphasized) 22.sp else if (label.length > 2) 11.sp else 15.sp,
+        fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
         textAlign = TextAlign.Center,
         maxLines = 1
     )
