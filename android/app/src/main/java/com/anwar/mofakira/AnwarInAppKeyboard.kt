@@ -69,6 +69,14 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         activeField = field
         numeric = (field.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
         english = (field.inputType and InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI
+        render(field)
+    }
+
+    private fun refresh(field: EditText) {
+        if (activeField === field) render(field)
+    }
+
+    private fun render(field: EditText) {
         val content = buildKeyboard(field)
         val window = PopupWindow(
             content,
@@ -108,11 +116,11 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }
         controls.addView(key(if (english) "العربية" else "English") {
             english = !english
-            show(field)
+            refresh(field)
         }, weighted(1f))
         controls.addView(key(if (numeric) "أبجدية" else "١٢٣") {
             numeric = !numeric
-            show(field)
+            refresh(field)
         }, weighted(0.72f))
         controls.addView(key("إخفاء") {
             popup?.dismiss()
