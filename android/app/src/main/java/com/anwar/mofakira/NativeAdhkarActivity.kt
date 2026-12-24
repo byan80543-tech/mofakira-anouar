@@ -69,8 +69,11 @@ class NativeAdhkarActivity : Activity() {
     private var managerDialog: AlertDialog? = null
     private var managerContent: LinearLayout? = null
 
+    private lateinit var inAppKeyboard: AnwarInAppKeyboard
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inAppKeyboard = AnwarInAppKeyboard(this)
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")
@@ -425,6 +428,7 @@ class NativeAdhkarActivity : Activity() {
             setPadding(dp(13), dp(12), dp(13), dp(12))
             background = rounded(Color.WHITE, 12, border)
         }
+        inAppKeyboard.attach(editor)
         val frame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(19), dp(8), dp(19), dp(4))
