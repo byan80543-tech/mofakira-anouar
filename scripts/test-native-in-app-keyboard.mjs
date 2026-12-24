@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   keyboard, lockedField, securityApp, writer, notebook, adhkar,
-  audio, prayer, tasbih, anouarx, home, manifest, gradle
+  audio, prayer, tasbih, anouarx, home, manifest, gradle, defense,
+  defenseUnitTest, defenseInstrumentedTest
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt"),
@@ -18,13 +19,35 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
-  read("android/app/build.gradle.kts")
+  read("android/app/build.gradle.kts"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarKeyboardDefense.kt"),
+  read("android/app/src/test/java/com/anwar/mofakira/AnwarKeyboardDefenseTest.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardDefenseInstrumentedTest.kt")
 ]);
 
 // Local keyboard behavior and Arabic layout.
 assert.match(keyboard, /class AnwarInAppKeyboard/);
 assert.match(keyboard, /showSoftInputOnFocus = false/);
 assert.match(keyboard, /PopupWindow\.INPUT_METHOD_NOT_NEEDED/);
+assert.match(keyboard, /AnwarKeyboardKeyView\(activity\)/);
+assert.match(keyboard, /performProtectedKeyAction/);
+assert.match(keyboard, /panelSeal/);
+assert.match(keyboard, /AnwarKeyboardDefense\.verifyKeyAction/);
+assert.match(defense, /EXPECTED_LAYOUT_SHA256/);
+assert.match(defense, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(defense, /isLayoutIntact\(\)/);
+assert.match(defense, /isTrustedField\(/);
+assert.match(defense, /FLAG_SECURE/);
+assert.match(defense, /filterTouchesWhenObscured/);
+assert.match(defense, /FLAG_WINDOW_IS_PARTIALLY_OBSCURED/);
+assert.match(defense, /verifyKeyAction\(/);
+assert.match(defense, /describeTree\(/);
+assert.match(defense, /AccessibilityNodeInfo\.ACTION_SET_TEXT/);
+assert.match(defense, /AccessibilityNodeInfo\.ACTION_PASTE/);
+assert.doesNotMatch(defense, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET|Log\.d\(/);
+assert.match(defenseUnitTest, /shippedKeyboardLayoutMatchesItsPinnedIntegrityFingerprint/);
+assert.match(defenseInstrumentedTest, /keyboardPanelIsSealedAndRuntimeMutationIsRejected/);
+assert.match(defenseInstrumentedTest, /keyboardKeysRejectFullyAndPartiallyObscuredTouches/);
 assert.match(keyboard, /fun attach\(vararg fields: EditText\)/);
 assert.match(keyboard, /fun attachManually\(vararg fields: EditText\)/);
 assert.match(keyboard, /fun showFor\(field: EditText\)/);
@@ -125,7 +148,7 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-assert.match(gradle, /versionCode = 39/);
-assert.match(gradle, /versionName = "0\.10\.20"/);
+assert.match(gradle, /versionCode = 40/);
+assert.match(gradle, /versionName = "0.10.21"/);
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
