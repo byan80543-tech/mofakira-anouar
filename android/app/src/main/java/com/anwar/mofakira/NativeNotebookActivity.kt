@@ -1640,7 +1640,7 @@ class NativeNotebookActivity : FragmentActivity() {
             background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
             contentDescription = "مساحة الكتابة الحرة"
         }
-        inAppKeyboard.attach(titleInput, bodyInput)
+        inAppKeyboard.attachManually(titleInput, bodyInput)
 
         var editorTts: TextToSpeech? = null
         var saveOrCloseEditor: (() -> Unit)? = null
@@ -2105,6 +2105,12 @@ class NativeNotebookActivity : FragmentActivity() {
             }
         }
         header.addView(shieldAction, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(toolbarIconButton("keyboard", "فتح لوحة المفاتيح") {
+            if (!inAppKeyboard.showForActiveField()) inAppKeyboard.showFor(bodyInput)
+        }, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+            marginStart = dp(1)
+            marginEnd = dp(1)
+        })
 
         fun editorHeaderAction(glyph: String, label: String, action: () -> Unit): View =
             LinearLayout(this).apply {
@@ -3729,6 +3735,16 @@ private class NativeNotebookToolbarGlyphView(
         fun outline(block: Path.() -> Unit) =
             canvas.drawPath(Path().apply(block), paint)
         when (glyph) {
+            "keyboard" -> {
+                outline {
+                    moveTo(3f, 5f); lineTo(21f, 5f); lineTo(21f, 19f)
+                    lineTo(3f, 19f); close()
+                }
+                for (y in listOf(9f, 12.5f)) {
+                    for (x in listOf(6f, 10f, 14f, 18f)) circle(x, y, 0.65f)
+                }
+                line(8f, 16.5f, 16f, 16.5f)
+            }
             "lock" -> {
                 outline {
                     moveTo(5f, 10f); lineTo(19f, 10f); lineTo(19f, 21f)
