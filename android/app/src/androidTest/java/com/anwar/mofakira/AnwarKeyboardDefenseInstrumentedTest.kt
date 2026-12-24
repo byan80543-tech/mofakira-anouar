@@ -30,13 +30,20 @@ class AnwarKeyboardDefenseInstrumentedTest {
 
                 val panel = LinearLayout(activity)
                 val keys = (0 until 24).map { index ->
-                    AnwarKeyboardKeyView(activity).apply { text = "مفتاح$index" }
+                    AnwarKeyboardKeyView(activity).apply {
+                        text = "مفتاح$index"
+                        isFocusable = false
+                    }
                 }
                 keys.forEach { panel.addView(it, LinearLayout.LayoutParams(40, 40)) }
                 root.addView(panel, ViewGroup.LayoutParams(320, 120))
 
                 val seal = AnwarKeyboardDefense.sealPanel(panel)
                 assertNotNull("A complete defensive key panel must receive a seal.", seal)
+                assertTrue(
+                    "The live panel must pass its independent integrity check.",
+                    AnwarKeyboardDefense.verifyPanelIntegrity(activity, field, field, panel, seal)
+                )
                 assertTrue(
                     "A sealed key belonging to the protected panel must be authorized.",
                     AnwarKeyboardDefense.verifyKeyAction(
@@ -45,6 +52,10 @@ class AnwarKeyboardDefenseInstrumentedTest {
                 )
 
                 keys.first().text = "مفتاح تم تغييره"
+                assertFalse(
+                    "The active panel monitor must detect a mutated view tree.",
+                    AnwarKeyboardDefense.verifyPanelIntegrity(activity, field, field, panel, seal)
+                )
                 assertFalse(
                     "A changed key label must invalidate the whole panel seal.",
                     AnwarKeyboardDefense.verifyKeyAction(
