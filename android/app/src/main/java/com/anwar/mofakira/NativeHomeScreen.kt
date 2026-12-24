@@ -701,7 +701,9 @@ private fun HomeKeyboardKey(
                 if (emphasized) Color(0xFF67778C) else Color(0xFFD8E0E8),
                 RoundedCornerShape(7.dp)
             )
-            .clickable(onClick = onClick)
+            .clickable {
+                if (AnwarKeyboardDefense.isLayoutIntact()) onClick()
+            }
             .padding(vertical = 7.dp, horizontal = 2.dp),
         color = if (emphasized) Color(0xFF111827) else Color(0xFF1E2A37),
         fontSize = if (emphasized) 22.sp else if (label.length > 2) 11.sp else 15.sp,
