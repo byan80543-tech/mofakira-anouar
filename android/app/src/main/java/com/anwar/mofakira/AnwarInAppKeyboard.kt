@@ -60,6 +60,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var panelSeal: String? = null
     private var panelMonitor: Pair<ViewTreeObserver, ViewTreeObserver.OnGlobalLayoutListener>? = null
 
+    /** Read-only state exposed for deterministic native instrumentation tests. */
+    internal val isPanelShowing: Boolean
+        get() = popup?.isShowing == true
+
     fun attach(vararg fields: EditText) {
         fields.forEach { attach(it) }
     }
@@ -360,24 +364,49 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         window: PopupWindow,
         field: EditText,
         panel: View,
-        seal: String
+        seal: String,
+        attemptsRemaining: Int = 10
     ) {
-        val observer = panel.viewTreeObserver
-        val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                if (popup !== window || !window.isShowing) return
-                if (!AnwarKeyboardDefense.verifyPanelIntegrity(
-                        activity, field, activeField, activePanel, panelSeal
+        // PopupWindow.showAtLocation() schedules attachment through Android's
+        // window manager. Do not interpret the expected pre-attachment frame
+        // as tampering; install the monitor only after the panel is attached.
+        panel.post {
+            if (popup !== window || !window.isShowing ||
+                activePanel !== panel || panelSeal != seal
+            ) return@post
+
+            if (!panel.isAttachedToWindow || !panel.viewTreeObserver.isAlive) {
+                if (attemptsRemaining > 0) {
+                    panel.postDelayed(
+                        { installPanelMonitor(window, field, panel, seal, attemptsRemaining - 1) },
+                        16L
                     )
-                ) {
+                } else {
                     failClosed(field)
                 }
+                return@post
             }
-        }
-        panelMonitor = observer to listener
-        observer.addOnGlobalLayoutListener(listener)
-        if (!AnwarKeyboardDefense.verifyPanelIntegrity(activity, field, activeField, panel, seal)) {
-            failClosed(field)
+
+            val observer = panel.viewTreeObserver
+            val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    if (popup !== window || !window.isShowing || activePanel !== panel) return
+
+                    // Global-layout callbacks are not proof that the editor's
+                    // focus changed maliciously. Only the sealed key tree is
+                    // monitored here; focus, signer and field trust are checked
+                    // synchronously again before any key can modify text.
+                    if (!AnwarKeyboardDefense.verifyPanelStructure(activePanel, panelSeal)) {
+                        failClosed(field)
+                    }
+                }
+            }
+            panelMonitor = observer to listener
+            observer.addOnGlobalLayoutListener(listener)
+
+            if (!AnwarKeyboardDefense.verifyPanelStructure(panel, seal)) {
+                failClosed(field)
+            }
         }
     }
 

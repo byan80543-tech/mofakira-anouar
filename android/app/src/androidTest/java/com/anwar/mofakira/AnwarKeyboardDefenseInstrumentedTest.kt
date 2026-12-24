@@ -6,6 +6,8 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -14,6 +16,65 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AnwarKeyboardDefenseInstrumentedTest {
+    @Test
+    fun normalPopupAttachmentAndLayoutChangesDoNotCloseTheKeyboard() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val keyboardRef = AtomicReference<AnwarInAppKeyboard>()
+        val fieldRef = AtomicReference<AnwarLockedEditText>()
+        try {
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val field = AnwarLockedEditText(activity).apply {
+                    isFocusableInTouchMode = true
+                    setText("اختبار فتح اللوحة")
+                }
+                root.addView(field, ViewGroup.LayoutParams(640, 120))
+                fieldRef.set(field)
+
+                assertTrue("The protected field must receive focus.", field.requestFocus())
+                val keyboard = AnwarInAppKeyboard(activity)
+                keyboard.attachManually(field)
+                keyboard.showFor(field)
+                keyboardRef.set(keyboard)
+
+                assertTrue(
+                    "The local keyboard must open before the first layout-monitor callback.",
+                    keyboard.isPanelShowing
+                )
+            }
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            Thread.sleep(200L)
+
+            scenario.onActivity { activity ->
+                val field = requireNotNull(fieldRef.get())
+                val keyboard = requireNotNull(keyboardRef.get())
+                activity.findViewById<ViewGroup>(android.R.id.content).requestLayout()
+                field.requestLayout()
+                assertTrue(
+                    "A normal Android layout pass must not be classified as panel tampering.",
+                    keyboard.isPanelShowing
+                )
+                assertTrue(
+                    "The focused protected editor must remain trusted after the panel opens.",
+                    AnwarKeyboardDefense.isTrustedField(activity, field)
+                )
+            }
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            Thread.sleep(100L)
+
+            scenario.onActivity {
+                assertTrue(
+                    "The keyboard must remain open after the attached panel is monitored.",
+                    requireNotNull(keyboardRef.get()).isPanelShowing
+                )
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
     @Test
     fun keyboardPanelIsSealedAndRuntimeMutationIsRejected() {
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)

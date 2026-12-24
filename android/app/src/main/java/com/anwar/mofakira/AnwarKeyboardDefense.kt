@@ -125,6 +125,22 @@ internal object AnwarKeyboardDefense {
         return sha256(describeTree(panel))
     }
 
+    /**
+     * Checks only the immutable keyboard panel structure. It deliberately does
+     * not inspect editor focus: Android may deliver ordinary focus/layout
+     * transitions while the non-focusable PopupWindow is being attached.
+     */
+    fun verifyPanelStructure(panel: View?, expectedSeal: String?): Boolean {
+        if (!isLayoutIntact()) return false
+        val root = panel ?: return false
+        val seal = expectedSeal ?: return false
+        if (!root.isAttachedToWindow) return false
+        val keys = collectKeys(root)
+        if (keys.size < 20 || keys.any { !hasDefensiveKeyProperties(it) || it.text.isNullOrBlank() }) return false
+        return seal == sha256(describeTree(root))
+    }
+
+    /** Full trust check remains mandatory before every actual key action. */
     fun verifyPanelIntegrity(
         activity: Activity,
         field: android.widget.EditText,
@@ -132,14 +148,8 @@ internal object AnwarKeyboardDefense {
         panel: View?,
         expectedSeal: String?
     ): Boolean {
-        if (activeField !== field || !isLayoutIntact()) return false
-        if (!isTrustedField(activity, field)) return false
-        val root = panel ?: return false
-        val seal = expectedSeal ?: return false
-        if (!root.isAttachedToWindow) return false
-        val keys = collectKeys(root)
-        if (keys.size < 20 || keys.any { !hasDefensiveKeyProperties(it) || it.text.isNullOrBlank() }) return false
-        return seal == sha256(describeTree(root))
+        if (activeField !== field || !isTrustedField(activity, field)) return false
+        return verifyPanelStructure(panel, expectedSeal)
     }
 
     fun verifyKeyAction(
