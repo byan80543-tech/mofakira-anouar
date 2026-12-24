@@ -1,5 +1,13 @@
 package com.anwar.mofakira
 
+import android.app.Activity
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -32,6 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,11 +49,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -675,44 +688,55 @@ private fun HomeSearchField(
     hintColor: Color,
     accent: Color
 ) {
+    val activity = LocalContext.current as? Activity
+    val keyboard = remember(activity) { activity?.let { AnwarInAppKeyboard(it) } }
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
             .border(1.dp, border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+        AndroidView(
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = "البحث في المفكرة" },
-            singleLine = true,
-            textStyle = TextStyle(
-                color = textColor,
-                fontSize = 16.sp,
-                textAlign = TextAlign.End,
-                textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrRtl
-            ),
-            cursorBrush = SolidColor(accent),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "ابحث...",
-                            color = hintColor,
-                            fontSize = 16.sp
-                        )
-                    }
-                    innerTextField()
+            factory = { context ->
+                EditText(context).apply {
+                    hint = "ابحث..."
+                    setSingleLine(true)
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    textDirection = View.TEXT_DIRECTION_RTL
+                    textSize = 16f
+                    setTextColor(textColor.toArgb())
+                    setHintTextColor(hintColor.toArgb())
+                    background = null
+                    setPadding(0, 0, 0, 0)
+                    addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                            latestOnValueChange(s?.toString().orEmpty())
+                        }
+                        override fun afterTextChanged(s: Editable?) = Unit
+                    })
+                    keyboard?.attach(this)
                 }
+            },
+            update = { field ->
+                if (field.text?.toString() != value) {
+                    val cursor = field.selectionStart.coerceAtLeast(0)
+                    field.setText(value)
+                    field.setSelection(cursor.coerceIn(0, value.length))
+                }
+                field.setTextColor(textColor.toArgb())
+                field.setHintTextColor(hintColor.toArgb())
             }
         )
     }
