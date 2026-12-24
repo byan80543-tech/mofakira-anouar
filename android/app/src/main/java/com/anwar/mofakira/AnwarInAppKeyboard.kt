@@ -74,7 +74,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         val top = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            layoutDirection = if (language == Language.ARABIC) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         top.addView(key(if (language == Language.ARABIC) "العربية" else "English", 0.0f) {
             language = if (language == Language.ARABIC) Language.ENGLISH else Language.ARABIC
@@ -104,7 +104,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
         val bottom = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            layoutDirection = if (language == Language.ARABIC) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         bottom.addView(key("؟", 0.0f) { insert("؟") }, weighted(0.7f))
         bottom.addView(key("،", 0.0f) { insert("،") }, weighted(0.7f))
@@ -118,7 +118,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private fun keyRow(labels: List<String>, weight: Float): View {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            layoutDirection = if (language == Language.ARABIC && !numeric) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         labels.forEach { label ->
             row.addView(key(label, 0.0f) { insert(label) }, weighted(1f))
