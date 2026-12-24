@@ -73,6 +73,23 @@ internal object AnwarKeyboardDefense {
         return sha256(describeTree(panel))
     }
 
+    fun verifyPanelIntegrity(
+        activity: Activity,
+        field: android.widget.EditText,
+        activeField: android.widget.EditText?,
+        panel: View?,
+        expectedSeal: String?
+    ): Boolean {
+        if (activeField !== field || !isLayoutIntact()) return false
+        if (!isTrustedField(activity, field)) return false
+        val root = panel ?: return false
+        val seal = expectedSeal ?: return false
+        if (!root.isAttachedToWindow) return false
+        val keys = collectKeys(root)
+        if (keys.size < 20 || keys.any { !hasDefensiveKeyProperties(it) || it.text.isNullOrBlank() }) return false
+        return seal == sha256(describeTree(root))
+    }
+
     fun verifyKeyAction(
         activity: Activity,
         field: android.widget.EditText,
@@ -81,16 +98,9 @@ internal object AnwarKeyboardDefense {
         expectedSeal: String?,
         key: AnwarKeyboardKeyView
     ): Boolean {
-        if (activeField !== field || !isLayoutIntact()) return false
-        if (!isTrustedField(activity, field)) return false
+        if (!verifyPanelIntegrity(activity, field, activeField, panel, expectedSeal)) return false
         val root = panel ?: return false
-        val seal = expectedSeal ?: return false
-        if (!root.isAttachedToWindow) return false
-        if (!isDescendantOf(key, root)) return false
-        val keys = collectKeys(root)
-        if (keys.size < 20 || keys.any { !hasDefensiveKeyProperties(it) }) return false
-        if (!hasDefensiveKeyProperties(key)) return false
-        return seal == sha256(describeTree(root))
+        return isDescendantOf(key, root) && hasDefensiveKeyProperties(key)
     }
 
     fun rejectedEventCount(): Long = rejectedEvents.get()
