@@ -64,5 +64,7 @@ jobs:
         run: node scripts/test-anwarx-android.mjs
       - name: Verify the native editor and isolated prosody runtime
         run: node scripts/test-native-writing-editor.mjs
+      - name: Verify the shared local Android in-app keyboard integrations
+        run: node scripts/test-native-in-app-keyboard.mjs
       - name: Verify native project identity, bilingual support and Android-only evidence
         run: node scripts/test-native-project-info.mjs
