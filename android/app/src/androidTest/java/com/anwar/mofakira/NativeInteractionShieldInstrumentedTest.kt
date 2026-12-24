@@ -27,6 +27,7 @@ class NativeInteractionShieldInstrumentedTest {
         val clickCount = AtomicInteger(0)
         val coordinates = AtomicReference<Pair<Float, Float>?>(null)
         val ready = CountDownLatch(1)
+        val stableReady = CountDownLatch(1)
 
         NativeInteractionShield.resetForFreshLaunch()
         try {
@@ -39,7 +40,10 @@ class NativeInteractionShieldInstrumentedTest {
                 NativeInteractionShield.install(activity)
 
                 val captureCoordinates: () -> Unit = {
-                    if (activity.hasWindowFocus() && button.isLaidOut) {
+                    if (activity.hasWindowFocus() && button.isLaidOut && button.isAttachedToWindow &&
+                        button.isShown && activity.window.decorView.isAttachedToWindow &&
+                        activity.window.decorView.isShown
+                    ) {
                         val position = IntArray(2)
                         button.getLocationOnScreen(position)
                         coordinates.set(
@@ -59,11 +63,23 @@ class NativeInteractionShieldInstrumentedTest {
                         if (hasFocus) button.post { captureCoordinates() }
                     }
                 button.post { captureCoordinates() }
+                // NativeSecurityApplication hides the system IME asynchronously on Activity startup.
+                // Wait for that window transition to settle before injecting the first synthetic tap.
+                button.postDelayed({
+                    captureCoordinates()
+                    if (activity.hasWindowFocus() && button.isShown && button.isAttachedToWindow) {
+                        stableReady.countDown()
+                    }
+                }, 500L)
             }
 
             assertTrue(
                 "The test button did not become laid out and window-focused on the emulator.",
                 ready.await(5, TimeUnit.SECONDS)
+            )
+            assertTrue(
+                "The Activity window and keyboard-hide transition did not settle before touch injection.",
+                stableReady.await(2, TimeUnit.SECONDS)
             )
             instrumentation.waitForIdleSync()
             val (x, y) = requireNotNull(coordinates.get())
@@ -74,7 +90,7 @@ class NativeInteractionShieldInstrumentedTest {
                 sendTap(instrumentation, x, y)
                 assertTrue(
                     "Normal tap ${index + 1} did not reach the focused test button.",
-                    awaitClickCount(clickCount, expectedClicks, 150L)
+                    awaitClickCount(clickCount, expectedClicks, 250L)
                 )
             }
             instrumentation.waitForIdleSync()
