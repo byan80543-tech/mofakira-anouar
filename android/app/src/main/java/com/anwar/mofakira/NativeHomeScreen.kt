@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -690,6 +691,7 @@ private fun HomeKeyboardKey(
     emphasized: Boolean = false,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     Text(
         text = label,
         modifier = modifier
@@ -702,7 +704,7 @@ private fun HomeKeyboardKey(
                 RoundedCornerShape(7.dp)
             )
             .clickable {
-                if (AnwarKeyboardDefense.isLayoutIntact()) onClick()
+                if (AnwarKeyboardDefense.isTrustedKeyboardEnvironment(context)) onClick()
             }
             .padding(vertical = 7.dp, horizontal = 2.dp),
         color = if (emphasized) Color(0xFF111827) else Color(0xFF1E2A37),
