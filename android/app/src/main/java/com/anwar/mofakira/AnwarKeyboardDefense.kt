@@ -109,6 +109,7 @@ internal object AnwarKeyboardDefense {
         rejectedEvents.incrementAndGet()
     }
 
+    @Synchronized
     fun reportIntegrityFailure(activity: Activity) {
         rejectedEvents.incrementAndGet()
         val now = SystemClock.elapsedRealtime()
@@ -178,7 +179,7 @@ internal object AnwarKeyboardDefense {
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 }
 
 /**
