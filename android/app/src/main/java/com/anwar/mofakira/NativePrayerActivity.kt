@@ -54,6 +54,7 @@ private data class NativePrayerVoice(val key: String, val label: String)
  * compatibility activity, so both screens see the same prayer configuration.
  */
 class NativePrayerActivity : Activity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
     private val green = AnwarAndroidPalette.Secondary
@@ -211,7 +212,7 @@ class NativePrayerActivity : Activity() {
         countrySpinner = Spinner(this)
         locationCard.addView(countrySpinner, matchWrap(dp(48)))
         locationCard.addView(fieldLabel("المدينة", 9))
-        cityInput = EditText(this).apply {
+        cityInput = AnwarLockedEditText(this).apply {
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(muted)
@@ -225,6 +226,7 @@ class NativePrayerActivity : Activity() {
             background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
         }
         locationCard.addView(cityInput, matchWrap(dp(48)))
+        inAppKeyboard.attach(cityInput)
         root.addView(locationCard)
 
         root.addView(sectionHeading("صوت الأذان"))
@@ -634,4 +636,10 @@ class NativePrayerActivity : Activity() {
 
     companion object {
     }
+
+    override fun onDestroy() {
+        inAppKeyboard.dispose()
+        super.onDestroy()
+    }
+
 }
