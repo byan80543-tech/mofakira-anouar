@@ -28,6 +28,7 @@ import java.util.UUID
  * remains independent and is never imported or overwritten implicitly.
  */
 class NativeAdhkarActivity : Activity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private data class Entry(
         val id: String,
         val text: String,
@@ -358,6 +359,7 @@ class NativeAdhkarActivity : Activity() {
             setPadding(dp(13), dp(12), dp(13), dp(12))
             background = rounded(Color.WHITE, 12, border)
         }
+        inAppKeyboard.attach(editor)
         val frame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(19), dp(8), dp(19), dp(4))
@@ -628,6 +630,11 @@ class NativeAdhkarActivity : Activity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    override fun onDestroy() {
+        inAppKeyboard.dispose()
+        super.onDestroy()
+    }
 
     companion object {
         private const val PREFS_NAME = "anwar_personal_adhkar"
