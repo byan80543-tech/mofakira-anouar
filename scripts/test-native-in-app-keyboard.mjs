@@ -145,6 +145,7 @@ assert.match(home, /BasicTextField\(/);
 assert.match(home, /readOnly = true/);
 assert.match(home, /AnwarKeyboardLayout\.arabicRows/);
 assert.match(home, /AnwarKeyboardLayout\.englishRows/);
+assert.match(home, /AnwarKeyboardDefense\.isLayoutIntact\(\)/);
 assert.match(home, /DropdownMenu\(/);
 assert.match(home, /فتح أو إخفاء لوحة مفاتيح البحث/);
 assert.match(home, /LocalClipboardManager\.current/);
