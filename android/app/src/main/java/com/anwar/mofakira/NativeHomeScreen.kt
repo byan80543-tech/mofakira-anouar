@@ -572,7 +572,7 @@ private fun HomeSearchField(
                     .padding(start = 6.dp)
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(searchBackground)
+                    .background(background)
                     .clickable {
                         keyboardVisible = !keyboardVisible
                         if (!keyboardVisible) focusManager.clearFocus()
