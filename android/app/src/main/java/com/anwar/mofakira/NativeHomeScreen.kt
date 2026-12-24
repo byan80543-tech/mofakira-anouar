@@ -47,9 +47,11 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TextRange
@@ -471,6 +473,7 @@ private fun HomeSearchField(
     accent: Color
 ) {
     val focusManager = LocalFocusManager.current
+    val clipboardManager = LocalClipboardManager.current
     var keyboardVisible by rememberSaveable { mutableStateOf(false) }
     var englishKeyboard by rememberSaveable { mutableStateOf(false) }
     var numericKeyboard by rememberSaveable { mutableStateOf(false) }
@@ -489,6 +492,18 @@ private fun HomeSearchField(
         val updated = text.replaceRange(start, end, key)
         fieldValue = TextFieldValue(updated, TextRange(start + key.length))
         onValueChange(updated)
+    }
+
+    fun copySelection() {
+        val text = fieldValue.text
+        val start = fieldValue.selection.min.coerceIn(0, text.length)
+        val end = fieldValue.selection.max.coerceIn(start, text.length)
+        val copied = if (start == end) text else text.substring(start, end)
+        if (copied.isNotEmpty()) clipboardManager.setText(AnnotatedString(copied))
+    }
+
+    fun pasteClipboard() {
+        clipboardManager.getText()?.text?.takeIf { it.isNotEmpty() }?.let(::insertKey)
     }
 
     fun deleteKey() {
@@ -611,11 +626,13 @@ private fun HomeSearchField(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HomeKeyboardKey("،", Modifier.weight(0.65f)) { insertKey("،") }
-                    HomeKeyboardKey("؟", Modifier.weight(0.65f)) { insertKey("؟") }
-                    HomeKeyboardKey("مسافة", Modifier.weight(2.4f)) { insertKey(" ") }
-                    HomeKeyboardKey("⌫", Modifier.weight(0.8f)) { deleteKey() }
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HomeKeyboardKey("نسخ", Modifier.weight(0.8f)) { copySelection() }
+                    HomeKeyboardKey("لصق", Modifier.weight(0.8f)) { pasteClipboard() }
+                    HomeKeyboardKey("،", Modifier.weight(0.55f)) { insertKey("،") }
+                    HomeKeyboardKey("؟", Modifier.weight(0.55f)) { insertKey("؟") }
+                    HomeKeyboardKey("مسافة", Modifier.weight(1.7f)) { insertKey(" ") }
+                    HomeKeyboardKey("⌫", Modifier.weight(0.7f)) { deleteKey() }
                 }
             }
         }
