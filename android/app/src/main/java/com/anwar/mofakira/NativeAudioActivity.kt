@@ -52,6 +52,7 @@ import java.util.concurrent.Executor
  * The playback engine lives in NativeMediaService and is not tied to this screen.
  */
 class NativeAudioActivity : Activity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
     private val green = AnwarAndroidPalette.Secondary
@@ -179,6 +180,7 @@ class NativeAudioActivity : Activity() {
         controller = null
         controllerFuture?.cancel(false)
         controllerFuture = null
+        inAppKeyboard.dispose()
         super.onDestroy()
     }
 
@@ -371,7 +373,7 @@ class NativeAudioActivity : Activity() {
     private fun renderQuran() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
         contentArea.addView(text("ابحث عن القارئ، ثم اختر الرواية والسورة. تشغيل التلاوة يبقى مستمراً مع الانتقال بين السور المتاحة.", 11f, muted, bottom = 8))
-        val search = EditText(this).apply {
+        val search = AnwarLockedEditText(this).apply {
             hint = "ابحث عن قارئ أو رواية…"
             textSize = 13f
             setSingleLine(true)
@@ -383,6 +385,7 @@ class NativeAudioActivity : Activity() {
             background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
         }
         contentArea.addView(search, matchWrap(dp(46)))
+        inAppKeyboard.attach(search)
         val reciterList = ListView(this).apply {
             divider = ColorDrawable(Color.TRANSPARENT)
             dividerHeight = dp(9)
@@ -473,7 +476,7 @@ class NativeAudioActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(8), dp(18), dp(8))
         }
-        val search = EditText(this).apply {
+        val search = AnwarLockedEditText(this).apply {
             hint = "ابحث عن سورة أو رقمها…"
             textSize = 14f
             setSingleLine(true)
@@ -485,6 +488,7 @@ class NativeAudioActivity : Activity() {
             background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
         }
         pickerContent.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
+        inAppKeyboard.attach(search)
 
         val surahList = ListView(this).apply {
             divider = ColorDrawable(AnwarAndroidPalette.SurfaceVariant)
