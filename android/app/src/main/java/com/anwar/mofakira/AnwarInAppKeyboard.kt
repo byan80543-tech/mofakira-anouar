@@ -11,6 +11,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -57,6 +58,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private val attached = mutableSetOf<EditText>()
     private var activePanel: View? = null
     private var panelSeal: String? = null
+    private var panelMonitor: Pair<ViewTreeObserver, ViewTreeObserver.OnGlobalLayoutListener>? = null
 
     fun attach(vararg fields: EditText) {
         fields.forEach { attach(it) }
@@ -123,6 +125,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     /** Hide only the panel; retain the editing target and cursor for reopening. */
     fun hide() {
+        removePanelMonitor()
         val window = popup
         popup = null
         window?.setOnDismissListener(null)
@@ -166,6 +169,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             failClosed(field)
             return
         }
+        removePanelMonitor()
         activePanel = content
         panelSeal = seal
         val window = PopupWindow(
@@ -195,6 +199,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         window.setOnDismissListener {
             // A tap in the empty workspace hides the keyboard without clearing
             // focus, so the toolbar icon can reopen it at the same cursor.
+            removePanelMonitor()
             if (popup === window) {
                 popup = null
                 activePanel = null
@@ -202,6 +207,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             }
         }
         window.showAtLocation(activity.window.decorView, Gravity.BOTTOM, 0, 0)
+        installPanelMonitor(window, field, content, seal)
     }
 
     private fun buildKeyboard(field: EditText): View {
@@ -348,6 +354,37 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         val previous = Character.offsetByCodePoints(editable, start, -1)
         editable.delete(previous, start)
         field.setSelection(previous.coerceAtMost(editable.length))
+    }
+
+    private fun installPanelMonitor(
+        window: PopupWindow,
+        field: EditText,
+        panel: View,
+        seal: String
+    ) {
+        val observer = panel.viewTreeObserver
+        val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (popup !== window || !window.isShowing) return
+                if (!AnwarKeyboardDefense.verifyPanelIntegrity(
+                        activity, field, activeField, activePanel, panelSeal
+                    )
+                ) {
+                    failClosed(field)
+                }
+            }
+        }
+        panelMonitor = observer to listener
+        observer.addOnGlobalLayoutListener(listener)
+        if (!AnwarKeyboardDefense.verifyPanelIntegrity(activity, field, activeField, panel, seal)) {
+            failClosed(field)
+        }
+    }
+
+    private fun removePanelMonitor() {
+        val monitor = panelMonitor ?: return
+        if (monitor.first.isAlive) monitor.first.removeOnGlobalLayoutListener(monitor.second)
+        panelMonitor = null
     }
 
     private fun performProtectedKeyAction(
