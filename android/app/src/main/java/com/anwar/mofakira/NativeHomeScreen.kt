@@ -793,6 +793,7 @@ private fun HomeSearchField(
 ) {
     var keyboardVisible by remember { mutableStateOf(false) }
     var englishKeyboard by rememberSaveable { mutableStateOf(false) }
+    var numericKeyboard by rememberSaveable { mutableStateOf(false) }
     var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
 
     LaunchedEffect(value) {
@@ -889,16 +890,26 @@ private fun HomeSearchField(
                         modifier = Modifier.weight(1f),
                         onClick = { englishKeyboard = !englishKeyboard }
                     )
-                    HomeKeyboardKey("١٢٣", Modifier.weight(0.6f), onClick = { insertKey("١٢٣") })
+                    HomeKeyboardKey(if (numericKeyboard) "أبجدية" else "١٢٣", Modifier.weight(0.7f), onClick = { numericKeyboard = !numericKeyboard })
                     HomeKeyboardKey("إخفاء", Modifier.weight(0.7f), onClick = { keyboardVisible = false })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
-                        HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                if (!numericKeyboard) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        AnwarKeyboardLayout.arabicDiacritics.forEach { key ->
+                            HomeKeyboardKey(key, Modifier.weight(1f), onClick = { insertKey(key) })
+                        }
                     }
                 }
-                val rows = if (englishKeyboard) AnwarKeyboardLayout.englishRows else AnwarKeyboardLayout.arabicRows
-                CompositionLocalProvider(LocalLayoutDirection provides if (englishKeyboard) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+                val rows = when {
+                    numericKeyboard -> listOf(
+                        AnwarKeyboardLayout.arabicNumberRow,
+                        AnwarKeyboardLayout.latinNumberRow,
+                        AnwarKeyboardLayout.punctuationRow
+                    )
+                    englishKeyboard -> AnwarKeyboardLayout.englishRows
+                    else -> AnwarKeyboardLayout.arabicRows
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides if (englishKeyboard && !numericKeyboard) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                     rows.forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             row.forEach { key ->
