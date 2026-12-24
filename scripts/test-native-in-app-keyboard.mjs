@@ -60,6 +60,11 @@ assert.match(home, /AnwarKeyboardLayout\.arabicDiacritics/);
 assert.match(home, /AnwarKeyboardLayout\.arabicNumberRow/);
 assert.match(home, /AnwarKeyboardLayout\.latinNumberRow/);
 assert.match(home, /focusManager\.clearFocus\(\)/);
+assert.match(home, /LocalClipboardManager\.current/);
+assert.match(home, /clipboardManager\.setText\(AnnotatedString\(copied\)\)/);
+assert.match(home, /clipboardManager\.getText\(\)/);
+assert.match(home, /HomeKeyboardKey\("نسخ"/);
+assert.match(home, /HomeKeyboardKey\("لصق"/);
 assert.doesNotMatch(home, /AndroidView|InputMethodService/);
 
 assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
