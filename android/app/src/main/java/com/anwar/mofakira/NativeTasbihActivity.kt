@@ -48,6 +48,7 @@ import javax.crypto.spec.GCMParameterSpec
  * The local counter and official remembrance catalog remain independent of other app archives.
  */
 class NativeTasbihActivity : Activity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
 
     private data class DhikrItem(
         val id: String,
@@ -220,6 +221,7 @@ class NativeTasbihActivity : Activity() {
         stopAutoCount(null)
         autoCountRunnable?.let(mainHandler::removeCallbacks)
         autoCountRunnable = null
+        inAppKeyboard.dispose()
         super.onDestroy()
     }
 
@@ -707,7 +709,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        customInput = EditText(this).apply {
+        customInput = AnwarLockedEditText(this).apply {
             textSize = 13f
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
@@ -721,6 +723,7 @@ class NativeTasbihActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = rounded(palette.background, 12, palette.border)
         }
+        inAppKeyboard.attach(customInput)
         customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(5)
         })

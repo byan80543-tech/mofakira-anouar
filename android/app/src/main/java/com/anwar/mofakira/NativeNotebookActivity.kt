@@ -1593,7 +1593,7 @@ class NativeNotebookActivity : FragmentActivity() {
         var selectedPaper = existing?.paper ?: "plain"
 
         // The title is part of the page itself, not a separate boxed form field.
-        val titleInput = EditText(this).apply {
+        val titleInput = AnwarLockedEditText(this).apply {
             setText(existing?.title.orEmpty())
             hint = "عنوان العمل (اختياري)"
             textSize = 27f
@@ -1617,7 +1617,7 @@ class NativeNotebookActivity : FragmentActivity() {
         } else {
             richHtmlToText(existing?.richHtml.orEmpty())
         }
-        val bodyInput = EditText(this).apply {
+        val bodyInput = AnwarLockedEditText(this).apply {
             setText(initialContent)
             hint = "ابدأ الكتابة هنا…"
             textSize = selectedTextSize.toFloat()
@@ -3096,7 +3096,7 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(8), dp(18), dp(4))
         }
-        val passwordInput = EditText(this).apply {
+        val passwordInput = AnwarLockedEditText(this).apply {
             hint = if (confirm) "عبارة مرور من 12 محرفًا على الأقل" else "عبارة مرور النسخة الاحتياطية"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -3106,7 +3106,7 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         fields.addView(passwordInput)
-        val confirmInput = if (confirm) EditText(this).apply {
+        val confirmInput = if (confirm) AnwarLockedEditText(this).apply {
             hint = "أعد كتابة عبارة المرور"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -3115,6 +3115,8 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         } else null
+        inAppKeyboard.attach(passwordInput)
+        confirmInput?.let { inAppKeyboard.attach(it) }
         confirmInput?.let { fields.addView(it, marginTop(8)) }
         fields.addView(text(
             if (confirm) "هذه العبارة مطلوبة عند استيراد النسخة لاحقًا. احتفظ بها في مكان آمن؛ لا يمكن استعادتها إذا نسيتها."

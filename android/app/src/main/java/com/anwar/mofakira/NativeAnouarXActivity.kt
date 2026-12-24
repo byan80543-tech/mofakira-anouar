@@ -65,6 +65,7 @@ private const val ANOUARX_READER_PREFERENCES = "anouarx_reader"
  * This screen does not load HTML pages, CSS or a JavaScript bridge.
  */
 class NativeAnouarXActivity : Activity() {
+    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var store: AnouarXLibraryStore
     private lateinit var root: LinearLayout
@@ -240,7 +241,7 @@ class NativeAnouarXActivity : Activity() {
         intro.addView(text("مكتبة الأعمال المحلية", 20f, AnwarAndroidPalette.OnSurface, true))
         intro.addView(text("وثائقك المشفّرة على هذا الجهاز، بقراءة وبحث مستقلين.", 12f, AnwarAndroidPalette.Muted)
             .apply { setPadding(0, dp(4), 0, dp(10)) })
-        search = EditText(this).apply {
+        search = AnwarLockedEditText(this).apply {
             hint = "ابحث في العناوين والمقتطفات والوسوم"
             isSingleLine = true
             textSize = 14f
@@ -255,6 +256,7 @@ class NativeAnouarXActivity : Activity() {
             })
         }
         intro.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        inAppKeyboard.attach(search)
         root.addView(intro)
 
         status = text("", 11f, AnwarAndroidPalette.Muted).apply {
@@ -377,11 +379,12 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun editMetadata(item: JSONObject) {
-        val titleInput = EditText(this).apply {
+        val titleInput = AnwarLockedEditText(this).apply {
             setText(item.optString("title"))
             setTextColor(AnwarAndroidPalette.OnSurface)
             hint = "عنوان العمل"
         }
+        inAppKeyboard.attach(titleInput)
         val categories = arrayOf("قصائد", "نصوص أدبية", "مقالات وبحوث", "كتب ومراجع", "أخرى")
         val spinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@NativeAnouarXActivity,
@@ -524,12 +527,13 @@ class NativeAnouarXActivity : Activity() {
             return
         }
         val wrapper = parsed.getOrThrow()
-        val password = EditText(this).apply {
+        val password = AnwarLockedEditText(this).apply {
             hint = "عبارة مرور الوثيقة"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             setTextColor(AnwarAndroidPalette.OnSurface)
         }
+        inAppKeyboard.attach(password)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(4), dp(18), 0)
@@ -687,10 +691,11 @@ class NativeAnouarXActivity : Activity() {
     }
 
     private fun searchInDocument() {
-        val input = EditText(this).apply {
+        val input = AnwarLockedEditText(this).apply {
             hint = "كلمة أو عبارة"
             setTextColor(AnwarAndroidPalette.OnSurface)
         }
+        inAppKeyboard.attach(input)
         AlertDialog.Builder(this).setTitle("البحث داخل الوثيقة").setView(input)
             .setNegativeButton("إغلاق", null)
             .setPositiveButton("بحث") { _, _ ->
@@ -1099,6 +1104,7 @@ class NativeAnouarXActivity : Activity() {
         openedText = ""
         openedDisplay = android.text.SpannableString("")
         worker.shutdown()
+        inAppKeyboard.dispose()
         super.onDestroy()
     }
 
