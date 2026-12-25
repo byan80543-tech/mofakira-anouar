@@ -3300,7 +3300,9 @@ class NativeNotebookActivity : FragmentActivity() {
             val derived = u.copyOf()
             try {
                 repeat(PORTABLE_ITERATIONS - 1) {
-                    u = mac.doFinal(u)
+                    val nextU = mac.doFinal(u)
+                    u.fill(0)
+                    u = nextU
                     for (index in derived.indices) {
                         derived[index] = (derived[index].toInt() xor u[index].toInt()).toByte()
                     }
