@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.os.Bundle
 import android.view.Choreographer
 import android.view.Gravity
@@ -165,20 +166,22 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
                 canvas.drawText(phrase, centerX, baseline, textPaint)
             } else {
                 val clipSave = canvas.save()
+                val activeStripes = Path()
                 var stripeX = 0
                 while (stripeX < width) {
                     if (NativeTemporalCapturePattern.isStripeVisible(
                             stripeX, phase, stripeWidthPx
                         )
                     ) {
-                        canvas.clipRect(
+                        activeStripes.addRect(
                             stripeX.toFloat(), 0f,
                             (stripeX + stripeWidthPx).toFloat(), height.toFloat(),
-                            android.graphics.Region.Op.UNION
+                            Path.Direction.CW
                         )
                     }
                     stripeX += stripeWidthPx
                 }
+                canvas.clipPath(activeStripes)
                 canvas.drawText(phrase, centerX, baseline, textPaint)
                 canvas.restoreToCount(clipSave)
             }
