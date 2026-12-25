@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -318,25 +321,96 @@ fun NativeHomeScreen(
                     onDismissRequest = { supportDialogOpen = false },
                     title = { Text("دعم مفكرة أنوار", fontWeight = FontWeight.SemiBold) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("الدعم مستقل عن معلومات الملكية.")
-                            Text("للتواصل بشأن الأعطال والاقتراحات، افتح قناة المشروع الرسمية.")
-                            Text("رقم الهاتف وWhatsApp غير مضبوطين بعد؛ لن نعرض رقمًا غير موثّق.")
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 380.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "دعمكم يشجع استمرار التطوير",
+                                color = accent,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "نسعد باستقبال ملاحظاتكم واستفساراتكم ومقترحاتكم، ونرحب بدعمكم المادي التشجيعي الذي يسهم في مواصلة تطوير مفكرة أنوار وتحسين أدواتها وإضافة ميزات جديدة وتعزيز العناية بالحماية والخصوصية."
+                            )
+                            Text("رقم التواصل", fontWeight = FontWeight.SemiBold)
+                            Text("+212 705 094 082", color = mainText, fontSize = 16.sp)
+                            Text(
+                                "المساعدة المادية",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "مساهمتكم، مهما كان قدرها، دعم تشجيعي يساعد على استمرار المشروع وتطويره. للتنسيق بشأن الدعم المادي، يرجى التواصل عبر WhatsApp."
+                            )
+                            Text(
+                                "التواصل مخصص للدعم الفني والمادي، واستقبال الملاحظات والمقترحات المتعلقة بالتطبيق."
+                            )
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = {
-                            supportDialogOpen = false
-                            runCatching {
-                                context.startActivity(Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/byan80543-tech/mofakira-anouar/issues")
-                                ))
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ContactActionButton(
+                                    label = "اتصال هاتفي",
+                                    glyph = HomeGlyph.PHONE,
+                                    containerColor = Color(0xFF305B6C),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    supportDialogOpen = false
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_DIAL,
+                                                Uri.parse("tel:+212705094082")
+                                            )
+                                        )
+                                    }
+                                }
+                                ContactActionButton(
+                                    label = "WhatsApp",
+                                    glyph = HomeGlyph.WHATSAPP,
+                                    containerColor = Color(0xFF128C7E),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    supportDialogOpen = false
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://wa.me/212705094082")
+                                            )
+                                        )
+                                    }
+                                }
                             }
-                        }) { Text("فتح قناة الدعم") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { supportDialogOpen = false }) { Text("إغلاق") }
+                            Text("أنوار أومليلي – تواصل ومتابعة", fontSize = 13.sp, color = mutedText)
+                            ContactActionButton(
+                                label = "صفحة المطوّر على Facebook",
+                                glyph = HomeGlyph.FACEBOOK,
+                                containerColor = Color(0xFF1877F2),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                supportDialogOpen = false
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://www.facebook.com/share/19kXoPHSL/")
+                                        )
+                                    )
+                                }
+                            }
+                            TextButton(
+                                onClick = { supportDialogOpen = false },
+                                modifier = Modifier.align(Alignment.End)
+                            ) { Text("إغلاق") }
+                        }
                     }
                 )
             }
@@ -344,13 +418,43 @@ fun NativeHomeScreen(
             if (ownershipDialogOpen) {
                 AlertDialog(
                     onDismissRequest = { ownershipDialogOpen = false },
-                    title = { Text("الملكية الفكرية", fontWeight = FontWeight.SemiBold) },
+                    title = { Text("الملكية الفكرية وهوية المطوّر", fontWeight = FontWeight.SemiBold) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("اسم المشروع: مفكرة أنوار")
-                            Text("صاحب المشروع: أنوار أومليلي")
-                            Text("تُحفظ الحقوق في الأعمال الأصلية التي أنشأها صاحب المشروع أو يملكها، وفق ما يقرره القانون.")
-                            Text("المكتبات والخطوط والتسجيلات ومساهمات الغير تبقى خاضعة لتراخيص أصحابها.")
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 420.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text(
+                                "مفكرة أنوار — ابتكار وتطوير",
+                                color = accent,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "تطبيق أصلي من ابتكار وتطوير:\nأنوار أومليلي\nمطور تطبيق مفكرة أنوار\nالحسيمة – المملكة المغربية",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "مفكرة أنوار مشروع تقني وإبداعي يهدف إلى تقديم تجربة كتابة عربية متكاملة، تجمع بين الابتكار وسهولة الاستخدام، مع عناية خاصة بأمن البيانات والخصوصية."
+                            )
+                            Text(
+                                "يرتكز المشروع على مجموعة من المبادئ والتقنيات، من أبرزها:",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text("• الابتكار والتطوير المستمر: ابتكار أدوات وخصائص تخدم الكتابة وتنظم المحتوى وتثري تجربة المستخدم.")
+                            Text("• الحماية الأمنية: اعتماد إجراءات حماية متعددة، والتحقق من سلامة البيانات، والحد من فرص الوصول غير المصرح به.")
+                            Text("• الخصوصية: إعطاء المستخدم الأولوية في التحكم بكتاباته وبياناته.")
+                            Text("• التشفير وحماية المحتوى: توفير آليات تشفير للبيانات والنسخ المحمية، بما يعزز سرية المحتوى وسلامته.")
+                            Text("• التصميم المحلي: تنفيذ وظائف الكتابة والتخزين الأساسية على الجهاز، مع تقليل الاعتماد على الخدمات الخارجية حيثما أمكن.")
+                            Text(
+                                "مفكرة أنوار ثمرة ابتكار وتطوير متواصل، وهدفها أن تكون مساحة كتابة موثوقة تجمع بين الإبداع والأمان واحترام الخصوصية."
+                            )
+                            Text(
+                                "جميع الحقوق محفوظة © 2026، مع مراعاة تراخيص المكونات والمكتبات الخارجية المستخدمة في المشروع.",
+                                fontWeight = FontWeight.Medium
+                            )
                         }
                     },
                     confirmButton = {
@@ -358,6 +462,56 @@ fun NativeHomeScreen(
                     }
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ContactActionButton(
+    label: String,
+    glyph: HomeGlyph,
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 46.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, containerColor.copy(alpha = 0.75f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            when (glyph) {
+                HomeGlyph.WHATSAPP -> Image(
+                    painter = painterResource(R.drawable.ic_brand_whatsapp),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    colorFilter = ColorFilter.tint(Color.White)
+                )
+                HomeGlyph.FACEBOOK -> Image(
+                    painter = painterResource(R.drawable.ic_brand_facebook),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    colorFilter = ColorFilter.tint(Color.White)
+                )
+                else -> HomeGlyphIcon(glyph, Color.White, Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(7.dp))
+            Text(
+                label,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
         }
     }
 }
@@ -474,7 +628,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, SUPPORT, OWNERSHIP
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, SUPPORT, OWNERSHIP, PHONE, WHATSAPP, FACEBOOK
 }
 
 @Composable
@@ -680,6 +834,65 @@ private fun HomeGlyphIcon(
                     }
                     drawSegment(9f, 12f, 12f, 15f)
                     drawSegment(12f, 15f, 17f, 10f)
+                }
+                HomeGlyph.PHONE -> {
+                    outline {
+                        moveTo(6.5f, 3.5f)
+                        cubicTo(5.2f, 2.8f, 3.5f, 4.1f, 3.8f, 6f)
+                        cubicTo(5.5f, 14.2f, 9.8f, 18.5f, 18f, 20.2f)
+                        cubicTo(19.9f, 20.5f, 21.2f, 18.8f, 20.5f, 17.5f)
+                        lineTo(17.2f, 14.2f)
+                        cubicTo(16.6f, 13.6f, 15.7f, 13.6f, 15.1f, 14.2f)
+                        lineTo(13.6f, 15.7f)
+                        cubicTo(10.9f, 14.3f, 9.7f, 13.1f, 8.3f, 10.4f)
+                        lineTo(9.8f, 8.9f)
+                        cubicTo(10.4f, 8.3f, 10.4f, 7.4f, 9.8f, 6.8f)
+                        close()
+                    }
+                }
+                HomeGlyph.WHATSAPP -> {
+                    outline {
+                        moveTo(12f, 2.8f)
+                        cubicTo(6.8f, 2.8f, 2.7f, 6.9f, 2.7f, 12f)
+                        cubicTo(2.7f, 14f, 3.3f, 15.8f, 4.3f, 17.3f)
+                        lineTo(3.1f, 21f)
+                        lineTo(7f, 19.9f)
+                        cubicTo(8.5f, 20.8f, 10.2f, 21.2f, 12f, 21.2f)
+                        cubicTo(17.1f, 21.2f, 21.3f, 17.1f, 21.3f, 12f)
+                        cubicTo(21.3f, 6.9f, 17.1f, 2.8f, 12f, 2.8f)
+                        close()
+                    }
+                    outline {
+                        moveTo(8.2f, 7.2f)
+                        cubicTo(7.5f, 7.3f, 7f, 8f, 7.2f, 9f)
+                        cubicTo(8.1f, 12.4f, 10.4f, 15f, 13.6f, 16.6f)
+                        cubicTo(14.7f, 17.1f, 15.9f, 16.7f, 16.5f, 15.8f)
+                        lineTo(16.9f, 14.8f)
+                        lineTo(14.4f, 13.5f)
+                        lineTo(13.5f, 14.5f)
+                        cubicTo(12.1f, 13.8f, 11.1f, 12.8f, 10.4f, 11.4f)
+                        lineTo(11.1f, 10.4f)
+                        lineTo(9.9f, 7.9f)
+                        close()
+                    }
+                }
+                HomeGlyph.FACEBOOK -> outline {
+                    moveTo(14f, 21f)
+                    lineTo(14f, 13f)
+                    lineTo(17f, 13f)
+                    lineTo(17.5f, 9.5f)
+                    lineTo(14f, 9.5f)
+                    lineTo(14f, 7.5f)
+                    cubicTo(14f, 6.5f, 14.5f, 6f, 15.8f, 6f)
+                    lineTo(17.7f, 6f)
+                    lineTo(17.7f, 3f)
+                    lineTo(14.8f, 3f)
+                    cubicTo(11.5f, 3f, 10f, 5f, 10f, 8f)
+                    lineTo(10f, 9.5f)
+                    lineTo(7.2f, 9.5f)
+                    lineTo(7.2f, 13f)
+                    lineTo(10f, 13f)
+                    lineTo(10f, 21f)
                 }
             }
         }
