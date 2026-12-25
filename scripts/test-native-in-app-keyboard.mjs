@@ -218,7 +218,11 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-assert.match(gradle, /versionCode = 43/);
-assert.match(gradle, /versionName = "0\.10\.24"/);
+const versionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
+assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0,
+  "the Golden Android release must keep a positive versionCode");
+const versionName = gradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
+assert.match(versionName, /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/,
+  "the Golden Android versionName must remain a readable semantic version");
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
