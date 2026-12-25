@@ -116,7 +116,8 @@ assert.match(activity, /الباقيات الصالحات/);
 assert.doesNotMatch(activity, /private val builtInDhikrs/);
 assert.match(activity, /selectedKey.startsWith\("builtin:"\)/,
   'legacy selections are migrated without keeping a second uncurated phrase catalog');
-assert.match(activity, /الأذكار بحسب القسم/);
+assert.match(activity, /اختيار الذكر/);
+assert.match(activity, /filterScroll/);
 assert.match(activity, /palette\.background/);
 assert.match(activity, /palette\.accent/);
 assert.doesNotMatch(activity, /drawTulip|flowerPaint|leafPaint|Color\.rgb\(255, 237, 239\)/,
