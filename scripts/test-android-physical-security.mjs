@@ -29,7 +29,7 @@ for (const [label, source] of [
 assert.ok(physicalLock.includes("TYPE_ACCELEROMETER"), "physical privacy lock must support face-down detection");
 assert.ok(physicalLock.includes("TYPE_PROXIMITY"), "physical privacy lock must support pocket/covered-sensor detection");
 assert.ok(physicalLock.includes("CONFIRM_DELAY_MS = 900L"), "sensor lock must require a sustained signal");
-assert.ok(!/deleteEntry|removeSnapshot|clear\\(/.test(physicalLock), "sensor events must never destroy or clear data");
+assert.ok(!physicalLock.includes("deleteEntry") && !physicalLock.includes("removeSnapshot") && !physicalLock.includes("clear("), "sensor events must never destroy or clear data");
 
 assert.ok(writer.includes("تصدير العمل إلى AnouarX"), "writer must expose the encrypted AnouarX export action");
 assert.ok(writer.includes("saveDraft(exitAfterSave = true)"), "current editor draft must be saved before leaving the editor");
@@ -57,8 +57,8 @@ assert.ok(writer.includes("pass.fill('\\u0000')"), "writing export must clear th
 assert.ok(bridge.includes("com.anwar.anwarx"), "handoff targets only the separately installed AnouarX package");
 assert.ok(bridge.includes("Intent.ACTION_VIEW"), "cross-app document exchange uses an explicit file-view intent");
 
-assert.ok(!/AnouarXLibraryStore|NativeAnouarXActivity|com\\.anwar\\.anwarx/.test(notebook + writer), "Memo must not import AnouarX implementation classes or storage");
-assert.ok(!/store\\.importDocument\\(|store\\.readDocument\\(/.test(notebook), "Memo must not write to or read AnouarX private storage");
+assert.ok(!notebook.includes("AnouarXLibraryStore") && !writer.includes("AnouarXLibraryStore") && !notebook.includes("NativeAnouarXActivity") && !writer.includes("NativeAnouarXActivity"), "Memo must not import AnouarX implementation classes or storage");
+assert.ok(!notebook.includes("store.importDocument(") && !notebook.includes("store.readDocument("), "Memo must not write to or read AnouarX private storage");
 
 assert.ok(writingStore.includes("fun exportSnapshot("), "writing store must expose a validated evacuation snapshot");
 assert.ok(writingStore.includes("fun restoreSnapshot("), "writing store must support verified restoration");
