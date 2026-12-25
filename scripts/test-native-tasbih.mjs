@@ -61,6 +61,7 @@ const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/Religio
 const gradle = read('android/app/build.gradle.kts');
 const legacyActivityPath = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'anwar', 'mofakira', 'LegacyWebActivity.kt');
 const oldController = read('tasbih-controller.js');
+const webIndex = read('index.html');
 const oldBehaviorTests = read('scripts/test-tasbih-behavior.mjs');
 const oldOpenTests = read('scripts/test-tasbih-open.mjs');
 
@@ -176,6 +177,15 @@ assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebVi
 assert.match(gradle, /versionCode = \d+/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 
+assert.doesNotMatch(oldController, /themeToggle|themePicker|themeButtons|themeIds|allowedThemes|chooseTheme/);
+assert.match(oldController, /const theme='anwar'/);
+assert.match(oldController, /if\(initial\.designVersion!==DESIGN_VERSION\|\|initial\.theme!=='anwar'\)persist\(\)/);
+assert.doesNotMatch(webIndex, /id="tasbihThemeToggle"|id="tasbihThemePicker"|id="anwar-tasbih-six-themes-v1"/);
+assert.match(webIndex, /id="anwar-tasbih-android-palette-v1"/);
+for (const color of ['#F4F7F8', '#FFFFFF', '#1F2B31', '#64747D', '#305B6C', '#DAE9ED', '#D2DEE2', '#23434F']) {
+  assert.ok(webIndex.includes(color), 'web tasbih uses shared Android palette color ' + color);
+}
+assert.match(webIndex, /#rd #tasbihPanel \.anwar-tasbih-inline-head\{\s*grid-template-columns:minmax\(0,1fr\) 48px/);
 assert.ok(oldController.includes("preferences.set('tasbih'"),
   'the existing encrypted web preference adapter remains in place');
 assert.ok(oldBehaviorTests.includes('royal tasbih ring renders exactly 33 beads'));
