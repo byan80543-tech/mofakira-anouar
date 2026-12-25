@@ -47,7 +47,7 @@ has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
 has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
 has(main, "finish()");
-has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
+has(main, "AnouarXExternalBridge.openLibrary(this@MainActivity)");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
@@ -110,7 +110,7 @@ has(manifest, 'android:exported="false"');
 has(manifest, 'android:name=".NativeWritingActivity"');
 has(manifest, 'android:name=".NativeNotebookActivity"');
 has(manifest, 'android:name=".NativeLibraryActivity"');
-has(manifest, 'android:name=".NativeAnouarXActivity"');
+lacks(manifest, /android:name=".NativeAnouarXActivity"/, "AnouarX is no longer an in-Memo activity");
 has(manifest, "android.intent.action.MAIN");
 has(manifest, "android.intent.category.LAUNCHER");
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1,
