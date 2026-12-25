@@ -63,14 +63,25 @@ jobs:
       - name: Create Android API 35 emulator
         run: |
           set -euo pipefail
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/anouarx-avd"
           mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo no | avdmanager create avd --force --name anouarx-isolation-api35 --package 'system-images;android-35;default;x86_64' --path "$ANDROID_AVD_HOME/anouarx-isolation-api35.avd"
-          avdmanager list avd
+          if [[ ! -f "$ANDROID_AVD_HOME/anouarx-isolation-api35.ini" ]]; then
+            echo "::error::The API 35 AVD definition was not created in ANDROID_AVD_HOME."
+            find "$HOME/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anouarx-isolation-api35.ini" -print 2>/dev/null || true
+            exit 1
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds
       - name: Boot Android emulator
         run: |
           set -euo pipefail
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$RUNNER_TEMP/anouarx-avd}"
+          if [[ ! -f "$ANDROID_AVD_HOME/anouarx-isolation-api35.ini" ]]; then
+            echo "::error::The API 35 AVD definition is missing from the shared emulator directory."
+            find "$HOME/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anouarx-isolation-api35.ini" -print 2>/dev/null || true
+            exit 1
+          fi
           $ANDROID_HOME/emulator/emulator -avd anouarx-isolation-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 > "$RUNNER_TEMP/anouarx-emulator.log" 2>&1 &
           emulator_pid=$!
           device_ready=false
@@ -89,7 +100,12 @@ jobs:
             cat "$RUNNER_TEMP/anouarx-emulator.log"
             exit 1
           fi
-          adb wait-for-device
+          if ! timeout 180s adb wait-for-device; then
+            echo "::error::Android emulator did not register with ADB within 180 seconds."
+            tail -n 120 "$RUNNER_TEMP/anouarx-emulator.log" || true
+            kill "$emulator_pid" 2>/dev/null || true
+            exit 1
+          fi
           boot_completed=false
           for attempt in {1..120}; do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
