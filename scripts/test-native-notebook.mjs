@@ -271,7 +271,7 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 
 assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity/);
 assert.match(activity, /"فتح مكتبة أنوار الأصلية"/);
-assert.match(activity, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
+assert.match(activity, /3 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
 assert.match(gradle, /versionCode = \d+/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
