@@ -2506,7 +2506,7 @@ class NativeWritingActivity : ComponentActivity() {
                                 .take(80) + ".anouarx"
                             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE)
-                                type = AnouarXExternalBridge.DOCUMENT_MIME
+                                type = NativeDocumentMimeTypes.ANOUARX_DOCUMENT
                                 putExtra(Intent.EXTRA_TITLE, safeName)
                             }
                             runCatching { startActivityForResult(intent, REQUEST_ANOUARX_EXPORT) }
