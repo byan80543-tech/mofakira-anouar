@@ -582,7 +582,7 @@ class NativeNotebookActivity : FragmentActivity() {
                             }
                             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE)
-                                type = AnouarXExternalBridge.DOCUMENT_MIME
+                                type = NativeDocumentMimeTypes.ANOUARX_DOCUMENT
                                 putExtra(Intent.EXTRA_TITLE, "أرشيف-مفكرة-أنوار-الآمن.anouarx")
                             }
                             externalActivityPending = true
@@ -619,8 +619,8 @@ class NativeNotebookActivity : FragmentActivity() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                AnouarXExternalBridge.DOCUMENT_MIME,
-                "application/vnd.anwar.paper+json"
+                NativeDocumentMimeTypes.ANOUARX_DOCUMENT,
+                NativeDocumentMimeTypes.ANWAR_PAPER_DOCUMENT
             ))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
