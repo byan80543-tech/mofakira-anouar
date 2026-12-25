@@ -77,7 +77,6 @@ fun NativeHomeScreen(
     showUpdateOption: Boolean,
     onOpenTasbih: () -> Unit,
     onOpenAdhkar: () -> Unit,
-    onOpenAnouarX: () -> Unit,
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
@@ -106,7 +105,7 @@ fun NativeHomeScreen(
                 darkMode = darkMode,
                 onToggleDarkMode = { darkMode = !darkMode },
                 onOpenRadio = onOpenRadio,
-                onOpenArchive = onOpenAnouarX,
+                onOpenArchive = onOpenPdfLibrary,
                 onOpenQuran = onOpenAudio,
                 onOpenLessons = onOpenLessons,
                 onOpenWritingTools = onOpenWritingTools,
@@ -286,7 +285,7 @@ private fun NativeMemoTopBar(
                 }
                 HomeHeaderAction(
                     glyph = HomeGlyph.ARCHIVE,
-                    label = "تطبيق AnouarX",
+                    label = "الأرشيف",
                     onClick = onOpenArchive
                 )
                 HomeHeaderAction(
