@@ -8,7 +8,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.anwar.anouarx"
+        applicationId = "com.anwar.anwarx"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
