@@ -159,10 +159,7 @@ class NativeAudioActivity : Activity() {
         // validated internet route; offline fallback must never recurse.
         if (hasValidatedInternet()) {
             when (mode) {
-                MODE_QURAN -> if (!recitersCatalogRemoteLoaded && recitersCatalogAttempted) {
-                    recitersCatalogAttempted = false
-                    loadCatalogForMode(MODE_QURAN)
-                }
+                MODE_QURAN -> Unit // No network retry for the local Quran library.
                 MODE_RADIO -> if (!stationsCatalogRemoteLoaded && stationsCatalogAttempted) {
                     stationsCatalogAttempted = false
                     loadCatalogForMode(MODE_RADIO)
@@ -373,163 +370,125 @@ class NativeAudioActivity : Activity() {
         }
     }
 
+    /** Quran is a native, offline-first screen. No legacy web catalogue or stream controls. */
     private fun renderQuran() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
-        contentArea.addView(text("ابحث عن القارئ، ثم اختر الرواية والسورة. تشغيل التلاوة يبقى مستمراً مع الانتقال بين السور المتاحة.", 11f, muted, bottom = 8))
+        contentArea.addView(text(
+            "مكتبة التلاوات المحلية · المغرب أولاً",
+            12f, muted, bottom = 8
+        ))
         renderOfflineQuranLibrary()
-        val search = AnwarLockedEditText(this).apply {
-            hint = "ابحث عن قارئ أو رواية…"
-            textSize = 13f
-            setSingleLine(true)
-            setTextColor(ink)
-            setHintTextColor(muted)
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
-        }
-        contentArea.addView(search, matchWrap(dp(46)))
-        inAppKeyboard.attach(search)
-        val reciterList = ListView(this).apply {
-            divider = ColorDrawable(Color.TRANSPARENT)
-            dividerHeight = dp(9)
-            setBackgroundColor(Color.TRANSPARENT)
-            isNestedScrollingEnabled = false
-        }
-        reciterListView = reciterList
-        contentArea.addView(reciterList, matchWrap(dp(190)))
-        val selectedReader = text("القارئ: لم يُحدد بعد", 11f, green, true, top = 6, bottom = 8)
-        contentArea.addView(selectedReader)
-
-        val surahLabel = fieldLabel("السورة")
-        contentArea.addView(surahLabel)
-        val surahPicker = actionButton(surahSelectionLabel(), Color.WHITE, navy) {}
-        surahPicker.setOnClickListener {
-            showSurahPickerDialog(surahPicker)
-        }
-        contentArea.addView(surahPicker, matchWrap(dp(48)))
-
-        contentArea.addView(fieldLabel("طريقة التشغيل"), marginTop(dp(8)))
-        val playbackModeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER
-        }
-        quranContinuousButton = actionButton("تلاوة متتابعة", Color.WHITE, navy) {
-            setQuranPlaybackMode(QURAN_PLAY_MODE_CONTINUOUS)
-        }
-        quranSingleButton = actionButton("سورة واحدة", Color.WHITE, navy) {
-            setQuranPlaybackMode(QURAN_PLAY_MODE_SINGLE)
-        }
-        playbackModeRow.addView(quranContinuousButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            marginStart = dp(4)
-            marginEnd = dp(4)
-        })
-        playbackModeRow.addView(quranSingleButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            marginStart = dp(4)
-            marginEnd = dp(4)
-        })
-        contentArea.addView(playbackModeRow, marginTop(dp(4)))
-
-        quranPlayButton = actionButton(quranPlayButtonLabel(), gold, navy) {
-            val edition = selectedEdition
-            if (edition == null) {
-                statusText.text = "اختر قارئاً أولا."
-            } else {
-                playQuran(
-                    edition,
-                    selectedSurah,
-                    quranPlaybackMode == QURAN_PLAY_MODE_SINGLE
-                )
-            }
-        }
-        contentArea.addView(quranPlayButton, marginTop(dp(10)))
-        updateQuranPlaybackModeControls()
-
-        if (reciters.isEmpty()) {
-            reciterList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, listOf("جارٍ تحميل القراء…"))
-        } else {
-            selectedEdition = selectedEdition ?: reciters.first()
-            applyReciterFilter("", reciterList, selectedReader, surahPicker, search)
-        }
-        reciterList.setOnItemClickListener { _, _, position, _ ->
-            val edition = visibleReciters.getOrNull(position) ?: return@setOnItemClickListener
-            selectedEdition = edition
-            selectedSurah = edition.availableSurahs.firstOrNull() ?: 1
-            selectedReader.text = "القارئ: ${edition.displayName}"
-            surahPicker.text = surahSelectionLabel()
-            applyReciterFilter(search.text?.toString().orEmpty(), reciterList, selectedReader, surahPicker, search)
-        }
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                applyReciterFilter(s?.toString().orEmpty(), reciterList, selectedReader, surahPicker, search)
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
     }
 
-    /** The bundled Quran catalogue is read locally and never needs a network request. */
+    /** Renders the bundled catalogue using Android views and the app's native palette. */
     private fun renderOfflineQuranLibrary() {
-        contentArea.addView(sectionTitle("المكتبة المحلية · المغرب أولاً"))
         val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrDefault(emptyList())
         if (reciters.isEmpty()) {
-            contentArea.addView(text("تعذّر قراءة فهرس المكتبة المحلية.", 11f, muted, bottom = 8))
+            contentArea.addView(text(
+                "تعذّر قراءة فهرس المكتبة المحلية.",
+                12f, muted, bottom = 8
+            ))
             return
         }
+
+        contentArea.addView(text("قراء المغرب", 15f, navy, true, top = 4, bottom = 7))
         reciters.forEach { reciter ->
-            contentArea.addView(text(
-                reciter.priority.toString() + ". " + reciter.name + " · " + reciter.narration,
-                13f, navy, true, top = 4
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
+            }
+
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            val number = TextView(this).apply {
+                text = reciter.priority.toString()
+                textSize = 13f
+                setTextColor(navy)
+                gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                background = rounded(gold, 24, gold)
+                minWidth = dp(34)
+                minHeight = dp(34)
+            }
+            heading.addView(number, LinearLayout.LayoutParams(dp(36), dp(36)))
+            val name = text(reciter.name, 15f, navy, true)
+            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                marginEnd = dp(10)
+            })
+            card.addView(heading)
+
+            card.addView(text(
+                reciter.narration,
+                12f, green, true, top = 7
             ))
+            if (reciter.style.isNotBlank()) {
+                card.addView(text(
+                    reciter.style,
+                    11f, muted, top = 3
+                ))
+            }
+
             val approved = reciter.tracks.filter {
                 reciter.rightsStatus == RecordingRightsStatus.APPROVED &&
-                    it.license.isNotBlank() && it.rightsEvidence.isNotBlank() &&
+                    it.license.isNotBlank() &&
+                    it.rightsEvidence.isNotBlank() &&
                     reciter.rightsEvidence.isNotBlank()
             }
-            if (approved.isEmpty()) {
-                contentArea.addView(text(
-                    "التسجيلات قيد توثيق الحقوق؛ لا يوجد صوت محلي معتمد للتشغيل بعد.",
-                    10f, muted, bottom = 4
-                ))
+            val status = if (approved.isEmpty()) {
+                "التسجيلات قيد توثيق حقوق إعادة التوزيع"
             } else {
-                approved.forEach { track ->
-                    val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
-                        ?: ("السورة " + track.surahNumber)
-                    contentArea.addView(actionButton(
-                        "تشغيل محلي · " + surahName, Color.WHITE, navy
-                    ) {
-                        statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
-                        Thread({
-                            val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                if (uri == null) {
-                                    statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
+                "تسجيلات محلية معتمدة: ${approved.size}"
+            }
+            card.addView(text(
+                status,
+                10f, muted, top = 8, bottom = if (approved.isEmpty()) 0 else 6
+            ))
+
+            approved.forEach { track ->
+                val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
+                    ?: ("السورة " + track.surahNumber)
+                card.addView(actionButton(
+                    "تشغيل محلي · " + surahName,
+                    Color.WHITE,
+                    navy
+                ) {
+                    statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
+                    Thread({
+                        val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (uri == null) {
+                                statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
+                            } else {
+                                val c = controller
+                                if (c == null) {
+                                    notConnected()
                                 } else {
-                                    val c = controller
-                                    if (c == null) {
-                                        notConnected()
-                                    } else {
-                                        val item = mediaItem(
-                                            id = "offline-quran:" + reciter.id + ":" + track.id,
-                                            url = uri.toString(),
-                                            title = "سورة " + surahName,
-                                            artist = reciter.name,
-                                            album = "القرآن الكريم · المكتبة المحلية"
-                                        )
-                                        startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
-                                    }
+                                    val item = mediaItem(
+                                        id = "offline-quran:" + reciter.id + ":" + track.id,
+                                        url = uri.toString(),
+                                        title = "سورة " + surahName,
+                                        artist = reciter.name,
+                                        album = "القرآن الكريم · المكتبة المحلية"
+                                    )
+                                    startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
                                 }
                             }
-                        }, "Anwar-Offline-Quran-Asset").start()
-                    }, marginTop(dp(4)))
-                }
+                        }
+                    }, "Anwar-Offline-Quran-Asset").start()
+                }, marginTop(dp(6)))
             }
+            contentArea.addView(card, marginTop(dp(8)))
         }
+
         contentArea.addView(text(
-            "تعمل الملفات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يُحتسب أي تسجيل قبل إرفاق ملفه وإثبات حق إعادة توزيعه.",
-            10f, muted, top = 5, bottom = 8
+            "تعمل التسجيلات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يظهر زر التشغيل قبل اعتماد الحقوق وإضافة الملف الصوتي والتحقق من بصمته.",
+            10f, muted, top = 9, bottom = 8
         ))
     }
 
@@ -857,33 +816,7 @@ class NativeAudioActivity : Activity() {
 
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
-            MODE_QURAN -> if (!recitersCatalogRemoteLoaded && !recitersCatalogAttempted) {
-                recitersCatalogAttempted = true
-                if (!hasValidatedInternet()) {
-                    reciters = NativeMediaCatalog.offlineReciters()
-                    if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
-                        renderMode()
-                        statusText.text = "هذه قائمة القراء المحفوظة داخل التطبيق. تشغيل التلاوات يحتاج إلى اتصال بالإنترنت."
-                    }
-                    return
-                }
-                statusText.text = "جارٍ تحميل موسوعة القراء والروايات…"
-                Thread({
-                    val loaded = NativeMediaCatalog.loadReciters()
-                    runOnUiThread {
-                        reciters = loaded
-                        recitersCatalogRemoteLoaded = true
-                        if (mode == MODE_QURAN && !isFinishing && !isDestroyed) {
-                            renderMode()
-                            statusText.text = if (loaded.isNotEmpty()) {
-                                "تم تجهيز ${loaded.size} خياراً من القراء والروايات."
-                            } else {
-                                "تعذّر تحميل الفهرس. تحقق من الاتصال وأعد الدخول."
-                            }
-                        }
-                    }
-                }, "Anwar-Native-Quran-Catalog").start()
-            }
+            MODE_QURAN -> Unit // Quran catalogue is bundled locally; never fetch a web catalogue.
             MODE_RADIO -> if (!stationsCatalogRemoteLoaded && !stationsCatalogAttempted) {
                 stationsCatalogAttempted = true
                 if (!hasValidatedInternet()) {
