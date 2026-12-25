@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-anouarx-standalone-\${{ github.event.pull_request.number || github.ref }}
+  group: build-anouarx-standalone-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -103,6 +103,6 @@ jobs:
           path: |
             android/anouarx-standalone/build/outputs/apk/debug/*.apk
             android/anouarx-standalone/build/reports/androidTests/connected/debug/
-            \${{ runner.temp }}/anouarx-emulator.log
+            ${{ runner.temp }}/anouarx-emulator.log
           if-no-files-found: warn
           retention-days: 14
