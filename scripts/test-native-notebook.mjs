@@ -45,7 +45,7 @@ assert.match(home, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) 
 assert.ok(!home.includes("AnouarXExternalBridge") && !home.includes("NativeAnouarXActivity"));
 assert.ok(!home.includes("NativeAnouarXActivity"));
 assert.match(home, /onOpenNotebook/);
-assert.match(home, /createNewNote = true/);
+assert.match(home, /onOpenNativeWriting = \\{ openPrimaryWriting\\(openTools = false, createNewNote = true\\) \\}/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
 assert.match(home, /Intent\(this, NativeNotebookActivity::class\.java\)/);
