@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "libraryId": "anouar-offline-quran",
+  "policy": "bundled-audio-only",
+  "description": "فهرس المكتبة القرآنية المحلية. لا يصبح أي تسجيل قابلاً للتشغيل أو التوزيع حتى توثيق حق إعادة التوزيع وإرفاق الملف الصوتي والتحقق من بصمته.",
+  "reciters": [
+    {
+      "id": "abdelrahman-benmoussa",
+      "name": "عبد الرحمن بنموسى",
+      "countryCode": "MA",
+      "countryName": "المغرب",
+      "priority": 1,
+      "narration": "ورش عن نافع",
+      "style": "القراءة المغربية الأصيلة والوقف الهبطي",
+      "rightsStatus": "pending_review",
+      "rightsEvidence": "",
+      "tracks": [],
+      "biographySources": [
+        "https://www.aljazeera.net/culture/2026/2/21/بنموسى-مقرئ-سكن-ذاكرة-المغرب-وطرز",
+        "https://www.aljamaa.net/posts/أصوات-من-السماء-5قارئ-المغرب-الأول-الشيخ-عبد-الرحمن-بنموسى",
+        "https://alqayyim.ma/reciteur-marocain/61-reciteur-abdou-rahman-ben-moussa"
+      ]
+    },
+    {
+      "id": "tayeb-kahl-aloyoun",
+      "name": "الطيب كحل العيون",
+      "countryCode": "MA",
+      "countryName": "المغرب",
+      "priority": 2,
+      "narration": "قيد توثيق الرواية لكل تسجيل",
+      "style": "الترتيل المغربي الأصيل",
+      "rightsStatus": "pending_review",
+      "rightsEvidence": "",
+      "tracks": [],
+      "biographySources": [
+        "https://www.pjd.ma/209866-",
+        "https://le12.ma/المقرىء-الحاج-الطيب-لكحل-العيون-في-ذمة/"
+      ]
+    }
+  ],
+  "plannedCountries": [
+    { "code": "EG", "name": "مصر", "priority": 2 },
+    { "code": "DZ", "name": "الجزائر", "priority": 3 },
+    { "code": "LY", "name": "ليبيا", "priority": 4 },
+    { "code": "SA", "name": "السعودية", "priority": 5 },
+    { "code": "SY", "name": "سوريا", "priority": 6 },
+    { "code": "AE", "name": "الإمارات", "priority": 7 },
+    { "code": "AR", "name": "بلدان عربية أخرى", "priority": 8 }
+  ]
+}
