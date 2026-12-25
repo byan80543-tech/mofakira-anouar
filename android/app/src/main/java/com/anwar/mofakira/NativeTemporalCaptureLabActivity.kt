@@ -1,0 +1,192 @@
+package com.anwar.mofakira
+
+import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Bundle
+import android.view.Choreographer
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlin.math.max
+
+/**
+ * Debug-only lab for testing whether complementary time-interleaved text
+ * samples remain readable to a person while degrading single-frame capture.
+ * It is not connected to notebook content or production UI.
+ */
+class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback {
+    private lateinit var sample: TemporalCaptureSampleView
+    private lateinit var status: TextView
+    private var temporalEnabled = false
+    private var phase = 0
+    private var callbackPosted = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(16, 24, 32)
+        window.navigationBarColor = Color.rgb(16, 24, 32)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setBackgroundColor(Color.rgb(16, 24, 32))
+        }
+        val title = TextView(this).apply {
+            text = "مختبر الخصوصية الضوئية"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        val explanation = TextView(this).apply {
+            text = "اختبار بحثي بنص اصطناعي فقط. لا يعرض كتاباتك أو ملفاتك. ابدأ بالعرض الطبيعي ثم جرّب النمط الزمني. أوقفه فوراً إذا لاحظت وميضاً أو إجهاداً."
+            textSize = 14f
+            setTextColor(Color.rgb(205, 215, 225))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(18))
+        }
+        sample = TemporalCaptureSampleView(this)
+        status = TextView(this).apply {
+            text = "الوضع الحالي: عرض طبيعي"
+            textSize = 14f
+            setTextColor(Color.rgb(180, 210, 230))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(14), 0, dp(14))
+        }
+        val normalButton = Button(this).apply {
+            text = "العرض الطبيعي"
+            setOnClickListener { setTemporal(false) }
+        }
+        val temporalButton = Button(this).apply {
+            text = "تجربة التقسيم الزمني"
+            setOnClickListener { setTemporal(true) }
+        }
+        root.addView(title, matchWrap())
+        root.addView(explanation, matchWrap())
+        root.addView(sample, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        root.addView(status, matchWrap())
+        root.addView(normalButton, matchWrap())
+        root.addView(temporalButton, matchWrap())
+        setContentView(root)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (temporalEnabled) postFrameCallback()
+    }
+
+    override fun onPause() {
+        removeFrameCallback()
+        super.onPause()
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        callbackPosted = false
+        if (!temporalEnabled || isFinishing || isDestroyed) return
+        phase = (phase + 1) % NativeTemporalCapturePattern.PHASE_COUNT
+        sample.phase = phase
+        sample.invalidate()
+        postFrameCallback()
+    }
+
+    private fun setTemporal(enabled: Boolean) {
+        temporalEnabled = enabled
+        phase = 0
+        sample.temporalEnabled = enabled
+        sample.phase = phase
+        sample.invalidate()
+        status.text = if (enabled) {
+            "الوضع الحالي: عينتان متكاملتان بالتناوب — راقب راحة العين ووضوح النص"
+        } else {
+            "الوضع الحالي: عرض طبيعي"
+        }
+        if (enabled) postFrameCallback() else removeFrameCallback()
+    }
+
+    private fun postFrameCallback() {
+        if (!callbackPosted && temporalEnabled && !isFinishing && !isDestroyed) {
+            Choreographer.getInstance().postFrameCallback(this)
+            callbackPosted = true
+        }
+    }
+
+    private fun removeFrameCallback() {
+        if (callbackPosted) {
+            Choreographer.getInstance().removeFrameCallback(this)
+            callbackPosted = false
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun matchWrap() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT
+    )
+
+    private class TemporalCaptureSampleView(context: android.content.Context) : View(context) {
+        var temporalEnabled: Boolean = false
+        var phase: Int = 0
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL
+            )
+        }
+        private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(190, 205, 220)
+            textAlign = Paint.Align.CENTER
+            textSize = 15f * resources.displayMetrics.scaledDensity
+        }
+        private val stripePaint = Paint().apply { color = Color.WHITE }
+        private val stripeWidthPx = max(2, (3f * resources.displayMetrics.density).toInt())
+
+        init {
+            contentDescription = "نموذج تجريبي لنص غير حقيقي"
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            canvas.drawColor(Color.rgb(28, 42, 56))
+            textPaint.textSize = 30f * resources.displayMetrics.scaledDensity
+            val centerX = width / 2f
+            val baseline = height / 2f
+            val phrase = "نستطيع، لا مستحيل"
+            if (!temporalEnabled) {
+                canvas.drawText(phrase, centerX, baseline, textPaint)
+            } else {
+                val clipSave = canvas.save()
+                var stripeX = 0
+                while (stripeX < width) {
+                    if (NativeTemporalCapturePattern.isStripeVisible(
+                            stripeX, phase, stripeWidthPx
+                        )
+                    ) {
+                        canvas.clipRect(
+                            stripeX.toFloat(), 0f,
+                            (stripeX + stripeWidthPx).toFloat(), height.toFloat(),
+                            android.graphics.Region.Op.UNION
+                        )
+                    }
+                    stripeX += stripeWidthPx
+                }
+                canvas.drawText(phrase, centerX, baseline, textPaint)
+                canvas.restoreToCount(clipSave)
+            }
+            canvas.drawText(
+                if (temporalEnabled) "نمط زمني تجريبي — المرحلة ${phase + 1}/2"
+                else "نص تجريبي للقراءة والمقارنة",
+                centerX, height - 28f * resources.displayMetrics.density, subPaint
+            )
+        }
+    }
+}
