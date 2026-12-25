@@ -499,24 +499,30 @@ class NativeAudioActivity : Activity() {
                     contentArea.addView(actionButton(
                         "تشغيل محلي · " + surahName, Color.WHITE, navy
                     ) {
-                        val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
-                        if (uri == null) {
-                            statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
-                        } else {
-                            val c = controller
-                            if (c == null) {
-                                notConnected()
-                            } else {
-                                val item = mediaItem(
-                                    id = "offline-quran:" + reciter.id + ":" + track.id,
-                                    url = uri.toString(),
-                                    title = "سورة " + surahName,
-                                    artist = reciter.name,
-                                    album = "القرآن الكريم · المكتبة المحلية"
-                                )
-                                startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
+                        statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
+                        Thread({
+                            val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                if (uri == null) {
+                                    statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
+                                } else {
+                                    val c = controller
+                                    if (c == null) {
+                                        notConnected()
+                                    } else {
+                                        val item = mediaItem(
+                                            id = "offline-quran:" + reciter.id + ":" + track.id,
+                                            url = uri.toString(),
+                                            title = "سورة " + surahName,
+                                            artist = reciter.name,
+                                            album = "القرآن الكريم · المكتبة المحلية"
+                                        )
+                                        startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
+                                    }
+                                }
                             }
-                        }
+                        }, "Anwar-Offline-Quran-Asset").start()
                     }, marginTop(dp(4)))
                 }
             }
