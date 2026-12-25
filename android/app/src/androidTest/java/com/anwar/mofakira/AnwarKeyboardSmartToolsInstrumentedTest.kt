@@ -30,12 +30,13 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
                 val field = AnwarLockedEditText(activity).apply {
                     isFocusableInTouchMode = true
-                    setText("أنوار")
                 }
                 root.addView(field, ViewGroup.LayoutParams(640, 120))
-                assertTrue("The protected editor must receive focus.", field.requestFocus())
                 val keyboard = AnwarInAppKeyboard(activity)
                 keyboard.attachManually(field)
+                // Simulate a restored draft that arrives after the field was attached.
+                field.setText("أنوار")
+                assertTrue("The protected editor must receive focus.", field.requestFocus())
                 keyboard.showFor(field)
                 fieldRef.set(field)
                 keyboardRef.set(keyboard)
