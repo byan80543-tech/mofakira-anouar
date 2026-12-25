@@ -20,7 +20,7 @@ const quranScreen = activity.slice(quranStart, downloadableStart);
 
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
 assert.ok(quranScreen.includes("مكتبة التلاوات المحلية"));
-assert.ok(quranScreen.includes("قراء المغرب"));
+assert.ok(quranScreen.includes("المحفوظ محلياً داخل التطبيق"));
 
 const libraryStart = activity.indexOf("private fun renderOfflineQuranLibrary()");
 assert.notEqual(libraryStart, -1, "The bundled offline Quran catalogue must render.");
