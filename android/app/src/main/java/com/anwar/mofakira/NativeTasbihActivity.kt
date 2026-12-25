@@ -327,6 +327,10 @@ class NativeTasbihActivity : Activity() {
                     selectedText = canonical.text
                 }
             }
+            activeDhikrFilter = when {
+                selectedKey.startsWith("custom:") -> "custom"
+                else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
+            }
         } catch (error: Exception) {
             storageAvailable = false
             storageFailureMessage = "تعذر فك تشفير إعدادات السبحة. أبقينا السجل المشفر كما هو ولم نكتب فوقه."
@@ -1436,7 +1440,7 @@ class NativeTasbihActivity : Activity() {
         private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.MEDIUM)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
 
