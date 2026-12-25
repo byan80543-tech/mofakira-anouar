@@ -3,7 +3,6 @@ package com.anwar.mofakira
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -2474,7 +2473,8 @@ class NativeWritingActivity : ComponentActivity() {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val pass = password.text?.toString()?.toCharArray() ?: charArrayOf()
+                val enteredPassword = password.text
+                val pass = CharArray(enteredPassword.length) { index -> enteredPassword[index] }
                 val passBytes = encodeAnouarXPassword(pass)
                 val charCount = Character.codePointCount(pass, 0, pass.size)
                 if (charCount !in 12..128 || passBytes.size > 512) {
