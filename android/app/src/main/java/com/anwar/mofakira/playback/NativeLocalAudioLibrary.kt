@@ -163,7 +163,7 @@ object NativeLocalAudioLibrary {
         val base = displayName.substringAfterLast('/').substringBeforeLast('.', displayName).trim()
         if (category == "quran") {
             val number = base.toIntOrNull()
-            if (number in 1..114) {
+            if (number != null && number in 1..114) {
                 val label = NativeMediaCatalog.surahNames.getOrNull(number - 1) ?: "السورة $number"
                 return "${number.toString().padStart(3, '0')} · $label"
             }
