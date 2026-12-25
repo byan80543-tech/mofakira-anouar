@@ -28,10 +28,10 @@ class NativeSecurityApplication : Application() {
             override fun onActivityCreated(activity: Activity, state: Bundle?) = protect(activity)
             override fun onActivityStarted(activity: Activity) = protect(activity)
             override fun onActivityResumed(activity: Activity) = protect(activity)
-            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = NativeOpticalPrivacyOverlay.stop(activity)
             override fun onActivityStopped(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-            override fun onActivityDestroyed(activity: Activity) = Unit
+            override fun onActivityDestroyed(activity: Activity) = NativeOpticalPrivacyOverlay.detach(activity)
         })
     }
 
@@ -49,6 +49,10 @@ class NativeSecurityApplication : Application() {
         // On supported Android versions, the framework drops input delivered
         // while another window obscures the touched view.
         window.decorView.filterTouchesWhenObscured = true
+
+        // Add the moving, non-interactive ownership watermark to every native
+        // Activity window. It is stopped while the Activity is not visible.
+        NativeOpticalPrivacyOverlay.attach(activity)
 
         // Watch native short-tap bursts without interfering with the dedicated tasbih rhythm guard.
         NativeInteractionShield.install(activity)
