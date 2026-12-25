@@ -1,5 +1,7 @@
 package com.anwar.mofakira
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +93,9 @@ fun NativeHomeScreen(
 ) {
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var darkMode by rememberSaveable { mutableStateOf(false) }
+    var supportDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var ownershipDialogOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val accent = AnwarPalette.Primary
     val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else AnwarPalette.Background
@@ -133,11 +140,6 @@ fun NativeHomeScreen(
                             fontSize = 19.sp,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Text(
-                            "مساحة كتابتك الخاصة",
-                            color = Color.White.copy(alpha = 0.76f),
-                            fontSize = 11.sp
-                        )
                     }
                     HomeHeaderAction(
                         glyph = HomeGlyph.LOCK,
@@ -156,20 +158,13 @@ fun NativeHomeScreen(
                 ) {
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "أهلاً بك في مساحة أنوار",
+                        text = "ابدأ الكتابة",
                         color = mainText,
                         fontSize = 23.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "افتح صفحة جديدة، ودع أفكارك تأخذ مكانها.",
-                        color = mutedText,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(18.dp))
 
                     Surface(
                         modifier = Modifier
@@ -208,12 +203,6 @@ fun NativeHomeScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "ابدأ عملاً جديداً في محررك المحمي",
-                                color = mutedText,
-                                fontSize = 12.sp
-                            )
                         }
                     }
 
@@ -235,7 +224,6 @@ fun NativeHomeScreen(
                             HomeGlyphIcon(HomeGlyph.TOOLS, accent, Modifier.size(25.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("أدوات الكتابة", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                                Text("التنسيق والإدراج والوظائف المتقدمة", color = mutedText, fontSize = 11.sp)
                             }
                             Text("‹", color = mutedText, fontSize = 27.sp)
                         }
@@ -259,7 +247,6 @@ fun NativeHomeScreen(
                             HomeGlyphIcon(HomeGlyph.ARCHIVE, accent, Modifier.size(24.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("كتاباتي المحفوظة", color = mainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text("العودة إلى صفحاتك وأعمالك السابقة", color = mutedText, fontSize = 11.sp)
                             }
                             Text("‹", color = mutedText, fontSize = 27.sp)
                         }
@@ -288,7 +275,7 @@ fun NativeHomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("قوائم مفكرة أنوار", color = mainText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("القائمة", color = mainText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text(
                             "×",
                             color = mutedText,
@@ -297,30 +284,86 @@ fun NativeHomeScreen(
                         )
                     }
                     Spacer(Modifier.height(16.dp))
-                    HomeDrawerRow("صفحة كتابة جديدة", mainText) { drawerOpen = false; onOpenNativeWriting() }
-                    HomeDrawerRow("كتاباتي المحفوظة", mainText) { drawerOpen = false; onOpenNotebook() }
-                    HomeDrawerRow("مركز أدوات الكتابة", mainText) { drawerOpen = false; onOpenWritingTools() }
+                    HomeDrawerRow("صفحة كتابة جديدة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenNativeWriting() }
+                    HomeDrawerRow("كتاباتي المحفوظة", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenNotebook() }
+                    HomeDrawerRow("مركز أدوات الكتابة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenWritingTools() }
                     Spacer(Modifier.height(10.dp))
                     Text("الأدوات والخدمات", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-                    HomeDrawerRow("القرآن الكريم", mainText) { drawerOpen = false; onOpenAudio() }
-                    HomeDrawerRow("الإذاعات المباشرة", mainText) { drawerOpen = false; onOpenRadio() }
-                    HomeDrawerRow("الدروس والمحاضرات", mainText) { drawerOpen = false; onOpenLessons() }
-                    HomeDrawerRow("مواقيت الصلاة والأذان", mainText) { drawerOpen = false; onOpenPrayer() }
-                    HomeDrawerRow("السبحة", mainText) { drawerOpen = false; onOpenTasbih() }
-                    HomeDrawerRow("الأذكار", mainText) { drawerOpen = false; onOpenAdhkar() }
-                    HomeDrawerRow("مكتبة أنوار", mainText) { drawerOpen = false; onOpenPdfLibrary() }
-                    HomeDrawerRow("ساعة العقارب العروضية", mainText) { drawerOpen = false; onOpenProsodyClock() }
+                    HomeDrawerRow("القرآن الكريم", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAudio() }
+                    HomeDrawerRow("الإذاعات المباشرة", mainText, HomeGlyph.RADIO) { drawerOpen = false; onOpenRadio() }
+                    HomeDrawerRow("الدروس والمحاضرات", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenLessons() }
+                    HomeDrawerRow("مواقيت الصلاة والأذان", mainText, HomeGlyph.SUN) { drawerOpen = false; onOpenPrayer() }
+                    HomeDrawerRow("السبحة", mainText, HomeGlyph.CLOCK) { drawerOpen = false; onOpenTasbih() }
+                    HomeDrawerRow("الأذكار", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAdhkar() }
+                    HomeDrawerRow("مكتبة أنوار", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenPdfLibrary() }
+                    HomeDrawerRow("ساعة العقارب العروضية", mainText, HomeGlyph.CLOCK) { drawerOpen = false; onOpenProsodyClock() }
                     if (showUpdateOption) {
-                        HomeDrawerRow("تحديث مفكرة أنوار", mainText) { drawerOpen = false; onOpenUpdates() }
+                        HomeDrawerRow("تحديث مفكرة أنوار", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenUpdates() }
                     }
                     Spacer(Modifier.height(10.dp))
                     Text("التطبيق", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-                    HomeDrawerRow(if (darkMode) "تفعيل الوضع النهاري" else "تفعيل الوضع الليلي", mainText) {
+                    HomeDrawerRow(if (darkMode) "تفعيل الوضع النهاري" else "تفعيل الوضع الليلي", mainText, if (darkMode) HomeGlyph.SUN else HomeGlyph.MOON) {
                         darkMode = !darkMode
                         drawerOpen = false
                     }
-                    HomeDrawerRow("قفل المفكرة", mainText) { drawerOpen = false; onLockApp() }
+                    HomeDrawerRow("قفل المفكرة", mainText, HomeGlyph.LOCK) { drawerOpen = false; onLockApp() }
+                    Spacer(Modifier.height(10.dp))
+                    Text("حول المفكرة", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+                    HomeDrawerRow("الدعم", mainText, HomeGlyph.SUPPORT) {
+                        drawerOpen = false
+                        supportDialogOpen = true
+                    }
+                    HomeDrawerRow("الملكية الفكرية", mainText, HomeGlyph.OWNERSHIP) {
+                        drawerOpen = false
+                        ownershipDialogOpen = true
+                    }
                 }
+            }
+
+            if (supportDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { supportDialogOpen = false },
+                    title = { Text("دعم مفكرة أنوار", fontWeight = FontWeight.SemiBold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("الدعم مستقل عن معلومات الملكية.")
+                            Text("للتواصل بشأن الأعطال والاقتراحات، افتح قناة المشروع الرسمية.")
+                            Text("رقم الهاتف وWhatsApp غير مضبوطين بعد؛ لن نعرض رقمًا غير موثّق.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            supportDialogOpen = false
+                            runCatching {
+                                context.startActivity(Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/byan80543-tech/mofakira-anouar/issues")
+                                ))
+                            }
+                        }) { Text("فتح قناة الدعم") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { supportDialogOpen = false }) { Text("إغلاق") }
+                    }
+                )
+            }
+
+            if (ownershipDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { ownershipDialogOpen = false },
+                    title = { Text("الملكية الفكرية", fontWeight = FontWeight.SemiBold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("اسم المشروع: مفكرة أنوار")
+                            Text("صاحب المشروع: أنوار أومليلي")
+                            Text("تُحفظ الحقوق في الأعمال الأصلية التي أنشأها صاحب المشروع أو يملكها، وفق ما يقرره القانون.")
+                            Text("المكتبات والخطوط والتسجيلات ومساهمات الغير تبقى خاضعة لتراخيص أصحابها.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { ownershipDialogOpen = false }) { Text("تم") }
+                    }
+                )
             }
         }
     }
@@ -330,6 +373,7 @@ fun NativeHomeScreen(
 private fun HomeDrawerRow(
     label: String,
     textColor: Color,
+    glyph: HomeGlyph? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -340,6 +384,10 @@ private fun HomeDrawerRow(
             .padding(horizontal = 12.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        glyph?.let {
+            HomeGlyphIcon(it, textColor.copy(alpha = 0.76f), Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+        }
         Text(label, color = textColor, fontSize = 15.sp)
     }
 }
@@ -433,7 +481,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, SUPPORT, OWNERSHIP
 }
 
 @Composable
@@ -587,6 +635,58 @@ private fun HomeGlyphIcon(
                 HomeGlyph.MENU -> {
                     drawSegment(3f, 8f, 21f, 8f)
                     drawSegment(3f, 16f, 18f, 16f)
+                }
+                HomeGlyph.BOOK -> outline {
+                    moveTo(3f, 5f)
+                    cubicTo(6f, 3.5f, 9.1f, 4f, 12f, 6f)
+                    lineTo(12f, 20f)
+                    cubicTo(9f, 18f, 6f, 17.5f, 3f, 19f)
+                    close()
+                    moveTo(12f, 6f)
+                    cubicTo(15f, 4f, 18f, 3.5f, 21f, 5f)
+                    lineTo(21f, 19f)
+                    cubicTo(18f, 17.5f, 15f, 18f, 12f, 20f)
+                }
+                HomeGlyph.CLOCK -> {
+                    drawDot(12f, 12f, 9f)
+                    drawSegment(12f, 6f, 12f, 12f)
+                    drawSegment(12f, 12f, 16f, 14f)
+                }
+                HomeGlyph.SUPPORT -> {
+                    outline {
+                        moveTo(4f, 13f)
+                        lineTo(4f, 11f)
+                        cubicTo(4f, 6f, 7.5f, 3f, 12f, 3f)
+                        cubicTo(16.5f, 3f, 20f, 6f, 20f, 11f)
+                        lineTo(20f, 13f)
+                        moveTo(4f, 12f)
+                        lineTo(4f, 17f)
+                        cubicTo(4f, 18.5f, 5f, 19.5f, 6.5f, 19.5f)
+                        lineTo(8f, 19.5f)
+                        lineTo(8f, 14f)
+                        lineTo(5f, 14f)
+                        moveTo(20f, 12f)
+                        lineTo(20f, 17f)
+                        cubicTo(20f, 18.5f, 19f, 19.5f, 17.5f, 19.5f)
+                        lineTo(16f, 19.5f)
+                        lineTo(16f, 14f)
+                        lineTo(19f, 14f)
+                    }
+                }
+                HomeGlyph.OWNERSHIP -> {
+                    outline {
+                        moveTo(6f, 3f)
+                        lineTo(16f, 3f)
+                        lineTo(20f, 7f)
+                        lineTo(20f, 21f)
+                        lineTo(6f, 21f)
+                        close()
+                        moveTo(16f, 3f)
+                        lineTo(16f, 7f)
+                        lineTo(20f, 7f)
+                    }
+                    drawSegment(9f, 12f, 12f, 15f)
+                    drawSegment(12f, 15f, 17f, 10f)
                 }
             }
         }
