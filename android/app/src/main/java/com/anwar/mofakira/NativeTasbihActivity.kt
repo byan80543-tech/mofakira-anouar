@@ -1295,7 +1295,7 @@ class NativeTasbihActivity : Activity() {
         isFocusable = true
         background = rounded(palette.surface, 13, palette.border)
         foreground = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(34, AnwarAndroidPalette.Primary)),
+            android.content.res.ColorStateList.valueOf(Color.argb(34, Color.red(AnwarAndroidPalette.Primary), Color.green(AnwarAndroidPalette.Primary), Color.blue(AnwarAndroidPalette.Primary))),
             null,
             rounded(Color.WHITE, 13)
         )
