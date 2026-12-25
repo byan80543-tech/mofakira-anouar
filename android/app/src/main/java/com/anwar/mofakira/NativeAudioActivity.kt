@@ -370,83 +370,61 @@ class NativeAudioActivity : Activity() {
         renderDownloadableQuranCatalog()
     }
 
-    /** Renders the bundled catalogue using Android views and the app's native palette. */
+    /** Shows only recordings that are actually bundled and rights-approved. */
     private fun renderOfflineQuranLibrary() {
-        val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrDefault(emptyList())
-        if (reciters.isEmpty()) {
+        val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrElse {
             contentArea.addView(text(
                 "تعذّر قراءة فهرس المكتبة المحلية.",
                 12f, muted, bottom = 8
             ))
             return
         }
-
-        contentArea.addView(text("قراء المغرب", 15f, navy, true, top = 4, bottom = 7))
-        reciters.forEach { reciter ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
-            }
-
-            val heading = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            val number = TextView(this).apply {
-                text = reciter.priority.toString()
-                textSize = 13f
-                setTextColor(navy)
-                gravity = Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                background = rounded(gold, 24, gold)
-                minWidth = dp(34)
-                minHeight = dp(34)
-            }
-            heading.addView(number, LinearLayout.LayoutParams(dp(36), dp(36)))
-            val name = text(reciter.name, 15f, navy, true)
-            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                marginEnd = dp(10)
-            })
-            card.addView(heading)
-
-            card.addView(text(
-                reciter.narration,
-                12f, green, true, top = 7
-            ))
-            if (reciter.style.isNotBlank()) {
-                card.addView(text(
-                    reciter.style,
-                    11f, muted, top = 3
-                ))
-            }
-
+        val playableReciters = reciters.mapNotNull { reciter ->
             val approved = reciter.tracks.filter {
                 reciter.rightsStatus == RecordingRightsStatus.APPROVED &&
                     it.license.isNotBlank() &&
                     it.rightsEvidence.isNotBlank() &&
                     reciter.rightsEvidence.isNotBlank()
             }
-            val status = if (approved.isEmpty()) {
-                "التسجيلات قيد توثيق حقوق إعادة التوزيع"
-            } else {
-                "تسجيلات محلية معتمدة: ${approved.size}"
+            if (approved.isEmpty()) null else reciter to approved
+        }
+
+        contentArea.addView(text("المحفوظ محلياً داخل التطبيق", 14f, navy, true, top = 4, bottom = 7))
+        if (playableReciters.isEmpty()) {
+            contentArea.addView(text(
+                "لا توجد تسجيلات مغربية مضمّنة محلياً بعد. احفظ السور من قسم القراء أدناه لتعمل لاحقاً دون إنترنت.",
+                11f, muted, bottom = 8
+            ))
+            return
+        }
+
+        playableReciters.forEach { (reciter, approved) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            val name = text(reciter.name, 15f, navy, true)
+            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(heading)
+            card.addView(text(reciter.narration, 12f, green, true, top = 7))
+            if (reciter.style.isNotBlank()) {
+                card.addView(text(reciter.style, 11f, muted, top = 3))
             }
             card.addView(text(
-                status,
-                10f, muted, top = 8, bottom = if (approved.isEmpty()) 0 else 6
+                "تسجيلات محلية معتمدة: ${approved.size}",
+                10f, muted, top = 8, bottom = 6
             ))
-
             approved.forEach { track ->
                 val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
                     ?: ("السورة " + track.surahNumber)
-                card.addView(actionButton(
-                    "تشغيل محلي · " + surahName,
-                    Color.WHITE,
-                    navy
-                ) {
+                card.addView(actionButton("تشغيل محلي · " + surahName, Color.WHITE, navy) {
                     statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
                     Thread({
                         val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
@@ -475,11 +453,6 @@ class NativeAudioActivity : Activity() {
             }
             contentArea.addView(card, marginTop(dp(8)))
         }
-
-        contentArea.addView(text(
-            "تعمل التسجيلات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يظهر زر التشغيل قبل اعتماد الحقوق وإضافة الملف الصوتي والتحقق من بصمته.",
-            10f, muted, top = 9, bottom = 8
-        ))
     }
 
     /**

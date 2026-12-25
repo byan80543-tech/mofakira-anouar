@@ -60,6 +60,7 @@ object NativeMediaCatalog {
         // The publisher's rights policy permits copying materials hosted on its own site.
         QuranEdition("العيون الكوشي", "ورش عن نافع", "https://server11.mp3quran.net/koshi/", allSurahs),
         QuranEdition("عمر القزابري", "ورش عن نافع", "https://server9.mp3quran.net/omar_warsh/", allSurahs),
+        QuranEdition("رشيد بلعالية", "ورش عن نافع", "https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/", allSurahs),
         QuranEdition("عبد الرحمن بنموسى", "ورش عن نافع", "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/", allSurahs),
         QuranEdition("مشاري العفاسي", "حفص", "https://server8.mp3quran.net/afs/", allSurahs),
         QuranEdition("ماهر المعيقلي", "حفص", "https://server12.mp3quran.net/maher/", allSurahs),

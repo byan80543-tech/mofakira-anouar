@@ -47,6 +47,8 @@ assert.ok(mediaCatalog.includes("العيون الكوشي"));
 assert.ok(mediaCatalog.includes("ورش عن نافع"));
 assert.ok(mediaCatalog.includes("https://server11.mp3quran.net/koshi/"));
 assert.ok(mediaCatalog.includes("https://server9.mp3quran.net/omar_warsh/"));
+assert.ok(mediaCatalog.includes("رشيد بلعالية"));
+assert.ok(mediaCatalog.includes("https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/"));
 assert.doesNotMatch(activity, /showSurahPickerDialog|applyReciterFilter|playQuran\(|NativeMediaCatalog\.loadReciters\(\)|QURAN_PLAY_MODE_/,
   "The retired online Quran picker and streaming path must not remain callable.");
 assert.match(activity, /MODE_QURAN -> Unit/,
