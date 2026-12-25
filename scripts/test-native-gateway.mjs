@@ -31,7 +31,7 @@ assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true
 assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
   'locking finishes the unlocked home before device authentication returns');
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
+assert.ok(!main.includes("NativeAnouarXActivity") && !main.includes("AnouarXExternalBridge"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"),
   'the main writing destination is the encrypted multi-card notebook behind device authentication');
@@ -44,7 +44,7 @@ assert.match(home, /HomeCategoryChip/);
 assert.ok(home.includes('HomeServiceItem("مركز أدوات أنوار")'));
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
 assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
-assert.match(home, /label = "مكتبة AnouarX"/);
+assert.match(home, /label = "الأرشيف"/);
 assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل المفكرة"'));
 assert.ok(home.includes("HomeGlyph.LOCK"));
