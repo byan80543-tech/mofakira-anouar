@@ -24,10 +24,14 @@ assert.ok(home.includes(".heightIn(min = 48.dp)"),
   "home category chips expose 48dp touch height");
 assert.ok(home.includes("HomeGlyphIcon(glyph, iconTint"),
   "home icons remain path-drawn native Android glyphs");
-assert.ok(tasbih.includes("SettingsGlyphView"));
-assert.ok(tasbih.includes("setOnClickListener {\n                themeExpanded = !themeExpanded"));
-assert.ok(tasbih.includes('contentDescription = if (themeExpanded) "إغلاق ألوان السبحة"'));
-assert.ok(!tasbih.includes("⚙"), "Tasbih settings uses a native drawn gear, not an emoji glyph");
+assert.ok(tasbih.includes("CounterGlyphView"));
+assert.ok(tasbih.includes('counterGlyphButton(true, "زيادة العداد")'));
+assert.ok(tasbih.includes('counterGlyphButton(false, "إنقاص العداد")'));
+assert.ok(tasbih.includes("AnwarAndroidPalette.Background"));
+assert.ok(tasbih.includes("AnwarAndroidPalette.Primary"));
+assert.ok(!tasbih.includes("SettingsGlyphView"));
+assert.ok(!/themePanel|themeToggle|themeExpanded|chooseTheme\\(|private val themes = listOf/.test(tasbih),
+  "Tasbih uses one Android palette without a theme changer");
 assert.ok(tasbih.includes("minimumHeight = dp(48)"), "Tasbih action buttons have a 48dp minimum target");
 
 const workflow = read(".github/workflows/build-anwar-android.yml");
