@@ -450,9 +450,8 @@ class NativeTasbihActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(7), dp(8), dp(7), dp(8))
             background = rounded(palette.background, 18, palette.border)
-            visibility = View.VISIBLE
+            visibility = if (listExpanded) View.VISIBLE else View.GONE
         }
-        listPanel.addView(textView("الأذكار بحسب القسم", 13f, palette.text, true, Gravity.START, bottom = 6))
         val filterRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -484,7 +483,14 @@ class NativeTasbihActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         listPanel.addView(listContainer)
-        // The clock needs a full-width stage; the adhkar list remains directly below it.
+        listToggle = actionButton("اختيار الذكر  ▾", palette.surface, palette.text, 11f) {
+            listExpanded = !listExpanded
+            listPanel.visibility = if (listExpanded) View.VISIBLE else View.GONE
+            listToggle.text = if (listExpanded) "إخفاء قائمة الأذكار  ▴" else "اختيار الذكر  ▾"
+            listToggle.contentDescription = if (listExpanded) "إخفاء قائمة الأذكار" else "فتح قائمة الأذكار"
+        }.apply {
+            contentDescription = "فتح قائمة الأذكار"
+        }
 
         val counterColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -621,7 +627,8 @@ class NativeTasbihActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        mainRow.addView(listPanel, marginTop(10))
+        mainRow.addView(listToggle, marginTop(10))
+        mainRow.addView(listPanel)
 
         outer.addView(mainRow, marginTop(10))
 
@@ -825,6 +832,12 @@ class NativeTasbihActivity : Activity() {
         selectedTitle = item.title
         selectedText = item.text
         activeDhikrFilter = if (item.period in setOf("tasbih", "morning", "evening", "daily")) item.period else "custom"
+        listExpanded = false
+        if (::listPanel.isInitialized) listPanel.visibility = View.GONE
+        if (::listToggle.isInitialized) {
+            listToggle.text = "اختيار الذكر  ▾"
+            listToggle.contentDescription = "فتح قائمة الأذكار"
+        }
         count = 0
         saveEncryptedState()
         updateSelectedPhrase()
