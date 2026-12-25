@@ -68,7 +68,11 @@ assert.match(activity, /MODE_IBTIHALAT/);
 assert.match(activity, /private fun renderQuran\(/);
 assert.match(activity, /private fun renderOfflineQuranLibrary\(/);
 assert.match(activity, /مكتبة التلاوات المحلية/);
-assert.match(activity, /قراء المغرب/);
+assert.match(activity, /المحفوظ محلياً داخل التطبيق/);
+assert.match(activity, /val playableReciters = reciters\.mapNotNull/);
+assert.match(activity, /if \(playableReciters\.isEmpty\(\)\)/);
+assert.doesNotMatch(activity, /التسجيلات قيد توثيق حقوق إعادة التوزيع/,
+  "empty placeholder reciter cards must not be displayed as playable library entries");
 assert.match(activity, /OfflineQuranCatalog\.load\(this\)/);
 assert.match(activity, /RecordingRightsStatus\.APPROVED/);
 assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
