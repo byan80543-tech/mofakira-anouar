@@ -16,6 +16,7 @@ const theme = read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeThem
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const appGradle = read("android/app/build.gradle.kts");
 const settings = read("android/settings.gradle.kts");
+const standaloneSettings = read("android/anouarx-standalone/settings.gradle.kts");
 const nativeBridge = read("prosody/native-editor-bridge.js");
 const standaloneGradle = read("android/anouarx-standalone/build.gradle.kts");
 const standaloneManifest = read("android/anouarx-standalone/src/main/AndroidManifest.xml");
@@ -84,7 +85,9 @@ const sources = { appGradle };
 assert.doesNotMatch(sources.appGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/);
 assert.ok(!appGradle.includes('implementation(project(":anwarx"))'));
 assert.ok(!settings.includes('include(":anwarx")'));
-assert.ok(settings.includes('include(":anouarx-standalone")'));
+assert.ok(!settings.includes('include(":anouarx-standalone")'));
+assert.ok(standaloneSettings.includes('rootProject.name = "AnouarX"'));
+assert.ok(standaloneSettings.includes('id("com.android.application") version "8.13.2"'));
 assert.ok(!/LegacyWebActivity|android\.webkit|WebView/.test(manifest));
 assert.ok(!existsSync(resolve(root, "prosody/native-editor-bridge.html")));
 assert.ok(!existsSync(resolve(root, "android/app/src/main/assets/www/index.html")));
