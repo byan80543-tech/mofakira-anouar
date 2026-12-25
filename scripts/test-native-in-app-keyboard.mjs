@@ -98,6 +98,10 @@ assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardConten
 assert.match(clipboardGuardTest, /copiedTextHidesSystemPreviewOnAndroid13Plus/);
 assert.match(home, /AnwarClipboardGuard\.copy\(context, copied\)/);
 assert.doesNotMatch(home, /clipboardManager\.setText\(/);
+assert.match(keyboard, /AnwarClipboardGuard\.copy\(activity, selected\)/);
+assert.match(notebook, /AnwarClipboardGuard\.copy\(this, bodyInput\.text\)/);
+assert.match(writer, /AnwarClipboardGuard\.copy\(this, text\)/);
+assert.match(writer, /AnwarClipboardGuard\.copy\(this, value\)/);
 assert.match(privateStore, /plaintext\.fill\(0\)/);
 assert.match(privateStore, /ciphertext\.fill\(0\)/);
 assert.match(privateStore, /iv\.fill\(0\)/);
