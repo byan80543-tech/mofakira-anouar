@@ -26,6 +26,11 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
 
+const [clipboardGuard, clipboardGuardTest] = await Promise.all([
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarClipboardGuardInstrumentedTest.kt")
+]);
+
 // Local keyboard behavior and Arabic layout.
 assert.match(keyboard, /class AnwarInAppKeyboard/);
 assert.match(keyboard, /showSoftInputOnFocus = false/);
@@ -81,6 +86,14 @@ assert.match(keyboard, /MAX_HISTORY_STEPS = 16/);
 assert.match(keyboard, /MAX_SNAPSHOT_CHARS = 64_000/);
 assert.match(smartToolsInstrumentedTest, /quickEditToolsProvideUndoRedoAndClipboard/);
 assert.match(smartToolsInstrumentedTest, /passwordFieldsNeverExposeClipboardOrHistoryTools/);
+assert.match(clipboardGuard, /CLEAR_DELAY_MS = 30_000L/);
+assert.match(clipboardGuard, /UUID\.randomUUID\(\)/);
+assert.match(clipboardGuard, /primaryClipDescription\?\.label\?\.toString\(\) != marker/);
+assert.match(clipboardGuard, /EXTRA_IS_SENSITIVE/);
+assert.match(clipboardGuardTest, /copiedTextIsClearedAfterItsRetentionWindow/);
+assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardContent/);
+assert.doesNotMatch(keyboard + notebook + writer, /setPrimaryClip\(/);
+
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
 assert.match(keyboard, /isOutsideTouchable = true/);
