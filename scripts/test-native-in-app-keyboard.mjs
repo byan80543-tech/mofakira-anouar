@@ -208,7 +208,7 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-assert.match(gradle, /versionCode = 42/);
-assert.match(gradle, /versionName = "0\.10\.23"/);
+assert.match(gradle, /versionCode = 43/);
+assert.match(gradle, /versionName = "0\.10\.24"/);
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
