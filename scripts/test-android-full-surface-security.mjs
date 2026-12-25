@@ -51,6 +51,18 @@ assert.match(app, /FLAG_SECURE/);
 assert.match(app, /setHideOverlayWindows\(true\)/);
 assert.match(app, /filterTouchesWhenObscured = true/);
 assert.match(app, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
+assert.match(app, /NativeOpticalPrivacyOverlay\.attach\(activity\)/);
+assert.match(app, /NativeOpticalPrivacyOverlay\.stop\(activity\)/);
+assert.match(app, /NativeOpticalPrivacyOverlay\.detach\(activity\)/);
+assert.match(opticalOverlay, /ValueAnimator/);
+assert.match(opticalOverlay, /مفكرة أنوار/);
+assert.match(opticalOverlay, /isClickable = false/);
+assert.match(opticalOverlay, /isFocusable = false/);
+assert.match(opticalOverlay, /IMPORTANT_FOR_ACCESSIBILITY_NO/);
+assert.match(opticalOverlay, /does not detect, disable, or physically block an external camera/);
+assert.match(opticalRuntimeTest, /resumedNativeWindowShowsMovingWatermarkWithoutTakingInput/);
+assert.match(opticalRuntimeTest, /Lifecycle\.State\.CREATED/);
+assert.match(opticalRuntimeTest, /Lifecycle\.State\.RESUMED/);
 
 // Exported component review: only the launcher, the validated AnouarX content
 // entry, and the trusted MediaSession service are intentionally exported.
