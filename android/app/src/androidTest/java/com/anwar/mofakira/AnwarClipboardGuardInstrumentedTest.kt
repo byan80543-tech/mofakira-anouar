@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 class AnwarClipboardGuardInstrumentedTest {
     @Test
     fun copiedTextIsClearedAfterItsRetentionWindow() {
-        val scenario = ActivityScenario.launch(NativeAppGateActivity::class.java)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             lateinit var clipboard: ClipboardManager
             scenario.onActivity { activity ->
@@ -36,7 +36,7 @@ class AnwarClipboardGuardInstrumentedTest {
 
     @Test
     fun delayedCleanupDoesNotEraseNewerClipboardContent() {
-        val scenario = ActivityScenario.launch(NativeAppGateActivity::class.java)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             lateinit var clipboard: ClipboardManager
             scenario.onActivity { activity ->
