@@ -6,17 +6,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,138 +83,263 @@ fun NativeHomeScreen(
     onOpenPdfLibrary: () -> Unit,
     onOpenProsodyClock: () -> Unit,
     onOpenNativeWriting: () -> Unit,
+    onOpenNotebook: () -> Unit,
     onOpenWritingTools: () -> Unit,
     onLockApp: () -> Unit
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
-    var servicesExpanded by rememberSaveable { mutableStateOf(false) }
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var darkMode by rememberSaveable { mutableStateOf(false) }
 
     val accent = AnwarPalette.Primary
     val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else AnwarPalette.Background
     val mainText = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink
     val mutedText = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else HomeHint
-    val searchBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
-    val controlBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
+    val panelBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
+    val panelBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(pageBackground)
         ) {
-            NativeMemoTopBar(
-                darkMode = darkMode,
-                onToggleDarkMode = { darkMode = !darkMode },
-                onOpenRadio = onOpenRadio,
-                onOpenArchive = onOpenPdfLibrary,
-                onOpenQuran = onOpenAudio,
-                onOpenLessons = onOpenLessons,
-                onOpenWritingTools = onOpenWritingTools,
-                onOpenUpdates = onOpenUpdates,
-                showUpdateOption = showUpdateOption,
-                onOpenPrayer = onOpenPrayer,
-                onOpenTasbih = onOpenTasbih,
-                onOpenAdhkar = onOpenAdhkar,
-                onOpenLibrary = onOpenPdfLibrary,
-                onOpenProsodyClock = onOpenProsodyClock,
-                servicesExpanded = servicesExpanded,
-                onToggleServices = { servicesExpanded = !servicesExpanded },
-                onDismissServices = { servicesExpanded = false },
-                onLockApp = onLockApp
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)
-            ) {
-                Spacer(Modifier.height(2.dp))
-
-                HomeSearchField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    background = searchBackground,
-                    border = controlBorder,
-                    textColor = mainText,
-                    hintColor = mutedText,
-                    accent = accent
-                )
-
-                Spacer(Modifier.height(9.dp))
-
+            Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(62.dp)
+                        .background(HomeNavy)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    listOf("الكل", "قصائد", "نصوص", "أفكار", "المثبتة").forEach { category ->
-                        HomeCategoryChip(
-                            label = category,
-                            selected = selectedCategory == category,
-                            accent = accent,
-                            border = controlBorder,
-                            textColor = mainText,
-                            onClick = { selectedCategory = category }
+                    Surface(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable { drawerOpen = true },
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = CircleShape
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("☰", color = Color.White, fontSize = 25.sp)
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "مفكرة أنوار",
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "مساحة كتابتك الخاصة",
+                            color = Color.White.copy(alpha = 0.76f),
+                            fontSize = 11.sp
                         )
                     }
+                    HomeHeaderAction(
+                        glyph = HomeGlyph.LOCK,
+                        label = "قفل المفكرة",
+                        onClick = onLockApp,
+                        iconTint = HomeGold
+                    )
                 }
 
-                Spacer(Modifier.height(9.dp))
-
-
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(bottom = 8.dp),
-                    contentAlignment = Alignment.TopCenter
+                        .padding(horizontal = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val emptyMessage = when {
-                        searchQuery.isNotBlank() -> "لا توجد نتيجة مطابقة للبحث"
-                        selectedCategory != "الكل" -> "لا توجد أعمال في هذا التصنيف بعد"
-                        else -> "لا شيء هنا بعد"
-                    }
+                    Spacer(Modifier.weight(1f))
                     Text(
-                        modifier = Modifier.padding(top = 32.dp),
-                        text = emptyMessage,
-                        color = mutedText,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Normal,
+                        text = "أهلاً بك في مساحة أنوار",
+                        color = mainText,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "افتح صفحة جديدة، ودع أفكارك تأخذ مكانها.",
+                        color = mutedText,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(28.dp))
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable(onClick = onOpenNativeWriting),
+                        color = panelBackground,
+                        shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, panelBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .size(78.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onOpenNativeWriting),
+                                color = accent,
+                                shape = CircleShape
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "+",
+                                        color = Color.White,
+                                        fontSize = 48.sp,
+                                        fontWeight = FontWeight.Light
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                "صفحة كتابة جديدة",
+                                color = mainText,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "ابدأ عملاً جديداً في محررك المحمي",
+                                color = mutedText,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(onClick = onOpenWritingTools),
+                        color = panelBackground,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, panelBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 17.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeGlyphIcon(HomeGlyph.TOOLS, accent, Modifier.size(25.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("أدوات الكتابة", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                Text("التنسيق والإدراج والوظائف المتقدمة", color = mutedText, fontSize = 11.sp)
+                            }
+                            Text("‹", color = mutedText, fontSize = 27.sp)
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(onClick = onOpenNotebook),
+                        color = panelBackground,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, panelBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeGlyphIcon(HomeGlyph.ARCHIVE, accent, Modifier.size(24.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("كتاباتي المحفوظة", color = mainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Text("العودة إلى صفحاتك وأعمالك السابقة", color = mutedText, fontSize = 11.sp)
+                            }
+                            Text("‹", color = mutedText, fontSize = 27.sp)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
             }
 
-            Button(
-                onClick = onOpenNativeWriting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(48.dp),
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accent,
-                    contentColor = Color.White
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 2.dp
+            if (drawerOpen) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.38f))
+                        .clickable { drawerOpen = false }
                 )
-            ) {
-                Text(
-                    text = "+ عمل جديد",
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxHeight()
+                        .width(304.dp)
+                        .background(pageBackground)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("قوائم مفكرة أنوار", color = mainText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(
+                            "×",
+                            color = mutedText,
+                            fontSize = 27.sp,
+                            modifier = Modifier.clickable { drawerOpen = false }.padding(horizontal = 8.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    HomeDrawerRow("صفحة كتابة جديدة", mainText) { drawerOpen = false; onOpenNativeWriting() }
+                    HomeDrawerRow("كتاباتي المحفوظة", mainText) { drawerOpen = false; onOpenNotebook() }
+                    HomeDrawerRow("مركز أدوات الكتابة", mainText) { drawerOpen = false; onOpenWritingTools() }
+                    Spacer(Modifier.height(10.dp))
+                    Text("الأدوات والخدمات", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+                    HomeDrawerRow("القرآن الكريم", mainText) { drawerOpen = false; onOpenAudio() }
+                    HomeDrawerRow("الإذاعات المباشرة", mainText) { drawerOpen = false; onOpenRadio() }
+                    HomeDrawerRow("الدروس والمحاضرات", mainText) { drawerOpen = false; onOpenLessons() }
+                    HomeDrawerRow("مواقيت الصلاة والأذان", mainText) { drawerOpen = false; onOpenPrayer() }
+                    HomeDrawerRow("السبحة", mainText) { drawerOpen = false; onOpenTasbih() }
+                    HomeDrawerRow("الأذكار", mainText) { drawerOpen = false; onOpenAdhkar() }
+                    HomeDrawerRow("مكتبة أنوار", mainText) { drawerOpen = false; onOpenPdfLibrary() }
+                    HomeDrawerRow("ساعة العقارب العروضية", mainText) { drawerOpen = false; onOpenProsodyClock() }
+                    if (showUpdateOption) {
+                        HomeDrawerRow("تحديث مفكرة أنوار", mainText) { drawerOpen = false; onOpenUpdates() }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("التطبيق", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+                    HomeDrawerRow(if (darkMode) "تفعيل الوضع النهاري" else "تفعيل الوضع الليلي", mainText) {
+                        darkMode = !darkMode
+                        drawerOpen = false
+                    }
+                    HomeDrawerRow("قفل المفكرة", mainText) { drawerOpen = false; onLockApp() }
+                }
             }
-
-            Spacer(Modifier.height(10.dp))
         }
+    }
+}
+
+@Composable
+private fun HomeDrawerRow(
+    label: String,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = textColor, fontSize = 15.sp)
     }
 }
 
