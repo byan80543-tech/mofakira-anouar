@@ -2490,13 +2490,17 @@ class NativeNotebookActivity : FragmentActivity() {
         if (primary != null) {
             try {
                 val plain = decryptState(primary)
-                val parsed = parseNotes(plain)
-                if (!isAuthBoundStateEnvelope(primary)) {
-                    migrateLegacyNotebookRecords(primary, plain)
+                try {
+                    val parsed = parseNotes(plain)
+                    if (!isAuthBoundStateEnvelope(primary)) {
+                        migrateLegacyNotebookRecords(primary, plain)
+                    }
+                    notes.clear()
+                    notes.addAll(parsed)
+                    return
+                } finally {
+                    plain.fill(0)
                 }
-                notes.clear()
-                notes.addAll(parsed)
-                return
             } catch (primaryError: Exception) {
                 // Log only the fixed failure class. Never persist exception text,
                 // note metadata, or decrypted notebook content in the ledger.
@@ -2504,7 +2508,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val backup = preferences.getString(BACKUP_KEY, null)
                 if (backup != null) {
                     try {
-                        val parsed = parseNotes(decryptState(backup))
+                        val parsed = withDecryptedState(backup) { parseNotes(it) }
                         notes.clear()
                         notes.addAll(parsed)
                         storageAvailable = false
@@ -2522,7 +2526,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val backup = preferences.getString(BACKUP_KEY, null)
         if (backup != null) {
             try {
-                val parsed = parseNotes(decryptState(backup))
+                val parsed = withDecryptedState(backup) { parseNotes(it) }
                 notes.clear()
                 notes.addAll(parsed)
                 storageAvailable = false
@@ -2665,35 +2669,39 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         var oldPrimary: String? = null
         var primaryMayHaveChanged = false
+        var plain: ByteArray? = null
+        val decryptedBuffers = mutableListOf<ByteArray>()
         return try {
-            val plain = encodeNotes()
-            require(plain.size <= MAX_PLAINTEXT_BYTES) {
+            val plainBytes = encodeNotes()
+            plain = plainBytes
+            require(plainBytes.size <= MAX_PLAINTEXT_BYTES) {
                 "بلغ دفتر الكتابة حد التخزين الآمن. احتفظ بنسخة من أعمالك قبل إضافة المزيد."
             }
 
             oldPrimary = preferences.getString(PRIMARY_KEY, null)
             if (oldPrimary != null) {
-                val oldPlain = decryptState(oldPrimary)
+                val oldPlain = decryptState(oldPrimary).also(decryptedBuffers::add)
                 parseNotes(oldPlain)
                 if (!preferences.edit().putString(BACKUP_KEY, oldPrimary).commit()) {
                     throw IllegalStateException("تعذّر تثبيت النسخة الاحتياطية المشفرة.")
                 }
                 val backupReadBack = preferences.getString(BACKUP_KEY, null)
                     ?: throw IllegalStateException("لم نعثر على النسخة الاحتياطية بعد حفظها.")
-                if (!decryptState(backupReadBack).contentEquals(oldPlain)) {
+                val verifiedBackup = decryptState(backupReadBack).also(decryptedBuffers::add)
+                if (!verifiedBackup.contentEquals(oldPlain)) {
                     throw IllegalStateException("لم تتطابق مراجعة النسخة الاحتياطية.")
                 }
             }
 
-            val encrypted = encryptState(plain)
+            val encrypted = encryptState(plainBytes)
             primaryMayHaveChanged = true
             if (!preferences.edit().putString(PRIMARY_KEY, encrypted).commit()) {
                 throw IllegalStateException("تعذّر تثبيت سجل الكتابة المشفر.")
             }
             val saved = preferences.getString(PRIMARY_KEY, null)
                 ?: throw IllegalStateException("لم نعثر على سجل الكتابة بعد الحفظ.")
-            val verified = decryptState(saved)
-            if (!verified.contentEquals(plain)) {
+            val verified = decryptState(saved).also(decryptedBuffers::add)
+            if (!verified.contentEquals(plainBytes)) {
                 throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
             }
             true
@@ -2714,6 +2722,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 runCatching { authenticateBeforeOpening() }
             }
             false
+        } finally {
+            plain?.fill(0)
+            decryptedBuffers.forEach { it.fill(0) }
         }
     }
 
@@ -2883,14 +2894,23 @@ class NativeNotebookActivity : FragmentActivity() {
         cipher.init(Cipher.ENCRYPT_MODE, getAuthBoundKeystoreKey())
         val encrypted = cipher.doFinal(plain)
         val iv = cipher.iv
-        require(iv.size == 12) { "متجه التهيئة الخاص بالتشفير غير صالح." }
-        val envelope = ByteBuffer.allocate(2 + iv.size + encrypted.size)
-            .put(STATE_ENVELOPE_VERSION.toByte())
-            .put(iv.size.toByte())
-            .put(iv)
-            .put(encrypted)
-            .array()
-        return Base64.encodeToString(envelope, Base64.NO_WRAP)
+        try {
+            require(iv.size == 12) { "متجه التهيئة الخاص بالتشفير غير صالح." }
+            val envelope = ByteBuffer.allocate(2 + iv.size + encrypted.size)
+                .put(STATE_ENVELOPE_VERSION.toByte())
+                .put(iv.size.toByte())
+                .put(iv)
+                .put(encrypted)
+                .array()
+            try {
+                return Base64.encodeToString(envelope, Base64.NO_WRAP)
+            } finally {
+                envelope.fill(0)
+            }
+        } finally {
+            encrypted.fill(0)
+            iv.fill(0)
+        }
     }
 
     private fun decryptState(encoded: String): ByteArray {
@@ -2901,42 +2921,71 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
+    private inline fun <T> withDecryptedState(encoded: String, block: (ByteArray) -> T): T {
+        val plaintext = decryptState(encoded)
+        return try {
+            block(plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
     private fun decryptAuthBoundState(encoded: String): ByteArray {
         val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        require(envelope.size > 15 && (envelope[0].toInt() and 0xff) == STATE_ENVELOPE_VERSION) {
-            "صيغة سجل دفتر الكتابة المحمي بقفل الجهاز غير صحيحة."
+        var iv: ByteArray? = null
+        var ciphertext: ByteArray? = null
+        try {
+            require(envelope.size > 15 && (envelope[0].toInt() and 0xff) == STATE_ENVELOPE_VERSION) {
+                "صيغة سجل دفتر الكتابة المحمي بقفل الجهاز غير صحيحة."
+            }
+            val ivLength = envelope[1].toInt() and 0xff
+            require(ivLength == 12 && envelope.size > 2 + ivLength + 16) {
+                "بيانات سجل دفتر الكتابة المحمي بقفل الجهاز غير مكتملة."
+            }
+            val ivBytes = envelope.copyOfRange(2, 2 + ivLength)
+            iv = ivBytes
+            val ciphertextBytes = envelope.copyOfRange(2 + ivLength, envelope.size)
+            ciphertext = ciphertextBytes
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getAuthBoundKeystoreKey(),
+                GCMParameterSpec(128, ivBytes)
+            )
+            return cipher.doFinal(ciphertextBytes)
+        } finally {
+            envelope.fill(0)
+            iv?.fill(0)
+            ciphertext?.fill(0)
         }
-        val ivLength = envelope[1].toInt() and 0xff
-        require(ivLength == 12 && envelope.size > 2 + ivLength + 16) {
-            "بيانات سجل دفتر الكتابة المحمي بقفل الجهاز غير مكتملة."
-        }
-        val iv = envelope.copyOfRange(2, 2 + ivLength)
-        val ciphertext = envelope.copyOfRange(2 + ivLength, envelope.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            getAuthBoundKeystoreKey(),
-            GCMParameterSpec(128, iv)
-        )
-        return cipher.doFinal(ciphertext)
     }
 
     private fun decryptLegacyState(encoded: String): ByteArray {
         val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        require(envelope.size > 14) { "سجل دفتر الكتابة المشفر غير مكتمل." }
-        val ivLength = envelope[0].toInt() and 0xff
-        require(ivLength in 12..32 && envelope.size > 1 + ivLength + 16) {
-            "صيغة سجل دفتر الكتابة المشفر غير صحيحة."
+        var iv: ByteArray? = null
+        var ciphertext: ByteArray? = null
+        try {
+            require(envelope.size > 14) { "سجل دفتر الكتابة المشفر غير مكتمل." }
+            val ivLength = envelope[0].toInt() and 0xff
+            require(ivLength in 12..32 && envelope.size > 1 + ivLength + 16) {
+                "صيغة سجل دفتر الكتابة المشفر غير صحيحة."
+            }
+            val ivBytes = envelope.copyOfRange(1, 1 + ivLength)
+            iv = ivBytes
+            val ciphertextBytes = envelope.copyOfRange(1 + ivLength, envelope.size)
+            ciphertext = ciphertextBytes
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getLegacyKeystoreKey(),
+                GCMParameterSpec(128, ivBytes)
+            )
+            return cipher.doFinal(ciphertextBytes)
+        } finally {
+            envelope.fill(0)
+            iv?.fill(0)
+            ciphertext?.fill(0)
         }
-        val iv = envelope.copyOfRange(1, 1 + ivLength)
-        val ciphertext = envelope.copyOfRange(1 + ivLength, envelope.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            getLegacyKeystoreKey(),
-            GCMParameterSpec(128, iv)
-        )
-        return cipher.doFinal(ciphertext)
     }
 
     private fun recoverInterruptedKeyMigration() {
