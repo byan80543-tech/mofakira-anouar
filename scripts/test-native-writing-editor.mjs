@@ -259,7 +259,7 @@ assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
 assert.match(home, /onOpenPdfLibrary\(\)/);
 assert.match(home, /onOpenNotebook/);
-assert.match(home, /createNewNote = true/);
+assert.match(main, /createNewNote = true/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|الأعمال السابقة/);
 assert.doesNotMatch(main, /LegacyWebActivity|onOpenFullExperience|openSavedWorks/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
