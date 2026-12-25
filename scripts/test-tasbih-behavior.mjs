@@ -76,12 +76,9 @@ function buildApp(options={}){
   'tasbihReset','tasbihDhikrCards','tasbihCustomDhikrInput','tasbihAddCustomDhikr','tasbihCustomDhikrStatus',
   'tasbihRemoveDhikr','tasbihRestoreOfficial','tasbihVoicePanel','tasbihVoice','tasbihVoiceState',
   'tasbihVoiceStatus','tasbihVoiceButtonLabel','tasbihBeads','morningTab','eveningTab',
-  'tasbihCounterControl','tasbihClockDial','tasbihClockTicks','tasbihClockNumbers','tasbihHourHand','tasbihMinuteHand','tasbihSecondHand','tasbihElapsedTime','tasbihThemeToggle','tasbihThemePicker','tasbihThemeEmerald','tasbihThemeDark','tasbihThemePink','tasbihThemeNight','tasbihThemeHeritage','tasbihThemeGlass'
+  'tasbihCounterControl','tasbihClockDial','tasbihClockTicks','tasbihClockNumbers','tasbihHourHand','tasbihMinuteHand','tasbihSecondHand','tasbihElapsedTime'
  ];
  for(const id of ids)nodes[id]=id==='tasbihDhikr'?new FakeSelect(id):new FakeElement(id,id==='ownerDialog'?'DIALOG':'DIV');
- const themeNames=['emerald','dark','pink','night','heritage','glass'];
- themeNames.forEach(name=>{nodes['tasbihTheme'+name[0].toUpperCase()+name.slice(1)].dataset.tasbihThemeOption=name});
- nodes.tasbihThemePicker.hidden=true;
  nodes.tasbihPanel.hidden=true;
  const counter=new FakeElement('tasbihCounterControl','DIV');nodes.tasbihPanel.counter=counter;nodes.tasbihCounterControl=counter;
  nodes.ownerDialog.showModal=function(){this.open=true};
@@ -331,22 +328,14 @@ assert.equal(app.sandbox.AnwarTasbihController.close(),true,'the public tasbih c
 assert.equal(app.nodes.tasbihPanel.hidden,true,'the tasbih panel hides when closed');
 assert.match(appCore,/if\(name==='tasbih'\)[\s\S]*?controller\.open\(\)/,'the dedicated tasbih service card opens the same standalone counter controller');
 assert.doesNotMatch(appCore,/toggleTasbihFromToolbar|adhkarTasbihToggle/,'the obsolete dialog launcher is removed from the notebook delegate');
-assert.equal(app.nodes.tasbihPanel.dataset.tasbihTheme,'emerald','the classic emerald theme is the safe default');
-app.nodes.tasbihThemeToggle.click();
-assert.equal(app.nodes.tasbihThemePicker.hidden,false,'the appearance selector opens from its palette button');
-assert.equal(app.nodes.tasbihThemeToggle.getAttribute('aria-expanded'),'true','the palette button exposes its expanded state');
-app.nodes.tasbihThemePink.click();
-assert.equal(app.nodes.tasbihPanel.dataset.tasbihTheme,'pink','selecting the tulip theme updates the panel appearance');
-assert.equal(app.state.tasbih.theme,'pink','the selected appearance is persisted with private preferences');
-assert.equal(app.nodes.tasbihThemePink.getAttribute('aria-pressed'),'true','the chosen theme is marked as selected');
-assert.equal(app.nodes.tasbihThemePicker.hidden,true,'the appearance selector closes after choosing a theme');
-assert.equal(app.nodes.tasbihThemeToggle.getAttribute('aria-expanded'),'false','the palette button returns to its collapsed state');
+assert.equal(app.nodes.tasbihPanel.dataset.tasbihTheme,'anwar','the web tasbih uses the shared Anwar Android palette');
+assert.equal(app.state.tasbih.theme,'anwar','legacy theme metadata migrates without changing the dhikr or count');
 app.nodes.tasbihReset.click();
-assert.equal(app.state.tasbih.theme,'pink','ordinary counter actions preserve the selected appearance');
+assert.equal(app.state.tasbih.theme,'anwar','counter actions preserve the unified palette');
 const restoredTheme=buildApp({initialTheme:'pink'});
-assert.equal(restoredTheme.nodes.tasbihPanel.dataset.tasbihTheme,'pink','the chosen appearance is restored on the next visit');
+assert.equal(restoredTheme.nodes.tasbihPanel.dataset.tasbihTheme,'anwar','legacy pink preferences cannot restore a divergent palette');
 const invalidTheme=buildApp({initialTheme:'unknown'});
-assert.equal(invalidTheme.nodes.tasbihPanel.dataset.tasbihTheme,'emerald','unknown saved appearance values safely fall back to the default');
+assert.equal(invalidTheme.nodes.tasbihPanel.dataset.tasbihTheme,'anwar','unknown legacy theme metadata also resolves to the shared palette');
 
 // Manual counter: increment, decrement with a zero floor, reset, and persistence.
 app.nodes.tasbihTap.click();
@@ -553,4 +542,4 @@ assert.equal(browserRecognition.recognitions[0].started,1,'the tasbih recognizer
 browserRecognition.nodes.tasbihTap.click();
 assert.equal(count(browserRecognition),1,'manual tasbih remains usable alongside browser speech recognition');
 
-console.log('Tasbih behavior tests passed: 33-bead ring, official dhikr data, themes, counter, custom dhikr management, count-only speech matching and microphone fallback.');
+console.log('Tasbih behavior tests passed: 33-bead ring, official dhikr data, unified Android palette, counter, custom dhikr management, count-only speech matching and microphone fallback.');
