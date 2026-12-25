@@ -178,7 +178,7 @@ internal object AnwarKeyboardDefense {
         if (activity.isFinishing || activity.isDestroyed) return
         Toast.makeText(
             activity.applicationContext,
-            "أوقفت لوحة أنوار الإدخال مؤقتًا بعد رصد تغير غير موثوق.",
+            "أوقفت لوحة AnouarX الداخلية مؤقتًا بعد رصد تغير غير موثوق.",
             Toast.LENGTH_LONG
         ).show()
     }
