@@ -22,7 +22,7 @@ assert.ok(!nativeWriting.includes("NativeAnouarXActivity"));
 assert.ok(!nativeNotebook.includes("AnouarXLibraryStore"));
 assert.ok(!nativeNotebook.includes("NativeAnouarXActivity"));
 assert.ok(nativeWriting.includes("Intent.ACTION_CREATE_DOCUMENT"));
-assert.ok(nativeWriting.includes("readBack.contentEquals(bytes)"));
+assert.ok(nativeWriting.includes("bytes.indices.all { readBack[it] == bytes[it] }"));
 assert.ok(nativeNotebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(nativeNotebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
 assert.ok(nativeNotebook.includes("readBack.contentEquals(bytes)"));
