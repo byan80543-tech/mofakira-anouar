@@ -15,7 +15,7 @@ const quran = read("android/app/src/main/java/com/anwar/mofakira/playback/Offlin
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
 assert.match(activity, /Button\(this\)/, "visible audio actions use native Android Button widgets");
-assert.match(activity, /NativeLocalAudioLibrary\.list\(this, category\)/);
+assert.match(activity, /NativeLocalAudioLibrary\.list\(applicationContext, category\)/);
 assert.match(activity, /NativeLocalAudioLibrary\.importTrack/);
 assert.match(activity, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
 assert.match(activity, /REQUEST_LOCAL_AUDIO/);
