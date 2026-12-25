@@ -35,7 +35,15 @@ class MainActivity : ComponentActivity() {
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
-                    onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
+                    onOpenAnouarX = {
+                        if (!AnouarXExternalBridge.openLibrary(this@MainActivity)) {
+                            android.widget.Toast.makeText(
+                                this@MainActivity,
+                                "ثبّت تطبيق AnouarX المستقل أولاً لفتح مكتبته.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
