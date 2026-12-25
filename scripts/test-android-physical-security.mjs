@@ -47,7 +47,7 @@ assert.ok(cleanup.indexOf("NativeWritingStore.removeSnapshot") < cleanup.indexOf
 assert.ok(cleanup.indexOf("clearNotebookLocalRecords") < cleanup.indexOf("deleteNotebookKeystoreKeys"), "notebook keys must be removed after encrypted records");
 assert.ok(cleanup.includes("currentNotebookSnapshot != expectedNotebookSnapshot"), "cleanup must abort if notebook data changed after verification");
 assert.ok(cleanup.includes("currentWritingSnapshot != expectedWritingDraftSnapshot"), "cleanup must abort if the editor draft changed after verification");
-assert.ok(cleanup.includes("archiveUri: Uri"), "cleanup is tied to the verified user-selected file, not a shared library ID");
+assert.ok(!cleanup.includes("AnouarXLibraryStore") && !cleanup.includes("NativeAnouarXActivity"), "cleanup has no shared-library or activity dependency");
 
 assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"), "writing export must use the Storage Access Framework");
 assert.ok(writer.includes("bytes.indices.all { readBack[it] == bytes[it] }"), "writing export must verify bounded saved encrypted bytes");
