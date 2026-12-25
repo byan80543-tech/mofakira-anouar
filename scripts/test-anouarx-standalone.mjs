@@ -8,6 +8,7 @@ const backupRules = read("../android/anouarx-standalone/src/main/res/xml/backup_
 const extractionRules = read("../android/anouarx-standalone/src/main/res/xml/data_extraction_rules.xml");
 const activity = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt");
 const store = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
+const securityApplication = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXSecurityApplication.kt");
 const helpers = [
   "AnwarAndroidPalette.kt",
   "NativeSensitiveLock.kt",
@@ -28,6 +29,11 @@ assert.match(gradle, /ANOUARX_RELEASE_CERT_SHA256/);
 assert.doesNotMatch(gradle, /implementation\(project\(/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:name=".AnouarXSecurityApplication"/);
+assert.match(manifest, /android.permission.HIDE_OVERLAY_WINDOWS/);
+assert.match(securityApplication, /AnwarKeyboardInputShield.install\(activity\)/);
+assert.match(securityApplication, /FLAG_SECURE/);
+assert.match(securityApplication, /setHideOverlayWindows\(true\)/);
+assert.match(securityApplication, /filterTouchesWhenObscured = true/);
 assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
 assert.match(backupRules, /<exclude domain="file" path="\."\s*\/>/);
 assert.match(extractionRules, /<device-transfer>/);
@@ -46,7 +52,7 @@ assert.doesNotMatch(activity, /com\.anwar\.mofakira|NativeNotebookActivity|Nativ
 assert.doesNotMatch(activity, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
 assert.match(store, /AndroidKeyStore/);
 assert.match(store, /AES\/GCM\/NoPadding/);
-for (const source of helpers.concat(store)) {
+for (const source of helpers.concat(store, securityApplication)) {
   assert.doesNotMatch(source, /com\.anwar\.mofakira/);
   assert.doesNotMatch(source, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
 }
