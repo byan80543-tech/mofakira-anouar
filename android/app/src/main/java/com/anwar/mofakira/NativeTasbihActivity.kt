@@ -293,13 +293,29 @@ class NativeTasbihActivity : Activity() {
                 selectedText = "سُبْحَانَ اللَّهِ."
             }
             if (selectedKey.startsWith("builtin:")) {
+                val selectedDuplicateKey = NativeDhikrText.duplicateKey(selectedText)
                 val canonical = officialDhikrs.firstOrNull {
-                    NativeDhikrText.duplicateKey(it.text) == NativeDhikrText.duplicateKey(selectedText)
-                } ?: officialDhikrs.firstOrNull { it.id == "tasbih-after-prayer" }
+                    NativeDhikrText.duplicateKey(it.text) == selectedDuplicateKey
+                }
                 if (canonical != null) {
                     selectedKey = "official:" + canonical.id
                     selectedTitle = canonical.title
                     selectedText = canonical.text
+                } else {
+                    // Preserve an older, user-selected phrase as a personal entry instead of
+                    // silently replacing its text while keeping the previous count.
+                    val existingPersonal = customDhikrs.firstOrNull {
+                        NativeDhikrText.duplicateKey(it) == selectedDuplicateKey
+                    }
+                    when {
+                        existingPersonal != null -> selectedKey = "custom:" + existingPersonal
+                        selectedText.isNotBlank() && customDhikrs.size < MAX_CUSTOM_DHIKRS -> {
+                            customDhikrs.add(selectedText)
+                            selectedKey = "custom:" + selectedText
+                        }
+                        // At capacity, leave the encrypted legacy selection untouched.
+                        // The visible phrase and count remain intact until the user selects another item.
+                    }
                 }
             }
             activeDhikrFilter = when {
