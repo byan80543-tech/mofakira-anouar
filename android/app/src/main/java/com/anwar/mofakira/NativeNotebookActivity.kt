@@ -2993,26 +2993,32 @@ class NativeNotebookActivity : FragmentActivity() {
         val stagedBackup = preferences.getString(MIGRATION_OLD_BACKUP_KEY, null)
             ?: throw IllegalStateException("توجد عملية ترحيل غير مكتملة؛ احتفظنا بنسختها الأصلية ولم نفتح الدفتر.")
 
-        val migratedPairIsValid = runCatching {
-            // Compare the new pair to the exact plaintext represented by the staged
-            // ciphertexts; valid authentication tags alone are not enough.
-            val expectedPrimary = decryptLegacyState(stagedPrimary)
-            val expectedBackup = if (stagedBackup == MIGRATION_BACKUP_ABSENT) {
-                expectedPrimary
-            } else {
-                runCatching { decryptState(stagedBackup) }.getOrElse { expectedPrimary }
-            }
-            val currentPrimary = preferences.getString(PRIMARY_KEY, null)
-                ?: throw IllegalStateException("السجل الرئيسي غير موجود.")
-            val currentBackup = preferences.getString(BACKUP_KEY, null)
-                ?: throw IllegalStateException("النسخة الاحتياطية غير موجودة.")
-            require(isAuthBoundStateEnvelope(currentPrimary) && isAuthBoundStateEnvelope(currentBackup))
-            val actualPrimary = decryptAuthBoundState(currentPrimary)
-            val actualBackup = decryptAuthBoundState(currentBackup)
-            parseNotes(actualPrimary)
-            parseNotes(actualBackup)
-            actualPrimary.contentEquals(expectedPrimary) && actualBackup.contentEquals(expectedBackup)
-        }.getOrDefault(false)
+        val decryptedBuffers = mutableListOf<ByteArray>()
+        val migratedPairIsValid = try {
+            runCatching {
+                // Compare the new pair to the exact plaintext represented by the staged
+                // ciphertexts; valid authentication tags alone are not enough.
+                val expectedPrimary = decryptLegacyState(stagedPrimary).also(decryptedBuffers::add)
+                val expectedBackup = if (stagedBackup == MIGRATION_BACKUP_ABSENT) {
+                    expectedPrimary
+                } else {
+                    runCatching { decryptState(stagedBackup).also(decryptedBuffers::add) }
+                        .getOrElse { expectedPrimary }
+                }
+                val currentPrimary = preferences.getString(PRIMARY_KEY, null)
+                    ?: throw IllegalStateException("السجل الرئيسي غير موجود.")
+                val currentBackup = preferences.getString(BACKUP_KEY, null)
+                    ?: throw IllegalStateException("النسخة الاحتياطية غير موجودة.")
+                require(isAuthBoundStateEnvelope(currentPrimary) && isAuthBoundStateEnvelope(currentBackup))
+                val actualPrimary = decryptAuthBoundState(currentPrimary).also(decryptedBuffers::add)
+                val actualBackup = decryptAuthBoundState(currentBackup).also(decryptedBuffers::add)
+                parseNotes(actualPrimary)
+                parseNotes(actualBackup)
+                actualPrimary.contentEquals(expectedPrimary) && actualBackup.contentEquals(expectedBackup)
+            }.getOrDefault(false)
+        } finally {
+            decryptedBuffers.forEach { it.fill(0) }
+        }
 
         if (!migratedPairIsValid) {
             val rollback = preferences.edit().putString(PRIMARY_KEY, stagedPrimary)
@@ -3038,52 +3044,70 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun migrateLegacyNotebookRecords(legacyPrimary: String, primaryPlain: ByteArray) {
         val oldBackup = preferences.getString(BACKUP_KEY, null)
+        var ownedBackupPlain: ByteArray? = null
         val backupPlain = oldBackup?.let { encoded ->
             runCatching {
-                decryptState(encoded).also { parseNotes(it) }
+                decryptState(encoded).also {
+                    ownedBackupPlain = it
+                    parseNotes(it)
+                }
             }.getOrNull()
         } ?: primaryPlain
 
-        // Produce and verify both v2 envelopes before changing the stored records.
-        val newPrimary = encryptState(primaryPlain)
-        val newBackup = encryptState(backupPlain)
-        val staged = preferences.edit()
-            .putString(MIGRATION_OLD_PRIMARY_KEY, legacyPrimary)
-            .putString(MIGRATION_OLD_BACKUP_KEY, oldBackup ?: MIGRATION_BACKUP_ABSENT)
-        if (!staged.commit()) {
-            throw IllegalStateException("تعذّر تجهيز ترحيل آمن. بقي السجل القديم دون تغيير.")
-        }
-
-        if (!preferences.edit()
-                .putString(PRIMARY_KEY, newPrimary)
-                .putString(BACKUP_KEY, newBackup)
-                .commit()
-        ) {
-            recoverInterruptedKeyMigration()
-            throw IllegalStateException("تعذّر تثبيت السجل الجديد. أعدنا النسخة القديمة دون حذفها.")
-        }
-
         try {
-            val primaryReadBack = preferences.getString(PRIMARY_KEY, null)
-                ?: throw IllegalStateException("السجل الجديد غير موجود بعد التثبيت.")
-            val backupReadBack = preferences.getString(BACKUP_KEY, null)
-                ?: throw IllegalStateException("النسخة الاحتياطية الجديدة غير موجودة بعد التثبيت.")
-            if (!decryptAuthBoundState(primaryReadBack).contentEquals(primaryPlain) ||
-                !decryptAuthBoundState(backupReadBack).contentEquals(backupPlain)
-            ) {
-                throw IllegalStateException("لم تتطابق مراجعة الترحيل المشفر.")
+            // Produce and verify both v2 envelopes before changing the stored records.
+            val newPrimary = encryptState(primaryPlain)
+            val newBackup = encryptState(backupPlain)
+            val staged = preferences.edit()
+                .putString(MIGRATION_OLD_PRIMARY_KEY, legacyPrimary)
+                .putString(MIGRATION_OLD_BACKUP_KEY, oldBackup ?: MIGRATION_BACKUP_ABSENT)
+            if (!staged.commit()) {
+                throw IllegalStateException("تعذّر تجهيز ترحيل آمن. بقي السجل القديم دون تغيير.")
             }
-        } catch (error: Exception) {
-            recoverInterruptedKeyMigration()
-            throw IllegalStateException("فشل التحقق من الترحيل؛ أعدنا السجل القديم أو أبقينا نسخة استرداده.", error)
-        }
 
-        // If cleanup fails, the next open verifies the v2 pair and finishes cleanup.
-        val cleaned = preferences.edit()
-            .remove(MIGRATION_OLD_PRIMARY_KEY)
-            .remove(MIGRATION_OLD_BACKUP_KEY)
-            .commit()
-        if (cleaned) deleteLegacyKeystoreKey()
+            if (!preferences.edit()
+                    .putString(PRIMARY_KEY, newPrimary)
+                    .putString(BACKUP_KEY, newBackup)
+                    .commit()
+            ) {
+                recoverInterruptedKeyMigration()
+                throw IllegalStateException("تعذّر تثبيت السجل الجديد. أعدنا النسخة القديمة دون حذفها.")
+            }
+
+            try {
+                val primaryReadBack = preferences.getString(PRIMARY_KEY, null)
+                    ?: throw IllegalStateException("السجل الجديد غير موجود بعد التثبيت.")
+                val backupReadBack = preferences.getString(BACKUP_KEY, null)
+                    ?: throw IllegalStateException("النسخة الاحتياطية الجديدة غير موجودة بعد التثبيت.")
+                val verifiedPrimary = decryptAuthBoundState(primaryReadBack)
+                try {
+                    val verifiedBackup = decryptAuthBoundState(backupReadBack)
+                    try {
+                        if (!verifiedPrimary.contentEquals(primaryPlain) ||
+                            !verifiedBackup.contentEquals(backupPlain)
+                        ) {
+                            throw IllegalStateException("لم تتطابق مراجعة الترحيل المشفر.")
+                        }
+                    } finally {
+                        verifiedBackup.fill(0)
+                    }
+                } finally {
+                    verifiedPrimary.fill(0)
+                }
+            } catch (error: Exception) {
+                recoverInterruptedKeyMigration()
+                throw IllegalStateException("فشل التحقق من الترحيل؛ أعدنا السجل القديم أو أبقينا نسخة استرداده.", error)
+            }
+
+            // If cleanup fails, the next open verifies the v2 pair and finishes cleanup.
+            val cleaned = preferences.edit()
+                .remove(MIGRATION_OLD_PRIMARY_KEY)
+                .remove(MIGRATION_OLD_BACKUP_KEY)
+                .commit()
+            if (cleaned) deleteLegacyKeystoreKey()
+        } finally {
+            ownedBackupPlain?.fill(0)
+        }
     }
 
     private fun deleteLegacyKeystoreKey() {
