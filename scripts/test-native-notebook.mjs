@@ -221,7 +221,7 @@ assert.match(activity, /AES\/GCM\/NoPadding/);
 assert.match(activity, /Mac\.getInstance\("HmacSHA256"\)/);
 assert.match(activity, /encoder\.encode\(CharBuffer\.wrap\(password\)\)/);
 assert.match(activity, /derivePortableKey\(password: CharArray/);
-assert.match(activity, /password\.fill\('\u0000'\)/);
+assert.match(activity, /password\.fill\('\\u0000'\)/);
 assert.match(activity, /onSubmit: \(CharArray\) -> Unit/);
 assert.doesNotMatch(activity, /passwordInput\.text\.toString\(\)/);
 assert.doesNotMatch(activity, /confirmInput\.text\.toString\(\)/);
