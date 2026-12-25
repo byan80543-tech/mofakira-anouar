@@ -20,6 +20,9 @@ import kotlin.math.max
  * It is not connected to notebook content or production UI.
  */
 class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback {
+    companion object {
+        const val EXTRA_SAMPLE_TEXT = "com.anwar.mofakira.extra.TEMPORAL_SAMPLE_TEXT"
+    }
     private lateinit var sample: TemporalCaptureSampleView
     private lateinit var status: TextView
     private var temporalEnabled = false
@@ -50,7 +53,9 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(18))
         }
-        sample = TemporalCaptureSampleView(this)
+        sample = TemporalCaptureSampleView(this).apply {
+            textToRender = intent.getStringExtra(EXTRA_SAMPLE_TEXT)?.take(120)?.ifBlank { null } ?: "نستطيع، لا مستحيل"
+        }
         val nominalRefreshHz = windowManager.defaultDisplay.refreshRate
         status = TextView(this).apply {
             text = "الوضع الحالي: عرض طبيعي • معدل تحديث الشاشة الاسمي: " + nominalRefreshHz.toInt() + "Hz"
@@ -137,6 +142,7 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
     private class TemporalCaptureSampleView(context: android.content.Context) : View(context) {
         var temporalEnabled: Boolean = false
         var phase: Int = 0
+        var textToRender: String = "نستطيع، لا مستحيل"
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
@@ -163,7 +169,7 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
             textPaint.textSize = 30f * resources.displayMetrics.scaledDensity
             val centerX = width / 2f
             val baseline = height / 2f
-            val phrase = "نستطيع، لا مستحيل"
+            val phrase = textToRender
             if (!temporalEnabled) {
                 canvas.drawText(phrase, centerX, baseline, textPaint)
             } else {
