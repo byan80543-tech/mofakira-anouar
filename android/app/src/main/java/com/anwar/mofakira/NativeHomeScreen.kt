@@ -386,10 +386,12 @@ fun NativeHomeScreen(
                                     }
                                 }
                             }
+                            Text("أنوار أومليلي – تواصل ومتابعة", fontSize = 13.sp, color = mutedText)
                             ContactActionButton(
                                 label = "صفحة المطوّر على Facebook",
                                 glyph = HomeGlyph.FACEBOOK,
-                                containerColor = Color(0xFF1877F2)
+                                containerColor = Color(0xFF1877F2),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 supportDialogOpen = false
                                 runCatching {
@@ -428,7 +430,7 @@ fun NativeHomeScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "تطبيق أصلي من ابتكار وتطوير:\\nأنوار أومليلي\\nمطور تطبيق مفكرة أنوار\\nالحسيمة – المملكة المغربية",
+                                "تطبيق أصلي من ابتكار وتطوير:\nأنوار أومليلي\nمطور تطبيق مفكرة أنوار\nالحسيمة – المملكة المغربية",
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
