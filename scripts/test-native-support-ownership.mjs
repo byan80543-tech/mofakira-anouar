@@ -29,7 +29,7 @@ assert.equal(supportDialogs.length, 1, "There must be one dedicated support dial
 assert.equal(ownershipDialogs.length, 1, "There must be one dedicated ownership dialog.");
 
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
-assert.match(gradle, /versionCode = 47/);
+assert.match(gradle, /versionCode = 48/);
 assert.match(gradle, /versionName = "0\.10\.28"/);
 assert.match(gradle, /keyAlias = "anwar-release"/);
 
