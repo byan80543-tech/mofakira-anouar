@@ -22,6 +22,9 @@ const helpers = [
 
 assert.match(gradle, /id\("com\.android\.application"\)/);
 assert.match(gradle, /applicationId = "com\.anwar\.anwarx"/);
+assert.match(gradle, /versionCode = 8/);
+assert.match(gradle, /versionName = "1\.2\.1"/);
+assert.match(gradle, /ANOUARX_RELEASE_CERT_SHA256/);
 assert.doesNotMatch(gradle, /implementation\(project\(/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:name=".AnouarXSecurityApplication"/);
