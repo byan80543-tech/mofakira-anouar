@@ -2,7 +2,6 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.content.Context
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Canvas
 import android.graphics.Color
@@ -408,7 +407,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         if (start == end) return
         val selected = editable.subSequence(start, end).toString()
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("نص من مفكرة أنوار", selected))
+        AnwarClipboardGuard.copy(activity, selected)
     }
 
     private fun cutSelection(field: EditText) {
