@@ -3222,10 +3222,10 @@ class NativeNotebookActivity : FragmentActivity() {
                         return@setOnClickListener
                     }
                 }
-                passwordInput.text?.clear()
-                confirmInput?.text?.clear()
-                dialog.dismiss()
                 try {
+                    passwordInput.text?.clear()
+                    confirmInput?.text?.clear()
+                    dialog.dismiss()
                     onSubmit(password)
                 } finally {
                     password.fill('\u0000')
