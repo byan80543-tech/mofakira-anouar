@@ -125,7 +125,8 @@ object OfflineQuranCatalog {
 
         val directory = File(context.filesDir, "quran-library/" + reciter.id)
         if (!directory.exists() && !directory.mkdirs()) return null
-        val target = File(directory, track.id + ".mp3")
+        val extension = track.assetPath.substringAfterLast(".")
+        val target = File(directory, track.id + "." + extension)
         if (target.isFile && sha256(target) == track.sha256) return Uri.fromFile(target)
 
         val temporary = File(directory, track.id + ".part")
