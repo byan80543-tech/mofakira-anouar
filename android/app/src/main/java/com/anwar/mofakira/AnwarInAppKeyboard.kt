@@ -109,7 +109,6 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }
         if (!attached.add(field)) return
         field.showSoftInputOnFocus = false
-        bindTextHistory(field)
         field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
             onFocusChanged?.invoke(focused)
             if (focused) {
@@ -162,6 +161,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     fun dispose() {
         dismiss()
+        editHistories.forEach { (field, history) ->
+            field.removeTextChangedListener(history.watcher)
+        }
+        editHistories.clear()
         attached.clear()
     }
 
@@ -173,6 +176,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             failClosed(field)
             return
         }
+        bindTextHistory(field)
         activeField = field
         numeric = (field.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
         english = (field.inputType and InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI
@@ -331,7 +335,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             )
         }
 
-        if (!secure) {
+        if (!secure && editHistories.containsKey(field)) {
             addTool("تراجع") { editHistories[field]?.undo() }
             addTool("إعادة") { editHistories[field]?.redo() }
         }
@@ -370,7 +374,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     }
 
     private fun bindTextHistory(field: EditText) {
-        if (isSecureField(field) || editHistories.containsKey(field)) return
+        if (isSecureField(field) || editHistories.containsKey(field) ||
+            (field.text?.length ?: 0) > 64_000
+        ) return
         val history = AnwarKeyboardEditHistory(field)
         editHistories[field] = history
         field.addTextChangedListener(history.watcher)
