@@ -513,15 +513,25 @@ class NativeAudioActivity : Activity() {
             statusText.text = "يجري تشغيل النسخة المحلية المحفوظة."
         }
 
+        fun tryPlayLocal(edition: QuranEdition, surah: Int, onMissing: () -> Unit) {
+            statusText.text = "جارٍ التحقق من النسخة المحلية…"
+            Thread({
+                val localUri = NativeQuranDownloadManager.findDownloaded(
+                    applicationContext, edition, surah
+                )
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (localUri != null) playLocal(edition, surah, localUri)
+                    else onMissing()
+                }
+            }, "Anwar-Quran-Local-Verify").start()
+        }
+
         contentArea.addView(actionButton("استماع الآن", Color.WHITE, navy) {
             val (edition, surah) = selection()
-            val saved = NativeQuranDownloadManager.findDownloaded(this, edition, surah)
-            if (saved != null) {
-                playLocal(edition, surah, saved)
-                return@actionButton
-            }
-            statusText.text = "جارٍ جلب رابط السورة من فهرس MP3Quran v4…"
-            Thread({
+            tryPlayLocal(edition, surah) {
+                statusText.text = "جارٍ جلب رابط السورة من فهرس MP3Quran v4…"
+                Thread({
                 val result = runCatching {
                     Mp3QuranV4Catalog.resolveSurah(
                         applicationContext,
@@ -551,7 +561,8 @@ class NativeAudioActivity : Activity() {
                         statusText.text = "تعذّر العثور على تسجيل مطابق في فهرس MP3Quran v4."
                     }
                 }
-            }, "Anwar-Quran-V4-Resolve").start()
+                }, "Anwar-Quran-V4-Resolve").start()
+            }
         }, marginTop(dp(6)))
 
         contentArea.addView(actionButton("حفظ السورة على الجهاز وتشغيلها دون إنترنت", gold, navy) {
@@ -585,11 +596,8 @@ class NativeAudioActivity : Activity() {
                             }
                         }
                         WorkInfo.State.SUCCEEDED -> {
-                            val localUri = NativeQuranDownloadManager.findDownloaded(this, edition, surah)
-                            if (localUri == null) {
+                            tryPlayLocal(edition, surah) {
                                 statusText.text = "اكتمل التنزيل لكن تعذّر اعتماد الملف المحلي؛ أعد المحاولة."
-                            } else {
-                                playLocal(edition, surah, localUri)
                             }
                         }
                         WorkInfo.State.FAILED -> {
@@ -606,11 +614,8 @@ class NativeAudioActivity : Activity() {
 
         contentArea.addView(actionButton("تشغيل النسخة المحفوظة", AnwarAndroidPalette.SurfaceVariant, navy) {
             val (edition, surah) = selection()
-            val localUri = NativeQuranDownloadManager.findDownloaded(this, edition, surah)
-            if (localUri == null) {
+            tryPlayLocal(edition, surah) {
                 statusText.text = "هذه السورة غير محفوظة أو لم تجتز التحقق من سلامتها."
-            } else {
-                playLocal(edition, surah, localUri)
             }
         }, marginTop(dp(6)))
 
