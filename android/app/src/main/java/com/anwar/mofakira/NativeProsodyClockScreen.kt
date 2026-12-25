@@ -536,7 +536,7 @@ internal class NativeProsodyDialView(
     }
     private val stationNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.MEDIUM)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
     }
     private val stationFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
