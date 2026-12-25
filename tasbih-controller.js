@@ -13,9 +13,6 @@
   const counterControl=panel&&panel.querySelector('.anwar-tasbih-counter');
   const counterTap=$('tasbihCounterControl');
   const clockDial=$('tasbihClockDial'),clockTicks=$('tasbihClockTicks'),clockNumbers=$('tasbihClockNumbers'),hourHand=$('tasbihHourHand'),minuteHand=$('tasbihMinuteHand'),secondHand=$('tasbihSecondHand'),elapsedNode=$('tasbihElapsedTime');
-  const themeToggle=$('tasbihThemeToggle'),themePicker=$('tasbihThemePicker');
-  const themeIds=['emerald','dark','pink','night','heritage','glass'];
-  const themeButtons=themeIds.map(name=>({name,button:$('tasbihTheme'+name[0].toUpperCase()+name.slice(1))}));
   const tap=$('tasbihTap'),minus=$('tasbihMinus'),reset=$('tasbihReset');
   const cards=$('tasbihDhikrCards'),customInput=$('tasbihCustomDhikrInput');
   const dhikrToggle=$('tasbihDhikrToggle'),dhikrList=$('tasbihDhikrListPanel');
@@ -24,7 +21,7 @@
   const voicePanel=$('tasbihVoicePanel'),voiceButton=$('tasbihVoice');
   const voiceState=$('tasbihVoiceState'),voiceStatus=$('tasbihVoiceStatus');
   const voiceButtonLabel=$('tasbihVoiceButtonLabel');
-  const required={panel,select,countNode,phraseNode,beadTrack,counterControl,counterTap,tap,minus,reset,cards,dhikrToggle,dhikrList,customInput,customAdd,customStatus,removeButton,restoreButton,voicePanel,voiceButton,voiceState,voiceStatus,voiceButtonLabel,themeToggle,themePicker,clockDial,clockTicks,clockNumbers,hourHand,minuteHand,secondHand,elapsedNode,...Object.fromEntries(themeButtons.map(item=>['theme'+item.name,item.button]))};
+  const required={panel,select,countNode,phraseNode,beadTrack,counterControl,counterTap,tap,minus,reset,cards,dhikrToggle,dhikrList,customInput,customAdd,customStatus,removeButton,restoreButton,voicePanel,voiceButton,voiceState,voiceStatus,voiceButtonLabel,clockDial,clockTicks,clockNumbers,hourHand,minuteHand,secondHand,elapsedNode};
   const missing=Object.keys(required).filter(key=>!required[key]);
   if(missing.length){
    console.error('تعذر تهيئة السبحة؛ عناصر الواجهة الناقصة:',missing);
@@ -33,7 +30,7 @@
   const preferences=globalThis.AnwarPrivatePreferences;
   // لا نفترض أن الخزنة تحتوي tasbih؛ قد تكون أول زيارة أو بيانات قديمة.
   const DESIGN_VERSION='royal-reference-1';
-  const defaultTasbih={count:0,dhikr:select.value,customDhikrs:[],removedOfficialDhikrs:[],theme:'emerald',designVersion:DESIGN_VERSION};
+  const defaultTasbih={count:0,dhikr:select.value,customDhikrs:[],removedOfficialDhikrs:[],theme:'anwar',designVersion:DESIGN_VERSION};
   let initial=defaultTasbih;
   try{
    const stored=preferences&&typeof preferences.get==='function'?preferences.get():null;
@@ -48,8 +45,7 @@
   const MAX_ELAPSED_MS=10*365*24*60*60*1000;
   let elapsedMs=Number.isFinite(initial.elapsedMs)?Math.max(0,Math.min(MAX_ELAPSED_MS,initial.elapsedMs)):0;
   let sessionStartedAt=null,lastPersistedElapsed=elapsedMs;
-  const allowedThemes=new Set(themeIds);
-  let theme=initial.designVersion===DESIGN_VERSION&&allowedThemes.has(initial.theme)?initial.theme:'emerald';
+  const theme='anwar';
   let customDhikrs=cleanDhikrList(initial.customDhikrs,30,200);
   let removedOfficialDhikrs=cleanDhikrList(initial.removedOfficialDhikrs,60,4000);
   let recognition=null,voiceActive=false,voiceRequested=false,writingPreferences=false,voiceTargetPhrase='';
@@ -313,7 +309,6 @@
   }
   function update(){
    panel.dataset.tasbihTheme=theme;
-   themeButtons.forEach(item=>item.button.setAttribute('aria-pressed',item.name===theme?'true':'false'));
    countNode.textContent=count.toLocaleString('ar');
    updateClockUi();
    renderBeads();
@@ -333,13 +328,6 @@
   function saveAndUpdate(){
    update();
    persist();
-  }
-  function chooseTheme(nextTheme){
-   if(!allowedThemes.has(nextTheme))return;
-   theme=nextTheme;
-   themePicker.hidden=true;
-   themeToggle.setAttribute('aria-expanded','false');
-   saveAndUpdate();
   }
   function setDhikrListOpen(open){
    const expanded=Boolean(open);
@@ -480,8 +468,6 @@
    return true;
   }
   function closePanel(restoreFocus){
-   themePicker.hidden=true;
-   themeToggle.setAttribute('aria-expanded','false');
    setDhikrListOpen(false);
    if(voiceActive)stopVoice('توقف الاستماع عند إغلاق السبحة.');
    stopClockAnimation();
@@ -514,16 +500,11 @@
   renderClockNumbers();
   renderClockTicks();
   update();
-  // Migrate old preferences to the approved emerald style once; future color choices remain saved.
-  if(initial.designVersion!==DESIGN_VERSION)persist();
+  // Migrate legacy theme metadata to the single Anwar Android palette without changing saved counts or dhikr.
+  if(initial.designVersion!==DESIGN_VERSION||initial.theme!=='anwar')persist();
 
   // The service dashboard opens this standalone panel directly; its counter and preferences remain independent.
 
-  themeToggle.addEventListener('click',()=>{
-   themePicker.hidden=!themePicker.hidden;
-   themeToggle.setAttribute('aria-expanded',themePicker.hidden?'false':'true');
-  });
-  themeButtons.forEach(item=>item.button.addEventListener('click',()=>chooseTheme(item.name)));
   dhikrToggle.addEventListener('click',()=>setDhikrListOpen(dhikrList.hidden));
   setDhikrListOpen(false);
   // The oval number itself is an accessible tap target as well as the dedicated button.
@@ -795,7 +776,6 @@
     sessionStartedAt=null;lastPersistedElapsed=elapsedMs;
     customDhikrs=cleanDhikrList(value.customDhikrs,30,200);
     removedOfficialDhikrs=cleanDhikrList(value.removedOfficialDhikrs,60,4000);
-    theme=allowedThemes.has(value.theme)?value.theme:'emerald';
     renderCustomOptions();
     const option=Array.from(select.options).find(item=>item.value===value.dhikr&&(isCustomOption(item)||!isRemovedOfficial(item)));
     if(option)select.value=option.value;

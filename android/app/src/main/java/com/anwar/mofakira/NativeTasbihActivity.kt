@@ -76,49 +76,18 @@ class NativeTasbihActivity : Activity() {
         val tapEnd: Int
     )
 
-    private val themes = listOf(
-        ThemeSpec(
-            "emerald", "الأخضر والذهبي",
-            Color.rgb(244, 234, 214), Color.rgb(255, 250, 240),
-            Color.rgb(18, 61, 50), Color.rgb(101, 112, 103),
-            Color.rgb(23, 99, 77), Color.rgb(216, 189, 124),
-            Color.rgb(200, 164, 94), Color.rgb(232, 211, 160), Color.rgb(198, 160, 91)
-        ),
-        ThemeSpec(
-            "dark", "الفخم الداكن",
-            Color.rgb(9, 37, 31), Color.rgb(18, 59, 51),
-            Color.rgb(255, 245, 223), Color.rgb(195, 185, 159),
-            Color.rgb(231, 199, 127), Color.rgb(150, 120, 67),
-            Color.rgb(184, 142, 69), Color.rgb(232, 203, 139), Color.rgb(188, 145, 74)
-        ),
-        ThemeSpec(
-            "pink", "الباقات الوردية",
-            Color.rgb(255, 247, 241), Color.rgb(255, 252, 248),
-            Color.rgb(35, 72, 61), Color.rgb(115, 128, 116),
-            Color.rgb(207, 132, 151), Color.rgb(249, 222, 228),
-            Color.rgb(228, 181, 186), Color.rgb(247, 226, 224), Color.rgb(212, 161, 167)
-        ),
-        ThemeSpec(
-            "night", "الليلي",
-            Color.rgb(16, 30, 59), Color.rgb(23, 41, 75),
-            Color.rgb(245, 240, 223), Color.rgb(189, 201, 220),
-            Color.rgb(242, 206, 120), Color.rgb(130, 150, 191),
-            Color.rgb(201, 164, 93), Color.rgb(244, 213, 139), Color.rgb(190, 155, 92)
-        ),
-        ThemeSpec(
-            "heritage", "التراثي",
-            Color.rgb(245, 232, 201), Color.rgb(255, 248, 232),
-            Color.rgb(36, 67, 51), Color.rgb(131, 112, 78),
-            Color.rgb(40, 98, 70), Color.rgb(212, 173, 97),
-            Color.rgb(196, 154, 80), Color.rgb(233, 209, 154), Color.rgb(191, 151, 79)
-        ),
-        ThemeSpec(
-            "glass", "الزجاجي",
-            Color.rgb(220, 229, 232), Color.rgb(248, 251, 251),
-            Color.rgb(38, 62, 73), Color.rgb(101, 123, 130),
-            Color.rgb(71, 123, 133), Color.rgb(185, 211, 213),
-            Color.rgb(155, 187, 192), Color.rgb(213, 232, 231), Color.rgb(150, 190, 194)
-        )
+    private val palette = ThemeSpec(
+        key = "anwar",
+        label = "هوية أنوار",
+        background = AnwarAndroidPalette.Background,
+        surface = AnwarAndroidPalette.Surface,
+        text = AnwarAndroidPalette.OnSurface,
+        muted = AnwarAndroidPalette.Muted,
+        accent = AnwarAndroidPalette.Primary,
+        accentSoft = AnwarAndroidPalette.PrimaryContainer,
+        border = AnwarAndroidPalette.Outline,
+        tapStart = AnwarAndroidPalette.PrimaryDark,
+        tapEnd = AnwarAndroidPalette.Primary
     )
 
     private val preferences by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
@@ -138,7 +107,6 @@ class NativeTasbihActivity : Activity() {
     private var selectedKey = "official:tasbih-after-prayer"
     private var selectedTitle = "سبحان الله"
     private var selectedText = "سُبْحَانَ اللَّهِ."
-    private var themeKey = "glass"
     private var activeDhikrFilter = "tasbih"
     private var storageAvailable = true
     private var storageFailureMessage = ""
@@ -153,8 +121,6 @@ class NativeTasbihActivity : Activity() {
     private lateinit var listContainer: LinearLayout
     private lateinit var managementPanel: LinearLayout
     private val filterButtons = linkedMapOf<String, TextView>()
-    private lateinit var themePanel: LinearLayout
-    private lateinit var themeToggle: FrameLayout
     private lateinit var customInput: EditText
     private lateinit var customStatus: TextView
     private lateinit var restoreButton: TextView
@@ -164,15 +130,11 @@ class NativeTasbihActivity : Activity() {
     private val autoSpeedButtons = linkedMapOf<String, TextView>()
 
     private var listExpanded = false
-    private var themeExpanded = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var autoCountRunning = false
     private var autoSpeedKey = "normal"
     private var autoCountRunnable: Runnable? = null
-
-    private val palette: ThemeSpec
-        get() = themes.firstOrNull { it.key == themeKey } ?: themes.first()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -258,8 +220,6 @@ class NativeTasbihActivity : Activity() {
             count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
             autoSpeedKey = json.optString("autoSpeed", "normal")
                 .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
-            themeKey = json.optString("theme", "glass")
-                .takeIf { value -> themes.any { it.key == value } } ?: "glass"
             customDhikrs.clear()
             val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
             for (index in 0 until custom.length()) {
@@ -340,7 +300,7 @@ class NativeTasbihActivity : Activity() {
                 .put("selectedKey", selectedKey)
                 .put("selectedTitle", selectedTitle)
                 .put("selectedText", selectedText)
-                .put("theme", themeKey)
+                .put("theme", "anwar")
                 .put("autoSpeed", autoSpeedKey)
             val custom = JSONArray()
             customDhikrs.take(MAX_CUSTOM_DHIKRS).forEach { custom.put(it) }
@@ -477,64 +437,7 @@ class NativeTasbihActivity : Activity() {
             true,
             Gravity.CENTER
         ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        themeToggle = FrameLayout(this).apply {
-            contentDescription = "فتح ألوان السبحة"
-            isClickable = true
-            isFocusable = true
-            background = rounded(Color.rgb(235, 215, 211), 12, palette.border)
-            foreground = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(Color.argb(44, 42, 79, 66)),
-                null,
-                rounded(Color.WHITE, 12)
-            )
-            addView(
-                SettingsGlyphView(this@NativeTasbihActivity, Color.rgb(42, 79, 66)),
-                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER)
-            )
-            setOnClickListener {
-                themeExpanded = !themeExpanded
-                themePanel.visibility = if (themeExpanded) View.VISIBLE else View.GONE
-                contentDescription = if (themeExpanded) "إغلاق ألوان السبحة" else "فتح ألوان السبحة"
-            }
-        }
-        header.addView(themeToggle, LinearLayout.LayoutParams(dp(48), dp(48)))
         outer.addView(header)
-
-        themePanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(10), dp(9), dp(10), dp(9))
-            background = rounded(palette.background, 15, palette.border)
-            visibility = if (themeExpanded) View.VISIBLE else View.GONE
-        }
-        themePanel.addView(textView("ألوان السبحة", 13f, palette.text, true))
-        themes.chunked(3).forEach { rowThemes ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            rowThemes.forEach { spec ->
-                val choice = actionButton(
-                    (if (spec.key == themeKey) "✓  " else "") + spec.label,
-                    spec.surface,
-                    spec.text,
-                    10f
-                ) { chooseTheme(spec.key) }
-                choice.background = rounded(
-                    spec.surface,
-                    11,
-                    if (spec.key == themeKey) spec.accent else spec.border,
-                    if (spec.key == themeKey) 2 else 1
-                )
-                row.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                    marginStart = dp(3)
-                    marginEnd = dp(3)
-                    topMargin = dp(4)
-                })
-            }
-            themePanel.addView(row)
-        }
-        outer.addView(themePanel, marginTop(8))
 
         val mainRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -547,9 +450,8 @@ class NativeTasbihActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(7), dp(8), dp(7), dp(8))
             background = rounded(palette.background, 18, palette.border)
-            visibility = View.VISIBLE
+            visibility = if (listExpanded) View.VISIBLE else View.GONE
         }
-        listPanel.addView(textView("الأذكار بحسب القسم", 13f, palette.text, true, Gravity.START, bottom = 6))
         val filterRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -581,7 +483,14 @@ class NativeTasbihActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         listPanel.addView(listContainer)
-        // The clock needs a full-width stage; the adhkar list remains directly below it.
+        listToggle = actionButton("اختيار الذكر  ▾", palette.surface, palette.text, 11f) {
+            listExpanded = !listExpanded
+            listPanel.visibility = if (listExpanded) View.VISIBLE else View.GONE
+            listToggle.text = if (listExpanded) "إخفاء قائمة الأذكار  ▴" else "اختيار الذكر  ▾"
+            listToggle.contentDescription = if (listExpanded) "إخفاء قائمة الأذكار" else "فتح قائمة الأذكار"
+        }.apply {
+            contentDescription = "فتح قائمة الأذكار"
+        }
 
         val counterColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -669,10 +578,10 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        countActions.addView(actionButton("＋", palette.surface, palette.text, 21f) {
+        countActions.addView(counterGlyphButton(true, "زيادة العداد") {
             addCount(1)
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
-        countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(counterGlyphButton(false, "إنقاص العداد") {
             addCount(-1)
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
@@ -718,7 +627,8 @@ class NativeTasbihActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        mainRow.addView(listPanel, marginTop(10))
+        mainRow.addView(listToggle, marginTop(10))
+        mainRow.addView(listPanel)
 
         outer.addView(mainRow, marginTop(10))
 
@@ -884,7 +794,7 @@ class NativeTasbihActivity : Activity() {
             itemHeading.addView(textView(
                 if (selected) "✓" else "›",
                 15f,
-                if (selected) palette.accent else Color.rgb(112, 132, 105),
+                if (selected) palette.accent else palette.muted,
                 true,
                 Gravity.CENTER
             ), LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -922,6 +832,12 @@ class NativeTasbihActivity : Activity() {
         selectedTitle = item.title
         selectedText = item.text
         activeDhikrFilter = if (item.period in setOf("tasbih", "morning", "evening", "daily")) item.period else "custom"
+        listExpanded = false
+        if (::listPanel.isInitialized) listPanel.visibility = View.GONE
+        if (::listToggle.isInitialized) {
+            listToggle.text = "اختيار الذكر  ▾"
+            listToggle.contentDescription = "فتح قائمة الأذكار"
+        }
         count = 0
         saveEncryptedState()
         updateSelectedPhrase()
@@ -1150,20 +1066,6 @@ class NativeTasbihActivity : Activity() {
         activeDhikrFilter = if (first.period in setOf("tasbih", "morning", "evening", "daily")) first.period else "custom"
     }
 
-    private fun chooseTheme(nextTheme: String) {
-        if (themes.none { it.key == nextTheme }) return
-        stopAutoCount("تم إيقاف العد التلقائي عند تغيير المظهر.")
-        themeKey = nextTheme
-        themeExpanded = false
-        saveEncryptedState()
-        applyWindowTheme()
-        setContentView(buildScreen())
-        updateCounter()
-        updateSelectedPhrase()
-        renderDhikrList()
-        if (!storageAvailable) customStatus.text = storageFailureMessage
-    }
-
     private fun applyWindowTheme() {
         window.statusBarColor = blend(palette.background, palette.text, 0.12f)
         window.navigationBarColor = blend(palette.background, palette.text, 0.12f)
@@ -1237,7 +1139,7 @@ class NativeTasbihActivity : Activity() {
             autoStartButton.contentDescription =
                 if (autoCountRunning) "إيقاف العد التلقائي مؤقتاً" else "ابدأ العد التلقائي"
             autoStartButton.setBackground(
-                rounded(if (autoCountRunning) palette.accentSoft else Color.rgb(48, 91, 74), 12, palette.border)
+                rounded(if (autoCountRunning) palette.accentSoft else palette.accent, 12, palette.border)
             )
             autoStartButton.setTextColor(if (autoCountRunning) palette.text else Color.WHITE)
         }
@@ -1315,10 +1217,9 @@ class NativeTasbihActivity : Activity() {
     }
 
     /**
-     * The royal counter keeps the deep emerald face and double antique-gold
-     * rim of the native Anwar palette, while each selectable theme supplies
-     * its own accent. Insets create a second fine inner rim without an image
-     * dependency, so the Android view remains crisp at every screen density.
+     * The counter face uses the shared Anwar Android palette only. Layered
+     * vector drawables create a fine inner rim without image assets, keeping
+     * the native view crisp at every screen density.
      */
     private fun counterBackground(): LayerDrawable {
         val outer = GradientDrawable(
@@ -1384,8 +1285,36 @@ class NativeTasbihActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
-    private inner class SettingsGlyphView(activity: Activity, private val tint: Int) : View(activity) {
-        private val gearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun counterGlyphButton(
+        increase: Boolean,
+        description: String,
+        action: () -> Unit
+    ): FrameLayout = FrameLayout(this).apply {
+        contentDescription = description
+        isClickable = true
+        isFocusable = true
+        background = rounded(palette.surface, 13, palette.border)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(34, Color.red(AnwarAndroidPalette.Primary), Color.green(AnwarAndroidPalette.Primary), Color.blue(AnwarAndroidPalette.Primary))),
+            null,
+            rounded(Color.WHITE, 13)
+        )
+        addView(
+            CounterGlyphView(this@NativeTasbihActivity, palette.accent, increase),
+            FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+        )
+        setOnClickListener {
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            action()
+        }
+    }
+
+    private inner class CounterGlyphView(
+        activity: Activity,
+        private val tint: Int,
+        private val increase: Boolean
+    ) : View(activity) {
+        private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = tint
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -1398,24 +1327,11 @@ class NativeTasbihActivity : Activity() {
             if (side <= 0f) return
             val cx = width / 2f
             val cy = height / 2f
-            val radius = side * 0.43f
-            gearPaint.color = tint
-            gearPaint.strokeWidth = side * 0.075f
-            canvas.drawCircle(cx, cy, radius * 0.48f, gearPaint)
-            for (tooth in 0 until 8) {
-                val angle = tooth * (Math.PI / 4.0)
-                val inner = radius * 0.62f
-                val outer = radius * 0.98f
-                canvas.drawLine(
-                    cx + Math.cos(angle).toFloat() * inner,
-                    cy + Math.sin(angle).toFloat() * inner,
-                    cx + Math.cos(angle).toFloat() * outer,
-                    cy + Math.sin(angle).toFloat() * outer,
-                    gearPaint
-                )
-            }
-            gearPaint.strokeWidth = side * 0.06f
-            canvas.drawCircle(cx, cy, radius * 0.17f, gearPaint)
+            val half = side * 0.34f
+            glyphPaint.color = tint
+            glyphPaint.strokeWidth = side * 0.095f
+            canvas.drawLine(cx - half, cy, cx + half, cy, glyphPaint)
+            if (increase) canvas.drawLine(cx, cy - half, cx, cy + half, glyphPaint)
         }
     }
 

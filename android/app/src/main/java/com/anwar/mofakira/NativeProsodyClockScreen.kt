@@ -10,6 +10,8 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.LinearGradient
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -514,9 +516,9 @@ internal class NativeProsodyClockUi(
 }
 
 /**
- * One native dial owns the complete visual state. The moving hand and the
- * letter/symbol reading settle together; the centre is never driven by a
- * separate animation or a web-style flash.
+ * The native clock face is kept clear and mechanical: numbered stations,
+ * minute graduations and a shaped pointer. Arabic prosody letters and their
+ * /0 symbols stay in the reading strip outside the clock face.
  */
 internal class NativeProsodyDialView(
     context: Context,
@@ -532,44 +534,32 @@ internal class NativeProsodyDialView(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val stationLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val stationNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("serif", Typeface.BOLD)
-    }
-    private val stationSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
     }
     private val stationFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
-    private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val handShapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val handShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x30000000
+        style = Paint.Style.FILL
+    }
+    private val handHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xBFEAF3F5.toInt()
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val centerLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("serif", Typeface.BOLD)
-        color = INK
-    }
-    private val centerSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val centerStatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        color = MUTED
-    }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val handPath = Path()
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val symbolFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val symbolRect = android.graphics.RectF()
 
     private var rimShader: Shader? = null
     private var faceShader: Shader? = null
-    private var centerShader: Shader? = null
+    private var handShader: Shader? = null
     private var displayedTick: NativeClockTick? = null
     private var displayedStations: List<NativeClockTick> = emptyList()
     private var rotationDegrees = 0f
@@ -613,12 +603,18 @@ internal class NativeProsodyDialView(
             null,
             Shader.TileMode.CLAMP
         )
-        centerShader = RadialGradient(
-            cx - radius * 0.10f,
-            cy - radius * 0.14f,
-            radius * 0.67f,
-            intArrayOf(AnwarAndroidPalette.Surface, AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.SurfaceVariant),
-            null,
+        handShader = LinearGradient(
+            cx - radius * 0.015f,
+            cy + radius * 0.28f,
+            cx + radius * 0.015f,
+            cy - radius * 0.72f,
+            intArrayOf(
+                AnwarAndroidPalette.PrimaryDark,
+                AnwarAndroidPalette.Primary,
+                AnwarAndroidPalette.Tertiary,
+                AnwarAndroidPalette.PrimaryDark
+            ),
+            floatArrayOf(0f, 0.32f, 0.78f, 1f),
             Shader.TileMode.CLAMP
         )
     }
@@ -713,107 +709,77 @@ internal class NativeProsodyDialView(
             canvas.drawLine(startX, startY, endX, endY, tickPaint)
         }
 
-        val stationRadius = radius * 0.765f
-        val bubbleRadius = radius * 0.115f
         val activeSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
-        stationLetterPaint.textSize = (radius * 0.108f).coerceAtLeast(dp(10f))
-        stationSymbolPaint.textSize = (radius * 0.075f).coerceAtLeast(dp(8f))
-        displayedStations.forEachIndexed { stationIndex, station ->
+        val numberRadius = radius * 0.755f
+        val bubbleRadius = radius * 0.083f
+        stationNumberPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(10f))
+        displayedStations.forEachIndexed { stationIndex, _ ->
             val angle = Math.toRadians(stationIndex * 30.0 - 90.0)
-            val x = cx + cos(angle).toFloat() * stationRadius
-            val y = cy + sin(angle).toFloat() * stationRadius
+            val x = cx + cos(angle).toFloat() * numberRadius
+            val y = cy + sin(angle).toFloat() * numberRadius
             val active = stationIndex == activeSlot
             stationFillPaint.color = if (active) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
-            stationStrokePaint.color = if (active) GOLD else AnwarAndroidPalette.Outline
-            stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(1f)
+            stationStrokePaint.color = if (active) AnwarAndroidPalette.Primary else AnwarAndroidPalette.Outline
+            stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(0.8f)
             canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
 
-            stationLetterPaint.color = INK
-            val letterY = y - radius * 0.012f -
-                (stationLetterPaint.fontMetrics.ascent + stationLetterPaint.fontMetrics.descent) / 2f
-            canvas.drawText(station.letter, x, letterY, stationLetterPaint)
-
-            stationSymbolPaint.color = if (station.symbol == "/") GOLD_DARK else GREEN
-            val symbolY = y + radius * 0.072f -
-                (stationSymbolPaint.fontMetrics.ascent + stationSymbolPaint.fontMetrics.descent) / 2f
-            canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
-        }
-
-        val handRadians = Math.toRadians(rotationDegrees.toDouble() - 90.0)
-        val handStartRadius = radius * 0.31f
-        val handEndRadius = radius * 0.68f
-        val startX = cx + cos(handRadians).toFloat() * handStartRadius
-        val startY = cy + sin(handRadians).toFloat() * handStartRadius
-        val endX = cx + cos(handRadians).toFloat() * handEndRadius
-        val endY = cy + sin(handRadians).toFloat() * handEndRadius
-
-        handPaint.color = AnwarAndroidPalette.PrimaryDark
-        handPaint.strokeWidth = dp(5f)
-        canvas.drawLine(startX, startY, endX, endY, handPaint)
-        handPaint.color = AnwarAndroidPalette.Tertiary
-        handPaint.strokeWidth = dp(1.7f)
-        canvas.drawLine(startX, startY, endX, endY, handPaint)
-
-        glowPaint.color = 0x557D9BA8
-        canvas.drawCircle(endX, endY, dp(8f), glowPaint)
-        glowPaint.color = GOLD
-        canvas.drawCircle(endX, endY, dp(3.3f), glowPaint)
-
-        // The centre plate covers the pointer's base and keeps the live letter legible.
-        facePaint.shader = centerShader
-        canvas.drawCircle(cx, cy, radius * 0.455f, facePaint)
-        facePaint.shader = null
-        ringPaint.color = AnwarAndroidPalette.Outline
-        ringPaint.strokeWidth = dp(1.3f)
-        canvas.drawCircle(cx, cy, radius * 0.455f, ringPaint)
-
-        val tick = displayedTick
-        if (tick != null) {
-            val letterSize = (radius * 0.30f).coerceAtLeast(dp(21f))
-            centerLetterPaint.textSize = letterSize
-            var actualSize = letterSize
-            while (centerLetterPaint.measureText(tick.letter) > radius * 0.63f && actualSize > dp(17f)) {
-                actualSize *= 0.88f
-                centerLetterPaint.textSize = actualSize
-            }
-            centerLetterPaint.color = INK
-            val letterY = cy - radius * 0.055f -
-                (centerLetterPaint.fontMetrics.ascent + centerLetterPaint.fontMetrics.descent) / 2f
-            canvas.drawText(tick.letter, cx, letterY, centerLetterPaint)
-
-            val symbolColor = if (tick.symbol == "/") GOLD_DARK else GREEN
-            val symbolWidth = radius * 0.39f
-            val symbolHeight = radius * 0.19f
-            symbolRect.set(
-                cx - symbolWidth / 2f,
-                cy + radius * 0.105f,
-                cx + symbolWidth / 2f,
-                cy + radius * 0.105f + symbolHeight
+            stationNumberPaint.color = if (active) AnwarAndroidPalette.PrimaryDark else AnwarAndroidPalette.OnSurface
+            stationNumberPaint.typeface = Typeface.create(
+                Typeface.DEFAULT,
+                if (active) Typeface.BOLD else Typeface.NORMAL
             )
-            symbolFillPaint.color = if (tick.symbol == "/") AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.SurfaceVariant
-            canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFillPaint)
-            centerSymbolPaint.color = symbolColor
-            centerSymbolPaint.textSize = (radius * 0.15f).coerceAtLeast(dp(13f))
-            val symbolY = symbolRect.centerY() -
-                (centerSymbolPaint.fontMetrics.ascent + centerSymbolPaint.fontMetrics.descent) / 2f
-            canvas.drawText(tick.symbol, cx, symbolY, centerSymbolPaint)
-
-            centerStatePaint.textSize = (radius * 0.073f).coerceAtLeast(dp(8f))
-            canvas.drawText(tick.state, cx, cy + radius * 0.365f, centerStatePaint)
-        } else {
-            centerLetterPaint.textSize = radius * 0.25f
-            canvas.drawText("أنوار", cx, cy, centerLetterPaint)
+            val number = arabicNumber(stationIndex + 1)
+            val numberY = y - (stationNumberPaint.fontMetrics.ascent + stationNumberPaint.fontMetrics.descent) / 2f
+            canvas.drawText(number, x, numberY, stationNumberPaint)
         }
 
+        // A shaped, tapered pointer with a counterweight and metallic highlight.
+        // Canvas rotation preserves the same twelve-station motion model.
+        handPath.reset()
+        handPath.moveTo(cx - dp(2.2f), cy + radius * 0.17f)
+        handPath.quadTo(cx - dp(1.6f), cy + radius * 0.05f, cx - dp(1.5f), cy - radius * 0.49f)
+        handPath.quadTo(cx - dp(0.7f), cy - radius * 0.64f, cx, cy - radius * 0.73f)
+        handPath.quadTo(cx + dp(0.7f), cy - radius * 0.64f, cx + dp(1.5f), cy - radius * 0.49f)
+        handPath.quadTo(cx + dp(1.6f), cy + radius * 0.05f, cx + dp(2.2f), cy + radius * 0.17f)
+        handPath.quadTo(cx + dp(1.8f), cy + radius * 0.28f, cx, cy + radius * 0.34f)
+        handPath.quadTo(cx - dp(1.8f), cy + radius * 0.28f, cx - dp(2.2f), cy + radius * 0.17f)
+        handPath.close()
+
+        canvas.save()
+        canvas.rotate(rotationDegrees, cx, cy)
+        canvas.save()
+        canvas.translate(dp(1.4f), dp(2.2f))
+        canvas.drawPath(handPath, handShadowPaint)
+        canvas.restore()
+
+        handShapePaint.shader = handShader
+        canvas.drawPath(handPath, handShapePaint)
+        handShapePaint.shader = null
+
+        handHighlightPaint.strokeWidth = dp(0.8f)
+        canvas.drawLine(
+            cx - dp(0.35f),
+            cy - radius * 0.43f,
+            cx - dp(0.2f),
+            cy + radius * 0.10f,
+            handHighlightPaint
+        )
+        canvas.restore()
+
+        // The current rhythmic letter and its /0 value are presented in the
+        // reading strip below the dial, never over the clock artwork.
         hubPaint.shader = RadialGradient(
             cx - dp(1f), cy - dp(1f), dp(6f),
             intArrayOf(AnwarAndroidPalette.Surface, GOLD, AnwarAndroidPalette.PrimaryDark),
             null,
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(cx, cy, dp(5f), hubPaint)
+        canvas.drawCircle(cx, cy, dp(7f), hubPaint)
         hubPaint.shader = null
+        ringPaint.color = AnwarAndroidPalette.Surface
+        ringPaint.strokeWidth = dp(1.2f)
+        canvas.drawCircle(cx, cy, dp(4f), ringPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
