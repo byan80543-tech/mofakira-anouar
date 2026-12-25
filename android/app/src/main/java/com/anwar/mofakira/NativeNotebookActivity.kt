@@ -305,11 +305,7 @@ class NativeNotebookActivity : FragmentActivity() {
         applySavedAppearance(screen)
         renderNotes()
         startSensitiveLock()
-        val restoreId = restoreAnouarXDocumentId
-        restoreAnouarXDocumentId = null
-        if (restoreId != null) {
-            rootContent.post { restoreAnouarXDocument(restoreId) }
-        } else if (startSafeEvacuationAfterAuth) {
+        if (startSafeEvacuationAfterAuth) {
             startSafeEvacuationAfterAuth = false
             rootContent.post { beginSafeEvacuation() }
         }
@@ -947,7 +943,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .format(Date())
 
     private fun completeSafeEvacuation(
-        archiveId: String,
+        archiveUri: Uri,
         expectedNotebookSnapshot: String,
         expectedWritingDraftSnapshot: String?
     ) {
@@ -996,14 +992,15 @@ class NativeNotebookActivity : FragmentActivity() {
         notebookOpened = false
         storageAvailable = false
         val message = if (keysRemoved) {
-            "اكتمل الإخلاء الآمن: تحققنا من جميع الأعمال في AnouarX وأزلنا نسخها المحلية ومفاتيح سجل المفكرة."
+            "اكتمل الإخلاء الآمن: حُفظ ملف AnouarX المشفر وتحققنا من مطابقته قبل إزالة نسخ المفكرة المحلية ومفاتيحها."
         } else {
-            "نُقلت الأعمال وتحققنا منها في AnouarX، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
+            "حُفظ ملف AnouarX وتحققنا منه، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        startActivity(Intent(this, NativeAnouarXActivity::class.java).apply {
-            putExtra(NativeAnouarXActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, archiveId)
-        })
+        clearPendingAnouarXTransfer()
+        if (!AnouarXExternalBridge.openDocument(this, archiveUri)) {
+            Toast.makeText(this, "الملف محفوظ في المكان الذي اخترته. افتحه من تطبيق AnouarX المستقل عند تثبيته.", Toast.LENGTH_LONG).show()
+        }
         finish()
     }
 
@@ -1037,24 +1034,38 @@ class NativeNotebookActivity : FragmentActivity() {
         listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).none { keyStore.containsAlias(it) }
     }.getOrDefault(false)
 
-    private fun restoreAnouarXDocument(id: String) {
+    private fun restoreAnouarXDocument(uri: Uri) {
         Thread {
             val result = runCatching {
-                val bytes = AnouarXLibraryStore.getInstance(applicationContext).readDocument(id, false)
-                try {
-                    require(bytes.size <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
-                        "حجم أرشيف AnouarX يتجاوز الحد الآمن."
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(16 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
+                            "حجم أرشيف AnouarX يتجاوز الحد الآمن."
+                        }
+                        output.write(buffer, 0, count)
                     }
+                    buffer.fill(0)
+                    output.toByteArray()
+                } ?: throw IllegalStateException("تعذّرت قراءة ملف AnouarX المحدد.")
+                try {
                     JSONObject(String(bytes, StandardCharsets.UTF_8))
                 } finally {
                     bytes.fill(0)
                 }
             }
             runOnUiThread {
+                externalActivityPending = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { wrapper ->
                     askPassphrase("استعادة أرشيف مفكرة أنوار", confirm = false) { password ->
                         val passwordForWorker = password.copyOf()
+                        password.fill('\u0000')
                         Thread {
                             try {
                                 val restored = runCatching { decryptSafeAnouarXArchive(passwordForWorker, wrapper) }
@@ -1072,13 +1083,13 @@ class NativeNotebookActivity : FragmentActivity() {
                             } finally {
                                 passwordForWorker.fill('\u0000')
                             }
-                        }.start()
+                        }.apply { isDaemon = true }.start()
                     }
                 }.onFailure { error ->
-                    Toast.makeText(this, error.message ?: "تعذّر قراءة وثيقة AnouarX.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, error.message ?: "تعذّرت قراءة وثيقة AnouarX.", Toast.LENGTH_LONG).show()
                 }
             }
-        }.start()
+        }.apply { isDaemon = true }.start()
     }
 
     private fun chooseImportArchiveMode(archive: VerifiedNativeArchive) {
