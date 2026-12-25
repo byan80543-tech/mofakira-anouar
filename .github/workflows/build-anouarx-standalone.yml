@@ -57,7 +57,7 @@ jobs:
         run: gradle -p android :anouarx-standalone:assembleDebug :anouarx-standalone:testDebugUnitTest
       - name: Create Android API 35 emulator
         run: |
-          echo no | avdmanager create avd --force --name anouarx-isolation-api35 --package system-images;android-35;default;x86_64
+          echo no | avdmanager create avd --force --name anouarx-isolation-api35 --package 'system-images;android-35;default;x86_64'
       - name: Boot Android emulator
         run: |
           $ANDROID_HOME/emulator/emulator -avd anouarx-isolation-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 > $RUNNER_TEMP/anouarx-emulator.log 2>&1 &
