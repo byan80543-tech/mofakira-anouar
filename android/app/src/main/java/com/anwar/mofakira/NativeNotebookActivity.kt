@@ -485,7 +485,6 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun showArchiveMenu() {
         val choices = arrayOf(
-            "فتح تطبيق AnouarX المستقل",
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
             "استيراد نسخة مشفرة",
@@ -497,15 +496,12 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("إدارة الأعمال والنسخ")
             .setItems(choices) { _, which ->
                 when (which) {
-                    0 -> if (!AnouarXExternalBridge.openLibrary(this)) {
-                        Toast.makeText(this, "ثبّت تطبيق AnouarX المستقل أولاً.", Toast.LENGTH_LONG).show()
-                    }
-                    1 -> showNativeBookExportOptions()
-                    2 -> exportPortableBackup()
-                    3 -> selectBackupFile()
-                    4 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
-                    5 -> beginSafeEvacuation()
-                    6 -> selectAnouarXRestoreFile()
+                    0 -> showNativeBookExportOptions()
+                    1 -> exportPortableBackup()
+                    2 -> selectBackupFile()
+                    3 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
+                    4 -> beginSafeEvacuation()
+                    5 -> selectAnouarXRestoreFile()
                 }
             }
             .setNegativeButton("إغلاق", null)
@@ -1031,9 +1027,11 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         clearPendingAnouarXTransfer()
-        if (!AnouarXExternalBridge.openDocument(this, archiveUri)) {
-            Toast.makeText(this, "الملف محفوظ في المكان الذي اخترته. افتحه من تطبيق AnouarX المستقل عند تثبيته.", Toast.LENGTH_LONG).show()
-        }
+        Toast.makeText(
+            this,
+            "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
+            Toast.LENGTH_LONG
+        ).show()
         finish()
     }
 
