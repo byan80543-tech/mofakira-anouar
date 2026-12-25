@@ -636,6 +636,29 @@ class NativeNotebookActivity : FragmentActivity() {
             }
     }
 
+    private fun readBoundedAnouarXUri(uri: Uri, maxBytes: Int): ByteArray {
+        require(maxBytes > 0 && maxBytes <= MAX_ANOUARX_ARCHIVE_FILE_BYTES)
+        val input = contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("تعذّرت قراءة ملف AnouarX المحدد.")
+        return input.use { stream ->
+            val output = ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+            val buffer = ByteArray(16 * 1024)
+            var total = 0
+            try {
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= maxBytes) { "حجم ملف AnouarX يتجاوز الحد الآمن." }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } finally {
+                buffer.fill(0)
+            }
+        }
+    }
+
     private fun persistAnouarXArchive(uri: Uri) {
         val bytes = pendingAnouarXArchiveBytes
         if (bytes == null) {
@@ -649,8 +672,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     output.write(bytes)
                     output.flush()
                 } ?: throw IllegalStateException("تعذّر فتح ملف الأرشيف للكتابة.")
-                val readBack = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IllegalStateException("تعذّرت إعادة قراءة ملف الأرشيف بعد حفظه.")
+                val readBack = readBoundedAnouarXUri(uri, bytes.size)
                 try {
                     require(readBack.size == bytes.size && readBack.contentEquals(bytes)) {
                         "لم تتطابق مراجعة ملف الإخلاء المحفوظ مع النسخة المشفرة المنشأة."
@@ -1048,22 +1070,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun restoreAnouarXDocument(uri: Uri) {
         Thread {
             val result = runCatching {
-                val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(16 * 1024)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
-                            "حجم أرشيف AnouarX يتجاوز الحد الآمن."
-                        }
-                        output.write(buffer, 0, count)
-                    }
-                    buffer.fill(0)
-                    output.toByteArray()
-                } ?: throw IllegalStateException("تعذّرت قراءة ملف AnouarX المحدد.")
+                val bytes = readBoundedAnouarXUri(uri, MAX_ANOUARX_ARCHIVE_FILE_BYTES)
                 try {
                     JSONObject(String(bytes, StandardCharsets.UTF_8))
                 } finally {
