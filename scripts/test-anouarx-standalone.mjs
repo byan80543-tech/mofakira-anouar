@@ -20,7 +20,7 @@ const helpers = [
 ].map((name) => read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/" + name));
 
 assert.match(gradle, /id\("com\.android\.application"\)/);
-assert.match(gradle, /applicationId = "com\.anwar\.anouarx"/);
+assert.match(gradle, /applicationId = "com\.anwar\.anwarx"/);
 assert.doesNotMatch(gradle, /implementation\(project\(/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
