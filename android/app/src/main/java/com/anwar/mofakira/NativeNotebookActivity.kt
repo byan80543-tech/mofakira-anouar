@@ -565,14 +565,17 @@ class NativeNotebookActivity : FragmentActivity() {
                         }
                         verified
                     }
+                    val archiveForUi = archiveBytes?.copyOf()
+                    archiveBytes?.fill(0)
+                    archiveBytes = null
                     runOnUiThread {
                         if (isFinishing || isDestroyed) {
-                            archiveBytes?.fill(0)
+                            archiveForUi?.fill(0)
                             return@runOnUiThread
                         }
                         outcome.onSuccess { verified ->
                             pendingAnouarXArchiveBytes?.fill(0)
-                            pendingAnouarXArchiveBytes = archiveBytes?.copyOf()
+                            pendingAnouarXArchiveBytes = archiveForUi
                             pendingEvacuationNotebookSnapshot = notebookSnapshot
                             pendingEvacuationWritingSnapshot = writingSnapshot
                             pendingEvacuationVerified = verified
@@ -594,6 +597,7 @@ class NativeNotebookActivity : FragmentActivity() {
                                     Toast.makeText(this, "تعذّر فتح اختيار مكان حفظ الأرشيف؛ لم تُحذف أي بيانات.", Toast.LENGTH_LONG).show()
                                 }
                         }.onFailure { error ->
+                            archiveForUi?.fill(0)
                             Toast.makeText(
                                 this,
                                 (error.message ?: "تعذّر إنشاء أرشيف AnouarX والتحقق منه.") +
