@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const activity = read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
 const localLibrary = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeLocalAudioLibrary.kt");
+const localQuranArchive = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranLocalArchive.kt");
 const mediaService = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt");
 const policy = read("android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt");
 const catalog = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt");
@@ -17,6 +18,8 @@ assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
 assert.match(activity, /Button\(this\)/, "visible audio actions use native Android Button widgets");
 assert.match(activity, /NativeLocalAudioLibrary\.list\(applicationContext, category\)/);
 assert.match(activity, /NativeLocalAudioLibrary\.importTrack/);
+assert.match(activity, /NativeQuranLocalArchive\.load/);
+assert.match(activity, /local-quran:/);
 assert.match(activity, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
 assert.match(activity, /REQUEST_LOCAL_AUDIO/);
 assert.match(activity, /private fun renderQuran\(/);
@@ -37,6 +40,10 @@ assert.match(localLibrary, /File\(context\.filesDir, "audio-library"\)/);
 assert.match(localLibrary, /Os\.rename/);
 assert.match(localLibrary, /MessageDigest\.getInstance\("SHA-256"\)/);
 assert.match(localLibrary, /MAX_AUDIO_BYTES/);
+assert.match(localQuranArchive, /quran-library\/downloads/);
+assert.match(localQuranArchive, /sha256/);
+assert.doesNotMatch(localQuranArchive, /HttpURLConnection|https?:\/\//,
+  "legacy Quran recordings are read from verified local files only");
 assert.doesNotMatch(localLibrary, /HttpURLConnection|https?:\/\//,
   "local audio import never accesses the network");
 

@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const activity = read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
 const policy = read("android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt");
 const service = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt");
+const localArchive = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranLocalArchive.kt");
 
 const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
@@ -15,6 +16,10 @@ assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
 assert.ok(quranScreen.includes('category = "quran"'));
 assert.ok(quranScreen.includes("renderLocalAudioCollection"));
 assert.ok(activity.includes("OfflineQuranCatalog.installApprovedTrack"));
+assert.ok(activity.includes("NativeQuranLocalArchive.load"));
+assert.ok(activity.includes("local-quran:"));
+assert.ok(localArchive.includes("quran-library/downloads"));
+assert.ok(localArchive.includes("sha256"));
 assert.ok(activity.includes("RecordingRightsStatus.APPROVED"));
 assert.ok(activity.includes("NativeLocalAudioLibrary.importTrack"));
 assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|Mp3QuranV4Catalog|NativeQuranDownloadManager|loadReciters\(|resolveSurah\(/);

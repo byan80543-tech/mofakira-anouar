@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.anwar.mofakira.playback.NativeLocalAudioLibrary
+import com.anwar.mofakira.playback.NativeQuranLocalArchive
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
@@ -69,6 +70,41 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             quranDirectory.delete()
             audioDirectory.delete()
             outsideDirectory.delete()
+        }
+    }
+
+    @Test
+    fun previouslyDownloadedQuranTracksRemainPlayableWithoutNetwork() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reciterName = "عبد الرحمن بنموسى"
+        val narration = "ورش عن نافع"
+        val directoryId = MessageDigest.getInstance("SHA-256")
+            .digest("$reciterName|$narration".toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(24)
+        val root = File(context.filesDir, "quran-library/downloads")
+        val directory = File(root, directoryId)
+        assertTrue(directory.mkdirs() || directory.isDirectory)
+        val audio = File(directory, "001.mp3")
+        val bytes = ByteArray(8192).also {
+            it[0] = 'I'.code.toByte()
+            it[1] = 'D'.code.toByte()
+            it[2] = '3'.code.toByte()
+        }
+        audio.writeBytes(bytes)
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it) }
+        File(directory, "001.mp3.sha256").writeText(digest, Charsets.US_ASCII)
+        try {
+            val reciter = NativeQuranLocalArchive.load(context)
+                .single { it.displayName == "عبد الرحمن بن موسى" }
+            assertEquals("ورش عن نافع", reciter.narration)
+            assertEquals(1, reciter.tracks.size)
+            assertEquals(1, reciter.tracks.single().surahNumber)
+            assertTrue(OfflineQuranPlaybackPolicy.isAllowed(audio.toURI().toString(), context))
+        } finally {
+            directory.deleteRecursively()
+            if (root.list()?.isEmpty() == true) root.delete()
         }
     }
 

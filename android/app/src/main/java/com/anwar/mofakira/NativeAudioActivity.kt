@@ -42,6 +42,9 @@ import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
 import com.anwar.mofakira.playback.NativeLocalAudioLibrary
 import com.anwar.mofakira.playback.LocalAudioTrack
+import com.anwar.mofakira.playback.NativeQuranLocalArchive
+import com.anwar.mofakira.playback.LocalQuranReciter
+import com.anwar.mofakira.playback.LocalQuranTrack
 import com.anwar.mofakira.playback.RecordingRightsStatus
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.Locale
@@ -339,6 +342,7 @@ class NativeAudioActivity : Activity() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
         contentArea.addView(text("مكتبة التلاوات المحلية · المغرب أولاً", 12f, muted, bottom = 8))
         renderOfflineQuranLibrary()
+        renderExistingQuranDownloads()
         renderLocalAudioCollection(
             category = "quran",
             heading = "التلاوات المحفوظة على الجهاز",
@@ -469,6 +473,64 @@ class NativeAudioActivity : Activity() {
             importLabel = "إضافة ابتهال صوتي من الجهاز",
             emptyMessage = "أضف ملفات الابتهالات الصوتية من جهازك لتشغيلها محلياً."
         )
+    }
+
+    private fun renderExistingQuranDownloads() {
+        val loading = text("جارٍ فحص التلاوات المحفوظة محلياً…", 11f, muted, top = 8)
+        contentArea.addView(loading)
+        Thread({
+            val reciters = NativeQuranLocalArchive.load(applicationContext)
+            runOnUiThread {
+                if (isFinishing || isDestroyed || loading.parent !== contentArea) return@runOnUiThread
+                val insertionIndex = contentArea.indexOfChild(loading)
+                contentArea.removeView(loading)
+                if (reciters.isEmpty()) return@runOnUiThread
+                var index = insertionIndex
+                contentArea.addView(sectionTitle("تلاوات سبق حفظها على الجهاز"), index++)
+                reciters.forEach { reciter ->
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
+                    }
+                    card.addView(text("${reciter.displayName} — ${reciter.narration}", 15f, navy, true, bottom = 7))
+                    reciter.tracks.forEach { track ->
+                        val surahName = NativeMediaCatalog.surahNames
+                            .getOrNull(track.surahNumber - 1) ?: "السورة ${track.surahNumber}"
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            layoutDirection = View.LAYOUT_DIRECTION_RTL
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                        row.addView(text("${track.surahNumber.toString().padStart(3, '0')} · $surahName", 13f, navy, true),
+                            LinearLayout.LayoutParams(0, -2, 1f))
+                        row.addView(actionButton("تشغيل", AnwarAndroidPalette.SurfaceVariant, navy) {
+                            playLocalQuranTrack(reciter, track, surahName)
+                        }, LinearLayout.LayoutParams(dp(88), dp(48)).apply { marginStart = dp(6) })
+                        card.addView(row, marginTop(dp(6)))
+                    }
+                    contentArea.addView(card, index++, marginTop(dp(8)))
+                }
+            }
+        }, "Anwar-Quran-Local-Archive").start()
+    }
+
+    private fun playLocalQuranTrack(
+        reciter: LocalQuranReciter,
+        track: LocalQuranTrack,
+        surahName: String
+    ) {
+        val player = controller ?: return notConnected()
+        val title = "${track.surahNumber.toString().padStart(3, '0')} · $surahName"
+        val item = mediaItem(
+            id = "local-quran:${reciter.displayName}:${track.surahNumber}",
+            url = Uri.fromFile(track.file).toString(),
+            title = title,
+            artist = "${reciter.displayName} — ${reciter.narration}",
+            album = "تلاوات القرآن المحفوظة محلياً"
+        )
+        startPlaylist(player, listOf(item), 0, title)
     }
 
     private fun renderLocalAudioCollection(
