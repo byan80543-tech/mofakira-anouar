@@ -10,7 +10,6 @@ const standaloneActivity = read("../android/anouarx-standalone/src/main/java/com
 const standaloneStore = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const nativeWriting = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const nativeNotebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
-const bridge = read("../android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt");
 const palette = read("../android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt");
 const cryptoSource = read("../vault-crypto.js");
 
@@ -26,7 +25,7 @@ assert.ok(nativeWriting.includes("bytes.indices.all { readBack[it] == bytes[it] 
 assert.ok(nativeNotebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(nativeNotebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
 assert.ok(nativeNotebook.includes("readBack.contentEquals(bytes)"));
-assert.ok(bridge.includes('PACKAGE_NAME = "com.anwar.anwarx"'));
+assert.ok(!nativeWriting.includes("com.anwar.anwarx") && !nativeNotebook.includes("com.anwar.anwarx"));
 assert.ok(bridge.includes("Intent.ACTION_VIEW"));
 
 assert.ok(standaloneGradle.includes('id("com.android.application")'));
