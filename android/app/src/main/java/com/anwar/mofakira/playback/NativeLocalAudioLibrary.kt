@@ -27,6 +27,16 @@ data class LocalAudioTrack(
 /** User-selected audio stored and verified inside app-private storage. */
 object NativeLocalAudioLibrary {
     private val categories = setOf("quran", "tawhid", "zain-biladi", "devotional")
+    private val localContentAuthorities = setOf(
+        "com.android.externalstorage.documents",
+        "com.android.providers.media.documents",
+        "com.android.providers.downloads.documents",
+        "com.android.providers.media",
+        "com.android.providers.downloads",
+        "media",
+        "downloads",
+        "com.sec.android.app.myfiles.fileprovider"
+    )
     private val idPattern = Regex("[a-f0-9]{32}")
     private val hashPattern = Regex("[a-f0-9]{64}")
     private const val MAX_AUDIO_BYTES = 150L * 1024L * 1024L
@@ -77,14 +87,13 @@ object NativeLocalAudioLibrary {
         title: String,
         author: String
     ): LocalAudioTrack? {
-        if (category !in categories) return null
-        val safeTitle = safeText(title, "")
+        if (category !in categories || !isLocalSourceUri(source)) return null
+        val displayName = queryDisplayName(context, source)
+        val safeTitle = safeText(title, defaultTitle(displayName, category))
         val safeAuthor = safeText(author, "")
         if (safeTitle.isBlank() || safeAuthor.isBlank() ||
             safeTitle.length > 120 || safeAuthor.length > 120
         ) return null
-
-        val displayName = queryDisplayName(context, source)
         val extension = extensionFor(context, source, displayName) ?: return null
         val id = UUID.randomUUID().toString().replace("-", "")
         val relative = "$category/$id.$extension"
@@ -137,6 +146,29 @@ object NativeLocalAudioLibrary {
             target.delete()
             null
         }
+    }
+
+    internal fun isLocalSourceUri(uri: Uri): Boolean = when (uri.scheme) {
+        "file" -> {
+            val path = uri.path.orEmpty()
+            path.startsWith("/storage/") ||
+                path.startsWith("/sdcard/") ||
+                path.startsWith("/mnt/media_rw/")
+        }
+        "content" -> uri.authority?.lowercase() in localContentAuthorities
+        else -> false
+    }
+
+    private fun defaultTitle(displayName: String, category: String): String {
+        val base = displayName.substringAfterLast('/').substringBeforeLast('.', displayName).trim()
+        if (category == "quran") {
+            val number = base.toIntOrNull()
+            if (number in 1..114) {
+                val label = NativeMediaCatalog.surahNames.getOrNull(number - 1) ?: "السورة $number"
+                return "${number.toString().padStart(3, '0')} · $label"
+            }
+        }
+        return safeText(base, "تسجيل صوتي")
     }
 
     private fun root(context: Context): File =

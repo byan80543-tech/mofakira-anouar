@@ -21,6 +21,8 @@ assert.match(activity, /NativeLocalAudioLibrary\.importTrack/);
 assert.match(activity, /NativeQuranLocalArchive\.load/);
 assert.match(activity, /local-quran:/);
 assert.match(activity, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
+assert.match(activity, /Intent\.EXTRA_LOCAL_ONLY/);
+assert.match(activity, /Intent\.EXTRA_ALLOW_MULTIPLE/);
 assert.match(activity, /REQUEST_LOCAL_AUDIO/);
 assert.match(activity, /private fun renderQuran\(/);
 assert.match(activity, /private fun renderRadio\(/);
@@ -39,6 +41,8 @@ assert.doesNotMatch(activity, /https?:\/\//, "audio Activity contains no externa
 assert.match(localLibrary, /File\(context\.filesDir, "audio-library"\)/);
 assert.match(localLibrary, /Os\.rename/);
 assert.match(localLibrary, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(localLibrary, /isLocalSourceUri/);
+assert.match(localLibrary, /localContentAuthorities/);
 assert.match(localLibrary, /MAX_AUDIO_BYTES/);
 assert.match(localQuranArchive, /quran-library\/downloads/);
 assert.match(localQuranArchive, /sha256/);

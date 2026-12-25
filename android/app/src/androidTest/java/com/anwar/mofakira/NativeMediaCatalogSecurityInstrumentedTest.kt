@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.anwar.mofakira.playback.NativeLocalAudioLibrary
@@ -33,6 +34,41 @@ class NativeMediaCatalogSecurityInstrumentedTest {
         assertEquals(114, NativeMediaCatalog.surahNames.size)
         assertEquals("الفاتحة", NativeMediaCatalog.surahNames.first())
         assertEquals("الناس", NativeMediaCatalog.surahNames.last())
+    }
+
+    @Test
+    fun audioImportAcceptsOnlyKnownLocalAndroidDocumentProviders() {
+        assertTrue(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("content://com.android.externalstorage.documents/document/primary%3AMusic%2F001.mp3")
+            )
+        )
+        assertTrue(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("content://com.android.providers.media.documents/document/audio%3A44")
+            )
+        )
+        assertTrue(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("file:///storage/emulated/0/Music/001.mp3")
+            )
+        )
+        assertFalse(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("content://com.google.android.apps.docs.storage/document/audio.mp3")
+            )
+        )
+        assertFalse(NativeLocalAudioLibrary.isLocalSourceUri(Uri.parse("https://example.invalid/audio.mp3")))
+        assertFalse(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("content://unknown.provider/audio.mp3")
+            )
+        )
+        assertFalse(
+            NativeLocalAudioLibrary.isLocalSourceUri(
+                Uri.parse("file:///data/user/0/com.example.app/files/audio.mp3")
+            )
+        )
     }
 
     @Test

@@ -595,7 +595,7 @@ class NativeAudioActivity : Activity() {
 
     private fun promptLocalAudioImport(category: String) {
         val titleInput = EditText(this).apply {
-            hint = "عنوان التسجيل أو الدرس"
+            hint = "عنوان التسجيل (اختياري، يُستخرج من اسم الملف)"
             setSingleLine(true)
             textSize = 15f
         }
@@ -626,8 +626,8 @@ class NativeAudioActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val title = titleInput.text.toString().trim()
                 val author = authorInput.text.toString().trim()
-                if (title.isBlank() || author.isBlank()) {
-                    statusText.text = "أدخل عنوان التسجيل واسم صاحبه."
+                if (author.isBlank()) {
+                    statusText.text = "أدخل اسم القارئ أو الشارح أو صاحب التسجيل."
                     return@setOnClickListener
                 }
                 pendingImportCategory = category
@@ -641,6 +641,8 @@ class NativeAudioActivity : Activity() {
                         "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav",
                         "audio/ogg", "audio/opus", "audio/flac"
                     ))
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 startActivityForResult(picker, REQUEST_LOCAL_AUDIO)
@@ -657,25 +659,37 @@ class NativeAudioActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_LOCAL_AUDIO || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        val clip = data?.clipData
+        val selectedUris = if (clip != null) {
+            (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+        } else {
+            listOfNotNull(data?.data)
+        }
+        if (selectedUris.isEmpty()) return
         val category = pendingImportCategory ?: return
         val title = pendingImportTitle
         val author = pendingImportAuthor
         pendingImportCategory = null
-        statusText.text = "جارٍ التحقق من الملف وحفظه داخل المكتبة المحلية…"
+        statusText.text = "جارٍ التحقق من الملفات المحلية وحفظها داخل المكتبة…"
         Thread({
-            val imported = NativeLocalAudioLibrary.importTrack(
-                applicationContext, uri, category, title, author
-            )
+            val importedCount = selectedUris.count { uri ->
+                NativeLocalAudioLibrary.importTrack(
+                    applicationContext,
+                    uri,
+                    category,
+                    if (selectedUris.size > 1) "" else title,
+                    author
+                ) != null
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (imported == null) {
-                    statusText.text = "تعذر استيراد الملف. تحقق من الصيغة وسلامة الملف."
-                    Toast.makeText(this, "لم يُضف الملف إلى المكتبة", Toast.LENGTH_LONG).show()
+                if (importedCount == 0) {
+                    statusText.text = "لم يُستورد أي ملف. اختر ملفات صوتية محفوظة محلياً بصيغة مدعومة."
+                    Toast.makeText(this, "تعذر استيراد الملفات المحددة", Toast.LENGTH_LONG).show()
                 } else {
                     renderMode()
-                    statusText.text = "تم حفظ التسجيل داخل التطبيق ويمكن تشغيله دون إنترنت."
-                    Toast.makeText(this, "أُضيف التسجيل المحلي بنجاح", Toast.LENGTH_SHORT).show()
+                    statusText.text = "حُفظ ${importedCount} ملف صوتي داخل التطبيق دون اتصال."
+                    Toast.makeText(this, "أُضيف ${importedCount} ملف صوتي محلي", Toast.LENGTH_SHORT).show()
                 }
             }
         }, "Anwar-Local-Audio-Import").start()
