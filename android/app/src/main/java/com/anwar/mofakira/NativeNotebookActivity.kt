@@ -957,18 +957,23 @@ class NativeNotebookActivity : FragmentActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { wrapper ->
                     askPassphrase("استعادة أرشيف مفكرة أنوار", confirm = false) { password ->
+                        val passwordForWorker = password.copyOf()
                         Thread {
-                            val restored = runCatching { decryptSafeAnouarXArchive(password, wrapper) }
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                restored.onSuccess { archive -> chooseImportArchiveMode(archive) }
-                                    .onFailure { error ->
-                                        Toast.makeText(
-                                            this,
-                                            error.message ?: "عبارة المرور غير صحيحة أو أرشيف AnouarX غير سليم.",
-                                            Toast.LENGTH_LONG
-                                        ).show()
-                                    }
+                            try {
+                                val restored = runCatching { decryptSafeAnouarXArchive(passwordForWorker, wrapper) }
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    restored.onSuccess { archive -> chooseImportArchiveMode(archive) }
+                                        .onFailure { error ->
+                                            Toast.makeText(
+                                                this,
+                                                error.message ?: "عبارة المرور غير صحيحة أو أرشيف AnouarX غير سليم.",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                }
+                            } finally {
+                                passwordForWorker.fill('\u0000')
                             }
                         }.start()
                     }
@@ -3285,20 +3290,30 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun derivePortableKey(password: CharArray, salt: ByteArray): SecretKeySpec {
-        require(password.size in MIN_EXPORT_PASSWORD_LENGTH..MAX_EXPORT_PASSWORD_LENGTH) {
-            "عبارة المرور يجب أن تتراوح بين 12 و2048 محرفًا."
-        }
-        // Encode directly from the mutable character array. The replacement
-        // sequence matches TextEncoder for malformed UTF-16 without creating a String.
+    private fun encodePortablePassword(password: CharArray): ByteArray {
+        // Match TextEncoder's UTF-8 replacement behavior without creating a String.
         val encoder = StandardCharsets.UTF_8.newEncoder()
             .onMalformedInput(CodingErrorAction.REPLACE)
             .onUnmappableCharacter(CodingErrorAction.REPLACE)
             .replaceWith(byteArrayOf(0xEF.toByte(), 0xBF.toByte(), 0xBD.toByte()))
-        val encodedPassword = encoder.encode(CharBuffer.wrap(password))
-        val passwordBytes = ByteArray(encodedPassword.remaining())
-        encodedPassword.get(passwordBytes)
-        if (encodedPassword.hasArray()) encodedPassword.array().fill(0)
+        val encoded = encoder.encode(CharBuffer.wrap(password))
+        val bytes = ByteArray(encoded.remaining())
+        try {
+            encoded.get(bytes)
+            return bytes
+        } catch (error: Exception) {
+            bytes.fill(0)
+            throw error
+        } finally {
+            if (encoded.hasArray()) encoded.array().fill(0)
+        }
+    }
+
+    private fun derivePortableKey(password: CharArray, salt: ByteArray): SecretKeySpec {
+        require(password.size in MIN_EXPORT_PASSWORD_LENGTH..MAX_EXPORT_PASSWORD_LENGTH) {
+            "عبارة المرور يجب أن تتراوح بين 12 و2048 محرفًا."
+        }
+        val passwordBytes = encodePortablePassword(password)
         val mac = Mac.getInstance("HmacSHA256")
         return try {
             mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
