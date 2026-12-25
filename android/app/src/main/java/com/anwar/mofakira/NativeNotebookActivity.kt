@@ -475,6 +475,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        clearPendingAnouarXTransfer()
         sensitiveLock?.stop()
         editorProsodyRuntime?.destroy()
         editorProsodyRuntime = null
@@ -3743,13 +3744,16 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             return
         }
-        if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT || requestCode == REQUEST_BOOK_PDF_EXPORT) {
+        if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT || requestCode == REQUEST_BOOK_PDF_EXPORT ||
+            requestCode == REQUEST_ANOUARX_EXPORT || requestCode == REQUEST_ANOUARX_IMPORT
+        ) {
             externalActivityPending = false
         }
         if (resultCode != RESULT_OK) {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
             if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return
         }
         val uri = data?.data
@@ -3757,12 +3761,15 @@ class NativeNotebookActivity : FragmentActivity() {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
             if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return
         }
         when (requestCode) {
             REQUEST_EXPORT -> persistExportFile(uri)
             REQUEST_IMPORT -> handleImportFile(uri)
             REQUEST_BOOK_PDF_EXPORT -> persistNativeBookPdf(uri)
+            REQUEST_ANOUARX_EXPORT -> persistAnouarXArchive(uri)
+            REQUEST_ANOUARX_IMPORT -> restoreAnouarXDocument(uri)
         }
     }
 
@@ -3905,7 +3912,6 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
-        const val EXTRA_RESTORE_ANOUARX_DOCUMENT_ID = "com.anwar.mofakira.extra.RESTORE_ANOUARX_DOCUMENT_ID"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
@@ -3946,6 +3952,8 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val REQUEST_EXPORT = 7301
         private const val REQUEST_IMPORT = 7302
         private const val REQUEST_BOOK_PDF_EXPORT = 7303
+        private const val REQUEST_ANOUARX_EXPORT = 7304
+        private const val REQUEST_ANOUARX_IMPORT = 7305
         private const val MAX_BOOK_PDF_CHARACTERS = 600_000L
         private const val MAX_BOOK_PDF_PAGES = 400
         private const val MAX_BOOK_PDF_BYTES = 24 * 1024 * 1024
