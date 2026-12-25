@@ -16,13 +16,15 @@ const helpers = [
   "AnwarKeyboardDefense.kt",
   "AnwarLockedEditText.kt",
   "AnwarClipboardGuard.kt",
-  "NativeObscuredTouchPolicy.kt"
+  "NativeObscuredTouchPolicy.kt",
+  "AnouarXSecurityApplication.kt"
 ].map((name) => read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/" + name));
 
 assert.match(gradle, /id\("com\.android\.application"\)/);
 assert.match(gradle, /applicationId = "com\.anwar\.anwarx"/);
 assert.doesNotMatch(gradle, /implementation\(project\(/);
 assert.match(manifest, /android:allowBackup="false"/);
+assert.match(manifest, /android:name=".AnouarXSecurityApplication"/);
 assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
 assert.match(backupRules, /<exclude domain="file" path="\."\s*\/>/);
 assert.match(extractionRules, /<device-transfer>/);
