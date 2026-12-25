@@ -5,6 +5,10 @@ const activity = readFileSync(
   new URL("../android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt", import.meta.url),
   "utf8"
 );
+const mediaCatalog = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt", import.meta.url),
+  "utf8"
+);
 
 const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
@@ -39,6 +43,10 @@ assert.ok(downloadable.includes("NativeQuranDownloadManager.findDownloaded"));
 assert.ok(downloadable.includes("حفظ السورة على الجهاز"));
 assert.ok(downloadable.includes("تشغيل النسخة المحفوظة"));
 assert.ok(downloadable.includes("استماع الآن عبر الإنترنت"));
+assert.ok(mediaCatalog.includes("العيون الكوشي"));
+assert.ok(mediaCatalog.includes("ورش عن نافع"));
+assert.ok(mediaCatalog.includes("https://server11.mp3quran.net/koshi/"));
+assert.ok(mediaCatalog.includes("https://server9.mp3quran.net/omar_warsh/"));
 assert.doesNotMatch(activity, /showSurahPickerDialog|applyReciterFilter|playQuran\(|NativeMediaCatalog\.loadReciters\(\)|QURAN_PLAY_MODE_/,
   "The retired online Quran picker and streaming path must not remain callable.");
 assert.match(activity, /MODE_QURAN -> Unit/,

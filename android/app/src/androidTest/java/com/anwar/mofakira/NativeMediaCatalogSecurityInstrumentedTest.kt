@@ -43,6 +43,8 @@ class NativeMediaCatalogSecurityInstrumentedTest {
         val approved = listOf(
             "https://server8.mp3quran.net/afs/001.mp3",
             "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/001.mp3",
+            "https://server11.mp3quran.net/koshi/001.mp3",
+            "https://server9.mp3quran.net/omar_warsh/001.mp3",
             "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/001.mp3",
             "https://asmaki.ma:8000/radio.mp3",
             "https://d1.islamhouse.com/data/ar/ih_sounds/lesson.mp3",
