@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
-                    onOpenNativeWriting = { openPrimaryWriting(openTools = false) },
+                    onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) },
+                    onOpenNotebook = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
                     onLockApp = { lockApp() }
                 )
@@ -86,8 +87,11 @@ class MainActivity : ComponentActivity() {
      * editor remains available from the tools shortcut, but is never launched
      * directly from the unprotected home.
      */
-    private fun openPrimaryWriting(openTools: Boolean) {
+    private fun openPrimaryWriting(openTools: Boolean, createNewNote: Boolean = false) {
         val destination = Intent(this, NativeNotebookActivity::class.java)
+        if (createNewNote) {
+            destination.putExtra(NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true)
+        }
         if (openTools) {
             destination
                 .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)

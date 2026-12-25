@@ -168,6 +168,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var notebookOpened = false
     private var authenticated = false
     private var openWritingAfterAuth = false
+    private var createNewNoteAfterAuth = false
     private var openToolCenterAfterAuth = false
     private var archiveOnly = false
     private var unlockToHome = false
@@ -181,6 +182,7 @@ class NativeNotebookActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
+        createNewNoteAfterAuth = intent.getBooleanExtra(EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, false)
         openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
         unlockToHome = intent.getBooleanExtra(EXTRA_UNLOCK_TO_HOME, false)
@@ -305,6 +307,10 @@ class NativeNotebookActivity : FragmentActivity() {
         applySavedAppearance(screen)
         renderNotes()
         startSensitiveLock()
+        if (createNewNoteAfterAuth) {
+            createNewNoteAfterAuth = false
+            rootContent.post { showEditor(null) }
+        }
         if (startSafeEvacuationAfterAuth) {
             startSafeEvacuationAfterAuth = false
             rootContent.post { beginSafeEvacuation() }
@@ -3924,6 +3930,7 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_UNLOCK_TO_HOME = "com.anwar.mofakira.extra.UNLOCK_TO_HOME"
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
+        const val EXTRA_CREATE_NEW_NOTE_AFTER_AUTH = "com.anwar.mofakira.extra.CREATE_NEW_NOTE_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
