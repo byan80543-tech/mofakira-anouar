@@ -47,27 +47,15 @@ object Mp3QuranV4Catalog {
         require(name.isNotEmpty() && name.length <= 120) { "Invalid reciter name" }
         require(narration.isNotEmpty() && narration.length <= 120) { "Invalid narration name" }
 
-        val cacheKey = cacheKey(name, narration, surahNumber)
+        val baseKey = cacheKey(name, narration)
+        val sourceKey = "$baseKey-$surahNumber"
         synchronized(cacheLock) {
-            readCached(context, cacheKey)?.let { return it }
+            readCached(context, sourceKey)?.let { return it }
 
-            val reciterRoot = requestJson("/reciters?q=" + encode(name) + "&all=true")
-            val reciters = reciterRoot.optJSONArray("data")
-                ?: throw IOException("MP3Quran v4 returned no reciter list")
-            val reciter = chooseReciter(reciters, name)
-                ?: throw IOException("Reciter is not listed in MP3Quran v4")
-            val reciterCode = reciter.optString("code")
-            require(reciterCodePattern.matches(reciterCode)) { "Invalid MP3Quran reciter code" }
-
-            val recitationsRoot = requestJson(
-                "/recitations?reciter=" + encode(reciterCode) + "&all=true"
-            )
-            val recitations = recitationsRoot.optJSONArray("data")
-                ?: throw IOException("MP3Quran v4 returned no recitation list")
-            val recitation = chooseRecitation(recitations, narration, surahNumber)
-                ?: throw IOException("No matching narration or surah in MP3Quran v4")
-
-            val recitationCode = recitation.optString("code")
+            val recitationCode = readCachedRecitation(context, baseKey)
+                ?: resolveRecitationCode(name, narration, surahNumber).also {
+                    writeCachedRecitation(context, baseKey, it)
+                }
             require(recitationCodePattern.matches(recitationCode)) {
                 "Invalid MP3Quran recitation code"
             }
@@ -107,15 +95,39 @@ object Mp3QuranV4Catalog {
             uri.userInfo == null && uri.encodedFragment == null
     }.getOrDefault(false)
 
+    private fun resolveRecitationCode(reciterName: String, narration: String, surahNumber: Int): String {
+        val reciterRoot = requestJson("/reciters?q=" + encode(reciterName) + "&all=true")
+        val reciters = reciterRoot.optJSONArray("data")
+            ?: throw IOException("MP3Quran v4 returned no reciter list")
+        val reciter = chooseReciter(reciters, reciterName)
+            ?: throw IOException("Reciter is not listed in MP3Quran v4")
+        val reciterCode = reciter.optString("code")
+        require(reciterCodePattern.matches(reciterCode)) { "Invalid MP3Quran reciter code" }
+
+        val recitationsRoot = requestJson(
+            "/recitations?reciter=" + encode(reciterCode) + "&all=true"
+        )
+        val recitations = recitationsRoot.optJSONArray("data")
+            ?: throw IOException("MP3Quran v4 returned no recitation list")
+        val recitation = chooseRecitation(recitations, narration, surahNumber)
+            ?: throw IOException("No matching narration or surah in MP3Quran v4")
+        val code = recitation.optString("code")
+        require(recitationCodePattern.matches(code)) { "Invalid MP3Quran recitation code" }
+        return code
+    }
+
     private fun chooseReciter(items: JSONArray, requestedName: String): JSONObject? {
         val wanted = normalize(requestedName)
+        if (wanted.isEmpty()) return null
         val candidates = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
         return candidates.firstOrNull { item ->
             val arabic = normalize(item.optString("name"))
             val latin = normalize(item.optString("name_latin"))
-            arabic == wanted || arabic.contains(wanted) || wanted.contains(arabic) ||
-                latin == wanted || latin.contains(wanted) || wanted.contains(latin)
-        } ?: candidates.firstOrNull()
+            (arabic.isNotEmpty() &&
+                (arabic == wanted || arabic.contains(wanted) || wanted.contains(arabic))) ||
+                (latin.isNotEmpty() &&
+                    (latin == wanted || latin.contains(wanted) || wanted.contains(latin)))
+        }
     }
 
     private fun chooseRecitation(
@@ -242,8 +254,37 @@ object Mp3QuranV4Catalog {
         return File(directory, "mp3quran-v4-cache.json")
     }
 
-    private fun cacheKey(name: String, narration: String, surah: Int): String =
-        sha256("$name|$narration".toByteArray(Charsets.UTF_8)) + "-$surah"
+    private fun cacheKey(name: String, narration: String): String =
+        sha256("$name|$narration".toByteArray(Charsets.UTF_8))
+
+    private fun readCachedRecitation(context: Context, key: String): String? = runCatching {
+        val root = cacheFile(context).takeIf { it.isFile }?.let {
+            JSONObject(it.readText(Charsets.UTF_8))
+        } ?: return@runCatching null
+        root.optJSONObject("recitations")?.optString(key)
+            ?.takeIf { recitationCodePattern.matches(it) }
+    }.getOrNull()
+
+    private fun writeCachedRecitation(context: Context, key: String, code: String) {
+        val file = cacheFile(context)
+        val root = runCatching {
+            JSONObject(file.takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: "{}")
+        }.getOrDefault(JSONObject())
+        val recitations = root.optJSONObject("recitations") ?: JSONObject()
+        recitations.put(key, code)
+        root.put("schemaVersion", 1)
+        root.put("recitations", recitations)
+        val temporary = File(file.parentFile, file.name + ".tmp")
+        temporary.writeText(root.toString(), Charsets.UTF_8)
+        if (file.exists() && !file.delete()) {
+            temporary.delete()
+            throw IOException("Unable to update Quran recitation cache")
+        }
+        if (!temporary.renameTo(file)) {
+            temporary.delete()
+            throw IOException("Unable to finalize Quran recitation cache")
+        }
+
 
     private fun normalize(value: String): String =
         Normalizer.normalize(value.trim(), Normalizer.Form.NFD)

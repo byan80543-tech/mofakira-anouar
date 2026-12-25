@@ -45,6 +45,7 @@ import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.NativeQuranDownloadManager
+import com.anwar.mofakira.playback.NativeQuranSurahDownloadWorker
 import com.anwar.mofakira.playback.Mp3QuranV4Catalog
 import com.anwar.mofakira.playback.QuranEdition
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
@@ -512,8 +513,13 @@ class NativeAudioActivity : Activity() {
             statusText.text = "يجري تشغيل النسخة المحلية المحفوظة."
         }
 
-        contentArea.addView(actionButton("استماع الآن عبر الإنترنت", Color.WHITE, navy) {
+        contentArea.addView(actionButton("استماع الآن", Color.WHITE, navy) {
             val (edition, surah) = selection()
+            val saved = NativeQuranDownloadManager.findDownloaded(this, edition, surah)
+            if (saved != null) {
+                playLocal(edition, surah, saved)
+                return@actionButton
+            }
             statusText.text = "جارٍ جلب رابط السورة من فهرس MP3Quran v4…"
             Thread({
                 val result = runCatching {
