@@ -5,6 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import android.os.Bundle
 import android.view.Choreographer
 import android.view.Gravity
@@ -143,7 +147,9 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
         var temporalEnabled: Boolean = false
         var phase: Int = 0
         var textToRender: String = "نستطيع، لا مستحيل"
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            set(value) { field = value; cachedTextLayout = null; invalidate() }
+        private var cachedTextLayout: StaticLayout? = null
+        private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             typeface = android.graphics.Typeface.create(
@@ -163,15 +169,43 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         }
 
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            cachedTextLayout = null
+        }
+
+        private fun getTextLayout(): StaticLayout {
+            cachedTextLayout?.let { return it }
+            textPaint.textSize = 24f * resources.displayMetrics.scaledDensity
+            val layout = StaticLayout.Builder.obtain(
+                textToRender,
+                0,
+                textToRender.length,
+                textPaint,
+                (width - dp(32)).coerceAtLeast(1)
+            )
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setTextDirection(TextDirectionHeuristics.RTL)
+                .setIncludePad(false)
+                .setMaxLines(16)
+                .build()
+            cachedTextLayout = layout
+            return layout
+        }
+
+        private fun dp(value: Int): Int =
+            (value * resources.displayMetrics.density).toInt()
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             canvas.drawColor(Color.rgb(28, 42, 56))
-            textPaint.textSize = 30f * resources.displayMetrics.scaledDensity
-            val centerX = width / 2f
-            val baseline = height / 2f
-            val phrase = textToRender
+            val layout = getTextLayout()
+            val textTop = ((height - layout.height) / 2f).coerceAtLeast(dp(12).toFloat())
             if (!temporalEnabled) {
-                canvas.drawText(phrase, centerX, baseline, textPaint)
+                val textSave = canvas.save()
+                canvas.translate(0f, textTop)
+                layout.draw(canvas)
+                canvas.restoreToCount(textSave)
             } else {
                 val clipSave = canvas.save()
                 val activeStripes = Path()
@@ -190,7 +224,8 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
                     stripeX += stripeWidthPx
                 }
                 canvas.clipPath(activeStripes)
-                canvas.drawText(phrase, centerX, baseline, textPaint)
+                canvas.translate(0f, textTop)
+                layout.draw(canvas)
                 canvas.restoreToCount(clipSave)
             }
             canvas.drawText(
