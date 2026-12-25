@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -1506,7 +1507,7 @@ class NativeTasbihActivity : Activity() {
             canvas.save()
             canvas.rotate(secondAngle, cx, cy)
             handPaint.color = palette.accent
-            handPaint.strokeWidth = dp(1.5f).toFloat()
+            handPaint.strokeWidth = 1.5f * resources.displayMetrics.density
             canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.58f, handPaint)
             canvas.restore()
 

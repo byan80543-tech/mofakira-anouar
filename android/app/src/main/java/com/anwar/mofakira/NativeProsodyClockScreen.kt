@@ -708,7 +708,7 @@ internal class NativeProsodyDialView(
             val startY = cy + sin(angle).toFloat() * inner
             val endX = cx + cos(angle).toFloat() * outer
             val endY = cy + sin(angle).toFloat() * outer
-            tickPaint.color = if (major) GREEN else BORDER
+            tickPaint.color = if (major) GREEN else AnwarAndroidPalette.Outline
             tickPaint.strokeWidth = if (major) dp(2f) else dp(1f)
             canvas.drawLine(startX, startY, endX, endY, tickPaint)
         }
@@ -723,9 +723,9 @@ internal class NativeProsodyDialView(
             val x = cx + cos(angle).toFloat() * stationRadius
             val y = cy + sin(angle).toFloat() * stationRadius
             val active = stationIndex == activeSlot
-            stationFillPaint.color = if (active) GOLD_SOFT else SURFACE
+            stationFillPaint.color = if (active) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
-            stationStrokePaint.color = if (active) GOLD else BORDER
+            stationStrokePaint.color = if (active) GOLD else AnwarAndroidPalette.Outline
             stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(1f)
             canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
 
