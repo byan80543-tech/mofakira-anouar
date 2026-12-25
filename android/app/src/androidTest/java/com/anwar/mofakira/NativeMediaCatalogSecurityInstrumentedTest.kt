@@ -3,6 +3,10 @@ package com.anwar.mofakira
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaRedirectPolicy
+import com.anwar.mofakira.playback.OfflineQuranCatalog
+import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -102,5 +106,36 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             "A redirect without Location must be rejected",
             NativeMediaRedirectPolicy.resolveRedirect(source, null)
         )
+    }
+    @Test
+    fun bundledQuranCatalogueStartsWithMoroccanRecitersAndIsRightsGated() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reciters = OfflineQuranCatalog.load(context)
+        assertEquals("abdelrahman-benmoussa", reciters.first().id)
+        assertEquals("MA", reciters.first().countryCode)
+        assertEquals("tayeb-kahl-aloyoun", reciters[1].id)
+        assertTrue(reciters.all { it.tracks.isEmpty() })
+        assertTrue(reciters.all { it.rightsEvidence.isBlank() })
+    }
+
+    @Test
+    fun localPlaybackIsRestrictedToThePrivateQuranLibraryDirectory() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val library = File(context.filesDir, "quran-library/test")
+        assertTrue(library.mkdirs() || library.isDirectory)
+        val localTrack = File(library, "sample.mp3").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val outsideTrack = File(context.filesDir, "not-quran/sample.mp3").apply {
+            parentFile?.mkdirs()
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        try {
+            assertTrue(OfflineQuranPlaybackPolicy.isAllowed(localTrack.toURI().toString(), context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed(outsideTrack.toURI().toString(), context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed("file:///etc/passwd", context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed("content://com.example.provider/audio", context))
+        } finally {
+            localTrack.delete()
+            outsideTrack.delete()
+        }
     }
 }
