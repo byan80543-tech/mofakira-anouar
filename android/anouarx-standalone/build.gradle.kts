@@ -5,12 +5,11 @@ plugins {
 
 val anouarxReleaseCertSha256 = providers.gradleProperty("ANOUARX_RELEASE_CERT_SHA256").orElse("").get()
 
-if (gradle.startParameter.taskNames.any {
-        it.contains("anouarx-standalone", ignoreCase = true) && it.contains("release", ignoreCase = true)
-    } &&
-    !Regex("^[0-9a-fA-F]{64}$").matches(anouarxReleaseCertSha256)
-) {
-    throw GradleException("Set ANOUARX_RELEASE_CERT_SHA256 before building a production AnouarX release.")
+if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+    throw GradleException(
+        "Production AnouarX release builds are disabled until the original signing key is recovered and configured. " +
+            "Use the debug build for isolated CI and emulator verification only."
+    )
 }
 
 android {
