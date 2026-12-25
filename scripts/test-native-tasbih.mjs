@@ -90,7 +90,14 @@ for (const category of ['"التسبيح"', '"الصباح"', '"المساء"', 
 assert.match(activity, /activeDhikrFilter/);
 assert.match(activity, /managementPanel\.visibility = if \(activeDhikrFilter == "custom"/);
 assert.match(activity, /NativeDhikrText\.duplicateKey/);
-assert.doesNotMatch(activity, /أذكار السبحة الرسمية|أذكار الصباح الرسمية|أذكار المساء الرسمية|أذكاري المضافة/);
+const listRenderer = activity.slice(
+  activity.indexOf('private fun renderDhikrList()'),
+  activity.indexOf('private fun addDhikrSection(')
+);
+assert.match(listRenderer, /officialDhikrs\.filter/);
+assert.doesNotMatch(listRenderer, /builtInDhikrs/,
+  'unstandardized legacy phrases are not mixed into the visible official catalog');
+assert.match(activity, /managementPanel\.visibility = if \(activeDhikrFilter == "custom"/);
 assert.match(activity, /MAX_CUSTOM_DHIKRS = 30/);
 assert.match(activity, /MAX_CUSTOM_LENGTH = 200/);
 assert.match(activity, /private fun removeSelectedDhikr\(\)/);
