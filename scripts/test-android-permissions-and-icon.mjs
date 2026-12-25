@@ -30,7 +30,7 @@ assert.ok(tasbih.includes('counterGlyphButton(false, "إنقاص العداد")'
 assert.ok(tasbih.includes("AnwarAndroidPalette.Background"));
 assert.ok(tasbih.includes("AnwarAndroidPalette.Primary"));
 assert.ok(!tasbih.includes("SettingsGlyphView"));
-assert.ok(!/themePanel|themeToggle|themeExpanded|chooseTheme\\(|private val themes = listOf/.test(tasbih),
+assert.ok(!/themePanel|themeToggle|themeExpanded|chooseTheme\(|private val themes = listOf/.test(tasbih),
   "Tasbih uses one Android palette without a theme changer");
 assert.ok(tasbih.includes("minimumHeight = dp(48)"), "Tasbih action buttons have a 48dp minimum target");
 
