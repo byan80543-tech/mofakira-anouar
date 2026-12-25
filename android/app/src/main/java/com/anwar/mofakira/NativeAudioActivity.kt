@@ -520,7 +520,7 @@ class NativeAudioActivity : Activity() {
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
                 }
                 copy.addView(text(track.title, 13f, navy, true))
-                copy.addView(text("\${track.sizeBytes / (1024 * 1024)} م.ب", 10f, muted, top = 2))
+                copy.addView(text("${track.sizeBytes / (1024 * 1024)} م.ب", 10f, muted, top = 2))
                 row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(actionButton("تشغيل", AnwarAndroidPalette.SurfaceVariant, navy) {
                     playLocalTrack(track)
@@ -622,13 +622,13 @@ class NativeAudioActivity : Activity() {
     private fun playLocalTrack(track: LocalAudioTrack) {
         val player = controller ?: return notConnected()
         val item = mediaItem(
-            id = "local-audio:\${track.id}",
+            id = "local-audio:${track.id}",
             url = track.uri.toString(),
             title = track.title,
             artist = track.author,
             album = "مكتبة مفكرة أنوار المحلية"
         )
-        startPlaylist(player, listOf(item), 0, "\${track.title} · \${track.author}")
+        startPlaylist(player, listOf(item), 0, "${track.title} · ${track.author}")
     }
 
     private fun connectPlaybackService() {
