@@ -49,9 +49,11 @@ assert.match(activity, /MIGRATION_OLD_BACKUP_KEY/,
   'legacy backup ciphertext is staged before migration');
 assert.match(activity, /recoverInterruptedKeyMigration\(\)/,
   'an interrupted migration is verified or rolled back on the next open');
-assert.match(activity, /decryptAuthBoundState\(primaryReadBack\)\.contentEquals\(primaryPlain\)/,
+assert.match(activity, /val verifiedPrimary = decryptAuthBoundState\(primaryReadBack\)/);
+assert.match(activity, /verifiedPrimary\.contentEquals\(primaryPlain\)/,
   'the migrated primary is decrypted and byte-compared before old ciphertext is discarded');
-assert.match(activity, /decryptAuthBoundState\(backupReadBack\)\.contentEquals\(backupPlain\)/,
+assert.match(activity, /val verifiedBackup = decryptAuthBoundState\(backupReadBack\)/);
+assert.match(activity, /verifiedBackup\.contentEquals\(backupPlain\)/,
   'the migrated backup is decrypted and byte-compared before old ciphertext is discarded');
 assert.match(activity, /deleteLegacyKeystoreKey\(\)/,
   'the old unbound key is removed only after verified migration cleanup');
