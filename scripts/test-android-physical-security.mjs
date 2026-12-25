@@ -36,7 +36,9 @@ assert.match(notebook, /NativeWritingStore\.exportSnapshot\(this\)/, "evacuation
 assert.match(notebook, /encodeNotes\(\)/, "evacuation must include the notebook records and their history");
 assert.match(notebook, /store\.importDocument\(/, "evacuation must store the combined archive in AnouarX");
 assert.match(notebook, /storedBytes!!\.contentEquals\(archiveBytes!!\)/, "evacuation must verify the stored document bytes");
-assert.match(notebook, /decryptSafeAnouarXArchive\(password, storedWrapper\)/, "evacuation must decrypt and validate the saved archive");
+assert.match(notebook, /decryptSafeAnouarXArchive\(passwordForWorker, storedWrapper\)/, "evacuation must decrypt and validate the saved archive");
+assert.match(notebook, /passwordForWorker = password\.copyOf\(\)/, "background archive work must use a private mutable passphrase copy");
+assert.match(notebook, /passwordForWorker\.fill\('\u0000'\)/, "background passphrase copies must be cleared after use");
 assert.match(notebook, /verified\.writingDraftSnapshot == writingSnapshot/, "evacuation must verify the editor draft too");
 assert.match(notebook, /إخلاء النسخ المحلية الآن/, "local cleanup must require an explicit second confirmation");
 
@@ -52,7 +54,7 @@ assert.match(writingStore, /fun removeSnapshot\(/, "writing store removal must c
 
 assert.match(anouarX, /استعادة المفكرة/, "AnouarX must expose restoration for native notebook archives");
 assert.match(anouarX, /EXTRA_RESTORE_ANOUARX_DOCUMENT_ID/, "AnouarX restoration must route to the native notebook activity");
-assert.match(notebook, /decryptSafeAnouarXArchive\(password, wrapper\)/, "native restore must validate the AnouarX archive");
+assert.match(notebook, /decryptSafeAnouarXArchive\(passwordForWorker, wrapper\)/, "native restore must validate the AnouarX archive");
 assert.match(notebook, /NativeWritingStore\.restoreSnapshot\(this, archive\.writingDraftSnapshot\)/, "restore must recover the editor draft");
 assert.match(notebook, /NATIVE_NOTEBOOK_ARCHIVE_FORMAT/, "native archive must have a versioned, explicit format marker");
 
