@@ -34,7 +34,7 @@ assert.ok(standaloneGradle.includes('applicationId = "com.anwar.anwarx"'));
 assert.ok(standaloneGradle.includes("ANOUARX_RELEASE_CERT_SHA256"));
 assert.ok(!standaloneGradle.includes('implementation(project('));
 assert.ok(standaloneManifest.includes('android:allowBackup="false"'));
-assert.ok(standaloneManifest.includes("android:usesCleartextTraffic=\\"false\\""));
+assert.ok(standaloneManifest.includes('android:usesCleartextTraffic="false"'));
 assert.ok(!/android\.permission\.INTERNET|application\/json/.test(standaloneManifest));
 assert.ok(standaloneManifest.includes("application/vnd.anouarx.document+json"));
 assert.ok(standaloneManifest.includes("application/vnd.anwar.paper+json"));
