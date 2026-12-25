@@ -19,7 +19,7 @@ class AnouarXIsolationInstrumentedTest {
 
     @Test
     fun packageIsIndependentAndRequestsNoInternetPermission() {
-        assertEquals("com.anwar.anouarx", context.packageName)
+        assertEquals("com.anwar.anwarx", context.packageName)
         val info = context.packageManager.getPackageInfo(
             context.packageName,
             PackageManager.GET_PERMISSIONS
