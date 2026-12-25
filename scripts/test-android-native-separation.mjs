@@ -11,7 +11,6 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const writer = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const runtime = read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt");
-const bridge = read("android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt");
 const palette = read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt");
 const theme = read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
@@ -30,7 +29,7 @@ assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
 assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
 assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
-assert.ok(main.includes("AnouarXExternalBridge.openLibrary(this@MainActivity)"));
+assert.ok(!main.includes("AnouarXExternalBridge") && !main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("com.anwar.anwarx.AnouarXActivity"));
 assert.ok(!home.includes("openSavedWorks") && !home.includes("onOpenNotebook"));
@@ -91,17 +90,19 @@ assert.ok(!existsSync(resolve(root, "prosody/native-editor-bridge.html")));
 assert.ok(!existsSync(resolve(root, "android/app/src/main/assets/www/index.html")));
 
 // The Memo has only a file-based handoff to a separately installed AnouarX package.
-assert.ok(bridge.includes('const val PACKAGE_NAME = "com.anwar.anwarx"'));
 assert.ok(bridge.includes("Intent(Intent.ACTION_VIEW)"));
 assert.ok(bridge.includes("Intent(Intent.ACTION_MAIN)"));
 assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"));
-assert.ok(writer.includes("AnouarXExternalBridge.openDocument(this, savedUri)"));
+assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(!writer.includes("AnouarXExternalBridge"));
 assert.ok(notebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(notebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
 assert.ok(notebook.includes("readBack.contentEquals(bytes)"));
-assert.ok(notebook.includes("AnouarXExternalBridge.openDocument(this, archiveUri)"));
-assert.ok(!/NativeAnouarXActivity|AnouarXLibraryStore|com\.anwar\.anwarx/.test(notebook + writer + main));
+assert.ok(notebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(!notebook.includes("AnouarXExternalBridge"));
+assert.ok(!/NativeAnouarXActivity|AnouarXLibraryStore|com\.anwar\.anwarx|AnouarXExternalBridge/.test(notebook + writer + main));
 assert.ok(!notebook.includes("store.importDocument(") && !notebook.includes("store.readDocument("));
+assert.ok(!existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt")));
 
 // Standalone AnouarX is a separate Android application with no network or Memo runtime dependency.
 assert.ok(standaloneGradle.includes('id("com.android.application")'));
