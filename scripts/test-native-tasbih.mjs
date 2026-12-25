@@ -197,6 +197,8 @@ assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 assert.doesNotMatch(nativeHome, /مساحة كتابتك الخاصة/,
   'the duplicated subtitle below the app name is removed');
+assert.doesNotMatch(nativeHome, /Text\(\s*"مفكرة أنوار"/,
+  'the app name remains under the launcher icon, not inside the writing home');
 assert.match(nativeHome, /HomeDrawerRow\("الدعم", mainText, HomeGlyph\.SUPPORT\)/);
 assert.match(nativeHome, /HomeDrawerRow\("الملكية الفكرية", mainText, HomeGlyph\.OWNERSHIP\)/);
 assert.match(nativeHome, /supportDialogOpen/);
