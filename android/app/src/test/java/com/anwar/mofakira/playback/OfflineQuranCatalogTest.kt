@@ -34,6 +34,42 @@ class OfflineQuranCatalogTest {
               "rightsStatus": "pending_review",
               "rightsEvidence": "",
               "tracks": []
+            },
+            {
+              "id": "abdelhamid-ihsain",
+              "name": "عبد الحميد أحساين",
+              "countryCode": "MA",
+              "countryName": "المغرب",
+              "priority": 3,
+              "narration": "ورش عن نافع",
+              "style": "الترتيل المغربي",
+              "rightsStatus": "pending_review",
+              "rightsEvidence": "",
+              "tracks": []
+            },
+            {
+              "id": "mohamed-eltrabi",
+              "name": "محمد الترابي",
+              "countryCode": "MA",
+              "countryName": "المغرب",
+              "priority": 4,
+              "narration": "قيد التوثيق",
+              "style": "القراءة المغربية",
+              "rightsStatus": "pending_review",
+              "rightsEvidence": "",
+              "tracks": []
+            },
+            {
+              "id": "mohamed-kantaoui",
+              "name": "محمد الكنتاوي",
+              "countryCode": "MA",
+              "countryName": "المغرب",
+              "priority": 5,
+              "narration": "قيد التوثيق",
+              "style": "القراءة المغربية",
+              "rightsStatus": "pending_review",
+              "rightsEvidence": "",
+              "tracks": []
             }
           ]
         }
