@@ -619,8 +619,7 @@ class NativeNotebookActivity : FragmentActivity() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                NativeDocumentMimeTypes.ANOUARX_DOCUMENT,
-                NativeDocumentMimeTypes.ANWAR_PAPER_DOCUMENT
+                NativeDocumentMimeTypes.ANOUARX_DOCUMENT
             ))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
