@@ -45,7 +45,7 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /canvas\.rotate\(rotationDegrees, cx, cy\)/u);
   assert.doesNotMatch(screen, /canvas\.drawText\(station\.letter|canvas\.drawText\(station\.symbol|canvas\.drawText\(tick\.letter|canvas\.drawText\(tick\.symbol/u,
     "the clock face contains no prosody letters or /0 symbols");
-  assert.match(screen, /الحروف والرموز/ u);
+  assert.match(screen, /Arabic prosody letters/u);
   assert.match(screen, /renderFootTokens\(state\.foot, state\.tick\.letterIndex\)/u);
   assert.match(screen, /ValueAnimator\.ofFloat/u);
   assert.match(screen, /override fun onTouchEvent\(event: MotionEvent\)/u);
