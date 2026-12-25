@@ -286,7 +286,7 @@ fun NativeHomeScreen(
                     Spacer(Modifier.height(10.dp))
                     Text("الأدوات والخدمات", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
                     HomeDrawerRow("القرآن الكريم", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAudio() }
-                    HomeDrawerRow("الإذاعات المباشرة", mainText, HomeGlyph.RADIO) { drawerOpen = false; onOpenRadio() }
+                    HomeDrawerRow("إذاعة زين بلادي", mainText, HomeGlyph.RADIO) { drawerOpen = false; onOpenRadio() }
                     HomeDrawerRow("الدروس والمحاضرات", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenLessons() }
                     HomeDrawerRow("مواقيت الصلاة والأذان", mainText, HomeGlyph.SUN) { drawerOpen = false; onOpenPrayer() }
                     HomeDrawerRow("السبحة", mainText, HomeGlyph.CLOCK) { drawerOpen = false; onOpenTasbih() }
@@ -594,7 +594,7 @@ private fun NativeMemoTopBar(
                         ) {
                             HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
                             HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
-                            HomeServiceItem("الإذاعات المباشرة") { onDismissServices(); onOpenRadio() }
+                            HomeServiceItem("إذاعة زين بلادي") { onDismissServices(); onOpenRadio() }
                             HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
                             if (showUpdateOption) {
                                 HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
@@ -614,7 +614,7 @@ private fun NativeMemoTopBar(
                 )
                 HomeHeaderAction(
                     glyph = HomeGlyph.RADIO,
-                    label = "تشغيل الإذاعة مباشرة",
+                    label = "إذاعة زين بلادي",
                     onClick = onOpenRadio
                 )
                 HomeHeaderAction(
