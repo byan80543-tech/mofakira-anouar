@@ -166,7 +166,7 @@ internal class NativeProsodyClockUi(
                 }
                 tokenViews += token
                 tokenSymbols += symbol
-                tokenNormalBackgrounds += rounded(Color.WHITE, BORDER, 11f)
+                tokenNormalBackgrounds += rounded(SURFACE, BORDER, 11f)
                 tokenActiveBackgrounds += rounded(GOLD_SOFT, GOLD, 11f)
                 tokenRow.addView(token, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -266,29 +266,30 @@ internal class NativeProsodyClockUi(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Primary)
+            ).apply { cornerRadius = dp(14).toFloat() }
         }
         val titles = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        titles.addView(makeText("ساعة العَروض", if (compact) 15f else 19f, INK, bold = true))
-        if (!compact) titles.addView(makeText("مفكرة أنوار", 10f, MUTED, bold = true))
+        titles.addView(makeText("ساعة العَروض", if (compact) 15f else 18f, Color.WHITE, bold = true))
+        if (!compact) titles.addView(makeText("قراءة الإيقاع حرفًا بحرف", 10f, AnwarAndroidPalette.SurfaceVariant))
         header.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         cyclesLabel.textSize = if (compact) 8f else 9f
-        cyclesLabel.setPadding(dp(6), 0, dp(6), 0)
-        cyclesLabel.background = rounded(SURFACE, BORDER, 10f)
+        cyclesLabel.setTextColor(Color.WHITE)
+        cyclesLabel.setPadding(dp(7), 0, dp(7), 0)
+        cyclesLabel.background = rounded(AnwarAndroidPalette.Secondary, AnwarAndroidPalette.Outline, 10f)
         header.addView(cyclesLabel, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            if (compact) dp(23) else dp(28)
+            LinearLayout.LayoutParams.WRAP_CONTENT, if (compact) dp(23) else dp(28)
         ).apply { marginEnd = dp(5) })
-        header.addView(makeAction("رجوع", SECONDARY, if (compact) 9f else 10f) {
+        header.addView(makeAction("رجوع", AnwarAndroidPalette.Surface, if (compact) 9f else 10f) {
             actions.onBack()
-        }.apply {
-            minWidth = dp(if (compact) 42 else 58)
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            if (compact) dp(26) else dp(34)
-        ))
+        }.apply { minWidth = dp(if (compact) 42 else 58) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, if (compact) dp(26) else dp(34)))
         return header
     }
 
@@ -497,18 +498,18 @@ internal class NativeProsodyClockUi(
     }
 
     companion object {
-        private const val PAPER = 0xFFF5F2E9.toInt()
-        private const val SURFACE = 0xFFFFFEFA.toInt()
-        private const val INK = 0xFF183B31.toInt()
-        private const val MUTED = 0xFF718179.toInt()
-        private const val GREEN = 0xFF267154.toInt()
-        private const val GOLD = 0xFFD4A54E.toInt()
-        private const val GOLD_DARK = 0xFF986D25.toInt()
-        private const val GOLD_SOFT = 0xFFFFF0CC.toInt()
-        private const val BORDER = 0xFFE5DDCB.toInt()
-        private const val PRIMARY = 0xFF246A50.toInt()
-        private const val SECONDARY = 0xFFFDFBF5.toInt()
-        private const val ACCENT = 0xFFB48638.toInt()
+        private val PAPER = AnwarAndroidPalette.Background
+        private val SURFACE = AnwarAndroidPalette.Surface
+        private val INK = AnwarAndroidPalette.OnSurface
+        private val MUTED = AnwarAndroidPalette.Muted
+        private val GREEN = AnwarAndroidPalette.Secondary
+        private val GOLD = AnwarAndroidPalette.Tertiary
+        private val GOLD_DARK = AnwarAndroidPalette.PrimaryDark
+        private val GOLD_SOFT = AnwarAndroidPalette.PrimaryContainer
+        private val BORDER = AnwarAndroidPalette.Outline
+        private val PRIMARY = AnwarAndroidPalette.Primary
+        private val SECONDARY = AnwarAndroidPalette.SurfaceVariant
+        private val ACCENT = AnwarAndroidPalette.Tertiary
     }
 }
 
@@ -600,7 +601,7 @@ internal class NativeProsodyDialView(
             cx - radius * 0.24f,
             cy - radius * 0.30f,
             radius * 1.52f,
-            intArrayOf(0xFFFFE8A9.toInt(), 0xFFD1A452.toInt(), 0xFF87602C.toInt(), 0xFFCF9F48.toInt()),
+            intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.Primary, AnwarAndroidPalette.PrimaryDark, AnwarAndroidPalette.Tertiary),
             null,
             Shader.TileMode.CLAMP
         )
@@ -608,7 +609,7 @@ internal class NativeProsodyDialView(
             cx - radius * 0.23f,
             cy - radius * 0.28f,
             radius * 1.42f,
-            intArrayOf(Color.WHITE, 0xFFFFFBF0.toInt(), 0xFFF0E5CB.toInt()),
+            intArrayOf(AnwarAndroidPalette.Surface, AnwarAndroidPalette.Background, AnwarAndroidPalette.SurfaceVariant),
             null,
             Shader.TileMode.CLAMP
         )
@@ -616,7 +617,7 @@ internal class NativeProsodyDialView(
             cx - radius * 0.10f,
             cy - radius * 0.14f,
             radius * 0.67f,
-            intArrayOf(Color.WHITE, 0xFFFFF9E9.toInt(), 0xFFF0E4C8.toInt()),
+            intArrayOf(AnwarAndroidPalette.Surface, AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.SurfaceVariant),
             null,
             Shader.TileMode.CLAMP
         )
@@ -688,13 +689,13 @@ internal class NativeProsodyDialView(
         canvas.drawCircle(cx, cy, radius - dp(5f), facePaint)
         facePaint.shader = null
 
-        ringPaint.color = 0xFFFFFCF1.toInt()
+        ringPaint.color = AnwarAndroidPalette.Surface
         ringPaint.strokeWidth = dp(2f)
         canvas.drawCircle(cx, cy, radius - dp(8f), ringPaint)
-        ringPaint.color = 0xFFA6B18B4F.toInt()
+        ringPaint.color = AnwarAndroidPalette.Outline
         ringPaint.strokeWidth = dp(1f)
         canvas.drawCircle(cx, cy, radius - dp(13f), ringPaint)
-        ringPaint.color = 0x668A9D8D
+        ringPaint.color = AnwarAndroidPalette.PrimaryContainer
         ringPaint.strokeWidth = dp(1f)
         canvas.drawCircle(cx, cy, radius * 0.46f, ringPaint)
 
@@ -707,7 +708,7 @@ internal class NativeProsodyDialView(
             val startY = cy + sin(angle).toFloat() * inner
             val endX = cx + cos(angle).toFloat() * outer
             val endY = cy + sin(angle).toFloat() * outer
-            tickPaint.color = if (major) GREEN else 0xFFB99B66.toInt()
+            tickPaint.color = if (major) GREEN else AnwarAndroidPalette.Outline
             tickPaint.strokeWidth = if (major) dp(2f) else dp(1f)
             canvas.drawLine(startX, startY, endX, endY, tickPaint)
         }
@@ -722,9 +723,9 @@ internal class NativeProsodyDialView(
             val x = cx + cos(angle).toFloat() * stationRadius
             val y = cy + sin(angle).toFloat() * stationRadius
             val active = stationIndex == activeSlot
-            stationFillPaint.color = if (active) 0xFFFFF0CC.toInt() else 0xFFFFFEFA.toInt()
+            stationFillPaint.color = if (active) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
-            stationStrokePaint.color = if (active) 0xFFD4A54E.toInt() else 0xFFE2D9C7.toInt()
+            stationStrokePaint.color = if (active) GOLD else AnwarAndroidPalette.Outline
             stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(1f)
             canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
 
@@ -747,14 +748,14 @@ internal class NativeProsodyDialView(
         val endX = cx + cos(handRadians).toFloat() * handEndRadius
         val endY = cy + sin(handRadians).toFloat() * handEndRadius
 
-        handPaint.color = 0xFF164B38.toInt()
+        handPaint.color = AnwarAndroidPalette.PrimaryDark
         handPaint.strokeWidth = dp(5f)
         canvas.drawLine(startX, startY, endX, endY, handPaint)
-        handPaint.color = 0xFFD7AE61.toInt()
+        handPaint.color = AnwarAndroidPalette.Tertiary
         handPaint.strokeWidth = dp(1.7f)
         canvas.drawLine(startX, startY, endX, endY, handPaint)
 
-        glowPaint.color = 0x55D4A54E
+        glowPaint.color = 0x557D9BA8
         canvas.drawCircle(endX, endY, dp(8f), glowPaint)
         glowPaint.color = GOLD
         canvas.drawCircle(endX, endY, dp(3.3f), glowPaint)
@@ -763,7 +764,7 @@ internal class NativeProsodyDialView(
         facePaint.shader = centerShader
         canvas.drawCircle(cx, cy, radius * 0.455f, facePaint)
         facePaint.shader = null
-        ringPaint.color = 0xFFB88C45.toInt()
+        ringPaint.color = AnwarAndroidPalette.Outline
         ringPaint.strokeWidth = dp(1.3f)
         canvas.drawCircle(cx, cy, radius * 0.455f, ringPaint)
 
@@ -790,7 +791,7 @@ internal class NativeProsodyDialView(
                 cx + symbolWidth / 2f,
                 cy + radius * 0.105f + symbolHeight
             )
-            symbolFillPaint.color = if (tick.symbol == "/") 0xFFFFEEC4.toInt() else 0xFFE1F0E6.toInt()
+            symbolFillPaint.color = if (tick.symbol == "/") AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.SurfaceVariant
             canvas.drawRoundRect(symbolRect, dp(12f), dp(12f), symbolFillPaint)
             centerSymbolPaint.color = symbolColor
             centerSymbolPaint.textSize = (radius * 0.15f).coerceAtLeast(dp(13f))
@@ -807,7 +808,7 @@ internal class NativeProsodyDialView(
 
         hubPaint.shader = RadialGradient(
             cx - dp(1f), cy - dp(1f), dp(6f),
-            intArrayOf(0xFFFFF2C9.toInt(), GOLD, 0xFF76501F.toInt()),
+            intArrayOf(AnwarAndroidPalette.Surface, GOLD, AnwarAndroidPalette.PrimaryDark),
             null,
             Shader.TileMode.CLAMP
         )
@@ -934,10 +935,10 @@ internal class NativeProsodyDialView(
         private const val TOUCH_NONE = 0
         private const val TOUCH_CENTER = 1
         private const val TOUCH_RING = 2
-        private const val INK = 0xFF183B31.toInt()
-        private const val MUTED = 0xFF718179.toInt()
-        private const val GREEN = 0xFF267154.toInt()
-        private const val GOLD = 0xFFD4A54E.toInt()
-        private const val GOLD_DARK = 0xFF986D25.toInt()
+        private val INK = AnwarAndroidPalette.OnSurface
+        private val MUTED = AnwarAndroidPalette.Muted
+        private val GREEN = AnwarAndroidPalette.Secondary
+        private val GOLD = AnwarAndroidPalette.Tertiary
+        private val GOLD_DARK = AnwarAndroidPalette.PrimaryDark
     }
 }

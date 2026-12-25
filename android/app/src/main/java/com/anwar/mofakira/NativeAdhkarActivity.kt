@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -111,15 +112,17 @@ class NativeAdhkarActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = rounded(navy, 16, navy)
         }
-        header.addView(button("رجوع", Color.WHITE, green) { finish() },
-            LinearLayout.LayoutParams(dp(78), dp(48)))
-        header.addView(text("أذكار التحصين", 21f, navy, true),
+        header.addView(button("رجوع", Color.WHITE, navy) { finish() },
+            LinearLayout.LayoutParams(dp(76), dp(44)))
+        header.addView(text("أذكار التحصين", 19f, Color.WHITE, true),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(header)
 
         content.addView(text(
-            "مساحتك الخاصة لحفظ الأذكار التي تختارها",
+            "تصفح الأذكار بحسب الوقت، مع بيان التكرار والمصدر.",
             13f,
             muted,
             top = 9,
@@ -146,7 +149,14 @@ class NativeAdhkarActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        content.addView(periodButtons)
+        val periodScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(periodButtons, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(50)
+            ))
+        }
+        content.addView(periodScroll)
         officialCountLabel = text("جارٍ تحميل الأذكار…", 11f, muted, top = 8, bottom = 5)
         content.addView(officialCountLabel)
         officialContainer = LinearLayout(this).apply {
@@ -173,21 +183,6 @@ class NativeAdhkarActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         content.addView(listContainer, marginTop(14))
-
-        val legacyCard = card(AnwarAndroidPalette.SurfaceVariant, gold)
-        legacyCard.addView(text(
-            "الأذكار المحفوظة سابقًا",
-            13f,
-            navy,
-            true,
-            bottom = 5
-        ))
-        legacyCard.addView(text(
-            "تبقى بيانات النسخة السابقة في مساحة تخزينها الأصلية دون تعديل أو استبدال، وهي مستقلة عن الأذكار المحلية الجديدة في Android.",
-            11f,
-            muted
-        ))
-        content.addView(legacyCard, marginTop(18))
 
         return root
     }
@@ -299,11 +294,12 @@ class NativeAdhkarActivity : Activity() {
                 textSize = 10f
                 setPadding(dp(7), dp(9), dp(7), dp(9))
             }
+            chip.minWidth = dp(92)
             periodButtons.addView(
                 chip,
-                LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    marginStart = dp(2)
-                    marginEnd = dp(2)
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(46)).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
                 }
             )
         }
@@ -313,7 +309,7 @@ class NativeAdhkarActivity : Activity() {
             officialCatalogFailureMessage.isNotBlank() ->
                 officialCatalogFailureMessage + " بقيت أذكارك الخاصة محفوظة."
             officialEntries.isEmpty() -> "لا توجد أذكار واردة في هذا القسم."
-            else -> "عدد الأذكار في هذا القسم: " + visible.size
+            else -> "عدد الأذكار في هذا القسم: " + arabicNumber(visible.size)
         }
         if (visible.isEmpty()) return
 
@@ -325,7 +321,7 @@ class NativeAdhkarActivity : Activity() {
                 setTextIsSelectable(true)
             })
             val metadata = buildList {
-                item.count?.let { add("التكرار الوارد: $it") }
+                item.count?.let { add("التكرار الوارد: " + arabicNumber(it)) }
                 if (item.occasion.isNotBlank()) add(item.occasion)
                 if (item.source.isNotBlank()) add("المصدر: " + item.source)
             }
@@ -653,6 +649,13 @@ class NativeAdhkarActivity : Activity() {
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
+
+    private fun arabicNumber(value: Int): String {
+        val digits = "٠١٢٣٤٥٦٧٨٩"
+        return value.toString().map { char ->
+            if (char in '0'..'9') digits[char - '0'] else char
+        }.joinToString("")
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

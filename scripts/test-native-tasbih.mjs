@@ -84,15 +84,20 @@ for (const theme of ['emerald', 'dark', 'pink', 'night', 'heritage', 'glass']) {
   assert.ok(activity.includes('"' + theme + '"'), 'the ' + theme + ' tasbih theme is retained');
 }
 
-for (const category of [
-  'أذكار السبحة الرسمية',
-  'أذكار الصباح الرسمية',
-  'أذكار المساء الرسمية',
-  'أذكار يومية',
-  'أذكاري المضافة'
-]) {
-  assert.ok(activity.includes(category), 'native list includes ' + category);
+for (const category of ['"التسبيح"', '"الصباح"', '"المساء"', '"اليومية"', '"أذكاري"']) {
+  assert.ok(activity.includes(category), 'native filter includes ' + category);
 }
+assert.match(activity, /activeDhikrFilter/);
+assert.match(activity, /managementPanel\.visibility = if \(activeDhikrFilter == "custom"/);
+assert.match(activity, /NativeDhikrText\.duplicateKey/);
+const listRenderer = activity.slice(
+  activity.indexOf('private fun renderDhikrList()'),
+  activity.indexOf('private fun addDhikrSection(')
+);
+assert.match(listRenderer, /officialDhikrs\.filter/);
+assert.doesNotMatch(listRenderer, /builtInDhikrs/,
+  'unstandardized legacy phrases are not mixed into the visible official catalog');
+assert.match(activity, /managementPanel\.visibility = if \(activeDhikrFilter == "custom"/);
 assert.match(activity, /MAX_CUSTOM_DHIKRS = 30/);
 assert.match(activity, /MAX_CUSTOM_LENGTH = 200/);
 assert.match(activity, /private fun removeSelectedDhikr\(\)/);
@@ -100,16 +105,24 @@ assert.match(activity, /private fun restoreRemovedDhikrs\(\)/);
 assert.match(activity, /private fun renderDhikrList\(\)/);
 
 assert.match(activity, /الباقيات الصالحات/);
-assert.match(activity, /أعظمها كلمات الذكر:/);
-assert.match(activity, /Color\.rgb\(255, 237, 239\)/);
-assert.match(activity, /Color\.rgb\(53, 117, 82\)/,
-  'the analog face retains its floral blush and green hands');
+assert.doesNotMatch(activity, /private val builtInDhikrs/);
+assert.match(activity, /selectedKey.startsWith\("builtin:"\)/,
+  'legacy selections are migrated without keeping a second uncurated phrase catalog');
+assert.match(activity, /الأذكار بحسب القسم/);
+assert.match(activity, /palette\.background/);
+assert.match(activity, /palette\.accent/);
+assert.doesNotMatch(activity, /drawTulip|flowerPaint|leafPaint|Color\.rgb\(255, 237, 239\)/,
+  'the analog clock uses the selected Android theme without floral decoration');
 assert.match(activity, /counterFrame\.addView\(clockFace/);
 assert.match(activity, /counterColumn\.addView\(counterCenter/,
   'the independent count pill remains below the analog dial');
+assert.match(activity, /filterButtons/);
+assert.match(activity, /listPanel\.addView\(managementPanel, marginTop\(8\)\)/);
+assert.match(activity, /ذكر مطلق · لم يرد عدد محدد/);
 assert.match(activity, /mainRow\.addView\(listPanel/);
-assert.match(activity, /private var themeKey = "pink"/);
-assert.match(activity, /saved == "emerald"\) "pink"/);
+assert.match(activity, /private var themeKey = "glass"/);
+assert.doesNotMatch(activity, /saved == "emerald"\) "pink"/,
+  'the chosen theme remains selected after reopening');
 // The native Tasbih uses a user-started local timer rather than audio capture.
 assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
 assert.match(activity, /private var autoCountRunning = false/);
