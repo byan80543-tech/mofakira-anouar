@@ -427,7 +427,7 @@ fun NativeHomeScreen(
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             Text(
-                                "مفكرة أنوار",
+                                "مفكرة أنوار — ابتكار وتطوير",
                                 color = accent,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold
