@@ -114,7 +114,7 @@ fun NativeHomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(62.dp)
+                        .height(54.dp)
                         .background(HomeNavy)
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -133,14 +133,7 @@ fun NativeHomeScreen(
                             HomeGlyphIcon(HomeGlyph.MENU, Color.White, Modifier.size(23.dp))
                         }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "مفكرة أنوار",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Spacer(Modifier.weight(1f))
                     HomeHeaderAction(
                         glyph = HomeGlyph.LOCK,
                         label = "قفل المفكرة",
