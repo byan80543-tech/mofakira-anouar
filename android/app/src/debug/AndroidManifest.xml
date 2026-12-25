@@ -4,5 +4,9 @@
         <activity
             android:name=".NativeProsodyBridgeTestHostActivity"
             android:exported="false" />
+        <activity
+            android:name=".NativeTemporalCaptureLabActivity"
+            android:exported="false"
+            android:label="مختبر الخصوصية الضوئية" />
     </application>
 </manifest>
