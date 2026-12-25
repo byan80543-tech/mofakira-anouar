@@ -26,11 +26,12 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
 
-const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules] = await Promise.all([
+const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules, privateStore] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarClipboardGuardInstrumentedTest.kt"),
   read("android/app/src/main/res/xml/backup_rules.xml"),
-  read("android/app/src/main/res/xml/data_extraction_rules.xml")
+  read("android/app/src/main/res/xml/data_extraction_rules.xml"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt")
 ]);
 
 // Local keyboard behavior and Arabic layout.
@@ -94,6 +95,11 @@ assert.match(clipboardGuard, /primaryClipDescription\?\.label\?\.toString\(\) !=
 assert.match(clipboardGuard, /EXTRA_IS_SENSITIVE/);
 assert.match(clipboardGuardTest, /copiedTextIsClearedAfterItsRetentionWindow/);
 assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardContent/);
+assert.match(privateStore, /plaintext\.fill\(0\)/);
+assert.match(privateStore, /ciphertext\.fill\(0\)/);
+assert.match(privateStore, /iv\.fill\(0\)/);
+assert.match(privateStore, /aad\?\.fill\(0\)/);
+
 assert.doesNotMatch(keyboard + notebook + writer, /setPrimaryClip\(/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:fullBackupContent="@xml\/backup_rules"/);
