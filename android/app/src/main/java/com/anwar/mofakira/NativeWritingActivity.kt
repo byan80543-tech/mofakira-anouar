@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -68,7 +69,6 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import androidx.core.text.HtmlCompat
-import com.anwar.anwarx.AnouarXLibraryStore
 import kotlin.math.min
 
 /**
@@ -118,6 +118,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var toolSelectionEnd = 0
     private val writingTables = mutableListOf<NativeWritingTable>()
     private var selectedTableId: String? = null
+    private var pendingAnouarXExport: ByteArray? = null
 
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
@@ -2473,38 +2474,49 @@ class NativeWritingActivity : ComponentActivity() {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val pass = password.text?.toString().orEmpty()
-                val charCount = pass.codePointCount(0, pass.length)
-                if (charCount !in 12..128 || pass.toByteArray(Charsets.UTF_8).size > 512) {
+                val pass = password.text?.toString()?.toCharArray() ?: charArrayOf()
+                val passBytes = encodeAnouarXPassword(pass)
+                val charCount = Character.codePointCount(pass, 0, pass.size)
+                if (charCount !in 12..128 || passBytes.size > 512) {
+                    pass.fill('\\u0000')
+                    passBytes.fill(0)
                     password.error = "استخدم 12 إلى 128 محرفاً (بحد أقصى 512 بايت)."
                     return@setOnClickListener
                 }
                 password.text?.clear()
                 dialog.dismiss()
-                setStatus("يجري تشفير وثيقة AnouarX وإضافتها إلى المكتبة المحلية…")
+                setStatus("يجري تشفير ملف AnouarX المستقل…")
                 storageExecutor.execute {
                     val result = runCatching {
-                        val encrypted = createAnouarXDocument(
-                            pass, payload, title, kind, createdAt
-                        )
-                        try {
-                            AnouarXLibraryStore.getInstance(this)
-                                .importDocument(encrypted, "AnouarX-" + UUID.randomUUID().toString().take(8) + ".anouarx")
-                        } finally {
-                            encrypted.fill(0)
-                        }
+                        createAnouarXDocument(pass, payload, title, kind, createdAt)
                     }
+                    pass.fill('\\u0000')
+                    passBytes.fill(0)
                     runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        result.onSuccess { imported ->
-                            val itemId = imported.optString("id")
-                            setStatus("أُضيف العمل المشفّر إلى مكتبة AnouarX.")
-                            Toast.makeText(this, "تمت إضافة العمل إلى AnouarX.", Toast.LENGTH_SHORT).show()
-                            startActivity(Intent(this, NativeAnouarXActivity::class.java).apply {
-                                putExtra(NativeAnouarXActivity.EXTRA_OPEN_LIBRARY_ITEM_ID, itemId)
-                            })
+                        if (isFinishing || isDestroyed) {
+                            result.getOrNull()?.fill(0)
+                            return@runOnUiThread
+                        }
+                        result.onSuccess { encrypted ->
+                            pendingAnouarXExport?.fill(0)
+                            pendingAnouarXExport = encrypted
+                            val safeName = title.ifBlank { "AnouarX-document" }
+                                .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                                .take(80) + ".anouarx"
+                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = AnouarXExternalBridge.DOCUMENT_MIME
+                                putExtra(Intent.EXTRA_TITLE, safeName)
+                            }
+                            runCatching { startActivityForResult(intent, REQUEST_ANOUARX_EXPORT) }
+                                .onFailure {
+                                    pendingAnouarXExport?.fill(0)
+                                    pendingAnouarXExport = null
+                                    setStatus("تعذّر فتح اختيار مكان حفظ ملف AnouarX.")
+                                    Toast.makeText(this, "تعذّر فتح اختيار مكان الحفظ.", Toast.LENGTH_LONG).show()
+                                }
                         }.onFailure { error ->
-                            val errorMessage = error.message ?: "تعذّر تصدير وثيقة AnouarX."
+                            val errorMessage = error.message ?: "تعذّر تشفير ملف AnouarX."
                             setStatus(errorMessage)
                             Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
                         }
@@ -2515,82 +2527,146 @@ class NativeWritingActivity : ComponentActivity() {
         dialog.show()
     }
 
+    private fun encodeAnouarXPassword(password: CharArray): ByteArray {
+        val encoded = Charsets.UTF_8.newEncoder().encode(java.nio.CharBuffer.wrap(password))
+        val bytes = ByteArray(encoded.remaining())
+        encoded.get(bytes)
+        if (encoded.hasArray()) encoded.array().fill(0)
+        return bytes
+    }
+
     private fun createAnouarXDocument(
-        password: String,
+        password: CharArray,
         plaintext: String,
         title: String,
         kind: String,
         createdAt: String
     ): ByteArray {
-        val passwordBytes = password.toByteArray(Charsets.UTF_8)
-        require(password.codePointCount(0, password.length) in 12..128 && passwordBytes.size <= 512) {
-            "عبارة مرور AnouarX يجب أن تكون من 12 إلى 128 محرفاً."
-        }
-        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val iterations = 600_000
-        val blockInput = ByteArray(salt.size + 4)
-        System.arraycopy(salt, 0, blockInput, 0, salt.size)
-        blockInput[blockInput.lastIndex] = 1
-
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
-        var u = mac.doFinal(blockInput)
-        val derived = u.copyOf()
+        val passwordBytes = encodeAnouarXPassword(password)
         try {
-            for (iteration in 2..iterations) {
-                val next = mac.doFinal(u)
-                for (index in derived.indices) {
-                    derived[index] = (derived[index].toInt() xor next[index].toInt()).toByte()
+            require(Character.codePointCount(password, 0, password.size) in 12..128 && passwordBytes.size <= 512) {
+                "عبارة مرور AnouarX يجب أن تكون من 12 إلى 128 محرفاً."
+            }
+            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val iterations = 600_000
+            val blockInput = ByteArray(salt.size + 4)
+            System.arraycopy(salt, 0, blockInput, 0, salt.size)
+            blockInput[blockInput.lastIndex] = 1
+
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
+            var u = mac.doFinal(blockInput)
+            val derived = u.copyOf()
+            try {
+                for (iteration in 2..iterations) {
+                    val next = mac.doFinal(u)
+                    for (index in derived.indices) {
+                        derived[index] = (derived[index].toInt() xor next[index].toInt()).toByte()
+                    }
+                    u.fill(0)
+                    u = next
                 }
+            } finally {
                 u.fill(0)
-                u = next
+                blockInput.fill(0)
+            }
+
+            val salt64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+            val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+            val aad = listOf(
+                "anwar-vault",
+                "1",
+                "PBKDF2-HMAC-SHA-256",
+                "AES-256-GCM",
+                iterations.toString(),
+                salt64
+            ).joinToString("|").toByteArray(Charsets.UTF_8)
+            val plaintextBytes = plaintext.toByteArray(Charsets.UTF_8)
+            try {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(derived, "AES"), GCMParameterSpec(128, iv))
+                cipher.updateAAD(aad)
+                val ciphertext = cipher.doFinal(plaintextBytes)
+                try {
+                    val envelope = JSONObject()
+                        .put("format", "anwar-vault")
+                        .put("version", 1)
+                        .put("kdf", "PBKDF2-HMAC-SHA-256")
+                        .put("iterations", iterations)
+                        .put("cipher", "AES-256-GCM")
+                        .put("salt", salt64)
+                        .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                        .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+
+                    val wrapper = JSONObject()
+                        .put("format", "anouarx-document")
+                        .put("version", 1)
+                        .put("id", UUID.randomUUID().toString())
+                        .put("title", title.take(200))
+                        .put("kind", kind)
+                        .put("createdAt", createdAt)
+                        .put("updatedAt", createdAt)
+                        .put("envelope", envelope)
+                    return wrapper.toString().toByteArray(Charsets.UTF_8)
+                } finally {
+                    ciphertext.fill(0)
+                }
+            } finally {
+                plaintextBytes.fill(0)
+                derived.fill(0)
+                aad.fill(0)
+                iv.fill(0)
+                salt.fill(0)
             }
         } finally {
-            u.fill(0)
-            blockInput.fill(0)
             passwordBytes.fill(0)
+            password.fill('\\u0000')
         }
+    }
 
-        val salt64 = Base64.encodeToString(salt, Base64.NO_WRAP)
-        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-        val aad = listOf(
-            "anwar-vault",
-            "1",
-            "PBKDF2-HMAC-SHA-256",
-            "AES-256-GCM",
-            iterations.toString(),
-            salt64
-        ).joinToString("|").toByteArray(Charsets.UTF_8)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(derived, "AES"), GCMParameterSpec(128, iv))
-        cipher.updateAAD(aad)
-        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-        derived.fill(0)
-        aad.fill(0)
-
-        val envelope = JSONObject()
-            .put("format", "anwar-vault")
-            .put("version", 1)
-            .put("kdf", "PBKDF2-HMAC-SHA-256")
-            .put("iterations", iterations)
-            .put("cipher", "AES-256-GCM")
-            .put("salt", salt64)
-            .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
-
-        val wrapper = JSONObject()
-            .put("format", "anouarx-document")
-            .put("version", 1)
-            .put("id", UUID.randomUUID().toString())
-            .put("title", title.take(200))
-            .put("kind", kind)
-            .put("createdAt", createdAt)
-            .put("updatedAt", createdAt)
-            .put("envelope", envelope)
-        ciphertext.fill(0)
-        salt.fill(0)
-        iv.fill(0)
-        return wrapper.toString().toByteArray(Charsets.UTF_8)
+    @Deprecated("Uses Android's Storage Access Framework for portable encrypted document export.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_ANOUARX_EXPORT) return
+        val bytes = pendingAnouarXExport
+        pendingAnouarXExport = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null || bytes == null) {
+            bytes?.fill(0)
+            Toast.makeText(this, "أُلغي حفظ ملف AnouarX؛ بقي العمل الأصلي كما هو.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        storageExecutor.execute {
+            val result = runCatching {
+                contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    output.write(bytes)
+                    output.flush()
+                } ?: throw IllegalStateException("تعذّر فتح ملف الحفظ للكتابة.")
+                val readBack = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("تعذّرت إعادة قراءة ملف AnouarX بعد حفظه.")
+                try {
+                    require(readBack.size == bytes.size && readBack.contentEquals(bytes)) {
+                        "لم تتطابق مراجعة ملف AnouarX المحفوظ مع النسخة المشفرة."
+                    }
+                } finally {
+                    readBack.fill(0)
+                }
+                uri
+            }
+            bytes.fill(0)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess { savedUri ->
+                    setStatus("حُفظ ملف AnouarX المشفر وتم التحقق من تطابقه.")
+                    if (!AnouarXExternalBridge.openDocument(this, savedUri)) {
+                        Toast.makeText(this, "حُفظ الملف بنجاح. افتحه لاحقاً من تطبيق AnouarX المستقل.", Toast.LENGTH_LONG).show()
+                    }
+                }.onFailure { error ->
+                    setStatus(error.message ?: "تعذّر حفظ ملف AnouarX.")
+                    Toast.makeText(this, error.message ?: "تعذّر حفظ ملف AnouarX.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun escapeHtmlForAnouarX(value: String): String =
@@ -2788,6 +2864,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
+        private const val REQUEST_ANOUARX_EXPORT = 7390
         const val EXTRA_NOTEBOOK_HANDOFF = "com.anwar.mofakira.extra.NOTEBOOK_HANDOFF"
         const val EXTRA_NOTEBOOK_TITLE = "com.anwar.mofakira.extra.NOTEBOOK_TITLE"
         const val EXTRA_NOTEBOOK_TEXT = "com.anwar.mofakira.extra.NOTEBOOK_TEXT"
