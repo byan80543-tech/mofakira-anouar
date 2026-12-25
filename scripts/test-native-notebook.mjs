@@ -253,7 +253,9 @@ assert.match(activity, /private fun decryptState/);
 assert.match(activity, /putString\(BACKUP_KEY, oldPrimary\)/,
   'the previous encrypted record is backed up before replacing the primary record');
 assert.match(activity, /backupReadBack/);
-assert.match(activity, /decryptState\(backupReadBack\)\.contentEquals\(oldPlain\)/);
+assert.match(activity, /val verifiedBackup = decryptState\(backupReadBack\)/);
+assert.match(activity, /verifiedBackup\.contentEquals\(oldPlain\)/);
+assert.match(activity, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
 assert.match(activity, /verified\.contentEquals\(plain\)/,
   'the newly committed encrypted state is decrypted and compared');
 assert.match(activity, /primaryMayHaveChanged/);
