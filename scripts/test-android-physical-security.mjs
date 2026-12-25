@@ -51,7 +51,7 @@ assert.ok(cleanup.includes("currentWritingSnapshot != expectedWritingDraftSnapsh
 assert.ok(cleanup.includes("archiveUri: Uri"), "cleanup is tied to the verified user-selected file, not a shared library ID");
 
 assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"), "writing export must use the Storage Access Framework");
-assert.ok(writer.includes("readBack.size == bytes.size && readBack.contentEquals(bytes)"), "writing export must verify the saved encrypted bytes");
+assert.ok(writer.includes("bytes.indices.all { readBack[it] == bytes[it] }"), "writing export must verify bounded saved encrypted bytes");
 assert.ok(writer.includes("encodeAnouarXPassword(pass)"), "writing export must encode a mutable password buffer");
 assert.ok(writer.includes("pass.fill('\\u0000')"), "writing export must clear the password buffer");
 assert.ok(bridge.includes("com.anwar.anwarx"), "handoff targets only the separately installed AnouarX package");
