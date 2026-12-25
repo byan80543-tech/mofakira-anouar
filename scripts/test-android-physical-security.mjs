@@ -7,7 +7,6 @@ const notebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNot
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const writingStore = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt");
 const encryptedStore = read("../android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
-const bridge = read("../android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt");
 const anouarX = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt");
 const anouarXStore = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const physicalLock = read("../android/app/src/main/java/com/anwar/mofakira/NativeSensitiveLock.kt");
@@ -54,8 +53,8 @@ assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"), "writing export must
 assert.ok(writer.includes("bytes.indices.all { readBack[it] == bytes[it] }"), "writing export must verify bounded saved encrypted bytes");
 assert.ok(writer.includes("encodeAnouarXPassword(pass)"), "writing export must encode a mutable password buffer");
 assert.ok(writer.includes("pass.fill('\\u0000')"), "writing export must clear the password buffer");
-assert.ok(bridge.includes("com.anwar.anwarx"), "handoff targets only the separately installed AnouarX package");
-assert.ok(bridge.includes("Intent.ACTION_VIEW"), "cross-app document exchange uses an explicit file-view intent");
+assert.ok(!notebook.includes("com.anwar.anwarx") && !writer.includes("com.anwar.anwarx"), "Memo does not contain the standalone AnouarX package identity");
+assert.ok(!notebook.includes("AnouarXExternalBridge") && !writer.includes("AnouarXExternalBridge"), "Memo has no direct runtime bridge to AnouarX");
 
 assert.ok(!notebook.includes("AnouarXLibraryStore") && !writer.includes("AnouarXLibraryStore") && !notebook.includes("NativeAnouarXActivity") && !writer.includes("NativeAnouarXActivity"), "Memo must not import AnouarX implementation classes or storage");
 assert.ok(!notebook.includes("store.importDocument(") && !notebook.includes("store.readDocument("), "Memo must not write to or read AnouarX private storage");
