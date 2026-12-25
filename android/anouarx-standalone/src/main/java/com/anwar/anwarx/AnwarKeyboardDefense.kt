@@ -26,8 +26,6 @@ import java.util.concurrent.atomic.AtomicLong
 internal object AnwarKeyboardDefense {
     private const val EXPECTED_LAYOUT_SHA256 =
         "9c0649b0747761b9393d62e4fe5d64650bf4018314466d3582828a4e689ee038"
-    private const val EXPECTED_RELEASE_CERTIFICATE_SHA256 =
-        "3bf770e6d5d366b2cbacbb23d2378825fbe1f93610305aa884b61d7da19b9cb4"
 
     @Volatile private var cachedSignerVerification: Boolean? = null
     private val rejectedEvents = AtomicLong(0L)
@@ -85,7 +83,7 @@ internal object AnwarKeyboardDefense {
     }
 
     /**
-     * Production builds must be signed by the long-lived Golden release key.
+     * Production builds must be signed by the separately pinned AnouarX release key.
      * Debug previews bypass this production-only pin so emulator tests remain
      * installable with Android's debug certificate.
      */
@@ -93,7 +91,7 @@ internal object AnwarKeyboardDefense {
         if (BuildConfig.DEBUG) return true
         cachedSignerVerification?.let { return it }
         val verified = runCatching {
-            if (activity.packageName != "com.anwar.mofakira") return@runCatching false
+            if (activity.packageName != BuildConfig.APPLICATION_ID) return@runCatching false
             @Suppress("DEPRECATION")
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 PackageManager.GET_SIGNING_CERTIFICATES
@@ -108,7 +106,7 @@ internal object AnwarKeyboardDefense {
                 packageInfo.signatures
             }
             signatures?.any { signature ->
-                sha256(signature.toByteArray()) == EXPECTED_RELEASE_CERTIFICATE_SHA256
+                sha256(signature.toByteArray()) == BuildConfig.EXPECTED_RELEASE_CERTIFICATE_SHA256
             } == true
         }.getOrDefault(false)
         synchronized(this) {
