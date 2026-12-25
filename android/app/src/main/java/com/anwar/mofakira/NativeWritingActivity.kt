@@ -2470,7 +2470,7 @@ class NativeWritingActivity : ComponentActivity() {
             .setTitle("تصدير العمل إلى AnouarX")
             .setView(content)
             .setNegativeButton("إلغاء", null)
-            .setPositiveButton("تشفير وإضافة إلى المكتبة", null)
+            .setPositiveButton("تشفير وحفظ الملف", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
