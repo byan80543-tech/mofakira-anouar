@@ -326,6 +326,17 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(iconButton("lock", "قفل مساحة الكتابة", 42) {
             requestWritingLock()
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        if (BuildConfig.DEBUG) {
+            toolbar.addView(iconButton("more", "اختبار الخصوصية الضوئية", 42) {
+                startActivity(
+                    Intent(this, NativeTemporalCaptureLabActivity::class.java)
+                        .putExtra(
+                            NativeTemporalCaptureLabActivity.EXTRA_SAMPLE_TEXT,
+                            bodyInput.text?.toString().orEmpty()
+                        )
+                )
+            }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
