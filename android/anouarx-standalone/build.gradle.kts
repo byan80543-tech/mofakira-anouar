@@ -16,15 +16,13 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "EXPECTED_RELEASE_CERTIFICATE_SHA256", "\"$anouarxReleaseCertSha256\"")
     }
 
     buildFeatures {
         buildConfig = true
     }
 
-    defaultConfig {
-        buildConfigField("String", "EXPECTED_RELEASE_CERTIFICATE_SHA256", "\"$anouarxReleaseCertSha256\"")
-    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
