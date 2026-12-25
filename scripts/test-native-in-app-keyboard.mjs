@@ -26,9 +26,11 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
 
-const [clipboardGuard, clipboardGuardTest] = await Promise.all([
+const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarClipboardGuardInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarClipboardGuardInstrumentedTest.kt"),
+  read("android/app/src/main/res/xml/backup_rules.xml"),
+  read("android/app/src/main/res/xml/data_extraction_rules.xml")
 ]);
 
 // Local keyboard behavior and Arabic layout.
@@ -93,6 +95,16 @@ assert.match(clipboardGuard, /EXTRA_IS_SENSITIVE/);
 assert.match(clipboardGuardTest, /copiedTextIsClearedAfterItsRetentionWindow/);
 assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardContent/);
 assert.doesNotMatch(keyboard + notebook + writer, /setPrimaryClip\(/);
+assert.match(manifest, /android:allowBackup="false"/);
+assert.match(manifest, /android:fullBackupContent="@xml\/backup_rules"/);
+assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
+assert.match(backupRules, /<exclude domain="sharedpref" path="\."\s*\/>/);
+assert.match(backupRules, /<exclude domain="database" path="\."\s*\/>/);
+assert.match(extractionRules, /<cloud-backup>/);
+assert.match(extractionRules, /<device-transfer>/);
+assert.match(extractionRules, /<exclude domain="sharedpref" path="\."\s*\/>/);
+assert.match(extractionRules, /<exclude domain="database" path="\."\s*\/>/);
+
 
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
