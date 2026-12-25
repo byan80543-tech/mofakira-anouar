@@ -22,8 +22,8 @@ internal class NativeOpticalPrivacyOverlay(context: Context) : TextView(context)
 
     init {
         tag = VIEW_TAG
-        text = List(24) {
-            "مفكرة أنوار  •  محتوى خاص  •  ANOUAR"
+        text = List(20) {
+            "مفكرة أنوار  •  محتوى خاص  •  ANOUAR     مفكرة أنوار  •  محتوى خاص"
         }.joinToString("\n\n")
 
         setTextColor(Color.argb(40, 24, 42, 58))
