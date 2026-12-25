@@ -81,7 +81,7 @@ object Mp3QuranV4Catalog {
                 expectedBytes = bytes,
                 expectedSha256 = sha256
             )
-            writeCached(context, cacheKey, descriptor)
+            writeCached(context, sourceKey, descriptor)
             return descriptor
         }
     }
@@ -284,7 +284,7 @@ object Mp3QuranV4Catalog {
             temporary.delete()
             throw IOException("Unable to finalize Quran recitation cache")
         }
-
+    }
 
     private fun normalize(value: String): String =
         Normalizer.normalize(value.trim(), Normalizer.Form.NFD)

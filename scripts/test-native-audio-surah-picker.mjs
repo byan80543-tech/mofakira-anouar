@@ -9,6 +9,18 @@ const mediaCatalog = readFileSync(
   new URL("../android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt", import.meta.url),
   "utf8"
 );
+const downloadManager = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranDownloadManager.kt", import.meta.url),
+  "utf8"
+);
+const downloadWorker = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranSurahDownloadWorker.kt", import.meta.url),
+  "utf8"
+);
+const v4Catalog = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt", import.meta.url),
+  "utf8"
+);
 
 const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
@@ -38,11 +50,26 @@ assert.ok(library.includes("NativeMediaCatalog.surahNames.getOrNull"));
 
 assert.doesNotMatch(quranScreen, /ابحث عن قارئ|ListView|Spinner|طريقة التشغيل|تلاوة متتابعة|سورة واحدة|surahPicker|showSurahPickerDialog/,
   "The local Moroccan archive section must stay free of the retired web-era picker.");
-assert.ok(downloadable.includes("NativeQuranDownloadManager.download"));
+assert.ok(downloadable.includes("NativeQuranDownloadManager.enqueueSurahDownload"));
+assert.ok(downloadable.includes("WorkManager.getInstance(applicationContext)"));
+assert.ok(downloadable.includes("getWorkInfosForUniqueWorkLiveData"));
+assert.ok(downloadable.includes("Mp3QuranV4Catalog.resolveSurah"));
 assert.ok(downloadable.includes("NativeQuranDownloadManager.findDownloaded"));
 assert.ok(downloadable.includes("حفظ السورة على الجهاز"));
 assert.ok(downloadable.includes("تشغيل النسخة المحفوظة"));
-assert.ok(downloadable.includes("استماع الآن عبر الإنترنت"));
+assert.ok(downloadable.includes("استماع الآن"));
+assert.ok(downloadManager.includes("enqueueUniqueWork"));
+assert.ok(downloadManager.includes("ExistingWorkPolicy.KEEP"));
+assert.ok(downloadManager.includes("NetworkType.CONNECTED"));
+assert.ok(downloadManager.includes("filesDir"));
+assert.ok(downloadWorker.includes("CoroutineWorker"));
+assert.ok(downloadWorker.includes(".part"));
+assert.ok(downloadWorker.includes("expectedSha256"));
+assert.ok(downloadWorker.includes("output.fd.sync()"));
+assert.ok(v4Catalog.includes("https://api.mp3quran.net/v4"));
+assert.ok(v4Catalog.includes("files"));
+assert.ok(v4Catalog.includes("sha256"));
+assert.ok(v4Catalog.includes("mp3quran-v4-cache.json"));
 assert.ok(mediaCatalog.includes("العيون الكوشي"));
 assert.ok(mediaCatalog.includes("ورش عن نافع"));
 assert.ok(mediaCatalog.includes("https://server11.mp3quran.net/koshi/"));
