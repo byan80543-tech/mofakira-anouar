@@ -585,9 +585,8 @@ private fun HomeGlyphIcon(
                     drawDot(10.5f, 18f, 2f, true)
                 }
                 HomeGlyph.MENU -> {
-                    drawSegment(3f, 6f, 21f, 6f)
-                    drawSegment(3f, 12f, 21f, 12f)
-                    drawSegment(3f, 18f, 21f, 18f)
+                    drawSegment(3f, 8f, 21f, 8f)
+                    drawSegment(3f, 16f, 18f, 16f)
                 }
             }
         }
