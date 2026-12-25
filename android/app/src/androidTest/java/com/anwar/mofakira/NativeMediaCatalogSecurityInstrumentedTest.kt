@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaRedirectPolicy
 import com.anwar.mofakira.playback.OfflineQuranCatalog
+import com.anwar.mofakira.playback.NativeQuranDownloadManager
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -42,6 +43,9 @@ class NativeMediaCatalogSecurityInstrumentedTest {
         val approved = listOf(
             "https://server8.mp3quran.net/afs/001.mp3",
             "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/001.mp3",
+            "https://server11.mp3quran.net/koshi/001.mp3",
+            "https://server9.mp3quran.net/omar_warsh/001.mp3",
+            "https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/001.mp3",
             "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/001.mp3",
             "https://asmaki.ma:8000/radio.mp3",
             "https://d1.islamhouse.com/data/ar/ih_sounds/lesson.mp3",
@@ -52,6 +56,33 @@ class NativeMediaCatalogSecurityInstrumentedTest {
 
         approved.forEach { url ->
             assertTrue("Expected approved audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
+        }
+    }
+
+    @Test
+    fun offlineQuranDownloadsAreRestrictedToMp3QuranOwnedHosts() {
+        val approved = listOf(
+            "https://server8.mp3quran.net/afs/001.mp3",
+            "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/001.mp3",
+            "https://server11.mp3quran.net/koshi/001.mp3",
+            "https://server9.mp3quran.net/omar_warsh/001.mp3",
+            "https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/001.mp3"
+        )
+        approved.forEach { url ->
+            assertTrue("Expected MP3Quran download host: $url",
+                NativeQuranDownloadManager.isDownloadAllowed(url))
+        }
+
+        val rejected = listOf(
+            "http://server8.mp3quran.net/afs/001.mp3",
+            "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/001.mp3",
+            "https://mp3quran.net.evil.example/001.mp3",
+            "https://evil.example/audio.mp3",
+            "https://user@server8.mp3quran.net/afs/001.mp3"
+        )
+        rejected.forEach { url ->
+            assertFalse("Unexpected offline download permission: $url",
+                NativeQuranDownloadManager.isDownloadAllowed(url))
         }
     }
 

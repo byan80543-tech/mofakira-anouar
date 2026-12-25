@@ -36,12 +36,20 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.anwar.mofakira.playback.DevotionalTrack
 import com.anwar.mofakira.playback.LessonSeries
 import com.anwar.mofakira.playback.LiveStation
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
+import com.anwar.mofakira.playback.NativeQuranDownloadManager
+import com.anwar.mofakira.playback.NativeQuranSurahDownloadWorker
+import com.anwar.mofakira.playback.Mp3QuranV4Catalog
+import com.anwar.mofakira.playback.QuranEdition
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
 import com.anwar.mofakira.playback.RecordingRightsStatus
 import com.google.common.util.concurrent.ListenableFuture
@@ -84,6 +92,7 @@ class NativeAudioActivity : Activity() {
     private var mode = MODE_QURAN
     private var radioAutoStartPending = false
     private var controller: MediaController? = null
+    private val quranDownloadObservers = mutableListOf<Triple<String, LiveData<List<WorkInfo>>, Observer<List<WorkInfo>>>>()
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
     private var isAdjustingVolume = false
@@ -163,6 +172,10 @@ class NativeAudioActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTicker)
+        quranDownloadObservers.forEach { (_, liveData, observer) ->
+            liveData.removeObserver(observer)
+        }
+        quranDownloadObservers.clear()
         controller?.removeListener(playerListener)
         controller?.release()
         controller = null
@@ -365,85 +378,64 @@ class NativeAudioActivity : Activity() {
             12f, muted, bottom = 8
         ))
         renderOfflineQuranLibrary()
+        renderDownloadableQuranCatalog()
     }
 
-    /** Renders the bundled catalogue using Android views and the app's native palette. */
+    /** Shows only recordings that are actually bundled and rights-approved. */
     private fun renderOfflineQuranLibrary() {
-        val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrDefault(emptyList())
-        if (reciters.isEmpty()) {
+        val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrElse {
             contentArea.addView(text(
                 "تعذّر قراءة فهرس المكتبة المحلية.",
                 12f, muted, bottom = 8
             ))
             return
         }
-
-        contentArea.addView(text("قراء المغرب", 15f, navy, true, top = 4, bottom = 7))
-        reciters.forEach { reciter ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
-            }
-
-            val heading = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            val number = TextView(this).apply {
-                text = reciter.priority.toString()
-                textSize = 13f
-                setTextColor(navy)
-                gravity = Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                background = rounded(gold, 24, gold)
-                minWidth = dp(34)
-                minHeight = dp(34)
-            }
-            heading.addView(number, LinearLayout.LayoutParams(dp(36), dp(36)))
-            val name = text(reciter.name, 15f, navy, true)
-            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                marginEnd = dp(10)
-            })
-            card.addView(heading)
-
-            card.addView(text(
-                reciter.narration,
-                12f, green, true, top = 7
-            ))
-            if (reciter.style.isNotBlank()) {
-                card.addView(text(
-                    reciter.style,
-                    11f, muted, top = 3
-                ))
-            }
-
+        val playableReciters = reciters.mapNotNull { reciter ->
             val approved = reciter.tracks.filter {
                 reciter.rightsStatus == RecordingRightsStatus.APPROVED &&
                     it.license.isNotBlank() &&
                     it.rightsEvidence.isNotBlank() &&
                     reciter.rightsEvidence.isNotBlank()
             }
-            val status = if (approved.isEmpty()) {
-                "التسجيلات قيد توثيق حقوق إعادة التوزيع"
-            } else {
-                "تسجيلات محلية معتمدة: ${approved.size}"
+            if (approved.isEmpty()) null else reciter to approved
+        }
+
+        contentArea.addView(text("المحفوظ محلياً داخل التطبيق", 14f, navy, true, top = 4, bottom = 7))
+        if (playableReciters.isEmpty()) {
+            contentArea.addView(text(
+                "لا توجد تسجيلات مغربية مضمّنة محلياً بعد. احفظ السور من قسم القراء أدناه لتعمل لاحقاً دون إنترنت.",
+                11f, muted, bottom = 8
+            ))
+            return
+        }
+
+        playableReciters.forEach { (reciter, approved) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            val name = text(reciter.name, 15f, navy, true)
+            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(heading)
+            card.addView(text(reciter.narration, 12f, green, true, top = 7))
+            if (reciter.style.isNotBlank()) {
+                card.addView(text(reciter.style, 11f, muted, top = 3))
             }
             card.addView(text(
-                status,
-                10f, muted, top = 8, bottom = if (approved.isEmpty()) 0 else 6
+                "تسجيلات محلية معتمدة: ${approved.size}",
+                10f, muted, top = 8, bottom = 6
             ))
-
             approved.forEach { track ->
                 val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
                     ?: ("السورة " + track.surahNumber)
-                card.addView(actionButton(
-                    "تشغيل محلي · " + surahName,
-                    Color.WHITE,
-                    navy
-                ) {
+                card.addView(actionButton("تشغيل محلي · " + surahName, Color.WHITE, navy) {
                     statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
                     Thread({
                         val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
@@ -472,10 +464,177 @@ class NativeAudioActivity : Activity() {
             }
             contentArea.addView(card, marginTop(dp(8)))
         }
+    }
+
+    /**
+     * Offers stream-and-save playback only for recitations served by MP3Quran,
+     * whose published rights policy permits visitors and developers to copy site material.
+     * Moroccan archive recordings remain separate until their own rights are documented.
+     */
+    private fun renderDownloadableQuranCatalog() {
+        val editions = NativeMediaCatalog.offlineReciters().filter {
+            NativeQuranDownloadManager.isDownloadAllowed(it.surahUrl(1))
+        }
+        if (editions.isEmpty()) return
+
+        contentArea.addView(sectionTitle("قراء متاحون للاستماع والحفظ"))
+        contentArea.addView(text(
+            "يُجلب رابط كل سورة وبيانات سلامتها من MP3Quran v4، ثم يُحفظ الملف في مساحة التطبيق الخاصة عبر خدمة تنزيل Android.",
+            11f, muted, bottom = 8
+        ))
+
+        val editionSpinner = Spinner(this)
+        editionSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, editions.map { it.displayName }
+        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        contentArea.addView(editionSpinner, matchWrap(dp(50)))
+
+        val surahSpinner = Spinner(this)
+        surahSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_item,
+            NativeMediaCatalog.surahNames.mapIndexed { index, name ->
+                "${(index + 1).toString().padStart(3, '0')} · $name"
+            }
+        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        contentArea.addView(surahSpinner, matchWrap(dp(50)))
+
+        fun selection(): Pair<QuranEdition, Int> =
+            editions.getOrElse(editionSpinner.selectedItemPosition.coerceAtLeast(0)) { editions.first() } to
+                (surahSpinner.selectedItemPosition + 1).coerceIn(1, 114)
+
+        fun playLocal(edition: QuranEdition, surah: Int, localUri: Uri) {
+            val player = controller
+            if (player == null) {
+                statusText.text = "حُفظت السورة محلياً. افتح المشغل لتشغيلها دون إنترنت."
+                return
+            }
+            val title = NativeMediaCatalog.surahNames[surah - 1]
+            val item = mediaItem(
+                id = "offline-quran:${edition.reciterName}:${edition.narrationName}:$surah",
+                url = localUri.toString(),
+                title = "سورة $title",
+                artist = edition.reciterName,
+                album = "نسخة محفوظة محلياً · ${edition.narrationName}"
+            )
+            startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
+            statusText.text = "يجري تشغيل النسخة المحلية المحفوظة."
+        }
+
+        fun tryPlayLocal(edition: QuranEdition, surah: Int, onMissing: () -> Unit) {
+            statusText.text = "جارٍ التحقق من النسخة المحلية…"
+            Thread({
+                val localUri = NativeQuranDownloadManager.findDownloaded(
+                    applicationContext, edition, surah
+                )
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (localUri != null) playLocal(edition, surah, localUri)
+                    else onMissing()
+                }
+            }, "Anwar-Quran-Local-Verify").start()
+        }
+
+        contentArea.addView(actionButton("استماع الآن", Color.WHITE, navy) {
+            val (edition, surah) = selection()
+            tryPlayLocal(edition, surah) {
+                statusText.text = "جارٍ جلب رابط السورة من فهرس MP3Quran v4…"
+                Thread({
+                val result = runCatching {
+                    Mp3QuranV4Catalog.resolveSurah(
+                        applicationContext,
+                        edition.reciterName,
+                        edition.narrationName,
+                        surah
+                    )
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    result.onSuccess { source ->
+                        val player = controller
+                        if (player == null) {
+                            notConnected()
+                        } else {
+                            val title = NativeMediaCatalog.surahNames[surah - 1]
+                            val item = mediaItem(
+                                id = "quran-v4:${source.recitationCode}:$surah",
+                                url = source.url,
+                                title = "سورة $title",
+                                artist = edition.reciterName,
+                                album = "القرآن الكريم · ${edition.narrationName}"
+                            )
+                            startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
+                        }
+                    }.onFailure {
+                        statusText.text = "تعذّر العثور على تسجيل مطابق في فهرس MP3Quran v4."
+                    }
+                }
+                }, "Anwar-Quran-V4-Resolve").start()
+            }
+        }, marginTop(dp(6)))
+
+        contentArea.addView(actionButton("حفظ السورة على الجهاز وتشغيلها دون إنترنت", gold, navy) {
+            val (edition, surah) = selection()
+            val workName = NativeQuranDownloadManager.enqueueSurahDownload(this, edition, surah)
+            if (workName == null) {
+                statusText.text = "تعذّر إنشاء مهمة تنزيل صالحة."
+                return@actionButton
+            }
+            statusText.text = "أُضيف التنزيل إلى مهام Android؛ سيعمل عند توفر الاتصال."
+            quranDownloadObservers.filter { it.first == workName }.forEach { (_, liveData, observer) ->
+                liveData.removeObserver(observer)
+            }
+            quranDownloadObservers.removeAll { it.first == workName }
+            val workLiveData = WorkManager.getInstance(applicationContext)
+                .getWorkInfosForUniqueWorkLiveData(workName)
+            val workObserver = Observer<List<WorkInfo>> { infos ->
+                    if (isFinishing || isDestroyed) return@Observer
+                    val info = infos.lastOrNull() ?: return@Observer
+                    when (info.state) {
+                        WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+                            statusText.text = "التنزيل في قائمة Android وينتظر اتصالاً صالحاً."
+                        }
+                        WorkInfo.State.RUNNING -> {
+                            val downloaded = info.progress.getLong(
+                                NativeQuranSurahDownloadWorker.KEY_DOWNLOADED_BYTES, 0L
+                            )
+                            val total = info.progress.getLong(
+                                NativeQuranSurahDownloadWorker.KEY_TOTAL_BYTES, 0L
+                            )
+                            statusText.text = if (total > 0L) {
+                                "جارٍ حفظ السورة: ${downloaded / 1024} من ${total / 1024} كيلوبايت."
+                            } else {
+                                "جارٍ تنزيل السورة إلى مساحة التطبيق الخاصة…"
+                            }
+                        }
+                        WorkInfo.State.SUCCEEDED -> {
+                            tryPlayLocal(edition, surah) {
+                                statusText.text = "اكتمل التنزيل لكن تعذّر اعتماد الملف المحلي؛ أعد المحاولة."
+                            }
+                        }
+                        WorkInfo.State.FAILED -> {
+                            statusText.text = info.outputData.getString(
+                                NativeQuranSurahDownloadWorker.KEY_ERROR
+                            ) ?: "تعذّر تنزيل السورة أو التحقق من سلامتها."
+                        }
+                        WorkInfo.State.CANCELLED -> {
+                            statusText.text = "أُلغي تنزيل السورة."
+                        }
+                    }
+                }
+            quranDownloadObservers += Triple(workName, workLiveData, workObserver)
+            workLiveData.observeForever(workObserver)
+        }, marginTop(dp(6)))
+
+        contentArea.addView(actionButton("تشغيل النسخة المحفوظة", AnwarAndroidPalette.SurfaceVariant, navy) {
+            val (edition, surah) = selection()
+            tryPlayLocal(edition, surah) {
+                statusText.text = "هذه السورة غير محفوظة أو لم تجتز التحقق من سلامتها."
+            }
+        }, marginTop(dp(6)))
 
         contentArea.addView(text(
-            "تعمل التسجيلات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يظهر زر التشغيل قبل اعتماد الحقوق وإضافة الملف الصوتي والتحقق من بصمته.",
-            10f, muted, top = 9, bottom = 8
+            "بيانات السور وملفاتها تُتحقق من MP3Quran v4 وتُخزّن بيانات الفهرسة محلياً. بعد اكتمال التنزيل، التشغيل من filesDir عبر Media3 ولا يحتاج اتصالاً بالشبكة.",
+            10f, muted, top = 8, bottom = 8
         ))
     }
 
