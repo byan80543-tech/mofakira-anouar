@@ -41,6 +41,9 @@ import com.anwar.mofakira.playback.LessonSeries
 import com.anwar.mofakira.playback.LiveStation
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
+import com.anwar.mofakira.playback.OfflineQuranCatalog
+import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
+import com.anwar.mofakira.playback.RecordingRightsStatus
 import com.anwar.mofakira.playback.QuranEdition
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.Locale
@@ -373,6 +376,7 @@ class NativeAudioActivity : Activity() {
     private fun renderQuran() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
         contentArea.addView(text("ابحث عن القارئ، ثم اختر الرواية والسورة. تشغيل التلاوة يبقى مستمراً مع الانتقال بين السور المتاحة.", 11f, muted, bottom = 8))
+        renderOfflineQuranLibrary()
         val search = AnwarLockedEditText(this).apply {
             hint = "ابحث عن قارئ أو رواية…"
             textSize = 13f
@@ -463,6 +467,64 @@ class NativeAudioActivity : Activity() {
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
+    }
+
+    /** The bundled Quran catalogue is read locally and never needs a network request. */
+    private fun renderOfflineQuranLibrary() {
+        contentArea.addView(sectionTitle("المكتبة المحلية · المغرب أولاً"))
+        val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrDefault(emptyList())
+        if (reciters.isEmpty()) {
+            contentArea.addView(text("تعذّر قراءة فهرس المكتبة المحلية.", 11f, muted, bottom = 8))
+            return
+        }
+        reciters.forEach { reciter ->
+            contentArea.addView(text(
+                reciter.priority.toString() + ". " + reciter.name + " · " + reciter.narration,
+                13f, navy, true, top = 4
+            ))
+            val approved = reciter.tracks.filter {
+                reciter.rightsStatus == RecordingRightsStatus.APPROVED &&
+                    it.license.isNotBlank() && it.rightsEvidence.isNotBlank() &&
+                    reciter.rightsEvidence.isNotBlank()
+            }
+            if (approved.isEmpty()) {
+                contentArea.addView(text(
+                    "التسجيلات قيد توثيق الحقوق؛ لا يوجد صوت محلي معتمد للتشغيل بعد.",
+                    10f, muted, bottom = 4
+                ))
+            } else {
+                approved.forEach { track ->
+                    val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
+                        ?: ("السورة " + track.surahNumber)
+                    contentArea.addView(actionButton(
+                        "تشغيل محلي · " + surahName, Color.WHITE, navy
+                    ) {
+                        val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
+                        if (uri == null) {
+                            statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
+                        } else {
+                            val c = controller
+                            if (c == null) {
+                                notConnected()
+                            } else {
+                                val item = mediaItem(
+                                    id = "offline-quran:" + reciter.id + ":" + track.id,
+                                    url = uri.toString(),
+                                    title = "سورة " + surahName,
+                                    artist = reciter.name,
+                                    album = "القرآن الكريم · المكتبة المحلية"
+                                )
+                                startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
+                            }
+                        }
+                    }, marginTop(dp(4)))
+                }
+            }
+        }
+        contentArea.addView(text(
+            "تعمل الملفات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يُحتسب أي تسجيل قبل إرفاق ملفه وإثبات حق إعادة توزيعه.",
+            10f, muted, top = 5, bottom = 8
+        ))
     }
 
     private fun surahSelectionLabel(): String {
@@ -1016,8 +1078,8 @@ class NativeAudioActivity : Activity() {
             return
         }
         if (items.any { item ->
-                !NativeMediaCatalog.isAllowedMediaUrl(
-                    item.localConfiguration?.uri?.toString().orEmpty()
+                !OfflineQuranPlaybackPolicy.isAllowed(
+                    item.localConfiguration?.uri?.toString().orEmpty(), this
                 )
             }
         ) {
