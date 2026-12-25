@@ -709,7 +709,7 @@ class NativeNotebookActivity : FragmentActivity() {
                             Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وحُفظ ملف AnouarX المشفر.", Toast.LENGTH_LONG).show()
                         }
                         .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
-                            completeSafeEvacuation(uri, notebookSnapshot, writingSnapshot)
+                            completeSafeEvacuation(notebookSnapshot, writingSnapshot)
                         }
                         .setOnCancelListener {
                             clearPendingAnouarXTransfer()
@@ -966,7 +966,6 @@ class NativeNotebookActivity : FragmentActivity() {
             .format(Date())
 
     private fun completeSafeEvacuation(
-        archiveUri: Uri,
         expectedNotebookSnapshot: String,
         expectedWritingDraftSnapshot: String?
     ) {
