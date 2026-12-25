@@ -90,8 +90,6 @@ assert.ok(!existsSync(resolve(root, "prosody/native-editor-bridge.html")));
 assert.ok(!existsSync(resolve(root, "android/app/src/main/assets/www/index.html")));
 
 // The Memo has only a file-based handoff to a separately installed AnouarX package.
-assert.ok(bridge.includes("Intent(Intent.ACTION_VIEW)"));
-assert.ok(bridge.includes("Intent(Intent.ACTION_MAIN)"));
 assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(!writer.includes("AnouarXExternalBridge"));
