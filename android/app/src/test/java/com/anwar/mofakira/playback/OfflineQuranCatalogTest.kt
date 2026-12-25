@@ -44,6 +44,10 @@ class OfflineQuranCatalogTest {
         val reciters = OfflineQuranCatalog.parse(catalog)
         assertEquals("abdelrahman-benmoussa", reciters.first().id)
         assertEquals("tayeb-kahl-aloyoun", reciters[1].id)
+        assertEquals("abdelhamid-ihsain", reciters[2].id)
+        assertEquals("mohamed-eltrabi", reciters[3].id)
+        assertEquals("mohamed-kantaoui", reciters[4].id)
+        assertEquals(5, reciters.size)
         assertTrue(reciters.all { it.countryCode == "MA" })
     }
 
