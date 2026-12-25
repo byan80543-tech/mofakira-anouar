@@ -2669,9 +2669,11 @@ class NativeWritingActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { savedUri ->
                     setStatus("حُفظ ملف AnouarX المشفر وتم التحقق من تطابقه.")
-                    if (!AnouarXExternalBridge.openDocument(this, savedUri)) {
-                        Toast.makeText(this, "حُفظ الملف بنجاح. افتحه لاحقاً من تطبيق AnouarX المستقل.", Toast.LENGTH_LONG).show()
-                    }
+                    Toast.makeText(
+                        this,
+                        "حُفظ ملف AnouarX المشفر. افتحه يدويًا من مدير الملفات في التطبيق المستقل.",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }.onFailure { error ->
                     setStatus(error.message ?: "تعذّر حفظ ملف AnouarX.")
                     Toast.makeText(this, error.message ?: "تعذّر حفظ ملف AnouarX.", Toast.LENGTH_LONG).show()
