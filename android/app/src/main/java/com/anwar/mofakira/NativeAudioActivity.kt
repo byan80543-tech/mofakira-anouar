@@ -44,7 +44,6 @@ import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
 import com.anwar.mofakira.playback.RecordingRightsStatus
-import com.anwar.mofakira.playback.QuranEdition
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.Locale
 import java.util.concurrent.Executor
@@ -75,7 +74,6 @@ class NativeAudioActivity : Activity() {
     private lateinit var volumeSeekBar: SeekBar
     private lateinit var volumePercentText: TextView
     private lateinit var tabButtons: Map<String, TextView>
-    private var reciterListView: ListView? = null
     private var stationListView: ListView? = null
     private var lessonListView: ListView? = null
     private val devotionalRoseButtons = mutableListOf<Pair<String, NativeRosePlayButton>>()
@@ -89,22 +87,12 @@ class NativeAudioActivity : Activity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
     private var isAdjustingVolume = false
-    private var reciters: List<QuranEdition> = emptyList()
-    private var visibleReciters: List<QuranEdition> = emptyList()
     private var stations: List<LiveStation> = emptyList()
-    private var recitersCatalogRemoteLoaded = false
     private var stationsCatalogRemoteLoaded = false
-    private var recitersCatalogAttempted = false
     private var stationsCatalogAttempted = false
-    private var selectedEdition: QuranEdition? = null
-    private var selectedSurah = 1
     private var selectedStation: LiveStation? = null
     private var selectedLessonSeries: LessonSeries = NativeMediaCatalog.lessonSeries.first()
     private var selectedLessonIndex = 0
-    private var quranPlaybackMode = QURAN_PLAY_MODE_CONTINUOUS
-    private var quranContinuousButton: TextView? = null
-    private var quranSingleButton: TextView? = null
-    private var quranPlayButton: TextView? = null
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = syncPlayerUi()
 
@@ -351,7 +339,6 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
-        reciterListView = null
         stationListView = null
         lessonListView = null
         devotionalRoseButtons.clear()
@@ -490,164 +477,6 @@ class NativeAudioActivity : Activity() {
             "تعمل التسجيلات المعتمدة من ذاكرة الجهاز دون إنترنت. لا يظهر زر التشغيل قبل اعتماد الحقوق وإضافة الملف الصوتي والتحقق من بصمته.",
             10f, muted, top = 9, bottom = 8
         ))
-    }
-
-    private fun surahSelectionLabel(): String {
-        val surahName = NativeMediaCatalog.surahNames.getOrNull(selectedSurah - 1) ?: "الفاتحة"
-        return "السورة المختارة · $selectedSurah. $surahName"
-    }
-
-    private fun showSurahPickerDialog(target: TextView) {
-        val pickerContent = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-        }
-        val search = AnwarLockedEditText(this).apply {
-            hint = "ابحث عن سورة أو رقمها…"
-            textSize = 14f
-            setSingleLine(true)
-            setTextColor(ink)
-            setHintTextColor(muted)
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = rounded(Color.WHITE, 11, AnwarAndroidPalette.Outline)
-        }
-        pickerContent.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
-        inAppKeyboard.attach(search)
-
-        val surahList = ListView(this).apply {
-            divider = ColorDrawable(AnwarAndroidPalette.SurfaceVariant)
-            dividerHeight = dp(1)
-            setBackgroundColor(Color.WHITE)
-            isNestedScrollingEnabled = true
-        }
-        pickerContent.addView(surahList, LinearLayout.LayoutParams(-1, dp(390)))
-
-        val availableSurahNumbers = selectedEdition?.availableSurahs
-            ?.takeIf { it.isNotEmpty() } ?: (1..NativeMediaCatalog.surahNames.size).toList()
-        val allSurahs = availableSurahNumbers.mapNotNull { number ->
-            NativeMediaCatalog.surahNames.getOrNull(number - 1)?.let { name ->
-                number to "$number. $name"
-            }
-        }
-        val visibleSurahNumbers = mutableListOf<Int>()
-        val adapter = object : ArrayAdapter<String>(
-            this,
-            android.R.layout.simple_list_item_1,
-            mutableListOf()
-        ) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val item = super.getView(position, convertView, parent) as TextView
-                item.textSize = 15f
-                item.setTextColor(navy)
-                item.gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                item.layoutDirection = View.LAYOUT_DIRECTION_RTL
-                item.setPadding(dp(12), dp(5), dp(12), dp(5))
-                return item
-            }
-        }
-        surahList.adapter = adapter
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("اختيار السورة")
-            .setView(pickerContent)
-            .setNegativeButton("إغلاق", null)
-            .create()
-
-        fun filterSurahs(query: String) {
-            val normalized = query.trim().lowercase(Locale.forLanguageTag("ar"))
-            val latinDigits = normalized.map { digit ->
-                when (digit) {
-                    '٠' -> '0'
-                    '١' -> '1'
-                    '٢' -> '2'
-                    '٣' -> '3'
-                    '٤' -> '4'
-                    '٥' -> '5'
-                    '٦' -> '6'
-                    '٧' -> '7'
-                    '٨' -> '8'
-                    '٩' -> '9'
-                    else -> digit
-                }
-            }.joinToString("")
-            adapter.clear()
-            visibleSurahNumbers.clear()
-            allSurahs.forEach { (number, label) ->
-                if (normalized.isBlank() ||
-                    label.lowercase(Locale.forLanguageTag("ar")).contains(normalized) ||
-                    number.toString().contains(latinDigits)
-                ) {
-                    visibleSurahNumbers += number
-                    adapter.add(label)
-                }
-            }
-            val selectedPosition = visibleSurahNumbers.indexOf(selectedSurah)
-            if (selectedPosition >= 0) surahList.setSelection(selectedPosition)
-        }
-
-        surahList.setOnItemClickListener { _, _, position, _ ->
-            selectedSurah = visibleSurahNumbers.getOrNull(position) ?: return@setOnItemClickListener
-            target.text = surahSelectionLabel()
-            dialog.dismiss()
-        }
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                filterSurahs(s?.toString().orEmpty())
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-        filterSurahs("")
-        dialog.show()
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.9f).toInt(), dp(520))
-    }
-
-    private fun applyReciterFilter(
-        query: String,
-        list: ListView,
-        selectedReader: TextView,
-        surahPicker: TextView,
-        search: EditText
-    ) {
-        val q = query.trim().lowercase(Locale.forLanguageTag("ar"))
-        visibleReciters = reciters.filter { q.isBlank() || it.displayName.lowercase(Locale.forLanguageTag("ar")).contains(q) }
-        list.adapter = tulipArrayAdapter(
-            labels = visibleReciters.map { it.displayName },
-            style = TulipRowStyle.RECITER,
-            selectedPosition = visibleReciters.indexOf(selectedEdition),
-            onRoseClick = { position ->
-                val edition = visibleReciters.getOrNull(position)
-                if (edition != null) {
-                    selectedEdition = edition
-                    if (selectedSurah !in edition.availableSurahs) {
-                        selectedSurah = edition.availableSurahs.firstOrNull() ?: 1
-                    }
-                    surahPicker.text = surahSelectionLabel()
-                    selectedReader.text = "القارئ: ${edition.displayName}"
-                    applyReciterFilter(search.text?.toString().orEmpty(), list, selectedReader, surahPicker, search)
-                    playQuran(
-                        edition,
-                        selectedSurah,
-                        quranPlaybackMode == QURAN_PLAY_MODE_SINGLE
-                    )
-                }
-            },
-            isRosePlaying = { position ->
-                val edition = visibleReciters.getOrNull(position)
-                val currentId = controller?.currentMediaItem?.mediaId.orEmpty()
-                edition != null && controller?.isPlaying == true &&
-                    currentId.startsWith("quran:${edition.serverUrl}:")
-            },
-            shouldAnimateRose = { position ->
-                val edition = visibleReciters.getOrNull(position)
-                edition != null && consumePendingRoseBloom("quran:${edition.serverUrl}")
-            }
-        )
-        val selected = selectedEdition
-        selectedReader.text = selected?.let { "القارئ: ${it.displayName}" } ?: "القارئ: لم يُحدد بعد"
     }
 
     private fun renderRadio() {
@@ -889,62 +718,6 @@ class NativeAudioActivity : Activity() {
         playStation(station)
     }
 
-    private fun setQuranPlaybackMode(nextMode: String) {
-        if (nextMode != QURAN_PLAY_MODE_CONTINUOUS && nextMode != QURAN_PLAY_MODE_SINGLE) return
-        quranPlaybackMode = nextMode
-        updateQuranPlaybackModeControls()
-    }
-
-    private fun quranPlayButtonLabel(): String =
-        if (quranPlaybackMode == QURAN_PLAY_MODE_SINGLE) "تشغيل سورة واحدة"
-        else "تشغيل التلاوة المتتابعة"
-
-    private fun updateQuranPlaybackModeControls() {
-        val continuousSelected = quranPlaybackMode == QURAN_PLAY_MODE_CONTINUOUS
-        quranContinuousButton?.apply {
-            background = rounded(
-                if (continuousSelected) gold else Color.WHITE,
-                11,
-                if (continuousSelected) navy else AnwarAndroidPalette.Outline
-            )
-            setTextColor(navy)
-        }
-        quranSingleButton?.apply {
-            background = rounded(
-                if (continuousSelected) Color.WHITE else gold,
-                11,
-                if (continuousSelected) AnwarAndroidPalette.Outline else navy
-            )
-            setTextColor(navy)
-        }
-        quranPlayButton?.text = quranPlayButtonLabel()
-    }
-
-    private fun playQuran(edition: QuranEdition, startSurah: Int, singleSurahOnly: Boolean) {
-        val c = controller ?: return notConnected()
-        val available = edition.availableSurahs.ifEmpty { (1..114).toList() }
-        val startIndex = available.indexOf(startSurah).coerceAtLeast(0)
-        val queueSurahs = if (singleSurahOnly) listOf(available[startIndex]) else available
-        val items = queueSurahs.map { number ->
-            mediaItem(
-                id = "quran:${edition.serverUrl}:$number",
-                url = edition.surahUrl(number),
-                title = "سورة ${NativeMediaCatalog.surahNames[number - 1]}",
-                artist = edition.displayName,
-                album = "القرآن الكريم · مفكرة أنوار"
-            )
-        }
-        val queueStartIndex = if (singleSurahOnly) 0 else startIndex
-        val selectedSurahName = NativeMediaCatalog.surahNames[available[startIndex] - 1]
-        val modeLabel = if (singleSurahOnly) "سورة واحدة" else "تلاوة متتابعة"
-        startPlaylist(
-            c,
-            items,
-            queueStartIndex,
-            "$modeLabel · ${edition.displayName} · سورة $selectedSurahName"
-        )
-    }
-
     private fun playStation(station: LiveStation) {
         if (!NativeMediaCatalog.isAllowedMediaUrl(station.url)) {
             statusText.text = "رُفض مصدر إذاعي خارج قائمة المصادر المعتمدة."
@@ -1064,7 +837,6 @@ class NativeAudioActivity : Activity() {
         playPauseButton.setPlaybackActive(isPlaying)
         playPauseButton.alpha = if ((c?.mediaItemCount ?: 0) > 0) 1f else 0.55f
         updateVolumeUi()
-        reciterListView?.invalidateViews()
         stationListView?.invalidateViews()
         lessonListView?.invalidateViews()
         devotionalRoseButtons.forEach { (trackId, button) ->
@@ -1413,7 +1185,5 @@ class NativeAudioActivity : Activity() {
         const val MODE_RADIO = "radio"
         const val MODE_LESSONS = "lessons"
         const val MODE_IBTIHALAT = "ibtihalat"
-        const val QURAN_PLAY_MODE_CONTINUOUS = "continuous"
-        const val QURAN_PLAY_MODE_SINGLE = "single"
     }
 }
