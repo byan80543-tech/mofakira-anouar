@@ -26,14 +26,20 @@ const standaloneSecurity = read("android/anouarx-standalone/src/main/java/com/an
 
 // One launcher gate authenticates with the system pattern/PIN, then opens the native home.
 assert.ok(main.includes("NativeHomeScreen"));
-assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
-assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean, createNewNote: Boolean = false)"));
+assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) }"));
+assert.ok(main.includes("onOpenNotebook = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true"));
+assert.ok(notebook.includes("rootContent.post { showEditor(null) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
 assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
 assert.ok(!main.includes("AnouarXExternalBridge") && !main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("com.anwar.anwarx.AnouarXActivity"));
-assert.ok(!home.includes("openSavedWorks") && !home.includes("onOpenNotebook"));
+assert.ok(!home.includes("openSavedWorks"));
+assert.ok(home.includes("onOpenNotebook"));
+assert.ok(home.includes("HomeDrawerRow"));
+assert.ok(home.includes("HomeGlyph.MENU"));
 assert.ok(home.includes('label = "قفل المفكرة"'));
 assert.ok(home.includes("HomeGlyph.LOCK"));
 assert.ok(!home.includes('text = "مفكرة أنوار"'));
