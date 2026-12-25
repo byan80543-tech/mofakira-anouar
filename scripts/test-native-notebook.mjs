@@ -256,7 +256,8 @@ assert.match(activity, /backupReadBack/);
 assert.match(activity, /val verifiedBackup = decryptState\(backupReadBack\)/);
 assert.match(activity, /verifiedBackup\.contentEquals\(oldPlain\)/);
 assert.match(activity, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
-assert.match(activity, /verified\.contentEquals\(plain\)/,
+assert.match(activity, /val verified = decryptState\(saved\)/);
+assert.match(activity, /verified\.contentEquals\(plainBytes\)/,
   'the newly committed encrypted state is decrypted and compared');
 assert.match(activity, /primaryMayHaveChanged/);
 assert.match(activity, /storageAvailable = false/);
