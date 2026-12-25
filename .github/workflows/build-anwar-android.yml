@@ -80,7 +80,7 @@ jobs:
         run: node scripts/test-native-audio.mjs
       - name: Validate native rose assets and play-control artwork
         run: node scripts/test-native-audio-rose.mjs
-      - name: Validate native Quran single-surah and continuous playback modes
+      - name: Validate native offline-only Quran playback and absence of legacy streaming modes
         run: node scripts/test-native-audio-play-mode.mjs
       - name: Validate native notebook PDF book export and safe document saving
         run: node scripts/test-native-book-export.mjs
