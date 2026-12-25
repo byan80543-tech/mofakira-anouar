@@ -56,6 +56,7 @@ assert.equal(
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const gradle = read('android/app/build.gradle.kts');
 const legacyActivityPath = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'anwar', 'mofakira', 'LegacyWebActivity.kt');
@@ -80,9 +81,15 @@ assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = tr
 assert.match(activity, /private fun resetCount\(\)/);
 assert.match(activity, /MAX_COUNT = 1_000_000_000/);
 
-for (const theme of ['emerald', 'dark', 'pink', 'night', 'heritage', 'glass']) {
-  assert.ok(activity.includes('"' + theme + '"'), 'the ' + theme + ' tasbih theme is retained');
-}
+assert.match(activity, /background = AnwarAndroidPalette\.Background/);
+assert.match(activity, /surface = AnwarAndroidPalette\.Surface/);
+assert.match(activity, /text = AnwarAndroidPalette\.OnSurface/);
+assert.match(activity, /accent = AnwarAndroidPalette\.Primary/);
+assert.match(activity, /accentSoft = AnwarAndroidPalette\.PrimaryContainer/);
+assert.match(activity, /border = AnwarAndroidPalette\.Outline/);
+assert.doesNotMatch(activity, /ThemeSpec\(\s*"(?:emerald|dark|pink|night|heritage|glass)"|private val themes = listOf/);
+assert.doesNotMatch(activity, /themePanel|themeToggle|themeExpanded|chooseTheme\(/,
+  'tasbih has no palette chooser or web-style color switch');
 
 for (const category of ['"التسبيح"', '"الصباح"', '"المساء"', '"اليومية"', '"أذكاري"']) {
   assert.ok(activity.includes(category), 'native filter includes ' + category);
@@ -120,9 +127,13 @@ assert.match(activity, /filterButtons/);
 assert.match(activity, /listPanel\.addView\(managementPanel, marginTop\(8\)\)/);
 assert.match(activity, /ذكر مطلق · لم يرد عدد محدد/);
 assert.match(activity, /mainRow\.addView\(listPanel/);
-assert.match(activity, /private var themeKey = "glass"/);
-assert.doesNotMatch(activity, /saved == "emerald"\) "pink"/,
-  'the chosen theme remains selected after reopening');
+assert.match(activity, /\.put\("theme", "anwar"\)/);
+assert.match(activity, /counterGlyphButton\(true, "زيادة العداد"\)/);
+assert.match(activity, /counterGlyphButton\(false, "إنقاص العداد"\)/);
+assert.match(activity, /private inner class CounterGlyphView/);
+assert.doesNotMatch(activity, /actionButton\("＋"|actionButton\("−"/,
+  'counter controls use original vector-drawn Android glyphs rather than text signs');
+assert.match(activity, /palette\.muted/);
 // The native Tasbih uses a user-started local timer rather than audio capture.
 assert.doesNotMatch(activity, /SpeechRecognizer|RecognizerIntent|RecognitionListener|RECORD_AUDIO|Manifest\.permission|PackageManager|permissionRequestCode|voiceRequested|voiceButton|voiceStatus|startVoice|stopVoice|countPhraseMatches|normalizeSpeech|ميكروفون|🎙|العد الصوتي/);
 assert.match(activity, /private var autoCountRunning = false/);
@@ -169,9 +180,16 @@ assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state r
 
 assert.match(religiousGate, /PortalItem\("📿", "السبحة"/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
+assert.doesNotMatch(nativeHome, /مساحة كتابتك الخاصة/,
+  'the duplicated subtitle below the app name is removed');
+assert.match(nativeHome, /HomeDrawerRow\("الدعم", mainText, HomeGlyph\.SUPPORT\)/);
+assert.match(nativeHome, /HomeDrawerRow\("الملكية الفكرية", mainText, HomeGlyph\.OWNERSHIP\)/);
+assert.match(nativeHome, /supportDialogOpen/);
+assert.match(nativeHome, /ownershipDialogOpen/);
+assert.match(nativeHome, /wa\.me|WhatsApp|رقم الهاتف وWhatsApp غير مضبوطين بعد/);
 console.log(
   'Native tasbih checks passed: ' + catalog.length +
-  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals and live hands, six themes, ' +
+  ' official adhkar entries, nine tasbih-specific entries, a native 60-mark clock with 12 numerals, one Android palette, ' +
   'custom/remove/restore, Android Keystore encryption, user-started automatic counting with three speeds, ' +
   'legacy access and version wiring.'
 );
