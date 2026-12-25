@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.print.PrintAttributes
@@ -88,6 +89,9 @@ class AnouarXActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setHideOverlayWindows(true)
+        }
         applySystemBars()
         store = AnouarXLibraryStore.getInstance(this)
         val rawItemId = intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID)
