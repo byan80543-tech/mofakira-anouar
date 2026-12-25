@@ -219,7 +219,7 @@ jobs:
       - name: Build the signed production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
-        run: gradle -p android assembleRelease
+        run: gradle -p android :app:assembleRelease
 
       - name: Prepare APK and verified update metadata
         id: package
