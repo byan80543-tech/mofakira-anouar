@@ -2471,6 +2471,7 @@ class NativeWritingActivity : ComponentActivity() {
             .setNegativeButton("إلغاء", null)
             .setPositiveButton("تشفير وحفظ الملف", null)
             .create()
+        dialog.setOnDismissListener { password.text?.clear() }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val enteredPassword = password.text
