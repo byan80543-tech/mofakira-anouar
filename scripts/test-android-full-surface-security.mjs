@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
-  deliveryPolicy, playback, boot, worker, media, anouarX, mediaTest,
+  deliveryPolicy, playback, boot, worker, media, anouarX, standaloneManifest, mediaTest,
   prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc,
   clockStore, clockActivity, clockStoreTest, tasbih
 ] = await Promise.all([
@@ -24,7 +24,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/alarm/BootReceiver.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerRefreshWorker.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt"),
+  read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt"),
+  read("android/anouarx-standalone/src/main/AndroidManifest.xml"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeShadowLedgerInstrumentedTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativePrayerSettingsVaultInstrumentedTest.kt"),
   read("android/app/src/test/java/com/anwar/mofakira/alarm/PrayerAlarmDeliveryPolicyTest.kt"),
@@ -50,8 +51,8 @@ assert.match(app, /setHideOverlayWindows\(true\)/);
 assert.match(app, /filterTouchesWhenObscured = true/);
 assert.match(app, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
 
-// Exported component review: only the launcher, the validated AnouarX content
-// entry, and the trusted MediaSession service are intentionally exported.
+// Exported component review: Memo exports only the launcher and trusted MediaSession service.
+// AnouarX has its own exported content entry in its separate package manifest.
 const componentTags = [...manifest.matchAll(/<(activity|service|receiver|provider)\b([^>]*)>/g)];
 assert.ok(componentTags.length >= 15, "manifest component inventory must remain comprehensive");
 const exported = [];
@@ -64,7 +65,6 @@ for (const [, kind, attributes] of componentTags) {
 assert.deepEqual(
   exported.sort(),
   [
-    "activity:.NativeAnouarXActivity",
     "activity:.NativeAppGateActivity",
     "service:.playback.NativeMediaService"
   ].sort(),
@@ -137,8 +137,10 @@ assert.match(media, /AnwarEncryptedStore\.write/);
 assert.match(media, /AnwarEncryptedStore\.remove/);
 assert.doesNotMatch(media, /getSharedPreferences\(PREFS/);
 
-// The externally exported AnouarX file entry validates content URI shape,
+// The separately installed AnouarX file entry validates content URI shape,
 // wrapper format, envelope cryptography and payload before accepting bytes.
+assert.match(standaloneManifest, /android:name=".AnouarXActivity"[\s\S]*?android:exported="true"/);
+assert.match(standaloneManifest, /application\/vnd\.anouarx\.document\+json/);
 assert.match(anouarX, /isAllowedDocumentUri/);
 assert.match(anouarX, /EXTERNAL_DOCUMENT_REJECTED/);
 assert.match(anouarX, /validateWrapper/);
