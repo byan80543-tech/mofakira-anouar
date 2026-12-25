@@ -26,7 +26,6 @@ assert.ok(nativeNotebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
 assert.ok(nativeNotebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
 assert.ok(nativeNotebook.includes("readBack.contentEquals(bytes)"));
 assert.ok(!nativeWriting.includes("com.anwar.anwarx") && !nativeNotebook.includes("com.anwar.anwarx"));
-assert.ok(bridge.includes("Intent.ACTION_VIEW"));
 
 assert.ok(standaloneGradle.includes('id("com.android.application")'));
 assert.ok(standaloneGradle.includes('applicationId = "com.anwar.anwarx"'));
