@@ -134,7 +134,7 @@ private object AnwarKeyboardBlockNotice {
         lastShownAt = now
         Toast.makeText(
             context.applicationContext,
-            "حُجبت لوحة الإدخال الخارجية. استخدم لوحة مفكرة أنوار الداخلية.",
+            "حُجبت لوحة الإدخال الخارجية. استخدم لوحة AnouarX الداخلية.",
             Toast.LENGTH_SHORT
         ).show()
     }
